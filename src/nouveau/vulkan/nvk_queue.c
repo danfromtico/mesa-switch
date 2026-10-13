@@ -268,9 +268,12 @@ nvk_queue_slm_state_update(struct nvk_queue *queue,
        * (MMU fault, device lost).  Drain the queue first.  The area only
        * ever grows, so this is a rare one-off stall.
        */
-      const VkResult drain_result =
-         nvkmd_ctx_sync(queue->exec_ctx, &queue->vk.base);
-      (void)drain_result; /* a lost device fails the submit anyway */
+      VkResult result = nvkmd_ctx_sync(queue->exec_ctx, &queue->vk.base);
+      if (result != VK_SUCCESS) {
+         if (mem)
+            nvkmd_mem_unref(mem);
+         return result;
+      }
 #endif
       nvkmd_mem_unref(qss->mem);
    }
