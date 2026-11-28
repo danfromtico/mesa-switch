@@ -638,8 +638,9 @@ void create_shader11(D3D10DDI_HDEVICE, const UINT *, D3D10DDI_HSHADER, Stage,
                      const D3D11_1DDIARG_STAGE_IO_SIGNATURES *, const D3D11_1DDIARG_SIGNATURE_ENTRY2 *patch = nullptr,
                      UINT patchCount = 0, const D3D11DDIARG_CREATEGEOMETRYSHADERWITHSTREAMOUTPUT *so = nullptr);
 void set_graphics_shader(D3D10DDI_HDEVICE, D3D10DDI_HSHADER, Stage);
+struct GraphicsShaderShortcut;
 VkResult create_shader_cached(Device *dev, const VkShaderCreateInfoEXT &info, VkShaderEXT *shader,
-                              const Shader *compute = nullptr);
+                              const Shader *compute = nullptr, const GraphicsShaderShortcut *shortcut = nullptr);
 
 /* tgd3d_draw.cpp */
 void draw_fill_table(D3D10DDI_DEVICEFUNCS *table);

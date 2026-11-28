@@ -9,6 +9,7 @@
  * variants. Domain shaders also link against the hull shader's output map.
  */
 #include "tgd3d.h"
+#include "tgd3d_shader_shortcut.h"
 
 #include "dxbc/dxbc_api.h"
 #include "dxbc/dxbc_signature.h"
@@ -491,6 +492,71 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
    }
    const std::vector<uint8_t> container = build_container(shader, in_classes, out_classes);
 
+   VkShaderCreateInfoEXT info = {VK_STRUCTURE_TYPE_SHADER_CREATE_INFO_EXT};
+   switch (shader->stage) {
+   case STAGE_CS:
+      info.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+      break;
+   case STAGE_VS:
+      info.stage = VK_SHADER_STAGE_VERTEX_BIT;
+      info.nextStage = VK_SHADER_STAGE_FRAGMENT_BIT |
+                       (caps.geometryShader ? VK_SHADER_STAGE_GEOMETRY_BIT : 0) |
+                       (caps.tessellationShader ? VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT : 0);
+      break;
+   case STAGE_HS:
+      info.stage = VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT;
+      info.nextStage = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT;
+      break;
+   case STAGE_DS:
+      info.stage = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT;
+      info.nextStage = VK_SHADER_STAGE_FRAGMENT_BIT | (caps.geometryShader ? VK_SHADER_STAGE_GEOMETRY_BIT : 0);
+      break;
+   case STAGE_GS:
+      info.stage = VK_SHADER_STAGE_GEOMETRY_BIT;
+      info.nextStage = VK_SHADER_STAGE_FRAGMENT_BIT;
+      break;
+   default:
+      info.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+      break;
+   }
+   info.codeType = VK_SHADER_CODE_TYPE_SPIRV_EXT;
+   info.pName = "main";
+   const bool compute = shader->stage == STAGE_CS;
+   info.setLayoutCount = compute ? 1u : caps.graphicsSetCount();
+   info.pSetLayouts = compute ? &shader->computeSet : dev->setLayouts;
+   auto finish = [&](VkResult result, VkShaderEXT handle) -> VkShaderEXT {
+      const HRESULT hr = result == VK_SUCCESS ? S_OK :
+         result == VK_ERROR_DEVICE_LOST ? D3DDDIERR_DEVICEREMOVED :
+         result == VK_ERROR_OUT_OF_HOST_MEMORY || result == VK_ERROR_OUT_OF_DEVICE_MEMORY ?
+            E_OUTOFMEMORY : E_FAIL;
+      trace(TGD3D_TRACE_SHADER_PHASE, hr, backend, identity);
+      const uint64_t end = qpc_now();
+      LARGE_INTEGER frequency;
+      QueryPerformanceFrequency(&frequency);
+      trace(TGD3D_TRACE_SHADER, hr,
+            (uint64_t)shader->stage << 32 | (uint32_t)shader->tokens.size(),
+            (end - begin) * 1000000 / (uint64_t)frequency.QuadPart);
+      if (result != VK_SUCCESS) {
+         shader->error = hr;
+         return VK_NULL_HANDLE;
+      }
+      return handle;
+   };
+
+   GraphicsShaderShortcut shortcut;
+   if (lookup_graphics_shader(shader, key, capture, container, shortcut)) {
+      trace(TGD3D_TRACE_SHADER_PHASE, S_OK, frontend, identity);
+      trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
+      VkShaderEXT handle = VK_NULL_HANDLE;
+      const VkResult cached = import_graphics_shader(shortcut, info, &handle);
+      if (cached != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
+         return finish(cached, handle);
+      /* An evicted or incompatible opaque binary falls through with pristine
+       * reflection and the original DXBC. No SPIR-V is read from disk. */
+      trace(TGD3D_TRACE_SHADER_PHASE, S_FALSE, backend, identity);
+      trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, frontend, identity);
+   }
+
    dxbc::Converter::Options convert = {};
    convert.includeDebugNames = false;
    ir::CompileOptions options = {};
@@ -559,59 +625,12 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
    }
    trace(TGD3D_TRACE_SHADER_PHASE, S_OK, frontend, identity);
 
-   VkShaderCreateInfoEXT info = {VK_STRUCTURE_TYPE_SHADER_CREATE_INFO_EXT};
-   switch (shader->stage) {
-   case STAGE_CS:
-      info.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-      break;
-   case STAGE_VS:
-      info.stage = VK_SHADER_STAGE_VERTEX_BIT;
-      info.nextStage = VK_SHADER_STAGE_FRAGMENT_BIT |
-                       (caps.geometryShader ? VK_SHADER_STAGE_GEOMETRY_BIT : 0) |
-                       (caps.tessellationShader ? VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT : 0);
-      break;
-   case STAGE_HS:
-      info.stage = VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT;
-      info.nextStage = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT;
-      break;
-   case STAGE_DS:
-      info.stage = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT;
-      info.nextStage = VK_SHADER_STAGE_FRAGMENT_BIT | (caps.geometryShader ? VK_SHADER_STAGE_GEOMETRY_BIT : 0);
-      break;
-   case STAGE_GS:
-      info.stage = VK_SHADER_STAGE_GEOMETRY_BIT;
-      info.nextStage = VK_SHADER_STAGE_FRAGMENT_BIT;
-      break;
-   default:
-      info.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-      break;
-   }
-   info.codeType = VK_SHADER_CODE_TYPE_SPIRV_EXT;
    info.codeSize = code.size() * sizeof(uint32_t);
    info.pCode = code.data();
-   info.pName = "main";
-   const bool compute = shader->stage == STAGE_CS;
-   info.setLayoutCount = compute ? 1u : caps.graphicsSetCount();
-   info.pSetLayouts = compute ? &shader->computeSet : dev->setLayouts;
    VkShaderEXT handle = VK_NULL_HANDLE;
    trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
-   const VkResult result = create_shader_cached(dev, info, &handle, compute ? shader : nullptr);
-   const HRESULT hr = result == VK_SUCCESS ? S_OK :
-      result == VK_ERROR_DEVICE_LOST ? D3DDDIERR_DEVICEREMOVED :
-      result == VK_ERROR_OUT_OF_HOST_MEMORY || result == VK_ERROR_OUT_OF_DEVICE_MEMORY ?
-         E_OUTOFMEMORY : E_FAIL;
-   trace(TGD3D_TRACE_SHADER_PHASE, hr, backend, identity);
-   const uint64_t end = qpc_now();
-   LARGE_INTEGER frequency;
-   QueryPerformanceFrequency(&frequency);
-   trace(TGD3D_TRACE_SHADER, hr,
-         (uint64_t)shader->stage << 32 | (uint32_t)shader->tokens.size(),
-         (end - begin) * 1000000 / (uint64_t)frequency.QuadPart);
-   if (result != VK_SUCCESS) {
-      shader->error = hr;
-      return VK_NULL_HANDLE;
-   }
-   return handle;
+   const VkResult result = create_shader_cached(dev, info, &handle, compute ? shader : nullptr, &shortcut);
+   return finish(result, handle);
 }
 
 SIZE_T APIENTRY CalcPrivateShaderSize(D3D10DDI_HDEVICE, const UINT *, const D3D10DDIARG_STAGE_IO_SIGNATURES *)

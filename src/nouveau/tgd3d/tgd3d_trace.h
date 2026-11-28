@@ -51,6 +51,7 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_PIPELINE_LEVELS = 33, /* arg0 advertised DDI level mask, arg1 graphics UAV slots */
    TGD3D_TRACE_PRESENT1 = 34,       /* arg0 input Reserved, arg1 negotiated interface; E_PENDING entry, result return */
    TGD3D_TRACE_RESOURCE_FAIL = 35,  /* arg0 format << 32 | misc, arg1 samples << 48 | usage << 32 | mips << 16 | arraySize */
+   TGD3D_TRACE_GRAPHICS_SHADER_SHORTCUT = 36, /* arg0 stage; restored frontend reflection and imported binary */
 };
 
 enum tgd3d_timing_kind {

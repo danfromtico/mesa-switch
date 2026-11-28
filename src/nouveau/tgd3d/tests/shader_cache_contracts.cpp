@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT
  * Real Windows cache files and separate processes; Vulkan is substituted.
  */
-#include "tgd3d.h"
+#include "tgd3d_shader_shortcut.h"
+#include <thread>
 #include "util/disk_cache.h"
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +13,122 @@ using namespace tgd3d;
 static unsigned spvCalls, binaryCalls, destroyed;
 static VkResult binaryResult = VK_SUCCESS, exportResult = VK_SUCCESS;
 static const uint32_t opaque[] = {0x54475348, 1, 2, 3, 4, 5, 6, 7};
+
+static Shader fresh_shader(Device &dev)
+{
+   Shader shader;
+   shader.dev = &dev;
+   shader.stage = STAGE_VS;
+   return shader;
+}
+
+/* A small synthetic container distinguishes source keys. The Vulkan mock
+ * receives the real frontend SPIR-V from the main test. */
+static const std::vector<uint8_t> vertexSource = {'D', 'X', 'B', 'C', 9};
+
+static void sample_reflection(Shader &shader)
+{
+   shader.reflected = true;
+   shader.cbMask = 1u << 13;
+   shader.samplerMask = 1u << 3;
+   shader.inputRegisters = 3;
+   shader.srvMask[2] = 3;
+   shader.srvBufferMask[2] = 1; // typed buffer in slot 64
+   shader.srvKind[65] = 5;      // 2D image
+   shader.usesTexelBuffers = true;
+}
+
+static void shortcut_child(Device &dev, const VkShaderCreateInfoEXT &info, VkShaderEXT first)
+{
+   auto probe = [&]() {
+      Shader shader = fresh_shader(dev);
+      GraphicsShaderShortcut key;
+      CHECK(lookup_graphics_shader(&shader, 0, nullptr, vertexSource, key));
+      CHECK(key.source == &shader && !shader.reflected);
+   };
+   std::thread reader(probe);
+   probe();
+   reader.join();
+   Shader shader = fresh_shader(dev);
+   GraphicsShaderShortcut key;
+   CHECK(lookup_graphics_shader(&shader, 0, nullptr, vertexSource, key));
+   VkShaderEXT next = VK_NULL_HANDLE;
+   CHECK(import_graphics_shader(key, info, &next) == VK_SUCCESS && next && next != first);
+   CHECK(shader.reflected && shader.cbMask == (1u << 13) && shader.samplerMask == (1u << 3));
+   CHECK(shader.srvMask[2] == 3 && shader.srvBufferMask[2] == 1 && shader.srvKind[65] == 5);
+   CHECK(shader.inputRegisters == 3 && !shader.outputRegisters && shader.usesTexelBuffers);
+   CHECK(binaryCalls == 2 && !spvCalls);
+}
+
+static void shortcut_failures(Device &dev, const VkShaderCreateInfoEXT &info)
+{
+   auto cache = dev.adapter->vk.shaderCache;
+   Shader shader = fresh_shader(dev);
+   GraphicsShaderShortcut alias;
+   auto lookup = [&]() { return lookup_graphics_shader(&shader, 0, nullptr, vertexSource, alias); };
+   CHECK(lookup());
+   for (auto error : {VK_ERROR_DEVICE_LOST, VK_ERROR_OUT_OF_HOST_MEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY}) {
+      VkShaderEXT handle = VK_NULL_HANDLE;
+      const auto prior = spvCalls;
+      binaryResult = error;
+      CHECK(import_graphics_shader(alias, info, &handle) == error && !handle);
+      CHECK(!shader.reflected && !shader.cbMask && spvCalls == prior);
+   }
+   binaryResult = VK_SUCCESS;
+   CHECK(!lookup_graphics_shader(&shader, 1, nullptr, vertexSource, alias) && !alias.source);
+   StreamOutput so;
+   CHECK(!lookup_graphics_shader(&shader, 0, &so, vertexSource, alias) && !alias.source);
+   shader.stage = STAGE_CS;
+   CHECK(!lookup() && !alias.source);
+   shader.stage = STAGE_PS;
+   CHECK(!lookup() && alias.source);
+   shader.stage = STAGE_VS;
+   CHECK(!lookup_graphics_shader(&shader, 0, nullptr, {'z'}, alias));
+   ++dev.adapter->vk.caps.cbSlots;
+   CHECK(!lookup());
+   --dev.adapter->vk.caps.cbSlots;
+   shader.reflected = true;
+   CHECK(!lookup() && !alias.source);
+   shader.reflected = false;
+   dev.adapter->vk.graphicsShaderShortcut = false;
+   CHECK(!lookup() && !alias.source);
+   dev.adapter->vk.graphicsShaderShortcut = true;
+   CHECK(lookup());
+   auto original = alias.record;
+   auto replace = [&](const void *data, size_t bytes) {
+      disk_cache_remove(cache, alias.key);
+      disk_cache_put(cache, alias.key, data, bytes, nullptr);
+      disk_cache_wait_for_idle(cache);
+   };
+   replace(&original, sizeof(original) - 1);
+   CHECK(!lookup() && !shader.reflected);
+   auto bad = original;
+   bad.srvBufferMask[3] = 4;
+   replace(&bad, sizeof(bad));
+   CHECK(!lookup());
+   disk_cache_remove(cache, alias.key);
+   CHECK(!lookup());
+   sample_reflection(shader);
+   shader.uavMask = 1;
+   VkShaderEXT handle = VK_NULL_HANDLE;
+   CHECK(create_shader_cached(&dev, info, &handle, nullptr, &alias) == VK_SUCCESS);
+   disk_cache_wait_for_idle(cache);
+   shader = fresh_shader(dev);
+   CHECK(!lookup());
+   replace(&original, sizeof(original));
+   CHECK(lookup());
+   binaryResult = VK_INCOMPATIBLE_SHADER_BINARY_EXT;
+   CHECK(import_graphics_shader(alias, info, &handle) == VK_INCOMPATIBLE_SHADER_BINARY_EXT);
+   binaryResult = VK_SUCCESS;
+   CHECK(!shader.reflected && !shader.cbMask);
+   CHECK(import_graphics_shader(alias, info, &handle) == VK_INCOMPATIBLE_SHADER_BINARY_EXT);
+   sample_reflection(shader);
+   CHECK(create_shader_cached(&dev, info, &handle, nullptr, &alias) == VK_SUCCESS && handle);
+   disk_cache_wait_for_idle(cache);
+   shader = fresh_shader(dev);
+   CHECK(lookup() && import_graphics_shader(alias, info, &handle) == VK_SUCCESS && shader.reflected);
+   std::puts("PASS: graphics shader alias scope, key inputs, corruption, eviction and Vulkan errors");
+}
 
 void shader_cache_contracts(bool child)
 {
@@ -80,9 +197,17 @@ void shader_cache_contracts(bool child)
    info.codeSize = length; info.pCode = code.data(); info.pName = "main";
    info.setLayoutCount = SET_COUNT; info.pSetLayouts = layouts;
    VkShaderEXT first, next;
-   CHECK(create_shader_cached(&dev, info, &first) == VK_SUCCESS);
+   adapter.vk.graphicsShaderShortcut = true;
+   Shader initial = fresh_shader(dev);
+   GraphicsShaderShortcut alias;
+   if (!child) {
+      CHECK(!lookup_graphics_shader(&initial, 0, nullptr, vertexSource, alias) && alias.source == &initial);
+      sample_reflection(initial);
+   }
+   CHECK(create_shader_cached(&dev, info, &first, nullptr, child ? nullptr : &alias) == VK_SUCCESS);
    if (child) {
       CHECK(binaryCalls == 1 && spvCalls == 0);
+      shortcut_child(dev, info, first);
       adapter.vk.close();
       std::puts("PASS: tgd3d binary cache hit in a fresh process (CPU control)");
       return;
@@ -133,5 +258,12 @@ void shader_cache_contracts(bool child)
    CHECK(spvCalls == 8 && destroyed == 1);
    adapter.vk.close();
    CHECK(create_shader_cached(&dev, info, &next) == VK_SUCCESS && spvCalls == 9);
+   exportResult = VK_SUCCESS;
+   --props.shaderBinaryUUID[0];
+   --props.shaderBinaryVersion;
+   adapter.vk.shaderCache = create_shader_cache(props);
+   CHECK(adapter.vk.shaderCache);
+   shortcut_failures(dev, info);
+   adapter.vk.close();
    std::puts("PASS: binary cache cold/warm devices, SPIR-V/stage/driver keys, incompatible fallback, OOM/loss propagation and optional export failure (CPU control)");
 }
