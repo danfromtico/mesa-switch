@@ -1,0 +1,33 @@
+{
+  "interrupted_boot": 110327,
+  "manual_reboot_observation": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/operator-observation.json",
+    "sha256": "4e3ff130262b3db02592e7e68f163a07c9468c1a4992319b09de24a7600c57bf",
+    "bytes": 286
+  },
+  "post_manual_boot": 110389,
+  "post_manual_code": 43,
+  "planned_restart_events": [
+    {
+      "record": 110483,
+      "id": 12,
+      "provider": "Microsoft-Windows-Kernel-General"
+    },
+    {
+      "record": 110466,
+      "id": 1074,
+      "provider": "User32"
+    }
+  ],
+  "bounded_post_recovery_window": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/verified-restore-pulse.stdout",
+    "sha256": "e5c484613590c386c3f3d991a120187745b97978fde86d7cde1217cf233bbcee",
+    "bytes": 6460
+  },
+  "planned_recovery_new_events": {
+    "41": 0,
+    "6008": 0,
+    "1001": 0,
+    "4101": 0
+  }
+}

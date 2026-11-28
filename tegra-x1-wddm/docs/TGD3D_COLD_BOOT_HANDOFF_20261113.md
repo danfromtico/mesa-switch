@@ -2,7 +2,9 @@
 
 ## 2026-11-28 当前日用 B0
 
-Q8 已恢复用户确认的 B0，最近核验 boot 109972、Code 0、oem53.inf、永久许可、目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`。101 个包文件和私有 x86 ICD 已与本地回滚材料核对。当前无保持现场要求。Q1 已定位颜色未写，Q2 已登记历史采样的置信范围，Q8 的 EC 冷缓存默认启用实验未达阈值。下一项见下方队列。[实机复核](gm20b-q8-ec-shader-20261128/cleanup.json)。
+Q3 已恢复用户确认的 B0。最近核验为 boot 110483、GPU Code 0、oem53.inf、永久许可，目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`。八项组件、101 个包文件、私有 x86 ICD 与原加载器配置均已与回滚材料核对。oem3.inf 和 oem0.inf 已清理。当前无保持现场要求。[恢复与清理回执](gm20b-q3-irq-20261128/cleanup.json)
+
+Q3 计数 KMD 在 boot 110327 的实机无响应仍为开放故障。取回的两个 ETL 均无可归属的源计数。Q1 已定位颜色未写，Q2 已登记历史采样的置信范围，Q8 的 EC 冷缓存默认启用实验未达阈值。下一项为 Q4 的不限帧回放。[Q3 故障回执](gm20b-q3-irq-20261128/unresponsive-110327.json)
 
 | 已核组件 | SHA-256 |
 |---|---|

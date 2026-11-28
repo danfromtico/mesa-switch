@@ -1,0 +1,73 @@
+{
+  "item": "Q3",
+  "status": "pending-device-evidence",
+  "last_verified_boot": 110327,
+  "last_verified_code": 0,
+  "last_verified_inf": "oem3.inf",
+  "kmd": "a6e94a2454f674676c8bbb826dcc17b3bd087bf6c46da36ee4fa8c99db649022",
+  "package": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ3-20261128",
+  "persistent": false,
+  "one_time_key": true,
+  "consumed_token": 0,
+  "launch_receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/start-pulse.json",
+  "actual_phase": "One-time KMD count-only test dispatched; host has no per-pulse results or post-test boot event yet. No new test, installation, Enable or reboot has been issued in response to SSH loss.",
+  "last_observed_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "a6e94a2454f674676c8bbb826dcc17b3bd087bf6c46da36ee4fa8c99db649022",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "installed_pulse_package": {
+    "source": {
+      "head": "f06fc5c01101a6c29e2d69ce7a5ddca1df5c6c73",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_status": "",
+      "untracked_build_outputs_are_not_source_inputs": true
+    },
+    "kmd": {
+      "fecs_sig.bin": "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc",
+      "fecs.bin": "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253",
+      "pmu_bl.bin": "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1",
+      "tegragpuno3d.dll": "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d",
+      "gpccs.bin": "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba",
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.cat": "14c121e8579ab7dc62785f490f2f80ebe5b17fc3e9c95f321bd05937bf9baac1",
+      "gpmu_ucode_desc.bin": "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b",
+      "pmu_sig.bin": "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132",
+      "gpmu_ucode_image.bin": "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699",
+      "NETB_img.bin": "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3",
+      "tegragpurender.inf": "010e1ecdfa77dcb3e63574128fdecc0b168854a6bc2905ce47c267ecf71af4e2",
+      "tegragpurender.sys": "a6e94a2454f674676c8bbb826dcc17b3bd087bf6c46da36ee4fa8c99db649022"
+    }
+  },
+  "recovery": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/return-from-pulse.py",
+  "next_on_connection": "ReportState and check 41/6008/1001/4101; capture existing ETL and task artifacts. Restore the verified 4a4ccc9a B0 and verify actual hashes and permanent grant. Do not re-arm the failed pulse experiment.",
+  "transport": {
+    "n": 34,
+    "first_utc": "2026-11-28T20:04:25.424370+00:00",
+    "last_utc": "2026-11-28T20:08:55.697237+00:00",
+    "categories": {
+      "Timeout, server 192.168.124.6 not responding.": 1,
+      "ssh: connect to host 192.168.124.6 port 22: Operation timed out": 12,
+      "ssh: connect to host 192.168.124.6 port 22: Host is down": 19,
+      "ssh: connect to host 192.168.124.6 port 22: No route to host": 2
+    },
+    "selected": [
+      {
+        "file": "pulse-progress-1.json",
+        "utc": "2026-11-28T20:04:25.424370+00:00",
+        "reason": "Timeout, server 192.168.124.6 not responding."
+      },
+      {
+        "file": "pulse-reconnect-21.json",
+        "utc": "2026-11-28T20:08:55.697237+00:00",
+        "reason": "ssh: connect to host 192.168.124.6 port 22: Host is down"
+      }
+    ],
+    "receipt_directory": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3"
+  }
+}

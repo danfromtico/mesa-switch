@@ -1,0 +1,93 @@
+{
+  "id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+  "operator": {
+    "received_utc": "2026-11-28T20:21:52.119567+00:00",
+    "operator_text": "设备无响应，已人工重启",
+    "scope": "Physical unresponsiveness and manual restart reported by owner. Initiating software/hardware cause undetermined. Do not replay the active pulse configuration."
+  },
+  "boot_before": 110327,
+  "boot_after": 110389,
+  "post_code": 43,
+  "post_inf": "oem3.inf",
+  "trial_kmd": "a6e94a2454f674676c8bbb826dcc17b3bd087bf6c46da36ee4fa8c99db649022",
+  "one_time": true,
+  "token": 0,
+  "permanent": false,
+  "events": [
+    {
+      "id": 41,
+      "record": 110407,
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "utc": "2026-11-28T20:02:47.4870197Z",
+      "bugcheck_code": "0",
+      "power_button_timestamp": "0"
+    },
+    {
+      "id": 6008,
+      "record": 110398,
+      "provider": "EventLog",
+      "utc": "2026-11-28T20:22:26.0271726Z"
+    }
+  ],
+  "task_state": "Absent",
+  "files": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/irq.etl",
+      "sha256": "9fd77f4c163cca6eea9ee622f95ba3d3033951a0ba2eceb6f728e6efd9a6e9a5",
+      "bytes": 131072
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/umd.etl",
+      "sha256": "2b7252d8a846f8f732f6c40898a94387be999017f9976ebacba2b96afa6e97bb",
+      "bytes": 65536
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/start.info",
+      "sha256": "5dcc1b5872dd9ff1c234501f1fefda01f664164e1583c3e1bb3dbea47588ab31",
+      "bytes": 60
+    }
+  ],
+  "new_minidumps_or_live_kernel_reports": [],
+  "memory_dump_inventory": {},
+  "evidence_boundary": "The initial directory listing reported zero lengths. The retrieved IRQ and provider ETLs have 131072 and 65536 bytes. ProcessTrace returned 3 and 2 records respectively, all at one timestamp per file. Zero decoded ISR and zero source pulse events. The interrupted window is censored. Cause and last operation are unknown.",
+  "full_events": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/postmortem.stdout",
+    "sha256": "84612090aaad2920735218393bee1efa17a1f05242cf0ebfaee1b22407023b90",
+    "bytes": 7245
+  },
+  "baseline_counts": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/baseline-counts.json",
+    "sha256": "a39f6f02b90c0b2511ae78d3961683618f93ba30659acca91fa3c17181a63f45",
+    "bytes": 10836
+  },
+  "observer": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/native-topology.json",
+    "sha256": "0cfc8ca8d782a0a68adc326b958152508f824946eee56049975d7bab647910c7",
+    "bytes": 9272
+  },
+  "pulse_build": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/implementation/native-pulse-v4/result.json",
+    "sha256": "1f5188d9288e5d5f9a169c51579a52cb79ad9ebfc6cb3d58262d0112bfe34016",
+    "bytes": 3132
+  },
+  "pulse_cpu_controls": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-cpu.stdout",
+    "sha256": "c400ad2adbf11808aba297df25c2400b11704b2bb76cd72e247a5bd6359f7d3f",
+    "bytes": 9363
+  },
+  "deployed": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/verified-arm-pulse.stdout",
+    "sha256": "1c2a7ca0c3f6cd41b5770562074ac44e8c76566d99d2acc7cc4989732927c042",
+    "bytes": 6284
+  },
+  "offline_decode": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/offline-decode.stdout",
+    "sha256": "1d99e840570b21a3c9f28e0515266487fe82d68e3ab3f62aa9fa14109cb591a0",
+    "bytes": 598
+  },
+  "selected_baseline_after_recovery": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/after-verified.json",
+    "sha256": "3ca3c0dfcff7a6d810485d0a03b843b29447439a0d03ceed22389e21791107aa",
+    "bytes": 546
+  }
+}
