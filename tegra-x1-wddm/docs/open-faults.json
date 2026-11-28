@@ -2,6 +2,23 @@
   "schema": 1,
   "faults": [
     {
+      "id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+      "status": "open",
+      "kind": "incorrect-rendering",
+      "affected_scopes": [
+        "tgd3d",
+        "forced-sample-count-color"
+      ],
+      "trigger": "Native ARM64 offscreen public FL11_1 forced-16-sample OR/XOR/OR color test on daily boot 107694. All 32 interior pixels retained the 0x3126 seed; four match the checked-in WARP tile.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/offscreen-comparisons.json"
+      ],
+      "cause": "Undetermined. The observation predates the timing KMD and source-keyed shader trial.",
+      "daily_workaround": "Use the independently checked ordinary offscreen triangle for submit and shader comparisons. Keep forced-sample color rendering outside qualified coverage.",
+      "close_when": "Attribute the missing color writes and verify all 32 reference pixels on the affected FL11_1 hardware entry with an identified component set.",
+      "resolution": null
+    },
+    {
       "id": "GM20B-POST-QUALIFICATION-RESTART-92154",
       "status": "open",
       "kind": "restart",
