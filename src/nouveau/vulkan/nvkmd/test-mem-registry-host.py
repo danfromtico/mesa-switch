@@ -150,6 +150,7 @@ def main():
         includes = [root / p for p in (
             "src", "include", "src/nouveau/headers",
             "src/nouveau/headers/nvidia/classes", "src/nouveau/vulkan/nvkmd",
+            "src/nouveau/vulkan", "src/vulkan/runtime",
         )]
         discovery = root / "src/nouveau/vulkan/nvkmd/nouveau/nvkmd_nouveau.h"
         if not discovery.is_file():
