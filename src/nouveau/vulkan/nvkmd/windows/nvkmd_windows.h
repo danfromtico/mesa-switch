@@ -4,6 +4,7 @@
 
 #include "nvkmd/nvkmd.h"
 #include "kmt_native.h"
+#include "win_memory_index.h"
 #include <vulkan/vulkan_win32.h>
 #include "vk_wsi_win32_runtime.h"
 
@@ -12,6 +13,8 @@ struct nvkmd_windows_mem;
 struct nvkmd_windows_dev {
    struct nvkmd_dev base;
    struct tg_kmt_device kmt;
+   /* Published and retired with base.mems under base.mems_mutex. */
+   struct win_memory_index mem_index;
    SRWLOCK alias_cleanup_lock;
    struct nvkmd_windows_mem *pending_aliases;
    struct wsi_win32_runtime runtime;

@@ -227,6 +227,18 @@ struct nvkmd_dev_ops {
                           struct vk_object_base *log_obj,
                           enum nvkmd_engines engines,
                           struct nvkmd_ctx **ctx_out);
+
+   /* Optional VA lookup index.  All three callbacks run with mems_mutex held
+    * and must not allocate, perform KMD calls, or drop memory references.
+    * add/remove mirror publication in dev->mems.  lookup returns a borrowed
+    * first point match (not a range match); core acquires a nonzero reference
+    * before unlocking.  The indexed VA must stay stable until removal.
+    */
+   void (*add_mem_locked)(struct nvkmd_dev *dev, struct nvkmd_mem *mem);
+   void (*remove_mem_locked)(struct nvkmd_dev *dev, struct nvkmd_mem *mem);
+   struct nvkmd_mem *(*lookup_mem_by_va_locked)(struct nvkmd_dev *dev,
+                                               uint64_t addr,
+                                               uint64_t *offset_out);
 };
 
 struct nvkmd_dev {

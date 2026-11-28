@@ -21,6 +21,7 @@ struct nvkmd_windows_pdev {
 
 struct nvkmd_windows_mem {
    struct nvkmd_mem base;
+   struct win_memory_index_entry index_entry;
    struct tg_kmt_allocation allocation;
    struct wsi_win32_memory wsi;
    struct tg_kmt_runtime_alias alias;
@@ -213,10 +214,53 @@ win_release_allocation(struct nvkmd_dev *dev, struct nvkmd_windows_mem *mem)
    return true;
 }
 
+/* All three hooks are called by the generic BO registry with mems_mutex held.
+ * Do not publish in win_finish_mem or unlink in win_free_mem: those are outside
+ * the generic list's publication/removal critical sections.  In particular,
+ * failed allocation/reserve/bind paths must never become visible to lookup.
+ *
+ * Ordinary, Win32-imported and WSI-imported memory all reserve a fresh primary
+ * VA in win_finish_mem.  Shared backing and runtime write handles are not VA
+ * aliases.  Only mem->va is indexed, matching the old list; additional image
+ * VA bindings do not silently become new BO lookup aliases.
+ */
+static void
+win_add_mem_locked(struct nvkmd_dev *dev, struct nvkmd_mem *base)
+{
+   simple_mtx_assert_locked(&dev->mems_mutex);
+   if (!base->va)
+      return;
+   struct nvkmd_windows_mem *mem = container_of(base, struct nvkmd_windows_mem, base);
+   win_memory_index_insert(&nvkmd_windows_dev(dev)->mem_index, &mem->index_entry,
+                           base->va->addr, base->va->size_B);
+}
+
+static void
+win_remove_mem_locked(struct nvkmd_dev *dev, struct nvkmd_mem *base)
+{
+   simple_mtx_assert_locked(&dev->mems_mutex);
+   struct nvkmd_windows_mem *mem = container_of(base, struct nvkmd_windows_mem, base);
+   win_memory_index_remove(&nvkmd_windows_dev(dev)->mem_index, &mem->index_entry);
+}
+
+static struct nvkmd_mem *
+win_lookup_mem_by_va_locked(struct nvkmd_dev *dev, uint64_t address,
+                            uint64_t *offset_out)
+{
+   simple_mtx_assert_locked(&dev->mems_mutex);
+   struct win_memory_index_entry *entry =
+      win_memory_index_lookup(&nvkmd_windows_dev(dev)->mem_index, address, offset_out);
+   /* Borrowed: the generic registry acquires the reference before unlocking. */
+   return entry ? &container_of(entry, struct nvkmd_windows_mem, index_entry)->base : NULL;
+}
+
 static void
 win_free_mem(struct nvkmd_mem *base)
 {
    struct nvkmd_windows_mem *mem = container_of(base, struct nvkmd_windows_mem, base);
+   /* Also true on a bind failure, which was never published.  Unlink must
+    * precede VA release/reuse, including deferred runtime-alias cleanup. */
+   assert(mem->index_entry.state == WIN_MEMORY_INDEX_UNLINKED);
    nvkmd_va_free(base->va);
    simple_mtx_destroy(&base->map_mutex);
    if (win_release_allocation(base->dev, mem))
@@ -514,6 +558,9 @@ static const struct nvkmd_dev_ops win_dev_ops = {
    .import_wsi_win32_memory = win_import_wsi_memory,
    .alloc_va = win_alloc_va,
    .create_ctx = nvkmd_windows_create_ctx,
+   .add_mem_locked = win_add_mem_locked,
+   .remove_mem_locked = win_remove_mem_locked,
+   .lookup_mem_by_va_locked = win_lookup_mem_by_va_locked,
 };
 
 static VkResult
@@ -533,6 +580,7 @@ win_create_device(struct nvkmd_pdev *pdev, struct vk_object_base *log, struct nv
       .ops = &win_dev_ops, .pdev = pdev, .va_start = TG_KMT_VA_START, .va_end = TG_KMT_VA_END,
    };
    list_inithead(&dev->base.mems);
+   win_memory_index_init(&dev->mem_index);
    simple_mtx_init(&dev->base.mems_mutex, mtx_plain);
    *out = &dev->base;
    return VK_SUCCESS;

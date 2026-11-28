@@ -22,6 +22,8 @@ nvkmd_dev_add_mem(struct nvkmd_dev *dev,
 {
    simple_mtx_lock(&dev->mems_mutex);
    list_addtail(&mem->link, &dev->mems);
+   if (dev->ops != NULL && dev->ops->add_mem_locked != NULL)
+      dev->ops->add_mem_locked(dev, mem);
    simple_mtx_unlock(&dev->mems_mutex);
 }
 
@@ -30,6 +32,8 @@ nvkmd_dev_remove_mem(struct nvkmd_dev *dev,
                      struct nvkmd_mem *mem)
 {
    simple_mtx_lock(&dev->mems_mutex);
+   if (dev->ops != NULL && dev->ops->remove_mem_locked != NULL)
+      dev->ops->remove_mem_locked(dev, mem);
    list_del(&mem->link);
    simple_mtx_unlock(&dev->mems_mutex);
 }
@@ -39,16 +43,42 @@ nvkmd_dev_lookup_mem_by_va_locked(struct nvkmd_dev *dev,
                                   uint64_t addr,
                                   uint64_t *offset_out)
 {
-   list_for_each_entry(struct nvkmd_mem, mem, &dev->mems, link) {
-      if (mem->va == NULL || addr < mem->va->addr)
-         continue;
+   struct nvkmd_mem *match = NULL;
+   uint64_t offset = 0;
 
-      const uint64_t offset = addr - mem->va->addr;
-      if (offset < mem->va->size_B) {
+   if (dev->ops != NULL && dev->ops->lookup_mem_by_va_locked != NULL) {
+      match = dev->ops->lookup_mem_by_va_locked(dev, addr, &offset);
+   } else {
+      list_for_each_entry(struct nvkmd_mem, mem, &dev->mems, link) {
+         if (mem->va == NULL || addr < mem->va->addr)
+            continue;
+
+         offset = addr - mem->va->addr;
+         if (offset < mem->va->size_B) {
+            match = mem;
+            break;
+         }
+      }
+   }
+
+   if (match == NULL)
+      return NULL;
+
+   /* mems_mutex keeps the allocation and its VA alive until registry removal,
+    * but final unref can already have reached zero and be unmapping it.  Do
+    * not resurrect that object.  CAS also handles a racing final unref without
+    * adding a device-wide lock to every ordinary reference release.
+    * Preserve first-point-match semantics, including a dying first match.
+    */
+   uint32_t refs = p_atomic_read(&match->refcnt);
+   while (refs != 0 && refs != UINT32_MAX) {
+      uint32_t old = p_atomic_cmpxchg(&match->refcnt, refs, refs + 1);
+      if (old == refs) {
          if (offset_out != NULL)
             *offset_out = offset;
-         return nvkmd_mem_ref(mem);
+         return match;
       }
+      refs = old;
    }
 
    return NULL;
