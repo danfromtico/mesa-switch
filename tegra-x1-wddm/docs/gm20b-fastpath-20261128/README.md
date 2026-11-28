@@ -12,5 +12,8 @@
 | [Q3 中断与恢复](../gm20b-q3-irq-20261128/README.md) | 路由计数、未响应事件、离线 ETL 及日用回滚 |
 | [Q4 游戏与采集环境](../gm20b-q4-fte-20261128/README.md) | 不限帧核对、首跑、主机额度与 ABI 构建 |
 | [Q9 Win32 缓存成功读取](../gm20b-q9-win32-hits-20261128/README.md) | 成功路径、两种测量顺序和收益范围 |
+| [Q5 组件组合](../gm20b-q5-combination-20261128/README.md) | 单次源差异、可逆树对象、合并包与晋升缺口 |
+| [Q7 描述符观察](../gm20b-q7-descriptors-20261128/README.md) | 历史字段缺口、完整观察 UMD 与分项测量夹具 |
+| [Q10 私有 x86 绘图](../gm20b-q10-private-x86-20261128/README.md) | 真正的 DDI 绘图、16 像素读回、实际 DLL 与恢复 |
 
 B0 组件与当前启动许可见[实机交接顶部](../TGD3D_COLD_BOOT_HANDOFF_20261113.md)。下一项及优先级见[工作队列](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md>)。

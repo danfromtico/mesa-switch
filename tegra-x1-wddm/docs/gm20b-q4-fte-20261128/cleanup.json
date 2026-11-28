@@ -1,0 +1,84 @@
+{
+  "confirmed_boot": 110483,
+  "planned_or_unplanned_restart_in_pressure_window": false,
+  "events": [
+    {
+      "id": 2004,
+      "record": 110579,
+      "provider": "Microsoft-Windows-Resource-Exhaustion-Detector"
+    },
+    {
+      "id": 2004,
+      "record": 110574,
+      "provider": "Microsoft-Windows-Resource-Exhaustion-Detector"
+    },
+    {
+      "id": 2004,
+      "record": 110573,
+      "provider": "Microsoft-Windows-Resource-Exhaustion-Detector"
+    },
+    {
+      "id": 2004,
+      "record": 110553,
+      "provider": "Microsoft-Windows-Resource-Exhaustion-Detector"
+    }
+  ],
+  "event_window": "System RecordID > 110548, native query through 21:10 UTC; queried IDs 12/41/6008/1001/4101/1074/2004.",
+  "case_processes_gone": true,
+  "how_they_exited": "unverified",
+  "latest_headroom_bytes": [
+    5279535104,
+    5281378304
+  ],
+  "before_pressure_state": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/native-headroom-direct3.stdout",
+    "sha256": "8b18db0490fe5f5bf45b165bbf448a06404e65f87bf91454820b02ba5aeec54d"
+  },
+  "returned_samples": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/native-read-headroom-t2103.stdout",
+      "sha256": "e5e8e9a4a65b859d1223a33f1a8255d5b7c00733a76658bb977508b14419c8b5"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/native-read-headroom-t2105.stdout",
+      "sha256": "657b916eeb99b961544994bc3572005a4ff2713202fc8b8203fca354fd7083cf"
+    }
+  ],
+  "raw_events": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/native-read-events-clean1.stdout",
+    "sha256": "13886d7f588f1285e0c1463701a0419d12430405835c54ddcf887d84bfc5bed6"
+  },
+  "app_settings": {
+    "experiment": "bbd476906aea22b151872336b18b67bacc68a1d0847dc6e5150d7ee39cb80bbc",
+    "restored": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1"
+  },
+  "exact_baseline": {
+    "boot": 110483,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-28T21:11:17.6513181Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 90
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "eight_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "permanent": true,
+  "one_time": false,
+  "x86_attempt": "native schtasks reported task missing; the preceding Windows CLR failed before dispatch. No x86 game was observed."
+}

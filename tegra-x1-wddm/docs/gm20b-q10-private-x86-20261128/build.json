@@ -1,0 +1,111 @@
+{
+  "versions": [
+    {
+      "version": "first",
+      "binary": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw.exe",
+        "sha256": "78e6331e2cd8eeddd448c4b5b94a56420c86fc73b256660f139c80a0a461a814"
+      },
+      "source": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw-v1.cpp",
+        "sha256": "6ddb5d82e3590657ca76fbc40ea17cddaf5c713129394ed0883224814b9285f4"
+      },
+      "callbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/kmt-bridge-v1.h",
+        "sha256": "43ba9de6c3de6fa3a3fcce976aa88343115cc3e43e7677f22ebd41ea3d46515a"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/full-build-2.log",
+        "sha256": "2ae02132141ffcae94555868262e2b126bd2b2f973fb1ec0f970d279a897c853"
+      }
+    },
+    {
+      "version": "second",
+      "binary": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw-v2.exe",
+        "sha256": "56610ac0e18437c9c2f44ad1558ea869d1dc5db0dd2af51489df77a54b7e3b44"
+      },
+      "source": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw-v2.cpp",
+        "sha256": "0602a78c2759b250abead1f102fb74f841c38dbe5c3008ff0904cff046f43f42"
+      },
+      "callbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/kmt-bridge.h",
+        "sha256": "5600e9be043d14792327fd62f05bb142a9c2248e5715d6cd4893c2b6555c9579"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/full-build-3.log",
+        "sha256": "df4e3304544de9b22160eff5d851dfdd1cd751be0d8ebf9f4201e4a9f55a43e2"
+      }
+    },
+    {
+      "version": "qualified",
+      "binary": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw-v3.exe",
+        "sha256": "3e4d2ff106ed10e0a1506915f233dc53747508aa38f8750fa20e79ecb38e8ba5"
+      },
+      "source": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw.cpp",
+        "sha256": "194c26d513c9a26cb72b1c60dfae16d8d07e7993ef123bf91164a175a34e9038"
+      },
+      "callbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/kmt-bridge.h",
+        "sha256": "5600e9be043d14792327fd62f05bb142a9c2248e5715d6cd4893c2b6555c9579"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/full-build-4.log",
+        "sha256": "8a8f7b0cc3814e4693496e1dac2490f7c7a6bf2b5f495ea68001a0868ada9ca4"
+      }
+    }
+  ],
+  "original_v1_provenance": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/entry-and-fixture.json",
+    "sha256": "f72f3083f1390d37632dce7daacd10ba6960656a31e43a3aae90851120f2e3cb"
+  },
+  "scope": "The historical v1 hash resolves to the saved -v1 source and header. The current source path identifies v3.",
+  "command": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/build.sh",
+    "sha256": "335d3555bd26662de2e534cd32c0e78fec778df4247105170cc7cc6516e87eaf"
+  },
+  "abi": "PE32 I386",
+  "selected_umd_icd": {
+    "nvk": {
+      "file": "libvulkan_nouveau.dll",
+      "unsigned": "ac7ec601a0c5264e72a6898c29429a0d887059aaf381c23b349eeaf9367d157f",
+      "signed": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+      "machine": "I386",
+      "chpe": [
+        "CHPEMetadataPointer: 0x0"
+      ]
+    },
+    "umd": {
+      "file": "TegraGpuD3DVk.dll",
+      "unsigned": "7aec0545a830884b10920600e34b29ef7f2aa5fd6274e4199273054a9776c5f8",
+      "signed": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33",
+      "machine": "I386",
+      "chpe": [
+        "CHPEMetadataPointer: 0x0"
+      ]
+    },
+    "test_files": {
+      "test-exec-transport.exe": "920b8382dde823d9d5504df9595a046e84d990a80ecaaf588645aab4450713e7",
+      "test-kmt-displayable.exe": "cd1d5401cdb2614158c983d15585b036aeeda5c05bf1f9dcd65af73c1e9f8f40",
+      "test-kmt-memory.exe": "aefe33da9f7e029a48e25ccfc0938e4479e984135ea5783ffb425f87392f8840",
+      "test-kmt-shared.exe": "cb0a525c25db7b7572ab920182e654fcc82ac1bcf5dc2f38bde37269236d5ab8",
+      "test-kmt-sync.exe": "84afb0e00ecd532c47c9f3b940c22142d1df614e308b521f4a9eda436cabcfe4",
+      "test-kmt.exe": "6870653c092da3c9689bdbeb6a40ca0b056dc457438fd74e37e139716b3f4a14",
+      "test-nvk-mem-registry.exe": "241e7c6abf83ed1da8476348a41539a7417b356283e159109cf54ad10d246969",
+      "test-nvk-native-payload.exe": "62aa65cbed1d1e241295186b599bd3f408050e9983be754f50dda14808721fee",
+      "test-nvk-win-memory-index.exe": "0e4929ece03c58800328796cb9d30559c6415db86b743b15c5a0243f705ff1a3",
+      "test-nvk-win32-owner.exe": "02f1b947225390edaa008a1c17ffd85a8a81c46a9eb878406acee3c53629241b",
+      "test-nvk-win32-sync.exe": "215d257c6b33e6f753ebdd9dde8aeb1d596306998f7655286e77a48cbfe64fed",
+      "test-nvk-win32-written.exe": "4b89949b57dbea0d78409b257a54744c2a6002284c1de9fcc0247ee43837c06b",
+      "test-win32-image-flags.exe": "1e666fdc108122571b6d8358348523e050a93acac86fe0041436a2cf21532a11",
+      "test-win32-pacing.exe": "0ab3337aea208cc759ba8a9ec03962db1d84924b4e621c7b59cf96cfe97c2878",
+      "tgd3d-contracts.exe": "1d61e5eb53ba57a0a2ca1c4812fe4652ede5e3e658151b6d302fff6607eae46b",
+      "test-win32-disk-cache.exe": "852930ae622e64aa37b3174f581672c7135fe2bf8182e48ce0d79ce5c909d540",
+      "bench-win32-shader-cache.exe": "54132e7600f5bba744d08d4fe60d5bb6a42619fff51f4cdf1038083975fc4998",
+      "reference-bench.exe": "1716d53e2a27bfb3476ed4ac09099894920e07254d1551938a481a48eeed18df"
+    }
+  }
+}

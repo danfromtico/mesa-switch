@@ -1,0 +1,42 @@
+{
+  "status": "blocked",
+  "source_apply_reverse": [
+    {
+      "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+      "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+    },
+    {
+      "tree": "7206688e37bbab55ef4949b397844e9167a51cc2",
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799"
+    },
+    {
+      "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+      "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+    }
+  ],
+  "combined_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+    "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+    "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+  },
+  "cpu_eligible": 56,
+  "current_combined_device_tests": 0,
+  "package": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/retained-combination.zip",
+    "sha256": "bba31cd0bb1c454aee90afd3752da52c66b439a0cb15af588e8ab45184d077b1"
+  },
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stack-delta.patch",
+    "sha256": "2d8e5608decd458b3c5f81fc189b0b91a5679b8ef5b399eedc9e1d3b635097e8"
+  },
+  "per_candidate": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/eligibility.json",
+    "sha256": "30002efffb6a842c6de99c55fc9b5868ce623af84444a4681f292db94989bbc1"
+  },
+  "restore_status": "Actual rollback of this exact combination has not been demonstrated; prior independent B0 restorations are preserved."
+}

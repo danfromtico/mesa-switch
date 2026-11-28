@@ -62,5 +62,9 @@
       "bytes": 64
     }
   ],
-  "remedy_status": "Pending exact identity guarded stop and native headroom readback."
+  "remedy_status": "Both owned observers are absent on two native reads of unchanged boot 110483. 5.28 GB commit headroom, B0 Code 0, original loader and permanent permit reverified. The private recovery tool never produced an execution receipt.",
+  "recovery": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/recovered-pressure.json",
+    "sha256": "d83421b6c7cc1270b0e0196e9f43ca1ff619b4fc04362ca5d95c4830de69445b"
+  }
 }

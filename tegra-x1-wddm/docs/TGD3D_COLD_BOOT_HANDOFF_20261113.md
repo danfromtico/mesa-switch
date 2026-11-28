@@ -2,9 +2,9 @@
 
 ## 2026-11-28 当前日用 B0
 
-截至 Q4 的最近实机读数，boot 110483 日用 KMD 仍被选中，Q4 的 x64 游戏已加载日用 DLL。两条仅匹配 Q4 游戏路径的 Vulkan loader 规则已暂存，原始字节已备份。两个 Q4 状态查询超时后继续占用约 5.24 GB 私有内存。需要先核对查询退役及提交余量，再核验 Code 0、许可与原配置恢复。六个本地 ICD 完整构建尚无新实机加载回执。[Q4 记录](gm20b-q4-fte-20261128/README.md)
+Q10 完成私有 x86 离屏绘图。最近实际恢复为 boot 110870、Code 0、oem53.inf、永久许可，日用目录为 C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80。八项组件、101 个包文件、私有 x86 ICD 与原 loader 已核验。Q10 的实机测试文件和采集器已清理。Q4 的游戏目录留供下一轮使用。[Q10 恢复](gm20b-q10-private-x86-20261128/cleanup.json)
 
-Q3 已恢复用户确认的 B0。最近核验为 boot 110483、GPU Code 0、oem53.inf、永久许可，目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`。八项组件、101 个包文件、私有 x86 ICD 与原加载器配置均已与回滚材料核对。oem3.inf 和 oem0.inf 已清理。当前无保持现场要求。[恢复与清理回执](gm20b-q3-irq-20261128/cleanup.json)
+Q4 的两个历史只读观察进程已经退出，boot 110483 随后核实 5.28 GB 提交余量和四条 2004。Q3 的 oem3.inf、oem0.inf 已清理。两轮恢复证据保留在各自目录。[Q4 恢复](gm20b-q4-fte-20261128/cleanup.json) [Q3 清理](gm20b-q3-irq-20261128/cleanup.json)
 
 Q3 计数 KMD 在 boot 110327 的实机无响应仍为开放故障。取回的两个 ETL 均无可归属的源计数。Q1 已定位颜色未写，Q2 已登记历史采样的置信范围，Q8 的 EC 冷缓存默认启用实验未达阈值。下一项为 Q4 的不限帧回放。[Q3 故障回执](gm20b-q3-irq-20261128/unresponsive-110327.json)
 

@@ -1,0 +1,80 @@
+{
+  "source": {
+    "head": "ebc0cffca484e8a0db6bd4296926bcd9c6d9d2d4",
+    "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw_build": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/arm64/result.json",
+    "sha256": "77abba8fba65a0ac0bd53b4aa79f34b6a157a09d2023567d5aa9ef67452a1ac6"
+  },
+  "diagnostic_umd": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/tg_d3d_arm64.dll",
+    "sha256": "bfc23cea5878d9072f9fc2bc459dde37273f5557a5e6637e699f3307f8e0be52"
+  },
+  "probe": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/descriptor-probe.exe",
+    "sha256": "bcfb6c5340ae5302135be360552853f1aaadd0a19bfd0f3bdb69cbba8d4fc45a"
+  },
+  "runner": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/run-profile.ps1",
+    "sha256": "100867accb242ca8785a739ce4273032bcac73a98b21855da36abc39d16f1e88"
+  },
+  "source_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/instrumentation.patch",
+    "sha256": "df34eb73452e89e7ae5695a17ea4fd434bca078214ab520ce944b8a6b4b3f48d"
+  },
+  "existing_windows_umd_captures": [
+    {
+      "trace": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/umd.etl",
+        "sha256": "1b602e0afccd5a21e20fbbeff64c8d824bfc09507f001d2a8ffb147cc2283848"
+      },
+      "decoded": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/umd.data",
+        "sha256": "972b0cef7a043071e4d11a6509319870ab30db49b2473ce0390bc711628e3333"
+      },
+      "decoder_status": "ProcessTrace=0 matched=8002 invalid=0 events_lost=0 buffers_lost=0 end_time=134403657155815086 buffers_written=26",
+      "timing_kinds": {
+        "5": 221,
+        "1": 221,
+        "2": 172,
+        "4": 1,
+        "3": 1
+      },
+      "dwm_successful_submit_records": 110,
+      "dwm_recorded_draws_in_them": 3360,
+      "descriptor_profile_records": 0
+    },
+    {
+      "trace": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/umd.etl",
+        "sha256": "12b49209507da0f6633479c199d87e89851fa5b53ba867f54f2786c7504c1b65"
+      },
+      "decoded": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/umd.data",
+        "sha256": "41925ecccbea039c37d613689773dc121c71c68b1b47ef3a68e1b84aaa44b7ea"
+      },
+      "decoder_status": "ProcessTrace=0 matched=6454 invalid=0 events_lost=0 buffers_lost=0 end_time=134403658225412685 buffers_written=21",
+      "timing_kinds": {
+        "5": 166,
+        "1": 166,
+        "2": 113,
+        "4": 1,
+        "3": 1
+      },
+      "dwm_successful_submit_records": 76,
+      "dwm_recorded_draws_in_them": 1446,
+      "descriptor_profile_records": 0
+    }
+  ],
+  "per_draw_cost_measured": false,
+  "candidate_fast_path_implemented": false,
+  "call_sites": [
+    "src/nouveau/tgd3d/tgd3d_draw.cpp: alloc_descriptor_snapshot, bind_constant_buffers, bind_textures, prepare_draw, record_draw",
+    "src/nouveau/tgd3d/tgd3d_compute.cpp: graphics UAV descriptors",
+    "src/nouveau/vulkan/nvk_descriptor_set.c: nvk_descriptor_set_create, nvk_UpdateDescriptorSets",
+    "src/nouveau/vulkan/nvk_cmd_buffer.c: nvk_CmdBindDescriptorSets2KHR"
+  ],
+  "actual_work": "Clean texture/texel/CB inputs reuse their recorded set. CB slice lifetime is extended on each draw. Dirty supported bindings allocate fresh sets from existing per-frame/per-retired pools and reuse D3D write scratch. Blit and compute-only events are outside the graphics draw scope.",
+  "probe_expected": "32 independently colored texels after 32 draws per process. Stable versus alternating two real CB/SRV resources, separately and together. Record raw QPC for alloc/update/bind and entire descriptor sections; keep no-op/failed draws separate."
+}
