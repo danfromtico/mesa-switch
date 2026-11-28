@@ -134,4 +134,13 @@ LONG tg_kmt_submit_indirect(uint32_t context, uint64_t address, const void *word
                             const struct tg_gpu_submit_indirect *indirect,
                             uint32_t count, const uint32_t *allocations);
 
+/* Submit an already-built version 1/2 private payload, without allocating or
+ * recopying its command words. The caller owns the serialized span and keeps
+ * it unchanged until this call returns, on success or failure. KMT/KMD capture
+ * and validation are unchanged; address is still the originating GPU VA.
+ */
+LONG tg_kmt_submit_payload(uint32_t context, uint64_t address,
+                           const void *payload, uint32_t payload_bytes,
+                           uint32_t count, const uint32_t *allocations);
+
 #endif

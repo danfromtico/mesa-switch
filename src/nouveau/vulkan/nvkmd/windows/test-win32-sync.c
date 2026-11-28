@@ -3,6 +3,7 @@
  * No physical device is opened; handle duplication uses the Windows API. */
 #include "nvkmd_windows.h"
 #include "exec_transport.h"
+#include "native_payload.h"
 #include "nvk_device.h"
 #include "vk_alloc.h"
 #include "vk_common_entrypoints.h"
@@ -36,6 +37,9 @@ static struct {
    volatile LONG signal_calls;
    volatile LONG linear_submits;
    volatile LONG indirect_submits;
+   volatile LONG payload_submits;
+   uint32_t last_payload_bytes;
+   uint8_t last_payload[TG_GPU_INDIRECT_HEADER_BYTES + TG_GPU_SUBMIT_MAX_BYTES];
    uint32_t last_sync_count;
    uint32_t last_sync_handles[WSI_WIN32_RUNTIME_MAX_SYNCS];
    uint64_t last_sync_points[WSI_WIN32_RUNTIME_MAX_SYNCS];
@@ -259,6 +263,12 @@ static void runtime_contract(struct nvk_device *nvk, struct nvkmd_windows_dev *k
    CHECK(nvkmd_ctx_exec(ctx, &nvk->vk.base, 2, rt_execs) == VK_ERROR_DEVICE_LOST);
    CHECK(rt.submits == 4 && mem.refcnt == 1 && !mem.map_cnt);
    rt.fail_submit = false; rt.batch_mode = false;
+   const struct nvkmd_ctx_exec unsupported_indirect[2] = {
+      {.addr = 0x100004, .size_B = 16, .incomplete = true},
+      {.addr = 0x100000, .size_B = 4, .no_prefetch = true},
+   };
+   CHECK(nvkmd_ctx_exec(ctx, &nvk->vk.base, 2, unsupported_indirect) == VK_ERROR_FEATURE_NOT_PRESENT);
+   CHECK(rt.submits == 4 && mem.refcnt == 1 && !mem.map_cnt);
    list_del(&mem.link); simple_mtx_destroy(&mem.map_mutex); simple_mtx_destroy(&kmd->base.mems_mutex);
    nvkmd_ctx_destroy(ctx); vk_common_DestroySemaphore(device, sem, NULL);
    CHECK(!rt.context_refs && !live && !contexts && gpu_waits == 1 && gpu_signals == 1);
@@ -472,6 +482,43 @@ tg_kmt_submit_indirect(uint32_t context, uint64_t address, const void *words,
 }
 
 LONG
+tg_kmt_submit_payload(uint32_t context, uint64_t address, const void *payload,
+                      uint32_t payload_bytes, uint32_t count, const uint32_t *allocations)
+{
+   CHECK(kmt_batch.enabled && context > 100u);
+   const uint32_t bytes = tg_native_payload_command_bytes(context, address, payload,
+                                                          payload_bytes, count, allocations, 16);
+   if (!bytes)
+      return TG_KMT_INVALID_PARAMETER;
+   struct tg_gpu_submit_request request;
+   memcpy(&request, payload, sizeof(request));
+   CHECK(request.version == TG_GPU_SUBMIT_ABI_INDIRECT);
+   InterlockedIncrement(&kmt_batch.indirect_submits);
+   InterlockedIncrement(&kmt_batch.payload_submits);
+   if (!kmt_batch.concurrent) {
+      CHECK(payload_bytes <= sizeof(kmt_batch.last_payload));
+      kmt_batch.last_payload_bytes = payload_bytes;
+      memcpy(kmt_batch.last_payload, payload, payload_bytes);
+      if (kmt_batch.submit_count < ARRAY_SIZE(kmt_batch.submit_addrs)) {
+         const uint32_t idx = kmt_batch.submit_count++;
+         kmt_batch.submit_addrs[idx] = address;
+         kmt_batch.submit_bytes[idx] = bytes;
+         kmt_batch.submit_written_count[idx] = count;
+         if (count)
+            memcpy(kmt_batch.submit_written[idx], allocations, count * sizeof(*allocations));
+         kmt_batch.submit_is_indirect[idx] = true;
+         memcpy(kmt_batch.submit_words[idx], (const uint8_t *)payload + TG_GPU_INDIRECT_HEADER_BYTES,
+                MIN2(bytes, (uint32_t)sizeof(kmt_batch.submit_words[idx])));
+      }
+   }
+   if (kmt_batch.fail_next_submit) {
+      kmt_batch.fail_next_submit = false;
+      return TG_KMT_DEVICE_REMOVED;
+   }
+   return 0;
+}
+
+LONG
 tg_kmt_wait_fences(const struct tg_kmt_device *dev, uint32_t count,
                    const uint32_t *handles, const uint64_t *points, bool any, DWORD timeout)
 {
@@ -490,6 +537,8 @@ struct batch_mem_backing {
    struct nvkmd_mem mem;
    struct nvkmd_va va;
    uint32_t *words;
+   unsigned map_calls, unmap_calls;
+   bool fail_map;
 };
 
 static VkResult
@@ -498,6 +547,9 @@ batch_mem_map(struct nvkmd_mem *mem, struct vk_object_base *log,
 {
    (void)log; (void)fixed; (void)flags;
    struct batch_mem_backing *b = container_of(mem, struct batch_mem_backing, mem);
+   b->map_calls++;
+   if (b->fail_map)
+      return VK_ERROR_MEMORY_MAP_FAILED;
    *out = b->words;
    return VK_SUCCESS;
 }
@@ -508,6 +560,7 @@ batch_mem_unmap(struct nvkmd_mem *mem, enum nvkmd_mem_map_flags flags, void *map
    (void)flags;
    struct batch_mem_backing *b = container_of(mem, struct batch_mem_backing, mem);
    CHECK(map == b->words);
+   b->unmap_calls++;
 }
 
 struct concurrent_worker_args {
@@ -749,7 +802,76 @@ kmt_batch_and_concurrency_tests(struct nvk_device *nvk, struct nvkmd_windows_dev
    CHECK(kmt_batch.submit_count == 1 && b0.mem.refcnt == 1 && !b0.mem.map_cnt &&
          b1.mem.refcnt == 1 && !b1.mem.map_cnt);
 
-   /* 6. Concurrent execution on two KMT contexts sharing device mems_mutex. */
+   /* 6. Actual indirect queue path: prefix/suffix enter one final payload;
+    * the GPU parameter BO is range-checked but never CPU-mapped. */
+   const uint32_t dispatch_prefix[] = {
+      0x20000000u | (1u << 16) | (NVB06F_WFI >> 2), NVB06F_WFI_SCOPE_ALL,
+      0xa0000000u | (8u << 16) | (NVB197_CALL_MME_MACRO(NVK_MME_DISPATCH_INDIRECT) >> 2),
+   };
+   memcpy(buf0 + 32, dispatch_prefix, sizeof(dispatch_prefix));
+   for (unsigned i = 0; i < 74; i++) buf1[64 + i] = 0x13579bdfu ^ (i * 0x10203u);
+   const struct nvkmd_ctx_exec dispatch[3] = {
+      {.addr = b0.va.addr + 128, .size_B = sizeof(dispatch_prefix), .incomplete = true,
+       .written_count = 2, .written_allocations = w0},
+      {.addr = bi.va.addr, .size_B = 12, .no_prefetch = true},
+      {.addr = b1.va.addr + 256, .size_B = 296},
+   };
+   const LONG prior_payloads = kmt_batch.payload_submits;
+   const unsigned parameter_maps = bi.map_calls;
+   const unsigned prefix_maps = b0.map_calls, prefix_unmaps = b0.unmap_calls;
+   const unsigned suffix_maps = b1.map_calls, suffix_unmaps = b1.unmap_calls;
+   bi.fail_map = true;
+   kmt_batch.submit_count = 0;
+   CHECK(nvkmd_ctx_exec(ctx0, &nvk->vk.base, 3, dispatch) == VK_SUCCESS);
+   CHECK(kmt_batch.payload_submits == prior_payloads + 1 &&
+         kmt_batch.payload_submits == kmt_batch.indirect_submits &&
+         kmt_batch.submit_count == 1 && kmt_batch.submit_addrs[0] == dispatch[0].addr &&
+         kmt_batch.submit_bytes[0] == sizeof(dispatch_prefix) + 296 &&
+         kmt_batch.submit_written_count[0] == 2 &&
+         !memcmp(kmt_batch.submit_written[0], w0, sizeof(w0)));
+   uint8_t expected_wire[TG_GPU_INDIRECT_HEADER_BYTES + sizeof(dispatch_prefix) + 296];
+   const struct tg_gpu_submit_request expected_request = {
+      TG_GPU_SUBMIT_ABI_INDIRECT, sizeof(expected_wire), sizeof(dispatch_prefix) + 296, 0,
+   };
+   const struct tg_gpu_submit_indirect expected_indirect = {bi.va.addr, 12, sizeof(dispatch_prefix)};
+   memcpy(expected_wire, &expected_request, sizeof(expected_request));
+   memcpy(expected_wire + sizeof(expected_request), &expected_indirect, sizeof(expected_indirect));
+   memcpy(expected_wire + TG_GPU_INDIRECT_HEADER_BYTES, dispatch_prefix, sizeof(dispatch_prefix));
+   memcpy(expected_wire + TG_GPU_INDIRECT_HEADER_BYTES + sizeof(dispatch_prefix), buf1 + 64, 296);
+   CHECK(kmt_batch.last_payload_bytes == sizeof(expected_wire) &&
+         !memcmp(kmt_batch.last_payload, expected_wire, sizeof(expected_wire)));
+   CHECK(b0.mem.refcnt == 1 && !b0.mem.map_cnt && b1.mem.refcnt == 1 && !b1.mem.map_cnt &&
+         bi.mem.refcnt == 1 && !bi.mem.map_cnt && bi.map_calls == parameter_maps);
+   CHECK(b0.map_calls == prefix_maps + 1 && b0.unmap_calls == prefix_unmaps + 1 &&
+         b1.map_calls == suffix_maps + 1 && b1.unmap_calls == suffix_unmaps + 1);
+
+   kmt_batch.fail_next_submit = true;
+   CHECK(nvkmd_ctx_exec(ctx0, &nvk->vk.base, 3, dispatch) == VK_ERROR_DEVICE_LOST);
+   CHECK(kmt_batch.payload_submits == prior_payloads + 2 &&
+         b0.mem.refcnt == 1 && !b0.mem.map_cnt && b1.mem.refcnt == 1 && !b1.mem.map_cnt &&
+         bi.mem.refcnt == 1 && !bi.mem.map_cnt);
+   for (unsigned bad = 0; bad < 7; bad++) {
+      struct nvkmd_ctx_exec invalid[3]; memcpy(invalid, dispatch, sizeof(invalid));
+      VkResult expected_error = VK_ERROR_DEVICE_LOST;
+      if (bad == 0) invalid[0].written_allocations = bad_written;
+      if (bad == 1) invalid[1].addr = bi.va.addr + bi.mem.size_B - 8;
+      if (bad == 2) invalid[2].addr = b1.va.addr + b1.mem.size_B - 4;
+      if (bad == 3) invalid[0].addr = b0.va.addr + b0.mem.size_B - 8;
+      if (bad == 4) { b0.fail_map = true; expected_error = VK_ERROR_MEMORY_MAP_FAILED; }
+      if (bad == 5) { b1.fail_map = true; expected_error = VK_ERROR_MEMORY_MAP_FAILED; }
+      if (bad == 6) invalid[1].addr = UINT64_MAX - 3;
+      CHECK(nvkmd_ctx_exec(ctx0, &nvk->vk.base, 3, invalid) == expected_error);
+      CHECK(kmt_batch.payload_submits == prior_payloads + 2 &&
+            b0.mem.refcnt == 1 && !b0.mem.map_cnt && b1.mem.refcnt == 1 && !b1.mem.map_cnt &&
+            bi.mem.refcnt == 1 && !bi.mem.map_cnt && bi.map_calls == parameter_maps);
+      b0.fail_map = b1.fail_map = false;
+   }
+   CHECK(nvkmd_ctx_exec(ctx0, &nvk->vk.base, 2, dispatch) == VK_ERROR_FEATURE_NOT_PRESENT);
+   CHECK(kmt_batch.payload_submits == prior_payloads + 2 &&
+         b0.mem.refcnt == 1 && !b0.mem.map_cnt && b1.mem.refcnt == 1 && !b1.mem.map_cnt);
+   bi.fail_map = false;
+
+   /* 7. Concurrent execution on two KMT contexts sharing device mems_mutex. */
    kmt_batch.concurrent = true;
    const LONG prior_submits = kmt_batch.linear_submits;
    struct concurrent_worker_args a0 = {nvk, ctx0, {syncs[0], syncs[1]}, 0x200000, 0x200010};

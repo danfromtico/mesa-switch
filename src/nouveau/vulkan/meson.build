@@ -382,7 +382,24 @@ _dev_icd = custom_target(
 
 devenv.append('VK_DRIVER_FILES', _dev_icd.full_path())
 
+if with_tests
+  test('nvk_win_memory_index', executable('test-nvk-win-memory-index',
+    'nvkmd/windows/test-win-memory-index.c',
+    include_directories : [inc_src],
+    dependencies : [idep_mesautil]), suite : ['nouveau'])
+  test('nvk_native_payload', executable('test-nvk-native-payload',
+    'nvkmd/windows/test-native-payload.c',
+    include_directories : [inc_src, include_directories('../headers')]),
+    suite : ['nouveau'])
+endif
+
 if with_tests and with_platform_windows
+  test('nvk_mem_registry', executable('test-nvk-mem-registry',
+    'nvkmd/test-mem-registry.c',
+    include_directories : [inc_include, inc_src, include_directories('.')],
+    dependencies : nvk_deps,
+    link_with : libnvk,
+    link_args : ld_args_gc_sections), suite : ['nouveau'])
   executable('nvk-meta-state-check', 'test_nvk_meta_state.c',
     include_directories : [inc_include, inc_src, include_directories('.')],
     dependencies : [

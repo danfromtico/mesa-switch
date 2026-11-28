@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "nvkmd_windows.h"
 #include "exec_transport.h"
+#include "indirect_payload.h"
 #include "nvk_device.h"
 #include "submit_abi.h"
 #include "util/os_time.h"
@@ -375,7 +376,7 @@ copy_exec_cpu_words(struct nvkmd_dev *dev, struct vk_object_base *log,
       return vk_error(log, VK_ERROR_DEVICE_LOST);
 
    VkResult result = VK_ERROR_DEVICE_LOST;
-   if (offset <= mem->size_B && size_B <= mem->size_B - offset) {
+   if (win_memory_range_valid(addr, size_B, offset, mem->size_B)) {
       void *cpu = NULL;
       result = nvkmd_mem_map(mem, log, NVKMD_MEM_MAP_RD, NULL, &cpu);
       if (result == VK_SUCCESS) {
@@ -398,9 +399,30 @@ exec_va_range_live(struct nvkmd_dev *dev, uint64_t addr, uint32_t size_B)
    struct nvkmd_mem *mem = nvkmd_dev_lookup_mem_by_va(dev, addr, &offset);
    if (!mem)
       return false;
-   const bool ok = offset <= mem->size_B && size_B <= mem->size_B - offset;
+   const bool ok = win_memory_range_valid(addr, size_B, offset, mem->size_B);
    nvkmd_mem_unref(mem);
    return ok;
+}
+
+struct indirect_payload_context {
+   struct nvkmd_dev *dev;
+   struct vk_object_base *log;
+   VkResult result;
+};
+
+static bool
+copy_indirect_payload_words(void *data, uint64_t address, uint32_t bytes, void *dst)
+{
+   struct indirect_payload_context *ctx = data;
+   ctx->result = copy_exec_cpu_words(ctx->dev, ctx->log, address, bytes, dst);
+   return ctx->result == VK_SUCCESS;
+}
+
+static bool
+indirect_payload_range_live(void *data, uint64_t address, uint32_t bytes)
+{
+   struct indirect_payload_context *ctx = data;
+   return exec_va_range_live(ctx->dev, address, bytes);
 }
 
 static VkResult
@@ -424,40 +446,31 @@ win_ctx_exec_indirect(struct nvkmd_ctx *base, struct vk_object_base *log,
    if (status != TG_WIN_EXEC_INDIRECT)
       return vk_errorf(log, VK_ERROR_FEATURE_NOT_PRESENT, "%s", tg_win_exec_status_str(status));
 
-   uint32_t *words = malloc(TG_GPU_SUBMIT_MAX_BYTES);
-   if (!words)
+   struct indirect_payload_context copy_ctx = {.dev = base->dev, .log = log};
+   struct tg_win_indirect_payload payload;
+   switch (tg_win_indirect_payload_build(slices, count, copy_indirect_payload_words,
+                                         indirect_payload_range_live, &copy_ctx, &payload)) {
+   case TG_WIN_PAYLOAD_SUCCESS:
+      break;
+   case TG_WIN_PAYLOAD_NO_MEMORY:
       return vk_error(log, VK_ERROR_OUT_OF_HOST_MEMORY);
-   VkResult result = copy_exec_cpu_words(base->dev, log, slices[0].addr, slices[0].size_B, words);
-   if (result != VK_SUCCESS)
-      goto done;
-
-   struct tg_win_exec_packet pkt = tg_win_exec_plan_step(slices, 0, count, words);
-   if (pkt.status != TG_WIN_EXEC_INDIRECT) {
-      result = vk_errorf(log, VK_ERROR_FEATURE_NOT_PRESENT, "%s (MME slot %u)",
-                         tg_win_exec_status_str(pkt.status), pkt.mme_slot);
-      goto done;
-   }
-   if (!exec_va_range_live(base->dev, pkt.indirect.address, pkt.indirect.bytes)) {
-      result = vk_error(log, VK_ERROR_DEVICE_LOST);
-      goto done;
-   }
-   if (pkt.indirect.suffix_offset) {
-      result = copy_exec_cpu_words(base->dev, log, slices[2].addr,
-                                   pkt.command_bytes - pkt.indirect.suffix_offset,
-                                   (uint8_t *)words + pkt.indirect.suffix_offset);
-      if (result != VK_SUCCESS)
-         goto done;
+   case TG_WIN_PAYLOAD_COPY_FAILED:
+      return copy_ctx.result;
+   case TG_WIN_PAYLOAD_INDIRECT_NOT_LIVE:
+      return vk_error(log, VK_ERROR_DEVICE_LOST);
+   case TG_WIN_PAYLOAD_INVALID_EXEC:
+      return vk_errorf(log, VK_ERROR_FEATURE_NOT_PRESENT, "%s (MME slot %u)",
+                       tg_win_exec_status_str(payload.packet.status), payload.packet.mme_slot);
    }
 
    struct windows_ctx *ctx = container_of(base, struct windows_ctx, base);
-   LONG submit = tg_kmt_submit_indirect(ctx->context, slices[0].addr, words,
-                                        pkt.command_bytes, &pkt.indirect,
-                                        execs[0].written_count, execs[0].written_allocations);
-   result = nvkmd_windows_status(log, "D3DKMTSubmitCommand (indirect)", submit,
-                                 VK_ERROR_DEVICE_LOST);
-   *consumed = pkt.consumed;
-done:
-   free(words);
+   LONG submit = tg_kmt_submit_payload(ctx->context, slices[0].addr, payload.data,
+                                      payload.size_B, execs[0].written_count,
+                                      execs[0].written_allocations);
+   VkResult result = nvkmd_windows_status(log, "D3DKMTSubmitCommand (indirect)", submit,
+                                        VK_ERROR_DEVICE_LOST);
+   *consumed = payload.packet.consumed;
+   free(payload.data);
    return result;
 }
 
@@ -545,7 +558,7 @@ win_ctx_exec(struct nvkmd_ctx *base, struct vk_object_base *log,
       struct nvkmd_mem *mem0 = nvkmd_dev_lookup_mem_by_va(base->dev, exec->addr, &offset0);
       if (!mem0)
          return vk_error(log, VK_ERROR_DEVICE_LOST);
-      if (offset0 > mem0->size_B || exec->size_B > mem0->size_B - offset0) {
+      if (!win_memory_range_valid(exec->addr, exec->size_B, offset0, mem0->size_B)) {
          nvkmd_mem_unref(mem0);
          return vk_error(log, VK_ERROR_DEVICE_LOST);
       }
@@ -564,7 +577,8 @@ win_ctx_exec(struct nvkmd_ctx *base, struct vk_object_base *log,
             break;
          if (exec->addr > UINT64_MAX - batch_bytes ||
              next->addr != exec->addr + batch_bytes ||
-             next->size_B > mem0->size_B - offset0 - batch_bytes)
+             !win_memory_range_valid(exec->addr, (uint64_t)batch_bytes + next->size_B,
+                                     offset0, mem0->size_B))
             break;
          uint32_t next_written[TG_WIN_EXEC_MAX_WRITTEN];
          uint32_t next_written_count = written_count;

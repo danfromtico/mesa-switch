@@ -12,6 +12,7 @@
 #include <wchar.h>
 #include "allocation_abi.h"
 #include "submit_abi.h"
+#include "native_payload.h"
 
 /* Keep the failing API/NTSTATUS before cleanup, even when a desktop process
  * has no stderr or Vulkan debug messenger. One debugger message per failure. */
@@ -748,54 +749,58 @@ tg_kmt_signal_gpu(uint32_t context, uint32_t count, const uint32_t *handles,
    return D3DKMTSignalSynchronizationObjectFromGpu(&args);
 }
 
+/* All callers validate the metadata before entering this SDK-only helper. */
+static LONG
+submit_command_payload(uint32_t context, uint64_t address, uint32_t bytes,
+                       const void *payload, uint32_t payload_bytes,
+                       uint32_t count, const uint32_t *allocations)
+{
+   D3DKMT_SUBMITCOMMAND args = {
+      .NumPrimaries = count,
+      .Commands = address, .CommandLength = bytes,
+      .BroadcastContextCount = 1, .BroadcastContext = { context },
+      .pPrivateDriverData = (void *)payload, .PrivateDriverDataSize = payload_bytes,
+   };
+   if (count)
+      memcpy(args.WrittenPrimaries, allocations, count * sizeof(*allocations));
+   return D3DKMTSubmitCommand(&args);
+}
+
+LONG
+tg_kmt_submit_payload(uint32_t context, uint64_t address,
+                      const void *payload, uint32_t payload_bytes,
+                      uint32_t count, const uint32_t *allocations)
+{
+   const uint32_t bytes = tg_native_payload_command_bytes(context, address,
+      payload, payload_bytes, count, allocations, D3DDDI_MAX_WRITTEN_PRIMARIES);
+   if (!bytes)
+      return TG_KMT_INVALID_PARAMETER;
+   MemoryBarrier();
+   return submit_command_payload(context, address, bytes, payload, payload_bytes,
+                                 count, allocations);
+}
+
 LONG
 tg_kmt_submit_indirect(uint32_t context, uint64_t address, const void *words,
                        uint32_t bytes,
                        const struct tg_gpu_submit_indirect *indirect,
                        uint32_t count, const uint32_t *allocations)
 {
-   if (!context || !address || !words || !bytes || (bytes & 3) ||
-       bytes > TG_GPU_SUBMIT_MAX_BYTES || count > D3DDDI_MAX_WRITTEN_PRIMARIES ||
-       (count && !allocations))
-      return TG_KMT_INVALID_PARAMETER;
-   if (indirect && (!indirect->address || (indirect->address & 3) ||
-       !indirect->bytes || (indirect->bytes & 3) ||
-       indirect->bytes > TG_GPU_SUBMIT_MAX_BYTES ||
-       (indirect->suffix_offset & 3) || indirect->suffix_offset >= bytes))
+   if (!words || !tg_native_submit_valid(context, address, bytes, indirect,
+                                        count, allocations, D3DDDI_MAX_WRITTEN_PRIMARIES))
       return TG_KMT_INVALID_PARAMETER;
 
-   for (uint32_t i = 0; i < count; ++i) {
-      if (!allocations[i])
-         return TG_KMT_INVALID_PARAMETER;
-      for (uint32_t j = 0; j < i; ++j)
-         if (allocations[i] == allocations[j])
-            return TG_KMT_INVALID_PARAMETER;
-   }
    const uint32_t header_bytes = sizeof(struct tg_gpu_submit_request) +
       (indirect ? sizeof(*indirect) : 0u);
    const uint32_t size = header_bytes + bytes;
    uint8_t *payload = malloc(size);
    if (!payload)
       return TG_KMT_NO_MEMORY;
-   const struct tg_gpu_submit_request request = {
-      .version = indirect ? TG_GPU_SUBMIT_ABI_INDIRECT : TG_GPU_SUBMIT_ABI,
-      .size = size,
-      .command_bytes = bytes,
-   };
-   memcpy(payload, &request, sizeof(request));
-   if (indirect)
-      memcpy(payload + sizeof(request), indirect, sizeof(*indirect));
+   tg_native_payload_write_header(payload, bytes, indirect);
    MemoryBarrier();
    memcpy(payload + header_bytes, words, bytes);
-   D3DKMT_SUBMITCOMMAND args = {
-      .NumPrimaries = count,
-      .Commands = address, .CommandLength = bytes,
-      .BroadcastContextCount = 1, .BroadcastContext = { context },
-      .pPrivateDriverData = payload, .PrivateDriverDataSize = size,
-   };
-   if (count)
-      memcpy(args.WrittenPrimaries, allocations, count * sizeof(*allocations));
-   LONG status = D3DKMTSubmitCommand(&args);
+   LONG status = submit_command_payload(context, address, bytes, payload, size,
+                                        count, allocations);
    free(payload);
    return status;
 }

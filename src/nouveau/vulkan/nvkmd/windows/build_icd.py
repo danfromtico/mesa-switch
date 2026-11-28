@@ -334,7 +334,9 @@ def main():
         "-Dshader-cache=enabled", "-Dzlib=disabled", "-Dzstd=disabled", "-Dexpat=disabled",
         "-Dmesa-clc=system", "-Dbuildtype=release", f"-Dnvk-windows-kmt-object={kmt_object}",
         "-Dnvk-build-id=" + digest.hexdigest(), *extra_meson_args, env=env)
-    controls = ["test-nvk-win32-sync.exe", "test-nvk-win32-owner.exe", "test-nvk-win32-written.exe"]
+    controls = ["test-nvk-win32-sync.exe", "test-nvk-win32-owner.exe", "test-nvk-win32-written.exe",
+                "test-nvk-mem-registry.exe", "test-nvk-win-memory-index.exe",
+                "test-nvk-native-payload.exe"]
     run("ninja", "-C", build, "src/nouveau/vulkan/libvulkan_nouveau.dll",
         *("src/nouveau/vulkan/" + name for name in controls), env=env)
     for name in controls:

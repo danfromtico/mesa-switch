@@ -17,6 +17,10 @@ static bool fail_close, alias_live;
 static uint32_t expected_count;
 static LONG submit_status;
 static unsigned teardown_failure, destroyed_queues, destroyed_devices, closed_adapters;
+static uint32_t expected_payload_bytes, expected_command_bytes;
+static const void *expected_payload_pointer;
+static uint8_t expected_payload[sizeof(struct tg_gpu_submit_request) +
+                                sizeof(struct tg_gpu_submit_indirect) + TG_GPU_SUBMIT_MAX_BYTES];
 
 NTSTATUS APIENTRY D3DKMTDestroyPagingQueue(D3DDDI_DESTROYPAGINGQUEUE *q)
 {
@@ -109,13 +113,20 @@ NTSTATUS APIENTRY
 D3DKMTSubmitCommand(const D3DKMT_SUBMITCOMMAND *s)
 {
    const D3DKMT_SUBMITCOMMANDFLAGS empty_flags = {0};
-   CHECK(s->Commands == 0x20000 && s->CommandLength == 16 &&
+   CHECK(s->Commands == 0x20000 && s->CommandLength == (expected_payload_bytes ? expected_command_bytes : 16) &&
          !memcmp(&s->Flags, &empty_flags, sizeof(empty_flags)));
    CHECK(s->BroadcastContextCount == 1 && s->BroadcastContext[0] == 9);
    CHECK(s->NumPrimaries == expected_count && !s->PresentHistoryToken && !s->NumHistoryBuffers);
-   const struct tg_gpu_submit_request *r = s->pPrivateDriverData;
-   CHECK(r->version == TG_GPU_SUBMIT_ABI && r->size == sizeof(*r) + 16 && r->command_bytes == 16);
-   CHECK(s->PrivateDriverDataSize == r->size);
+   if (expected_payload_bytes) {
+      CHECK(s->PrivateDriverDataSize == expected_payload_bytes);
+      CHECK(!memcmp(s->pPrivateDriverData, expected_payload, expected_payload_bytes));
+      if (expected_payload_pointer)
+         CHECK(s->pPrivateDriverData == expected_payload_pointer); /* No recopy. */
+   } else {
+      const struct tg_gpu_submit_request *r = s->pPrivateDriverData;
+      CHECK(r->version == TG_GPU_SUBMIT_ABI && r->size == sizeof(*r) + 16 && r->command_bytes == 16);
+      CHECK(s->PrivateDriverDataSize == r->size);
+   }
    for (UINT i = 0; i < s->NumPrimaries; ++i) CHECK(s->WrittenPrimaries[i] == 22 + i);
    ++submits; return submit_status;
 }
@@ -125,6 +136,78 @@ static void reset(void)
    CHECK(!alias_live);
    paging = 0; queries = opens = closes = residents = waits = submits = 0;
    exported = NULL; fail_close = false;
+}
+
+static void
+test_submit_payloads(void)
+{
+   static uint8_t payload[sizeof(expected_payload)];
+   const uint32_t lengths[] = {16, TG_GPU_SUBMIT_MAX_BYTES};
+   uint32_t allocations[17];
+   for (unsigned i = 0; i < 17; i++) allocations[i] = 22 + i;
+   for (unsigned version = TG_GPU_SUBMIT_ABI; version <= TG_GPU_SUBMIT_ABI_INDIRECT; version++) {
+      for (unsigned length = 0; length < 2; length++) {
+         const uint32_t bytes = lengths[length];
+         const struct tg_gpu_submit_indirect indirect = {
+            .address = 0x30000, .bytes = 12, .suffix_offset = 8,
+         };
+         const uint32_t header = sizeof(struct tg_gpu_submit_request) +
+            (version == TG_GPU_SUBMIT_ABI_INDIRECT ? sizeof(indirect) : 0u);
+         const struct tg_gpu_submit_request request = {version, header + bytes, bytes, 0};
+         memcpy(payload, &request, sizeof(request));
+         if (version == TG_GPU_SUBMIT_ABI_INDIRECT)
+            memcpy(payload + sizeof(request), &indirect, sizeof(indirect));
+         for (uint32_t i = 0; i < bytes; i++) payload[header + i] = (uint8_t)(i * 17u + 3u);
+         expected_payload_bytes = request.size;
+         expected_command_bytes = bytes;
+         memcpy(expected_payload, payload, request.size);
+         submit_status = 0;
+
+         /* Old copying entry and new borrowed entry must give the actual SDK
+          * spy identical bytes, VA, command length, context and WrittenPrimaries.
+          */
+         for (expected_count = 0; expected_count <= 16; expected_count += 8) {
+            expected_payload_pointer = NULL;
+            CHECK(tg_kmt_submit_indirect(9, 0x20000, payload + header, bytes,
+                  version == TG_GPU_SUBMIT_ABI_INDIRECT ? &indirect : NULL,
+                  expected_count, allocations) == 0);
+            expected_payload_pointer = payload;
+            CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size,
+                                        expected_count, allocations) == 0);
+            CHECK(!memcmp(payload, expected_payload, request.size));
+         }
+
+         const unsigned before = submits;
+         CHECK(tg_kmt_submit_payload(0, 0x20000, payload, request.size, 0, NULL) == TG_KMT_INVALID_PARAMETER);
+         CHECK(tg_kmt_submit_payload(9, 0, payload, request.size, 0, NULL) == TG_KMT_INVALID_PARAMETER);
+         CHECK(tg_kmt_submit_payload(9, 0x20000, NULL, request.size, 0, NULL) == TG_KMT_INVALID_PARAMETER);
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size - 4, 0, NULL) == TG_KMT_INVALID_PARAMETER);
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 17, allocations) == TG_KMT_INVALID_PARAMETER);
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 1, NULL) == TG_KMT_INVALID_PARAMETER);
+         allocations[0] = 0;
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 1, allocations) == TG_KMT_INVALID_PARAMETER);
+         allocations[0] = allocations[1];
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 2, allocations) == TG_KMT_INVALID_PARAMETER);
+         allocations[0] = 22;
+         struct tg_gpu_submit_request broken = request;
+         broken.reserved = 1;
+         memcpy(payload, &broken, sizeof(broken));
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 0, NULL) == TG_KMT_INVALID_PARAMETER);
+         broken = request; broken.command_bytes = TG_GPU_SUBMIT_MAX_BYTES + 4;
+         memcpy(payload, &broken, sizeof(broken));
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 0, NULL) == TG_KMT_INVALID_PARAMETER);
+         memcpy(payload, &request, sizeof(request));
+         CHECK(submits == before);
+
+         expected_count = 1;
+         submit_status = TG_KMT_DEVICE_REMOVED;
+         CHECK(tg_kmt_submit_payload(9, 0x20000, payload, request.size, 1, allocations) == submit_status);
+         CHECK(submits == before + 1 && !memcmp(payload, expected_payload, request.size));
+      }
+   }
+   expected_payload_pointer = NULL;
+   expected_payload_bytes = expected_command_bytes = expected_count = 0;
+   submit_status = 0;
 }
 
 int main(void)
@@ -178,6 +261,7 @@ int main(void)
    expected_count = 0; CHECK(tg_kmt_submit(9, 0x20000, words, sizeof(words)) == 0);
    primaries[0] = 22; expected_count = 1; submit_status = TG_KMT_DEVICE_REMOVED;
    CHECK(tg_kmt_submit_primaries(9, 0x20000, words, sizeof(words), 1, primaries) == submit_status);
+   test_submit_payloads();
    for (unsigned mask = 0; mask < 8; ++mask) {
       dev.handle = 2; dev.adapter = 1; dev.paging_queue = 7;
       dev.paging = (struct tg_kmt_fence){8, &paging}; dev.allocated = 123456;
@@ -194,6 +278,6 @@ int main(void)
       CHECK(tg_kmt_close_device(&dev) == 0);
       CHECK(!dev.handle && !dev.adapter && !dev.paging_queue && !dev.paging.handle && !dev.allocated);
    }
-   puts("PASS: submitting-device aliases, bounded metadata, residency/removal, failed cleanup ownership and WrittenPrimaries (CPU control)");
+   puts("PASS: submitting-device aliases, bounded metadata, residency/removal, failed cleanup ownership, WrittenPrimaries and borrowed-payload SDK byte parity (CPU control)");
    return 0;
 }
