@@ -1,0 +1,139 @@
+{
+  "machine": "DESKTOP-5RCUK3G",
+  "observed_utc": "2026-11-28T14:45:26.9087772Z",
+  "accepted_before_trial": {
+    "source": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+      "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+      "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+    }
+  },
+  "previous_boot": 107262,
+  "observed_boot": 107334,
+  "events": [
+    {
+      "RecordId": 107352,
+      "Id": 41,
+      "ProviderName": "Microsoft-Windows-Kernel-Power",
+      "Utc": "2026-11-28T12:04:06.9128388Z",
+      "Message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。"
+    },
+    {
+      "RecordId": 107343,
+      "Id": 6008,
+      "ProviderName": "EventLog",
+      "Utc": "2026-11-28T14:15:32.7957712Z",
+      "Message": "上一次系统的 19:59:17 在 ‎2026/‎11/‎28 上的关闭是意外的。"
+    },
+    {
+      "RecordId": 107334,
+      "Id": 12,
+      "ProviderName": "Microsoft-Windows-Kernel-General",
+      "Utc": "2026-11-28T12:04:02.7430652Z",
+      "Message": "操作系统已在系统时间 ‎2026‎-‎11‎-‎28T12:04:00.790302100Z 启动。"
+    },
+    {
+      "RecordId": 107262,
+      "Id": 12,
+      "ProviderName": "Microsoft-Windows-Kernel-General",
+      "Utc": "2026-11-28T02:09:30.1124984Z",
+      "Message": "操作系统已在系统时间 ‎2026‎-‎11‎-‎28T02:09:28.152981200Z 启动。"
+    }
+  ],
+  "event_41_data": [
+    {
+      "name": "BugcheckCode",
+      "value": "0"
+    },
+    {
+      "name": "BugcheckParameter1",
+      "value": "0x0"
+    },
+    {
+      "name": "BugcheckParameter2",
+      "value": "0x0"
+    },
+    {
+      "name": "BugcheckParameter3",
+      "value": "0x0"
+    },
+    {
+      "name": "BugcheckParameter4",
+      "value": "0x0"
+    },
+    {
+      "name": "SleepInProgress",
+      "value": "0"
+    },
+    {
+      "name": "PowerButtonTimestamp",
+      "value": "134403410388069724"
+    },
+    {
+      "name": "BootAppStatus",
+      "value": "0"
+    },
+    {
+      "name": "Checkpoint",
+      "value": "0"
+    },
+    {
+      "name": "ConnectedStandbyInProgress",
+      "value": "true"
+    },
+    {
+      "name": "SystemSleepTransitionsToOn",
+      "value": "0"
+    },
+    {
+      "name": "CsEntryScenarioInstanceId",
+      "value": "4"
+    },
+    {
+      "name": "BugcheckInfoFromEFI",
+      "value": "false"
+    },
+    {
+      "name": "CheckpointStatus",
+      "value": "0"
+    },
+    {
+      "name": "CsEntryScenarioInstanceIdV2",
+      "value": "4"
+    },
+    {
+      "name": "LongPowerButtonPressDetected",
+      "value": "false"
+    },
+    {
+      "name": "LidReliability",
+      "value": "false"
+    },
+    {
+      "name": "InputSuppressionState",
+      "value": "0"
+    },
+    {
+      "name": "PowerButtonSuppressionState",
+      "value": "0"
+    },
+    {
+      "name": "LidState",
+      "value": "3"
+    }
+  ],
+  "minidumps_at_read": [],
+  "raw_receipt_sha256": {
+    "rollback-inventory.stdout": "86aa37b5b3fb59e492b7bd47c16f9c3e56c68211917a1e64b4ca63a0e19ab046",
+    "prior-boot.stdout": "ec7b52d8b7c324e27166ba682a1bf985072f89b1337a89f2ab4206b620ca6ca9",
+    "switch-current.stdout": "798d04b6f420ce7b9019e57cce670619b200d34dbc42abdce7aa43cdc9510b69"
+  },
+  "scope": "Pre-existing restart. Post-boot ownership and disk hashes were observed. The prior boot did not run these performance candidates. Cause remains undetermined."
+}

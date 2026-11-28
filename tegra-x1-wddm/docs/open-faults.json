@@ -2218,6 +2218,23 @@
         "code_review_file": "tegra-x1-wddm/docs/pal4-pde-kind-daily-20261127/code-review.json",
         "build_file": "tegra-x1-wddm/docs/pal4-pde-kind-daily-20261127/build.json"
       }
+    },
+    {
+      "id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+      "status": "open",
+      "kind": "restart",
+      "affected_scopes": [
+        "boot-recovery",
+        "system-stability"
+      ],
+      "trigger": "During the interval between boot 107262 and the first authenticated performance preflight, the Switch started boot 107334. The performance candidates had not been installed.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/prior-boot-107334.json"
+      ],
+      "cause": "Unexplained. System 107343/6008 and 107352/41 report an unexpected shutdown. BugcheckCode is zero, ConnectedStandbyInProgress is true and PowerButtonTimestamp is nonzero. These fields do not identify the initiating cause.",
+      "daily_workaround": "Retain the owner-confirmed signed rollback profile. Use one-time trials on AC and check boot and process continuity. No trigger-specific workaround has been demonstrated.",
+      "close_when": "Identify the initiating event from attributable evidence and qualify the affected boot or recovery path for that trigger.",
+      "resolution": null
     }
   ],
   "independent_qualifications": [
