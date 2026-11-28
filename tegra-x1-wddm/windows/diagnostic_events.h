@@ -154,7 +154,7 @@ C_ASSERT(sizeof(TG_GPU_SUBMISSION_TIMING)==128);
 TG_GPU_SUBMISSION_TIMING *TgGpuBeginTiming(TG_GPU_SUBMISSION_TIMING *,enum tg_gpu_timing_kind);
 ULONGLONG TgGpuTimingClock(VOID);
 VOID TgGpuEndTiming(TG_GPU_SUBMISSION_TIMING *,NTSTATUS);
-static __inline VOID TgGpuMarkTiming(TG_GPU_SUBMISSION_TIMING *sample,UINT slot)
+static __inline VOID TgGpuMarkTiming(TG_GPU_SUBMISSION_TIMING *sample,ULONG slot)
 {
     if(sample)sample->Ticks[slot]=TgGpuTimingClock();
 }
