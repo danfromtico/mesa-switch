@@ -296,6 +296,12 @@ VOID TgGpuTraceResetPacket(const TG_GPU_RESET_PACKET_EVENT *record,const VOID *c
     if(record->ChunkBytes){CHECK(commands);memcpy(packet_trace_data+record->Offset,commands,record->ChunkBytes);}
     packet_trace_record=*record;packet_trace_bytes+=record->ChunkBytes;++packet_trace_chunks;
 }
+/* Production queue/submit timing is opt-in; the device-free fixture runs
+ * with the provider disabled. Any clock call in this mode fails the test. */
+TG_GPU_SUBMISSION_TIMING *TgGpuBeginTiming(TG_GPU_SUBMISSION_TIMING *sample,enum tg_gpu_timing_kind kind)
+{(void)sample;(void)kind;return NULL;}
+ULONGLONG TgGpuTimingClock(VOID){CHECK(FALSE);return 0;}
+VOID TgGpuEndTiming(TG_GPU_SUBMISSION_TIMING *sample,NTSTATUS status){CHECK(!sample);(void)status;}
 VOID TgGpuTraceExecution(const TG_GPU_EXECUTION_EVENT *record)
 {
     CHECK(record && record->Version==1 && level<=DISPATCH_LEVEL && !in_sync);

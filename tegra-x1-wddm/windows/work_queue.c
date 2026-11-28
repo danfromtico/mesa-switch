@@ -389,8 +389,10 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
     TG_GPU_QUEUE_ENTRY *entry;TG_GPU_CONTEXT_WORK *w;KIRQL irql;NTSTATUS status;
     BOOLEAN wake=FALSE;
     if(!q || !q->Engine) return STATUS_INVALID_PARAMETER;
+    TG_GPU_SUBMISSION_TIMING storage,*timing=TgGpuBeginTiming(&storage,TgGpuTimingWorker);
     status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,NULL);
     if(status!=STATUS_SUCCESS)return NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status;
+    TgGpuMarkTiming(timing,1);
     KeAcquireSpinLock(&q->Lock,&irql);
     if(q->Servicing) {
         KeReleaseSpinLock(&q->Lock,irql);(VOID)KeReleaseMutex(&q->DispatchGate,FALSE);return STATUS_DEVICE_BUSY;
@@ -423,7 +425,18 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
     TG_GPU_COMMAND_SNAPSHOT *snapshot=q->CurrentOwned?q->CurrentOwned->Snapshot:NULL;
     const struct tg_gpu_command_info *info=snapshot?&snapshot->Info:NULL;
     status=STATUS_SUCCESS;
-    if(!w->Engine) goto done;
+    if(!w->Engine) { timing=NULL;goto done; }
+    if(timing) {
+        timing->Fence=w->SubmissionFence;
+        timing->ContextId=w->Context?w->Context->ContextId:0;
+        timing->Flags=(w->Paging?TgGpuTimingPaging:0)|(w->Software?TgGpuTimingSoftware:0)|
+            (w->Preemption?TgGpuTimingPreempt:0)|(w->Attempted?TgGpuTimingAttempted:0)|
+            (w->Retired?TgGpuTimingRetired:0)|(info && info->has_qmd?TgGpuTimingQmd:0)|
+            (snapshot && snapshot->HasIndirect?TgGpuTimingIndirect:0);
+        timing->Bytes=w->Paging?w->PagingBytes:w->DmaBytes;
+        timing->Polls=w->TracePolls;
+        TgGpuMarkTiming(timing,2);
+    }
     if(w->Software || w->Preemption) {
         trace_stage(q,TgGpuExecutionSoftware);
         status=TgGpuArmSoftwareCompletion(q->Engine,w);
@@ -449,11 +462,13 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
         if(!NT_SUCCESS(status)) goto done;
     }
     if(!w->Prepared) {
+        TgGpuMarkTiming(timing,3);
         trace_stage(q,TgGpuExecutionPrepare);
         status=TgGpuPrepareContextWork(q->Engine,w);
         if(!NT_SUCCESS(status)) goto done;
     }
     if(!w->Attempted) {
+        TgGpuMarkTiming(timing,4);
         if(snapshot) {
             if(snapshot->Bytes!=w->DmaBytes || snapshot->Bytes>TG_GPU_COMMAND_CAPTURE_BYTES ||
                w->DmaAddress!=w->InternalVa+TG_GPU_COMMAND_CAPTURE ||
@@ -469,22 +484,28 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
             }
             TgGpuDataSyncBarrier();++q->Engine->SnapshotUploads;q->Engine->SnapshotBytes+=snapshot->Bytes;
         }
+        TgGpuMarkTiming(timing,5);
         trace_stage(q,TgGpuExecutionSubmit);
         status=TgGpuSubmitContextWork(q->Engine,w,io,power);
+        TgGpuMarkTiming(timing,6);
         if(!NT_SUCCESS(status)) goto done;
     }
     trace_stage(q,TgGpuExecutionGpuFence);
     status=TgGpuObserveContextWork(q->Engine,w,io,power);
+    TgGpuMarkTiming(timing,7);
     if(status!=STATUS_SUCCESS) goto done;
     if(!w->Retired) {
         trace_stage(q,TgGpuExecutionRetire);
         status=TgGpuQuiesceContextWork(q->Engine,w,io,power);
+        TgGpuMarkTiming(timing,8);
         if(!NT_SUCCESS(status)) goto done;
     }
     trace_stage(q,TgGpuExecutionCpuFence);
     status=TgGpuObserveContextWork(q->Engine,w,io,power);
     if(status!=STATUS_SUCCESS)goto done;
+    TgGpuMarkTiming(timing,9);
 notify:
+    TgGpuMarkTiming(timing,10);
     trace_stage(q,TgGpuExecutionNotify);
     /* Admission of rejected records uses this same PASSIVE gate. Consume
      * adjacent rejection markers before the real completion callback, so a
@@ -520,6 +541,7 @@ done:
     if(!NT_SUCCESS(status))TgGpuTraceExecutionState(q->Engine,TgGpuExecutionWorkerFailure,status,0,NULL);
     if(wake) (VOID)KeSetEvent(&q->Wake,IO_NO_INCREMENT,FALSE);
     (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
+    TgGpuEndTiming(timing,status);
     return status;
 }
 NTSTATUS TgGpuDrainRejectedIdle(TG_GPU_WORK_QUEUE *q)

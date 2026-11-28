@@ -63,3 +63,22 @@ VOID TgGpuTraceResetPacket(const TG_GPU_RESET_PACKET_EVENT *record,const VOID *c
     data[1].Ptr=(ULONGLONG)(ULONG_PTR)commands;data[1].Size=record->ChunkBytes;
     (VOID)EtwWrite(provider,&reset_packet_event,NULL,record->ChunkBytes?2:1,data);
 }
+
+static const EVENT_DESCRIPTOR timing_event={.Id=13,.Version=1,.Level=5,.Keyword=2};
+ULONGLONG TgGpuTimingClock(VOID)
+{return (ULONGLONG)KeQueryPerformanceCounter(NULL).QuadPart;}
+TG_GPU_SUBMISSION_TIMING *TgGpuBeginTiming(TG_GPU_SUBMISSION_TIMING *sample,enum tg_gpu_timing_kind kind)
+{
+    if(!provider || !EtwEventEnabled(provider,&timing_event))return NULL;
+    *sample=(TG_GPU_SUBMISSION_TIMING){.Kind=kind};
+    sample->Ticks[0]=TgGpuTimingClock();
+    return sample;
+}
+VOID TgGpuEndTiming(TG_GPU_SUBMISSION_TIMING *sample,NTSTATUS status)
+{
+    if(!sample)return;
+    sample->Ticks[11]=TgGpuTimingClock();
+    sample->Status=status;
+    EVENT_DATA_DESCRIPTOR data={.Ptr=(ULONGLONG)(ULONG_PTR)sample,.Size=sizeof(*sample)};
+    (VOID)EtwWrite(provider,&timing_event,NULL,1,&data);
+}

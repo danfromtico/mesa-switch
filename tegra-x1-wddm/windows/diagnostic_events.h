@@ -130,6 +130,35 @@ VOID TgGpuTracePagingRejection(const TG_GPU_PAGING_REJECTION_EVENT *record);
  * GPU_PHYSICAL level-1 request carrying a nonzero leaf kind. */
 VOID TgGpuTracePagingDirectory(const TG_GPU_PAGING_REJECTION_EVENT *record);
 
+/* Event 13/v1, verbose keyword 2. One stack-owned record per measured
+ * admission, immutable capture or worker pass. Slots contain absolute QPC
+ * ticks and are zero for stages not reached. No object addresses are exported.
+ * Begin and End are common to all three kinds. Admission slots 1..4 mark
+ * gate acquisition, entry allocation, capture end and publication end.
+ * Capture slots 1..2 mark allocation end and copy end. Worker slots 1..10
+ * mark gate acquisition, dequeue, prepare begin, stage begin, submit begin,
+ * submit end, first observe end, retire end, CPU observe end and notify begin.
+ */
+enum tg_gpu_timing_kind { TgGpuTimingAdmission=1, TgGpuTimingCapture, TgGpuTimingWorker };
+enum tg_gpu_timing_worker_flags {
+    TgGpuTimingPaging=1, TgGpuTimingSoftware=2, TgGpuTimingPreempt=4,
+    TgGpuTimingAttempted=8, TgGpuTimingRetired=16, TgGpuTimingQmd=32, TgGpuTimingIndirect=64
+};
+typedef struct _TG_GPU_SUBMISSION_TIMING {
+    ULONG Kind,Fence,ContextId,Flags,Bytes,Polls;
+    NTSTATUS Status;
+    ULONG Reserved;
+    ULONGLONG Ticks[12];
+} TG_GPU_SUBMISSION_TIMING;
+C_ASSERT(sizeof(TG_GPU_SUBMISSION_TIMING)==128);
+TG_GPU_SUBMISSION_TIMING *TgGpuBeginTiming(TG_GPU_SUBMISSION_TIMING *,enum tg_gpu_timing_kind);
+ULONGLONG TgGpuTimingClock(VOID);
+VOID TgGpuEndTiming(TG_GPU_SUBMISSION_TIMING *,NTSTATUS);
+static __inline VOID TgGpuMarkTiming(TG_GPU_SUBMISSION_TIMING *sample,UINT slot)
+{
+    if(sample)sample->Ticks[slot]=TgGpuTimingClock();
+}
+
 /* Event 3/version 1: immutable owned command bytes before destructive reset.
  * One 144-byte header plus at most 1024 command bytes per event. */
 #define TG_GPU_TRACE_COMMAND_CHUNK_BYTES 1024u

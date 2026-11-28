@@ -30,6 +30,8 @@ NTSTATUS APIENTRY TgGpuDdiSubmitCommandVirtual(HANDLE adapter,const DXGKARG_SUBM
     PAGED_CODE();
     if(!e || !a || !e->Dxgk.DeviceHandle || a->NodeOrdinal || a->EngineOrdinal)
         return STATUS_INVALID_PARAMETER;
+    TG_GPU_SUBMISSION_TIMING storage,*timing=TgGpuBeginTiming(&storage,TgGpuTimingAdmission);
+    if(timing){timing->Fence=a->SubmissionFenceId;timing->Bytes=a->DmaBufferSize;timing->Flags=a->Flags.Value;}
     KeAcquireSpinLock(&e->Lock,&irql);++e->Creating;q=e->QueueOwner;KeReleaseSpinLock(&e->Lock,irql);
     if(q) {
         status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,NULL);
@@ -37,13 +39,16 @@ NTSTATUS APIENTRY TgGpuDdiSubmitCommandVirtual(HANDLE adapter,const DXGKARG_SUBM
             TgGpuTraceExecutionState(e,TgGpuExecutionSubmitFailure,status,0,a);
             (VOID)TgGpuRequestEngineRecoveryAt(e,NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status,
                 TgGpuRecoverySubmitGate,a);
+            TgGpuEndTiming(timing,status);
             return finish_submit(e,a,NULL,STATUS_SUCCESS);
         }
     }
     /* Reserve before inspecting the submission. Allocation failure is an
      * internal admission failure, not a malformed-packet diagnosis. Accept
      * into recovery without touching commands or reporting completion. */
+    TgGpuMarkTiming(timing,1);
     reserved=ExAllocatePool2(POOL_FLAG_NON_PAGED,sizeof(*reserved),TG_GPU_QUEUE_TAG);
+    TgGpuMarkTiming(timing,2);
     h=e->HardwareOwner;
     if(!reserved)status=STATUS_NO_MEMORY;
     else if(e->Resetting || e->RecoveryPending || !q || q->Engine!=e ||
@@ -63,9 +68,11 @@ NTSTATUS APIENTRY TgGpuDdiSubmitCommandVirtual(HANDLE adapter,const DXGKARG_SUBM
                     status=TgGpuCaptureCommandSnapshot(a,&va,&snapshot);
             }
         }
+        TgGpuMarkTiming(timing,3);
         if(status==STATUS_SUCCESS || status==STATUS_INVALID_PARAMETER)
             status=TgGpuQueueSubmitOrReject(q,a,reserved,snapshot,&used);
     }
+    TgGpuMarkTiming(timing,4);
     /* Only a successful application admission owns the captured bytes. An
      * ordered rejection marker can own Reserved without owning Snapshot. */
     if(snapshot && status!=STATUS_SUCCESS)TgGpuFreeCommandSnapshot(snapshot);
@@ -77,6 +84,7 @@ NTSTATUS APIENTRY TgGpuDdiSubmitCommandVirtual(HANDLE adapter,const DXGKARG_SUBM
     } else if(status!=STATUS_SUCCESS)(VOID)TgGpuRequestEngineRecoveryAt(e,status,TgGpuRecoverySubmit,a);
     /* Busy, OOM, lost root and transport failures must never escape this DDI:
      * Microsoft permits only SUCCESS or malformed INVALID_PARAMETER here. */
+    TgGpuEndTiming(timing,status);
     return finish_submit(e,a,q,status==STATUS_INVALID_PARAMETER && used?
         STATUS_INVALID_PARAMETER:STATUS_SUCCESS);
 }
