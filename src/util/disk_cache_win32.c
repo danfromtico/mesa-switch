@@ -163,7 +163,7 @@ cache_trim(struct disk_cache *cache, uint64_t target, const wchar_t *keep)
    complete = complete && GetLastError() == ERROR_NO_MORE_FILES;
    FindClose(find);
    if (complete) {
-      if (count > 1)
+      if (bytes > target && count > 1)
          qsort(entries, count, sizeof(*entries), oldest_first);
       for (size_t i = 0; i < count && bytes > target; i++) {
          wchar_t *path = join_path(cache->path, entries[i].name);
@@ -520,8 +520,13 @@ cache_read(struct disk_cache *cache, const cache_key key, size_t *size)
    const DWORD sharing = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
    HANDLE file = CreateFileW(path, GENERIC_READ | FILE_WRITE_ATTRIBUTES, sharing,
                              NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-   if (file == INVALID_HANDLE_VALUE)
-      file = CreateFileW(path, GENERIC_READ, sharing, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+   if (file == INVALID_HANDLE_VALUE) {
+      const DWORD error = GetLastError();
+      /* An absent entry is a miss. A reader without permission to touch
+       * the timestamp may still use and validate an existing binary. */
+      if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
+         file = CreateFileW(path, GENERIC_READ, sharing, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+   }
    free(path);
    if (file == INVALID_HANDLE_VALUE)
       return NULL;

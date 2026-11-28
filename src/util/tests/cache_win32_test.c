@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* Windows file/cache control only. No GPU execution is performed. */
 #include <windows.h>
+#include <aclapi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +23,44 @@ expect_blob(struct disk_cache *cache, const cache_key key, const void *data, siz
    void *got = disk_cache_get(cache, key, &size);
    CHECK(got && size == bytes && !memcmp(got, data, bytes));
    free(got);
+}
+
+/* The timestamp-capable open is denied while an ordinary read succeeds.
+ * Change only the DACL of this test's temporary, already-populated entry. */
+static void
+check_read_fallback(struct disk_cache *cache, const cache_key key, wchar_t *filename)
+{
+   PSECURITY_DESCRIPTOR previous = NULL;
+   PACL old_acl = NULL, restricted = NULL;
+   CHECK(GetNamedSecurityInfoW(filename, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                               NULL, NULL, &old_acl, NULL, &previous) == ERROR_SUCCESS);
+   BYTE sid[SECURITY_MAX_SID_SIZE];
+   DWORD bytes = sizeof(sid);
+   CHECK(CreateWellKnownSid(WinWorldSid, NULL, sid, &bytes));
+   EXPLICIT_ACCESSW rule = {0};
+   rule.grfAccessPermissions = FILE_WRITE_ATTRIBUTES;
+   rule.grfAccessMode = DENY_ACCESS;
+   rule.Trustee.TrusteeForm = TRUSTEE_IS_SID;
+   rule.Trustee.ptstrName = (LPWSTR)sid;
+   CHECK(SetEntriesInAclW(1, &rule, old_acl, &restricted) == ERROR_SUCCESS);
+   CHECK(SetNamedSecurityInfoW(filename, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                               NULL, NULL, restricted, NULL) == ERROR_SUCCESS);
+   HANDLE file = CreateFileW(filename, GENERIC_READ | FILE_WRITE_ATTRIBUTES,
+                             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                             NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+   CHECK(file == INVALID_HANDLE_VALUE && GetLastError() == ERROR_ACCESS_DENIED);
+   expect_blob(cache, key, payload, sizeof(payload));
+   CHECK(SetNamedSecurityInfoW(filename, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                               NULL, NULL, old_acl, NULL) == ERROR_SUCCESS);
+   LocalFree(restricted);
+   LocalFree(previous);
+
+   file = CreateFileW(filename, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+   CHECK(file != INVALID_HANDLE_VALUE);
+   size_t size = 1;
+   CHECK(!disk_cache_get(cache, key, &size) && size == 0);
+   CloseHandle(file);
+   expect_blob(cache, key, payload, sizeof(payload));
 }
 
 static PROCESS_INFORMATION
@@ -147,6 +186,7 @@ main(int argc, char **argv)
    mesa_bytes_to_hex(hex, key, sizeof(key));
    wchar_t filename[MAX_PATH];
    CHECK(swprintf(filename, ARRAY_SIZE(filename), L"%ls\\mesa_shader_cache_win32\\%hs.bin", root, hex) > 0);
+   check_read_fallback(cache, key, filename);
    HANDLE file = CreateFileW(filename, GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
    CHECK(file != INVALID_HANDLE_VALUE);
    DWORD written;
