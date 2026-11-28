@@ -13,7 +13,7 @@
       "evidence": [
         "tegra-x1-wddm/docs/gm20b-fastpath-20261128/offscreen-comparisons.json"
       ],
-      "cause": "Undetermined. The observation predates the timing KMD and source-keyed shader trial.",
+      "cause": "B0 native ARM64 public D3D11 draws with single-sample color attachments and ForcedSampleCount > 1 are rejected before vkCmdDraw by tgd3d prepare_draw. Three matching ETW messages occur in the original three-draw case. GPU texture loads and direct staging readback both retain the clear, while WARP produces the reference. See tegra-x1-wddm/docs/gm20b-q1-color-20261128/qualification.json.",
       "daily_workaround": "Use the independently checked ordinary offscreen triangle for submit and shader comparisons. Keep forced-sample color rendering outside qualified coverage.",
       "close_when": "Attribute the missing color writes and verify all 32 reference pixels on the affected FL11_1 hardware entry with an identified component set.",
       "resolution": null

@@ -1,0 +1,25 @@
+{
+  "boot": [
+    109443,
+    109443
+  ],
+  "scope": "interactively logged-on DWM, then Explorer and DWM together; no Windows reboot or driver replacement",
+  "records": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/observed.json",
+      "sha256": "e25d280acfc06e4281cdcea63ed071a899bdd40f783a84aa45be1f15e78a9781"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/observed.json",
+      "sha256": "edc8b6d1d89ec07f4e6ea964ba53a35657cb49572609b7e30f757e210beee8ad"
+    }
+  ],
+  "ssh_banner_timeout": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/await-v2.stderr",
+    "sha256": "1c7514960a97970d0f412f8af9e9d43a65ce4c5e758c9ccfcdb7f5330c5999c5"
+  },
+  "reconnect": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/reconnect-1.stdout",
+    "sha256": "0bec3a01e88dbcc8627dc049acaa5bef707269e035eeb0862e47bd66f69c7ece"
+  }
+}

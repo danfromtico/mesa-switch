@@ -1,0 +1,351 @@
+{
+  "boot": 109443,
+  "baseline": "B0",
+  "license": "permanent daily",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "display": "1280x720; historical and measured flip interval 1",
+  "telemetry": "Existing display/clock policy; clock and temperature not recorded. Diagnostic replication, no paired speedup.",
+  "historical": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/historical-shapes.json",
+    "sha256": "aa185bed487838a3e4910c7717d48223c7f18bcb93329312836a24f36e5242c0"
+  },
+  "runs": [
+    {
+      "trigger": "DWM",
+      "baseline": "B0",
+      "boot": 109443,
+      "identity": {
+        "old": {
+          "pid": 1436,
+          "session": 1,
+          "start": 134403643837973651,
+          "path": "C:\\Windows\\system32\\dwm.exe",
+          "modules": [
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+              "sha": "9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+              "sha": "1F81681C0862619F591F596C537D8FC37FFC8555FA39C03C964A368C1C7E38C1"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+              "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+              "sha": "13AE4C9C5C347529E3D3FA76C52FDA31CE014842946F3C90E05D0E10D8D8E5E8"
+            }
+          ]
+        },
+        "dwm": {
+          "pid": 6200,
+          "session": 1,
+          "start": 134403656922083849,
+          "path": "C:\\Windows\\system32\\dwm.exe",
+          "modules": [
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+              "sha": "9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+              "sha": "1F81681C0862619F591F596C537D8FC37FFC8555FA39C03C964A368C1C7E38C1"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+              "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+              "sha": "13AE4C9C5C347529E3D3FA76C52FDA31CE014842946F3C90E05D0E10D8D8E5E8"
+            }
+          ]
+        },
+        "explorer": [
+          {
+            "Id": 5348,
+            "StartTime": "/Date(1795890813671)/"
+          }
+        ],
+        "opened_utc": "2026-11-28T18:54:54.9489237Z",
+        "begin": "2026-11-28T18:54:51.4638346Z",
+        "end": "2026-11-28T18:55:13.7269379Z",
+        "desktop": [
+          1280,
+          720
+        ],
+        "old_windows": []
+      },
+      "groups": {
+        "joined": {
+          "n": 108,
+          "median_ms": 0.0008072916666666667,
+          "max_ms": 9.0859375,
+          "at_least_historical": 0,
+          "iid_zero_event_upper_95": 0.027357088699751175
+        },
+        "startup_present_and_completion": {
+          "n": 15,
+          "median_ms": 1.6329166666666666,
+          "max_ms": 9.0859375,
+          "at_least_historical": 0,
+          "iid_zero_event_upper_95": 0.18103627252208465
+        },
+        "near_25pct": {
+          "n": 0,
+          "exceed_probability_upper_95": null
+        },
+        "exact": {
+          "n": 0,
+          "exceed_probability_upper_95": null
+        }
+      },
+      "worst": {
+        "pid": 6200,
+        "start": 134403656922083849,
+        "age_s": 3.9711035,
+        "tid": 5784,
+        "sequence": 9,
+        "qpc": [
+          25866781965,
+          25868184683,
+          25868359133,
+          25868360764
+        ],
+        "first_ms": 73.05822916666666,
+        "second_ms": 9.0859375,
+        "cb_ms": 0.08494791666666666,
+        "submit_ms": 0.27458333333333335,
+        "shape": [
+          69,
+          9,
+          497156,
+          0,
+          0,
+          0
+        ],
+        "submit_qpc": [
+          25865928167,
+          25866783349,
+          25866788621,
+          0
+        ],
+        "present_shape": [
+          2,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "completed_at_submit": 8,
+        "completed_after_present": 9,
+        "qpc_hz": 19200000,
+        "scan": [
+          [
+            114,
+            91
+          ]
+        ],
+        "waits": [],
+        "scheduled_ms": {
+          "first": {
+            "running": 0.9253645833333334,
+            "waiting": 72.09494791666667,
+            "ready": 0.03791666666666667
+          },
+          "second": {
+            "running": 1.2028645833333333,
+            "waiting": 7.691927083333334,
+            "ready": 0.19114583333333332
+          },
+          "os_present": {
+            "running": 0.08494791666666666
+          }
+        },
+        "startup_group": true,
+        "near_shape": false,
+        "exact_shape": false
+      },
+      "samples": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/second-flush.json",
+        "sha256": "86ca73166b8ec565b4f1365757c18b244a6559b4d0b762d8e1ac65013b0b0827"
+      }
+    },
+    {
+      "trigger": "Explorer + DWM",
+      "baseline": "B0",
+      "boot": 109443,
+      "identity": {
+        "old": {
+          "pid": 6200,
+          "session": 1,
+          "start": 134403656922083849,
+          "path": "C:\\Windows\\system32\\dwm.exe",
+          "modules": [
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+              "sha": "9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+              "sha": "1F81681C0862619F591F596C537D8FC37FFC8555FA39C03C964A368C1C7E38C1"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+              "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+              "sha": "13AE4C9C5C347529E3D3FA76C52FDA31CE014842946F3C90E05D0E10D8D8E5E8"
+            }
+          ]
+        },
+        "dwm": {
+          "pid": 1884,
+          "session": 1,
+          "start": 134403657971550368,
+          "path": "C:\\Windows\\system32\\dwm.exe",
+          "modules": [
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+              "sha": "9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+              "sha": "1F81681C0862619F591F596C537D8FC37FFC8555FA39C03C964A368C1C7E38C1"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+              "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB"
+            },
+            {
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+              "sha": "13AE4C9C5C347529E3D3FA76C52FDA31CE014842946F3C90E05D0E10D8D8E5E8"
+            }
+          ]
+        },
+        "explorer": [
+          {
+            "Id": 6340,
+            "StartTime": "/Date(1795892196171)/"
+          }
+        ],
+        "opened_utc": "2026-11-28T18:56:39.2093652Z",
+        "begin": "2026-11-28T18:56:35.9573712Z",
+        "end": "2026-11-28T18:57:01.7727430Z",
+        "desktop": [
+          1280,
+          720
+        ],
+        "old_windows": []
+      },
+      "groups": {
+        "joined": {
+          "n": 72,
+          "median_ms": 0.0008072916666666667,
+          "max_ms": 113.72072916666667,
+          "at_least_historical": 0,
+          "iid_zero_event_upper_95": 0.04075368623063991
+        },
+        "startup_present_and_completion": {
+          "n": 5,
+          "median_ms": 1.2697916666666667,
+          "max_ms": 113.72072916666667,
+          "at_least_historical": 0,
+          "iid_zero_event_upper_95": 0.4507197283469412
+        },
+        "near_25pct": {
+          "n": 0,
+          "exceed_probability_upper_95": null
+        },
+        "exact": {
+          "n": 0,
+          "exceed_probability_upper_95": null
+        }
+      },
+      "worst": {
+        "pid": 1884,
+        "start": 134403657971550368,
+        "age_s": 6.1872441,
+        "tid": 2340,
+        "sequence": 15,
+        "qpc": [
+          27921207491,
+          27923701066,
+          27925884504,
+          27925886389
+        ],
+        "first_ms": 129.87369791666666,
+        "second_ms": 113.72072916666667,
+        "cb_ms": 0.09817708333333333,
+        "submit_ms": 0.21807291666666667,
+        "shape": [
+          29,
+          5,
+          1527368,
+          0,
+          0,
+          0
+        ],
+        "submit_qpc": [
+          27921092565,
+          27921207903,
+          27921212090,
+          0
+        ],
+        "present_shape": [
+          2,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "completed_at_submit": 14,
+        "completed_after_present": 15,
+        "qpc_hz": 19200000,
+        "scan": [
+          [
+            42,
+            17
+          ]
+        ],
+        "waits": [],
+        "scheduled_ms": {
+          "first": {
+            "running": 2.311822916666667,
+            "waiting": 127.34177083333333,
+            "ready": 0.22010416666666666
+          },
+          "second": {
+            "running": 0.81484375,
+            "waiting": 112.79458333333334,
+            "ready": 0.11130208333333333
+          },
+          "os_present": {
+            "running": 0.09817708333333333
+          }
+        },
+        "startup_group": true,
+        "near_shape": false,
+        "exact_shape": false
+      },
+      "samples": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/second-flush.json",
+        "sha256": "6c62c076966537637a2175875d45292bff6280857ba0cc2b8ae7c4f80be7215a"
+      }
+    }
+  ]
+}

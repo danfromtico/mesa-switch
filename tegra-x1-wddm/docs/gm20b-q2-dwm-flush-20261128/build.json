@@ -1,0 +1,23 @@
+{
+  "source_head": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+  "driver_diff": "",
+  "target": "ARM64 ETW controller and decoder executable",
+  "toolchain": "clang version 23.1.5 (https://github.com/llvm/llvm-project.git 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)\nTarget: aarch64-w64-windows-gnu\nThread model: posix\nInstalledDir: /Users/rujian/.local/share/mesa-switch-woa-build/toolchain/llvm-mingw-20261104-ucrt-macos-universal/bin\nConfiguration file: /Users/rujian/.local/share/mesa-switch-woa-build/toolchain/llvm-mingw-20261104-ucrt-macos-universal/bin/aarch64-w64-windows-gnu.cfg",
+  "flags": "-O2 -std=c++17 -Wall -Wextra -municode -static -ladvapi32",
+  "inputs": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/scheduler.cpp",
+      "sha256": "ce2018e5b03b8fe25328f869da972475fe901136d8f6f464b8c2e995154ab1e2"
+    }
+  ],
+  "binaries": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/scheduler.exe",
+      "sha256": "4233624858ffb2c6f35bc1a7397bda412127cf690e2a699ed78f1983d570a57b"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/shader-export.exe",
+      "sha256": "428f8482fea1d232b2a679500c6a1c96ad4541a5bc9885aeec65a158b632175e"
+    }
+  ]
+}

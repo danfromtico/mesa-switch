@@ -1,5 +1,24 @@
 # GM20B 图形与 H.264 硬解基线
 
+## 2026-11-28 当前日用 B0
+
+最近复核为 boot 109443、GPU Code 0、oem53.inf、永久开机许可。测试后已恢复日用目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`。当前无保持现场要求。Q1 已定性为 B0 绑定颜色附件的强制多样本绘制被跳过，Q2 的历史第二次 flush 异常在两次实机启动中未重现。新的候选试验在一次性许可下进行，尚无 B1。
+
+| 已核组件 | SHA-256 |
+|---|---|
+| nv_acr_ucode_prod.bin | `f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841` |
+| tegragpurender.sys | `4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9` |
+| libvulkan_nouveau.dll | `3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab` |
+| tg_d3d_x64.dll | `d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7` |
+| tg_nvk_x64.dll | `4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2` |
+| TegraGpuD3DVk.dll | `9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff` |
+| tg_nvk_arm64.dll | `13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8` |
+| tg_d3d_arm64.dll | `1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1` |
+
+回滚材料、设备清理和未完成项见[轮次索引](gm20b-fastpath-20261128/README.md)及[工作队列](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md>)。
+
+## 历史记录
+
 2026-11-19 选定 `video-pool-900b8d5d1b2c`，GPU Code 0，已授予永久开机许可。测试播放器加载官方 x64 wiliwili 1.6.0 内置的 mpv，使用 D3D11VA 在 GM20B 上解码两段 720p H.264。两段共 480 帧，逐帧校验和 NVDEC 提交均匹配，窗口显示并正常退出。ARM64 原有解码与 FL11_1 绘图回归通过。[源码与组件哈希、实机验收记录](dxvk-games-20261118/mpv-h264-output-pool-baseline.json)
 
 ## 此前的 1080p 硬解与横屏验收

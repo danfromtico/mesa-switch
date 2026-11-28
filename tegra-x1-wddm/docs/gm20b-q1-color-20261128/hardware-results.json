@@ -1,0 +1,153 @@
+{
+  "baseline": "B0",
+  "boot": 109443,
+  "inf": "oem53.inf",
+  "code": 0,
+  "license": "permanent daily",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "device_clock_policy": "daily policy; no policy changes",
+  "frequency_temperature": "not sampled; functional comparison only",
+  "vsync": "offscreen, no Present",
+  "condition": "64x64 R16_UINT; FL11_0 / FL11_1, WARP and GM20B, clear and known nonuniform upload",
+  "interval_filetime": [
+    134403654704953537,
+    134403654768719810
+  ],
+  "processes": [
+    {
+      "case": "warp-11_1",
+      "pid": 4316,
+      "exit": 0,
+      "modules": [
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "sha": "CCC352F7097D0320368000DBE9FF92772D8FC909185D95C8A0753CB8F115F880"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3dcompiler_47.dll",
+          "sha": "DDDDD04F6E73CE894940E7EF20D166804549A56EF4A861E95EB4801031339526"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+          "sha": "4A5098FDB986C724FDDD940F6336E97BE8F0968AA585AE7064B6C6CDCFE810CE"
+        }
+      ]
+    },
+    {
+      "case": "warp-11_0",
+      "pid": 816,
+      "exit": 0,
+      "modules": [
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "sha": "CCC352F7097D0320368000DBE9FF92772D8FC909185D95C8A0753CB8F115F880"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3dcompiler_47.dll",
+          "sha": "DDDDD04F6E73CE894940E7EF20D166804549A56EF4A861E95EB4801031339526"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+          "sha": "4A5098FDB986C724FDDD940F6336E97BE8F0968AA585AE7064B6C6CDCFE810CE"
+        }
+      ]
+    },
+    {
+      "case": "hardware-11_1",
+      "pid": 744,
+      "exit": 0,
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+          "sha": "9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+          "sha": "1F81681C0862619F591F596C537D8FC37FFC8555FA39C03C964A368C1C7E38C1"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+          "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+          "sha": "13AE4C9C5C347529E3D3FA76C52FDA31CE014842946F3C90E05D0E10D8D8E5E8"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "sha": "CCC352F7097D0320368000DBE9FF92772D8FC909185D95C8A0753CB8F115F880"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3dcompiler_47.dll",
+          "sha": "DDDDD04F6E73CE894940E7EF20D166804549A56EF4A861E95EB4801031339526"
+        }
+      ]
+    },
+    {
+      "case": "hardware-11_0",
+      "pid": 688,
+      "exit": 0,
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+          "sha": "9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+          "sha": "1F81681C0862619F591F596C537D8FC37FFC8555FA39C03C964A368C1C7E38C1"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+          "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+          "sha": "13AE4C9C5C347529E3D3FA76C52FDA31CE014842946F3C90E05D0E10D8D8E5E8"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "sha": "CCC352F7097D0320368000DBE9FF92772D8FC909185D95C8A0753CB8F115F880"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3dcompiler_47.dll",
+          "sha": "DDDDD04F6E73CE894940E7EF20D166804549A56EF4A861E95EB4801031339526"
+        }
+      ]
+    }
+  ],
+  "pixels": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/pixel-differences.json",
+    "sha256": "6628cdaf90fc5395e219054433d82fee677ed8779fbfe3d16308520e283ec609"
+  },
+  "measurements": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/isolation.json",
+    "sha256": "a532311082211395ba5264ad08f16a5b36d51e278522d2c39b85ec0aa7584d14"
+  },
+  "raw": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/hardware-11_1.stdout",
+      "sha256": "b4d780483cde0cfdbf734f23674f80418def10d7a841de04a084fd189cda0672"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/warp-11_1.stdout",
+      "sha256": "ba361c868b32c815c034518a4c7a059af7275e81b859413ab7934e2ebbc195e7"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/hardware-11_0.stdout",
+      "sha256": "897f44007074930b89343540c582de576245121afd9aa4fcdcb6f7b2a1add987"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/warp-11_0.stdout",
+      "sha256": "da1ddfa2e6f83cd8743c793af7f30cee48e5ed764d74313f74a63a58f6c21d30"
+    }
+  ]
+}
