@@ -1,0 +1,35 @@
+{
+  "status": "blocked",
+  "game": "LibreQuake Lite v0.09-beta / FTEQW c781d13",
+  "pilot": {
+    "abi": "x64",
+    "boot": 110483,
+    "frames": 508,
+    "seconds": 29.5,
+    "fps": 17.2,
+    "paired": false,
+    "raw_run": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot64/run.json",
+      "sha256": "fd93ca62e6ed3dbb5c48d7820b773e32a02a806adc595f10605726aaa0d6c03c"
+    },
+    "engine": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot64/pilot64.log",
+      "sha256": "74f18c6bf0ee6493ebd75edd54220ca52bf77aec02699ef9103731c33e2a3fff"
+    },
+    "dxvk": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot64/fteqw64_d3d9.log",
+      "sha256": "910b452b247de41f9d00c716f79a7af9fc684b4cfccad80dfc5d3f4f967d1057"
+    }
+  },
+  "abi_pairs": {
+    "x64": 0,
+    "x86": 0
+  },
+  "cause_of_missing_data": "B0 contains a 60 Hz optional-producer timer. Six matched experiment DLLs are built locally. Two timed-out read-only status queries exhausted Windows commit. No confirmed diagnostic NVK was installed. The second x86 dispatch failed before CLR initialization.",
+  "requires": [
+    "Confirm the post-pressure boot, free commit, completed observer cleanup and Code 0.",
+    "Check the two app-specific loader rules and their byte-exact backup.",
+    "Run scoped signed one-time diagnostic controls, verify actual DLLs for each ABI, GDI join/teardown receipt, forward/reverse game pairs and cross-boot A/A/A."
+  ],
+  "retained_scope": "No game improvement, display-rate or new baseline claim. The tgd3d shader shortcut is not in the FTE process renderer. A/B diagnostic NVKs are separate from the official B0 bytes."
+}

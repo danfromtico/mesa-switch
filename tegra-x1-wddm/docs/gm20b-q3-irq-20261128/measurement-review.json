@@ -1,0 +1,11 @@
+{
+  "model": "Neon",
+  "application": "Gemini.app",
+  "original": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/neon-review-original.txt",
+    "sha256": "1a76290a79545a1ca6a4242ddc624a2abadf98fea6431b0c66aee44f087d1e9f",
+    "bytes": 4632
+  },
+  "assessment": "Observed Code 43 follows the manual restart with a consumed one-use grant. ETL loss fields cover only surviving material. No initiating operation or worker wake is qualified.",
+  "limits": "DIRQL race, invalid access or lock contention are hypotheses from the reviewer. KDNET/NMI and any replication of the failure were not performed."
+}

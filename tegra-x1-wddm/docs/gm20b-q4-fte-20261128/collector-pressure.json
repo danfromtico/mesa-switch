@@ -1,0 +1,66 @@
+{
+  "observed_boot": 110483,
+  "last_native_boot": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/native-boot-direct4.stdout",
+    "sha256": "11697774b760fa95a10a097ffd2143cc64c9a0ca7ded4f8afc8a6a8687b0c31a",
+    "bytes": 844
+  },
+  "private_query_processes": [
+    {
+      "pid": 1340,
+      "birth": 134403716689741058,
+      "private": 2786299904,
+      "ws": 127893504,
+      "name": "powershell.exe",
+      "scope": "Q4-case-observation"
+    },
+    {
+      "pid": 1244,
+      "birth": 134403717247139068,
+      "private": 2449944576,
+      "ws": 156831744,
+      "name": "powershell.exe",
+      "scope": "Q4-case-observation"
+    }
+  ],
+  "system_bytes": {
+    "commit": 6113583104,
+    "limit": 6118985728,
+    "headroom": 5402624,
+    "physical_free": 20312064
+  },
+  "diagnosis": "Two abandoned Q4 observation shells account for 5236244480 bytes of private committed memory. Windows PowerShell reported HRESULT 0x800705af. Initial x86 runner was absent; second dispatch did not have a valid CLR start receipt. GPU attribution and any new reboot are unverified.",
+  "receipts": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/native-headroom-direct3.stdout",
+      "sha256": "8b18db0490fe5f5bf45b165bbf448a06404e65f87bf91454820b02ba5aeec54d",
+      "bytes": 979
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/observer-targets.json",
+      "sha256": "c4805d3f44da2a68acd65d104e2edb7b28baabf1dc1e71d7d6cb7e16dc2958c9",
+      "bytes": 562
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/fast-inspect-a.stdout",
+      "sha256": "b41e8785d380dede88e463b4781ef59d83b7d33478fa98b8bc53e6bee148430e",
+      "bytes": 724
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-runner-nativepath.stderr",
+      "sha256": "e1c2526ffbd27442facbe44b5292dd6007ba7162e57cfd6a0a9cca33efff7665",
+      "bytes": 136
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/check-pilot86-v2.stderr",
+      "sha256": "cc55ffb0f579d1e989b2e6c9f0901aa3bac2aa2304e8c3fbe93d669d80dcfbb0",
+      "bytes": 386
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/start-pilot86-v2.stderr",
+      "sha256": "f517328f833e587ffff10991e2102d2f63a2ce9a0ba39be69d5bd1c0a9c0cb34",
+      "bytes": 64
+    }
+  ],
+  "remedy_status": "Pending exact identity guarded stop and native headroom readback."
+}

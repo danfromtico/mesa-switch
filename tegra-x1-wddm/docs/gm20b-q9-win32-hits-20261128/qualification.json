@@ -1,0 +1,64 @@
+{
+  "status": "done",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q9/control-flow.json",
+    "sha256": "b726142baa0e70e509d2c2b2d8d72059a46691533133fe9b833f995c95dd79bd"
+  },
+  "measurements": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q9/paired-by-order.json",
+    "sha256": "24cbf2d82c0dfc93aae9f3ffc02ca0c5e76265094a667d58b03157281e3c28c1"
+  },
+  "controls": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/cache-controls-results.json",
+    "sha256": "dbf196c6d048cdaa1c8f3f4f32e086bbc786137bf566246d3e25f8c8d44ec2a7"
+  },
+  "cache_controls": [
+    {
+      "abi": "arm64",
+      "exit": 0,
+      "name": "test-win32-disk-cache.exe"
+    },
+    {
+      "abi": "ec",
+      "exit": 0,
+      "name": "test-win32-disk-cache.exe"
+    },
+    {
+      "abi": "x86",
+      "exit": 0,
+      "name": "test-win32-disk-cache.exe"
+    }
+  ],
+  "keep_claims": [
+    "avoid redundant open on confirmed absence",
+    "skip sorting complete under-quota enumeration"
+  ],
+  "hit_delta_us": {
+    "arm64": {
+      "n": 10,
+      "median": -21.6655137803819,
+      "p95": 239.03795030381946,
+      "maximum": 239.03795030381946,
+      "minimum": -840.6188286675347,
+      "new_faster": 5
+    },
+    "ec": {
+      "n": 10,
+      "median": 25.64459906684027,
+      "p95": 117.53139919704859,
+      "maximum": 117.53139919704859,
+      "minimum": -852.2883436414932,
+      "new_faster": 4
+    },
+    "x86": {
+      "n": 10,
+      "median": -85.5885823567709,
+      "p95": 445.4451497395834,
+      "maximum": 445.4451497395834,
+      "minimum": -487.45734320746516,
+      "new_faster": 6
+    }
+  },
+  "filesystem_page_cache_or_scheduler_cause": "not measured",
+  "driver_change_for_Q9": false
+}

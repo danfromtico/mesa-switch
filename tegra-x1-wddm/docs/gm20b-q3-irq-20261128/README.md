@@ -21,3 +21,5 @@
 | [恢复重启](controlled-restart.json) | 人工重启与计划恢复的独立时间窗 |
 | [恢复与清理](cleanup.json) | 八项完整哈希、实际许可、临时包移除 |
 | [判定与解阻条件](qualification.json) | 计数版本的源码、构建、回归与适用边界 |
+
+方法复核的原文与采纳范围见[Neon 回执](measurement-review.json)。
