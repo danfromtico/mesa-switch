@@ -8,7 +8,8 @@ static VOID run(PVOID context)
     PEX_TIMER poll_timer=ExAllocateTimer(NULL,NULL,EX_TIMER_HIGH_RESOLUTION);
     PVOID objects[3]={&w->Stop,&w->Queue->Wake,poll_timer};
     LARGE_INTEGER timeout,dvfs_timeout;NTSTATUS status=STATUS_SUCCESS;BOOLEAN pending=FALSE;
-    timeout.QuadPart=-10000; /* one millisecond only while GPU work is pending */
+    LONGLONG precise_due=-10000;
+    timeout.QuadPart=-10000; /* dispatcher fallback and subsequent pending waits */
     for(;;) {
         BOOLEAN dvfs=InterlockedCompareExchange(&w->Hardware->Dvfs.Configured,0,0)!=0;
         PLARGE_INTEGER wait_timeout=pending?&timeout:
@@ -16,7 +17,7 @@ static VOID run(PVOID context)
         /* A relative dispatcher timeout can defer a completed fence to the
          * next system tick. Arm a one-shot only while work is outstanding. */
         BOOLEAN precise=pending && poll_timer!=NULL;
-        if(precise)(VOID)ExSetTimer(poll_timer,timeout.QuadPart,0,NULL);
+        if(precise)(VOID)ExSetTimer(poll_timer,precise_due,0,NULL);
         NTSTATUS wait=KeWaitForMultipleObjects(precise?3:2,objects,WaitAny,Executive,KernelMode,
             FALSE,precise?NULL:wait_timeout,NULL);
         if(precise) {
@@ -35,6 +36,9 @@ static VOID run(PVOID context)
             if(!pending && dvfs)TgGpuDvfsNoteServiceBegin(&w->Hardware->Dvfs);
             status=TgGpuServiceWorkQueue(w->Queue,&w->Hardware->Io,&w->Hardware->Power);
             if(!NT_SUCCESS(status))break;
+            /* Try one early observation on entering a pending interval. A long
+             * packet retains the one-millisecond cadence after this wake. */
+            precise_due=pending?-10000:-2500;
             pending=status==STATUS_PENDING;
             if(!pending && dvfs)TgGpuDvfsNoteServiceComplete(&w->Hardware->Dvfs);
         }

@@ -45,7 +45,7 @@ static PEX_TIMER AllocateTimer(PEXT_CALLBACK callback,PVOID context,ULONG flags)
 }
 static BOOLEAN SetTimer(PEX_TIMER timer,LONGLONG due,LONGLONG period,PEXT_SET_PARAMETERS params)
 {
-    CHECK(timer==(PEX_TIMER)&model.armed && !model.armed && due==-10000 && !period && !params);
+    CHECK(timer==(PEX_TIMER)&model.armed && !model.armed && due==model.expected_timeout[model.wait_count] && !period && !params);
     ++model.timer_arms;model.armed=TRUE;return FALSE;
 }
 static BOOLEAN CancelTimer(PEX_TIMER timer,PEXT_CANCEL_PARAMETERS params)
@@ -167,14 +167,24 @@ void start(void)
               model.closes==1 && !worker.Thread && !worker.Queue && !worker.Hardware);
     }
     Setup();model.have_timer=TRUE;hardware.Dvfs.Configured=1;
+    model.expected_timeout[1]=-2500;model.expected_timeout[2]=-10000;
     model.timed[0]=model.timed[3]=TRUE;model.expected_timeout[0]=model.expected_timeout[3]=-2000000;
     CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
     CHECK(model.services==3 && model.timer_arms==2 && model.timer_cancels==1 &&
           model.dvfs_begins==1 && model.dvfs_completes==1 && model.dvfs_steps==1);
     CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS);
-    Setup();model.have_timer=TRUE;model.waits[1]=STATUS_WAIT_0;
+    Setup();model.have_timer=TRUE;model.expected_timeout[1]=-2500;model.waits[1]=STATUS_WAIT_0;
     CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
     CHECK(model.services==1 && model.timer_arms==1 && model.timer_cancels==1 && !model.recovery_requests);
+    CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS);
+    /* An enqueue wake cancels the early timer, but cannot restart that short
+     * interval while the same work is pending. A failed recheck runs recovery. */
+    Setup();model.have_timer=TRUE;model.waits[1]=STATUS_WAIT_0+1;
+    model.waits[2]=STATUS_TIMEOUT;model.expected_timeout[1]=-2500;model.expected_timeout[2]=-10000;
+    model.service[2]=STATUS_DEVICE_DATA_ERROR;
+    CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
+    CHECK(model.services==3 && model.timer_arms==2 && model.timer_cancels==1 &&
+          queue.Paused && model.recovery_requests==1 && worker.Failure==STATUS_DEVICE_DATA_ERROR);
     CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS);
     Setup();model.service[0]=STATUS_DEVICE_DATA_ERROR;
     CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
