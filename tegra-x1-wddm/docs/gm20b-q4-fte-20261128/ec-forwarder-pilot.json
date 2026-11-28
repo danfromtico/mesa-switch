@@ -1,0 +1,38 @@
+{
+  "boot": 111046,
+  "decision": "exclude",
+  "reason": "Actual ARM64EC implementation resolved from an older package via the named forwarder slot. The selected forwarder itself loaded from bench-A.",
+  "actual": {
+    "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-fault-isr-1d7fcf5d75ed\\app\\tg_nvk_x64.DLL",
+    "sha": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "qpc": 2930182971
+  },
+  "expected": {
+    "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\bench-A\\app\\tg_nvk_x64.dll",
+    "sha": "f94b6de8054489078a09bb5e48f0420fda1e9cf8465371d56cbee4dd7f4f97b9"
+  },
+  "forwarder": {
+    "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\bench-A\\app\\libvulkan_nouveau.dll",
+    "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "qpc": 2811087545
+  },
+  "raw": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-a64/run.json",
+      "sha256": "60f8443793e16f828ee58297b7968624f1c744a1009eeabf02c7aac1f347379a"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-a64/engine.log",
+      "sha256": "9f125dda0bb67ffbe9dc17e0b76d22a1689cf531b1e7657cf1f127898fe182a4"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-a64/game-stderr.log",
+      "sha256": "20ffb9ea9eb106cff725bf6d2d74a80ada1f7de229cf1222bb7143129cc95ca2"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-a64/frames.etl",
+      "sha256": "769ec34a8ac349214b458dc1e17a1216e3e7eb26d6631c3d6b1de0474d8487b0"
+    }
+  ],
+  "action": "Scope the compatibility-slot search directory to the x64 game process; keep original loader settings and DLLs elsewhere untouched."
+}

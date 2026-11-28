@@ -1,0 +1,143 @@
+{
+  "transitions": [
+    {
+      "phase": "close-for-a1",
+      "boot": 110957,
+      "code": 43,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "inf": "oem53.inf",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "events": [
+        {
+          "id": 12,
+          "record": 110957
+        },
+        {
+          "id": 1074,
+          "record": 110940
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-close-for-a1.stdout",
+        "sha256": "4c543ae15c052c959c54a19fb78aded1ef9c03d188a34aa9eb0162e415de63fb"
+      }
+    },
+    {
+      "phase": "arm-a1",
+      "boot": 111046,
+      "code": 0,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\bench-A",
+      "inf": "oem53.inf",
+      "permanent": false,
+      "one_time": true,
+      "token": 0,
+      "events": [
+        {
+          "id": 12,
+          "record": 111046
+        },
+        {
+          "id": 1074,
+          "record": 111029
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-arm-a1.stdout",
+        "sha256": "ce438f6c191d132cd622786980b29f8cea68ba05123624cc9f473a256eced66c"
+      }
+    },
+    {
+      "phase": "close-pilot-scope",
+      "boot": 111136,
+      "code": 43,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\bench-A",
+      "inf": "oem53.inf",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "events": [
+        {
+          "id": 12,
+          "record": 111136
+        },
+        {
+          "id": 1074,
+          "record": 111119
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-close-pilot-scope.stdout",
+        "sha256": "329c5cef192f1e03a81e1ae26b41f8572c44bcd0b27ab30e6166ad0fe81a43b3"
+      }
+    },
+    {
+      "phase": "restore-pilot-scope",
+      "boot": 111225,
+      "code": 0,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "inf": "oem53.inf",
+      "permanent": true,
+      "one_time": false,
+      "token": null,
+      "events": [
+        {
+          "id": 12,
+          "record": 111225
+        },
+        {
+          "id": 1074,
+          "record": 111204
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-restore-pilot-scope.stdout",
+        "sha256": "3f93c9543ac608e272abb282c9279a65384a45b8130b28c1c073abb7f2346dcc"
+      }
+    }
+  ],
+  "after": {
+    "boot": 111225,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-28T21:57:30.0445978Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 90
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "loader_restore": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/restore-app-settings-pilotscope.stdout",
+    "sha256": "835e37bff141f0275a18ba61e0ba19360b31970ae491ac917f7a3c4fb2cf0cc8"
+  },
+  "remote_package_verification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/pilotscope-package.stdout",
+    "sha256": "8fc0aab15fc06c5c7b7b8000d117b7c5f0148cdd5bcdf6d04fcfc16898b0771c"
+  },
+  "private_icd_and_permit": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/pilotscope-private-policy.stdout",
+    "sha256": "437628d94987b4ceb8894423ff9443120bd54260c08924a4ac76b3f5b496b1be"
+  },
+  "remaining_staging": "Unbound game assets, old paired packages and raw pilot archives remain available for Q4. Formal per-frame builds have not been bound."
+}

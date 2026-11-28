@@ -2,6 +2,8 @@
 
 ## 2026-11-28 当前日用 B0
 
+Q4 已确认恢复至 boot 111225，Code 0、oem53.inf、永久许可。八项组件、101 个包文件与加载器均已复核，下一步使用逐帧采集构建。[受控重启](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-restore-pilot-scope.stdout>)
+
 Q10 完成私有 x86 离屏绘图。最近实际恢复为 boot 110870、Code 0、oem53.inf、永久许可，日用目录为 C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80。八项组件、101 个包文件、私有 x86 ICD 与原 loader 已核验。Q10 的实机测试文件和采集器已清理。Q4 的游戏目录留供下一轮使用。[Q10 恢复](gm20b-q10-private-x86-20261128/cleanup.json)
 
 Q4 的两个历史只读观察进程已经退出，boot 110483 随后核实 5.28 GB 提交余量和四条 2004。Q3 的 oem3.inf、oem0.inf 已清理。两轮恢复证据保留在各自目录。[Q4 恢复](gm20b-q4-fte-20261128/cleanup.json) [Q3 清理](gm20b-q3-irq-20261128/cleanup.json)
