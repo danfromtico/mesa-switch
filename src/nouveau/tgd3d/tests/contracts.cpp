@@ -1722,7 +1722,7 @@ static void shader_contract(const BYTE *dxbc, bool vertex, const char *outputPat
    std::puts("PASS: shader failure preserves OOM/device-loss status and cleans before SetErrorCb");
 }
 
-#include "native/compute_shaders.h"
+#include "native/compute_sources.h"
 
 #include "native/shader_signature.h"
 #include "native/tess_cases.h"
@@ -1856,7 +1856,7 @@ static void so_producer_contract()
       *out = handle<VkShaderEXT>(900 + ++calls); return VK_SUCCESS;
    };
    for (bool domain : {false, true}) {
-      Signature sig(domain ? line_ds : read_vs, domain ? std::size(line_ds) : std::size(read_vs));
+      Signature sig(domain ? line_ds : line_replay_vs, domain ? std::size(line_ds) : std::size(line_replay_vs));
       CHECK(sig.code && sig.outputs.size() == 2);
       alignas(Shader) BYTE producerMemory[sizeof(Shader)]{}, soMemory[sizeof(Shader)]{};
       const D3D10DDI_HSHADER prod{producerMemory}, so{soMemory};
@@ -1978,14 +1978,33 @@ static void compute_shader_contract()
    dev.vk.DestroyPipelineLayout=[](VkDevice,VkPipelineLayout h,const VkAllocationCallbacks *) VKAPI_CALL{CHECK(h==handle<VkPipelineLayout>(0xc1));};
    dev.vk.DestroyShaderEXT=[](VkDevice,VkShaderEXT h,const VkAllocationCallbacks *) VKAPI_CALL{CHECK(h==handle<VkShaderEXT>(0xc2));};
    D3D11_1DDI_DEVICEFUNCS t{};device_fill_table11(&t);
-   struct Case { const UINT *code; const char *file; UINT bindings; };
-   const Case cases[] = {{cs_produce,"tgd3d-cs-produce.spv",11}, {cs_consume,"tgd3d-cs-consume.spv",6},
-                         {cs_downlevel40,"tgd3d-cs40.spv",4}, {cs_downlevel41,"tgd3d-cs41.spv",4}};
-   for (const auto &item: cases) {
+   struct Case { const char *source, *profile, *file; UINT bindings; };
+   const Case cases[] = {
+      {compute_produce, "cs_5_0", "tgd3d-cs-produce.spv", 11},
+      {compute_consume, "cs_5_0", "tgd3d-cs-consume.spv", 6},
+      {compute_downlevel, "cs_4_0", "tgd3d-cs40.spv", 4},
+      {compute_downlevel, "cs_4_1", "tgd3d-cs41.spv", 4},
+   };
+   HMODULE module = LoadLibraryW(L"d3dcompiler_47.dll"); CHECK(module);
+   auto compile = reinterpret_cast<pD3DCompile>(reinterpret_cast<void *>(GetProcAddress(module, "D3DCompile")));
+   CHECK(compile);
+   for (const auto &item : cases) {
+      ID3DBlob *blob = nullptr, *error = nullptr;
+      HRESULT hr = compile(item.source, strlen(item.source), nullptr, nullptr, nullptr, "main",
+                           item.profile, D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &blob, &error);
+      if (error) {
+         std::fwrite(error->GetBufferPointer(), 1, error->GetBufferSize(), stderr);
+         error->Release();
+      }
+      CHECK(SUCCEEDED(hr) && blob);
+      dxbc_spv::dxbc::Container container(blob->GetBufferPointer(), blob->GetBufferSize());
+      auto program = container.getCodeChunk();
+      CHECK(program && program.getSize() >= 16);
       shaderOutput=item.file;
       alignas(Shader) BYTE storage[sizeof(Shader)];
       D3D10DDI_HSHADER handle{storage};
-      t.pfnCreateComputeShader({&dev},item.code,handle,{});
+      t.pfnCreateComputeShader({&dev}, static_cast<const UINT *>(program.getData(8)), handle, {});
+      blob->Release();
       auto *sh=reinterpret_cast<Shader *>(storage);
       CHECK(SUCCEEDED(lastError) && sh->stage==STAGE_CS && sh->variants.size()==1 &&
             sh->bindings.size()==item.bindings);
@@ -1995,6 +2014,7 @@ static void compute_shader_contract()
       CHECK(!dev.stage[STAGE_CS].shader);
       retire(&dev,true);
    }
+   FreeLibrary(module);
    std::puts("PASS: four compute shader translations, typed register layouts, independent stage binding and retired shader/layout objects");
 }
 
