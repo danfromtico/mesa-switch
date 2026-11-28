@@ -15,6 +15,16 @@
 #define TG_GPU_COMMAND_USERD 0x2000u
 #define TG_GPU_COMMAND_FENCE (TG_GPU_COMMAND_USERD+0x48u) /* USERD.Reference */
 #define TG_GPU_COMMAND_RUNLIST 0x3000u
+/* Stage a prepared, immutable DWORD-aligned payload into a DWORD-aligned
+ * Commands allocation. The payload must not overlap its TG_GPU_COMMAND_BYTES
+ * region. Preserve all control bytes; zero the capture tail and either refresh
+ * the writable QMD prefix and zero its tail, or clear the entire QMD mirror.
+ * Invalid arguments leave the allocation untouched. The caller must own a
+ * quiescent execution slot and supply the publication barriers; this helper
+ * neither validates command methods nor submits any GPU work.
+ */
+bool tg_gpu_stage_submission_payload(void *commands, size_t command_bytes,
+    const void *payload, size_t payload_bytes, bool has_qmd);
 /* Driver-owned ring/USERD privileged pages, a read-only fetchable packet,
  * and a physical runlist. WFI + SET_REFERENCE updates USERD through the host
  * channel rather than a virtual semaphore store to its privileged PTE.

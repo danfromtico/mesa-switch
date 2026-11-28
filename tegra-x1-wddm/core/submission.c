@@ -7,6 +7,37 @@
 #include "runlist.h"
 #include "nouveau/headers/drf.h"
 #include "nouveau/headers/nvidia/classes/clb06f.h"
+#include <string.h>
+
+bool tg_gpu_stage_submission_payload(void *commands, size_t command_bytes,
+    const void *payload, size_t payload_bytes, bool has_qmd)
+{
+    const uintptr_t command_address = (uintptr_t)commands;
+    const uintptr_t payload_address = (uintptr_t)payload;
+    const size_t qmd_bytes = has_qmd ? payload_bytes : 0;
+    if (!commands || !payload || command_bytes < TG_GPU_COMMAND_BYTES ||
+        ((command_address | payload_address) & 3) || !payload_bytes || (payload_bytes & 3) ||
+        payload_bytes > TG_GPU_COMMAND_CAPTURE_BYTES || qmd_bytes > TG_GPU_COMMAND_QMD_BYTES ||
+        command_address > UINTPTR_MAX - TG_GPU_COMMAND_BYTES ||
+        payload_address > UINTPTR_MAX - payload_bytes ||
+        (payload_address >= command_address ?
+            payload_address - command_address < TG_GPU_COMMAND_BYTES :
+            command_address - payload_address < payload_bytes))
+        return false;
+
+    uint8_t *capture = (uint8_t *)commands + TG_GPU_COMMAND_CAPTURE;
+    uint8_t *qmd = (uint8_t *)commands + TG_GPU_COMMAND_QMD;
+    /* The copied prefix completely replaces its old contents. Keep every
+     * unused byte zero, without first zeroing bytes immediately overwritten. */
+    memset(capture + payload_bytes, 0, TG_GPU_COMMAND_CAPTURE_BYTES - payload_bytes);
+    memcpy(capture, payload, payload_bytes);
+    /* DFALCON may have changed the previous mirror. With no QMD, clear all
+     * of it; otherwise refresh the prefix from the immutable snapshot. */
+    memset(qmd + qmd_bytes, 0, TG_GPU_COMMAND_QMD_BYTES - qmd_bytes);
+    if (has_qmd)
+        memcpy(qmd, payload, payload_bytes);
+    return true;
+}
 
 bool tg_gpu_prepare_indirect_submission(void *commands, size_t bytes, uint64_t physical,
     uint64_t va, void *instance, size_t instance_bytes, uint64_t instance_physical,
