@@ -1,0 +1,390 @@
+{
+  "boot": 111402,
+  "role": "diagnostic control; pilots excluded from formal data",
+  "gpu_clients": {
+    "boot": 111402,
+    "code": 0,
+    "one_time": true,
+    "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+    "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "clients": [
+      {
+        "client": "arm64",
+        "pid": 1816,
+        "birth": 134403776889208387,
+        "exe": "4ed3a2ffe63bff0398ad51d9f97ee5180a1f51301f8b7b1e53a3afd52b9b3a2b",
+        "exit": 0,
+        "modules": [
+          {
+            "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\TegraGpuD3DVk.dll"
+          },
+          {
+            "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\libvulkan_nouveau.dll"
+          },
+          {
+            "sha": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_d3d_arm64.DLL"
+          },
+          {
+            "sha": "cd9124a1b8a20283a7b0eb311b90da4ee2917e09323fca37e82f46575620be9f",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_nvk_arm64.DLL"
+          }
+        ],
+        "triangle_readback": "280 309"
+      },
+      {
+        "client": "x64",
+        "pid": 4152,
+        "birth": 134403776896367568,
+        "exe": "6cc7364f071f8405c1220218da2b950f0b2a96be8829620f9624b1492215a2f1",
+        "exit": 0,
+        "modules": [
+          {
+            "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\TegraGpuD3DVk.dll"
+          },
+          {
+            "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\libvulkan_nouveau.dll"
+          },
+          {
+            "sha": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_d3d_x64.DLL"
+          },
+          {
+            "sha": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_nvk_x64.DLL"
+          }
+        ],
+        "triangle_readback": "280 309"
+      },
+      {
+        "client": "arm64ec",
+        "pid": 2512,
+        "birth": 134403776924596862,
+        "exe": "d2c9e81596daa2b4f300dfb3649636d2ba3eb4cbb6587694df3afdefe66fe0a0",
+        "exit": 0,
+        "modules": [
+          {
+            "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\TegraGpuD3DVk.dll"
+          },
+          {
+            "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\libvulkan_nouveau.dll"
+          },
+          {
+            "sha": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_d3d_x64.DLL"
+          },
+          {
+            "sha": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+            "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_nvk_x64.DLL"
+          }
+        ],
+        "triangle_readback": "280 309"
+      }
+    ],
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-hardware-clients-a1.stdout",
+      "sha256": "04258dd9952cd1e7bdf43a1f1d058454e2fc5695eaad13694f495f92f73da881"
+    },
+    "semantic_qualification": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-client-qualification-a1.json",
+      "sha256": "64b9e6d4663b82e4d19fca1589b37e13986ac08d6600d0ac19fa09c51b048dc0"
+    }
+  },
+  "replays": [
+    {
+      "abi": "x64",
+      "pid": 7284,
+      "birth": 134403777153163091,
+      "engine": {
+        "frames": 508,
+        "seconds": 30.7,
+        "fps": 16.6
+      },
+      "gdi": [
+        {
+          "width": 640,
+          "height": 360,
+          "presents": 513,
+          "visible": 513,
+          "fallback_calls": 0
+        }
+      ],
+      "modules": {
+        "libvulkan_nouveau.dll": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\libvulkan_nouveau.dll",
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "qpc": 2995900158
+        },
+        "vulkan-1.dll": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\x64\\vulkan-1.dll",
+          "sha": "4f0e5e0ca9458d4d9542baae219c74816840cb90d7c15c224cabb37742ac45ca",
+          "qpc": 2986408632
+        },
+        "d3d9.dll": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\x64\\d3d9.dll",
+          "sha": "8ed879d81b1c8c014a0c52549a675bc3fa486556ae001ec0f6421ec90b8c4490",
+          "qpc": 2991676895
+        },
+        "tg_nvk_x64.DLL": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A\\app\\tg_nvk_x64.DLL",
+          "sha": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+          "qpc": 3002042728
+        }
+      },
+      "wsi_rows": 513,
+      "wsi_distributions": {
+        "same_thread_present_interval": {
+          "n": 512,
+          "median_ms": 48.98307291666667,
+          "p95_ms": 68.69229166666668,
+          "p99_ms": 89.47890625000001,
+          "max_ms": 6750.729010416667
+        },
+        "host_wait_for_gpu_fence": {
+          "n": 513,
+          "median_ms": 21.448802083333334,
+          "p95_ms": 46.888281250000006,
+          "p99_ms": 52.19640625,
+          "max_ms": 80.27052083333334
+        },
+        "cpu_side_gdi_section": {
+          "n": 513,
+          "median_ms": 2.5630208333333333,
+          "p95_ms": 3.3439062500000003,
+          "p99_ms": 3.758854166666667,
+          "max_ms": 38.03359375
+        },
+        "compositor_DwmFlush_elapsed": {
+          "n": 513,
+          "median_ms": 17.93088541666667,
+          "p95_ms": 26.736145833333335,
+          "p99_ms": 42.762708333333336,
+          "max_ms": 102.416875
+        },
+        "complete_present_call": {
+          "n": 513,
+          "median_ms": 47.60838541666667,
+          "p95_ms": 66.45812500000001,
+          "p99_ms": 81.8171875,
+          "max_ms": 127.69598958333334
+        }
+      },
+      "gpu_packets": 1739,
+      "preempted_packets": 403,
+      "packet_health": [
+        0,
+        50857,
+        11877,
+        0,
+        1,
+        1,
+        0,
+        0,
+        19200000
+      ],
+      "packet_censored": {},
+      "digital_captures": [
+        {
+          "name": "client-0.png",
+          "sha256": "1700ae0e826d00274c6de0914357238ee46d05fd2c0ab99221257d944b4ea8bb",
+          "rgb_sha256": "8279b6a6f0542f349e8a118117dc25c191c8fe30f7af809314d0b3bf904306a9",
+          "distinct_rgb": 71
+        },
+        {
+          "name": "client-1.png",
+          "sha256": "c8211dd2876a7ef3469bb29d58df83f05f1b4ed0ed685a1cabdbbd929d7cbbd7",
+          "rgb_sha256": "8520a56fa96ef6753d5eb237e0933d4e25d4ed28b9141d4024a7d0acc3894ced",
+          "distinct_rgb": 26820
+        }
+      ],
+      "moving_image": true,
+      "physical_panel_observation": null,
+      "raw": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/run.json",
+          "sha256": "cc9eafd6b8005b5758dbd93529bffa908a2b43f375324f84e9672ad56d5e7043"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/engine.log",
+          "sha256": "aa1a4a612dae5feff2898af3c1bab1926531bea00d48706e7010eaca855b2f60"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/game-stderr.log",
+          "sha256": "d5e45a5ada9b313f43d8652b166bf4b5ea1250ddb7911a419a771a204afc1696"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/frames.etl",
+          "sha256": "e8da8ac5ff7deed901dc3eae49dc841fd01c92d000c67a0d8b3233ea243dba2f"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/image-loads.json",
+          "sha256": "5c0f7f717088470568dbb961861d71ca4db63d6d11e0045ca2d17441be44d010"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/owned-packets.tsv",
+          "sha256": "7762c0af04cb5d8e1809f520346e16f03ba97358d1c406f66b126b6b0d4b050a"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x64/pilot-qualification.json",
+          "sha256": "654af17de2db06dfe54cdba38979c758eb91aeb30bd88d3e739fffacb6d492e7"
+        }
+      ]
+    },
+    {
+      "abi": "x86",
+      "pid": 1736,
+      "birth": 134403778983385137,
+      "engine": {
+        "frames": 508,
+        "seconds": 22.2,
+        "fps": 22.9
+      },
+      "gdi": [
+        {
+          "width": 640,
+          "height": 360,
+          "presents": 513,
+          "visible": 513,
+          "fallback_calls": 0
+        }
+      ],
+      "modules": {
+        "libvulkan_nouveau.dll": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-observer\\control\\x86\\libvulkan_nouveau.dll",
+          "sha": "4ed67bfe792d8dd13eb5bae76998aecc79e95e27b1a26e9a78f018f535ec290a",
+          "qpc": 6471667137,
+          "source": "ETW ImageLoad",
+          "load_count": 2
+        },
+        "vulkan-1.dll": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\x86\\vulkan-1.dll",
+          "sha": "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+          "qpc": 6469827762,
+          "source": "ETW ImageLoad",
+          "load_count": 1
+        },
+        "d3d9.dll": {
+          "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\x86\\d3d9.dll",
+          "sha": "8642fca6aa40b2b289da4c4cd5334fb984b2bbf3313ffa4ddc46c3238539ceab",
+          "qpc": 6477625501,
+          "source": "ETW ImageLoad",
+          "load_count": 1
+        }
+      },
+      "wsi_rows": 513,
+      "wsi_distributions": {
+        "same_thread_present_interval": {
+          "n": 512,
+          "median_ms": 43.67156250000001,
+          "p95_ms": 53.61119791666667,
+          "p99_ms": 74.06093750000001,
+          "max_ms": 1798.2344791666667
+        },
+        "host_wait_for_gpu_fence": {
+          "n": 513,
+          "median_ms": 20.303125,
+          "p95_ms": 23.961718750000003,
+          "p99_ms": 26.243645833333336,
+          "max_ms": 36.11635416666667
+        },
+        "cpu_side_gdi_section": {
+          "n": 513,
+          "median_ms": 2.6293229166666667,
+          "p95_ms": 3.3996875,
+          "p99_ms": 3.9873958333333337,
+          "max_ms": 4.427447916666667
+        },
+        "compositor_DwmFlush_elapsed": {
+          "n": 513,
+          "median_ms": 18.28546875,
+          "p95_ms": 26.557552083333334,
+          "p99_ms": 41.06671875,
+          "max_ms": 45.57958333333334
+        },
+        "complete_present_call": {
+          "n": 513,
+          "median_ms": 41.02838541666667,
+          "p95_ms": 50.48760416666667,
+          "p99_ms": 67.67083333333333,
+          "max_ms": 71.03645833333334
+        }
+      },
+      "gpu_packets": 1643,
+      "preempted_packets": 358,
+      "packet_health": [
+        0,
+        49374,
+        11392,
+        0,
+        1,
+        1,
+        0,
+        0,
+        19200000
+      ],
+      "packet_censored": {},
+      "digital_captures": [
+        {
+          "name": "client-0.png",
+          "sha256": "b3a7da331cd8e0352336391a5060682231f680e8f3c6bdfd3b79659f40d3ed80",
+          "rgb_sha256": "def62e6ac7ace4614a39248bd2cf5405e90a1493ed9246bbd98875cf093f4479",
+          "distinct_rgb": 25748
+        },
+        {
+          "name": "client-1.png",
+          "sha256": "ea8b8a19ba291195f37a61915e2c3e6b248036a5b21082830db091f47e4ae671",
+          "rgb_sha256": "339e27a792c53901e813eba94694be5d92c9029f93b4ac6a570a48e314535f5d",
+          "distinct_rgb": 27715
+        }
+      ],
+      "moving_image": true,
+      "physical_panel_observation": null,
+      "raw": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/run.json",
+          "sha256": "2add32dbfd337436b7852d183d8174cd8cbaca76915d122abf10a5a803dc9702"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/engine.log",
+          "sha256": "ad85b2cfeb5c3f28dc8f18af46cd3ba38b79bf3098a83bcc7788df781393792b"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/game-stderr.log",
+          "sha256": "d8b0c785ba1ad8b3cc7e6f7ddb08665be63c77acd62c00cb9055715d0f02d939"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/frames.etl",
+          "sha256": "b86d6580a75aa3f2421b4e5e83065adf9cf7e66f38c67953534bbb0c821583aa"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/image-loads.json",
+          "sha256": "0f6bdf08c64988faf0f9141b7fb2d774ca429b635a3a0129a1b52eb88a251b21"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/owned-packets.tsv",
+          "sha256": "d8c95568a497ec15083a0757f0dcca5ea0b8545b845c219feee3cbb436f54083"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86-version/pilot-qualification.json",
+          "sha256": "2ade88cf1d26ff0bf9ad3c71dd159337c5b303d71c7971e03188ba6a66393081"
+        }
+      ]
+    }
+  ],
+  "prior_x86_error": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot-frame-x86/run.json",
+    "sha256": "433e26c7a83d69e94dc2d0fb58b74d165e8c8e197b03e1ea9ef2be52b519bd8d"
+  },
+  "version_parser": "The signed x86 DXVK identifies itself as v3.1.1 while the EC build prints 3.1.1. The corrected parser accepts only release 3.1.1 in either spelling. The failed original run is retained.",
+  "local_controller_sleep": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/controller-power-gap.json",
+    "sha256": "bc43f6a549cc34c56bd8e37eae00012deaf3f2ae4441b86d65ef750557572578"
+  },
+  "following": "Five alternating driver boots. Both ABI caches start empty per block, receive one fixed warm-up, then eight counted replays."
+}

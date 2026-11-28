@@ -17,3 +17,11 @@ boot 110870 的 12 个未绑定 Windows 控制均有原版程序返回 0 的回�
 一次性 boot 111046 的首个 x64 进程选中了旧 EC 实现，已排除。限定 FTE 自身的搜索目录后，x64 与 x86 各完成 508 帧回放、513 次可见呈现、零备用计时。x64 的 1,069 条 ETW 丢失已计入，x86 扩容后零丢失。内核记录核实三个 x86 DLL，并关联 1,773 个 render packet，其中 440 个经历抢占。原始数据按整进程范围保留。下一套对照和候选增加每次呈现的 fence、GDI 与 DwmFlush 时间戳。[两 ABI 回执](pilots-111046.json) [排除的 x64 进程](ec-forwarder-pilot.json)
 
 逐帧构建前已恢复日用 boot 111225、Code 0、oem53.inf 与永久许可，原 loader 配置、八项组件和 101 个文件均匹配。[预跑恢复](pilot-restoration.json)
+
+对照和候选的逐帧观测版均已完整构建 ARM64、ARM64EC、I386。12 个配套 CPU 控制的各节逐字节比较仅有 .buildid 不同，已沿用上一次 Windows 回执。[六个目标和产物哈希](per-frame-build.json) [源码与边界复核](frame-observer-review.json)
+
+boot 111402 的 ARM64、x64、ARM64EC 三个系统客户端均通过硬件三角形读回。FTE 的 x64 与 x86 分别取得 513 条完整呈现时间、零 ETW 丢失和两张内容不同的客户端图像。帧率保留为预跑观测。x86 日志中的版本前缀已按实际格式核验。[逐帧预跑与三个 GPU 入口](frame-pilots-111402.json)
+
+x64 的已验收 EC 源码与仓库基点的 NVK 生产输入一致。私有 x86 日用文件 cc343903… 来自 70f0e724 的应用分支，与 4b002d53 在绘图、队列和 GDI 呈现上存在实际差异。已将第一个 x86 仓库基点启动单列，并从日用源码构建配套观测版。[源码与二进制登记](daily-source-lineage.json)
+
+旧应用分支的 I386 观测版已完成全目标构建并签名。逐行拷贝、StretchBlt、GPU fence、GdiFlush、DwmFlush 和错误返回均保留。[日用 x86 来源构建](daily-x86-observer-build.json)
