@@ -1,0 +1,111 @@
+{
+  "head": "7d7fe7a5aaa4267f6a4986385d64277c64f960b4",
+  "driver_diff": "069c8e20998f54f8fcde2a568dd8510cfb5648aa84f10281b622e75f8f3977c6",
+  "commands": [
+    [
+      "meson",
+      "setup",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/arm64ec/build",
+      "/Users/rujian/Documents/Codex/switch-gm20b-q8-measure-20261128",
+      "--cross-file",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/implementation/final-nvk-ec-desktop/out/windows-arm64ec.ini",
+      "-Dplatforms=windows",
+      "-Dvulkan-drivers=[]",
+      "-Dgallium-drivers=[]",
+      "-Dtgd3d=enabled",
+      "-Dtgd3d-dll-name=tg_d3d_x64",
+      "-Dglx=disabled",
+      "-Degl=disabled",
+      "-Dgbm=disabled",
+      "-Dllvm=disabled",
+      "-Dbuild-tests=true",
+      "-Dvideo-codecs=[]",
+      "-Dvalgrind=disabled",
+      "-Dlibunwind=disabled",
+      "-Dgles1=disabled",
+      "-Dgles2=disabled",
+      "-Dopengl=false",
+      "-Dshader-cache=enabled",
+      "-Dzlib=disabled",
+      "-Dzstd=disabled",
+      "-Dexpat=disabled",
+      "-Dbuildtype=release",
+      "-Dc_args=[\"-I/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/umd/ec-7d7fe7/headers\"]",
+      "-Dcpp_args=[\"-I/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/umd/ec-7d7fe7/headers\"]"
+    ],
+    [
+      "ninja",
+      "-C",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/arm64ec/build",
+      "-j",
+      "12",
+      "src/nouveau/tgd3d/tg_d3d_x64.dll",
+      "src/nouveau/tgd3d/tests/tgd3d-contracts.exe"
+    ]
+  ],
+  "artifacts": {
+    "tg_d3d_x64.dll": "9a62f46d3d4ddc1e04f6c10e962011380e176bbbf4e81189cebb2ea5b09b797f",
+    "tgd3d-contracts.exe": "7da434253b9b90ce616b51b9fafc88afdee363d485902314bc292c87eb5855bd"
+  },
+  "exit": 0,
+  "signed_sha256": "4864d6e604d5abe355040e7258252193d57b9ea992b065f9761bfe6c9dafbf75",
+  "source_patch": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/instrumentation.patch",
+  "toolchain": "llvm-mingw ARM64EC clang 23.1.5; Meson 1.12.1",
+  "evidence_directory": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8",
+  "qualification_cpu": {
+    "exit": 0,
+    "raw": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/cpu.stdout",
+    "sha256": "ecb739f780049d83efbb6e638c5f76a5773e4f67f11db7995c4c25a861cf31e7"
+  },
+  "repeat_target": {
+    "head": "7d7fe7a5aaa4267f6a4986385d64277c64f960b4",
+    "diff_sha256": "089e635ef0c9d5d96287f76afbfadfc61aebb63df224a088b2c12980a6a8e5c2",
+    "commands": [
+      [
+        "meson",
+        "setup",
+        "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/arm64ec/build",
+        "/Users/rujian/Documents/Codex/switch-gm20b-q8-measure-20261128",
+        "--cross-file",
+        "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/implementation/final-nvk-ec-desktop/out/windows-arm64ec.ini",
+        "-Dplatforms=windows",
+        "-Dvulkan-drivers=[]",
+        "-Dgallium-drivers=[]",
+        "-Dtgd3d=enabled",
+        "-Dtgd3d-dll-name=tg_d3d_x64",
+        "-Dglx=disabled",
+        "-Degl=disabled",
+        "-Dgbm=disabled",
+        "-Dllvm=disabled",
+        "-Dbuild-tests=true",
+        "-Dvideo-codecs=[]",
+        "-Dvalgrind=disabled",
+        "-Dlibunwind=disabled",
+        "-Dgles1=disabled",
+        "-Dgles2=disabled",
+        "-Dopengl=false",
+        "-Dshader-cache=enabled",
+        "-Dzlib=disabled",
+        "-Dzstd=disabled",
+        "-Dexpat=disabled",
+        "-Dbuildtype=release",
+        "-Dc_args=[\"-I/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/umd/ec-7d7fe7/headers\"]",
+        "-Dcpp_args=[\"-I/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/umd/ec-7d7fe7/headers\"]"
+      ],
+      [
+        "ninja",
+        "-C",
+        "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/arm64ec/build",
+        "-j",
+        "12",
+        "src/nouveau/tgd3d/tg_d3d_x64.dll",
+        "src/nouveau/tgd3d/tests/tgd3d-contracts.exe"
+      ]
+    ],
+    "changed_hunk": "9c6b73668690bc1da89c5ccfe1bd05433d7eb919d1630712c7b755939f0f40a0",
+    "signed": "727f4d1b9e0402b0b7a4325d6223072c5b19e9e6bc1bc55328aa53ea44b12196",
+    "unsigned": "edb1a1a170d5c832c14becbec37f84e1a52e92e6c9d1df211fb95f94e29bb2f0",
+    "contracts": "11d7481b57a04f201715500ad009278f0724d0d0493689b491f7d42543d7f2fc"
+  },
+  "repeat_cpu_control": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/cpu-miss.stdout"
+}

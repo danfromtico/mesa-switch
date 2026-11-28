@@ -2,7 +2,7 @@
 
 ## 2026-11-28 当前日用 B0
 
-最近复核为 boot 109443、GPU Code 0、oem53.inf、永久开机许可。测试后已恢复日用目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`。当前无保持现场要求。Q1 已定性为 B0 绑定颜色附件的强制多样本绘制被跳过，Q2 的历史第二次 flush 异常在两次实机启动中未重现。新的候选试验在一次性许可下进行，尚无 B1。
+Q8 已恢复用户确认的 B0，最近核验 boot 109972、Code 0、oem53.inf、永久许可、目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`。101 个包文件和私有 x86 ICD 已与本地回滚材料核对。当前无保持现场要求。Q1 已定位颜色未写，Q2 已登记历史采样的置信范围，Q8 的 EC 冷缓存默认启用实验未达阈值。下一项见下方队列。[实机复核](gm20b-q8-ec-shader-20261128/cleanup.json)。
 
 | 已核组件 | SHA-256 |
 |---|---|
