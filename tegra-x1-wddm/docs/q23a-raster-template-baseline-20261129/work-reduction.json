@@ -1,0 +1,58 @@
+{
+  "scope": "Immutable D3D10/11 raster objects preencode the unchanged48-byte native packet once at creation; subsequent dirty emits reuse it. The seven-call Vulkan fallback also reads the packet.",
+  "cpu_substitute_control": {
+    "reuses_per_abi": 208,
+    "abis": [
+      "arm64",
+      "arm64ec",
+      "x86"
+    ],
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/windows-contracts-raster.stdout",
+      "sha256": "b864c1b3f43146d570b2e1c8b317c9714e8bbd045bea4ca101b298ae5bcbb22d"
+    },
+    "limit": "Counts are instrumented CPU substitutes using the production DDIs; not GPU timing or hardware event counts."
+  },
+  "assembly": {
+    "source": "d17b5c725e7b671639c0848a05bb7ac617511209",
+    "private_size_by_abi": {
+      "arm64": {
+        "object": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64-marker/build/src/nouveau/tgd3d/tg_d3d_arm64.dll.p/tgd3d_state.cpp.obj",
+        "object_sha256": "6afa7591a6b8d2a37d7a074a60f1ab941d0f8f5551d0d4df1f599789cbd99889",
+        "assembly": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/assembly/final-arm64-state.asm",
+        "sha256": "617f9ae579200c1cbce5e5df0490553573a7234946b98afa877c78aa8647067b",
+        "private_size": 92,
+        "getter": "0000000000000000 <tgd3d::CalcPrivateRasterizerStateSize(D3D10DDI_HDEVICE, D3D10_DDI_RASTERIZER_DESC const*)>:\n       0:      \tmov\tw0, #0x5c               // =92\n       4:      \tret"
+      },
+      "arm64ec": {
+        "object": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64ec-marker/build/src/nouveau/tgd3d/tg_d3d_x64.dll.p/tgd3d_state.cpp.obj",
+        "object_sha256": "4ec3baac9375cffc58b416a8f7b08f7657a4ab8f5231ae2e1af9fab786afb25f",
+        "assembly": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/assembly/final-arm64ec-state.asm",
+        "sha256": "7118ff35716cb8b0eb5886acdb9c1bbe6d5833b1c2af83080e588a06df05f54a",
+        "private_size": 92,
+        "getter": "0000000000000000 <.text$#_ZN5tgd3dL30CalcPrivateRasterizerStateSizeE16D3D10DDI_HDEVICEPK25D3D10_DDI_RASTERIZER_DESC>:\n       0:      \tmov\tw0, #0x5c               // =92\n       4:      \tret"
+      },
+      "x86": {
+        "object": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-x86-marker/build/src/nouveau/tgd3d/TegraGpuD3DVk.dll.p/tgd3d_state.cpp.obj",
+        "object_sha256": "4049a4604f43d83db29f360eac2d3e0567620c673fd6f9ed0e8d2bcc2bc14640",
+        "assembly": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/assembly/final-x86-state.asm",
+        "sha256": "2f92d8be1a9df7f61f923e59b7148ce44ff72e8c61d8e757053afb070597ce9a",
+        "private_size": 92,
+        "getter": "00000000 <__ZN5tgd3dL30CalcPrivateRasterizerStateSizeE16D3D10DDI_HDEVICEPK25D3D10_DDI_RASTERIZER_DESC@8>:\n       0:      \tpushl\t%ebp\n       1:      \tmovl\t%esp, %ebp\n       3:      \tandl\t$-0x4, %esp\n       6:      \tmovl\t$0x5c, %eax\n       b:      \tmovl\t%ebp, %esp\n       d:      \tpopl\t%ebp\n       e:      \tretl\t$0x8"
+      }
+    },
+    "previous_private_size": 44,
+    "added_owned_bytes_per_object": 48,
+    "published_packet_size": 48,
+    "final_draw_assembly": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/assembly/final-arm64-draw.asm",
+      "sha256": "4e4215be2ee312368165514b6fe83780b6078b8dfb69ab48151737f400cf17b7"
+    },
+    "prior_source_assembly": "assembly/before-arm64-draw.asm",
+    "claim": "Compiled sizes and cached packet path, not FPS/latency. Mutable descriptors still translate; cached marker is packet.version."
+  },
+  "dynamic_fields": "Depth clamp capability patched at use time; viewport, attachment, scissor, sample count and resource addresses not cached. Legacy9 mutable descriptors translate on each dirty emit.",
+  "hardware": "13 actual cases cover packed on/off, ARM64/x64/ARM64EC state runtime, x86 Legacy9 mutation and private draw, plus three baseline-matched hardware triangles. Actual DLL paths/full SHA-256, pixels and normal exit verified.",
+  "tradeoff": "Private object44 to92 bytes: +48 bytes per object, no extra allocation. No FPS/latency gain claimed.",
+  "remaining": "This acceptance covers raster only. Depth/stencil and remaining blend opportunities require separate decisions, then Q23b."
+}

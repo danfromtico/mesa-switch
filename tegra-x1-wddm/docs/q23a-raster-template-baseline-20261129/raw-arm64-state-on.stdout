@@ -1,0 +1,8 @@
+state pixels full 16/16
+state pixels clipped 16/16
+state pixels full 16/16
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\raster-template-d17b5c725e7b\app\TegraGpuD3DVk.dll
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\raster-template-d17b5c725e7b\app\libvulkan_nouveau.dll
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\raster-template-d17b5c725e7b\app\tg_d3d_arm64.DLL
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\raster-template-d17b5c725e7b\app\tg_nvk_arm64.DLL
+state repeated changed null empty reset sparse 7/2/7 normal cleanup
