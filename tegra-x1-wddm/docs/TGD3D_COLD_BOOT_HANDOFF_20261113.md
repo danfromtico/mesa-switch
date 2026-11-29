@@ -1,5 +1,25 @@
 # GM20B 图形与 H.264 硬解基线
 
+## 当前正式日用基线（2026-11-29）
+
+日用源码 `8a1b363cb564f9e2da301d32644a1df4c60c02b1`，永久启动boot120366/Code0，无一次许可。Q20/Q24/Q21/Q22a/b及Q23a的已选实现均已晋升并发布，Q23b首候选已有serial去重；宽屏障缩窄缺alias/access事实，未改同步路径。当前完整组件/ABI、原五个NVK入口、Audio11、Wi-Fi0.5.8.0、电池15、PowerTray603与日用策略见[正式选择](q23a-state-templates-baseline-20261129/daily-selection.json)及[逐轮索引](gm20b-fastpath-20261128/current-round-index.json)。
+
+Q23实机/CPU工具已归档清理，没有后台测试或SSH主连接。Q18隔离、Q15索引与Q12交付入口/清单已收口；没有剩余的本轮性能实现项。Q16/Q19/Q11继续暂停。唯一操作队列是工作区的NEXT_QUEUE.md，恢复只用其current-baseline.json指向的清单。下方旧B0、旧窗口和旧候选文字全部是历史记录，不是当前恢复目标。
+
+| 当前GPU组件 | SHA-256 |
+|---|---|
+| nv_acr_ucode_prod.bin | `f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841` |
+| tegragpurender.sys | `895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63` |
+| libvulkan_nouveau.dll | `3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab` |
+| tg_d3d_x64.dll | `155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50` |
+| tg_nvk_x64.dll | `d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067` |
+| TegraGpuD3DVk.dll | `9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff` |
+| tg_nvk_arm64.dll | `6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38` |
+| tg_d3d_arm64.dll | `4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5` |
+
+## 以下保留历史交接原文
+
+
 ## Q21 全部分组验收完成，实机窗口已交接
 
 B0 已恢复到 boot 116348：Code 0、oem53.inf、永久许可、原八项组件/101 文件、private x86、loader 及日用动态频率核对通过，Q21 全部自有任务与暂存文件已归档清退。已验收源码为 `95a30ced9672497507ecabbe2d4a2722e9ad68c3`。[最后一轮验收与恢复](gm20b-q21-additional-state-20261128/README.md)

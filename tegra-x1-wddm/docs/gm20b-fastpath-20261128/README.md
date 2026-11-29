@@ -1,5 +1,23 @@
 # GM20B 性能实机记录索引
 
+## 当前日用与后续各轮（2026-11-29）
+
+当前日用源码为 `8a1b363cb564f9e2da301d32644a1df4c60c02b1`，boot120366、Code0、永久许可且无一次许可。B0是历史对照。组件完整哈希、各轮构建/CPU/实机/清理回执与范围见[当前索引](current-round-index.json)及[正式选择](../graphics-baseline.json)。五个NVK私有入口、Audio11、Wi-Fi0.5.8.0、电池15和托盘603保持；实机工具已清理，窗口已归还。
+
+| 条目 | 对应记录 |
+|---|---|
+| Q20 着色器源码缓存 | [构建、冷暖与阶段验收](../gm20b-q20-shader-cache-20261128/README.md) |
+| Q24 状态与扫描去重 | [含D3D9修复的完整记录](../gm20b-q24-state-20261128/README.md) |
+| Q21 状态批量入口 | [光栅](../gm20b-q21-packed-state-20261128/README.md)、[深度/混合准入](../gm20b-q21-additional-state-20261128/README.md) |
+| Q22a 程序共享 | [验收](../q22a-program-intern-baseline-20261129/qualification.json)、[晋升](../q22a-program-intern-baseline-20261129/activation.json) |
+| Q22b 导入去中转 | [验收](../q22b-native-import-baseline-20261129/qualification.json)、[晋升](../q22b-native-import-baseline-20261129/activation.json) |
+| Q23a 状态预编码 | [光栅](../q23a-raster-template-baseline-20261129/qualification.json)、[深度/混合](../q23a-state-templates-baseline-20261129/qualification.json)、[逐组结论](../q23a-state-templates-baseline-20261129/group-decisions.json) |
+| Q23b 现有读序号去重 | [源码与控制结论](../q23b-read-serial-assessment-20261129/decision.json)；未新增生产补丁 |
+| Q18 侧分支隔离 | [三个HEAD、patch-id与代码核对](q7-branch-isolation-20261129.json)；被否决源码只留本地 |
+
+ARM64与ARM64EC实现分别登记，x64客户端加载ARM64EC兼容槽，x86沿已验收私有入口；现有ARM64X入口是转发器。Q23减少重复工作与实际FPS收益分开表述，未测FPS不写成提速。Q16/Q19/Q11保持暂停；[交付一致性](delivery-status-20261129.json)记录Q12的冻结原文、当前入口/清单和新增补丁校验。整个工作队列尚未结束。以下原始批次索引保留。
+
+
 历史批次从 4b002d5313d 到 3e133bf4ffc 共 13 项本地提交。本目录与后续各轮索引共同保留验收依据，未完成事项由工作队列登记。
 
 | 回执 | 用途 |

@@ -1,0 +1,188 @@
+{
+  "date": "2026-11-29T23:29:07.476493+00:00",
+  "status": "done",
+  "mainline": "d90db5a81dda552ae962f85c0c86ec0f1709417d",
+  "branches": [
+    {
+      "branch": "refs/heads/perf/q7-immutable-layout-20261128",
+      "head": "3d49779224bb564d71abd3d08690c7b091c26a65",
+      "base": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "ancestor": false,
+      "commits": [
+        "3d49779224bb564d71abd3d08690c7b091c26a65 nvk: bound descriptor set initialization by the last immutable sampler"
+      ],
+      "changed_files": [
+        "src/nouveau/vulkan/nvk_descriptor_set.c",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.c",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.h"
+      ]
+    },
+    {
+      "branch": "refs/heads/perf/q7-packed-descriptors-20261128",
+      "head": "c0bd2ebf49e54fc678d8663fdf6ffd54ee46dd15",
+      "base": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "ancestor": false,
+      "commits": [
+        "c0bd2ebf49e54fc678d8663fdf6ffd54ee46dd15 tgd3d: negotiate descriptor capability on the selected NVK device",
+        "8f9b8da1b114a58de41a01ddbbb1b27fee38919d nvk: keep negotiated texture handles within their device",
+        "cc3c88a1e7f3804317d32b7b4f61d6a6995ac21d tgd3d/nvk: trial a negotiated one-sampler texture snapshot",
+        "3d49779224bb564d71abd3d08690c7b091c26a65 nvk: bound descriptor set initialization by the last immutable sampler"
+      ],
+      "changed_files": [
+        "src/nouveau/tgd3d/tgd3d_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h",
+        "src/nouveau/vulkan/nvk_descriptor_set.c",
+        "src/nouveau/vulkan/nvk_descriptor_set.h",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.c",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.h",
+        "src/nouveau/vulkan/nvk_device.c",
+        "src/vulkan/util/vk_internal_exts.h"
+      ],
+      "non_docs_difference_from_mainline": [
+        "src/nouveau/tgd3d/tests/contracts.cpp",
+        "src/nouveau/tgd3d/tests/ddi11_contracts.cpp",
+        "src/nouveau/tgd3d/tests/device_contracts.cpp",
+        "src/nouveau/tgd3d/tests/meson.build",
+        "src/nouveau/tgd3d/tests/program_contracts.cpp",
+        "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d.h",
+        "src/nouveau/tgd3d/tgd3d_cmd.cpp",
+        "src/nouveau/tgd3d/tgd3d_device.cpp",
+        "src/nouveau/tgd3d/tgd3d_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+        "src/nouveau/tgd3d/tgd3d_state.cpp",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h",
+        "src/nouveau/vulkan/meson.build",
+        "src/nouveau/vulkan/nvk_cmd_buffer.c",
+        "src/nouveau/vulkan/nvk_descriptor_set.c",
+        "src/nouveau/vulkan/nvk_descriptor_set.h",
+        "src/nouveau/vulkan/nvk_device.c",
+        "src/nouveau/vulkan/nvk_tgd3d_state.c",
+        "src/nouveau/vulkan/nvk_tgd3d_state.h",
+        "src/nouveau/vulkan/test_tgd3d_state.c",
+        "src/vulkan/util/vk_internal_exts.h"
+      ]
+    },
+    {
+      "branch": "refs/heads/perf/q7-packed-observer-20261128",
+      "head": "a73eff4049020d1198268ebd5bc04d1c7c38bac4",
+      "base": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "ancestor": false,
+      "commits": [
+        "a73eff4049020d1198268ebd5bc04d1c7c38bac4 tgd3d: negotiate descriptor capability on the selected NVK device",
+        "fcba27fb0e6e61dff718fbfe79fc48f0670567a0 tgd3d: identify actual fused snapshots in the matched draw observations",
+        "b13302e6eaf03f96e8bba851ff87599ad89a5169 tgd3d: measure descriptor host calls on actual emitted draws in a diagnostic build",
+        "8f9b8da1b114a58de41a01ddbbb1b27fee38919d nvk: keep negotiated texture handles within their device",
+        "cc3c88a1e7f3804317d32b7b4f61d6a6995ac21d tgd3d/nvk: trial a negotiated one-sampler texture snapshot",
+        "3d49779224bb564d71abd3d08690c7b091c26a65 nvk: bound descriptor set initialization by the last immutable sampler"
+      ],
+      "changed_files": [
+        "src/nouveau/tgd3d/tgd3d_compute.cpp",
+        "src/nouveau/tgd3d/tgd3d_descriptor_profile.h",
+        "src/nouveau/tgd3d/tgd3d_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h",
+        "src/nouveau/vulkan/nvk_descriptor_set.c",
+        "src/nouveau/vulkan/nvk_descriptor_set.h",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.c",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.h",
+        "src/nouveau/vulkan/nvk_device.c",
+        "src/vulkan/util/vk_internal_exts.h"
+      ],
+      "non_docs_difference_from_mainline": [
+        "src/nouveau/tgd3d/tests/contracts.cpp",
+        "src/nouveau/tgd3d/tests/ddi11_contracts.cpp",
+        "src/nouveau/tgd3d/tests/device_contracts.cpp",
+        "src/nouveau/tgd3d/tests/meson.build",
+        "src/nouveau/tgd3d/tests/program_contracts.cpp",
+        "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d.h",
+        "src/nouveau/tgd3d/tgd3d_cmd.cpp",
+        "src/nouveau/tgd3d/tgd3d_compute.cpp",
+        "src/nouveau/tgd3d/tgd3d_descriptor_profile.h",
+        "src/nouveau/tgd3d/tgd3d_device.cpp",
+        "src/nouveau/tgd3d/tgd3d_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+        "src/nouveau/tgd3d/tgd3d_state.cpp",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h",
+        "src/nouveau/vulkan/meson.build",
+        "src/nouveau/vulkan/nvk_cmd_buffer.c",
+        "src/nouveau/vulkan/nvk_descriptor_set.c",
+        "src/nouveau/vulkan/nvk_descriptor_set.h",
+        "src/nouveau/vulkan/nvk_device.c",
+        "src/nouveau/vulkan/nvk_tgd3d_state.c",
+        "src/nouveau/vulkan/nvk_tgd3d_state.h",
+        "src/nouveau/vulkan/test_tgd3d_state.c",
+        "src/vulkan/util/vk_internal_exts.h"
+      ]
+    }
+  ],
+  "selected_sampler_optimization": {
+    "original": "3d49779224bb564d71abd3d08690c7b091c26a65",
+    "cherry_pick": "87246b8987dfc41053992194b469c36237db9af0",
+    "equal_patch_id": "d038edcfca003a047810cae5201e7274c6b08636",
+    "current_three_files_identical_to_original": true,
+    "layer": "NVK backend, not tgd3d frontend"
+  },
+  "rejected_commits": {
+    "c0bd2ebf49e54fc678d8663fdf6ffd54ee46dd15": {
+      "patch_id": "fbd4845e19fe530ed70dd64b4b67af7bd1588aba",
+      "equivalent_mainline_patch": null
+    },
+    "8f9b8da1b114a58de41a01ddbbb1b27fee38919d": {
+      "patch_id": "7dd85957db512b36dd4b586fb7361ec7b4f6a201",
+      "equivalent_mainline_patch": null
+    },
+    "cc3c88a1e7f3804317d32b7b4f61d6a6995ac21d": {
+      "patch_id": "116696ff7e9152a2dcaae7038cc05682e2a57f8e",
+      "equivalent_mainline_patch": null
+    },
+    "a73eff4049020d1198268ebd5bc04d1c7c38bac4": {
+      "patch_id": "fbd4845e19fe530ed70dd64b4b67af7bd1588aba",
+      "equivalent_mainline_patch": null
+    },
+    "fcba27fb0e6e61dff718fbfe79fc48f0670567a0": {
+      "patch_id": "00da8ab1d5fdbba309c52dafdacc56115498e602",
+      "equivalent_mainline_patch": null
+    },
+    "b13302e6eaf03f96e8bba851ff87599ad89a5169": {
+      "patch_id": "67818f652cdb7076c075b826c1635dc3fd06b6e4",
+      "equivalent_mainline_patch": null
+    }
+  },
+  "unique_rejected_symbols_absent_regex": "nvk_tgd3d_texture[a-zA-Z0-9_]*|NVK_TGD3D_TEXTURE[A-Z0-9_]*|textureSnapshot|DescriptorSample|descriptor_sample|descriptor_call|tgd3d_descriptor_profile[.]h",
+  "whole_identifier_match": true,
+  "remote_q7_refs": [],
+  "local_branches_preserved": true,
+  "conclusion": "Only Q17 sampler initialization bound is retained. Rejected one-sampler/image texture snapshot and descriptor timing observer remain local and excluded from pushes. Q21 state packets, Q22 program sharing/native input and Q23 templates are independently accepted changes.",
+  "original_rejection_data": {
+    "four_groups_passing": 2,
+    "worst_regression_us": 0.391,
+    "mad_us": 0.247,
+    "cb_srv_direction": [
+      4,
+      6,
+      5,
+      4
+    ],
+    "pairs_per_group": 8,
+    "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/q7-decision.json"
+  },
+  "check_note": "Initial substring search matched unrelated Vulkan maxPerStageDescriptorSamplers/SampledImages. Whole-identifier/family matching distinguishes them; no source changed.",
+  "files": {
+    "q7-packed-observer-20261128-source-diff.patch": "19c5b816a7a2f8c50a8cfbba1522d4e0fe7bcff004c9012112148484f66b2844",
+    "q7-packed-descriptors-20261128-source-diff.patch": "87403570286bef4fefc99fba5dab66123fa2c40c46d702892127cdaab6634acd"
+  }
+}
