@@ -1,0 +1,55 @@
+{
+    "name":  "arm64-templates-off",
+    "abi":  "arm64",
+    "pid":  7496,
+    "birth":  134404661807758568,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  120276,
+    "desktop":  {
+                    "dwm":  [
+                                1488
+                            ],
+                    "explorer":  [
+                                     5752
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_arm64.dll":  "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_arm64.dll":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_arm64.DLL":  "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_arm64.DLL":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ23ADepthBlend-20261129\\interop\\state-template-runtime-arm64.exe",
+    "exe_sha":  "ca12f54991559d0a1564c537bc00b6c0b051c5692fdedebdc1402104966fb745",
+    "checks":  [
+                   "pixels depth-less 16/16",
+                   "pixels readonly-depth 16/16",
+                   "pixels stencil-reference 16/16",
+                   "pixels readonly-stencil 16/16",
+                   "pixels stencil-masks 16/16",
+                   "pixels front-stencil 16/16",
+                   "pixels back-stencil 16/16",
+                   "pixels alpha-blend 16/16",
+                   "pixels blend-factor 16/16",
+                   "pixels write-mask 16/16",
+                   "pixels mrt-fallback 16/16",
+                   "pixels logic-xor-0 16/16",
+                   "pixels logic-xor-1 16/16",
+                   "pixels clear-state 16/16",
+                   "depth-stencil blend templates 18 pixel oracles normal cleanup",
+                   "pixels dual-source-on 16/16",
+                   "pixels dual-source-null 16/16",
+                   "pixels dual-source-ordinary 16/16",
+                   "pixels dual-source-rebound 16/16"
+               ]
+}
