@@ -1,0 +1,38 @@
+{
+  "source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "raster": {
+    "status": "implemented and accepted",
+    "source": "d17b5c725e7b671639c0848a05bb7ac617511209",
+    "evidence": "../q23a-raster-template-baseline-20261129/qualification.json",
+    "change": "Owned48-byte packet, creation-time scalar translation; capability stays at use time, Legacy9 mutable fallback retained.",
+    "private_bytes_before": 44,
+    "private_bytes_after": 92
+  },
+  "depth_stencil": {
+    "status": "implemented and accepted",
+    "commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+    "change": "Owned72-byte packet. Current readonly flags/reference remain dynamic; native/rejected/absent entry all consume identical final values.",
+    "private_bytes_before": 60,
+    "private_bytes_after": 132,
+    "cpu_direct_per_abi": 216,
+    "cpu_dynamic_patch_per_abi": 96
+  },
+  "blend": {
+    "status": "implemented and accepted; existing equation cache reused",
+    "commit": "14a648c3e3aab0ede0154f9979fe87d8e75597f4",
+    "existing": "Six equation enum translations and usesBlendFactor already cached by CreateBlendState.",
+    "change": "The repeated8-enable/4-factor dual-source predicate in every bind_shaders call is now cached for immutable objects. Mutable/manual objects retain original evaluation.",
+    "private_bytes_before": 100,
+    "private_bytes_after": 100,
+    "cpu_cached_checks_per_abi": 7168
+  },
+  "common_validation": "3 full UMD target builds;101 Windows CPU groups each;13 actual hardware cases including ARM64/x64/ARM64EC18 pixel oracles each packed off/on, explicit private x86 state/ref/null/rebind and Legacy9, matched triangles.",
+  "permanent_boot": 120366,
+  "limits": [
+    "No FPS or latency gain measured. Work count and compiled structure evidence are distinct from timing.",
+    "No NVK push/MME/cache or published packet changes attributed to these patches.",
+    "Resource refs, snapshots, completion, WFI, hazard and recovery paths unchanged.",
+    "All historical fault states retained; normal drawing does not close other untested scenarios."
+  ],
+  "next": "Q23b same-resource/same-generation repeated read assessment, with existing serial behavior checked first."
+}

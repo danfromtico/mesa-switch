@@ -1,0 +1,13 @@
+{
+    "boot":  120366,
+    "normal_sha":  "e0655ec4c6e01f392122eae898547027c6355647a48cbd27e5f1bb65ce45dedb",
+    "normal_direct":  "e0655ec4c6e01f392122eae898547027c6355647a48cbd27e5f1bb65ce45dedb",
+    "longest_path":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ23ADepthBlend-20261129\\cpu-templates\\arm64ec\\tmp\\tgd3d-cache-4052-690796\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\a9475f68eff05ba42db3aba219d537b9d923c5348b6ab646d8ffa39496ef1e51.bin",
+    "path_length":  261,
+    "length":  192,
+    "longest_sha":  "8486c14c50a350f14b0774a14d2e3cf517d38aa8874d89e58891a0a149d04468",
+    "count":  332,
+    "qualification_copied":  true,
+    "archive_exists":  false,
+    "owned_processes":  0
+}

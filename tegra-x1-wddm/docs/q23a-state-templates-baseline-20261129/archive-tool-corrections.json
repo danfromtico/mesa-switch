@@ -1,0 +1,13 @@
+{
+  "cause": "PowerShell Get-FileHash Resolve-Path failed on261-character CPU cache path. Extended-path .NET streams read the existing file, and short-path hashes matched.",
+  "driver_regression": false,
+  "functional_tests_repeated": false,
+  "archive_files": 334,
+  "archive_sha256": "6f77aa22f1490931d16eb71d4ae61ad4e2a8c8aa3080bbf676fe81566b6b1584",
+  "cleanup": "Completed after archive hash and every indexed file verified. The final cleanup exceeded the inline command transport guard before execution; resumed only cleanup through the existing script-file API.",
+  "receipts": {
+    "raw-archive-initial-error.stderr": "c4b1b38d1f4750ca7eb2c6ac4dbabbf44c667be0162318d0d8790e976f81a9a8",
+    "raw-long-path-read-check.stdout": "a0de336b218cfe6b7c8542dd3362b87d5efafb39066dfac23c49be890e3e80c0",
+    "raw-cleanup-file.stdout": "03bb374e4564355c70960c263a7060ffda14271a14b41bd03c465e37126367e5"
+  }
+}

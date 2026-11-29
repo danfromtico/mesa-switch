@@ -1,0 +1,34 @@
+{
+  "state": {
+    "removed_tasks": 1,
+    "owned_tasks_remaining": 0,
+    "stage_present": false,
+    "archive_present": false,
+    "selected_core_present": true,
+    "boot": 120366,
+    "gpu": 0,
+    "permanent": true,
+    "one_time": false
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/cleanup-activation-file.stdout",
+    "sha256": "03bb374e4564355c70960c263a7060ffda14271a14b41bd03c465e37126367e5"
+  },
+  "archived_files": 334,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/device-final.zip",
+    "sha256": "6f77aa22f1490931d16eb71d4ae61ad4e2a8c8aa3080bbf676fe81566b6b1584"
+  },
+  "final_state": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/device-final/final-selected.json",
+    "sha256": "0f875c101679b94b7dc661aa09fde1e1c3ea1af4c46429c9084d82b86c547774"
+  },
+  "selected_core_retained": true,
+  "previous_selected_q23a_raster_retained": true,
+  "private_original_dlls_retained": true,
+  "archive_correction": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/long-path-correction.json",
+    "sha256": "9b13e5bc7fdaeeedbb8dd0e4f8d64613b598bad1e3f67ec42cf4f93a21c52f4f"
+  },
+  "transport_note": "Final cleanup invoked by file after inline7900-character guard rejected it before execution; no archive/test/restart replay."
+}
