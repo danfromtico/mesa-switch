@@ -1,0 +1,228 @@
+{
+    "before":  {
+                   "utc":  "2026-11-29T23:12:03.3749210Z",
+                   "boot":  120366,
+                   "code":  0,
+                   "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                   "inf":  "oem0.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  true,
+                   "oneTime":  false,
+                   "token":  null,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  1416,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T22:54:21.3449220Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  1416,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T22:54:21.3449220Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+                                   },
+                                   {
+                                       "pid":  1416,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T22:54:21.3449220Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1416,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T22:54:21.3449220Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+                                   },
+                                   {
+                                       "pid":  5996,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T22:55:03.2963670Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  5996,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T22:55:03.2963670Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+                                   },
+                                   {
+                                       "pid":  5996,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T22:55:03.2963670Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  5996,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T22:55:03.2963670Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+                                   }
+                               ],
+                   "latest_system":  120442
+               },
+    "after":  {
+                  "utc":  "2026-11-29T23:12:11.6928929Z",
+                  "boot":  120366,
+                  "code":  0,
+                  "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                  "inf":  "oem0.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  true,
+                  "oneTime":  false,
+                  "token":  null,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1416,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T22:54:21.3449220Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1416,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T22:54:21.3449220Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+                                  },
+                                  {
+                                      "pid":  1416,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T22:54:21.3449220Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1416,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T22:54:21.3449220Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+                                  },
+                                  {
+                                      "pid":  5996,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T22:55:03.2963670Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5996,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T22:55:03.2963670Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+                                  },
+                                  {
+                                      "pid":  5996,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T22:55:03.2963670Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5996,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T22:55:03.2963670Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+                                  }
+                              ],
+                  "latest_system":  120442
+              },
+    "peripherals_before":  {
+                               "audio":  {
+                                             "sha256":  "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+                                             "version":  "1.0.0.11",
+                                             "code":  0,
+                                             "device_id":  "ACPI\\SWOA0C01\\0",
+                                             "inf":  "oem4.inf",
+                                             "loaded_path":  "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+                                         },
+                               "wifi":  {
+                                            "sha256":  "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+                                            "version":  "0.5.8.0",
+                                            "code":  0,
+                                            "device_id":  "ACPI\\SWOA0D01\\0",
+                                            "inf":  "oem5.inf",
+                                            "loaded_path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+                                        }
+                           },
+    "peripherals_after":  {
+                              "audio":  {
+                                            "sha256":  "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+                                            "version":  "1.0.0.11",
+                                            "code":  0,
+                                            "device_id":  "ACPI\\SWOA0C01\\0",
+                                            "inf":  "oem4.inf",
+                                            "loaded_path":  "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+                                        },
+                              "wifi":  {
+                                           "sha256":  "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+                                           "version":  "0.5.8.0",
+                                           "code":  0,
+                                           "device_id":  "ACPI\\SWOA0D01\\0",
+                                           "inf":  "oem5.inf",
+                                           "loaded_path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+                                       }
+                          },
+    "rows":  [
+                 {
+                     "done":  true,
+                     "stderr":  "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-control.cpp:14: b.srcStageMask==VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT \u0026\u0026 b.dstStageMask==b.srcStageMask\r\n",
+                     "sha":  "d8470bb85a9ffe5ab67c66680934ca057c01c5df43add3a74c90ae1d52c0a484",
+                     "pid":  7104,
+                     "abi":  "arm64",
+                     "exit":  1,
+                     "stdout":  "PASS: existing serial: first read after two writes=1 memory edge;128 repeated reads/two views/second resource=0 additional; lastUse preserved\r\nPASS: intervening write with unchanged descriptors adds1 required read edge\r\nPASS: read-to-write and write-to-write retain1 broad operation barrier each\r\nPASS: same Resource address with new backing still initializes layout and orders new writes; moved storage carries serial/lifetime\r\n"
+                 },
+                 {
+                     "done":  true,
+                     "stderr":  "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-control.cpp:14: b.srcStageMask==VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT \u0026\u0026 b.dstStageMask==b.srcStageMask\r\n",
+                     "sha":  "fbd3b6ab62e595a3a91cc033c6733de65a1e6ace4f838a10a9611eba0ceddc46",
+                     "pid":  6544,
+                     "abi":  "arm64ec",
+                     "exit":  1,
+                     "stdout":  "PASS: existing serial: first read after two writes=1 memory edge;128 repeated reads/two views/second resource=0 additional; lastUse preserved\r\nPASS: intervening write with unchanged descriptors adds1 required read edge\r\nPASS: read-to-write and write-to-write retain1 broad operation barrier each\r\nPASS: same Resource address with new backing still initializes layout and orders new writes; moved storage carries serial/lifetime\r\n"
+                 },
+                 {
+                     "done":  true,
+                     "stderr":  "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-control.cpp:14: b.srcStageMask==VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT \u0026\u0026 b.dstStageMask==b.srcStageMask\r\n",
+                     "sha":  "564abf5091c0d03fcd0b3c7f87d724a6e539218a662a14b3468ab482dab231b4",
+                     "pid":  6236,
+                     "abi":  "x86",
+                     "exit":  1,
+                     "stdout":  "PASS: existing serial: first read after two writes=1 memory edge;128 repeated reads/two views/second resource=0 additional; lastUse preserved\r\nPASS: intervening write with unchanged descriptors adds1 required read edge\r\nPASS: read-to-write and write-to-write retain1 broad operation barrier each\r\nPASS: same Resource address with new backing still initializes layout and orders new writes; moved storage carries serial/lifetime\r\n"
+                 }
+             ],
+    "owned_processes":  0,
+    "loader":  "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "accepted_sha":  "b9bcbabc7ed0af439417fea969c801f4780a908e61de591dbdd86c31e27247a1"
+}

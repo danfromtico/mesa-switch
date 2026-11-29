@@ -1,0 +1,101 @@
+{
+  "item": "Q23b",
+  "date": "2026-11-29T23:17:48.966959+00:00",
+  "status": "done (bounded repeated-read candidate already implemented)",
+  "baseline_source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "baseline_published": "cadc463bf5145b9eb0171c2a8adaf116f166df4d",
+  "runtime_code_changes": false,
+  "source": {
+    "src/nouveau/tgd3d/tgd3d_draw.cpp": {
+      "sha256": "372be06e0300ec1c87f6ce2e6a1c2ce518e60549b85caca37d787c92f19b9f5f",
+      "locations": [
+        "prepare_reads:170",
+        "prepare_draw:847",
+        "begin_rendering:385, command_barrier:416"
+      ]
+    },
+    "src/nouveau/tgd3d/tgd3d_cmd.cpp": {
+      "sha256": "f9cab7369b7dd5ee9035c6a9d56fdbd5677155fd596d5196c8335480298f8d4c",
+      "locations": [
+        "ensure_cmd:245",
+        "prepare_image_writes:267",
+        "command_barrier:311",
+        "image_use:329",
+        "barrier_for_read:401",
+        "host visibility:724"
+      ]
+    },
+    "src/nouveau/tgd3d/tgd3d.h": {
+      "sha256": "537b6f9292dcafc80bda0acd15deed6187b2be24c93dd4d80ab75838190bf35f",
+      "locations": [
+        "ImageStorage:138"
+      ]
+    },
+    "src/nouveau/tgd3d/tgd3d_dxgi.cpp": {
+      "sha256": "25d66338b9501164b7ccaa4b72b17303d27b3a783ad18b791f22ec4f19b18c09",
+      "locations": [
+        "RotateResourceIdentities:509"
+      ]
+    },
+    "src/nouveau/tgd3d/tgd3d_resource.cpp": {
+      "sha256": "becdef71869adbe581396d2f4e4cd662c941e6e1819382f41abbee44ad332302",
+      "locations": [
+        "copy_region:1537"
+      ]
+    }
+  },
+  "call_path": [
+    "prepare_draw→prepare_reads→image_use(storage,false)→barrier_for_read(storage.writeSerial)",
+    "image_use(write=true) increments device.writeSerial and records it in ImageStorage; every read still updates lastUse.",
+    "command_barrier records the current device.writeSerial as barrierSerial, so a single edge orders all preceding recorded writes.",
+    "barrier_for_read returns immediately for writeSerial<=barrierSerial. This does not depend on descriptor dirty state.",
+    "image_use retains first layout transition and per-sequence shared acquire; RotateResourceIdentities moves complete ImageStorage with serial/lifetime.",
+    "ensure_cmd resets state and inherits prior write serial only with the existing preceding-completion submission wait. flush_recorded keeps shared releases and device-to-host visibility."
+  ],
+  "measured_cpu_control": {
+    "abis": [
+      "arm64",
+      "arm64ec",
+      "x86"
+    ],
+    "pass_groups_per_abi": 7,
+    "scope": "Calls unchanged baseline command functions from the existing101-group contract build objects with fake Vulkan/WDDM callbacks. These are operation counts, not actual GPU barrier timings.",
+    "first_read_after_two_writes": 1,
+    "additional_edges_for_128_reads_two_views_and_second_resource": 0,
+    "intervening_write_additional_read_edge": 1,
+    "read_to_write_operation_edge": 1,
+    "write_to_write_operation_edge": 1,
+    "new_backing_at_same_resource_address_initial_layout_edge": 1,
+    "new_backing_write_read_edge": 1,
+    "new_command_repeat_read_edge": 0,
+    "shared_acquires_per_sequence": 1,
+    "additional_shared_acquires_for_128_repeats": 0,
+    "shared_release_and_next_acquire_preserved": true,
+    "host_visibility_edges_for_two_submissions": 2,
+    "last_use_and_gpu_completion_order_preserved": true,
+    "raw": "windows-read-serial-v2.stdout",
+    "qualification": "control-qualified.json"
+  },
+  "decision": "There is no repeated-read synchronization edge left to remove in this bounded candidate. Retain the existing serial/layout/acquire mechanisms; do not add a second cache or claim a new optimization. prepare_reads still visits bindings and updates lastUse; this review does not claim those CPU visits are eliminated.",
+  "wider_barrier_narrowing": {
+    "status": "blocked (not selected for implementation)",
+    "missing": [
+      "A complete canonical allocation/alias identity and generation across independent imports, not just Resource pointers or nonzero written-primary handles.",
+      "Accurate per-access stage/access and ownership facts covering attachments, buffer writes, UAV/SO/query, external transfers and CPU visibility."
+    ],
+    "source_basis": "Current ImageStorage tracks layout/acquire/write serial and optional writtenAllocation; it has no full per-access stage/access history. bufferWriteSerial and command_barrier are deliberately device-wide. writtenAllocation is used for bounded presentation notification, not a universal alias key.",
+    "unblock": "A separately scoped change must first collect and validate those identities/access facts with alias and content/completion controls before proposing narrower barriers. No dirty-descriptor shortcut, host visibility, WFI or recovery removal."
+  },
+  "validation_reused": {
+    "full_three_abi_builds": "../a-depthblend/build-template-{abi}.json",
+    "windows101_each": "../a-depthblend/windows-qualified-templates.json",
+    "current_baseline_hardware": "../a-depthblend/functional-trial-complete.json",
+    "scope": "Existing baseline identity matches. No production changes, therefore no new driver deployment, game run or FPS measurement."
+  },
+  "fixture_corrections": [
+    "Initial main-renaming wrapper failed compilation because a non-main int function no longer has implicit return0. Replaced by exact fixture prefix excluding main; logs/source retained.",
+    "Initial observer correctly reached four read/order controls but incorrectly classified the submission HOST visibility dependency as a normal command barrier. V2 counts and validates HOST dependency separately; production code untouched."
+  ],
+  "next": "Finish control-stage cleanup and publish this decision/evidence. Then verify fixed Q20/Q24/Q21/Q22a/b/Q23a/b terminal states; paused Q16/Q19/Q11 remain paused, whole queue unfinished.",
+  "cleanup": "cleanup-qualified.json"
+}
