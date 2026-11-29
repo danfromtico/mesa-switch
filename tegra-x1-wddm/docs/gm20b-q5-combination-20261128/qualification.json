@@ -1,5 +1,5 @@
 {
-  "status": "blocked",
+  "status": "in progress",
   "source_apply_reverse": [
     {
       "tree": "12354a226344d0604631545a9b3eb9d09775710b",
@@ -25,7 +25,7 @@
     "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
   },
   "cpu_eligible": 56,
-  "current_combined_device_tests": 0,
+  "current_combined_device_tests": 72,
   "package": {
     "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/retained-combination.zip",
     "sha256": "bba31cd0bb1c454aee90afd3752da52c66b439a0cb15af588e8ab45184d077b1"
@@ -38,5 +38,16 @@
     "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/eligibility.json",
     "sha256": "30002efffb6a842c6de99c55fc9b5868ce623af84444a4681f292db94989bbc1"
   },
-  "restore_status": "Actual rollback of this exact combination has not been demonstrated; prior independent B0 restorations are preserved."
+  "restore_status": "Stock selection was actually undone. The original B0 KMD and eight system components are on oem53.inf boot 112813 under a consumed one-time grant. Both production private I386 ICDs drew and the original was selected again. Permanent B0 return follows the single-component game trial.",
+  "current_combined_cpu": {
+    "core": 56,
+    "supplementary": 6
+  },
+  "current_combined_gpu": 10,
+  "first_poll_etw_draws": 96,
+  "hardware": "stock-hardware-results.json",
+  "first_poll_interaction": "stock-etw-summary.json",
+  "build": "build.json",
+  "next": "Finish the uncapped private I386 comparison on the daily KMD, verify permanent restoration and evaluate the actual promotion scope.",
+  "gates": "code-review.json"
 }

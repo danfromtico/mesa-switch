@@ -1,0 +1,138 @@
+{
+  "boot": 112637,
+  "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+  "tested_draws": 96,
+  "provider": "c27c1f9b-62e8-4e21-b29b-6bb2d585c6d0",
+  "keyword": 2,
+  "event": 13,
+  "version": 1,
+  "cases": [
+    {
+      "case": "x64-0",
+      "pid": 5696,
+      "draws": 24,
+      "icd": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+      "pixels": {
+        "vulkan_draw": true,
+        "luid": "00000000000060f4",
+        "pixels": 1024,
+        "red": 300,
+        "blue": 724,
+        "guard_bytes": 128,
+        "directory_kind": false,
+        "image_allocation_bytes": 4096
+      },
+      "capture": null,
+      "marker_matches": null,
+      "provider_event_kinds": null,
+      "etl": null,
+      "csv": null
+    },
+    {
+      "case": "x64-1",
+      "pid": 6396,
+      "draws": 24,
+      "icd": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+      "pixels": {
+        "vulkan_draw": true,
+        "luid": "00000000000060f4",
+        "pixels": 1024,
+        "red": 300,
+        "blue": 724,
+        "guard_bytes": 128,
+        "directory_kind": false,
+        "image_allocation_bytes": 4096
+      },
+      "capture": {
+        "exit": 0,
+        "decoder": "process=0 matched=282 invalid=0 events_lost=0 buffers_lost=0 qpc=19200000"
+      },
+      "marker_matches": {
+        "complete": 24,
+        "first_pending_seen": 24,
+        "first_recheck_succeeded": 23
+      },
+      "provider_event_kinds": {
+        "1": 106,
+        "3": 144,
+        "2": 32
+      },
+      "etl": {
+        "file": "stock-poll-loader-x64-1.etl",
+        "sha256": "9926daed91b92ff589a50a3e8a6b999a1ee5aac6fd17075feb97b5aff58e07e9"
+      },
+      "csv": {
+        "file": "stock-poll-loader-x64-1.csv",
+        "sha256": "aa8c3dfade9a3cc8a324905ac1f79ba41e2b22b5175015f09c8357de259c3019"
+      }
+    },
+    {
+      "case": "x86-1",
+      "pid": 2328,
+      "draws": 24,
+      "icd": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+      "pixels": {
+        "vulkan_draw": true,
+        "luid": "00000000000060f4",
+        "pixels": 1024,
+        "red": 300,
+        "blue": 724,
+        "guard_bytes": 128,
+        "directory_kind": false,
+        "image_allocation_bytes": 4096
+      },
+      "capture": {
+        "exit": 0,
+        "decoder": "process=0 matched=267 invalid=0 events_lost=0 buffers_lost=0 qpc=19200000"
+      },
+      "marker_matches": {
+        "complete": 24,
+        "first_pending_seen": 24,
+        "first_recheck_succeeded": 24
+      },
+      "provider_event_kinds": {
+        "2": 34,
+        "1": 97,
+        "3": 136
+      },
+      "etl": {
+        "file": "stock-poll-loader-x86-1.etl",
+        "sha256": "8c518f2b241b78e846f530d9be85470c69f4477695cce1a2194941fc9c14c5a2"
+      },
+      "csv": {
+        "file": "stock-poll-loader-x86-1.csv",
+        "sha256": "955cdab4ba47aef6f971c40ad0b41dcf303f4c8f3a844027a7814d0be562b12d"
+      }
+    },
+    {
+      "case": "x86-0",
+      "pid": 7268,
+      "draws": 24,
+      "icd": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+      "pixels": {
+        "vulkan_draw": true,
+        "luid": "00000000000060f4",
+        "pixels": 1024,
+        "red": 300,
+        "blue": 724,
+        "guard_bytes": 128,
+        "directory_kind": false,
+        "image_allocation_bytes": 4096
+      },
+      "capture": null,
+      "marker_matches": null,
+      "provider_event_kinds": null,
+      "etl": null,
+      "csv": null
+    }
+  ],
+  "initial_fixture_error": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-poll-first-loader-failure.json",
+    "sha256": "05df89e3ae9c80d0d2c1c8d833f538fe14d19c9ca87e9807e9cb02252a4225ad"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-poll-loader-qualification.json",
+    "sha256": "c0c00fa779d9b14de93e4ab95f126d76faed3ed99c3b959dad5bf927e305777f"
+  },
+  "interpretation": "96 graphics submissions completed with pixel and guard checks. Each traced window had a completed matching packet. 47/48 first rechecks completed; the remaining packet completed on a later authoritative read. The timing-control interoperation check is functional."
+}

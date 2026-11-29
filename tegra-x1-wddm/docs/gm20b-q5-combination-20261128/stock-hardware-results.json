@@ -1,0 +1,122 @@
+{
+  "boot": 112637,
+  "code": 0,
+  "bound_inf": "oem0.inf",
+  "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+  "one_time": true,
+  "token_consumed": true,
+  "cpu_counts": {
+    "core": {
+      "kmd": 14,
+      "arm64": 14,
+      "ec": 14,
+      "x86": 14
+    },
+    "extra": {
+      "arm64": 2,
+      "ec": 2,
+      "x86": 2
+    }
+  },
+  "gpu_counts": {
+    "system": 6,
+    "dxvk": 2,
+    "private": 2
+  },
+  "cpu_all_pass": 62,
+  "gpu_all_pass": 10,
+  "gpu_cases": [
+    {
+      "name": "system-arm64-default",
+      "pid": 8128,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 0
+    },
+    {
+      "name": "system-arm64-warm-optin",
+      "pid": 8056,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 1
+    },
+    {
+      "name": "system-x64-default",
+      "pid": 8036,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 0
+    },
+    {
+      "name": "system-x64-warm-optin",
+      "pid": 7832,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 1
+    },
+    {
+      "name": "system-arm64ec-default",
+      "pid": 5068,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 0
+    },
+    {
+      "name": "system-arm64ec-warm-optin",
+      "pid": 980,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 1
+    },
+    {
+      "name": "dxvk-x64",
+      "pid": 964,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 0
+    },
+    {
+      "name": "dxvk-x86",
+      "pid": 7556,
+      "exit": 0,
+      "load_count": 4,
+      "shortcut": 0
+    },
+    {
+      "name": "private-i386-default",
+      "pid": 3124,
+      "exit": 0,
+      "load_count": 2,
+      "shortcut": 0
+    },
+    {
+      "name": "private-i386-warm-optin",
+      "pid": 7892,
+      "exit": 0,
+      "load_count": 2,
+      "shortcut": 1
+    }
+  ],
+  "surface": "system ARM64, x64 and ARM64EC D3D11 pixel checks with shortcut off and warm opt-in; x64 and private x86 DXVK indirect, indexed, dispatch and explicit SO; private I386 DDI 16/16 pixels with default and opt-in.",
+  "live_modules_and_per_process_results": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-functional-qualified.json",
+    "sha256": "efd4fe9e3daa2a6ff29e174f5187e43c71b73d274040fbd0a35014b82389da7c"
+  },
+  "post_run_original_loader": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+  "system_events": {
+    "start_record": 112637,
+    "observed_through": 112706,
+    "boot_utc": "2026-11-29T00:30:30.2053325Z",
+    "observed_utc": "2026-11-29T00:38:03.1621883Z",
+    "counts": {
+      "41": 0,
+      "6008": 0,
+      "1001": 0,
+      "4101": 0,
+      "2004": 0
+    },
+    "raw": "code0-window-stock.stdout",
+    "sha256": "9a995252439db6abbcba1d513fc9b75f9636ba694f72507e415530ad0aa77255",
+    "excluded_provider_id_collisions": 0
+  }
+}
