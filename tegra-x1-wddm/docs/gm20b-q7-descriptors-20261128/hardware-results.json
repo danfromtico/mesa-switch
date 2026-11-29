@@ -1,0 +1,140 @@
+{
+  "boot": 113174,
+  "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+  "original_smoke": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/stock-probe-qualified.json",
+    "sha256": "d0771fc664f93289f965262e9fd1b3e280bcbb1c3f827d7da64fc220b5b9b177"
+  },
+  "independent_layout_sampler_controls": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/sampler-hardware-reference-evaluation.json",
+      "sha256": "16e619c1ce88ff186f86a868353da2d5c1ae6676bd38e302d2cf51d80071d98e"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/sampler-hardware-matrix-evaluation.json",
+      "sha256": "fc241a212b80679c18b1537bac7ccf87105b924dd60051f5333d2906b3566008"
+    }
+  ],
+  "packed_version_size_capacity_controls": [
+    {
+      "boot": 113174,
+      "passed": [
+        "arm64-A",
+        "arm64-B"
+      ],
+      "requested": [
+        "arm64-A",
+        "arm64-B"
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/packed-hardware-inspect.stdout",
+        "sha256": "e8e5969494f37791189484bd99490bf8c1d2ac2e3c473a842086a39c6478cf1c"
+      }
+    },
+    {
+      "boot": 113174,
+      "passed": [
+        "x64-A",
+        "x64-B",
+        "arm64ec-A",
+        "arm64ec-B",
+        "x86-A",
+        "x86-B"
+      ],
+      "requested": [
+        "x64-A",
+        "x64-B",
+        "arm64ec-A",
+        "arm64ec-B",
+        "x86-A",
+        "x86-B"
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/packed-hardware-cross.stdout",
+        "sha256": "99548bffe6d7165b97af94c577c63136925e626402afed17a278811991cf82cf"
+      }
+    }
+  ],
+  "production_cpu_controls": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/q7-umd-controls-qualified.json",
+    "sha256": "7d095c65eadcb186dcc2d7dc640030a3985ba7c5f948a9d488f8c3c4d746d86e"
+  },
+  "admission": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused-version-gates.json",
+    "sha256": "cad09c1cddf16d98629bac1e4e5a4d917931fed872d572a5716d13d012c50d17"
+  },
+  "supported_and_fallback_shapes": {
+    "two-off": {
+      "boot": 113174,
+      "setting": "0",
+      "old_driver": false,
+      "pid": 236,
+      "draws": 32,
+      "fused": 0,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-two-off.stdout",
+        "sha256": "57ba0a7ee89dfebceb3bb20e6812c14246fe4c8746f83c3167fb120787211a15"
+      },
+      "etl": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-two-off.etl",
+        "sha256": "1b4ed946fb5e1b654ec842b437401e68c7c850b7f241c6c0e301a66b090b2a05"
+      }
+    },
+    "two-on": {
+      "boot": 113174,
+      "setting": "1",
+      "old_driver": false,
+      "pid": 5272,
+      "draws": 32,
+      "fused": 0,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-two-on.stdout",
+        "sha256": "832a26107cb11ecd646b1167b2b023909721b7cb52f9ddffe9249f1ab3a2e321"
+      },
+      "etl": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-two-on.etl",
+        "sha256": "8a17e50a7e41b4b4be57710c3a70659e2d0308dceee373d277c6f998c3e26c1b"
+      }
+    },
+    "null-off": {
+      "boot": 113174,
+      "setting": "0",
+      "old_driver": false,
+      "pid": 6744,
+      "draws": 32,
+      "fused": 0,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-null-off.stdout",
+        "sha256": "115dd968d89aa957de04f1662aefdc6496feff42a0ed3a9e97e64b76270699a5"
+      },
+      "etl": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-null-off.etl",
+        "sha256": "651a2f9e3295df85981e39ef7b9698de9477b950649fac3f5e0d2ffd65069d07"
+      }
+    },
+    "null-on": {
+      "boot": 113174,
+      "setting": "1",
+      "old_driver": false,
+      "pid": 3224,
+      "draws": 32,
+      "fused": 32,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-null-on.stdout",
+        "sha256": "77b181b592ad43de4c1b7bf0ad2246cc4c203eb4ab09aa6079f3b4e792fa1aaa"
+      },
+      "etl": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/shape-pilot-null-on.etl",
+        "sha256": "c7ff7437bf756f1688cd16d1934867319e67d358a3a34b11a2b6a9f8e0df7d1e"
+      }
+    }
+  },
+  "actual_components": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused-runtime-profile-v2.json",
+    "sha256": "ba445e32be7b9531c87d855f59086582020b596ab6dba53cf086c75a1fabc2c1"
+  },
+  "measured_private_comparison": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused2-paired-results-ab1.json",
+    "sha256": "d77f769ccbbb45d3e4693a61a3dff7dff7da4f91a459307da8664ee2c751b851"
+  }
+}

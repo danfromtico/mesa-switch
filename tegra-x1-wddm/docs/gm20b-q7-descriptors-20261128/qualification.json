@@ -1,80 +1,1075 @@
 {
-  "source": {
-    "head": "ebc0cffca484e8a0db6bd4296926bcd9c6d9d2d4",
-    "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  },
-  "raw_build": {
-    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/arm64/result.json",
-    "sha256": "77abba8fba65a0ac0bd53b4aa79f34b6a157a09d2023567d5aa9ef67452a1ac6"
-  },
-  "diagnostic_umd": {
-    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/tg_d3d_arm64.dll",
-    "sha256": "bfc23cea5878d9072f9fc2bc459dde37273f5557a5e6637e699f3307f8e0be52"
-  },
-  "probe": {
-    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/descriptor-probe.exe",
-    "sha256": "bcfb6c5340ae5302135be360552853f1aaadd0a19bfd0f3bdb69cbba8d4fc45a"
-  },
-  "runner": {
-    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/run-profile.ps1",
-    "sha256": "100867accb242ca8785a739ce4273032bcac73a98b21855da36abc39d16f1e88"
-  },
-  "source_patch": {
-    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/instrumentation.patch",
-    "sha256": "df34eb73452e89e7ae5695a17ea4fd434bca078214ab520ce944b8a6b4b3f48d"
-  },
-  "existing_windows_umd_captures": [
-    {
-      "trace": {
-        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/umd.etl",
-        "sha256": "1b602e0afccd5a21e20fbbeff64c8d824bfc09507f001d2a8ffb147cc2283848"
+  "status": "abandoned",
+  "subject": "versioned private one-sampler and one-image graphics snapshot",
+  "measured_increment": {
+    "clean": {
+      "section": {
+        "AAA": [
+          0.0,
+          -0.052083333333333315,
+          0.026041666666666685,
+          0.0,
+          0.07812499999999994,
+          0.078125,
+          0.052083333333333315,
+          0.02604166666666663
+        ],
+        "noise_MAD_us": 0.026041666666666657,
+        "three_MAD_us": 0.07812499999999997,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 0.20833333333333334,
+            "median": 0.3125,
+            "p95": 0.4166666666666667,
+            "max": 0.4166666666666667
+          },
+          "B": {
+            "n": 24,
+            "min": 0.20833333333333334,
+            "median": 0.28645833333333337,
+            "p95": 0.4166666666666667,
+            "max": 0.46875
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              -0.026041666666666685,
+              0.13020833333333331,
+              -0.02604166666666663,
+              -0.052083333333333315,
+              0.026041666666666685,
+              0.052083333333333315,
+              0.0,
+              -0.052083333333333315
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.052083333333333315,
+              "median": -0.013020833333333315,
+              "p95": 0.13020833333333331,
+              "max": 0.13020833333333331
+            },
+            "improved": 4,
+            "worst_regression": 0.13020833333333331,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              -0.052083333333333315,
+              0.078125,
+              -0.07812499999999994,
+              -0.02604166666666663,
+              -0.026041666666666685,
+              0.026041666666666685,
+              -0.052083333333333315,
+              -0.0
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.07812499999999994,
+              "median": -0.026041666666666657,
+              "p95": 0.078125,
+              "max": 0.078125
+            },
+            "improved": 5,
+            "worst_regression": 0.078125,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              -0.07812499999999994,
+              -0.026041666666666685,
+              -0.10416666666666663,
+              0.052083333333333315,
+              0.0,
+              -0.13020833333333334,
+              -0.052083333333333315,
+              -0.026041666666666685
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.13020833333333334,
+              "median": -0.0390625,
+              "p95": 0.052083333333333315,
+              "max": 0.052083333333333315
+            },
+            "improved": 6,
+            "worst_regression": 0.052083333333333315,
+            "worst_slot": 3,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              -0.10416666666666663,
+              0.078125,
+              -0.07812499999999994,
+              -0.0,
+              0.026041666666666685,
+              -0.078125,
+              -0.02604166666666663,
+              -0.052083333333333315
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.10416666666666663,
+              "median": -0.03906249999999997,
+              "p95": 0.078125,
+              "max": 0.078125
+            },
+            "improved": 5,
+            "worst_regression": 0.078125,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          }
+        },
+        "all_brackets_keep": false
       },
-      "decoded": {
-        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/umd.data",
-        "sha256": "972b0cef7a043071e4d11a6509319870ab30db49b2473ce0390bc711628e3333"
-      },
-      "decoder_status": "ProcessTrace=0 matched=8002 invalid=0 events_lost=0 buffers_lost=0 end_time=134403657155815086 buffers_written=26",
-      "timing_kinds": {
-        "5": 221,
-        "1": 221,
-        "2": 172,
-        "4": 1,
-        "3": 1
-      },
-      "dwm_successful_submit_records": 110,
-      "dwm_recorded_draws_in_them": 3360,
-      "descriptor_profile_records": 0
+      "whole_draw": {
+        "AAA": [
+          -0.13020833333333304,
+          -0.18229166666666652,
+          0.33854166666666696,
+          -0.02604166666666652,
+          0.5208333333333335,
+          0.49479166666666696,
+          0.4947916666666665,
+          0.10416666666666652
+        ],
+        "noise_MAD_us": 0.2734375,
+        "three_MAD_us": 0.8203125,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 1.5625,
+            "median": 2.5520833333333335,
+            "p95": 3.4375,
+            "max": 3.4375
+          },
+          "B": {
+            "n": 24,
+            "min": 1.5104166666666667,
+            "median": 2.369791666666667,
+            "p95": 3.5416666666666665,
+            "max": 3.5416666666666665
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              0.15625,
+              1.0677083333333335,
+              -0.10416666666666652,
+              -0.26041666666666696,
+              0.10416666666666652,
+              0.10416666666666652,
+              0.07812499999999956,
+              -0.46875
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.46875,
+              "median": 0.09114583333333304,
+              "p95": 1.0677083333333335,
+              "max": 1.0677083333333335
+            },
+            "improved": 3,
+            "worst_regression": 1.0677083333333335,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              0.02604166666666652,
+              0.6510416666666665,
+              -0.859375,
+              0.02604166666666652,
+              -0.23437500000000044,
+              0.02604166666666652,
+              -0.4427083333333335,
+              -0.18229166666666652
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.859375,
+              "median": -0.078125,
+              "p95": 0.6510416666666665,
+              "max": 0.6510416666666665
+            },
+            "improved": 4,
+            "worst_regression": 0.6510416666666665,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              -0.23437500000000044,
+              -0.15624999999999956,
+              -1.2760416666666665,
+              0.546875,
+              -0.05208333333333348,
+              -1.4322916666666663,
+              -0.46875,
+              0.20833333333333348
+            ],
+            "summary": {
+              "n": 8,
+              "min": -1.4322916666666663,
+              "median": -0.1953125,
+              "p95": 0.546875,
+              "max": 0.546875
+            },
+            "improved": 6,
+            "worst_regression": 0.546875,
+            "worst_slot": 3,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              -0.5208333333333335,
+              0.546875,
+              -1.0156249999999996,
+              0.15624999999999956,
+              0.10416666666666652,
+              -0.9114583333333335,
+              -0.4166666666666665,
+              -0.18229166666666652
+            ],
+            "summary": {
+              "n": 8,
+              "min": -1.0156249999999996,
+              "median": -0.2994791666666665,
+              "p95": 0.546875,
+              "max": 0.546875
+            },
+            "improved": 5,
+            "worst_regression": 0.546875,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          }
+        },
+        "all_brackets_keep": false
+      }
     },
-    {
-      "trace": {
-        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/umd.etl",
-        "sha256": "12b49209507da0f6633479c199d87e89851fa5b53ba867f54f2786c7504c1b65"
+    "cb": {
+      "section": {
+        "AAA": [
+          0.49479166666666696,
+          0.9895833333333335,
+          0.833333333333333,
+          -0.8593750000000004,
+          -1.2760416666666665,
+          0.677083333333333,
+          1.692708333333333,
+          0.6510416666666665
+        ],
+        "noise_MAD_us": 0.24739583333333348,
+        "three_MAD_us": 0.7421875000000004,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 2.5,
+            "median": 3.4375,
+            "p95": 4.84375,
+            "max": 4.84375
+          },
+          "B": {
+            "n": 24,
+            "min": 2.65625,
+            "median": 3.4895833333333335,
+            "p95": 4.583333333333333,
+            "max": 4.635416666666667
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              -1.4062499999999996,
+              -0.7291666666666665,
+              0.3645833333333335,
+              -0.7291666666666665,
+              -0.07812499999999956,
+              0.989583333333333,
+              -0.4427083333333335,
+              1.223958333333334
+            ],
+            "summary": {
+              "n": 8,
+              "min": -1.4062499999999996,
+              "median": -0.2604166666666665,
+              "p95": 1.223958333333334,
+              "max": 1.223958333333334
+            },
+            "improved": 5,
+            "worst_regression": 1.223958333333334,
+            "worst_slot": 7,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              -0.5468750000000004,
+              -0.0,
+              0.28645833333333304,
+              -0.7552083333333335,
+              1.0677083333333335,
+              0.911458333333333,
+              -0.703125,
+              0.78125
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.7552083333333335,
+              "median": 0.14322916666666652,
+              "p95": 1.0677083333333335,
+              "max": 1.0677083333333335
+            },
+            "improved": 3,
+            "worst_regression": 1.0677083333333335,
+            "worst_slot": 4,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              0.8072916666666661,
+              -0.1562499999999991,
+              1.0416666666666665,
+              -0.33854166666666696,
+              0.9375,
+              -0.41666666666666696,
+              0.729166666666667,
+              1.354166666666667
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.41666666666666696,
+              "median": 0.7682291666666665,
+              "p95": 1.354166666666667,
+              "max": 1.354166666666667
+            },
+            "improved": 3,
+            "worst_regression": 1.354166666666667,
+            "worst_slot": 7,
+            "keep": false,
+            "median_nonregression": false
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              1.25,
+              -0.9375,
+              1.197916666666666,
+              -0.10416666666666652,
+              -0.05208333333333348,
+              -0.05208333333333348,
+              0.6770833333333335,
+              0.9635416666666674
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.9375,
+              "median": 0.3125,
+              "p95": 1.25,
+              "max": 1.25
+            },
+            "improved": 4,
+            "worst_regression": 1.25,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": false
+          }
+        },
+        "all_brackets_keep": false
       },
-      "decoded": {
-        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/umd.data",
-        "sha256": "41925ecccbea039c37d613689773dc121c71c68b1b47ef3a68e1b84aaa44b7ea"
+      "whole_draw": {
+        "AAA": [
+          1.0937499999999991,
+          1.71875,
+          1.380208333333333,
+          -1.770833333333333,
+          -2.473958333333333,
+          1.40625,
+          3.151041666666668,
+          1.197916666666667
+        ],
+        "noise_MAD_us": 0.31250000000000044,
+        "three_MAD_us": 0.9375000000000013,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 4.739583333333333,
+            "median": 6.458333333333333,
+            "p95": 8.958333333333334,
+            "max": 9.010416666666666
+          },
+          "B": {
+            "n": 24,
+            "min": 4.947916666666667,
+            "median": 6.510416666666667,
+            "p95": 8.541666666666666,
+            "max": 8.645833333333334
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              -2.708333333333333,
+              -1.432291666666667,
+              0.5989583333333339,
+              -1.3281249999999991,
+              -0.1562499999999991,
+              1.822916666666667,
+              -0.729166666666667,
+              2.239583333333334
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.708333333333333,
+              "median": -0.44270833333333304,
+              "p95": 2.239583333333334,
+              "max": 2.239583333333334
+            },
+            "improved": 5,
+            "worst_regression": 2.239583333333334,
+            "worst_slot": 7,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              -1.119791666666667,
+              -0.05208333333333304,
+              0.6249999999999991,
+              -1.380208333333333,
+              1.8750000000000009,
+              1.692708333333333,
+              -1.223958333333334,
+              1.380208333333333
+            ],
+            "summary": {
+              "n": 8,
+              "min": -1.380208333333333,
+              "median": 0.28645833333333304,
+              "p95": 1.8750000000000009,
+              "max": 1.8750000000000009
+            },
+            "improved": 4,
+            "worst_regression": 1.8750000000000009,
+            "worst_slot": 4,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              1.5625,
+              -0.3906249999999982,
+              2.03125,
+              -0.6510416666666661,
+              1.432291666666667,
+              -0.78125,
+              1.432291666666667,
+              2.447916666666667
+            ],
+            "summary": {
+              "n": 8,
+              "min": -0.78125,
+              "median": 1.432291666666667,
+              "p95": 2.447916666666667,
+              "max": 2.447916666666667
+            },
+            "improved": 3,
+            "worst_regression": 2.447916666666667,
+            "worst_slot": 7,
+            "keep": false,
+            "median_nonregression": false
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              2.421874999999999,
+              -1.7708333333333321,
+              2.239583333333333,
+              -0.10416666666666607,
+              -0.3906249999999991,
+              -0.18229166666666696,
+              1.328125,
+              1.744791666666666
+            ],
+            "summary": {
+              "n": 8,
+              "min": -1.7708333333333321,
+              "median": 0.611979166666667,
+              "p95": 2.421874999999999,
+              "max": 2.421874999999999
+            },
+            "improved": 4,
+            "worst_regression": 2.421874999999999,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": false
+          }
+        },
+        "all_brackets_keep": false
+      }
+    },
+    "srv": {
+      "section": {
+        "AAA": [
+          -0.5468749999999996,
+          -0.18229166666666652,
+          -1.25,
+          -1.7447916666666674,
+          -1.1979166666666665,
+          -0.2343749999999991,
+          -0.3125,
+          -0.3645833333333335
+        ],
+        "noise_MAD_us": 0.2473958333333337,
+        "three_MAD_us": 0.7421875000000011,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 2.1354166666666665,
+            "median": 4.0625,
+            "p95": 5.15625,
+            "max": 6.71875
+          },
+          "B": {
+            "n": 24,
+            "min": 1.6145833333333333,
+            "median": 2.942708333333333,
+            "p95": 3.59375,
+            "max": 3.6979166666666665
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              -4.440892098500626e-16,
+              -2.109375,
+              -1.7447916666666665,
+              -0.7812499999999996,
+              -0.234375,
+              -0.6770833333333335,
+              -1.40625,
+              -0.4427083333333335
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.109375,
+              "median": -0.7291666666666665,
+              "p95": -4.440892098500626e-16,
+              "max": -4.440892098500626e-16
+            },
+            "improved": 8,
+            "worst_regression": 0,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              0.07812499999999956,
+              -1.5364583333333335,
+              -1.3541666666666665,
+              -2.005208333333333,
+              -0.05208333333333348,
+              -1.3541666666666665,
+              -1.510416666666667,
+              -0.572916666666667
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.005208333333333,
+              "median": -1.3541666666666665,
+              "p95": 0.07812499999999956,
+              "max": 0.07812499999999956
+            },
+            "improved": 7,
+            "worst_regression": 0.07812499999999956,
+            "worst_slot": 0,
+            "keep": true,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              -0.390625,
+              -0.46875,
+              -2.2135416666666665,
+              -1.1718750000000004,
+              -1.0677083333333335,
+              -0.390625,
+              -1.9270833333333335,
+              -1.5364583333333335
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.2135416666666665,
+              "median": -1.119791666666667,
+              "p95": -0.390625,
+              "max": -0.390625
+            },
+            "improved": 8,
+            "worst_regression": 0,
+            "worst_slot": 0,
+            "keep": true,
+            "median_nonregression": true
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              0.39062500000000044,
+              -1.197916666666667,
+              -3.880208333333333,
+              -0.10416666666666652,
+              -1.380208333333333,
+              -0.41666666666666696,
+              -1.484375,
+              -0.807291666666667
+            ],
+            "summary": {
+              "n": 8,
+              "min": -3.880208333333333,
+              "median": -1.002604166666667,
+              "p95": 0.39062500000000044,
+              "max": 0.39062500000000044
+            },
+            "improved": 7,
+            "worst_regression": 0.39062500000000044,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": true
+          }
+        },
+        "all_brackets_keep": false
       },
-      "decoder_status": "ProcessTrace=0 matched=6454 invalid=0 events_lost=0 buffers_lost=0 end_time=134403658225412685 buffers_written=21",
-      "timing_kinds": {
-        "5": 166,
-        "1": 166,
-        "2": 113,
-        "4": 1,
-        "3": 1
+      "whole_draw": {
+        "AAA": [
+          -1.119791666666666,
+          -0.33854166666666696,
+          -2.395833333333334,
+          -3.203125,
+          -2.135416666666667,
+          -0.33854166666666696,
+          -0.4427083333333339,
+          -0.546875
+        ],
+        "noise_MAD_us": 0.4947916666666661,
+        "three_MAD_us": 1.4843749999999982,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 3.90625,
+            "median": 7.369791666666666,
+            "p95": 9.010416666666666,
+            "max": 12.864583333333334
+          },
+          "B": {
+            "n": 24,
+            "min": 3.3333333333333335,
+            "median": 6.171875,
+            "p95": 7.552083333333333,
+            "max": 8.177083333333334
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              0.963541666666667,
+              -3.2552083333333326,
+              -2.005208333333333,
+              -0.546875,
+              0.3906250000000009,
+              0.3125,
+              -1.5885416666666679,
+              -0.078125
+            ],
+            "summary": {
+              "n": 8,
+              "min": -3.2552083333333326,
+              "median": -0.3125,
+              "p95": 0.963541666666667,
+              "max": 0.963541666666667
+            },
+            "improved": 5,
+            "worst_regression": 0.963541666666667,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              0.8854166666666661,
+              -2.03125,
+              -1.458333333333333,
+              -2.890625,
+              0.572916666666667,
+              -1.171875,
+              -1.953125,
+              -0.3125
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.890625,
+              "median": -1.3151041666666665,
+              "p95": 0.8854166666666661,
+              "max": 0.8854166666666661
+            },
+            "improved": 6,
+            "worst_regression": 0.8854166666666661,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              -0.3125,
+              0.26041666666666696,
+              -3.307291666666667,
+              -1.25,
+              -1.380208333333333,
+              0.33854166666666696,
+              -2.760416666666666,
+              -2.135416666666667
+            ],
+            "summary": {
+              "n": 8,
+              "min": -3.307291666666667,
+              "median": -1.3151041666666665,
+              "p95": 0.33854166666666696,
+              "max": 0.33854166666666696
+            },
+            "improved": 6,
+            "worst_regression": 0.33854166666666696,
+            "worst_slot": 5,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              1.25,
+              -1.328125,
+              -6.848958333333334,
+              0.703125,
+              -1.875,
+              0.49479166666666696,
+              -1.7968749999999991,
+              -0.833333333333333
+            ],
+            "summary": {
+              "n": 8,
+              "min": -6.848958333333334,
+              "median": -1.0807291666666665,
+              "p95": 1.25,
+              "max": 1.25
+            },
+            "improved": 5,
+            "worst_regression": 1.25,
+            "worst_slot": 0,
+            "keep": false,
+            "median_nonregression": true
+          }
+        },
+        "all_brackets_keep": false
+      }
+    },
+    "both": {
+      "section": {
+        "AAA": [
+          -0.9895833333333339,
+          -0.989583333333333,
+          -0.2343750000000009,
+          -1.510416666666667,
+          1.067708333333333,
+          1.432291666666666,
+          -0.989583333333333,
+          0.26041666666666696
+        ],
+        "noise_MAD_us": 0.6250000000000004,
+        "three_MAD_us": 1.8750000000000013,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 4.479166666666667,
+            "median": 6.119791666666666,
+            "p95": 7.552083333333333,
+            "max": 7.708333333333333
+          },
+          "B": {
+            "n": 24,
+            "min": 3.9583333333333335,
+            "median": 5.260416666666667,
+            "p95": 6.875,
+            "max": 8.697916666666666
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              0.3906249999999991,
+              0.20833333333333304,
+              -0.4166666666666661,
+              0.44270833333333304,
+              -1.822916666666667,
+              -2.135416666666667,
+              0.33854166666666696,
+              -1.7968749999999991
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.135416666666667,
+              "median": -0.10416666666666652,
+              "p95": 0.44270833333333304,
+              "max": 0.44270833333333304
+            },
+            "improved": 4,
+            "worst_regression": 0.44270833333333304,
+            "worst_slot": 3,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              0.2604166666666661,
+              -0.41666666666666696,
+              -0.963541666666667,
+              -0.911458333333333,
+              -2.5,
+              -0.963541666666667,
+              1.4062500000000009,
+              -1.067708333333333
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.5,
+              "median": -0.9375,
+              "p95": 1.4062500000000009,
+              "max": 1.4062500000000009
+            },
+            "improved": 6,
+            "worst_regression": 1.4062500000000009,
+            "worst_slot": 6,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              -0.859375,
+              1.25,
+              -1.744791666666667,
+              -0.7552083333333339,
+              -2.1093750000000004,
+              -1.276041666666667,
+              1.4843750000000009,
+              1.380208333333333
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.1093750000000004,
+              "median": -0.807291666666667,
+              "p95": 1.4843750000000009,
+              "max": 1.4843750000000009
+            },
+            "improved": 5,
+            "worst_regression": 1.4843750000000009,
+            "worst_slot": 6,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              0.10416666666666607,
+              1.223958333333333,
+              -2.135416666666667,
+              0.598958333333333,
+              -0.5208333333333339,
+              -2.421875,
+              0.49479166666666696,
+              -0.33854166666666696
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.421875,
+              "median": -0.11718750000000044,
+              "p95": 1.223958333333333,
+              "max": 1.223958333333333
+            },
+            "improved": 4,
+            "worst_regression": 1.223958333333333,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          }
+        },
+        "all_brackets_keep": false
       },
-      "dwm_successful_submit_records": 76,
-      "dwm_recorded_draws_in_them": 1446,
-      "descriptor_profile_records": 0
+      "whole_draw": {
+        "AAA": [
+          -1.6145833333333321,
+          -1.4062500000000009,
+          -0.13020833333333215,
+          -2.447916666666665,
+          1.770833333333334,
+          2.2656249999999982,
+          -1.380208333333334,
+          0.3645833333333339
+        ],
+        "noise_MAD_us": 0.989583333333333,
+        "three_MAD_us": 2.968749999999999,
+        "per_role_process_medians": {
+          "A": {
+            "n": 24,
+            "min": 6.822916666666667,
+            "median": 9.296875,
+            "p95": 11.71875,
+            "max": 11.71875
+          },
+          "B": {
+            "n": 24,
+            "min": 6.40625,
+            "median": 8.541666666666666,
+            "p95": 11.09375,
+            "max": 15.208333333333334
+          }
+        },
+        "brackets": {
+          "ABA_first": {
+            "delta_B_minus_A_us": [
+              0.9635416666666679,
+              0.6510416666666661,
+              -0.10416666666666607,
+              1.1458333333333321,
+              -2.499999999999999,
+              -3.046875,
+              1.09375,
+              -2.317708333333335
+            ],
+            "summary": {
+              "n": 8,
+              "min": -3.046875,
+              "median": 0.2734375,
+              "p95": 1.1458333333333321,
+              "max": 1.1458333333333321
+            },
+            "improved": 4,
+            "worst_regression": 1.1458333333333321,
+            "worst_slot": 3,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_first": {
+            "delta_B_minus_A_us": [
+              0.78125,
+              -0.23437500000000178,
+              -1.09375,
+              -1.067708333333334,
+              -3.59375,
+              -1.145833333333334,
+              2.708333333333332,
+              -1.041666666666666
+            ],
+            "summary": {
+              "n": 8,
+              "min": -3.59375,
+              "median": -1.0546875,
+              "p95": 2.708333333333332,
+              "max": 2.708333333333332
+            },
+            "improved": 6,
+            "worst_regression": 2.708333333333332,
+            "worst_slot": 6,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "ABA_second": {
+            "delta_B_minus_A_us": [
+              -1.015625,
+              2.369791666666666,
+              -2.213541666666667,
+              -0.7291666666666661,
+              -2.916666666666666,
+              -1.5624999999999982,
+              2.942708333333332,
+              3.932291666666666
+            ],
+            "summary": {
+              "n": 8,
+              "min": -2.916666666666666,
+              "median": -0.872395833333333,
+              "p95": 3.932291666666666,
+              "max": 3.932291666666666
+            },
+            "improved": 5,
+            "worst_regression": 3.932291666666666,
+            "worst_slot": 7,
+            "keep": false,
+            "median_nonregression": true
+          },
+          "BAB_second": {
+            "delta_B_minus_A_us": [
+              0.49479166666666785,
+              2.213541666666665,
+              -2.734375,
+              1.4322916666666652,
+              -0.36458333333333304,
+              -3.4374999999999982,
+              1.302083333333333,
+              0.625
+            ],
+            "summary": {
+              "n": 8,
+              "min": -3.4374999999999982,
+              "median": 0.5598958333333339,
+              "p95": 2.213541666666665,
+              "max": 2.213541666666665
+            },
+            "improved": 3,
+            "worst_regression": 2.213541666666665,
+            "worst_slot": 1,
+            "keep": false,
+            "median_nonregression": true
+          }
+        },
+        "all_brackets_keep": false
+      }
     }
-  ],
-  "per_draw_cost_measured": false,
-  "candidate_fast_path_implemented": false,
-  "call_sites": [
-    "src/nouveau/tgd3d/tgd3d_draw.cpp: alloc_descriptor_snapshot, bind_constant_buffers, bind_textures, prepare_draw, record_draw",
-    "src/nouveau/tgd3d/tgd3d_compute.cpp: graphics UAV descriptors",
-    "src/nouveau/vulkan/nvk_descriptor_set.c: nvk_descriptor_set_create, nvk_UpdateDescriptorSets",
-    "src/nouveau/vulkan/nvk_cmd_buffer.c: nvk_CmdBindDescriptorSets2KHR"
-  ],
-  "actual_work": "Clean texture/texel/CB inputs reuse their recorded set. CB slice lifetime is extended on each draw. Dirty supported bindings allocate fresh sets from existing per-frame/per-retired pools and reuse D3D write scratch. Blit and compute-only events are outside the graphics draw scope.",
-  "probe_expected": "32 independently colored texels after 32 draws per process. Stable versus alternating two real CB/SRV resources, separately and together. Record raw QPC for alloc/update/bind and entire descriptor sections; keep no-op/failed draws separate."
+  },
+  "matched_full_data": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused2-paired-results-ab1.json",
+    "sha256": "d77f769ccbbb45d3e4693a61a3dff7dff7da4f91a459307da8664ee2c751b851"
+  },
+  "separate_lower_risk_decision": "Retain 3d49779224bb564d71abd3d08690c7b091c26a65 locally for the measured SRV allocation operation. All four matched eight-pair directions passed; whole-draw and game FPS remain unqualified.",
+  "lower_risk_evidence": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/layout-paired-results-ab1.json",
+    "sha256": "45184e83bc992b152e18cdee2bf7d49325a1325dbc190169b3684bfc7e8d96dc"
+  },
+  "retained_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/bounded-sampler-initialization.patch",
+    "sha256": "e4c5a66af3e0d9e46943b3db67ce215343e6ac793c45ea34930d6c006a4cbbf3"
+  },
+  "abandoned_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/packed-texture-experiment.patch",
+    "sha256": "87403570286bef4fefc99fba5dab66123fa2c40c46d702892127cdaab6634acd"
+  },
+  "semantic_bounds": "The private capability checked version and size at device creation. Only one ordinary sampler plus one image was accepted, on the owning device, with a fresh owned set from the existing pool. Pool exhaustion or ineligible layout returned before write/bind; all visibility, shader views, binding and WDDM semantics used the ordinary backend. Two-SRV draws stayed public, null-image reads and ordinary alternating bindings gave matching pixels. No private entry is selected for publication.",
+  "reason": "SRV descriptor-section median gains (0.729, 1.354, 1.120, 1.003 us) cleared all gates in only two directions. One was just inside three MAD; the last had a 0.391 us worst regression larger than its 0.247 us MAD. With dirty CB+SRV the improvement directions were 4/8, 6/8, 5/8, 4/8. No whole-draw series clears the keep rule. The candidate was therefore abandoned for this tested workload.",
+  "reopen": "A specific real application with a measured distribution of frequent, heavier descriptor shapes or demonstrated private savings beyond its independently repeated host noise, while retaining in-flight contents and pre-emission fallback.",
+  "production_gates": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/hardware-results.json",
+    "sha256": "dbc4fb4c22d60dc654f9bc39ba11850a5a17602bb53922aff920636dd00771ce"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/cleanup.json",
+    "sha256": "915ecd73c7616bf47f0865cb223bbf803221b1157c244809306f2a4c4c1bc698"
+  },
+  "next": "Q11 stability and physical verification of the complete Q5 production package."
 }
