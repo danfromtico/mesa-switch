@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "change_kind": "presentation",
+  "source_commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+  "base_commit": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "changed_paths": [
+    "src/nouveau/tgd3d/tests/contracts.cpp",
+    "src/nouveau/tgd3d/tests/ddi11_contracts.cpp",
+    "src/nouveau/tgd3d/tests/native/compute_sources.h",
+    "src/nouveau/tgd3d/tests/native/shader_signature.h",
+    "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp",
+    "src/nouveau/tgd3d/tgd3d.h",
+    "src/nouveau/tgd3d/tgd3d_shader.cpp",
+    "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+    "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+    "src/nouveau/tgd3d/tgd3d_trace.h",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp",
+    "src/nouveau/tgd3d/tgd3d_vk.h",
+    "src/nouveau/vulkan/meson.build",
+    "src/nouveau/vulkan/nvk_cmd_buffer.h",
+    "src/nouveau/vulkan/nvk_cmd_draw.c",
+    "src/nouveau/vulkan/nvk_nir_lower_descriptors.c",
+    "src/nouveau/vulkan/nvk_physical_device.c",
+    "src/nouveau/vulkan/nvk_queue.c",
+    "src/nouveau/vulkan/nvk_wsi.c",
+    "src/nouveau/vulkan/nvkmd/nvkmd.c",
+    "src/nouveau/vulkan/nvkmd/nvkmd.h",
+    "src/nouveau/vulkan/nvkmd/test-mem-registry-host.py",
+    "src/nouveau/vulkan/nvkmd/test-mem-registry.c",
+    "src/nouveau/vulkan/nvkmd/windows/build_icd.py",
+    "src/nouveau/vulkan/nvkmd/windows/indirect_payload.h",
+    "src/nouveau/vulkan/nvkmd/windows/kmt_native.c",
+    "src/nouveau/vulkan/nvkmd/windows/kmt_native.h",
+    "src/nouveau/vulkan/nvkmd/windows/native_payload.h",
+    "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.c",
+    "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.h",
+    "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows_queue.c",
+    "src/nouveau/vulkan/nvkmd/windows/test-kmt-displayable.c",
+    "src/nouveau/vulkan/nvkmd/windows/test-native-payload.c",
+    "src/nouveau/vulkan/nvkmd/windows/test-win-memory-index.c",
+    "src/nouveau/vulkan/nvkmd/windows/test-win32-sync.c",
+    "src/nouveau/vulkan/nvkmd/windows/win_memory_index.h",
+    "src/util/detect_arch.h",
+    "src/util/disk_cache_win32.c",
+    "src/util/meson.build",
+    "src/util/tests/bench_win32_shader_cache.c",
+    "src/util/tests/cache_win32_test.c",
+    "src/vulkan/util/vk_dispatch_table_gen.py",
+    "src/vulkan/util/vk_entrypoints_gen.py",
+    "src/vulkan/util/vk_internal_exts.h",
+    "src/vulkan/wsi/meson.build",
+    "src/vulkan/wsi/tests/win32_direct_dib.c",
+    "src/vulkan/wsi/tests/win32_pacing.c",
+    "src/vulkan/wsi/wsi_common_win32.cpp",
+    "src/vulkan/wsi/wsi_win32_direct_dib.h",
+    "src/vulkan/wsi/wsi_win32_pacing.h",
+    "tegra-x1-wddm/core/submission.c",
+    "tegra-x1-wddm/core/submission.h",
+    "tegra-x1-wddm/docs/gm20b-fastpath-20261128/offscreen-comparisons.json",
+    "tegra-x1-wddm/docs/gm20b-fastpath-20261128/prior-boot-107334.json",
+    "tegra-x1-wddm/docs/open-faults.json",
+    "tegra-x1-wddm/tests/test_context_windows.c",
+    "tegra-x1-wddm/tests/test_core.c",
+    "tegra-x1-wddm/tests/test_worker_windows.c",
+    "tegra-x1-wddm/windows/command_snapshot.c",
+    "tegra-x1-wddm/windows/diagnostic_events.c",
+    "tegra-x1-wddm/windows/diagnostic_events.h",
+    "tegra-x1-wddm/windows/submit_ddi.c",
+    "tegra-x1-wddm/windows/work_queue.c",
+    "tegra-x1-wddm/windows/worker.c"
+  ],
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+    "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+    "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+  },
+  "trial": {
+    "one_time": true,
+    "gpu_code": 0,
+    "power": "Online",
+    "boot_record": 113538,
+    "loaded": {
+      "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c",
+      "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656"
+    }
+  },
+  "system_log": {
+    "complete": true,
+    "first_record": 113516,
+    "last_record": 113608,
+    "boot_records": [
+      113538
+    ],
+    "abnormal_events": [],
+    "restarts": [
+      {
+        "boot_record": 113538,
+        "kind": "controlled",
+        "explained": true,
+        "cause": "Recorded Q11 one-time candidate selection and controlled Windows restart",
+        "system_records": [
+          113521,
+          113538
+        ],
+        "evidence_file": "system-window.json",
+        "evidence_sha256": "b8c93cf694dfc408163a4fa0e4b9057648f3f168dc3c340b60f515aecdf5bb5c"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "system-arm64",
+      "scenario": "system-arm64",
+      "passed": true,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "before_boot": 113538,
+      "after_boot": 113538,
+      "loaded_components": {
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+        "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+      },
+      "evidence_file": "case-0.json",
+      "evidence_sha256": "a337ab7d43cd3134a4d0b57b0ff3c5bbe7ca5478b94e7107c935ed3e49db84d6"
+    },
+    {
+      "name": "system-x64",
+      "scenario": "system-x64",
+      "passed": true,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "before_boot": 113538,
+      "after_boot": 113538,
+      "loaded_components": {
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+        "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "evidence_file": "case-1.json",
+      "evidence_sha256": "5654a90513cf501bfab566011bc60c2a9c25111b91aa193fd8924d6dd056e178"
+    },
+    {
+      "name": "system-arm64ec",
+      "scenario": "system-arm64ec",
+      "passed": true,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "before_boot": 113538,
+      "after_boot": 113538,
+      "loaded_components": {
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+        "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "evidence_file": "case-2.json",
+      "evidence_sha256": "ffc29cb82d587fee77763265468b2eb393fea1c7865566a7098cbd2bccec6396"
+    },
+    {
+      "name": "dxvk-x64",
+      "scenario": "dxvk-x64",
+      "passed": true,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "before_boot": 113538,
+      "after_boot": 113538,
+      "loaded_components": {
+        "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a"
+      },
+      "evidence_file": "case-3.json",
+      "evidence_sha256": "0e44ea1d4b1ab515ec7d04082268a3bba3586f561e2f1f439751d917c5e0ddc0"
+    },
+    {
+      "name": "dxvk-x86",
+      "scenario": "dxvk-x86",
+      "passed": true,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "before_boot": 113538,
+      "after_boot": 113538,
+      "loaded_components": {},
+      "evidence_file": "case-4.json",
+      "evidence_sha256": "e152f3486ac76b9894e9a9bb9c272377d5c875faeffb4cbfc7d62d40f99850f2"
+    },
+    {
+      "name": "private-i386",
+      "scenario": "private-i386",
+      "passed": true,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "before_boot": 113538,
+      "after_boot": 113538,
+      "loaded_components": {},
+      "evidence_file": "case-5.json",
+      "evidence_sha256": "c1f0d2475fd1b5b0caa6051dbebdd58d442f00553aed9076c6587bfa3863a23d"
+    }
+  ],
+  "private_components": {
+    "nvk": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+    "umd": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33"
+  },
+  "previous_actual_selected": {
+    "source_commit_in_receipt": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+    "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "real_selected_receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/policy/last-accepted.json",
+      "sha256": "2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b"
+    },
+    "same_live_receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/code0-window-stock.stdout",
+      "sha256": "9a995252439db6abbcba1d513fc9b75f9636ba694f72507e415530ad0aa77255"
+    },
+    "qualification_field": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "qualification_sha256_field": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "matching_PE": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/package/tegragpurender.sys",
+      "sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    },
+    "binary_header_hex": "4d5a"
+  },
+  "additional_inputs": {
+    "qualified_stock_game": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/paired-results.json",
+      "sha256": "f96bb8689c1e7174336e75239876fc734ef22d5d1eba3c811715c22420fde1b7"
+    },
+    "Q5": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/q5-combination-decision.json",
+      "sha256": "c986696fb7422b7a3200c3190bf4bd911fb8e6e0e739e2da8b5bdaf0ab0a5bbf"
+    },
+    "Q11": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-stability-qualified.json",
+      "sha256": "f3134c841a8f071e8ce5b14ce1eda6f85086b653aa42468e789a0cd54ada3568"
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "counts_by_client": {
+    "system-arm64": 6,
+    "system-x64": 6,
+    "system-arm64ec": 6,
+    "dxvk-x64": 6,
+    "dxvk-x86": 6,
+    "private-i386": 6
+  },
+  "boot": 113538,
+  "seconds": 3605.9803014583335,
+  "qualification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-stability-qualified.json",
+    "sha256": "f3134c841a8f071e8ce5b14ce1eda6f85086b653aa42468e789a0cd54ada3568"
+  },
+  "expected_images": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-cli-cases.json",
+    "sha256": "0d9c15314c47cef973f25bd43bb8a099ce5dece896636efbfbad708f78ec00dd"
+  },
+  "all_original_case_files": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-workload-archive.json",
+    "sha256": "042afdf15ca89dd04e1e6b55a3041a3a3ca8fcb16a2caa92996e70104c68224d"
+  },
+  "requested_power_samples": 72,
+  "power_sample_ranges": {
+    "CpuActualKhz": {
+      "reported": 72,
+      "min": 598054,
+      "max": 1619250
+    },
+    "GpuReportedKhz": {
+      "reported": 72,
+      "min": 76800,
+      "max": 537600
+    },
+    "GpuPolicyMinKhz": {
+      "reported": 72,
+      "min": 76800,
+      "max": 76800
+    },
+    "GpuPolicyMaxKhz": {
+      "reported": 72,
+      "min": 537600,
+      "max": 537600
+    },
+    "GpuSampleAgeMs": {
+      "reported": 72,
+      "min": 0,
+      "max": 546
+    },
+    "TempC": {
+      "reported": 72,
+      "min": 37,
+      "max": 41
+    },
+    "TempSampleAgeMs": {
+      "reported": 72,
+      "min": 46,
+      "max": 1969
+    },
+    "RamActualKhz": {
+      "reported": 72,
+      "min": 1331200,
+      "max": 2500000
+    }
+  },
+  "physical": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/physical-owner-owner1.json",
+    "sha256": "ff7073fd411befde64b4bc509d2e2ca19e0c41e51b07cadf82f5d89be0bff4c1"
+  },
+  "final_native_touch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-touch-final.tsv",
+    "sha256": "2960d9075377dfeda4adf23148ea7a69e188137d6d620f6ed664a90995fb9551"
+  },
+  "actual_oracles": {
+    "system-arm64": "GM20B hardware device, D3D11 triangle 280/309 and completion",
+    "system-x64": "GM20B hardware device, D3D11 triangle 280/309 and completion",
+    "system-arm64ec": "GM20B hardware device, D3D11 triangle 280/309 and completion",
+    "dxvk-x64": "D3D11 indirect and indexed draw, indirect dispatch, stream-output and overall pass",
+    "dxvk-x86": "D3D11 indirect and indexed draw, indirect dispatch, stream-output and overall pass",
+    "private-i386": "Private I386 UMD/ICD and three successful closes, 16/16 pixels"
+  }
+}

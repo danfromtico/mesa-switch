@@ -1,0 +1,164 @@
+{
+    "ordinal":  5,
+    "name":  "private-i386",
+    "kind":  "private",
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ11-20261128\\private-x86-draw.exe",
+    "exe_sha":  "3e4d2ff106ed10e0a1506915f233dc53747508aa38f8750fa20e79ecb38e8ba5",
+    "pid":  2640,
+    "birth":  134403932222556679,
+    "exit":  0,
+    "finished":  true,
+    "identity":  true,
+    "output_verified":  true,
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4\\replacement\\x86\\libvulkan_nouveau.dll":  "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4\\replacement\\x86\\TegraGpuD3DVk.dll":  "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33"
+               },
+    "start":  "2026-11-29T02:33:42.2097248Z",
+    "end":  "2026-11-29T02:33:43.7124329Z",
+    "before_boot":  113538,
+    "after_boot":  113538,
+    "code":  0,
+    "desktop":  {
+                    "dwm":  [
+                                1432
+                            ],
+                    "explorer":  [
+                                     5564
+                                 ]
+                },
+    "power_before":  {
+                         "PowerResult":  {
+                                             "Utc":  "2026-11-29T02:33:41.9597249Z",
+                                             "Power":  {
+                                                           "Version":  2,
+                                                           "IsLite":  1,
+                                                           "CpuConfigured":  1,
+                                                           "PowerMode":  1,
+                                                           "CpuTargetKhz":  918000,
+                                                           "CpuActualKhz":  916804,
+                                                           "CpuBootKhz":  998400,
+                                                           "CpuMv":  615,
+                                                           "RamActualKhz":  1331200,
+                                                           "GpuPolicyMode":  1,
+                                                           "GpuPolicyMinKhz":  76800,
+                                                           "GpuPolicyMaxKhz":  537600,
+                                                           "GpuReportedKhz":  76800,
+                                                           "GpuReportedUv":  590000,
+                                                           "GpuStatusWord":  135341569,
+                                                           "TempC":  38,
+                                                           "TempValid":  1,
+                                                           "FanDuty":  51,
+                                                           "Flags":  20,
+                                                           "CpuPolicyMinKhz":  102000,
+                                                           "CpuPolicyMaxKhz":  1581000,
+                                                           "CpuRequestedMaxKhz":  1581000,
+                                                           "GpuRequestedMaxKhz":  537600,
+                                                           "CpuSpeedo":  1630,
+                                                           "CpuProcessId":  0,
+                                                           "CpuDfllAvailable":  1,
+                                                           "CpuDfllActive":  1,
+                                                           "CpuLastError":  0,
+                                                           "CpuLoadPermille":  500,
+                                                           "GpuSampleAgeMs":  187,
+                                                           "SocTempC":  38,
+                                                           "BoardTempC":  37,
+                                                           "TempSampleAgeMs":  1187
+                                                       }
+                                         },
+                         "EmcResult":  {
+                                           "Utc":  "2026-11-29T02:33:41.9597249Z",
+                                           "Emc":  {
+                                                       "Version":  1,
+                                                       "Flags":  367,
+                                                       "ActualKhz":  1331200,
+                                                       "BootKhz":  2500000,
+                                                       "SampleAgeMs":  78,
+                                                       "LastError":  0,
+                                                       "EnumerationError":  0,
+                                                       "RateCount":  4,
+                                                       "RatesKhz":  [
+                                                                        204000,
+                                                                        1331200,
+                                                                        1600000,
+                                                                        2500000
+                                                                    ],
+                                                       "ActmonError":  0,
+                                                       "AverageActiveKhz":  24753,
+                                                       "RawActiveKhz":  23040,
+                                                       "TargetKhz":  1331200,
+                                                       "DisplayFloorKhz":  38304,
+                                                       "QosError":  0,
+                                                       "TransitionCount":  1070
+                                                   }
+                                       }
+                     },
+    "power_after":  {
+                        "PowerResult":  {
+                                            "Utc":  "2026-11-29T02:33:43.7124329Z",
+                                            "Power":  {
+                                                          "Version":  2,
+                                                          "IsLite":  1,
+                                                          "CpuConfigured":  1,
+                                                          "PowerMode":  1,
+                                                          "CpuTargetKhz":  1581000,
+                                                          "CpuActualKhz":  1568250,
+                                                          "CpuBootKhz":  998400,
+                                                          "CpuMv":  875,
+                                                          "RamActualKhz":  2500000,
+                                                          "GpuPolicyMode":  1,
+                                                          "GpuPolicyMinKhz":  76800,
+                                                          "GpuPolicyMaxKhz":  537600,
+                                                          "GpuReportedKhz":  537600,
+                                                          "GpuReportedUv":  630000,
+                                                          "GpuStatusWord":  135800345,
+                                                          "TempC":  38,
+                                                          "TempValid":  1,
+                                                          "FanDuty":  51,
+                                                          "Flags":  20,
+                                                          "CpuPolicyMinKhz":  102000,
+                                                          "CpuPolicyMaxKhz":  1581000,
+                                                          "CpuRequestedMaxKhz":  1581000,
+                                                          "GpuRequestedMaxKhz":  537600,
+                                                          "CpuSpeedo":  1630,
+                                                          "CpuProcessId":  0,
+                                                          "CpuDfllAvailable":  1,
+                                                          "CpuDfllActive":  1,
+                                                          "CpuLastError":  0,
+                                                          "CpuLoadPermille":  1000,
+                                                          "GpuSampleAgeMs":  312,
+                                                          "SocTempC":  38,
+                                                          "BoardTempC":  37,
+                                                          "TempSampleAgeMs":  939
+                                                      }
+                                        },
+                        "EmcResult":  {
+                                          "Utc":  "2026-11-29T02:33:43.7124329Z",
+                                          "Emc":  {
+                                                      "Version":  1,
+                                                      "Flags":  367,
+                                                      "ActualKhz":  2500000,
+                                                      "BootKhz":  2500000,
+                                                      "SampleAgeMs":  93,
+                                                      "LastError":  0,
+                                                      "EnumerationError":  0,
+                                                      "RateCount":  4,
+                                                      "RatesKhz":  [
+                                                                       204000,
+                                                                       1331200,
+                                                                       1600000,
+                                                                       2500000
+                                                                   ],
+                                                      "ActmonError":  0,
+                                                      "AverageActiveKhz":  37140,
+                                                      "RawActiveKhz":  55756,
+                                                      "TargetKhz":  2500000,
+                                                      "DisplayFloorKhz":  38304,
+                                                      "QosError":  0,
+                                                      "TransitionCount":  1074
+                                                  }
+                                      }
+                    },
+    "stdout":  "kmt LUID 00000000000060d8 vendor 10de chipset 12e\r\nopen_adapter 00000000\r\ncreate_device 00000000\r\npixel 0 0 0227c35a 0227c35a\r\npixel 1 0 0227c35a 0227c35a\r\npixel 2 0 0227c35a 0227c35a\r\npixel 3 0 0227c35a 0227c35a\r\npixel 0 1 0227c35a 0227c35a\r\npixel 1 1 0227c35a 0227c35a\r\npixel 2 1 0227c35a 0227c35a\r\npixel 3 1 0227c35a 0227c35a\r\npixel 0 2 0227c35a 0227c35a\r\npixel 1 2 0227c35a 0227c35a\r\npixel 2 2 0227c35a 0227c35a\r\npixel 3 2 0227c35a 0227c35a\r\npixel 0 3 0227c35a 0227c35a\r\npixel 1 3 0227c35a 0227c35a\r\npixel 2 3 0227c35a 0227c35a\r\npixel 3 3 0227c35a 0227c35a\r\nverified pixels 16/16\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4\\replacement\\x86\\TegraGpuD3DVk.dll\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4\\replacement\\x86\\libvulkan_nouveau.dll\r\numd-adapter-close 00000000\r\nkernel-device-close 00000000\r\nkernel-adapter-close 00000000\r\n",
+    "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n"
+}

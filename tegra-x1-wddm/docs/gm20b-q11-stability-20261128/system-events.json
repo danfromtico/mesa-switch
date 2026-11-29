@@ -1,0 +1,49 @@
+{
+  "first_system_record": 113516,
+  "last_system_record": 113608,
+  "boot": 113538,
+  "start_utc": "2026-11-29T02:25:19.1962633Z",
+  "end_utc": "2026-11-29T03:25:25.2649973Z",
+  "hardware_cases": 36,
+  "fault_event_counts": {
+    "41": 0,
+    "6008": 0,
+    "1001": 0,
+    "4101": 0,
+    "2004": 0
+  },
+  "present_records": [
+    {
+      "provider": "Microsoft-Windows-Kernel-General",
+      "event": 12,
+      "count": 1
+    },
+    {
+      "provider": "User32",
+      "event": 1074,
+      "count": 1
+    }
+  ],
+  "parse_errors": 0,
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/original-workload/system.json",
+    "sha256": "b8c93cf694dfc408163a4fa0e4b9057648f3f168dc3c340b60f515aecdf5bb5c"
+  },
+  "ETW_session_created": false,
+  "ETW_lost_events": null,
+  "inventory_source": "Windows System event log, bounded by the native trial bookmark and final record. No ETW session for Q11.",
+  "key_records": [
+    {
+      "record": 113538,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "id": 12,
+      "utc": "2026-11-29T02:22:44.9544890Z"
+    },
+    {
+      "record": 113521,
+      "provider": "User32",
+      "id": 1074,
+      "utc": "2026-11-29T02:22:21.7993120Z"
+    }
+  ]
+}

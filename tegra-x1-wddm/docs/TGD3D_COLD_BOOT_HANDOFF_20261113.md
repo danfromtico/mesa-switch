@@ -1,14 +1,12 @@
 # GM20B 图形与 H.264 硬解基线
 
-## 2026-11-28 当前日用 B0 与 Q7 回执
+## 2026-11-28 当前日用 B0 与 Q11 恢复状态
 
-当前 boot 113360、Code 0、oem53.inf，C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80，KMD 4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9，八项组件、101 个文件、原私有 I386 ICD 和加载器均已核对，永久许可开启。Q7 保留纹理分配的有界遍历，放弃未达门槛的私有入口。下一项 Q11 为 Q5 完整组合验收。[Q7 实机与恢复](gm20b-q7-descriptors-20261128/README.md)
+日用目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`，boot 113716、GPU Code 0、oem53.inf、永久许可生效。八项组件与 101 个原包文件吻合。私有 x86 ICD SHA-256 为 `cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4`，加载器设置为 `514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1`，既有日用收据 SHA-256 为 `2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b`。[恢复与清理](gm20b-q11-stability-20261128/cleanup.json)
 
-Q10 完成私有 x86 离屏绘图。最近实际恢复为 boot 110870、Code 0、oem53.inf、永久许可，日用目录为 C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80。八项组件、101 个包文件、私有 x86 ICD 与原 loader 已核验。Q10 的实机测试文件和采集器已清理。Q4 的游戏目录留供下一轮使用。[Q10 恢复](gm20b-q10-private-x86-20261128/cleanup.json)
+一次性 Q5 生产组合在 boot 113538 连续完成 36/36 个真实硬件图形客户端。用户亲眼观察横屏方向和三个真实触摸位置正确。两项正式晋升检查未通过。[Q11 验收](gm20b-q11-stability-20261128/qualification.json) · [系统事件](gm20b-q11-stability-20261128/system-events.json)
 
-Q4 的两个历史只读观察进程已经退出，boot 110483 随后核实 5.28 GB 提交余量和四条 2004。Q3 的 oem3.inf、oem0.inf 已清理。两轮恢复证据保留在各自目录。[Q4 恢复](gm20b-q4-fte-20261128/cleanup.json) [Q3 清理](gm20b-q3-irq-20261128/cleanup.json)
-
-Q3 计数 KMD 在 boot 110327 的实机无响应仍为开放故障。取回的两个 ETL 均无可归属的源计数。Q1 已定位颜色未写，Q2 已登记历史采样的置信范围，Q8 的 EC 冷缓存默认启用实验未达阈值。下一项为 Q4 的不限帧回放。[Q3 故障回执](gm20b-q3-irq-20261128/unresponsive-110327.json)
+Q3 计数试验 boot 110327 曾经实机无响应并人工重启，尚缺跨故障源计数和因果证据。Q4 的不限帧回放确认 x86 组合改善，x64 游戏提速未达阈值。Q7 保留已测的纹理 SRV 描述符分配优化，私有入口已放弃。当前队列下一项 Q12。[Q3 故障](gm20b-q3-irq-20261128/unresponsive-110327.json) · [Q4 回放](gm20b-q4-fte-20261128/README.md) · [Q7 描述符](gm20b-q7-descriptors-20261128/README.md)
 
 | 已核组件 | SHA-256 |
 |---|---|

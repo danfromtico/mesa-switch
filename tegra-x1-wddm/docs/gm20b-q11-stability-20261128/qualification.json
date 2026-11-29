@@ -1,0 +1,66 @@
+{
+  "stability_accepted": true,
+  "physical_qualification": true,
+  "owner_result": "observed-normal",
+  "owner_report_verbatim": "正向横屏，三个触点均对应",
+  "touch_targets_completed": true,
+  "recorded_touch_contacts": 3,
+  "physical_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/physical-owner-owner1.json",
+    "sha256": "ff7073fd411befde64b4bc509d2e2ca19e0c41e51b07cadf82f5d89be0bff4c1"
+  },
+  "formal_promotion_passed": false,
+  "promotion_reason": "Open faults block presentation promotion without a scoped baseline comparison: GM20B-LEGACY-SEQUENTIAL-RESTART, GM20B-WDDM20-PRESENT1-REMOVAL, GM20B-WDDM20-FLIP-RESTART, SWITCH-LOAD-TRANSITION-RESTART, GM20B-NATIVE-RECOVERY-BOOT-RESTART, GM20B-POST-SELECTION-CONTROL-RESTART, GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557, SWITCH-EXPLORER-WINUI-HEADER-BLANK, GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET, GM20B-KMT-NULLRENDERING-COMPLETION-96251, GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437, GM20B-WEATHER-NEWS-UI-RESTART-97983, GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653, GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725, GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793, GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868, GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935, GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286, GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692, GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT, GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP, GM20B-PAL4-PDE-KIND-20261127",
+  "open_presentation_faults": [
+    "GM20B-LEGACY-SEQUENTIAL-RESTART",
+    "GM20B-WDDM20-PRESENT1-REMOVAL",
+    "GM20B-WDDM20-FLIP-RESTART",
+    "SWITCH-LOAD-TRANSITION-RESTART",
+    "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+    "GM20B-POST-SELECTION-CONTROL-RESTART",
+    "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+    "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+    "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+    "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+    "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+    "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+    "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+    "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+    "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+    "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+    "GM20B-PAL4-PDE-KIND-20261127"
+  ],
+  "classification": "presentation",
+  "admission_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-publication-gate.json",
+    "sha256": "91d5e38f4a126ea1ff902d611d575957a76ae453b6b961cdadf57add699577f7"
+  },
+  "proof_of_actual_B0": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-admission-precheck.json",
+    "sha256": "57fc241264e4c26d4cb53e219781f08f796f34e44773e19d005920d9c1dd663c"
+  },
+  "repository_Check_passed": false,
+  "repository_check": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-source-promotion-check.json",
+    "sha256": "6b2eaefd12bcfe771722a31dff7bbdec5a1bc6417db96927561a0a7de8adccd6"
+  },
+  "source_scope": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-source-gate-inputs.json",
+    "sha256": "12ba82c058b5e3f32ed40ac68f34fbc301f132d67e53b5156e5aa7793daf03a7"
+  },
+  "restored_B0_boot": 113716,
+  "game_reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/paired-results.json",
+    "sha256": "f96bb8689c1e7174336e75239876fc734ef22d5d1eba3c811715c22420fde1b7"
+  },
+  "prequalification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/q5-combination-decision.json",
+    "sha256": "c986696fb7422b7a3200c3190bf4bd911fb8e6e0e739e2da8b5bdaf0ab0a5bbf"
+  },
+  "next_item": "Q12"
+}

@@ -1,0 +1,72 @@
+{
+  "operations": [
+    {
+      "operation": "q11-close-daily",
+      "from_boot": 113360,
+      "boot": 113448,
+      "code": 43,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "controlled_restart": 113431,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/verified-q11-close-daily.stdout",
+        "sha256": "a23f6d33a96239587685d7c8dfde3561c9b5efbbdef415253b15aee219c36710"
+      }
+    },
+    {
+      "operation": "q11-arm-stock",
+      "from_boot": 113448,
+      "boot": 113538,
+      "code": 0,
+      "inf": "oem0.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "permanent": false,
+      "one_time": true,
+      "token": 0,
+      "controlled_restart": 113521,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/verified-q11-arm-stock.stdout",
+        "sha256": "18b6bb10c1a7d57c2c8fbe8f20bb275f19a2d9c941752b83a1b6a0e3191e6ea4"
+      }
+    },
+    {
+      "operation": "q11-close-stock",
+      "from_boot": 113538,
+      "boot": 113626,
+      "code": 43,
+      "inf": "oem0.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\gm20b-q5-895d990179ba-3e133bf4",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "controlled_restart": 113609,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/verified-q11-close-stock.stdout",
+        "sha256": "8f4c386e2db4b032b4131caa95fa271981c7c50987e98b32767a982df2e2fb15"
+      }
+    },
+    {
+      "operation": "q11-restore",
+      "from_boot": 113626,
+      "boot": 113716,
+      "code": 0,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "permanent": true,
+      "one_time": false,
+      "token": null,
+      "controlled_restart": 113695,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/verified-q11-restore.stdout",
+        "sha256": "300becf43c31f67694836750cf4fb0a172ffe9ba7c40eb235bcdd9644d7f2d1a"
+      }
+    }
+  ]
+}
