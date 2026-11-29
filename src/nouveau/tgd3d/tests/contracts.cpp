@@ -1494,6 +1494,112 @@ static void immutable_raster_contract()
    std::printf("PASS: immutable raster templates %u direct packet reuses; descriptor poison, caps patch, legacy/rejected fallback, DIRTY_ALL and mutable descriptors (CPU substitutes)\n", directUses);
 }
 
+static void immutable_depth_contract()
+{
+   static nvk_tgd3d_depth_stencil_state observed;
+   static const void *packet, *ownedPacket;
+   static unsigned oldCalls, packedCalls, directUses, patchedUses;
+   static bool accept;
+   D3D10_DDI_DEPTH_STENCIL_DESC descriptions[3]{};
+   auto &a = descriptions[0];
+   a.DepthEnable = TRUE; a.DepthWriteMask = D3D10_DDI_DEPTH_WRITE_MASK_ALL;
+   a.DepthFunc = D3D10_DDI_COMPARISON_LESS;
+   auto &b = descriptions[1]; b = a;
+   b.DepthFunc = D3D10_DDI_COMPARISON_GREATER;
+   b.StencilEnable = b.FrontEnable = b.BackEnable = TRUE;
+   b.StencilReadMask = 0xa5; b.StencilWriteMask = 0x5a;
+   b.FrontFace.StencilFailOp = D3D10_DDI_STENCIL_OP_REPLACE;
+   b.FrontFace.StencilPassOp = D3D10_DDI_STENCIL_OP_INCR;
+   b.FrontFace.StencilDepthFailOp = D3D10_DDI_STENCIL_OP_DECR;
+   b.FrontFace.StencilFunc = D3D10_DDI_COMPARISON_EQUAL;
+   b.BackFace.StencilFailOp = D3D10_DDI_STENCIL_OP_ZERO;
+   b.BackFace.StencilPassOp = D3D10_DDI_STENCIL_OP_INVERT;
+   b.BackFace.StencilDepthFailOp = D3D10_DDI_STENCIL_OP_KEEP;
+   b.BackFace.StencilFunc = D3D10_DDI_COMPARISON_NOT_EQUAL;
+   auto &c = descriptions[2]; c = b;
+   c.DepthEnable = c.FrontEnable = FALSE; c.DepthFunc = D3D10_DDI_COMPARISON_FUNC(0);
+   c.BackFace.StencilFailOp = D3D10_DDI_STENCIL_OP(0);
+   c.BackFace.StencilPassOp = D3D10_DDI_STENCIL_OP(9);
+   c.BackFace.StencilDepthFailOp = D3D10_DDI_STENCIL_OP(0);
+   c.BackFace.StencilFunc = D3D10_DDI_COMPARISON_FUNC(9);
+   c.StencilReadMask = c.StencilWriteMask = 0xff;
+   const nvk_tgd3d_depth_stencil_state expected[] = {
+      {1, 72, 2, 1, 1, VK_COMPARE_OP_LESS, 0,
+       {0, 0, 0, VK_COMPARE_OP_ALWAYS}, {0, 0, 0, VK_COMPARE_OP_ALWAYS}, 0, 0, 0},
+      {1, 72, 2, 1, 1, VK_COMPARE_OP_GREATER, 1,
+       {VK_STENCIL_OP_REPLACE, VK_STENCIL_OP_INCREMENT_AND_WRAP, VK_STENCIL_OP_DECREMENT_AND_WRAP, VK_COMPARE_OP_EQUAL},
+       {VK_STENCIL_OP_ZERO, VK_STENCIL_OP_INVERT, VK_STENCIL_OP_KEEP, VK_COMPARE_OP_NOT_EQUAL}, 0xa5, 0x5a, 0},
+      {1, 72, 2, 0, 0, VK_COMPARE_OP_ALWAYS, 1,
+       {0, 0, 0, VK_COMPARE_OP_ALWAYS}, {0, 0, 0, VK_COMPARE_OP_ALWAYS}, 0xff, 0xff, 0},
+   };
+   static_assert(sizeof(observed) == 72);
+   directUses = patchedUses = 0;
+   for (unsigned mode = 0; mode < 3; ++mode) {
+      reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+      Shader vs; Resource target; View view; draw_fixture(dev, vs, target, view);
+      D3D10DDI_DEVICEFUNCS table{}; state_fill_table(&table); draw_fill_table(&table);
+      Resource depth; depth.dev = &dev; depth.kind = ResKind::Image;
+      depth.storage.image = handle<VkImage>(800); depth.storage.layoutReady = true;
+      View dsv; dsv.dev = &dev; dsv.res = &depth; dsv.type = ViewType::DSV;
+      dsv.formatFlags = FMT_DEPTH | FMT_STENCIL; dsv.width = dsv.height = 32;
+      dsv.cache[0] = {depth.storage.image, handle<VkImageView>(801), false};
+      dev.dsv = &dsv; accept = mode == 2;
+      dev.vk.CmdSetDepthTestEnable = [](VkCommandBuffer, VkBool32 v) VKAPI_CALL { observed.depth_test = v; ++oldCalls; };
+      dev.vk.CmdSetDepthWriteEnable = [](VkCommandBuffer, VkBool32 v) VKAPI_CALL { observed.depth_write = v; ++oldCalls; };
+      dev.vk.CmdSetDepthCompareOp = [](VkCommandBuffer, VkCompareOp v) VKAPI_CALL { observed.depth_compare = v; ++oldCalls; };
+      dev.vk.CmdSetStencilTestEnable = [](VkCommandBuffer, VkBool32 v) VKAPI_CALL { observed.stencil_test = v; ++oldCalls; };
+      dev.vk.CmdSetStencilOp = [](VkCommandBuffer, VkStencilFaceFlags face, VkStencilOp fail, VkStencilOp pass, VkStencilOp depthFail, VkCompareOp compare) VKAPI_CALL {
+         auto *values = face == VK_STENCIL_FACE_FRONT_BIT ? observed.front : observed.back;
+         values[0] = fail; values[1] = pass; values[2] = depthFail; values[3] = compare; ++oldCalls;
+      };
+      dev.vk.CmdSetStencilCompareMask = [](VkCommandBuffer, VkStencilFaceFlags, uint32_t v) VKAPI_CALL { observed.read_mask = v; ++oldCalls; };
+      dev.vk.CmdSetStencilWriteMask = [](VkCommandBuffer, VkStencilFaceFlags, uint32_t v) VKAPI_CALL { observed.write_mask = v; ++oldCalls; };
+      dev.vk.CmdSetStencilReference = [](VkCommandBuffer, VkStencilFaceFlags, uint32_t v) VKAPI_CALL { observed.reference = v; ++oldCalls; };
+      if (mode) dev.vk.SetDepthStencilState = [](VkDevice, VkCommandBuffer, uint32_t size, const void *p) VKAPI_CALL -> VkBool32 {
+         CHECK(size == sizeof(observed)); memcpy(&observed, p, size); packet = p; ++packedCalls;
+         if (ownedPacket) { if (p == ownedPacket) ++directUses; else ++patchedUses; }
+         return accept;
+      };
+      auto draw = [&](nvk_tgd3d_depth_stencil_state want, UINT flags, UINT reference, uint32_t dirty, bool direct) {
+         dsv.dsvFlags = flags; dev.stencilRef = reference;
+         if (flags & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH) want.depth_write = 0;
+         if (flags & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) want.write_mask = 0;
+         want.reference = reference;
+         observed = {1, 72, 2}; packet = nullptr; oldCalls = packedCalls = 0;
+         dev.dirty |= dirty; table.pfnDraw({&dev}, 3, 0);
+         CHECK(!setErrorCalls && !memcmp(&observed, &want, sizeof(want)));
+         CHECK(oldCalls == (accept ? 0u : 9u) && packedCalls == (mode ? 1u : 0u));
+         if (mode && ownedPacket) CHECK((packet == ownedPacket) == direct);
+      };
+      for (unsigned i = 0; i < 3; ++i) {
+         alignas(DepthStencilState) BYTE memory[sizeof(DepthStencilState)];
+         CHECK(table.pfnCalcPrivateDepthStencilStateSize({&dev}, &descriptions[i]) == sizeof(memory));
+         table.pfnCreateDepthStencilState({&dev}, &descriptions[i], {memory}, {});
+         auto *state = reinterpret_cast<DepthStencilState *>(memory);
+         CHECK(!memcmp(&state->encoded, &expected[i], sizeof(observed)));
+         table.pfnSetDepthStencilState({&dev}, {memory}, 0); ownedPacket = &state->encoded;
+         memset(&state->desc, 0xa5, sizeof(state->desc));
+         for (UINT flags : {0u, 1u, 2u, 3u, 0u}) {
+            for (UINT reference : {0u, 0x1234u, 0xffffffffu, 0u})
+               draw(expected[i], flags, reference, DIRTY_ALL, !flags && !reference);
+            CHECK(!memcmp(&state->encoded, &expected[i], sizeof(observed)));
+         }
+         for (unsigned repeat = 0; repeat < 32; ++repeat)
+            draw(expected[i], 0, 0, DIRTY_DEPTH_STENCIL, true);
+         table.pfnDestroyDepthStencilState({&dev}, {memory});
+         CHECK(!dev.depthStencil && (dev.dirty & DIRTY_DEPTH_STENCIL));
+         ownedPacket = nullptr; draw(expected[0], 0, 0x1234, DIRTY_ALL, false);
+      }
+      DepthStencilState mutableState{}; mutableState.desc = descriptions[1];
+      dev.depthStencil = &mutableState; ownedPacket = nullptr;
+      draw(expected[1], 3, 1, DIRTY_ALL, false);
+      mutableState.desc = descriptions[2]; draw(expected[2], 0, 0, DIRTY_DEPTH_STENCIL, false);
+      dev.depthStencil = nullptr; dev.dsv = nullptr;
+   }
+   CHECK(directUses == 216 && patchedUses == 96);
+   std::printf("PASS: immutable depth templates %u direct/%u dynamically patched packets, golden enums, descriptor poison, readonly/ref changes, absent/rejected fallback, DIRTY_ALL and mutable descriptors (CPU substitutes)\n", directUses, patchedUses);
+}
+
 static void immutable_blend_contract()
 {
    reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
@@ -2752,7 +2858,7 @@ int main(int argc, char **argv)
    clear_view_contract();
    device_error_contract();
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
-   packed_raster_contract(); immutable_raster_contract(); immutable_blend_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
+   packed_raster_contract(); immutable_raster_contract(); immutable_depth_contract(); immutable_blend_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
    query_contract();
    query_failure_contract();
    stream_output_contract();

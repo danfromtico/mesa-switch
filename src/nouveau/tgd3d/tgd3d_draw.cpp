@@ -486,16 +486,6 @@ static bool begin_rendering(Device *dev, bool hasStorageOutput)
    return true;
 }
 
-static VkCompareOp compare_op(D3D10_DDI_COMPARISON_FUNC func)
-{
-   return func >= 1 && func <= 8 ? (VkCompareOp)(func - 1) : VK_COMPARE_OP_ALWAYS;
-}
-
-static VkStencilOp stencil_op(D3D10_DDI_STENCIL_OP op)
-{
-   return op >= 1 && op <= 8 ? (VkStencilOp)(op - 1) : VK_STENCIL_OP_KEEP;
-}
-
 static UINT patch_points(D3D10_DDI_PRIMITIVE_TOPOLOGY topology)
 {
    const UINT value = UINT(topology);
@@ -598,55 +588,48 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
    }
 
    if (dirty & DIRTY_DEPTH_STENCIL) {
-      const D3D10_DDI_DEPTH_STENCILOP_DESC keep = {
-         D3D10_DDI_STENCIL_OP_KEEP, D3D10_DDI_STENCIL_OP_KEEP, D3D10_DDI_STENCIL_OP_KEEP,
-         D3D10_DDI_COMPARISON_ALWAYS};
-      D3D10_DDI_DEPTH_STENCIL_DESC d = {};
-      if (dev->depthStencil) {
-         d = dev->depthStencil->desc;
-      } else {
+      static constexpr auto defaults = [] {
+         D3D10_DDI_DEPTH_STENCIL_DESC d{};
          d.DepthEnable = TRUE;
          d.DepthWriteMask = D3D10_DDI_DEPTH_WRITE_MASK_ALL;
          d.DepthFunc = D3D10_DDI_COMPARISON_LESS;
-         d.FrontFace = d.BackFace = keep;
+         return DepthStencilState::encode(d);
+      }();
+      nvk_tgd3d_depth_stencil_state local;
+      const auto *packet = &defaults;
+      if (dev->depthStencil) {
+         if (dev->depthStencil->encoded.version) {
+            packet = &dev->depthStencil->encoded;
+         } else {
+            local = DepthStencilState::encode(dev->depthStencil->desc);
+            packet = &local;
+         }
       }
       const UINT readOnly = dev->dsv ? dev->dsv->dsvFlags : 0;
-      const auto &front = d.FrontEnable ? d.FrontFace : keep;
-      const auto &back = d.BackEnable ? d.BackFace : keep;
-      bool packed = false;
-      if (vk.SetDepthStencilState) {
-         const nvk_tgd3d_depth_stencil_state state = {
-            NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_depth_stencil_state), NVK_TGD3D_STATE_DEPTH_STENCIL_BIT,
-            d.DepthEnable != 0,
-            d.DepthEnable && d.DepthWriteMask == D3D10_DDI_DEPTH_WRITE_MASK_ALL &&
-               !(readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH),
-            compare_op(d.DepthFunc), d.StencilEnable != 0,
-            {stencil_op(front.StencilFailOp), stencil_op(front.StencilPassOp),
-             stencil_op(front.StencilDepthFailOp), compare_op(front.StencilFunc)},
-            {stencil_op(back.StencilFailOp), stencil_op(back.StencilPassOp),
-             stencil_op(back.StencilDepthFailOp), compare_op(back.StencilFunc)},
-            d.StencilReadMask,
-            (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) ? 0u : d.StencilWriteMask,
-            dev->stencilRef,
-         };
-         packed = vk.SetDepthStencilState(dev->vkdev, cmd, sizeof(state), &state);
+      if (dev->stencilRef || (readOnly & (D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH |
+                                        D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL))) {
+         if (packet != &local) local = *packet;
+         if (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH) local.depth_write = 0;
+         if (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) local.write_mask = 0;
+         local.reference = dev->stencilRef;
+         packet = &local;
       }
+      const auto &state = *packet;
+      bool packed = false;
+      if (vk.SetDepthStencilState)
+         packed = vk.SetDepthStencilState(dev->vkdev, cmd, sizeof(state), &state);
       if (!packed) {
-         vk.CmdSetDepthTestEnable(cmd, d.DepthEnable != 0);
-         vk.CmdSetDepthWriteEnable(cmd, d.DepthEnable && d.DepthWriteMask == D3D10_DDI_DEPTH_WRITE_MASK_ALL &&
-                                     !(readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH));
-         vk.CmdSetDepthCompareOp(cmd, compare_op(d.DepthFunc));
-         vk.CmdSetStencilTestEnable(cmd, d.StencilEnable != 0);
-         vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil_op(front.StencilFailOp),
-                            stencil_op(front.StencilPassOp), stencil_op(front.StencilDepthFailOp),
-                            compare_op(front.StencilFunc));
-         vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, stencil_op(back.StencilFailOp),
-                            stencil_op(back.StencilPassOp), stencil_op(back.StencilDepthFailOp),
-                            compare_op(back.StencilFunc));
-         vk.CmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, d.StencilReadMask);
-         vk.CmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK,
-            (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) ? 0 : d.StencilWriteMask);
-         vk.CmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dev->stencilRef);
+         vk.CmdSetDepthTestEnable(cmd, state.depth_test);
+         vk.CmdSetDepthWriteEnable(cmd, state.depth_write);
+         vk.CmdSetDepthCompareOp(cmd, (VkCompareOp)state.depth_compare);
+         vk.CmdSetStencilTestEnable(cmd, state.stencil_test);
+         vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, (VkStencilOp)state.front[0],
+                            (VkStencilOp)state.front[1], (VkStencilOp)state.front[2], (VkCompareOp)state.front[3]);
+         vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, (VkStencilOp)state.back[0],
+                            (VkStencilOp)state.back[1], (VkStencilOp)state.back[2], (VkCompareOp)state.back[3]);
+         vk.CmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, state.read_mask);
+         vk.CmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, state.write_mask);
+         vk.CmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, state.reference);
       }
       trace(TGD3D_TRACE_PACKED_STATE, S_OK, NVK_TGD3D_STATE_DEPTH_STENCIL_BIT, packed ? 1 : 9);
    }

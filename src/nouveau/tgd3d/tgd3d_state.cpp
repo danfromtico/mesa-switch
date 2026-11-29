@@ -138,7 +138,9 @@ static void APIENTRY CreateDepthStencilState(D3D10DDI_HDEVICE, const D3D10_DDI_D
                                              D3D10DDI_HDEPTHSTENCILSTATE handle,
                                              D3D10DDI_HRTDEPTHSTENCILSTATE)
 {
-   (new (handle.pDrvPrivate) DepthStencilState())->desc = *desc;
+   auto *state = new (handle.pDrvPrivate) DepthStencilState();
+   state->desc = *desc;
+   state->encoded = DepthStencilState::encode(state->desc);
 }
 
 static void APIENTRY DestroyDepthStencilState(D3D10DDI_HDEVICE hDevice,

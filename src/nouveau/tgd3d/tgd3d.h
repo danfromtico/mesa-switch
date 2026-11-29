@@ -250,6 +250,34 @@ struct BlendState {
 
 struct DepthStencilState {
    D3D10_DDI_DEPTH_STENCIL_DESC desc;
+   // Immutable creation supplies a v1 packet. Legacy9 keeps version zero.
+   // Reference and attachment read-only flags are always applied at draw time.
+   nvk_tgd3d_depth_stencil_state encoded{};
+
+   static constexpr nvk_tgd3d_depth_stencil_state encode(const D3D10_DDI_DEPTH_STENCIL_DESC &d)
+   {
+      const auto compare = [](D3D10_DDI_COMPARISON_FUNC f) -> uint32_t {
+         return f >= 1 && f <= 8 ? f - 1 : VK_COMPARE_OP_ALWAYS;
+      };
+      const auto stencil = [](D3D10_DDI_STENCIL_OP op) -> uint32_t {
+         return op >= 1 && op <= 8 ? op - 1 : VK_STENCIL_OP_KEEP;
+      };
+      const D3D10_DDI_DEPTH_STENCILOP_DESC keep = {
+         D3D10_DDI_STENCIL_OP_KEEP, D3D10_DDI_STENCIL_OP_KEEP,
+         D3D10_DDI_STENCIL_OP_KEEP, D3D10_DDI_COMPARISON_ALWAYS};
+      const auto &front = d.FrontEnable ? d.FrontFace : keep;
+      const auto &back = d.BackEnable ? d.BackFace : keep;
+      return {
+         NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_depth_stencil_state), NVK_TGD3D_STATE_DEPTH_STENCIL_BIT,
+         d.DepthEnable != 0, d.DepthEnable && d.DepthWriteMask == D3D10_DDI_DEPTH_WRITE_MASK_ALL,
+         compare(d.DepthFunc), d.StencilEnable != 0,
+         {stencil(front.StencilFailOp), stencil(front.StencilPassOp),
+          stencil(front.StencilDepthFailOp), compare(front.StencilFunc)},
+         {stencil(back.StencilFailOp), stencil(back.StencilPassOp),
+          stencil(back.StencilDepthFailOp), compare(back.StencilFunc)},
+         d.StencilReadMask, d.StencilWriteMask, 0,
+      };
+   }
 };
 
 struct RasterizerState {
