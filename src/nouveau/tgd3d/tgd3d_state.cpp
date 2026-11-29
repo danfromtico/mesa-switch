@@ -169,7 +169,6 @@ static void APIENTRY CreateRasterizerState(D3D10DDI_HDEVICE, const D3D10_DDI_RAS
    auto *state = new (handle.pDrvPrivate) RasterizerState();
    state->desc = *desc;
    state->encoded = RasterizerState::encode(state->desc);
-   state->immutable = true;
 }
 
 static void APIENTRY DestroyRasterizerState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRASTERIZERSTATE handle)

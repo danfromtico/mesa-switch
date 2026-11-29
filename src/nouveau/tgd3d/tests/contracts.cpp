@@ -1463,7 +1463,7 @@ static void immutable_raster_contract()
          CHECK(table.pfnCalcPrivateRasterizerStateSize({&dev}, &descriptions[i]) == sizeof(memory));
          table.pfnCreateRasterizerState({&dev}, &descriptions[i], {memory}, {});
          auto *state = reinterpret_cast<RasterizerState *>(memory);
-         CHECK(state->immutable && !memcmp(&state->encoded, &expected[i], sizeof(observed)));
+         CHECK(state->encoded.version && !memcmp(&state->encoded, &expected[i], sizeof(observed)));
          ownedPacket = &state->encoded;
          table.pfnSetRasterizerState({&dev}, {memory});
          // Poison only fields owned by this immutable translation. A repeated
@@ -1483,7 +1483,7 @@ static void immutable_raster_contract()
          ownedPacket = nullptr; draw(expected[1], DIRTY_ALL, false);
       }
       RasterizerState mutableState{};
-      mutableState.desc = descriptions[0]; CHECK(!mutableState.immutable);
+      mutableState.desc = descriptions[0]; CHECK(!mutableState.encoded.version);
       dev.rasterizer = &mutableState; ownedPacket = &mutableState.encoded;
       draw(expected[0], DIRTY_ALL, false);
       mutableState.desc = descriptions[2];

@@ -253,10 +253,9 @@ struct DepthStencilState {
 struct RasterizerState {
    D3D10_DDI_RASTERIZER_DESC desc;
    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+   // A nonzero packet version marks an immutable D3D10/11 template. Legacy9
+   // leaves this zero and keeps translating its mutable descriptor when dirty.
    nvk_tgd3d_raster_state encoded{};
-   // Only the immutable D3D10/11 creation DDI sets this. Legacy9 owns a
-   // mutable embedded descriptor and keeps translating it when dirty.
-   bool immutable = false;
 
    static constexpr nvk_tgd3d_raster_state encode(const D3D10_DDI_RASTERIZER_DESC &d)
    {

@@ -567,7 +567,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       nvk_tgd3d_raster_state scratch;
       const auto *packet = &defaultState;
       if (dev->rasterizer) {
-         if (dev->rasterizer->immutable) {
+         if (dev->rasterizer->encoded.version) {
             packet = &dev->rasterizer->encoded;
             // Reuse the packet directly on the normal capable device. The
             // capability decision stays here; never modify the owned template.
