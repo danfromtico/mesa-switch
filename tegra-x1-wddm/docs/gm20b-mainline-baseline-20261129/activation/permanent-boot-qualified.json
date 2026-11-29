@@ -1,0 +1,91 @@
+{
+  "boot": 118559,
+  "source": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "state": {
+    "utc": "2026-11-29T18:06:07.7467922Z",
+    "boot": 118559,
+    "code": 0,
+    "sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "inf": "oem0.inf",
+    "uptime": 0,
+    "startGate": 0,
+    "persistent": true,
+    "oneTime": false,
+    "token": null,
+    "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline",
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\nvk_windows_icd.json",
+    "modules": [
+      {
+        "pid": 1444,
+        "proc": "dwm",
+        "start": "2026-11-29T18:05:09.4268516Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      {
+        "pid": 1444,
+        "proc": "dwm",
+        "start": "2026-11-29T18:05:09.4268516Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_d3d_arm64.DLL",
+        "sha": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+      },
+      {
+        "pid": 1444,
+        "proc": "dwm",
+        "start": "2026-11-29T18:05:09.4268516Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 1444,
+        "proc": "dwm",
+        "start": "2026-11-29T18:05:09.4268516Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.DLL",
+        "sha": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+      },
+      {
+        "pid": 5520,
+        "proc": "explorer",
+        "start": "2026-11-29T18:05:39.5814863Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      {
+        "pid": 5520,
+        "proc": "explorer",
+        "start": "2026-11-29T18:05:39.5814863Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_d3d_arm64.DLL",
+        "sha": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+      },
+      {
+        "pid": 5520,
+        "proc": "explorer",
+        "start": "2026-11-29T18:05:39.5814863Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 5520,
+        "proc": "explorer",
+        "start": "2026-11-29T18:05:39.5814863Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.DLL",
+        "sha": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+      }
+    ],
+    "latest_system": 118624
+  },
+  "previous_acceptance": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/activation/accepted-mainline.json",
+    "sha256": "70fd7d16673174ad8b4733f4e5b5bc082d599e0a25219cea5bc7dcede4799dc7"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/activation/verified-q14ma-permanent.stdout",
+    "sha256": "a9b9b20a07614788ca10a087a4c584d463de44766e52cfa3e026ce929c272c40"
+  }
+}
