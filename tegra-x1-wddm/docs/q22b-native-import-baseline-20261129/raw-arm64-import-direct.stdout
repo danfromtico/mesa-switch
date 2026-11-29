@@ -1,0 +1,23 @@
+hardware 10de 12e 00000000000060f9
+distinct runtime objects 7/7 release-owner 1
+pixels GS 16/16
+pixels SO 16/16
+stream output 3/3 guard 16
+compute 16/16 guard 16
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\TegraGpuD3DVk.dll
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\libvulkan_nouveau.dll
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\tg_d3d_arm64.DLL
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\tg_nvk_arm64.DLL
+normal cleanup
+hardware 10de 12e 00000000000060f9
+distinct runtime objects 7/7 release-owner 2
+pixels GS 16/16
+pixels SO 16/16
+stream output 3/3 guard 16
+compute 16/16 guard 16
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\TegraGpuD3DVk.dll
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\libvulkan_nouveau.dll
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\tg_d3d_arm64.DLL
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\native-import-53d164ff8285\app\tg_nvk_arm64.DLL
+normal cleanup
+two device lifetimes normal cleanup
