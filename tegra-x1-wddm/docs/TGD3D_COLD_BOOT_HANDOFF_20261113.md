@@ -4,7 +4,7 @@
 
 日用源码 `8a1b363cb564f9e2da301d32644a1df4c60c02b1`，永久启动boot120366/Code0，无一次许可。Q20/Q24/Q21/Q22a/b及Q23a的已选实现均已晋升并发布，Q23b首候选已有serial去重；宽屏障缩窄缺alias/access事实，未改同步路径。当前完整组件/ABI、原五个NVK入口、Audio11、Wi-Fi0.5.8.0、电池15、PowerTray603与日用策略见[正式选择](q23a-state-templates-baseline-20261129/daily-selection.json)及[逐轮索引](gm20b-fastpath-20261128/current-round-index.json)。
 
-Q23实机/CPU工具已归档清理，没有后台测试或SSH主连接。Q18隔离、Q15索引与Q12交付入口/清单已收口；没有剩余的本轮性能实现项。Q16/Q19/Q11继续暂停。唯一操作队列是工作区的NEXT_QUEUE.md，恢复只用其current-baseline.json指向的清单。下方旧B0、旧窗口和旧候选文字全部是历史记录，不是当前恢复目标。
+Q23实机/CPU工具已归档清理，没有后台测试或SSH主连接。Q18隔离、Q15索引与Q12交付入口/清单已收口；旧Q20–Q23批次无剩余实现项；用户最新目标新增Q25–Q30：Q1–Q19补缺、tgd3d原生游戏/FL11_1、DXVK、Zink及独立stencil export。先完成当前文档发布，再Q25按真实游戏价值排缺项。Q16/Q19/Q11不自动全量重开。唯一操作队列是工作区的NEXT_QUEUE.md，恢复只用其current-baseline.json指向的清单。下方旧B0、旧窗口和旧候选文字全部是历史记录，不是当前恢复目标。
 
 | 当前GPU组件 | SHA-256 |
 |---|---|
