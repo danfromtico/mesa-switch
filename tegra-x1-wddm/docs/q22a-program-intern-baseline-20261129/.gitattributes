@@ -1,0 +1,5 @@
+# Retain exact Windows evidence bytes, including original CRLF and whitespace.
+*.json -text
+*.stdout -text -whitespace
+*.stderr -text -whitespace
+raw-*.json -whitespace

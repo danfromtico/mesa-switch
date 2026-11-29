@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "name": "baseline-match-arm64",
+  "scenario": "system-arm64-hardware-triangle",
+  "source_commit": "597482defc987319424e1a7ad01ea94f74d88368",
+  "before_boot": 119462,
+  "after_boot": 119462,
+  "passed": true,
+  "output_verified": true,
+  "normal_exit": true,
+  "desktop_available": true,
+  "loaded_components": {
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+    "tg_d3d_arm64.dll": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "efe36a92a12d0da085d1ee083d4fdc59db72c1a3916c96a688960dced0e8a0fe",
+    "tg_nvk_x64.dll": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+    "tg_d3d_arm64.dll": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+  },
+  "baseline_case_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad",
+  "comparison_result": "no-regression",
+  "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selected95a; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+  "observed": {
+    "name": "baseline-match-arm64",
+    "abi": "arm64",
+    "pid": 7968,
+    "birth": 134404560793386642,
+    "finished": true,
+    "exit": 0,
+    "identity": true,
+    "output_ok": true,
+    "gpu": 0,
+    "boot": 119462,
+    "desktop": {
+      "dwm": [
+        720
+      ],
+      "explorer": [
+        1184
+      ]
+    },
+    "expected": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.dll": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+    },
+    "actual": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+    },
+    "exe": "C:\\ProgramData\\SwitchWOA\\Gm20bQ22APromotion-20261129\\interop\\system-arm64.exe",
+    "exe_sha": "4ed3a2ffe63bff0398ad51d9f97ee5180a1f51301f8b7b1e53a3afd52b9b3a2b",
+    "checks": [
+      "runtime\thardware\t",
+      "triangle-readback\t280\t309",
+      "complete\t1"
+    ]
+  },
+  "stdout": "hardware-adapter\t000000000000602c\t10de\t12e\t53\nruntime\thardware\tb100\t414f5753\t31304630\t0\t000000000000602c\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL\ntriangle-readback\t280\t309\ncomplete\t1\n",
+  "raw_hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-promotion/observed-promotion/hardware.json",
+    "sha256": "88fd8438f2787f0a0ac4391b6a846fb7af73732707fb32eb5233ae1b07d272d6"
+  }
+}
