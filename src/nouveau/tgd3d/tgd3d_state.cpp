@@ -69,6 +69,8 @@ bool blend_uses_dual_source(const BlendState *state)
 {
    if (!state)
       return false;
+   if (state->dualSourceEncoded)
+      return state->dualSource;
    const auto &d = state->desc;
    bool enabled = false;
    for (BOOL e : d.BlendEnable)
@@ -95,6 +97,10 @@ static void APIENTRY CreateBlendState(D3D10DDI_HDEVICE, const D3D10_DDI_BLEND_DE
    state->equation.alphaBlendOp = blend_op(desc->BlendOpAlpha);
    state->usesBlendFactor = is_factor(desc->SrcBlend) || is_factor(desc->DestBlend) ||
                             is_factor(desc->SrcBlendAlpha) || is_factor(desc->DestBlendAlpha);
+   // bind_shaders asks on every draw. Only this creation path freezes desc;
+   // manually constructed mutable objects retain the descriptor-based path.
+   state->dualSource = blend_uses_dual_source(state);
+   state->dualSourceEncoded = true;
 }
 
 static void APIENTRY DestroyBlendState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HBLENDSTATE handle)

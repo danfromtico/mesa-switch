@@ -243,6 +243,8 @@ struct BlendState {
    VkColorBlendEquationEXT equation;
    bool usesBlendFactor;
    bool logicOpEnabled = false;
+   bool dualSource = false;
+   bool dualSourceEncoded = false;
    VkLogicOp logicOp = VK_LOGIC_OP_COPY;
 };
 

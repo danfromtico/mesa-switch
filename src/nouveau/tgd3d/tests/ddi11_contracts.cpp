@@ -544,7 +544,13 @@ void ddi11_contracts()
    CHECK(!errors && state.object()->desc.SrcBlend == D3D10_DDI_BLEND_SRC_ALPHA);
    for (unsigned i = 0; i < 8; ++i)
       CHECK(state.object()->desc.BlendEnable[i] && state.object()->desc.RenderTargetWriteMask[i] == 15);
+   CHECK(state.object()->dualSourceEncoded && !blend_uses_dual_source(state.object()));
    t.pfnDestroyBlendState(h, {state.object()});
+   blend.RenderTarget[0].SrcBlend = D3D10_DDI_BLEND_SRC1_COLOR;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && state.object()->dualSourceEncoded && blend_uses_dual_source(state.object()));
+   t.pfnDestroyBlendState(h, {state.object()});
+   blend.RenderTarget[0].SrcBlend = D3D10_DDI_BLEND_SRC_ALPHA;
    blend.RenderTarget[0].LogicOpEnable = TRUE; errors = 0;
    t.pfnCreateBlendState(h, &blend, {state.object()}, {});
    CHECK(errors == 1 && error == DXGI_ERROR_UNSUPPORTED);

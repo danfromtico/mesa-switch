@@ -1494,6 +1494,56 @@ static void immutable_raster_contract()
    std::printf("PASS: immutable raster templates %u direct packet reuses; descriptor poison, caps patch, legacy/rejected fallback, DIRTY_ALL and mutable descriptors (CPU substitutes)\n", directUses);
 }
 
+static void immutable_blend_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   D3D10DDI_DEVICEFUNCS table{}; state_fill_table(&table);
+   const D3D10_DDI_BLEND factors[] = {
+      D3D10_DDI_BLEND_ZERO, D3D10_DDI_BLEND_ONE, D3D10_DDI_BLEND_SRC_ALPHA,
+      D3D10_DDI_BLEND_SRC1_COLOR, D3D10_DDI_BLEND_INV_SRC1_COLOR,
+      D3D10_DDI_BLEND_SRC1_ALPHA, D3D10_DDI_BLEND_INV_SRC1_ALPHA,
+   };
+   unsigned checks = 0;
+   for (unsigned mask = 0; mask < 256; ++mask) {
+      for (unsigned slot = 0; slot < 4; ++slot) {
+         for (unsigned choice = 0; choice < std::size(factors); ++choice) {
+            D3D10_DDI_BLEND_DESC desc{};
+            desc.SrcBlend = desc.SrcBlendAlpha = D3D10_DDI_BLEND_ONE;
+            desc.DestBlend = desc.DestBlendAlpha = D3D10_DDI_BLEND_ZERO;
+            desc.BlendOp = desc.BlendOpAlpha = D3D10_DDI_BLEND_OP_ADD;
+            for (unsigned i = 0; i < 8; ++i) desc.BlendEnable[i] = (mask >> i) & 1;
+            D3D10_DDI_BLEND *fields[] = {&desc.SrcBlend, &desc.DestBlend, &desc.SrcBlendAlpha, &desc.DestBlendAlpha};
+            *fields[slot] = factors[choice];
+            alignas(BlendState) BYTE memory[sizeof(BlendState)];
+            CHECK(table.pfnCalcPrivateBlendStateSize({&dev}, &desc) == sizeof(memory));
+            table.pfnCreateBlendState({&dev}, &desc, {memory}, {});
+            auto *state = reinterpret_cast<BlendState *>(memory);
+            const bool expected = mask && choice >= 3;
+            CHECK(state->dualSourceEncoded && blend_uses_dual_source(state) == expected);
+            // Force the opposite descriptor result after immutable creation.
+            // Both cached true and cached false must remain independent of it.
+            memset(&state->desc, 0, sizeof(state->desc));
+            if (!expected) {
+               state->desc.BlendEnable[7] = TRUE;
+               state->desc.SrcBlend = D3D10_DDI_BLEND_SRC1_COLOR;
+            }
+            CHECK(blend_uses_dual_source(state) == expected); ++checks;
+            table.pfnDestroyBlendState({&dev}, {memory});
+         }
+      }
+   }
+   CHECK(!blend_uses_dual_source(nullptr));
+   BlendState mutableState{};
+   mutableState.desc.SrcBlend = D3D10_DDI_BLEND_SRC1_ALPHA;
+   CHECK(!blend_uses_dual_source(&mutableState));
+   mutableState.desc.BlendEnable[4] = TRUE;
+   CHECK(blend_uses_dual_source(&mutableState));
+   mutableState.desc.SrcBlend = D3D10_DDI_BLEND_ONE;
+   CHECK(!blend_uses_dual_source(&mutableState));
+   CHECK(!setErrorCalls);
+   std::printf("PASS: immutable blend dual-source %u cached descriptor-independent checks, all enable masks/factor positions, null/recreation and mutable fallback (CPU substitutes)\n", checks);
+}
+
 static void packed_additional_contract()
 {
    static unsigned oldDepth, oldBlend, packedDepth, packedBlend;
@@ -2702,7 +2752,7 @@ int main(int argc, char **argv)
    clear_view_contract();
    device_error_contract();
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
-   packed_raster_contract(); immutable_raster_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
+   packed_raster_contract(); immutable_raster_contract(); immutable_blend_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
    query_contract();
    query_failure_contract();
    stream_output_contract();
