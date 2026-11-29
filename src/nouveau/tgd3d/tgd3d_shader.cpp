@@ -111,19 +111,8 @@ static HRESULT reflect_bindings(Shader *shader, const ir::Builder &builder)
    }
    if (!compute) return S_OK;
    if (!shader->groupSize) return E_INVALIDARG;
-   std::vector<VkDescriptorSetLayoutBinding> entries;
-   for (const auto &b : shader->bindings)
-      entries.push_back({b.binding, b.type, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr});
-   Device *dev = shader->dev;
-   VkDescriptorSetLayoutCreateInfo set{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-   set.bindingCount = static_cast<UINT>(entries.size());
-   set.pBindings = entries.data();
-   HRESULT hr = resource_result(dev->vk.CreateDescriptorSetLayout(dev->vkdev, &set, nullptr, &shader->computeSet));
-   if (FAILED(hr)) return hr;
-   VkPipelineLayoutCreateInfo layout{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-   layout.setLayoutCount = 1;
-   layout.pSetLayouts = &shader->computeSet;
-   return resource_result(dev->vk.CreatePipelineLayout(dev->vkdev, &layout, nullptr, &shader->computeLayout));
+   return resource_result(create_compute_shader_layout(shader->dev, shader->bindings,
+                                                        shader->computeSet, shader->computeLayout));
 }
 
 class Mapping : public spirv::ResourceMapping {
@@ -544,6 +533,8 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
    };
 
    GraphicsShaderShortcut shortcut;
+   const bool observeLookup = dev->adapter->vk.graphicsShaderShortcut && trace_timing_enabled();
+   const uint64_t lookupBegin = observeLookup ? qpc_now() : 0;
    if (lookup_graphics_shader(shader, key, capture, container, shortcut)) {
       trace(TGD3D_TRACE_SHADER_PHASE, S_OK, frontend, identity);
       trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
@@ -556,6 +547,9 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
       trace(TGD3D_TRACE_SHADER_PHASE, S_FALSE, backend, identity);
       trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, frontend, identity);
    }
+   if (observeLookup && shortcut.source)
+      trace(TGD3D_TRACE_GRAPHICS_SHADER_SHORTCUT, S_FALSE, shader->stage,
+            qpc_nanoseconds(qpc_now() - lookupBegin));
 
    dxbc::Converter::Options convert = {};
    convert.includeDebugNames = false;

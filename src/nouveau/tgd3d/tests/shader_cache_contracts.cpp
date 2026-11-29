@@ -75,11 +75,11 @@ static void shortcut_failures(Device &dev, const VkShaderCreateInfoEXT &info)
       CHECK(!shader.reflected && !shader.cbMask && spvCalls == prior);
    }
    binaryResult = VK_SUCCESS;
-   CHECK(!lookup_graphics_shader(&shader, 1, nullptr, vertexSource, alias) && !alias.source);
+   CHECK(!lookup_graphics_shader(&shader, 1, nullptr, vertexSource, alias) && alias.source == &shader);
    StreamOutput so;
-   CHECK(!lookup_graphics_shader(&shader, 0, &so, vertexSource, alias) && !alias.source);
+   CHECK(!lookup_graphics_shader(&shader, 0, &so, vertexSource, alias) && alias.source == &shader);
    shader.stage = STAGE_CS;
-   CHECK(!lookup() && !alias.source);
+   CHECK(!lookup() && alias.source == &shader);
    shader.stage = STAGE_PS;
    CHECK(!lookup() && alias.source);
    shader.stage = STAGE_VS;
@@ -88,24 +88,38 @@ static void shortcut_failures(Device &dev, const VkShaderCreateInfoEXT &info)
    CHECK(!lookup());
    --dev.adapter->vk.caps.cbSlots;
    shader.reflected = true;
-   CHECK(!lookup() && !alias.source);
+   CHECK(lookup() && alias.source == &shader);
    shader.reflected = false;
    dev.adapter->vk.graphicsShaderShortcut = false;
    CHECK(!lookup() && !alias.source);
    dev.adapter->vk.graphicsShaderShortcut = true;
    CHECK(lookup());
-   auto original = alias.record;
+   size_t length = 0;
+   auto *stored = static_cast<uint8_t *>(disk_cache_get(cache, alias.key, &length));
+   CHECK(stored && length == sizeof(GraphicsShaderRecord) + 2);
+   std::vector<uint8_t> original(stored, stored + length);
+   free(stored);
    auto replace = [&](const void *data, size_t bytes) {
       disk_cache_remove(cache, alias.key);
       disk_cache_put(cache, alias.key, data, bytes, nullptr);
       disk_cache_wait_for_idle(cache);
    };
-   replace(&original, sizeof(original) - 1);
+   replace(original.data(), original.size() - 1);
    CHECK(!lookup() && !shader.reflected);
-   auto bad = original;
-   bad.srvBufferMask[3] = 4;
-   replace(&bad, sizeof(bad));
-   CHECK(!lookup());
+   auto reject = [&](GraphicsShaderRecord bad) {
+      auto wire = original;
+      memcpy(wire.data(), &bad, sizeof(bad));
+      replace(wire.data(), wire.size());
+      CHECK(!lookup() && !shader.reflected && shader.bindings.empty());
+   };
+   GraphicsShaderRecord valid;
+   memcpy(&valid, original.data(), sizeof(valid));
+   auto bad = valid; bad.srvBufferMask[3] = 4; reject(bad);
+   bad = valid; bad.cbMask |= 1u << D3D_CB_SLOTS; reject(bad);
+   bad = valid; bad.samplerMask |= 1u << D3D_SAMPLER_SLOTS; reject(bad);
+   bad = valid; bad.inputRegisters |= 1u << 16; reject(bad);
+   bad = valid; bad.uavBufferMask = 1; reject(bad);
+   bad = valid; bad.bindingCount = UINT16_MAX; reject(bad);
    disk_cache_remove(cache, alias.key);
    CHECK(!lookup());
    sample_reflection(shader);
@@ -115,7 +129,7 @@ static void shortcut_failures(Device &dev, const VkShaderCreateInfoEXT &info)
    disk_cache_wait_for_idle(cache);
    shader = fresh_shader(dev);
    CHECK(!lookup());
-   replace(&original, sizeof(original));
+   replace(original.data(), original.size());
    CHECK(lookup());
    binaryResult = VK_INCOMPATIBLE_SHADER_BINARY_EXT;
    CHECK(import_graphics_shader(alias, info, &handle) == VK_INCOMPATIBLE_SHADER_BINARY_EXT);
@@ -128,6 +142,123 @@ static void shortcut_failures(Device &dev, const VkShaderCreateInfoEXT &info)
    shader = fresh_shader(dev);
    CHECK(lookup() && import_graphics_shader(alias, info, &handle) == VK_SUCCESS && shader.reflected);
    std::puts("PASS: graphics shader alias scope, key inputs, corruption, eviction and Vulkan errors");
+}
+
+static void expanded_shortcut_contracts(Device &dev, VkShaderCreateInfoEXT info)
+{
+   auto *cache = dev.adapter->vk.shaderCache;
+   auto &caps = dev.adapter->vk.caps;
+   caps.geometryShader = caps.tessellationShader = caps.compute = true;
+   caps.graphicsUavSlots = 8;
+   caps.graphicsUavStages = VK_SHADER_STAGE_FRAGMENT_BIT;
+   VkDescriptorSetLayout layouts[SET_COUNT + 1] = {};
+   info.setLayoutCount = caps.graphicsSetCount();
+   info.pSetLayouts = layouts;
+   Shader shader = fresh_shader(dev);
+   shader.stage = STAGE_PS;
+   info.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+   GraphicsShaderShortcut key;
+   VkShaderEXT handle = VK_NULL_HANDLE;
+   const uint64_t variant = UINT64_C(1) << 31;
+   auto lookup = [&](const StreamOutput *so = nullptr) {
+      return lookup_graphics_shader(&shader, variant, so, vertexSource, key);
+   };
+   CHECK(!lookup());
+   shader.reflected = true;
+   shader.uavMask = shader.uavBufferMask = 1u << 3;
+   shader.bindings = {{3, 3, VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER, 0},
+                      {D3D_UAV_SLOTS + 3, 3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 0}};
+   CHECK(create_shader_cached(&dev, info, &handle, nullptr, &key) == VK_SUCCESS);
+   disk_cache_wait_for_idle(cache);
+   shader = fresh_shader(dev); shader.stage = STAGE_PS;
+   CHECK(lookup() && key.record.bindingCount == 2);
+   CHECK(!lookup_graphics_shader(&shader, 0, nullptr, vertexSource, key));
+   CHECK(lookup() && import_graphics_shader(key, info, &handle) == VK_SUCCESS);
+   CHECK(shader.reflected && shader.bindings.size() == 2 && shader.uavMask == 8 && shader.uavBufferMask == 8);
+   CHECK(shader.bindings[1].binding == D3D_UAV_SLOTS + 3);
+
+   auto corrupt = [&](GraphicsShaderRecord bad) {
+      size_t length = 0;
+      void *bytes = disk_cache_get(cache, key.key, &length);
+      CHECK(bytes && length >= sizeof(bad));
+      memcpy(bytes, &bad, sizeof(bad));
+      disk_cache_remove(cache, key.key);
+      disk_cache_put(cache, key.key, bytes, length, nullptr);
+      disk_cache_wait_for_idle(cache);
+      free(bytes);
+   };
+   shader = fresh_shader(dev); shader.stage = STAGE_PS;
+   CHECK(lookup());
+   auto wrongUav = key.record; wrongUav.uavBufferMask = 0;
+   corrupt(wrongUav);
+   CHECK(!lookup() && !shader.reflected && shader.bindings.empty());
+
+   shader.stage = STAGE_HS;
+   info.stage = VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT;
+   CHECK(!lookup());
+   shader.reflected = true; shader.inputControlPoints = 3; shader.tessDomain = 3;
+   shader.tessIoMask = (UINT64_C(1) << 40) | 7;
+   CHECK(create_shader_cached(&dev, info, &handle, nullptr, &key) == VK_SUCCESS);
+   disk_cache_wait_for_idle(cache);
+   shader = fresh_shader(dev); shader.stage = STAGE_HS;
+   CHECK(lookup() && import_graphics_shader(key, info, &handle) == VK_SUCCESS);
+   CHECK(shader.tessDomain == 3 && shader.inputControlPoints == 3 && shader.tessIoMask == ((UINT64_C(1) << 40) | 7));
+   shader = fresh_shader(dev); shader.stage = STAGE_HS;
+   CHECK(lookup());
+   auto wrongTess = key.record; wrongTess.tessDomain = 2; /* lines with adjacency is not a tessellation domain */
+   corrupt(wrongTess);
+   CHECK(!lookup() && !shader.reflected && !shader.inputControlPoints);
+
+   shader.stage = STAGE_GS;
+   info.stage = VK_SHADER_STAGE_GEOMETRY_BIT;
+   StreamOutput stream; stream.stride = 16; stream.fields = {{2, 3, 4}};
+   CHECK(!lookup(&stream));
+   shader.reflected = true;
+   CHECK(create_shader_cached(&dev, info, &handle, nullptr, &key) == VK_SUCCESS);
+   disk_cache_wait_for_idle(cache);
+   CHECK(lookup(&stream));
+   stream.fields[0].offset = 8; CHECK(!lookup(&stream)); stream.fields[0].offset = 4;
+   stream.discardRaster = true; CHECK(!lookup(&stream)); stream.discardRaster = false;
+   ++stream.stride; CHECK(!lookup(&stream)); --stream.stride;
+   CHECK(lookup(&stream));
+   shader.outputs.emplace_back().Stream = 1;
+   CHECK(!lookup(&stream) && !key.source);
+   shader.outputs.back().Stream = 0;
+   CHECK(lookup(&stream));
+   shader.soPassthrough = true; CHECK(!lookup(&stream) && !key.source);
+
+   shader = fresh_shader(dev); shader.stage = STAGE_CS;
+   info.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+   info.nextStage = 0;
+   info.setLayoutCount = 1;
+   CHECK(!lookup_graphics_shader(&shader, 0, nullptr, vertexSource, key));
+   shader.reflected = true; shader.groupSize = 8; shader.cbMask = 2;
+   shader.bindings = {{1, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 0}};
+   CHECK(create_shader_cached(&dev, info, &handle, &shader, &key) == VK_SUCCESS);
+   disk_cache_wait_for_idle(cache);
+   dev.vk.CreateDescriptorSetLayout = [](VkDevice, const VkDescriptorSetLayoutCreateInfo *i, const VkAllocationCallbacks *, VkDescriptorSetLayout *out) VKAPI_CALL {
+      CHECK(i->bindingCount == 1 && i->pBindings[0].binding == 1);
+      *out = (VkDescriptorSetLayout)(uintptr_t)0x812; return VK_SUCCESS;
+   };
+   dev.vk.CreatePipelineLayout = [](VkDevice, const VkPipelineLayoutCreateInfo *i, const VkAllocationCallbacks *, VkPipelineLayout *out) VKAPI_CALL {
+      CHECK(i->setLayoutCount == 1 && i->pSetLayouts[0] == (VkDescriptorSetLayout)(uintptr_t)0x812);
+      *out = (VkPipelineLayout)(uintptr_t)0x813; return VK_SUCCESS;
+   };
+   static unsigned setFreed = 0, pipelineFreed = 0;
+   dev.vk.DestroyDescriptorSetLayout = [](VkDevice, VkDescriptorSetLayout, const VkAllocationCallbacks *) VKAPI_CALL { ++setFreed; };
+   dev.vk.DestroyPipelineLayout = [](VkDevice, VkPipelineLayout, const VkAllocationCallbacks *) VKAPI_CALL { ++pipelineFreed; };
+   shader = fresh_shader(dev); shader.stage = STAGE_CS;
+   CHECK(lookup_graphics_shader(&shader, 0, nullptr, vertexSource, key));
+   binaryResult = VK_ERROR_DEVICE_LOST;
+   CHECK(import_graphics_shader(key, info, &handle) == VK_ERROR_DEVICE_LOST &&
+         !shader.reflected && !shader.computeSet && !shader.computeLayout && setFreed == 1 && pipelineFreed == 1);
+   binaryResult = VK_SUCCESS;
+   CHECK(import_graphics_shader(key, info, &handle) == VK_SUCCESS && shader.groupSize == 8 &&
+         shader.computeLayout == (VkPipelineLayout)(uintptr_t)0x813 && shader.bindings.size() == 1);
+   dev.vk.DestroyPipelineLayout(dev.vkdev, shader.computeLayout, nullptr);
+   dev.vk.DestroyDescriptorSetLayout(dev.vkdev, shader.computeSet, nullptr);
+   CHECK(setFreed == 2 && pipelineFreed == 2);
+   std::puts("PASS: v2 source keys, variant and SO layout identity, sparse UAVs, tess domain validation and compute layout rollback");
 }
 
 void shader_cache_contracts(bool child)
@@ -264,6 +395,7 @@ void shader_cache_contracts(bool child)
    adapter.vk.shaderCache = create_shader_cache(props);
    CHECK(adapter.vk.shaderCache);
    shortcut_failures(dev, info);
+   expanded_shortcut_contracts(dev, info);
    adapter.vk.close();
    std::puts("PASS: binary cache cold/warm devices, SPIR-V/stage/driver keys, incompatible fallback, OOM/loss propagation and optional export failure (CPU control)");
 }

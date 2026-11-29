@@ -8,7 +8,9 @@
 #include "util/hex.h"
 #include "util/mesa-blake3.h"
 
+#include <algorithm>
 #include <malloc.h>
+#include <new>
 #include <stdio.h>
 
 namespace tgd3d {
@@ -83,24 +85,162 @@ static const uint8_t *shader_build_id()
    return nullptr;
 }
 
-static bool valid_record(const GraphicsShaderRecord &r, Stage stage)
+using ResourceKind = dxbc_spv::ir::ResourceKind;
+using PrimitiveType = dxbc_spv::ir::PrimitiveType;
+static constexpr unsigned maxBindings = D3D_CB_SLOTS + D3D_SAMPLER_SLOTS + D3D_SRV_SLOTS + 2 * D3D_UAV_SLOTS;
+static constexpr size_t maxRecordBytes = sizeof(GraphicsShaderRecord) + D3D_SRV_SLOTS + 3 * maxBindings;
+
+VkResult create_compute_shader_layout(Device *dev, const std::vector<ShaderBinding> &bindings,
+                                      VkDescriptorSetLayout &outSet, VkPipelineLayout &outLayout)
 {
-   if ((r.cbMask >> D3D_CB_SLOTS) || (r.samplerMask >> D3D_SAMPLER_SLOTS) ||
-       (r.inputRegisters >> 16) || (r.outputRegisters >> 8) ||
-       (stage == STAGE_VS ? r.outputRegisters != 0 : r.inputRegisters != 0))
-      return false;
-   using Kind = dxbc_spv::ir::ResourceKind;
-   for (unsigned i = 0; i < D3D_SRV_SLOTS; i++) {
-      const uint32_t bit = 1u << (i % 32);
-      const bool used = (r.srvMask[i / 32] & bit) != 0;
-      const bool buffer = (r.srvBufferMask[i / 32] & bit) != 0;
-      const auto kind = static_cast<Kind>(r.srvKind[i]);
-      if ((!used && (r.srvKind[i] || buffer)) ||
-          (used && (kind > Kind::eImage3D || buffer != (kind == Kind::eBufferTyped ||
-             kind == Kind::eBufferRaw || kind == Kind::eBufferStructured))))
-         return false;
+   std::vector<VkDescriptorSetLayoutBinding> entries;
+   entries.reserve(bindings.size());
+   for (const auto &b : bindings)
+      entries.push_back({b.binding, b.type, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr});
+   VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+   info.bindingCount = static_cast<uint32_t>(entries.size());
+   info.pBindings = entries.data();
+   VkDescriptorSetLayout set = VK_NULL_HANDLE;
+   VkResult rc = dev->vk.CreateDescriptorSetLayout(dev->vkdev, &info, nullptr, &set);
+   if (rc != VK_SUCCESS) return rc;
+   VkPipelineLayoutCreateInfo layout{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+   layout.setLayoutCount = 1;
+   layout.pSetLayouts = &set;
+   VkPipelineLayout pipeline = VK_NULL_HANDLE;
+   rc = dev->vk.CreatePipelineLayout(dev->vkdev, &layout, nullptr, &pipeline);
+   if (rc != VK_SUCCESS) {
+      dev->vk.DestroyDescriptorSetLayout(dev->vkdev, set, nullptr);
+      return rc;
    }
-   return true;
+   outSet = set;
+   outLayout = pipeline;
+   return VK_SUCCESS;
+}
+
+static bool buffer_kind(uint32_t k)
+{
+   return k == uint32_t(ResourceKind::eBufferTyped) || k == uint32_t(ResourceKind::eBufferRaw) ||
+          k == uint32_t(ResourceKind::eBufferStructured);
+}
+
+static uint32_t binding_number(Stage stage, VkDescriptorType type, uint32_t slot)
+{
+   if (stage != STAGE_CS) return graphics_uav_binding(stage, slot, type);
+   switch (type) {
+   case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER: return slot;
+   case VK_DESCRIPTOR_TYPE_SAMPLER: return D3D_CB_SLOTS + slot;
+   case VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER:
+   case VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE: return D3D_CB_SLOTS + D3D_SAMPLER_SLOTS + slot;
+   case VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER:
+   case VK_DESCRIPTOR_TYPE_STORAGE_IMAGE: return D3D_CB_SLOTS + D3D_SAMPLER_SLOTS + D3D_SRV_SLOTS + slot;
+   case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER: return D3D_CB_SLOTS + D3D_SAMPLER_SLOTS + D3D_SRV_SLOTS + D3D_UAV_SLOTS + slot;
+   default: return UINT32_MAX;
+   }
+}
+
+static bool valid_record(const GraphicsShaderRecord &r, const uint8_t *kinds,
+                         const std::vector<ShaderBinding> &bindings, const Shader &shader)
+{
+   const Stage stage = shader.stage;
+   const auto &caps = *shader.dev->caps;
+   const bool compute = stage == STAGE_CS;
+   const bool tess = stage == STAGE_HS || stage == STAGE_DS;
+   const unsigned cbLimit = compute ? D3D_CB_SLOTS : std::min<uint32_t>(caps.cbSlots, D3D_CB_SLOTS);
+   if (r.stage != stage || stage >= STAGE_COUNT || r.reserved ||
+       r.bindingCount != bindings.size() || r.bindingCount > maxBindings ||
+       (r.cbMask >> cbLimit) || (r.samplerMask >> D3D_SAMPLER_SLOTS) ||
+       (r.inputRegisters >> 16) || (r.outputRegisters >> 8) ||
+       (stage != STAGE_VS && r.inputRegisters) || (stage != STAGE_PS && r.outputRegisters) ||
+       (compute ? !r.groupSize || r.groupSize > 1024 : r.groupSize != 0))
+      return false;
+   if (tess) {
+      const auto domain = static_cast<PrimitiveType>(r.tessDomain);
+      if (!caps.tessellationShader || (domain != PrimitiveType::eLines &&
+          domain != PrimitiveType::eTriangles && domain != PrimitiveType::eQuads) ||
+          r.inputControlPoints > 32 || (stage == STAGE_HS && !r.inputControlPoints)) return false;
+   } else if (r.tessIoMask || r.inputControlPoints || r.tessDomain) return false;
+
+   for (unsigned word = 0; word < 4; word++) {
+      if (r.srvBufferMask[word] & ~r.srvMask[word]) return false;
+      for (uint32_t bits = r.srvMask[word]; bits; bits &= bits - 1) {
+         const unsigned bit = __builtin_ctz(bits);
+         const uint8_t k = kinds[word * 32 + bit];
+         if (k > uint32_t(ResourceKind::eImage3D) ||
+             buffer_kind(k) != bool(r.srvBufferMask[word] & (1u << bit))) return false;
+      }
+   }
+
+   uint64_t uavs = 0, buffers = 0, counters = 0;
+   uint32_t cbs = 0, samplers = 0, srvs[4] = {};
+   for (const auto &b : bindings) {
+      if (b.binding != binding_number(stage, b.type, b.slot) || b.kind > uint32_t(ResourceKind::eImage3D))
+         return false;
+      switch (b.type) {
+      case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
+         if (!compute || b.slot >= D3D_CB_SLOTS || b.kind || (cbs & (1u << b.slot))) return false;
+         cbs |= 1u << b.slot;
+         break;
+      case VK_DESCRIPTOR_TYPE_SAMPLER:
+         if (!compute || b.slot >= D3D_SAMPLER_SLOTS || b.kind || (samplers & (1u << b.slot))) return false;
+         samplers |= 1u << b.slot;
+         break;
+      case VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
+      case VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER: {
+         if (!compute || b.slot >= D3D_SRV_SLOTS || kinds[b.slot] != b.kind ||
+             (b.type == VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER) != buffer_kind(b.kind)) return false;
+         const uint32_t bit = 1u << (b.slot % 32);
+         if (srvs[b.slot / 32] & bit) return false;
+         srvs[b.slot / 32] |= bit;
+         break;
+      }
+      case VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER:
+      case VK_DESCRIPTOR_TYPE_STORAGE_IMAGE:
+      case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER: {
+         if (b.slot >= D3D_UAV_SLOTS || (!compute && (b.slot >= caps.graphicsUavSlots ||
+             !(caps.graphicsUavStages & graphics_stage_flag(stage))))) return false;
+         const uint64_t bit = UINT64_C(1) << b.slot;
+         if (b.type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER) {
+            if (b.kind || (counters & bit)) return false;
+            counters |= bit;
+         } else {
+            if ((uavs & bit) || (b.type == VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER) != buffer_kind(b.kind))
+               return false;
+            uavs |= bit;
+            if (buffer_kind(b.kind)) buffers |= bit;
+         }
+         break;
+      }
+      default: return false;
+      }
+   }
+   if (counters & ~buffers) return false;
+   if (compute)
+      return !r.uavMask && !r.uavBufferMask && cbs == r.cbMask && samplers == r.samplerMask &&
+             !memcmp(srvs, r.srvMask, sizeof(srvs));
+   return uavs == r.uavMask && buffers == r.uavBufferMask;
+}
+
+static bool decode_record(GraphicsShaderShortcut &s, const uint8_t *bytes, size_t size)
+{
+   if (size < sizeof(s.record) || size > maxRecordBytes) return false;
+   memcpy(&s.record, bytes, sizeof(s.record));
+   const auto &r = s.record;
+   unsigned kindCount = 0;
+   for (uint32_t mask : r.srvMask) kindCount += __builtin_popcount(mask);
+   if (r.bindingCount > maxBindings || size != sizeof(r) + kindCount + 3u * r.bindingCount)
+      return false;
+   const uint8_t *p = bytes + sizeof(r);
+   memset(s.srvKind, 0, sizeof(s.srvKind));
+   for (unsigned word = 0; word < 4; word++)
+      for (uint32_t bits = r.srvMask[word]; bits; bits &= bits - 1)
+         s.srvKind[word * 32 + __builtin_ctz(bits)] = *p++;
+   s.bindings.clear();
+   s.bindings.reserve(r.bindingCount);
+   for (unsigned i = 0; i < r.bindingCount; i++, p += 3) {
+      const auto type = static_cast<VkDescriptorType>(p[0]);
+      s.bindings.push_back({binding_number(s.source->stage, type, p[1]), p[1], type, p[2]});
+   }
+   return valid_record(r, s.srvKind, s.bindings, *s.source);
 }
 
 bool lookup_graphics_shader(Shader *shader, uint64_t variant, const StreamOutput *capture,
@@ -108,32 +248,57 @@ bool lookup_graphics_shader(Shader *shader, uint64_t variant, const StreamOutput
 {
    s.source = nullptr;
    auto &vk = shader->dev->adapter->vk;
-   if (!vk.graphicsShaderShortcut || !vk.shaderCache || variant || capture || shader->so ||
-       shader->reflected || (shader->stage != STAGE_VS && shader->stage != STAGE_PS)) return false;
+   // A null-geometry SO passthrough has no bytecode object of its own.
+   if (!vk.graphicsShaderShortcut || !vk.shaderCache || shader->soPassthrough || shader->stage >= STAGE_COUNT)
+      return false;
+   // Passthrough SO resolves captures against the active VS or DS. The
+   // normalized DXBC signature omits the producer's stream selectors, so
+   // leave nonzero selectors to the converter's capture_semantic checks.
+   if (capture && !capture->fields.empty()) {
+      for (const auto &out : shader->outputs)
+         if (out.Stream) return false;
+   }
    static const uint8_t *const build = shader_build_id();
    if (!build) return false;
    const auto &caps = *shader->dev->caps;
-   const uint32_t options[] = {1, uint32_t(shader->stage), caps.cbSlots, caps.graphicsSetCount(),
+   const uint32_t options[] = {2, uint32_t(shader->stage), caps.cbSlots, caps.graphicsSetCount(),
       caps.graphicsUavSlots, caps.graphicsUavStages, caps.geometryShader, caps.tessellationShader,
-      caps.roundRTE, caps.roundRTZ, caps.denormPreserve, caps.denormFlush, caps.zeroInfNanPreserve};
-   static const char domain[] = "tgd3d-initial-vs-ps";
+      caps.roundRTE, caps.roundRTZ, caps.denormPreserve, caps.denormFlush, caps.zeroInfNanPreserve,
+      caps.compute, caps.downlevelCompute, shader->stage == STAGE_DS && shader->reflected,
+      D3D_SRV_SLOTS, D3D_SAMPLER_SLOTS, SET1_STRIDE, capture ? 1u : 0u};
+   static const char domain[] = "tgd3d-initial-v2";
    blake3_hasher hash;
    _mesa_blake3_init(&hash);
    _mesa_blake3_update(&hash, domain, sizeof(domain));
    _mesa_blake3_update(&hash, build, 20); /* CodeView GUID and age */
    _mesa_blake3_update(&hash, options, sizeof(options));
+   _mesa_blake3_update(&hash, &variant, sizeof(variant));
+   if (capture) {
+      const uint32_t so[] = {capture->stride, capture->discardRaster, uint32_t(capture->fields.size())};
+      _mesa_blake3_update(&hash, so, sizeof(so));
+      static_assert(sizeof(SoCapture) == 4);
+      if (!capture->fields.empty())
+         _mesa_blake3_update(&hash, capture->fields.data(), capture->fields.size() * sizeof(SoCapture));
+   }
    _mesa_blake3_update(&hash, container.data(), container.size());
    blake3_hash digest;
    _mesa_blake3_final(&hash, digest);
    disk_cache_compute_key(vk.shaderCache, digest, sizeof(digest), s.key);
    s.source = shader;
+   // The shared index is a hint. Collisions only lose shortcut coverage, and
+   // a stale positive still has to read and validate the uniquely keyed blob.
+   if (!disk_cache_has_key(vk.shaderCache, s.key)) return false;
    size_t size = 0;
    void *data = disk_cache_get(vk.shaderCache, s.key, &size);
    if (!data) return false;
-   const bool sized = size == sizeof(s.record);
-   if (sized) memcpy(&s.record, data, size);
+   bool valid = false;
+   try {
+      valid = decode_record(s, static_cast<const uint8_t *>(data), size);
+   } catch (const std::bad_alloc &) {
+      // Optional metadata allocations have not touched the live shader.
+   }
    free(data);
-   return sized && valid_record(s.record, shader->stage);
+   return valid;
 }
 
 VkResult import_graphics_shader(GraphicsShaderShortcut &s, const VkShaderCreateInfoEXT &info,
@@ -141,20 +306,43 @@ VkResult import_graphics_shader(GraphicsShaderShortcut &s, const VkShaderCreateI
 {
    Shader &shader = *s.source;
    const auto &r = s.record;
-   VkResult result = import_binary(shader.dev, info, r.binaryKey, handle);
-   if (result == VK_SUCCESS) {
+   VkShaderCreateInfoEXT binary = info;
+   VkDescriptorSetLayout set = VK_NULL_HANDLE;
+   VkPipelineLayout pipeline = VK_NULL_HANDLE;
+   if (shader.stage == STAGE_CS && !shader.reflected) {
+      VkResult rc = create_compute_shader_layout(shader.dev, s.bindings, set, pipeline);
+      if (rc != VK_SUCCESS) return rc;
+      binary.pSetLayouts = &set;
+   }
+   VkResult result = import_binary(shader.dev, binary, r.binaryKey, handle);
+   if (result != VK_SUCCESS) {
+      if (pipeline) shader.dev->vk.DestroyPipelineLayout(shader.dev->vkdev, pipeline, nullptr);
+      if (set) shader.dev->vk.DestroyDescriptorSetLayout(shader.dev->vkdev, set, nullptr);
+      return result;
+   }
+   // Variants reuse the base object's reflection and device-owned layouts,
+   // just as the normal converter does. New handles are installed only after import.
+   if (!shader.reflected) {
       shader.cbMask = r.cbMask;
       shader.samplerMask = r.samplerMask;
       shader.inputRegisters = r.inputRegisters;
       shader.outputRegisters = r.outputRegisters;
+      shader.uavMask = r.uavMask;
+      shader.uavBufferMask = r.uavBufferMask;
+      shader.inputControlPoints = r.inputControlPoints;
+      shader.tessDomain = r.tessDomain;
+      shader.groupSize = r.groupSize;
       memcpy(shader.srvMask, r.srvMask, sizeof(r.srvMask));
       memcpy(shader.srvBufferMask, r.srvBufferMask, sizeof(r.srvBufferMask));
-      memcpy(shader.srvKind, r.srvKind, sizeof(r.srvKind));
-      shader.usesTexelBuffers = r.srvBufferMask[0] || r.srvBufferMask[1] ||
-                                r.srvBufferMask[2] || r.srvBufferMask[3];
+      memcpy(shader.srvKind, s.srvKind, sizeof(shader.srvKind));
+      shader.usesTexelBuffers = r.srvBufferMask[0] || r.srvBufferMask[1] || r.srvBufferMask[2] || r.srvBufferMask[3];
+      shader.bindings.swap(s.bindings);
+      shader.computeSet = set;
+      shader.computeLayout = pipeline;
       shader.reflected = true;
-      trace(TGD3D_TRACE_GRAPHICS_SHADER_SHORTCUT, S_OK, shader.stage, 0);
    }
+   if (shader.stage == STAGE_HS || shader.stage == STAGE_DS) shader.tessIoMask = r.tessIoMask;
+   trace(TGD3D_TRACE_GRAPHICS_SHADER_SHORTCUT, S_OK, shader.stage, 0);
    return result;
 }
 
@@ -162,19 +350,40 @@ static void remember_graphics_shader(const GraphicsShaderShortcut *s, const cach
 {
    if (!s || !s->source) return;
    const Shader &shader = *s->source;
-   if (!shader.reflected || !shader.bindings.empty() || shader.uavMask || shader.uavBufferMask ||
-       shader.tessIoMask || shader.inputControlPoints || shader.tessDomain || shader.groupSize) return;
+   if (!shader.reflected || shader.bindings.size() > maxBindings || shader.groupSize > 1024 ||
+       shader.inputControlPoints > 32 || shader.tessDomain > UINT8_MAX) return;
    GraphicsShaderRecord r{};
    memcpy(r.binaryKey, binary, sizeof(r.binaryKey));
+   r.stage = shader.stage;
    r.cbMask = shader.cbMask;
    r.samplerMask = shader.samplerMask;
    r.inputRegisters = shader.inputRegisters;
    r.outputRegisters = shader.outputRegisters;
    memcpy(r.srvMask, shader.srvMask, sizeof(r.srvMask));
    memcpy(r.srvBufferMask, shader.srvBufferMask, sizeof(r.srvBufferMask));
-   memcpy(r.srvKind, shader.srvKind, sizeof(r.srvKind));
-   if (valid_record(r, shader.stage))
-      disk_cache_put(shader.dev->adapter->vk.shaderCache, s->key, &r, sizeof(r), nullptr);
+   r.uavMask = shader.uavMask;
+   r.uavBufferMask = shader.uavBufferMask;
+   r.tessIoMask = shader.tessIoMask;
+   r.inputControlPoints = shader.inputControlPoints;
+   r.tessDomain = shader.tessDomain;
+   r.groupSize = shader.groupSize;
+   r.bindingCount = shader.bindings.size();
+   if (!valid_record(r, shader.srvKind, shader.bindings, shader)) return;
+
+   uint8_t bytes[maxRecordBytes];
+   memcpy(bytes, &r, sizeof(r));
+   uint8_t *p = bytes + sizeof(r);
+   for (unsigned word = 0; word < 4; word++)
+      for (uint32_t bits = r.srvMask[word]; bits; bits &= bits - 1)
+         *p++ = shader.srvKind[word * 32 + __builtin_ctz(bits)];
+   for (const auto &b : shader.bindings) {
+      *p++ = uint8_t(b.type);
+      *p++ = uint8_t(b.slot);
+      *p++ = uint8_t(b.kind);
+   }
+   auto *cache = shader.dev->adapter->vk.shaderCache;
+   disk_cache_put(cache, s->key, bytes, size_t(p - bytes), nullptr);
+   disk_cache_put_key(cache, s->key);
 }
 
 VkResult create_shader_cached(Device *dev, const VkShaderCreateInfoEXT &info, VkShaderEXT *shader,

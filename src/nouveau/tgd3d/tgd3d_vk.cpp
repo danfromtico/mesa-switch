@@ -398,9 +398,10 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    props.pNext = &shader;
    vk.GetPhysicalDeviceProperties2(pdev, &props);
    shaderCache = create_shader_cache(shader);
-   wchar_t optIn[2] = {};
-   graphicsShaderShortcut = shaderCache &&
-      GetEnvironmentVariableW(L"TGD3D_GRAPHICS_SHADER_SHORTCUT", optIn, 2) == 1 && optIn[0] == L'1';
+   wchar_t setting[2] = {};
+   const bool disabled = GetEnvironmentVariableW(L"TGD3D_GRAPHICS_SHADER_SHORTCUT", setting, 2) == 1 &&
+                         setting[0] == L'0';
+   graphicsShaderShortcut = shaderCache && !disabled;
    return S_OK;
 }
 
