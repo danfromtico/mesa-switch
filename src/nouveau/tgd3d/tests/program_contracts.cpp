@@ -10,7 +10,7 @@
 #include <cstdlib>
 
 using namespace tgd3d;
-extern thread_local int programFailNewAfter;
+void program_fail_new_after(int count);
 static std::atomic<unsigned> checks, creates, imports, destroys;
 static VkResult backendResult = VK_SUCCESS, exportResult = VK_SUCCESS;
 static uint64_t completed;
@@ -145,12 +145,12 @@ static void program_concurrency_and_failures()
    for (int i = 0; i < 64; i++) {
       Fixture fresh; ShaderProgram *p; VkShaderEXT h;
       const unsigned c = creates, d = destroys;
-      programFailNewAfter = i;
+      program_fail_new_after(i);
       VkResult result = fresh.create(&p, &h);
-      programFailNewAfter = -1;
+      program_fail_new_after(-1);
       if (result == VK_SUCCESS) {
          // Last release needs no heap allocation, even when the next new fails.
-         programFailNewAfter = 0; fresh.release(p); programFailNewAfter = -1;
+         program_fail_new_after(0); fresh.release(p); program_fail_new_after(-1);
          fresh.drain(); break;
       }
       ++oomPoints;
