@@ -1,0 +1,51 @@
+{
+  "boot": 115818,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/windows-state-controls.stdout",
+    "sha256": "53d50f6b6a8b2a217c3d58efb4d60acf3d3d5d440ff592cced69717d62c7e92f"
+  },
+  "rows": [
+    {
+      "abi": "arm64",
+      "exe": "nvk-tgd3d-state-check.exe",
+      "sha": "e2cc01462bdc2db63e38769156941013e12b6e7034e99d6c3579c7d558db45f5",
+      "stdout": "PASS: 128 raster packets match seven public calls, replay and meta invalidation; invalid packets and wrong owners preserve state\r\npacket_bytes=48 dynamic_state_bytes=1352 public_calls=2688 packed_calls=384\r\nPASS: 1536 depth/single-blend whole-state comparisons, pending dirty, replay/meta, masks, rejection, unaligned snapshots and ABI admission\r\n",
+      "exit": 0
+    },
+    {
+      "abi": "arm64",
+      "exe": "nvk-meta-state-check.exe",
+      "sha": "b244b8dfeb4f5593b7e07c0234d0817681ab57300f67740ed2e41713811806c2",
+      "stdout": "CPU meta-state control: initialize\r\nCPU meta-state control: initial shader bind\r\nCPU meta-state control: graphics save\r\nCPU meta-state control: graphics restore\r\nCPU meta-state control: partial fragment bind\r\nPASS: meta restore followed by PS-only bind retains the original VS\r\nPASS: graphics/compute meta preserve shader-object and pipeline provenance (CPU only)\r\n",
+      "exit": 0
+    },
+    {
+      "abi": "arm64ec",
+      "exe": "nvk-tgd3d-state-check.exe",
+      "sha": "025edb912f5279f1bc6df3c7fb1f982e5aecdb5f94dd93723dd689a89b65cf67",
+      "stdout": "PASS: 128 raster packets match seven public calls, replay and meta invalidation; invalid packets and wrong owners preserve state\r\npacket_bytes=48 dynamic_state_bytes=1352 public_calls=2688 packed_calls=384\r\nPASS: 1536 depth/single-blend whole-state comparisons, pending dirty, replay/meta, masks, rejection, unaligned snapshots and ABI admission\r\n",
+      "exit": 0
+    },
+    {
+      "abi": "arm64ec",
+      "exe": "nvk-meta-state-check.exe",
+      "sha": "44eb268cb81c1a918a606f58d52f08edcec1957e3505b17755671db5347593c9",
+      "stdout": "CPU meta-state control: initialize\r\nCPU meta-state control: initial shader bind\r\nCPU meta-state control: graphics save\r\nCPU meta-state control: graphics restore\r\nCPU meta-state control: partial fragment bind\r\nPASS: meta restore followed by PS-only bind retains the original VS\r\nPASS: graphics/compute meta preserve shader-object and pipeline provenance (CPU only)\r\n",
+      "exit": 0
+    },
+    {
+      "abi": "x86",
+      "exe": "nvk-tgd3d-state-check.exe",
+      "sha": "52f685a40d51f7af3eabe559feec2eaac6bd8b7f1c4b111f9b7111d343f13ce8",
+      "stdout": "PASS: 128 raster packets match seven public calls, replay and meta invalidation; invalid packets and wrong owners preserve state\r\npacket_bytes=48 dynamic_state_bytes=1336 public_calls=2688 packed_calls=384\r\nPASS: 1536 depth/single-blend whole-state comparisons, pending dirty, replay/meta, masks, rejection, unaligned snapshots and ABI admission\r\n",
+      "exit": 0
+    },
+    {
+      "abi": "x86",
+      "exe": "nvk-meta-state-check.exe",
+      "sha": "985d63170590800503f4aee0996585b44a27aec1df9ec19bd47170ca41701847",
+      "stdout": "CPU meta-state control: initialize\r\nCPU meta-state control: initial shader bind\r\nCPU meta-state control: graphics save\r\nCPU meta-state control: graphics restore\r\nCPU meta-state control: partial fragment bind\r\nPASS: meta restore followed by PS-only bind retains the original VS\r\nPASS: graphics/compute meta preserve shader-object and pipeline provenance (CPU only)\r\n",
+      "exit": 0
+    }
+  ]
+}

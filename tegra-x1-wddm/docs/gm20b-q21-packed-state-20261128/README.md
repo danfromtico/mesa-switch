@@ -1,3 +1,5 @@
+> 更新：Q21 后续组也已验收，准入与放弃范围见 [深度／模板及单附件混合](../gm20b-q21-additional-state-20261128/README.md)。以下保留原光栅轮次记录。
+
 # Q21 批量状态入口
 
 光栅组已实机验收：`0b8871d0237` 实现设备协商、48 字节快照校验和七项直接更新；`8aca1834e91` 补齐 NVK 公共 command buffer 录制状态。十四个实际客户端检查通过，其中四个验证 Begin/End/提交/fence/Reset，十个为五种绘图场景开关对照。开启侧 17 次更新调用 17 次，关闭侧同样更新调用 119 次，像素和退出相符。FPS 未测。[光栅验收](raster-qualification.json) · [实际计数](raster-hardware.json)

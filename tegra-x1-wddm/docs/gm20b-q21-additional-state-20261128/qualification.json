@@ -1,0 +1,205 @@
+{
+  "status": "implemented and verified, admitted subsets only",
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "base": "5d82feaa4e45b7d97791af57a80b990cfc87b804",
+  "pairs": [
+    {
+      "name": "arm64-depth-blend",
+      "abi": "arm64",
+      "groups": {
+        "1": {
+          "updates": 14,
+          "public_option_calls": 14,
+          "enabled_option_calls": 14,
+          "saved_calls": 0
+        },
+        "2": {
+          "updates": 22,
+          "public_option_calls": 198,
+          "enabled_option_calls": 22,
+          "saved_calls": 176
+        },
+        "4": {
+          "updates": 16,
+          "public_option_calls": 98,
+          "enabled_option_calls": 98,
+          "saved_calls": 0
+        }
+      }
+    },
+    {
+      "name": "x64-depth-blend",
+      "abi": "x64",
+      "groups": {
+        "1": {
+          "updates": 14,
+          "public_option_calls": 14,
+          "enabled_option_calls": 14,
+          "saved_calls": 0
+        },
+        "2": {
+          "updates": 22,
+          "public_option_calls": 198,
+          "enabled_option_calls": 22,
+          "saved_calls": 176
+        },
+        "4": {
+          "updates": 16,
+          "public_option_calls": 98,
+          "enabled_option_calls": 21,
+          "saved_calls": 77
+        }
+      }
+    },
+    {
+      "name": "arm64ec-depth-blend",
+      "abi": "arm64ec",
+      "groups": {
+        "1": {
+          "updates": 14,
+          "public_option_calls": 14,
+          "enabled_option_calls": 14,
+          "saved_calls": 0
+        },
+        "2": {
+          "updates": 22,
+          "public_option_calls": 198,
+          "enabled_option_calls": 22,
+          "saved_calls": 176
+        },
+        "4": {
+          "updates": 16,
+          "public_option_calls": 98,
+          "enabled_option_calls": 21,
+          "saved_calls": 77
+        }
+      }
+    },
+    {
+      "name": "x86-legacy-state",
+      "abi": "x86",
+      "groups": {
+        "1": {
+          "updates": 7,
+          "public_option_calls": 7,
+          "enabled_option_calls": 7,
+          "saved_calls": 0
+        },
+        "2": {
+          "updates": 4,
+          "public_option_calls": 36,
+          "enabled_option_calls": 36,
+          "saved_calls": 0
+        },
+        "4": {
+          "updates": 4,
+          "public_option_calls": 24,
+          "enabled_option_calls": 24,
+          "saved_calls": 0
+        }
+      }
+    },
+    {
+      "name": "x86-private-draw",
+      "abi": "x86",
+      "groups": {
+        "1": {
+          "updates": 1,
+          "public_option_calls": 1,
+          "enabled_option_calls": 1,
+          "saved_calls": 0
+        },
+        "2": {
+          "updates": 1,
+          "public_option_calls": 9,
+          "enabled_option_calls": 9,
+          "saved_calls": 0
+        },
+        "4": {
+          "updates": 1,
+          "public_option_calls": 6,
+          "enabled_option_calls": 6,
+          "saved_calls": 0
+        }
+      }
+    }
+  ],
+  "old_icd": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/trace-old-qualified.json",
+    "sha256": "b1f740b206a25b2d410e300641d7dd69c49a26ad44df2dae6b3436f94542dd95"
+  },
+  "new_icd": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/trace-new-qualified.json",
+    "sha256": "d81f15a9b3320645342167aa5440300cdcef8d0bee6db10d933fc473bc76fa7b"
+  },
+  "original_reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/functional-baseline.json",
+    "sha256": "6154221fa3162361f29ac14e877b0cfda8c9b0dcc2541bd6c8621dd6950cd007"
+  },
+  "builds": {
+    "arm64": {
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-nvk-arm64.json",
+        "sha256": "746cdadd60d7692bc79e4d945ce40a357f3ded75e4df404bf040d31ba2f69ed6"
+      },
+      "additional": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-additional-arm64.json",
+        "sha256": "8f78466546d877ba0d8c74ce0a4648327dda32cf6b76c5d81ca83d00fdd600bf"
+      }
+    },
+    "arm64ec": {
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-nvk-arm64ec.json",
+        "sha256": "a3c8b9bd08ef26eaea42a12ff9b10315e2fac3cc61ce80e87f0c741bfda56f14"
+      },
+      "additional": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-additional-arm64ec.json",
+        "sha256": "60a0f3627e2cccce28e611aa8e4289166833753160b91a0f937cb03a8fba3394"
+      }
+    },
+    "x86": {
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-nvk-x86.json",
+        "sha256": "d08b7726418e3154af4d2194c175ab3d4b31d97781c426a220ee6b8baddb7ec9"
+      },
+      "additional": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-additional-x86.json",
+        "sha256": "96d50a96b67ddb28a5754cc4159b1fc1df31ec99cccba01ca37e7db9abe8db32"
+      }
+    }
+  },
+  "frontend_windows": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/ready-to-trial.json",
+    "sha256": "52eb1fd6b529eec1b3e4a7a0d03810ef7e3cc89345073b5f462ca7f210210fac"
+  },
+  "receiver_windows": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/windows-state-qualified.json",
+    "sha256": "f764e84c61ae48f0fbff754e1eee237c8889ffed457ce03f24899b13ff29ee21"
+  },
+  "review": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/code-review.json",
+    "sha256": "2e9e4ced52a94289614d77f7aad378b1cb2c3eb77575b16e048e46c89eec4737"
+  },
+  "prototype_screening": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-groups/comparison.json",
+    "sha256": "15a13f6651873322e58711113a06998c1fb389284bb8039c560696b0a54df032"
+  },
+  "admission": {
+    "raster": "Published v1 retained on all supported clients",
+    "depth_stencil": "ARM64 and ARM64EC only; x86 original nine calls",
+    "blend": "ARM64EC single color target only; ARM64/x86 and zero/MRT retain original public array calls"
+  },
+  "abandoned_scopes": {
+    "x86_depth": "One ordered CPU prototype pair improved 12.50 ns, reversed pair regressed 1.89 ns; no stable gain established.",
+    "general_blend": "ARM64 and x86 regress in all tested attachment/logic combinations; EC zero-target mixed and MRT regressed. Do not advertise these scopes."
+  },
+  "performance_scope": "Actual driver entry-call reductions and identical pixels/exit. Nanosecond numbers belong only to the preliminary CPU prototypes. No production whole-draw timing or FPS claim.",
+  "restore": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/restored-daily.json",
+    "sha256": "41b9d3230f859d48ebe46c123a874ace030ee987a4f244d818ad2c535a88a2cd"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/cleanup-qualified.json",
+    "sha256": "3bace4070963bd24c61548fee39df18af0525ff133a90ed9434a0d26b7644f48"
+  }
+}

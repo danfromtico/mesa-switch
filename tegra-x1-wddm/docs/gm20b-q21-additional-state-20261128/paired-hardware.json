@@ -1,0 +1,624 @@
+{
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "boot": 116171,
+  "rows": [
+    {
+      "name": "arm64-depth-blend-off",
+      "abi": "arm64",
+      "pid": 1852,
+      "birth": 134404100885789182,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "9": 22
+          },
+          "calls": 198
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "arm64-depth-blend-on",
+      "abi": "arm64",
+      "pid": 4204,
+      "birth": 134404100915849357,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "1": 22
+          },
+          "calls": 22
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "x64-depth-blend-off",
+      "abi": "x64",
+      "pid": 7072,
+      "birth": 134404100975114852,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "9": 22
+          },
+          "calls": 198
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "x64-depth-blend-on",
+      "abi": "x64",
+      "pid": 1736,
+      "birth": 134404101011239962,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "1": 22
+          },
+          "calls": 22
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "1": 15,
+            "6": 1
+          },
+          "calls": 21
+        }
+      }
+    },
+    {
+      "name": "arm64ec-depth-blend-off",
+      "abi": "arm64ec",
+      "pid": 3236,
+      "birth": 134404101041358955,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "9": 22
+          },
+          "calls": 198
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "arm64ec-depth-blend-on",
+      "abi": "arm64ec",
+      "pid": 8048,
+      "birth": 134404101070133981,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "1": 22
+          },
+          "calls": 22
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "1": 15,
+            "6": 1
+          },
+          "calls": 21
+        }
+      }
+    },
+    {
+      "name": "x86-legacy-state-off",
+      "abi": "x86",
+      "pid": 2828,
+      "birth": 134404101129656646,
+      "groups": {
+        "1": {
+          "updates": 7,
+          "calls_by_update": {
+            "1": 7
+          },
+          "calls": 7
+        },
+        "2": {
+          "updates": 4,
+          "calls_by_update": {
+            "9": 4
+          },
+          "calls": 36
+        },
+        "4": {
+          "updates": 4,
+          "calls_by_update": {
+            "6": 4
+          },
+          "calls": 24
+        }
+      }
+    },
+    {
+      "name": "x86-legacy-state-on",
+      "abi": "x86",
+      "pid": 5596,
+      "birth": 134404101170697591,
+      "groups": {
+        "1": {
+          "updates": 7,
+          "calls_by_update": {
+            "1": 7
+          },
+          "calls": 7
+        },
+        "2": {
+          "updates": 4,
+          "calls_by_update": {
+            "9": 4
+          },
+          "calls": 36
+        },
+        "4": {
+          "updates": 4,
+          "calls_by_update": {
+            "6": 4
+          },
+          "calls": 24
+        }
+      }
+    },
+    {
+      "name": "x86-private-draw-off",
+      "abi": "x86",
+      "pid": 1532,
+      "birth": 134404101199543307,
+      "groups": {
+        "1": {
+          "updates": 1,
+          "calls_by_update": {
+            "1": 1
+          },
+          "calls": 1
+        },
+        "2": {
+          "updates": 1,
+          "calls_by_update": {
+            "9": 1
+          },
+          "calls": 9
+        },
+        "4": {
+          "updates": 1,
+          "calls_by_update": {
+            "6": 1
+          },
+          "calls": 6
+        }
+      }
+    },
+    {
+      "name": "x86-private-draw-on",
+      "abi": "x86",
+      "pid": 8124,
+      "birth": 134404101224306187,
+      "groups": {
+        "1": {
+          "updates": 1,
+          "calls_by_update": {
+            "1": 1
+          },
+          "calls": 1
+        },
+        "2": {
+          "updates": 1,
+          "calls_by_update": {
+            "9": 1
+          },
+          "calls": 9
+        },
+        "4": {
+          "updates": 1,
+          "calls_by_update": {
+            "6": 1
+          },
+          "calls": 6
+        }
+      }
+    }
+  ],
+  "events_by_id": {
+    "37": 1632,
+    "6": 2819,
+    "16": 1650,
+    "30": 917,
+    "11": 129,
+    "1": 8,
+    "2": 10,
+    "3": 10,
+    "33": 6,
+    "14": 100,
+    "7": 50,
+    "4": 8,
+    "15": 136,
+    "36": 34,
+    "18": 51,
+    "13": 34,
+    "17": 204,
+    "8": 70,
+    "5": 8,
+    "31": 8,
+    "22": 2
+  },
+  "window": [
+    134404100869694696,
+    134404101240702516
+  ],
+  "trace": "ProcessTrace=0 matched=7886 invalid=0 events_lost=0 buffers_lost=0 end_time=134404101242254127 buffers_written=26\r\n",
+  "key_events": [
+    {
+      "case": "arm64-depth-blend-off",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 1852,
+      "tid": 1832,
+      "time": 134404100888050998,
+      "process_start": 134404100885789182,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "arm64-depth-blend-off",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 1852,
+      "tid": 1832,
+      "time": 134404100888051032,
+      "process_start": 134404100885789182,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "arm64-depth-blend-off",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 1852,
+      "tid": 1832,
+      "time": 134404100888051068,
+      "process_start": 134404100885789182,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "arm64-depth-blend-on",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 4204,
+      "tid": 4172,
+      "time": 134404100917530138,
+      "process_start": 134404100915849357,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "arm64-depth-blend-on",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 4204,
+      "tid": 4172,
+      "time": 134404100917530173,
+      "process_start": 134404100915849357,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 1
+    },
+    {
+      "case": "arm64-depth-blend-on",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 4204,
+      "tid": 4172,
+      "time": 134404100917530207,
+      "process_start": 134404100915849357,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "x64-depth-blend-off",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 7072,
+      "tid": 7068,
+      "time": 134404100988666578,
+      "process_start": 134404100975114852,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "x64-depth-blend-off",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 7072,
+      "tid": 7068,
+      "time": 134404100988666625,
+      "process_start": 134404100975114852,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "x64-depth-blend-off",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 7072,
+      "tid": 7068,
+      "time": 134404100988666923,
+      "process_start": 134404100975114852,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "x64-depth-blend-on",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 1736,
+      "tid": 3240,
+      "time": 134404101014933268,
+      "process_start": 134404101011239962,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "x64-depth-blend-on",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 1736,
+      "tid": 3240,
+      "time": 134404101014933317,
+      "process_start": 134404101011239962,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 1
+    },
+    {
+      "case": "x64-depth-blend-on",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 1736,
+      "tid": 3240,
+      "time": 134404101014933451,
+      "process_start": 134404101011239962,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 1
+    },
+    {
+      "case": "arm64ec-depth-blend-off",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 3236,
+      "tid": 3232,
+      "time": 134404101045945220,
+      "process_start": 134404101041358955,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "arm64ec-depth-blend-off",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 3236,
+      "tid": 3232,
+      "time": 134404101045945288,
+      "process_start": 134404101041358955,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "arm64ec-depth-blend-off",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 3236,
+      "tid": 3232,
+      "time": 134404101045945453,
+      "process_start": 134404101041358955,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "arm64ec-depth-blend-on",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 8048,
+      "tid": 7988,
+      "time": 134404101073215321,
+      "process_start": 134404101070133981,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "arm64ec-depth-blend-on",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 8048,
+      "tid": 7988,
+      "time": 134404101073215353,
+      "process_start": 134404101070133981,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 1
+    },
+    {
+      "case": "arm64ec-depth-blend-on",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 8048,
+      "tid": 7988,
+      "time": 134404101073215445,
+      "process_start": 134404101070133981,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 1
+    },
+    {
+      "case": "x86-legacy-state-off",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 2828,
+      "tid": 7572,
+      "time": 134404101143108530,
+      "process_start": 134404101129656646,
+      "image": "legacy-state-x86.exe",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "x86-legacy-state-off",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 2828,
+      "tid": 7572,
+      "time": 134404101143125244,
+      "process_start": 134404101129656646,
+      "image": "legacy-state-x86.exe",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    }
+  ],
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/observed-new/state.jsonl",
+    "sha256": "3431b9cdb7164605cfab1a23361507343fa6cf3847560660c168d0d7889e683e"
+  },
+  "etl": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/observed-new/state.etl",
+    "sha256": "788d7b3604b39b240b9e695b8312da9a07601313cfb3f0492b9ad9d1a5b968a7"
+  },
+  "functional": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/functional-new.json",
+    "sha256": "4b9eeff21f1250e05a9ab74ab7c25e25de78c8748b730f88fa7ae90a080b534d"
+  }
+}

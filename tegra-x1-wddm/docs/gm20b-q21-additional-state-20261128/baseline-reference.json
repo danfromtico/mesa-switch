@@ -1,0 +1,28 @@
+{
+  "boot": 115818,
+  "fixture_plan_commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "driver_profile": "original B0; not candidate acceptance",
+  "count": 3,
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/hardware-baseline.zip",
+    "sha256": "a85769bb987c4b0b1d9a7087f2e605dc9d31e3c7576ba5c0d5379b977ccde3b6"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/observed-baseline/hardware.json",
+    "sha256": "0be7db23861a02e0e74a15864c7e4f1a4c9c4ae788b676708029559062338e20"
+  },
+  "terminal": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/terminal-baseline.json",
+    "sha256": "eb795a2e87ad6bd21cf8a457551d44e149c70f9f3aefddd0e838e4f249f37be6"
+  }
+}

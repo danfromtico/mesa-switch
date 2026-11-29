@@ -1,0 +1,78 @@
+{
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "before": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/before-verified.json",
+    "sha256": "0a8b1646682ab3226de1910608090c14395fd50154a4c1a5e4e0966a60d05cf3"
+  },
+  "unbound": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/unbound-package.stdout",
+    "sha256": "3fa71e9f5b2cc6524a3fd31a6daa4dfca98949807a12a142b63319e1a8b8bd86"
+  },
+  "windows_contracts": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/windows-contracts.stdout",
+    "sha256": "75bce45cf9f0fd93e5e94585a07b33471df9c456f9fcfdcd439656c7b73e7c82"
+  },
+  "passes": {
+    "arm64": 92,
+    "arm64ec": 92,
+    "x86": 92
+  },
+  "runtime": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/runtime-additional.json",
+    "sha256": "1ca96998890c110fabab90903ed0d697a8bf4b317d1e4c8700eb57cee3e4131f"
+  },
+  "slots": {
+    "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueDEPTHBLEND-20261128\\trial-additional",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "1af796902a81c5abac2b4318f0a743c458dd1a1f4e02e46e2908a27d2cdfe138",
+      "tg_nvk_x64.dll": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+      "tg_d3d_arm64.dll": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+    },
+    "private_path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueDEPTHBLEND-20261128\\additional\\replacement\\x86\\libvulkan_nouveau.dll",
+    "private_x86": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+  },
+  "original_power": {
+    "Utc": "2026-11-29T06:51:39.5127217Z",
+    "Power": {
+      "Version": 2,
+      "IsLite": 1,
+      "CpuConfigured": 1,
+      "PowerMode": 1,
+      "CpuTargetKhz": 918000,
+      "CpuActualKhz": 926367,
+      "CpuBootKhz": 998400,
+      "CpuMv": 690,
+      "RamActualKhz": 1600000,
+      "GpuPolicyMode": 1,
+      "GpuPolicyMinKhz": 76800,
+      "GpuPolicyMaxKhz": 537600,
+      "GpuReportedKhz": 76800,
+      "GpuReportedUv": 590000,
+      "GpuStatusWord": 715138561,
+      "TempC": 38,
+      "TempValid": 1,
+      "FanDuty": 51,
+      "Flags": 20,
+      "CpuPolicyMinKhz": 102000,
+      "CpuPolicyMaxKhz": 1581000,
+      "CpuRequestedMaxKhz": 1581000,
+      "GpuRequestedMaxKhz": 537600,
+      "CpuSpeedo": 1630,
+      "CpuProcessId": 0,
+      "CpuDfllAvailable": 1,
+      "CpuDfllActive": 1,
+      "CpuLastError": 0,
+      "CpuLoadPermille": 500,
+      "GpuSampleAgeMs": 31,
+      "SocTempC": 38,
+      "BoardTempC": 37,
+      "TempSampleAgeMs": 1797
+    }
+  },
+  "boot": 115818
+}

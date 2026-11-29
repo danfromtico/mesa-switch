@@ -1,0 +1,203 @@
+{
+  "arm64": {
+    "nvk": {
+      "kind": "nvk",
+      "abi": "arm64",
+      "source": {
+        "head": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tracked": ""
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-arm64-v1/result.json",
+        "sha256": "a0d39219b9d00506f3fc086924047273895824dfc6bdf1c2485fc2cae1242f13"
+      },
+      "source_after": {
+        "head": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tracked": ""
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-arm64-v1/out/libvulkan_nouveau.dll",
+        "sha256": "275122e27743cdbf3d5b4c1e160ced1123909d0ac88c6b504cabc6b2bd62289c"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/arm64/tg_nvk_arm64.dll",
+        "sha256": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+      },
+      "slot": "tg_nvk_arm64.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-arm64-v1/pe.txt",
+        "sha256": "cb97a2f31368839abd9ea658aea64ba85dda9303e3134a778af9baf3274e0f2c"
+      },
+      "format": "COFF-ARM64"
+    },
+    "additional": {
+      "abi": "arm64",
+      "source": {
+        "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "working_tree": ""
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64/build-result.json",
+        "sha256": "786f64dfc96dd7c64fb9621bfbc00b78e690c8be8b162d182fdfedc8dbd0d84a"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64/tg_d3d_arm64.dll",
+        "sha256": "6cfa91e8cab59ca50863c0c654de0d145258db682609169e62819947d17bbd66"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64/signed-tg_d3d_arm64.dll",
+        "sha256": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64/tgd3d-contracts.exe",
+        "sha256": "08820c79976e6756ab4813e9738f871be959a893347c1bca0f96e474ec0e67f3"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64/pe.txt",
+        "sha256": "73deea9c7be6df8d802d7e6b9bf93a7b552001b351a838947fdb77fb773e3ebb"
+      },
+      "toolchain": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/BUILD.md",
+        "sha256": "78f9796ad04400a569449716ef65d377f8a328434a5f4784988dafdcf046b347"
+      }
+    }
+  },
+  "arm64ec": {
+    "nvk": {
+      "kind": "nvk",
+      "abi": "arm64ec",
+      "source": {
+        "head": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tracked": ""
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-arm64ec-v1/result.json",
+        "sha256": "4cb6a26dc751883bad2b0cd76d923088a45a6dfe27c54291ab0ff6ff0e6d05cc"
+      },
+      "source_after": {
+        "head": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tracked": ""
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-arm64ec-v1/out/libvulkan_nouveau.dll",
+        "sha256": "5459aa964d8b1ab6b0fd97c8d2f79539d85664d03a6c99c191c4346f9d7cc757"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/arm64ec/tg_nvk_x64.dll",
+        "sha256": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea"
+      },
+      "slot": "tg_nvk_x64.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-arm64ec-v1/pe.txt",
+        "sha256": "97ffc3679076bee7ffb68d1c62b10c3ade5af162a08df3747dfc16d54eb8f7cf"
+      },
+      "format": "COFF-ARM64EC"
+    },
+    "additional": {
+      "abi": "arm64ec",
+      "source": {
+        "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "working_tree": ""
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64ec/build-result.json",
+        "sha256": "886bd78f22ad4649d0f6c2477049226edd7b045e6893d5acee998178e87cae34"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64ec/tg_d3d_x64.dll",
+        "sha256": "391e9d003cbd0edeb80a0278e930589962d6b706514f83ea6cedc33bc953ad1d"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64ec/signed-tg_d3d_x64.dll",
+        "sha256": "1af796902a81c5abac2b4318f0a743c458dd1a1f4e02e46e2908a27d2cdfe138"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64ec/tgd3d-contracts.exe",
+        "sha256": "be429d28d224f0fc3b789467145ccd3dccab2a7a66579184522fef603ed0c044"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64ec/pe.txt",
+        "sha256": "71288fc3e8bdd3907b2c9e848d9d86bb56be51e6b37a960275b6cb7bd3b96160"
+      },
+      "toolchain": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/BUILD.md",
+        "sha256": "78f9796ad04400a569449716ef65d377f8a328434a5f4784988dafdcf046b347"
+      }
+    }
+  },
+  "x86": {
+    "nvk": {
+      "kind": "nvk",
+      "abi": "x86",
+      "source": {
+        "head": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tracked": ""
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-x86-v1/result.json",
+        "sha256": "3234652d88953533458972e245f60809e255104c482e68348c397cbebcc0eb83"
+      },
+      "source_after": {
+        "head": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tracked": ""
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-x86-v1/out/libvulkan_nouveau.dll",
+        "sha256": "34a630b107ce2a7d6445337a1fd7aeb262cebbca5109c9a58b3eb1a52785879a"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/x86/libvulkan_nouveau.dll",
+        "sha256": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+      },
+      "slot": "libvulkan_nouveau.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/implementation/queue-q21-depthblend-x86-v1/pe.txt",
+        "sha256": "f81574c5b69264174ea22c9959c7963d4b5cc4eff01396b0402bede5bb5a4e6a"
+      },
+      "format": "COFF-i386"
+    },
+    "additional": {
+      "abi": "x86",
+      "source": {
+        "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+        "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "working_tree": ""
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/build-result.json",
+        "sha256": "fdff5420b728b3f66d3ee2c4f98fd4c8583fd058a8f6f40b2c9ea2108117b626"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/TegraGpuD3DVk.dll",
+        "sha256": "c8544d727b3fc9658f1be248368bed1a5ac81e9e095d4bc5b2abacdfc17a0c2f"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/signed-TegraGpuD3DVk.dll",
+        "sha256": "34633d86d202caa1ce5bcc2e0dc8dafaea5364f244bbd08bfa4ed32bb3c79789"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/tgd3d-contracts.exe",
+        "sha256": "660ec1baa36bf9e202a4164bd99a82c5770f68ee4c3577a0a04fb232bb3cff1f"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/pe.txt",
+        "sha256": "e4712924fb0a3743d985bdab7a768857e4e221b6b19acefef1266373a033524f"
+      },
+      "toolchain": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/BUILD.md",
+        "sha256": "78f9796ad04400a569449716ef65d377f8a328434a5f4784988dafdcf046b347"
+      }
+    }
+  }
+}

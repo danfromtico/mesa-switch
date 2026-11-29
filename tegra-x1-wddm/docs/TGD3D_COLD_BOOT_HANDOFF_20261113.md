@@ -1,10 +1,12 @@
 # GM20B 图形与 H.264 硬解基线
 
-## Q21 光栅组验收与恢复
+## Q21 全部分组验收完成，实机窗口已交接
 
-boot 115818 已恢复原 B0，Code 0、oem53.inf、原八项组件/101 文件、永久许可、私有 x86、加载器设置及日用动态频率已核对，试验任务和目录归档清退。当前没有保持现场请求。主树和整合树均为 `8aca1834e911a249e44c0118c8879477541b9a53`。光栅组实机验收通过，Q21 尚待 depth/stencil 与 blend 独立结论。[本项回执](gm20b-q21-packed-state-20261128/README.md)
+B0 已恢复到 boot 116348：Code 0、oem53.inf、永久许可、原八项组件/101 文件、private x86、loader 及日用动态频率核对通过，Q21 全部自有任务与暂存文件已归档清退。已验收源码为 `95a30ced9672497507ecabbe2d4a2722e9ad68c3`。[最后一轮验收与恢复](gm20b-q21-additional-state-20261128/README.md)
 
-三 ABI 分组 CPU 对照已完成，设备仍为同一 B0 启动且日用频率已恢复。下一条具体动作：按 `queue-q21-groups/comparison.json` 决定 depth/stencil、blend 的最小实现或放弃；这些原型没有进入本次发布源码。之后 Q22a → Q22b → Q23a → Q23b；不重新启动 Q16/Q19/Q11。
+用户已授权仅协调设备窗口，另一个用户会话正在独占触摸驱动验收。本 GPU 会话继续 Q22a 本地源码/构建，在触摸会话明确释放窗口前不连接或操作 Switch。当前触摸完整哈希未由本会话采集，不以历史参考替代现场。当前没有“保持 GPU 现场”请求；已恢复日用 B0。
+
+下一条：同 device、重叠生命周期的 program interning；之后 Q22b → Q23a → Q23b。Q16/Q19/Q11 继续暂停。最新进度与窗口状态以[唯一队列](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md>)为准。
 
 ## 2026-11-28 当前日用 B0 与 Q11 恢复状态
 

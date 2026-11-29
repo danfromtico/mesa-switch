@@ -1,0 +1,41 @@
+{
+  "reviewer": "Codex solo",
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "files": {
+    "src/nouveau/tgd3d/tests/contracts.cpp": "fee1cb748fd8cfc4a95eb90875ffcfedf3ac73c3be1319756fb756e7a17211e6",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp": "ef4baa9ab0964368885e9edb7e5e54dcbb59c96e6b954c2f86afa0c2c00f39a6",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp": "d7d20d3898373965a02e12bcbae31b674dc49137073018aaf37f627d7f7e0c12",
+    "src/nouveau/tgd3d/tgd3d_vk.h": "05e30d87c3bcf2656de27481e09ded9beaa285a61df7c47883614f5680517793",
+    "src/nouveau/vulkan/nvk_device.c": "b9026a9d38a12efe11ef5f14588e19a727158ecc0925a1ae613d58e7cfc105f9",
+    "src/nouveau/vulkan/nvk_tgd3d_state.c": "cf753fc5c54aa9ad38d38bfac08f10e6f9f4a9f13a5a3090b71cb4141a93520c",
+    "src/nouveau/vulkan/nvk_tgd3d_state.h": "b05be852a574a3386681295c54dabefb0302519051886b05433a7de163a13a6f",
+    "src/nouveau/vulkan/test_tgd3d_state.c": "f779d83e955a107aca330f348414ad7f453ea2a8b91985d386b4eb04319d6a28",
+    "src/vulkan/runtime/vk_graphics_state.c": "aac48d81a18ddd0bd335d21c6fdfdf2e553ee68a9f90d21fa6987e13dd587c3d",
+    "src/vulkan/runtime/vk_graphics_state.h": "2a0377ca6b4b71a11c333897adcd4a5826f55861094015e4ab1addf5923baed5",
+    "src/vulkan/util/vk_internal_exts.h": "62aa3235d7b11fac7b40e5c817e755d09f5c8a566f2f62c6bee564859f44704e"
+  },
+  "findings": [],
+  "checked": [
+    "Published raster v1 POD/query/API layout remains unchanged. A distinct additional query negotiates only the measured subsets.",
+    "Both additional payloads use fixed-width 32-bit fields with 72-byte assertions on all ABIs. Full local snapshots precede validation and mutation.",
+    "Receivers verify owner, RECORDING, version/size/group, booleans/enums, finite blend constants and enabled logic/dual-source features. Dirty updates use the same runtime SET_DYN macros as original calls.",
+    "Depth/stencil preserves full uint32 inputs until the common uint8 stencil mask/reference truncation. Front/back ops and depth/stencil bounds state are independent.",
+    "Frontend keeps readonly DSV write suppression and integer/X8 attachment filtering. Single-target batching requires count==1; zero/MRT and unadvertised architectures keep original calls.",
+    "Capability advertisement is depth on Win64, single-blend only ARM64EC. I386 keeps original paths after mixed/no measured benefit.",
+    "No command snapshot, resource ownership/refcount, WDDM completion, WFI, cache policy, or recovery logic changed."
+  ],
+  "validation_done": {
+    "full_targets": 6,
+    "frontend_windows_abis": 3,
+    "receiver_and_meta_windows_exes": 6,
+    "receiver_additional_comparisons_per_abi": 1536,
+    "B0_reference_clients": 3,
+    "B0_pixel_oracles_per_client": 14
+  },
+  "validation_pending": [
+    "Old ICD fallback and raster v1 compatibility",
+    "Matched additional off/on, actual calls, pixels and exit",
+    "B0 restoration and cleanup"
+  ],
+  "limits": "CPU prototype measurements select admission scopes; production frame time/FPS has not been measured."
+}
