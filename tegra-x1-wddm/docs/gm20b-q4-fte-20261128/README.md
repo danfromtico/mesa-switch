@@ -25,3 +25,23 @@ boot 111402 的 ARM64、x64、ARM64EC 三个系统客户端均通过硬件三角
 x64 的已验收 EC 源码与仓库基点的 NVK 生产输入一致。私有 x86 日用文件 cc343903… 来自 70f0e724 的应用分支，与 4b002d53 在绘图、队列和 GDI 呈现上存在实际差异。已将第一个 x86 仓库基点启动单列，并从日用源码构建配套观测版。[源码与二进制登记](daily-source-lineage.json)
 
 旧应用分支的 I386 观测版已完成全目标构建并签名。逐行拷贝、StretchBlt、GPU fence、GdiFlush、DwmFlush 和错误返回均保留。[日用 x86 来源构建](daily-x86-observer-build.json)
+
+第 1 个正式启动为 boot 111402。每 ABI 一次热身及八次正式回放，计时、DLL 身份、功耗、ETW 和清理可逐项复核。[a1 实机回执](frame-block-a1.json)
+
+第 2 个正式启动为 boot 111574。每 ABI 一次热身及八次正式回放，计时、DLL 身份、功耗、ETW 和清理可逐项复核。[daily1 实机回执](frame-block-daily1.json)
+
+第 3 个正式启动为 boot 111751。每 ABI 一次热身及八次正式回放，计时、DLL 身份、功耗、ETW 和清理可逐项复核。[b1 实机回执](frame-block-b1.json)
+
+第 4 个正式启动为 boot 111927。每 ABI 一次热身及八次正式回放，计时、DLL 身份、功耗、ETW 和清理可逐项复核。[a2 实机回执](frame-block-a2.json)
+
+第 5 个正式启动为 boot 112107。每 ABI 一次热身及八次正式回放，计时、DLL 身份、功耗、ETW 和清理可逐项复核。[b2 实机回执](frame-block-b2.json)
+
+第 6 个正式启动为 boot 112284。每 ABI 一次热身及八次正式回放，计时、DLL 身份、功耗、ETW 和清理可逐项复核。[a3 实机回执](frame-block-a3.json)
+
+## 配对结论与恢复
+
+LibreQuake Lite v0.09-beta / FTEQW 固定回放，主比较五个相邻启动，每 ABI 八个配对位置，两种顺序。x86 三组配对中位每帧 -9.99 / -6.59 / -3.25 ms，方向 8/8、8/8、7/8，同构建 MAD 0.394 ms，最坏回退 0.098 ms，三次均达到 §3.2。x64 分别 -8.07 / -3.35 / +1.23 ms，方向 6/8、6/8、0/8，MAD 1.280 ms，最坏回退 32.97 ms，游戏提速未达到 §3.2。两 ABI 各次配对中位均符合 §0.2 的游戏不劣化检查。
+
+108 个实际 FTE 进程分布在六个完整启动组，包含每 ABI 每组一次热身。主比较计 80 个正式进程，另 16 个保留作源码或同构建复核。所有计入的游戏进程均有实载路径/哈希、508 帧、正常退出、可见 640×360 窗口和零备用限帧调用。独立驱动日志给出完整呈现及 host fence/GDI/DwmFlush 时间；Windows render packet 按进程、context 代际、提交及抢占恢复关联。五个主比较启动的 ETW 丢失数 x64 30,646，x86 6,739，每 ABI 有 3/8 位置五份 ETW 全无丢失。队列分布的删失已逐项报告。
+
+最近恢复为日用 boot 112460、Code 0、oem53.inf 与永久许可。x86 的游戏结果对应整个候选组合。Q5 负责核实正式产物及能单独晋升的范围。[游戏实机数据](paired-game-hardware.json) [资格判定](paired-qualification.json) [ETW 范围与删失](etw-summary.json) [许可与启动](controlled-restarts.json) [恢复与清理](completion-cleanup.json)

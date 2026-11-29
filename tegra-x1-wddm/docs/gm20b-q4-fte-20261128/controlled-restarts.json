@@ -1,0 +1,416 @@
+{
+  "transitions": [
+    {
+      "action": "frame-close-for-a1",
+      "utc": "2026-11-28T22:11:21.1149908Z",
+      "boot": 111312,
+      "code": 43,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111312,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111295,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-for-a1.stdout",
+        "sha256": "2a954c50d44981a157717af262e90e68445afaff2bf0d987685be86d6629ed99"
+      }
+    },
+    {
+      "action": "frame-arm-a1",
+      "utc": "2026-11-28T22:14:29.4235699Z",
+      "boot": 111402,
+      "code": 0,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": true,
+      "token": 0,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111402,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111385,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-arm-a1.stdout",
+        "sha256": "f99affa2d01866708275c99f01276cd2a1c0467ba58dff0d57c78fd7b9f81a98"
+      }
+    },
+    {
+      "action": "frame-close-for-daily1",
+      "utc": "2026-11-28T22:37:22.8512167Z",
+      "boot": 111489,
+      "code": 43,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111489,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111472,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-for-daily1.stdout",
+        "sha256": "ad14f5b36155bf71fc2f10649e24279c6ebb6cc14414ea9e09406558b101fd1b"
+      }
+    },
+    {
+      "action": "frame-arm-daily1",
+      "utc": "2026-11-28T22:40:08.5693137Z",
+      "boot": 111574,
+      "code": 0,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": true,
+      "token": 0,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111574,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111557,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-arm-daily1.stdout",
+        "sha256": "041b814407790d63cd323c4353826042de392f82cc383ce397a46cc19f94e2fd"
+      }
+    },
+    {
+      "action": "frame-close-for-b1",
+      "utc": "2026-11-28T22:58:23.1797627Z",
+      "boot": 111666,
+      "code": 43,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111666,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111649,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-for-b1.stdout",
+        "sha256": "a8b2ff92d04694edc5f7ca1ad42ff53249a4170ca9bf194803c9747b7fcbe875"
+      }
+    },
+    {
+      "action": "frame-arm-b1",
+      "utc": "2026-11-28T23:01:14.9939302Z",
+      "boot": 111751,
+      "code": 0,
+      "inf": "oem0.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-B",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "one_time": true,
+      "token": 0,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111751,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111734,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-arm-b1.stdout",
+        "sha256": "14504b81be0b44f099f8735892c2eb42b1cef165b182b58024948bf5b828c474"
+      }
+    },
+    {
+      "action": "frame-close-for-a2",
+      "utc": "2026-11-28T23:17:52.2532724Z",
+      "boot": 111838,
+      "code": 43,
+      "inf": "oem0.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-B",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111838,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111821,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-for-a2.stdout",
+        "sha256": "41ba01a08e17dd94d27a7122bc2a395e6c61a5eb6ec1b9f213b1d47c9810cc15"
+      }
+    },
+    {
+      "action": "frame-arm-a2",
+      "utc": "2026-11-28T23:20:47.2695234Z",
+      "boot": 111927,
+      "code": 0,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": true,
+      "token": 0,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 111927,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111908,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-arm-a2.stdout",
+        "sha256": "a96d509d09889c0bcdd9644aa0c27f70962265b01aa3a544a8d00ace2389302e"
+      }
+    },
+    {
+      "action": "frame-close-for-b2",
+      "utc": "2026-11-28T23:38:36.1159614Z",
+      "boot": 112014,
+      "code": 43,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 112014,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 111997,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-for-b2.stdout",
+        "sha256": "46f8661980765ff4551632b3f90d9672c41792a7af02f446ecce9aee23e4cc7e"
+      }
+    },
+    {
+      "action": "frame-arm-b2",
+      "utc": "2026-11-28T23:41:26.2733761Z",
+      "boot": 112107,
+      "code": 0,
+      "inf": "oem0.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-B",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "one_time": true,
+      "token": 0,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 112107,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 112086,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-arm-b2.stdout",
+        "sha256": "9bebe6e0ed536da2686f9a90a1aefe1d33520bccdc51cc4ec3397cb0bd17d211"
+      }
+    },
+    {
+      "action": "frame-close-for-a3",
+      "utc": "2026-11-28T23:58:55.9221472Z",
+      "boot": 112195,
+      "code": 43,
+      "inf": "oem0.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-B",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 112195,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 112178,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-for-a3.stdout",
+        "sha256": "dea43e86e1a338371bc587cfe287a83307ef0c16896daf8084a9343862859657"
+      }
+    },
+    {
+      "action": "frame-arm-a3",
+      "utc": "2026-11-29T00:01:42.2507397Z",
+      "boot": 112284,
+      "code": 0,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": true,
+      "token": 0,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 112284,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 112267,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-arm-a3.stdout",
+        "sha256": "7436c7673d66a77398340d16014a78af7b621c15701a0d02bfbfe7fd4ea7ab38"
+      }
+    },
+    {
+      "action": "frame-close-final",
+      "utc": "2026-11-29T00:19:51.3961336Z",
+      "boot": 112371,
+      "code": 43,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-A",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": false,
+      "token": null,
+      "permanent": false,
+      "events": [
+        {
+          "id": 12,
+          "record": 112371,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 112354,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-close-final.stdout",
+        "sha256": "c499e10b3cb71fac4eaac40012669005c01c7197ca1f5c4fb54c986c93426760"
+      }
+    },
+    {
+      "action": "frame-restore-final",
+      "utc": "2026-11-29T00:22:30.8746866Z",
+      "boot": 112460,
+      "code": 0,
+      "inf": "oem53.inf",
+      "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "one_time": false,
+      "token": null,
+      "permanent": true,
+      "events": [
+        {
+          "id": 12,
+          "record": 112460,
+          "provider": "Microsoft-Windows-Kernel-General"
+        },
+        {
+          "id": 1074,
+          "record": 112439,
+          "provider": "User32"
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/verified-frame-restore-final.stdout",
+        "sha256": "9288145ec113803840e4205c6bc577918cbd5a6dc45707d3f0734ae683f0a28c"
+      }
+    }
+  ],
+  "preliminary_transitions": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pilot-restoration.json",
+    "sha256": "016415256fdb077ec1563fe2b6d89a1c4da91862af29022f2aba40745515cb76"
+  },
+  "final": {
+    "boot": 112460,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-29T00:22:50.7013825Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 89
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  }
+}

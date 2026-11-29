@@ -70,5 +70,6 @@
     "a2_a3": "Same system control; private x86 observer derived from the daily application source.",
     "b1_b2": "Retained candidate from 3e133. For x86 this distribution includes inherited production draw, queue and Win32 WSI differences as well as the follow-up deltas."
   },
-  "qualification": "All reported game arms are matched uncapped observations, with production hashes and diagnostic hashes separately identified. The actual daily signed bytes were retained in rollback."
+  "qualification": "All reported game arms are matched uncapped observations, with production hashes and diagnostic hashes separately identified. The actual daily signed bytes were retained in rollback.",
+  "pre_candidate_pairing": "Before B1, prescribe the contiguous daily1/B1/A2/B2/A3 sequence as primary for both ABIs. Retain the earlier x64 A1 as same-source sensitivity and the earlier x86 A1 only as a repository-base comparison."
 }

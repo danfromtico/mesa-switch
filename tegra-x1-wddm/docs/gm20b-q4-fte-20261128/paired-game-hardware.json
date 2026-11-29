@@ -1,0 +1,913 @@
+{
+  "workload": {
+    "game": "LibreQuake Lite v0.09-beta",
+    "engine": "FTEQW",
+    "commit": "c781d13255ce72fcd24e47567244f970e1ba7c50",
+    "pipeline": "D3D9 through DXVK 3.1.1, GM20B",
+    "resolution": [
+      640,
+      360
+    ],
+    "active_frame_limiter": false,
+    "sources": {
+      "win64": {
+        "name": "fteqw-win64-c781d13.zip",
+        "sha256": "7da75f5f6a64ee8f988507bccb0081d58e119947b3132d583273840c19cc3fa9",
+        "url": "https://github.com/fte-team/fteqw/releases/download/2025-09-27/fteqw-win64-c781d13.zip"
+      },
+      "win32": {
+        "name": "fteqw-win32-c781d13.zip",
+        "sha256": "f661a1960b243bfd736e862fbde5e075b4366232427be2da964762ce4625b77e",
+        "url": "https://github.com/fte-team/fteqw/releases/download/2025-09-27/fteqw-win32-c781d13.zip"
+      },
+      "lite": {
+        "name": "lite.zip",
+        "sha256": "428e736b2f01d953e09a08c60bee975bdc4a0ac2219e97fa095c8af41754da83",
+        "url": "https://github.com/lavenderdotpet/LibreQuake/releases/download/v0.09-beta/lite.zip"
+      }
+    },
+    "executables": {
+      "x64": {
+        "exe": "fteqw64.exe",
+        "file": "fteqw64.exe",
+        "sha256": "549b71a70c450252b5ed83748c8ac41a7a8d01280c7810be840c13badc321840",
+        "machine": "0x8664"
+      },
+      "x86": {
+        "exe": "fteqw.exe",
+        "file": "fteqw.exe",
+        "sha256": "7d162ac6c0ba140f292f11c04b42d8e0af895db994fbc0efe40ab72126be4add",
+        "machine": "0x14c"
+      }
+    },
+    "demo": {
+      "original": "lite/id1/pak0.pak:demo1.dem",
+      "original_sha256": "e52bec859d49fbd5cf6dcfedb5f0402dda846c7cff0c22b0dfa64108272bfb7a",
+      "original_messages": 4533,
+      "map": "lq_e0m1",
+      "map_sha256": "1d0bda4abd9de6a31272e611c3f5b2450f041b15db923e91c7e9e699eca363af",
+      "fixture": "q4_lq_e0m1.dem",
+      "fixture_sha256": "34c4b645dbce80e2d27cc83e1ac53a2615ddb4ce420fbfb077786dcd81f4398f",
+      "prefix_messages": 512,
+      "original_disconnect_hex": "02",
+      "fps_source": "FTE timedemo renders and times engine frames itself; message counts are never FPS."
+    },
+    "game_config_sha256": "94b70ddafae58c61a4f7da5e0d6e77736c406cad4653ab3da76d3cdc7ae99d26",
+    "dxvk_config_sha256": "b202bba3a13a0fa97421467f8a720dc64165b417afb7fe493aac041a04e4dfec",
+    "primary_sources": {
+      "renderer": "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/engine/d3d/vid_d3d.c",
+      "timedemo": "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/engine/client/cl_demo.c",
+      "limiter": "https://raw.githubusercontent.com/doitsujin/dxvk/v3.1.1/dxvk.conf"
+    }
+  },
+  "boot_profiles": {
+    "a1": {
+      "boot": 111402,
+      "code": 0,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "inf": "oem53.inf",
+      "eight_components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+        "tg_nvk_x64.dll": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "cd9124a1b8a20283a7b0eb311b90da4ee2917e09323fca37e82f46575620be9f",
+        "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+      },
+      "private_I386_ICD": "4ed67bfe792d8dd13eb5bae76998aecc79e95e27b1a26e9a78f018f535ec290a",
+      "source_scope": {
+        "x64": "Source-equivalent daily EC control",
+        "x86": "Repository base control (supplementary)"
+      },
+      "cases": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a1.json",
+        "sha256": "c1c479995f37294d6749bb7b910d93332a197207eb3ffad78c606e1a4075c41c"
+      }
+    },
+    "daily1": {
+      "boot": 111574,
+      "code": 0,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "inf": "oem53.inf",
+      "eight_components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+        "tg_nvk_x64.dll": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "cd9124a1b8a20283a7b0eb311b90da4ee2917e09323fca37e82f46575620be9f",
+        "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+      },
+      "private_I386_ICD": "761f1eb64ecdd7cade8c81abee17be17072fb5b57fbab52d3a10d928a1cbc153",
+      "source_scope": {
+        "x64": "Source-equivalent daily EC control",
+        "x86": "Verified daily I386 source control"
+      },
+      "cases": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-daily1.json",
+        "sha256": "a6596b9a599ab28ff81fd7dc51f36939a0a52cbba9a8e800f066dcd7f7de5281"
+      }
+    },
+    "b1": {
+      "boot": 111751,
+      "code": 0,
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "inf": "oem0.inf",
+      "eight_components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+        "tg_nvk_x64.dll": "92a2b5b5a7e6b31bded3517d0e6e9560cd99334584321b16179753aef9b79d7f",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "bb2115619746e0e5e05069de98052ef66d9cb541fc8689686412331587aece70",
+        "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+      },
+      "private_I386_ICD": "f868789bb160c383eac841f6f3cafe61ec043eeddad2b1350b50161de8797bbf",
+      "source_scope": {
+        "x64": "Retained proposed EC source",
+        "x86": "Retained proposed I386 source"
+      },
+      "cases": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-b1.json",
+        "sha256": "83f88b8d684e74d2965c0c5b7999d03f7067808140ec2c7deef9e007935e4273"
+      }
+    },
+    "a2": {
+      "boot": 111927,
+      "code": 0,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "inf": "oem53.inf",
+      "eight_components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+        "tg_nvk_x64.dll": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "cd9124a1b8a20283a7b0eb311b90da4ee2917e09323fca37e82f46575620be9f",
+        "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+      },
+      "private_I386_ICD": "761f1eb64ecdd7cade8c81abee17be17072fb5b57fbab52d3a10d928a1cbc153",
+      "source_scope": {
+        "x64": "Source-equivalent daily EC control",
+        "x86": "Verified daily I386 source control"
+      },
+      "cases": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a2.json",
+        "sha256": "cd6ce8c0804d7b8fdfea39f044113682c577e5bcb6ba3441c3339c03d588fa74"
+      }
+    },
+    "b2": {
+      "boot": 112107,
+      "code": 0,
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "inf": "oem0.inf",
+      "eight_components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+        "tg_nvk_x64.dll": "92a2b5b5a7e6b31bded3517d0e6e9560cd99334584321b16179753aef9b79d7f",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "bb2115619746e0e5e05069de98052ef66d9cb541fc8689686412331587aece70",
+        "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+      },
+      "private_I386_ICD": "f868789bb160c383eac841f6f3cafe61ec043eeddad2b1350b50161de8797bbf",
+      "source_scope": {
+        "x64": "Retained proposed EC source",
+        "x86": "Retained proposed I386 source"
+      },
+      "cases": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-b2.json",
+        "sha256": "a23c79b6c73abf3cbf6428526ef75e57ba175d3b05ccc9a7ecf63ad3813c62fe"
+      }
+    },
+    "a3": {
+      "boot": 112284,
+      "code": 0,
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "inf": "oem53.inf",
+      "eight_components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+        "tg_nvk_x64.dll": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "cd9124a1b8a20283a7b0eb311b90da4ee2917e09323fca37e82f46575620be9f",
+        "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+      },
+      "private_I386_ICD": "761f1eb64ecdd7cade8c81abee17be17072fb5b57fbab52d3a10d928a1cbc153",
+      "source_scope": {
+        "x64": "Source-equivalent daily EC control",
+        "x86": "Verified daily I386 source control"
+      },
+      "cases": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a3.json",
+        "sha256": "4bce22ce41bba092a16b6815de1a0741dec3cfd1c3267e14ba9c7900c3442f15"
+      }
+    }
+  },
+  "system_clients": {
+    "a1": {
+      "semantic_check": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-client-qualification-a1.json",
+        "sha256": "64b9e6d4663b82e4d19fca1589b37e13986ac08d6600d0ac19fa09c51b048dc0"
+      },
+      "raw_paths_hashes_pixels_exits": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-hardware-clients-a1.stdout",
+        "sha256": "04258dd9952cd1e7bdf43a1f1d058454e2fc5695eaad13694f495f92f73da881"
+      }
+    },
+    "b1": {
+      "semantic_check": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-client-qualification-b1.json",
+        "sha256": "cd8890f757575ecffb040f5b1dd46085f37b3d85772755d1110a454ffa281e46"
+      },
+      "raw_paths_hashes_pixels_exits": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-hardware-clients-b1.stdout",
+        "sha256": "1d49ac4be888dbbfd64d5479ae0df2d1960f36c7ec0ba4ca34af028c760623e9"
+      }
+    }
+  },
+  "runtime_gate": "One-time grant consumed on all measurement boots. All counted FTE processes exited normally, used the expected hardware images and rendered the fixed demo. Per-swapchain counters show zero fallback timer use. Physical panel and touch were not observed in Q4.",
+  "primary": {
+    "x64": {
+      "same_build_mad_ms": 1.2795275590551185,
+      "same_build_AAA_raw_ms": [
+        0.39370078740157766,
+        -1.1811023622047259,
+        0.4921259842519703,
+        -1.1811023622047259,
+        -1.9685039370078812,
+        0.19685039370078528,
+        3.740157480314963,
+        1.3779527559055111
+      ],
+      "comparisons": {
+        "B1_minus_mean_A1_A2": {
+          "ms_per_frame": {
+            "paired_ms_per_frame": [
+              -7.972440944881889,
+              32.97244094488188,
+              9.4488188976378,
+              -8.169291338582674,
+              -8.956692913385822,
+              -8.661417322834637,
+              -5.511811023622052,
+              -8.661417322834652
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -8.070866141732282,
+              "p95": 32.97244094488188,
+              "maximum": 32.97244094488188,
+              "minimum": -8.956692913385822
+            },
+            "direction_improved": 6,
+            "worst_regression": 32.97244094488188,
+            "keep_threshold_met": false,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -7.972440944881889,
+              "p95": -5.511811023622052,
+              "maximum": -5.511811023622052,
+              "minimum": -8.956692913385822
+            }
+          },
+          "FTE_fps_paired": {
+            "paired_delta": [
+              4.950000000000003,
+              -5.199999999999999,
+              -3.0,
+              5.100000000000001,
+              5.449999999999999,
+              5.350000000000001,
+              3.5500000000000007,
+              5.100000000000001
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 5.025000000000002,
+              "p95": 5.449999999999999,
+              "max": 5.449999999999999,
+              "min": -5.199999999999999
+            },
+            "improved": 6,
+            "worst_regression": 5.199999999999999,
+            "lossless_sensitivity": {
+              "n": 3,
+              "median": 4.950000000000003,
+              "p95": 5.449999999999999,
+              "max": 5.449999999999999,
+              "min": 3.5500000000000007
+            }
+          }
+        },
+        "mean_B1_B2_minus_A2": {
+          "ms_per_frame": {
+            "paired_ms_per_frame": [
+              -3.6417322834645702,
+              18.110236220472444,
+              5.511811023622045,
+              -3.0511811023622073,
+              -3.2480314960629926,
+              -3.740157480314963,
+              -3.444881889763785,
+              -4.822834645669289
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -3.3464566929133888,
+              "p95": 18.110236220472444,
+              "maximum": 18.110236220472444,
+              "minimum": -4.822834645669289
+            },
+            "direction_improved": 6,
+            "worst_regression": 18.110236220472444,
+            "keep_threshold_met": false,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -3.444881889763785,
+              "p95": -3.2480314960629926,
+              "maximum": -3.2480314960629926,
+              "minimum": -3.6417322834645702
+            }
+          },
+          "FTE_fps_paired": {
+            "paired_delta": [
+              2.3000000000000007,
+              -3.0,
+              -1.8000000000000007,
+              2.099999999999998,
+              2.1000000000000014,
+              2.4499999999999993,
+              2.1999999999999993,
+              2.8000000000000007
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 2.1500000000000004,
+              "p95": 2.8000000000000007,
+              "max": 2.8000000000000007,
+              "min": -3.0
+            },
+            "improved": 6,
+            "worst_regression": 3.0,
+            "lossless_sensitivity": {
+              "n": 3,
+              "median": 2.1999999999999993,
+              "p95": 2.3000000000000007,
+              "max": 2.3000000000000007,
+              "min": 2.1000000000000014
+            }
+          }
+        },
+        "B2_minus_mean_A2_A3": {
+          "ms_per_frame": {
+            "paired_ms_per_frame": [
+              1.0826771653543332,
+              2.0669291338582667,
+              2.0669291338582667,
+              0.8858267716535408,
+              0.4921259842519703,
+              1.3779527559055111,
+              2.3622047244094517,
+              0.39370078740157766
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 1.2303149606299222,
+              "p95": 2.3622047244094517,
+              "maximum": 2.3622047244094517,
+              "minimum": 0.39370078740157766
+            },
+            "direction_improved": 0,
+            "worst_regression": 2.3622047244094517,
+            "keep_threshold_met": false,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": 1.0826771653543332,
+              "p95": 2.3622047244094517,
+              "maximum": 2.3622047244094517,
+              "minimum": 0.4921259842519703
+            }
+          },
+          "FTE_fps_paired": {
+            "paired_delta": [
+              -0.5500000000000007,
+              -0.5500000000000007,
+              -0.75,
+              -0.34999999999999787,
+              -0.1999999999999993,
+              -0.6000000000000014,
+              -1.2499999999999964,
+              -0.1999999999999993
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -0.5500000000000007,
+              "p95": -0.1999999999999993,
+              "max": -0.1999999999999993,
+              "min": -1.2499999999999964
+            },
+            "improved": 0,
+            "worst_regression": 1.2499999999999964,
+            "lossless_sensitivity": {
+              "n": 3,
+              "median": -0.5500000000000007,
+              "p95": -0.1999999999999993,
+              "max": -0.1999999999999993,
+              "min": -1.2499999999999964
+            }
+          }
+        }
+      },
+      "complete_lossless_ETW_slots_across_all_5_boots": [
+        0,
+        4,
+        6
+      ],
+      "keep_threshold_each_order": false,
+      "game_median_non_regression_each_order": true,
+      "additional_initial_control": {
+        "rows": [
+          {
+            "slot": 0,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 45.07874015748032,
+            "daily_ms": 43.89763779527559,
+            "daily_minus_repository_ms": -1.1811023622047259
+          },
+          {
+            "slot": 1,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 44.488188976377955,
+            "daily_ms": 66.14173228346456,
+            "daily_minus_repository_ms": 21.653543307086608
+          },
+          {
+            "slot": 2,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 45.47244094488189,
+            "daily_ms": 51.77165354330709,
+            "daily_minus_repository_ms": 6.2992125984252
+          },
+          {
+            "slot": 3,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 46.06299212598425,
+            "daily_ms": 45.47244094488189,
+            "daily_minus_repository_ms": -0.5905511811023629
+          },
+          {
+            "slot": 4,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 47.24409448818898,
+            "daily_ms": 46.25984251968504,
+            "daily_minus_repository_ms": -0.9842519685039406
+          },
+          {
+            "slot": 5,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 44.881889763779526,
+            "daily_ms": 45.669291338582674,
+            "daily_minus_repository_ms": 0.7874015748031482
+          },
+          {
+            "slot": 6,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 45.669291338582674,
+            "daily_ms": 39.76377952755905,
+            "daily_minus_repository_ms": -5.905511811023622
+          },
+          {
+            "slot": 7,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 45.669291338582674,
+            "daily_ms": 45.07874015748032,
+            "daily_minus_repository_ms": -0.5905511811023558
+          }
+        ],
+        "distribution": {
+          "n": 8,
+          "median": -0.5905511811023594,
+          "p95": 21.653543307086608,
+          "maximum": 21.653543307086608,
+          "minimum": -5.905511811023622
+        },
+        "scope": "Two consecutive, separately booted controls. x64 has the same renderer source both times. The earlier x86 block used the repository base and the later block used the actual daily I386 source. This supplementary contrast has no reversed order."
+      },
+      "earlier_control_sensitivity": {
+        "first_control_phase": "a1",
+        "noise_mad_ms": 1.5255905511811036,
+        "comparisons": {
+          "B1_minus_mean_A1_A2": {
+            "paired_ms_per_frame": [
+              -8.562992125984259,
+              43.79921259842519,
+              12.598425196850393,
+              -8.46456692913386,
+              -9.448818897637793,
+              -8.267716535433067,
+              -8.46456692913386,
+              -8.956692913385822
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -8.46456692913386,
+              "p95": 43.79921259842519,
+              "maximum": 43.79921259842519,
+              "minimum": -9.448818897637793
+            },
+            "direction_improved": 6,
+            "worst_regression": 43.79921259842519,
+            "keep_threshold_met": false,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -8.562992125984259,
+              "p95": -8.46456692913386,
+              "maximum": -8.46456692913386,
+              "minimum": -9.448818897637793
+            }
+          },
+          "mean_B1_B2_minus_A2": {
+            "paired_ms_per_frame": [
+              -3.6417322834645702,
+              18.110236220472444,
+              5.511811023622045,
+              -3.0511811023622073,
+              -3.2480314960629926,
+              -3.740157480314963,
+              -3.444881889763785,
+              -4.822834645669289
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -3.3464566929133888,
+              "p95": 18.110236220472444,
+              "maximum": 18.110236220472444,
+              "minimum": -4.822834645669289
+            },
+            "direction_improved": 6,
+            "worst_regression": 18.110236220472444,
+            "keep_threshold_met": false,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -3.444881889763785,
+              "p95": -3.2480314960629926,
+              "maximum": -3.2480314960629926,
+              "minimum": -3.6417322834645702
+            }
+          },
+          "B2_minus_mean_A2_A3": {
+            "paired_ms_per_frame": [
+              1.0826771653543332,
+              2.0669291338582667,
+              2.0669291338582667,
+              0.8858267716535408,
+              0.4921259842519703,
+              1.3779527559055111,
+              2.3622047244094517,
+              0.39370078740157766
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 1.2303149606299222,
+              "p95": 2.3622047244094517,
+              "maximum": 2.3622047244094517,
+              "minimum": 0.39370078740157766
+            },
+            "direction_improved": 0,
+            "worst_regression": 2.3622047244094517,
+            "keep_threshold_met": false,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": 1.0826771653543332,
+              "p95": 2.3622047244094517,
+              "maximum": 2.3622047244094517,
+              "minimum": 0.4921259842519703
+            }
+          }
+        },
+        "all_five_traces_lossless_slots": [
+          0,
+          4,
+          6
+        ]
+      }
+    },
+    "x86": {
+      "same_build_mad_ms": 0.3937007874015741,
+      "same_build_AAA_raw_ms": [
+        -0.5905511811023629,
+        -0.4921259842519703,
+        0.7874015748031482,
+        -0.8858267716535408,
+        2.0669291338582667,
+        0.5905511811023629,
+        -0.9842519685039406,
+        -0.8858267716535337
+      ],
+      "comparisons": {
+        "B1_minus_mean_A1_A2": {
+          "ms_per_frame": {
+            "paired_ms_per_frame": [
+              -10.137795275590548,
+              -9.84251968503937,
+              -10.137795275590555,
+              -10.629921259842519,
+              -10.728346456692918,
+              -9.84251968503937,
+              -9.74409448818897,
+              -9.251968503937015
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -9.99015748031496,
+              "p95": -9.251968503937015,
+              "maximum": -9.251968503937015,
+              "minimum": -10.728346456692918
+            },
+            "direction_improved": 8,
+            "worst_regression": 0,
+            "keep_threshold_met": true,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -9.84251968503937,
+              "p95": -9.251968503937015,
+              "maximum": -9.251968503937015,
+              "minimum": -10.137795275590548
+            }
+          },
+          "FTE_fps_paired": {
+            "paired_delta": [
+              6.200000000000003,
+              5.9999999999999964,
+              6.050000000000001,
+              6.350000000000001,
+              6.5,
+              5.949999999999999,
+              5.900000000000002,
+              5.600000000000001
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 6.024999999999999,
+              "p95": 6.5,
+              "max": 6.5,
+              "min": 5.600000000000001
+            },
+            "improved": 8,
+            "worst_regression": 0,
+            "lossless_sensitivity": {
+              "n": 3,
+              "median": 5.949999999999999,
+              "p95": 6.200000000000003,
+              "max": 6.200000000000003,
+              "min": 5.600000000000001
+            }
+          }
+        },
+        "mean_B1_B2_minus_A2": {
+          "ms_per_frame": {
+            "paired_ms_per_frame": [
+              -6.1023622047244075,
+              -6.69291338582677,
+              -7.283464566929133,
+              -6.496062992125985,
+              -7.677165354330711,
+              -7.086614173228341,
+              -4.330708661417319,
+              -5.807086614173237
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -6.594488188976378,
+              "p95": -4.330708661417319,
+              "maximum": -4.330708661417319,
+              "minimum": -7.677165354330711
+            },
+            "direction_improved": 8,
+            "worst_regression": 0,
+            "keep_threshold_met": true,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -6.1023622047244075,
+              "p95": -5.807086614173237,
+              "maximum": -5.807086614173237,
+              "minimum": -7.086614173228341
+            }
+          },
+          "FTE_fps_paired": {
+            "paired_delta": [
+              3.650000000000002,
+              3.8999999999999986,
+              4.150000000000002,
+              3.8000000000000007,
+              4.350000000000001,
+              4.0,
+              2.6999999999999993,
+              3.4499999999999993
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 3.8499999999999996,
+              "p95": 4.350000000000001,
+              "max": 4.350000000000001,
+              "min": 2.6999999999999993
+            },
+            "improved": 8,
+            "worst_regression": 0,
+            "lossless_sensitivity": {
+              "n": 3,
+              "median": 3.650000000000002,
+              "p95": 4.0,
+              "max": 4.0,
+              "min": 3.4499999999999993
+            }
+          }
+        },
+        "B2_minus_mean_A2_A3": {
+          "ms_per_frame": {
+            "paired_ms_per_frame": [
+              -2.6574803149606225,
+              -4.035433070866148,
+              -3.6417322834645702,
+              -3.2480314960629926,
+              -2.559055118110237,
+              -3.740157480314963,
+              0.09842519685039264,
+              -3.2480314960629926
+            ],
+            "distribution": {
+              "n": 8,
+              "median": -3.2480314960629926,
+              "p95": 0.09842519685039264,
+              "maximum": 0.09842519685039264,
+              "minimum": -4.035433070866148
+            },
+            "direction_improved": 7,
+            "worst_regression": 0.09842519685039264,
+            "keep_threshold_met": true,
+            "game_median_no_regression_over_mad": true,
+            "lossless_slot_sensitivity": {
+              "n": 3,
+              "median": -3.2480314960629926,
+              "p95": -2.6574803149606225,
+              "maximum": -2.6574803149606225,
+              "minimum": -3.740157480314963
+            }
+          },
+          "FTE_fps_paired": {
+            "paired_delta": [
+              1.4000000000000021,
+              2.0500000000000007,
+              1.8499999999999979,
+              1.6500000000000021,
+              1.25,
+              1.8499999999999979,
+              -0.05000000000000071,
+              1.7500000000000036
+            ],
+            "distribution": {
+              "n": 8,
+              "median": 1.7000000000000028,
+              "p95": 2.0500000000000007,
+              "max": 2.0500000000000007,
+              "min": -0.05000000000000071
+            },
+            "improved": 7,
+            "worst_regression": 0.05000000000000071,
+            "lossless_sensitivity": {
+              "n": 3,
+              "median": 1.7500000000000036,
+              "p95": 1.8499999999999979,
+              "max": 1.8499999999999979,
+              "min": 1.4000000000000021
+            }
+          }
+        }
+      },
+      "complete_lossless_ETW_slots_across_all_5_boots": [
+        0,
+        5,
+        7
+      ],
+      "keep_threshold_each_order": true,
+      "game_median_non_regression_each_order": true,
+      "additional_initial_control": {
+        "rows": [
+          {
+            "slot": 0,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 44.68503937007874,
+            "daily_ms": 46.653543307086615,
+            "daily_minus_repository_ms": 1.968503937007874
+          },
+          {
+            "slot": 1,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 43.110236220472444,
+            "daily_ms": 46.25984251968504,
+            "daily_minus_repository_ms": 3.149606299212593
+          },
+          {
+            "slot": 2,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 43.7007874015748,
+            "daily_ms": 45.86614173228347,
+            "daily_minus_repository_ms": 2.1653543307086665
+          },
+          {
+            "slot": 3,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 40.55118110236221,
+            "daily_ms": 47.24409448818898,
+            "daily_minus_repository_ms": 6.69291338582677
+          },
+          {
+            "slot": 4,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 43.110236220472444,
+            "daily_ms": 45.86614173228347,
+            "daily_minus_repository_ms": 2.7559055118110223
+          },
+          {
+            "slot": 5,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 43.89763779527559,
+            "daily_ms": 45.669291338582674,
+            "daily_minus_repository_ms": 1.7716535433070817
+          },
+          {
+            "slot": 6,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 44.881889763779526,
+            "daily_ms": 46.653543307086615,
+            "daily_minus_repository_ms": 1.7716535433070888
+          },
+          {
+            "slot": 7,
+            "repository_boot": 111402,
+            "daily_boot": 111574,
+            "repository_ms": 43.7007874015748,
+            "daily_ms": 46.25984251968504,
+            "daily_minus_repository_ms": 2.559055118110237
+          }
+        ],
+        "distribution": {
+          "n": 8,
+          "median": 2.3622047244094517,
+          "p95": 6.69291338582677,
+          "maximum": 6.69291338582677,
+          "minimum": 1.7716535433070817
+        },
+        "scope": "Two consecutive, separately booted controls. x64 has the same renderer source both times. The earlier x86 block used the repository base and the later block used the actual daily I386 source. This supplementary contrast has no reversed order."
+      }
+    }
+  },
+  "matched_conditions": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/matched-game-conditions.json",
+    "sha256": "a34b33fa8b367e05788741a2c616a75eec79e7318999e6336014e62394f41a9b"
+  },
+  "raw_engine_pairs": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/paired-results.json",
+    "sha256": "f96bb8689c1e7174336e75239876fc734ef22d5d1eba3c811715c22420fde1b7"
+  },
+  "tails_fps_and_wait_pairs": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/paired-game-observables.json",
+    "sha256": "27f486e478663e4d9ac18ffc990bc44e139b40e45f08bdcbd8f7dcebc37f5243"
+  },
+  "first_direction_x64_tail": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/first-direction-x64-tail.json",
+    "sha256": "bf2d81f4ba2ec75c59d34751429f07c7467cd8d2fa326103eadd719a2ed63e50"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "restored": {
+    "boot": 112460,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-29T00:22:50.7013825Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 89
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "eight_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "full_package": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/framefinal-package.stdout",
+    "sha256": "8f49526bf315b78b6fdad9590c687ae4d072a6e67f1d49448c53b544ff832399"
+  },
+  "private_policy": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/framefinal-private-policy.stdout",
+    "sha256": "437628d94987b4ceb8894423ff9443120bd54260c08924a4ac76b3f5b496b1be"
+  },
+  "owned_tasks_and_payloads": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/q4-cleanup-qualification.json",
+    "sha256": "10361197b2842d83ae096bdc2345f0086ec0e54e86358acb623f6b94220b9d7e"
+  },
+  "retained_for_next_item": [
+    "PresentMon-2.6.0-x64.exe",
+    "daily-x86",
+    "dxvk.conf",
+    "fixture-files-v2.json",
+    "frame-observer",
+    "frame-owned.exe",
+    "frame-plan.json",
+    "frame-trace-v2.exe",
+    "fte",
+    "fte-app-settings.json",
+    "fte-q4-scene-v2.zip",
+    "game-trial-stack.zip",
+    "headroom.exe",
+    "id1",
+    "measure-game-v8.ps1",
+    "power-read.ps1",
+    "scene.json",
+    "settings-original.json",
+    "stack-files.json",
+    "stackB",
+    "system-arm64.exe",
+    "system-arm64ec.exe",
+    "system-x64.exe",
+    "trace-health.exe",
+    "trial-inputs.json",
+    "x64",
+    "x86"
+  ],
+  "unknown_preserved": [],
+  "remaining_driver_store": "Check the retained early KMD OEM registration during Q5. B0 remains bound to oem53.inf."
+}
