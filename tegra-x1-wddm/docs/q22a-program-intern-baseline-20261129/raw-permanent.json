@@ -1,0 +1,91 @@
+{
+  "boot": 119549,
+  "source": "597482defc987319424e1a7ad01ea94f74d88368",
+  "state": {
+    "utc": "2026-11-29T20:08:17.1649044Z",
+    "boot": 119549,
+    "code": 0,
+    "sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "inf": "oem0.inf",
+    "uptime": 0,
+    "startGate": 0,
+    "persistent": true,
+    "oneTime": false,
+    "token": null,
+    "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98",
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\nvk_windows_icd.json",
+    "modules": [
+      {
+        "pid": 1428,
+        "proc": "dwm",
+        "start": "2026-11-29T20:07:15.1012696Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      {
+        "pid": 1428,
+        "proc": "dwm",
+        "start": "2026-11-29T20:07:15.1012696Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL",
+        "sha": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+      },
+      {
+        "pid": 1428,
+        "proc": "dwm",
+        "start": "2026-11-29T20:07:15.1012696Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 1428,
+        "proc": "dwm",
+        "start": "2026-11-29T20:07:15.1012696Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL",
+        "sha": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+      },
+      {
+        "pid": 5352,
+        "proc": "explorer",
+        "start": "2026-11-29T20:07:46.4306823Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      {
+        "pid": 5352,
+        "proc": "explorer",
+        "start": "2026-11-29T20:07:46.4306823Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL",
+        "sha": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+      },
+      {
+        "pid": 5352,
+        "proc": "explorer",
+        "start": "2026-11-29T20:07:46.4306823Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 5352,
+        "proc": "explorer",
+        "start": "2026-11-29T20:07:46.4306823Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL",
+        "sha": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+      }
+    ],
+    "latest_system": 119614
+  },
+  "previous_acceptance": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-promotion/accepted-mainline.json",
+    "sha256": "9a3bb7c34c48d1674a148dc78532bc9ca88491f68951987aa59eba096d861eb6"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-promotion/verified-q22ap-permanent.stdout",
+    "sha256": "8691a91584850063fb22d297e41d2e64a8e3ee997659c9e8ff1d5d59e6a0ee92"
+  }
+}
