@@ -9,3 +9,5 @@
 [策略复核](code-review.json)、[主机控制](policy-host-tests.json)、[Windows 原始输出](policy-windows-tests.stdout)及[Windows 结果](policy-windows-tests.json)：新增 14 项与既有 71 项控制通过；还用当前真实 B0 旧收据核对了解析结果。运行期间原许可、登记与收据未变。当前未安装新策略、未选新基线。
 
 GPU 完整组合的首轮五项通过，随后一项因夹具引用旧 DXBC 目录而未进入绘图。只修正夹具参数，复用相同驱动产物补齐七项，并追加三个与历史 B0 相同的功能对照。共 15 项独立功能案例通过；前一失败原件保留。新对照启动 118032，追踪 4638 项，零无效/丢失；E_PENDING 是入口标记，不是失败。GPU 数据验收已准备，正式设备数据检查与源码 Check 已通过；本次修正单独发布，基线选择和永久许可仍待完成，不声称 FPS 提升。
+
+本次仓库选择采用 [正式资格记录](candidate-trial/qualification.json) 与 [组合原始回执](combination-evidence/index.json)。开放故障条目及状态均未改，只添加限定测试场景的旧/新基线对照；不宣称旧 Present/翻转/强制采样等故障已解决。设备日用启用与私有游戏入口核对另留后续回执。

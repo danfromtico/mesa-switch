@@ -1,0 +1,135 @@
+{
+  "boot": 112813,
+  "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+  "core_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "private_x86": {
+    "role": "A-return",
+    "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+    "sha": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+  },
+  "actual_native_ec_clients": [
+    {
+      "client": "arm64",
+      "pid": 7536,
+      "exit": 0,
+      "exe_sha": "4ed3a2ffe63bff0398ad51d9f97ee5180a1f51301f8b7b1e53a3afd52b9b3a2b",
+      "loads": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL"
+        },
+        {
+          "sha": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL"
+        }
+      ]
+    },
+    {
+      "client": "x64",
+      "pid": 1660,
+      "exit": 0,
+      "exe_sha": "6cc7364f071f8405c1220218da2b950f0b2a96be8829620f9624b1492215a2f1",
+      "loads": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_x64.DLL"
+        },
+        {
+          "sha": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_x64.DLL"
+        }
+      ]
+    },
+    {
+      "client": "arm64ec",
+      "pid": 5580,
+      "exit": 0,
+      "exe_sha": "d2c9e81596daa2b4f300dfb3649636d2ba3eb4cbb6587694df3afdefe66fe0a0",
+      "loads": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_x64.DLL"
+        },
+        {
+          "sha": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_x64.DLL"
+        }
+      ]
+    }
+  ],
+  "original_i386_control": {
+    "boot": 112813,
+    "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "variants": [
+      {
+        "role": "A",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+        "sha": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      },
+      {
+        "role": "B",
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\stackB\\replacement\\x86\\libvulkan_nouveau.dll",
+        "sha": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0"
+      },
+      {
+        "role": "A-return",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+        "sha": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      }
+    ],
+    "raw": "stock-x86-on-b0.stdout",
+    "raw_sha256": "ef83293f5837a4b8cdb5ea7d81db359fe683222211468112f5eb9a7f5694a4ac"
+  },
+  "raw": "daily-reference-after-measure1.stdout",
+  "sha256": "f2671fb996984b13a98bfb9e18366f7836f8cda43f9dbace29f06bb1dd0cba1d",
+  "active_trial_marker": {
+    "schema": 1,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "components": {
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1",
+      "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+      "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+      "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+    },
+    "first_record": 112791,
+    "prior_boot": 112724
+  },
+  "scope": "Fresh positive controls on the owner-selected eight-component B0, plus the already observed private x86 A-return. The legacy accepted receipt and its qualification field were read only."
+}

@@ -1,0 +1,232 @@
+{
+  "date": "2026-11-29T10:28:52.912952+00:00",
+  "authorization": "User: 进主线的都升级基线",
+  "published_head": "154f8d58406c33a5dfc402b111a08b72f014a9f6",
+  "production_source": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "scope": "All currently published mainline optimizations; Q22a/Q22b excluded because not published",
+  "source_identity": "95a30ced..154f8d changes docs only; original accepted Q5 KMD sources unchanged through source",
+  "builds": {
+    "arm64": {
+      "additional": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-additional-arm64.json",
+        "sha256": "8f78466546d877ba0d8c74ce0a4648327dda32cf6b76c5d81ca83d00fdd600bf"
+      },
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-nvk-arm64.json",
+        "sha256": "746cdadd60d7692bc79e4d945ce40a357f3ded75e4df404bf040d31ba2f69ed6"
+      }
+    },
+    "arm64ec": {
+      "additional": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-additional-arm64ec.json",
+        "sha256": "60a0f3627e2cccce28e611aa8e4289166833753160b91a0f937cb03a8fba3394"
+      },
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-nvk-arm64ec.json",
+        "sha256": "a3c8b9bd08ef26eaea42a12ff9b10315e2fac3cc61ce80e87f0c741bfda56f14"
+      }
+    },
+    "x86": {
+      "additional": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-additional-x86.json",
+        "sha256": "96d50a96b67ddb28a5754cc4159b1fc1df31ec99cccba01ca37e7db9abe8db32"
+      },
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/build-nvk-x86.json",
+        "sha256": "d08b7726418e3154af4d2194c175ab3d4b31d97781c426a220ee6b8baddb7ec9"
+      }
+    }
+  },
+  "package": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/mainline-runtime.zip",
+    "sha256": "8aa4e3cc73ee67512fb052c119f88abc512adffb3252bd678c610f5505d9b356"
+  },
+  "files": {
+    "package/fecs_sig.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/fecs_sig.bin",
+      "sha256": "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc"
+    },
+    "package/fecs.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/fecs.bin",
+      "sha256": "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253"
+    },
+    "package/pmu_bl.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/pmu_bl.bin",
+      "sha256": "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1"
+    },
+    "package/tegragpuno3d.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/tegragpuno3d.dll",
+      "sha256": "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d"
+    },
+    "package/gpccs.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/gpccs.bin",
+      "sha256": "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba"
+    },
+    "package/nv_acr_ucode_prod.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/nv_acr_ucode_prod.bin",
+      "sha256": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+    },
+    "package/tegragpurender.cat": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/tegragpurender.cat",
+      "sha256": "13feb21917b7947466bf5887a9318977ca97df8abaa31c12e823374fe6183570"
+    },
+    "package/gpmu_ucode_desc.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/gpmu_ucode_desc.bin",
+      "sha256": "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b"
+    },
+    "package/pmu_sig.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/pmu_sig.bin",
+      "sha256": "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132"
+    },
+    "package/gpmu_ucode_image.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/gpmu_ucode_image.bin",
+      "sha256": "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699"
+    },
+    "package/NETB_img.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/NETB_img.bin",
+      "sha256": "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3"
+    },
+    "package/tegragpurender.inf": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/tegragpurender.inf",
+      "sha256": "3d68fdd591e08b73fb7d2a41fabda503f6cbac33a71796173c5fd6d59c3d909d"
+    },
+    "package/tegragpurender.sys": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-package/tegragpurender.sys",
+      "sha256": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63"
+    },
+    "app/nvdec.bin": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/nvdec.bin",
+      "sha256": "7b5ac5ad66dad47e77f2a056991e422dd2630fa17e0a57a5874af492efa0f909"
+    },
+    "app/kmt-sdk.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/kmt-sdk.obj",
+      "sha256": "f51a2b057715e392cb68cd6bce2d0a4bb6020df19b993c9fcd07a50dc11c2e1f"
+    },
+    "app/nvk_windows_icd.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/nvk_windows_icd.json",
+      "sha256": "1a7360c24d84fd0f6d380573660ec089f71243988fb618ba1c5e79e2b980ee77"
+    },
+    "app/libvulkan_nouveau.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/libvulkan_nouveau.dll",
+      "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+    },
+    "app/test-win32-pacing.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-win32-pacing.exe",
+      "sha256": "0d8430e6c14e6fcb7550f2c6d5418c5cec1a281b6141ef932f5efc74e31b67b5"
+    },
+    "app/test-kmt-shared.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-kmt-shared.exe",
+      "sha256": "603ea1c2fe9a252f9845b2175e7e9c515c31d1071b79c9bc95eee9a36c8f0e25"
+    },
+    "app/nvk-windows-shared-check.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/nvk-windows-shared-check.exe",
+      "sha256": "6ee8d7a507aca96841714e0990e3b3421911f7b490077910c818fd2c9be0e33a"
+    },
+    "app/nvk-windows-vulkan-shared-check.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/nvk-windows-vulkan-shared-check.exe",
+      "sha256": "b52adee567521d578750ecbfd073105e85f57a299c79753668fa4c3e56007a4e"
+    },
+    "app/test-kmt-sync.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-kmt-sync.obj",
+      "sha256": "a5e9551fca126c24e41a1b882736ef8892b2574b3947afc22e5d5888507626e4"
+    },
+    "app/nvk-windows-check.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/nvk-windows-check.exe",
+      "sha256": "be0000fbf724085398eb0e575d1a390fdd75030c47bf4ba74ddf6145444a8bdd"
+    },
+    "app/kmt-native.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/kmt-native.obj",
+      "sha256": "fa77159d909cf01f72b7f7fe4bffb04cdd7cddfbf3ed7d5e348f9c7a8eea43c9"
+    },
+    "app/tg_d3d_arm64.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64/signed-tg_d3d_arm64.dll",
+      "sha256": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+    },
+    "app/tgd3d-contracts.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/tgd3d-contracts.exe",
+      "sha256": "fb4548d0ffa0d7395fd00db3544b754526064a2d7caa3d631a719a1ab2e1b0a4"
+    },
+    "app/nvdec.bin.LICENSE": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/nvdec.bin.LICENSE",
+      "sha256": "bc5225a57f49c5249dcf238e4ae6437811677a2a8a7f579c3d839e058653ee44"
+    },
+    "app/test-kmt-sync.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-kmt-sync.exe",
+      "sha256": "1d13c01f4adfeda24e4e63c4da7bf7c62629f03d855bba8cb6b9ad964dc47ea7"
+    },
+    "app/warcraft-neon-x86.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/warcraft-neon-x86.json",
+      "sha256": "f8db087e80e633b90eeed628da102774a36c85dc4475c7ed3a2d0afe9cf866d3"
+    },
+    "app/test-nvk-win32-sync.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-nvk-win32-sync.exe",
+      "sha256": "28308761796bdd1ed5f6bf8552ad8e344b8712c2920c7c50c6091c130560eb69"
+    },
+    "app/test-win32-image-flags.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-win32-image-flags.exe",
+      "sha256": "a10a5d66f9e424b7566d4319783b202acc7b2a2adc6cfa334873f91d474cd8d2"
+    },
+    "app/tg_nvk_arm64.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/arm64/tg_nvk_arm64.dll",
+      "sha256": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+    },
+    "app/test-kmt.exe": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-kmt.exe",
+      "sha256": "168f45c9c7162af87996de3eb5f5ca36632b0ed627d6959758090b6745c01b45"
+    },
+    "app/tg_nvk_x64.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/arm64ec/tg_nvk_x64.dll",
+      "sha256": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea"
+    },
+    "app/TegraGpuD3DVk.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/TegraGpuD3DVk.dll",
+      "sha256": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+    },
+    "app/test-kmt-shared.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/app/test-kmt-shared.obj",
+      "sha256": "16aed3a386276edfad8ec22bb81c2c71218d3907299afb9ba11c5ade4a71fd4a"
+    },
+    "app/tg_d3d_x64.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-arm64ec/signed-tg_d3d_x64.dll",
+      "sha256": "1af796902a81c5abac2b4318f0a743c458dd1a1f4e02e46e2908a27d2cdfe138"
+    },
+    "replacement/x86/TegraGpuD3DVk.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/signed-TegraGpuD3DVk.dll",
+      "sha256": "34633d86d202caa1ce5bcc2e0dc8dafaea5364f244bbd08bfa4ed32bb3c79789"
+    },
+    "replacement/x86/libvulkan_nouveau.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/x86/libvulkan_nouveau.dll",
+      "sha256": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+    }
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "1af796902a81c5abac2b4318f0a743c458dd1a1f4e02e46e2908a27d2cdfe138",
+    "tg_nvk_x64.dll": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+    "tg_d3d_arm64.dll": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+  },
+  "private_x86": {
+    "replacement/x86/TegraGpuD3DVk.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/umd-additional-x86/signed-TegraGpuD3DVk.dll",
+      "sha256": "34633d86d202caa1ce5bcc2e0dc8dafaea5364f244bbd08bfa4ed32bb3c79789"
+    },
+    "replacement/x86/libvulkan_nouveau.dll": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/images/x86/libvulkan_nouveau.dll",
+      "sha256": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+    }
+  },
+  "previous_device": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/restored-daily.json",
+    "sha256": "0f88f8a733d240dfdf52b20b3d7017178e4b9222d2ecac763c1940531aab65c5"
+  },
+  "registered_baseline": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/graphics-baseline.json",
+    "sha256": "da71e83d85eec362debc68f07b66cf50bf00e8a4ef83ce45724846f0e55bc112"
+  },
+  "state": "prepared; exact full combination hardware validation and baseline admission remain required",
+  "device_window": "PowerTray chat owns device; no SSH until explicit return"
+}

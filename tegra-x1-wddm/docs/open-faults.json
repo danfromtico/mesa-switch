@@ -3596,6 +3596,264 @@
           "test_sha256": "fa1ddaa54b49e3c955beb53de4ea6cbebafceb6d2d9d4db96229922132115cc5"
         }
       ]
+    },
+    {
+      "evidence_sha256": "8e1da9b9d35e3b8ae7bdd6e7133a9c622e70bcbf06f8f7c520bbb019fde47083",
+      "before_commit": "5d82feaa4e45b7d97791af57a80b990cfc87b804",
+      "previous_qualification_sha256": "7ae14146116579392eb5dbfd07a5a404f629403c7719fb9b12063f5c98f40487",
+      "previous_control_sha256": "f3abcaa25b28b59f711f9fbcd4fa55645861fdc3f32a31bee9bfcf4378ef1567",
+      "legacy_predecessor_sha256": "7ae14146116579392eb5dbfd07a5a404f629403c7719fb9b12063f5c98f40487",
+      "legacy_predecessor_file": "tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/qualification.json",
+      "inherited_faults": [
+        "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+        "GM20B-POST-QUALIFICATION-RESTART-92154",
+        "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+        "GM20B-LEGACY-SEQUENTIAL-RESTART",
+        "GM20B-WDDM20-PRESENT1-REMOVAL",
+        "GM20B-WDDM20-FLIP-RESTART",
+        "SWITCH-LOAD-TRANSITION-RESTART",
+        "SWITCH-WIFI-STARTUP",
+        "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+        "SWITCH-COMMIT-PRESSURE-RESTART",
+        "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+        "GM20B-POST-SELECTION-CONTROL-RESTART",
+        "SWITCH-BASELINE-HANDOFF-RESTARTS",
+        "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+        "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+        "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+        "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+        "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+        "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+        "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+        "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+        "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+        "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+        "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+        "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+        "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+        "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+        "GM20B-PAL4-PDE-KIND-20261127",
+        "GM20B-PRIOR-BASELINE-RESTART-107334",
+        "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327"
+      ],
+      "fault_assessments": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "relation": "disjoint",
+          "reason": "对照使用普通采样，没有重演 forced-16。主线沿用 Q1 在提交前拒绝该未验收组合的边界；不声称 forced-16 颜色已经正确。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "relation": "disjoint",
+          "reason": "该历史启动/交接区间及其未知触发不属于本次有界绘图窗口。本次每次计划重启单独取证，暂停期间的 RuntimeBroker 重启另附说明；不把历史未知启动标为已解释。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "relation": "covered",
+          "reason": "覆盖本次有明确 User32 1074 请求和 Kernel-General 12 的关闭/一次性启动，以及随后已取回的 B0 恢复；本次窗口无 41/6008。只说明这些受控转换成功，历史原因与原触发仍未销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "relation": "disjoint",
+          "reason": "三个匹配对照为硬件离屏绘图/回读，不创建两缓冲 SEQUENTIAL 应用窗口，不重演该 first Present。旧触发与绕行保持登记；本次只证明相同绘图和正常退出不退化。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "relation": "disjoint",
+          "reason": "没有启用进程级 WDDM 2.0 override，也没有用空 Present1 作为对照。原作用域修复与其验收保持不变，不将本次普通绘图宣称为 Present1 销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "relation": "disjoint",
+          "reason": "本次没有六帧 WDDM 2.0 flip 窗口或进程级接口 override；这一触发不在匹配对照范围，旧限制保留。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "relation": "covered",
+          "reason": "实际覆盖设备创建、硬件绘图、GPU 回读和正常退出，并保持 DWM/Explorer 同 PID/出生时间；没有覆盖游戏、视频、压力与所有负载切换，不声称一般稳定性修复。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "relation": "disjoint",
+          "reason": "Wi-Fi 驱动未变。本次网络可达只用于取得 GPU 回执，不用它替代 Wi-Fi 启动故障验证。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "relation": "covered",
+          "reason": "覆盖本次有明确 User32 1074 请求和 Kernel-General 12 的关闭/一次性启动，以及随后已取回的 B0 恢复；本次窗口无 41/6008。只说明这些受控转换成功，历史原因与原触发仍未销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "relation": "disjoint",
+          "reason": "此轮是有界小规模绘图，没有内存耗尽压力。资源引用和 WDDM 完成语义保留，旧内存压力故障未销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "relation": "covered",
+          "reason": "覆盖本次有明确 User32 1074 请求和 Kernel-General 12 的关闭/一次性启动，以及随后已取回的 B0 恢复；本次窗口无 41/6008。只说明这些受控转换成功，历史原因与原触发仍未销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "relation": "disjoint",
+          "reason": "该历史启动/交接区间及其未知触发不属于本次有界绘图窗口。本次每次计划重启单独取证，暂停期间的 RuntimeBroker 重启另附说明；不把历史未知启动标为已解释。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "relation": "disjoint",
+          "reason": "该历史启动/交接区间及其未知触发不属于本次有界绘图窗口。本次每次计划重启单独取证，暂停期间的 RuntimeBroker 重启另附说明；不把历史未知启动标为已解释。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "relation": "disjoint",
+          "reason": "该历史启动/交接区间及其未知触发不属于本次有界绘图窗口。本次每次计划重启单独取证，暂停期间的 RuntimeBroker 重启另附说明；不把历史未知启动标为已解释。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "relation": "covered",
+          "reason": "覆盖本次有明确 User32 1074 请求和 Kernel-General 12 的关闭/一次性启动，以及随后已取回的 B0 恢复；本次窗口无 41/6008。只说明这些受控转换成功，历史原因与原触发仍未销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "relation": "disjoint",
+          "reason": "沿用已接受的 A8_UNORM/FL11_1 TIR 修复。此轮 DWM/Explorer 实载新 ARM64 实现并连续存活，但未取得新的实屏 header 观察，不替代旧修复的实屏回执。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "relation": "covered",
+          "reason": "覆盖本次有明确 User32 1074 请求和 Kernel-General 12 的关闭/一次性启动，以及随后已取回的 B0 恢复；本次窗口无 41/6008。只说明这些受控转换成功，历史原因与原触发仍未销案。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "relation": "disjoint",
+          "reason": "对照使用真实绘图/回读，没有创建 NullRendering context 或 NullRendering submit；该专用完成路径不在本次对照范围。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "relation": "disjoint",
+          "reason": "没有触发受控崩溃或更改 Windows dump 配置；此轮正常绘图不证明转储能力。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "relation": "disjoint",
+          "reason": "没有发送 ENGINETDR 请求；保留既有 reset/recovery 代码和故障登记，不将正常绘图当成 TDR 恢复通过。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "relation": "disjoint",
+          "reason": "没有打开天气/新闻面板；普通硬件对照及桌面进程连续性不能替代该界面原触发。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "relation": "disjoint",
+          "reason": "没有启动历史 C4/SD0513/SD0515/direct-NT 诊断或故障注入。完整记录本次独立候选启动和退出，不能据此解释或销案该历史异常。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "relation": "disjoint",
+          "reason": "没有注入 full-adapter TDR，也未改变 SwitchFan/I2C/PMIC 驱动或频压范围；原重启与电源接口修复保持，不宣称该并发窗口已重测。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "relation": "disjoint",
+          "reason": "没有注入 MMU/FIFO stall fault 或执行 SwitchFan rail reclaim。候选不包含 Q3 IRQ 实验，保留 ISR、WFI 和恢复边界。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "relation": "disjoint",
+          "reason": "没有启动 PAL4。平台页表编码与原已接受修复保持不变；本次 x86 只验证真实私有绘图、导入/寿命与模块身份，不宣称 PAL4 原场景通过。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "relation": "disjoint",
+          "reason": "该历史启动/交接区间及其未知触发不属于本次有界绘图窗口。本次每次计划重启单独取证，暂停期间的 RuntimeBroker 重启另附说明；不把历史未知启动标为已解释。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "relation": "disjoint",
+          "reason": "候选 KMD 895d9901 不含 Q3 count-only 中断实验；其卡死和恢复记录原样保留，不用本次普通绘图为 IRQ worker 准入。",
+          "test_sha256": "5c29bc618b3a40ab989336233ea412d74596f9de163c67ec474667e4a4f419ad"
+        }
+      ],
+      "assessment_scope": "Relations describe the explicitly bounded tested scenario, not universal code independence, FPS, fault closure or support for untested presentation/diagnostic paths."
     }
   ],
   "dxgkrnl_contracts": {

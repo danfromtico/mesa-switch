@@ -1,0 +1,27 @@
+{
+  "utc": "2026-11-29T10:53:10.278736+00:00",
+  "state": "Five cases passed; sixth fixture launch used a deleted previous-round DXBC directory; controller restoring B0",
+  "boot": 117582,
+  "driver_source": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "failed_case": "arm64-stages-cold",
+  "exit": 3,
+  "incorrect_argument": "\"C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ22B-20261129\\import\\dxbc\"",
+  "expected_argument": "\"C:\\ProgramData\\SwitchWOA\\Gm20bMainline-20261129\\mainline\\dxbc\"",
+  "passed_cases": [
+    "arm64-depth-blend",
+    "x64-depth-blend",
+    "arm64ec-depth-blend",
+    "x86-legacy-state",
+    "x86-private-draw"
+  ],
+  "driver_changes_needed": false,
+  "hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/observed-combination/hardware.json",
+    "sha256": "f136c4e7e42ef6b527798f42da62b8f2e5ff33908657d606ca7def60660fee88"
+  },
+  "raw_stdout": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/observed-combination/arm64-stages-cold.stdout",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "next": "Wait for current controller restoration/cleanup. Fix fixture argument in isolated retry-1, validate files exist before launch, run only the three stage cases and four native cases not completed."
+}

@@ -1,0 +1,46 @@
+{
+  "functional-first-round.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/observed-combination/hardware.json",
+    "sha256": "f136c4e7e42ef6b527798f42da62b8f2e5ff33908657d606ca7def60660fee88"
+  },
+  "functional-retry-round.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/observed-combination/hardware.json",
+    "sha256": "79ffb128933f7b89d9e715d40d01a50022b288815ae13e71aee16f4237489a0b"
+  },
+  "functional-retry-qualified.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/functional-combination.json",
+    "sha256": "34e6791868c567c4569c9d410e29e0bff77196cb3dd3537193ea0a70e941b903"
+  },
+  "fixture-failure.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/fixture-path-failure.json",
+    "sha256": "ae5fdea5a8f53ad1aa4b3cdf5e65f6e4259737851bd90a7089d33685eaaf94e7"
+  },
+  "desktop-trace-review.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/desktop-trace-review.json",
+    "sha256": "1d28b803a35e6321673f1df990ab947a761fdf1523a0d6b81f016acdd14f4787"
+  },
+  "device-data-check.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/device-admission-qualified.json",
+    "sha256": "8e5c1f1f496fc249d71a1d8c0671a9fec4b5827f9ef85a89abbdd64395e43de4"
+  },
+  "device-data-check.stdout": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/device-admission-check-v2.stdout",
+    "sha256": "116ac10c3c915952449e0e40f92a39265a0c95554a13a29dd092d7b6b3167839"
+  },
+  "source-data-check.stdout": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/source-admission.stdout",
+    "sha256": "a1723393f24b8a9a43d0dba0d303de72b5a3c616b0f8190659fc61c6559b694e"
+  },
+  "restored-daily.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/restored-daily.json",
+    "sha256": "f540a3c69f21f8f0e2abd0ea7047d81576b4b1cc76cdf38205357360632b1b8d"
+  },
+  "cleanup-qualified.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/cleanup-qualified.json",
+    "sha256": "45196502a9e4a08fe2d7fad0f6c5033a91814fed41cdba6128076c90a1849c47"
+  },
+  "prepared-package.json": {
+    "source": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/prepared-package.json",
+    "sha256": "8ba49aa792de69cee1343907fa641bebf40d7784b81a1d0435a6b946265881d7"
+  }
+}

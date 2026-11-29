@@ -1,0 +1,27 @@
+{
+  "boot": 118032,
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "count": 10,
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "1af796902a81c5abac2b4318f0a743c458dd1a1f4e02e46e2908a27d2cdfe138",
+    "tg_nvk_x64.dll": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+    "tg_d3d_arm64.dll": "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/hardware-combination.zip",
+    "sha256": "a65cd116f403baf88dae160d52052e0ebdf128467d97e42bf3d14d31c58a6982"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/observed-combination/hardware.json",
+    "sha256": "79ffb128933f7b89d9e715d40d01a50022b288815ae13e71aee16f4237489a0b"
+  },
+  "terminal": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/terminal-combination.json",
+    "sha256": "8214fc5f03d3d90e71884fc5aac45fa3dc831cc3d732b29798caad4dd8c10a46"
+  }
+}
