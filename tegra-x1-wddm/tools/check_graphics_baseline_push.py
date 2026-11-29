@@ -159,11 +159,29 @@ def retained_reports(commit):
         if data.get("change_kind") == "verified-fix":
             reports += (data.get("verified_fix") or {}).get("evidence") or []
         paths.update(str(PurePosixPath(qualification).parent / row["evidence_file"]) for row in reports)
+        if data.get("legacy_predecessor_sha256"):
+            previous = str(PurePosixPath(qualification).parent / "previous-qualification.json")
+            record = json.loads(blob(commit, previous))
+            paths.add(previous)
+            paths.update(str(PurePosixPath(previous).parent / row["evidence_file"]) for row in record["cases"])
+            paths.update(str(PurePosixPath(previous).parent / name) for name in record["provenance"])
     for comparison in ledger.get("baseline_comparisons", []):
         earlier = comparison["before_commit"]
         previous = json.loads(blob(earlier, BASELINE))["qualification"]
-        record = json.loads(blob(earlier, previous))
+        if comparison.get("legacy_predecessor_sha256"):
+            # Reconciliation adds the actual owner-selected predecessor; it does
+            # not discard the formerly registered qualification or its reports.
+            registered = json.loads(blob(earlier, previous))
+            paths.add(previous)
+            reports = registered["cases"] + registered.get("baseline_cases", []) + registered["system_log"]["restarts"]
+            reports += (registered.get("verified_fix") or {}).get("evidence") or []
+            paths.update(str(PurePosixPath(previous).parent / row["evidence_file"]) for row in reports)
+            previous = comparison["legacy_predecessor_file"]
+        record = json.loads(blob(commit if comparison.get("legacy_predecessor_sha256") else earlier, previous))
         paths.add(previous)
+        if comparison.get("legacy_predecessor_sha256"):
+            paths.update(str(PurePosixPath(previous).parent / row["evidence_file"]) for row in record["cases"])
+            paths.update(str(PurePosixPath(previous).parent / name) for name in record["provenance"])
         controls = [row for row in record["cases"]
                     if row["evidence_sha256"].lower() == comparison["previous_control_sha256"].lower()]
         if len(controls) != 1:

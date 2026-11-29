@@ -1,0 +1,29 @@
+{
+  "utc": "2026-11-29T11:19:25.611258+00:00",
+  "scope": "Narrow legacy predecessor reconciliation; GPU source/driver bytes unchanged",
+  "tests": [
+    {
+      "command": "pwsh -NoProfile -File tegra-x1-wddm/tools/tgd3d-default/tests/Test-LegacyPredecessor.ps1",
+      "exit": 0,
+      "terminal": "LEGACY_PREDECESSOR_TESTS_PASS",
+      "coverage": "exact source/profile, unknown marker, changed profile/path/hash, corrupt reconstruction/raw/case, open fault, once-only and unexplained-restart rejection"
+    },
+    {
+      "command": "pwsh -NoProfile -File tegra-x1-wddm/tools/tgd3d-default/tests/Test-BaselinePromotion.ps1",
+      "exit": 0,
+      "coverage": "existing full baseline/fault/one-time/component-load/reactivation contracts"
+    }
+  ],
+  "execution_receipts": "Codex tool output chunks ba70ec and de6551; stdout retained in this chat tool transcript; no new hardware claim",
+  "source_sha256": {
+    "tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1": "318d4db88ad128eb5e830f845959f37d83b4468b60425f91c9e7b0e190faba9c",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1": "c4ca89798265b9a5ce2b7a9b513cc34af196b6e62d3e83d326cfa1e90700eafc",
+    "tegra-x1-wddm/tools/check_graphics_baseline_push.py": "c35f579bdecd53e7009f0d34e1b79688387f12cef499d41784dff2f8e5e436a6",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/Test-LegacyPredecessor.ps1": "99cc5da99dc146f1123528db2f96e4484cf35f8e5a4b34ab6428f253fbdcf5f4"
+  },
+  "pending": [
+    "Windows read-only validator exercise using the current actual profile",
+    "candidate matched hardware controls",
+    "historical source/publication checker integration"
+  ]
+}

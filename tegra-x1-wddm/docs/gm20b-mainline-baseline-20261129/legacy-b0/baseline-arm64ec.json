@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "name": "arm64ec original owner-selected B0 hardware triangle",
+  "scenario": "system-arm64ec-hardware-triangle",
+  "source_commit": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "before_boot": 112813,
+  "after_boot": 112813,
+  "passed": true,
+  "output_verified": true,
+  "normal_exit": true,
+  "desktop_available": true,
+  "loaded_components": {
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+  },
+  "raw_file": "original-reference-raw.json",
+  "raw_sha256": "f2671fb996984b13a98bfb9e18366f7836f8cda43f9dbace29f06bb1dd0cba1d",
+  "raw_row": {
+    "pid": 5580,
+    "exit": 0,
+    "modules": [
+      {
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll"
+      },
+      {
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll"
+      },
+      {
+        "sha": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_x64.DLL"
+      },
+      {
+        "sha": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_x64.DLL"
+      }
+    ],
+    "after": 112813,
+    "before": 112813,
+    "stderr": "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+    "explorer": [
+      5548
+    ],
+    "stdout": "hardware-adapter\t0000000000005a7f\t10de\t12e\t53\r\nruntime\thardware\tb100\t414f5753\t31304630\t0\t0000000000005a7f\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_x64.DLL\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_x64.DLL\r\ntriangle-readback\t280\t309\r\ncomplete\t1\r\n",
+    "sha": "d2c9e81596daa2b4f300dfb3649636d2ba3eb4cbb6587694df3afdefe66fe0a0",
+    "client": "arm64ec",
+    "timeout": false,
+    "birth": 134403887255181362,
+    "dwm": [
+      1468
+    ],
+    "code": 0
+  }
+}

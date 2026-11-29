@@ -46,8 +46,19 @@ foreach($comparison in $comparisons){
     if($LASTEXITCODE){throw 'Missing historical baseline for comparison'}
     $priorSelection=($priorLines -join "`n")|ConvertFrom-Json -ErrorAction Stop
     Assert-SwitchAcceptedBaseline $priorSelection
-    if($priorSelection.qualification_sha256 -ne $comparison.previous_qualification_sha256){throw 'Historical comparison used a different selected baseline'}
     $priorPath=$priorSelection.qualification
+    if ($comparison.PSObject.Properties['legacy_predecessor_sha256']) {
+        $priorPath=$comparison.legacy_predecessor_file
+        if ($priorPath -notmatch '^tegra-x1-wddm/docs/[a-z0-9_./-]+\.json$' -or $priorPath.Split('/') -contains '..') { throw 'Invalid reconstructed predecessor path' }
+        $priorSelection=Resolve-SwitchLegacyPredecessor $priorSelection $comparison.legacy_predecessor_sha256 (Join-Path $root $priorPath)
+        $reference=Read-SwitchPolicyJson (Join-Path $root $priorPath)
+        if ($reference.historical_anchor.before_commit -cne $before) { throw 'Legacy reference used a different historical snapshot' }
+        $anchorLines=@(& git -C $root show ($before+':'+$reference.historical_anchor.file))
+        if ($LASTEXITCODE) { throw 'Historical legacy reference anchor is unavailable' }
+        $anchor=($anchorLines -join "`n")|ConvertFrom-Json -ErrorAction Stop
+        if ($anchor.exact_full_report.sha256 -cne $reference.historical_anchor.sha256) { throw 'Legacy reference was not anchored by the prior published snapshot' }
+    }
+    if($priorSelection.qualification_sha256 -ne $comparison.previous_qualification_sha256){throw 'Historical comparison used a different selected baseline'}
     if($priorPath -notmatch '^tegra-x1-wddm/docs/[a-z0-9_./-]+\.json$' -or $priorPath.Split('/') -contains '..'){throw 'Invalid historical qualification path'}
     $previousReport=Read-SwitchEvidence (Join-Path $root $priorPath)
     if($previousReport.Sha256 -ne $comparison.previous_qualification_sha256){throw 'Historical qualification bytes changed'}
@@ -166,9 +177,14 @@ if($publishing){
     $priorBaseline=($lines -join "`n")|ConvertFrom-Json -ErrorAction Stop
     Assert-SwitchAcceptedBaseline $priorBaseline
 }
-if($priorBaseline.source_commit -ne $e.Data.base_commit){throw 'Candidate evidence was collected relative to a different accepted source'}
 if($priorBaseline.qualification -notmatch '^tegra-x1-wddm/docs/[a-z0-9_./-]+\.json$' -or $priorBaseline.qualification.Split('/') -contains '..'){throw 'Invalid prior qualification path'}
-Assert-SwitchPromotion $ledger $e.Data $e.Sha256 $profile $directory $priorBaseline (Join-Path $root $priorBaseline.qualification)
+$previousQualification=Join-Path $root $priorBaseline.qualification
+if ($e.Data.PSObject.Properties['legacy_predecessor_sha256']) {
+    $previousQualification=Join-Path (Split-Path (Join-Path $root $Qualification)) 'previous-qualification.json'
+    $priorBaseline=Resolve-SwitchLegacyPredecessor $priorBaseline $e.Data.legacy_predecessor_sha256 $previousQualification
+}
+if($priorBaseline.source_commit -ne $e.Data.base_commit){throw 'Candidate evidence was collected relative to a different accepted source'}
+Assert-SwitchPromotion $ledger $e.Data $e.Sha256 $profile $directory $priorBaseline $previousQualification
 Assert-SwitchChangedComponentLoads $priorBaseline.components $profile $e.Data
 Assert-SwitchCaseFiles $e.Data (Join-Path $root $Qualification)
 & git -C $root merge-base --is-ancestor $e.Data.base_commit $e.Data.source_commit

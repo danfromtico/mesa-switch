@@ -158,6 +158,39 @@ function Assert-SwitchAcceptedBaseline($Baseline) {
     Assert-SwitchProfile $Baseline.components
 }
 
+function Resolve-SwitchLegacyPredecessor($Previous,[string]$ReferenceSha256,[string]$ReferenceFile) {
+    if ([string]::IsNullOrWhiteSpace($ReferenceSha256)) { return $Previous }
+    # Reconcile the exact owner-accepted B0 whose KMD digest was mistakenly
+    # recorded as its qualification. Candidate trial/fault checks remain mandatory.
+    $known='7ae14146116579392eb5dbfd07a5a404f629403c7719fb9b12063f5c98f40487'
+    if ($ReferenceSha256 -cne $known) { throw 'Unknown legacy predecessor reference' }
+    $file=Read-SwitchEvidence $ReferenceFile
+    if ($file.Sha256 -cne $known) { throw 'Legacy predecessor reference changed' }
+    $reference=$file.Data
+    $effective=[pscustomobject]@{schema=1;source_commit=$reference.source_commit;directory=$reference.directory;
+        components=$reference.components;qualification='previous-qualification.json';qualification_sha256=$known}
+    $matched=$false
+    foreach ($allowed in @($reference.registered_previous,$reference.device_previous,$effective)) {
+        if ($Previous.source_commit -ceq $allowed.source_commit -and $Previous.directory -ceq $allowed.directory -and
+            $Previous.qualification -ceq $allowed.qualification -and $Previous.qualification_sha256 -ceq $allowed.qualification_sha256 -and
+            (Test-SwitchSameProfile $Previous.components $allowed.components)) { $matched=$true;break }
+    }
+    if (!$matched) { throw 'Legacy reconstruction does not match the exact recorded predecessor' }
+    $parent=Split-Path ([IO.Path]::GetFullPath($ReferenceFile))
+    foreach ($proof in $reference.provenance.PSObject.Properties) {
+        if ((Get-FileHash -LiteralPath (Join-Path $parent $proof.Name)).Hash -ne $proof.Value) {
+            throw 'Legacy predecessor provenance changed'
+        }
+    }
+    foreach ($case in $reference.cases) {
+        Assert-SwitchPassingCase $case
+        if ((Get-FileHash -LiteralPath (Join-Path $parent $case.evidence_file)).Hash -ne $case.evidence_sha256) {
+            throw 'Legacy predecessor hardware case changed'
+        }
+    }
+    return $effective
+}
+
 function Assert-SwitchFaultHistory($Previous,$Current) {
     Assert-SwitchFaultLedger $Previous
     Assert-SwitchFaultLedger $Current
@@ -269,6 +302,9 @@ function Assert-SwitchPresentationComparison($Evidence, $Previous, $Comparison) 
 }
 
 function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Candidate, [string]$Directory, $Previous, [string]$PreviousQualification) {
+    if ($Evidence.PSObject.Properties['legacy_predecessor_sha256']) {
+        $Previous=Resolve-SwitchLegacyPredecessor $Previous $Evidence.legacy_predecessor_sha256 $PreviousQualification
+    }
     Assert-SwitchFaultLedger $Ledger
     Assert-SwitchHash $EvidenceSha256
     if ($Evidence.schema -ne 1 -or $Evidence.change_kind -cnotin @('presentation','independent','verified-fix') -or $Evidence.source_commit -notmatch '^[0-9a-f]{40}$' -or $Evidence.base_commit -notmatch '^[0-9a-f]{40}$' -or $Evidence.changed_paths -isnot [array] -or !$Evidence.changed_paths.Count -or $Evidence.directory -ne $Directory -or [string]::IsNullOrWhiteSpace($Directory)) { throw 'Invalid candidate identity or change scope' }

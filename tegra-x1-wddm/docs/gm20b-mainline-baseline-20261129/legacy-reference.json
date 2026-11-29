@@ -1,0 +1,12 @@
+{
+  "qualification": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/qualification.json",
+  "sha256": "7ae14146116579392eb5dbfd07a5a404f629403c7719fb9b12063f5c98f40487",
+  "source_commit": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "anchor": {
+    "before_commit": "5d82feaa4e45b7d97791af57a80b990cfc87b804",
+    "file": "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/qualification.json",
+    "field": "exact_full_report",
+    "sha256": "c986696fb7422b7a3200c3190bf4bd911fb8e6e0e739e2da8b5bdaf0ab0a5bbf"
+  },
+  "state": "canonical reference reconstructed from preserved, published-hash-anchored raw results; policy support not yet changed"
+}
