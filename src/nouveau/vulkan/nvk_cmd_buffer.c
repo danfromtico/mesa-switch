@@ -605,6 +605,7 @@ nvk_BeginCommandBuffer(VkCommandBuffer commandBuffer,
    VkQueueFlags queue_flags = nvk_cmd_buffer_queue_flags(cmd);
 
    nvk_reset_cmd_buffer(&cmd->vk, 0);
+   vk_command_buffer_begin(&cmd->vk, pBeginInfo);
 
    if (cmd->vk.level == VK_COMMAND_BUFFER_LEVEL_SECONDARY)
       cmd->state.inherited_pipeline_statistics =
@@ -665,7 +666,7 @@ nvk_EndCommandBuffer(VkCommandBuffer commandBuffer)
    flush_mem_list(cmd, &cmd->owned_mem);
    flush_mem_list(cmd, &cmd->owned_gart_mem);
 
-   return vk_command_buffer_get_record_result(&cmd->vk);
+   return vk_command_buffer_end(&cmd->vk);
 }
 
 VKAPI_ATTR void VKAPI_CALL
