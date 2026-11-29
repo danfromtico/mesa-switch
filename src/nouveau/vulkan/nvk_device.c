@@ -16,6 +16,7 @@
 #ifdef _WIN32
 #include "nvkmd/windows/nvkmd_windows.h"
 #include "vk_internal_exts.h"
+#include "nvk_tgd3d_state.h"
 #endif
 
 #ifdef __SWITCH__
@@ -574,6 +575,11 @@ nvk_CreateDevice(VkPhysicalDevice physicalDevice,
    *pDevice = nvk_device_to_handle(dev);
 #ifdef _WIN32
    if (runtime_info) *runtime_info->accepted = true;
+   if (tgd3d_frontend) {
+      const struct nvk_tgd3d_state_query *query =
+         vk_find_struct_const(pCreateInfo->pNext, NVK_TGD3D_STATE_QUERY_MESA);
+      nvk_tgd3d_negotiate_state(&dev->vk, query);
+   }
 #endif
 
    return VK_SUCCESS;

@@ -1360,6 +1360,54 @@ static void draw_fixture(Device &dev, Shader &vs, Resource &target, View &view)
    dev.viewports[0].Width = dev.viewports[0].Height = 32;
 }
 
+static void packed_raster_contract()
+{
+   static unsigned oldCalls, packedCalls;
+   static bool accept;
+   static nvk_tgd3d_raster_state observed;
+   for (unsigned mode = 0; mode < 3; mode++) {
+      reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+      Shader vs; Resource target; View view; draw_fixture(dev, vs, target, view);
+      D3D10DDI_DEVICEFUNCS table; draw_fill_table(&table);
+      oldCalls = packedCalls = 0; accept = mode == 2;
+      dev.vk.CmdSetCullMode = [](VkCommandBuffer, VkCullModeFlags) VKAPI_CALL { ++oldCalls; };
+      dev.vk.CmdSetFrontFace = [](VkCommandBuffer, VkFrontFace) VKAPI_CALL { ++oldCalls; };
+      dev.vk.CmdSetPolygonModeEXT = [](VkCommandBuffer, VkPolygonMode) VKAPI_CALL { ++oldCalls; };
+      dev.vk.CmdSetDepthBiasEnable = [](VkCommandBuffer, VkBool32) VKAPI_CALL { ++oldCalls; };
+      dev.vk.CmdSetDepthBias = [](VkCommandBuffer, float, float, float) VKAPI_CALL { ++oldCalls; };
+      dev.vk.CmdSetDepthClampEnableEXT = [](VkCommandBuffer, VkBool32) VKAPI_CALL { ++oldCalls; };
+      dev.vk.CmdSetDepthClipEnableEXT = [](VkCommandBuffer, VkBool32) VKAPI_CALL { ++oldCalls; };
+      if (mode) dev.vk.SetRasterState = [](VkDevice device, VkCommandBuffer cmd, uint32_t size, const void *p) VKAPI_CALL -> VkBool32 {
+         CHECK(device == handle<VkDevice>(1) && cmd && size == sizeof(observed));
+         memcpy(&observed, p, sizeof(observed)); ++packedCalls;
+         CHECK(observed.version == NVK_TGD3D_STATE_VERSION && observed.size == sizeof(observed) &&
+               observed.groups == NVK_TGD3D_STATE_RASTER_BIT);
+         return accept;
+      };
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(!setErrorCalls && oldCalls == (accept ? 0u : 7u) && packedCalls == (mode ? 1u : 0u));
+      if (mode) CHECK(observed.cull_mode == VK_CULL_MODE_BACK_BIT && observed.front_face == VK_FRONT_FACE_CLOCKWISE &&
+                      !observed.depth_bias_enable && !observed.depth_clamp_enable && observed.depth_clip_enable);
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(oldCalls == (accept ? 0u : 7u) && packedCalls == (mode ? 1u : 0u));
+      RasterizerState raster; raster.desc.CullMode = D3D10_DDI_CULL_NONE;
+      raster.desc.FillMode = D3D10_DDI_FILL_WIREFRAME; raster.desc.DepthClipEnable = FALSE;
+      raster.desc.DepthBias = 3; raster.desc.SlopeScaledDepthBias = 0.5f;
+      dev.rasterizer = &raster; dev.dirty = DIRTY_RASTERIZER; adapter.vk.caps.depthClamp = true;
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(oldCalls == (accept ? 0u : 14u) && packedCalls == (mode ? 2u : 0u));
+      if (mode) CHECK(observed.cull_mode == VK_CULL_MODE_NONE && observed.polygon_mode == VK_POLYGON_MODE_LINE &&
+                      observed.depth_bias_enable && observed.depth_bias == 3.0f && observed.slope_bias == 0.5f &&
+                      observed.depth_clamp_enable && !observed.depth_clip_enable);
+      adapter.vk.caps.depthClamp = false; dev.dirty = DIRTY_ALL;
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(oldCalls == (accept ? 0u : 21u) && packedCalls == (mode ? 3u : 0u));
+      if (mode) CHECK(!observed.depth_clamp_enable);
+      dev.rasterizer = nullptr;
+   }
+   std::puts("PASS: raster dispatch 7 to 1, clean draws, legacy fallback, rejection fallback, full invalidation and caps");
+}
+
 static void indirect_draw_contract()
 {
    D3DWDDM1_3DDI_DEVICEFUNCS t; device_fill_table13(&t);
@@ -2478,7 +2526,7 @@ int main(int argc, char **argv)
    clear_view_contract();
    device_error_contract();
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
-   indirect_draw_contract(); readonly_depth_contract();
+   packed_raster_contract(); indirect_draw_contract(); readonly_depth_contract();
    query_contract();
    query_failure_contract();
    stream_output_contract();

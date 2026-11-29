@@ -485,6 +485,19 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    queue_info.pQueuePriorities = &priority;
    VkDeviceCreateInfo info = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
    info.pNext = &want.core;
+   nvk_tgd3d_state_api state_api = {};
+   nvk_tgd3d_state_query state_query = {VK_STRUCTURE_TYPE_NVK_TGD3D_STATE_QUERY_MESA};
+   wchar_t packed_setting[2] = {};
+   const bool packed_disabled =
+      GetEnvironmentVariableW(L"TGD3D_PACKED_RASTER_STATE", packed_setting, 2) == 1 &&
+      packed_setting[0] == L'0';
+   if (nvk && !packed_disabled) {
+      state_api.version = NVK_TGD3D_STATE_VERSION;
+      state_api.size = sizeof(state_api);
+      state_query.api = &state_api;
+      state_query.pNext = info.pNext;
+      info.pNext = &state_query;
+   }
    bool accepted = false;
    wsi_win32_runtime_device_info owner = {VK_STRUCTURE_TYPE_WSI_WIN32_RUNTIME_DEVICE_INFO_MESA};
    if (runtime) {
@@ -521,6 +534,9 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
       return result;
    }
    api->GetDeviceQueue(*device, caps.queueFamily, 0, queue);
+   if (state_api.version == NVK_TGD3D_STATE_VERSION && state_api.size == sizeof(state_api) &&
+       state_api.groups == NVK_TGD3D_STATE_RASTER_BIT && state_api.owner == *device)
+      api->SetRasterState = state_api.set_raster;
    return VK_SUCCESS;
 }
 

@@ -96,6 +96,7 @@ if with_platform_switch
   )
 elif with_platform_windows
   nvk_files += files(
+    'nvk_tgd3d_state.c',
     'nvkmd/windows/nvkmd_windows.c',
     'nvkmd/windows/nvkmd_windows_queue.c',
     'nvkmd/windows/kmt.c',
@@ -394,6 +395,16 @@ if with_tests
 endif
 
 if with_tests and with_platform_windows
+  executable('nvk-tgd3d-state-check', 'test_tgd3d_state.c',
+    include_directories : [inc_include, inc_src, include_directories('.')],
+    dependencies : [
+      declare_dependency(dependencies : nvk_deps).partial_dependency(
+        compile_args : true, includes : true),
+      cc.find_library('gdi32'),
+    ],
+    link_whole : libnvk,
+    objects : files(nvk_kmt_object),
+    link_args : ld_args_gc_sections)
   test('nvk_mem_registry', executable('test-nvk-mem-registry',
     'nvkmd/test-mem-registry.c',
     include_directories : [inc_include, inc_src, include_directories('.')],

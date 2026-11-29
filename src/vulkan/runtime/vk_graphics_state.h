@@ -1299,6 +1299,13 @@ void
 vk_cmd_set_dynamic_graphics_state(struct vk_command_buffer *cmd,
                                   const struct vk_dynamic_graphics_state *src);
 
+/** Update cull, winding, polygon mode, depth bias, clamp and clip together.
+ * Preserves pending dirty bits and uses the individual setters' comparisons.
+ */
+void
+vk_cmd_set_rasterization_state(struct vk_command_buffer *cmd,
+                              const struct vk_rasterization_state *src);
+
 /** Set vertex binding strides on a command buffer
  *
  * This is the dynamic state part of vkCmdBindVertexBuffers2().

@@ -17,6 +17,7 @@
 #include <vulkan/vulkan.h>
 #include <stdint.h>
 #include "vulkan/util/vk_wsi_win32_runtime.h"
+#include "vulkan/util/vk_internal_exts.h"
 
 struct disk_cache;
 
@@ -164,6 +165,7 @@ struct VkInstanceApi {
 };
 
 struct VkDeviceApi {
+   PFN_nvk_tgd3d_set_raster_state SetRasterState = nullptr;
 #define X(n) PFN_vk##n n = nullptr;
    TGD3D_VK_DEVICE_FUNCS(X)
    TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)

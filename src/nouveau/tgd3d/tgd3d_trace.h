@@ -52,6 +52,7 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_PRESENT1 = 34,       /* arg0 input Reserved, arg1 negotiated interface; E_PENDING entry, result return */
    TGD3D_TRACE_RESOURCE_FAIL = 35,  /* arg0 format << 32 | misc, arg1 samples << 48 | usage << 32 | mips << 16 | arraySize */
    TGD3D_TRACE_GRAPHICS_SHADER_SHORTCUT = 36, /* arg0 stage; S_OK imported, S_FALSE fell back, arg1 miss ns */
+   TGD3D_TRACE_PACKED_STATE = 37, /* arg0 group, arg1 actual frontend calls (1 packed or 7 original) */
 };
 
 enum tgd3d_timing_kind {

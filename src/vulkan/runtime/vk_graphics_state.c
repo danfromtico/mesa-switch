@@ -2424,6 +2424,24 @@ vk_cmd_set_dynamic_graphics_state(struct vk_command_buffer *cmd,
    vk_dynamic_graphics_state_copy(&cmd->dynamic_graphics_state, state);
 }
 
+void
+vk_cmd_set_rasterization_state(struct vk_command_buffer *cmd,
+                              const struct vk_rasterization_state *src)
+{
+   struct vk_dynamic_graphics_state *dst = &cmd->dynamic_graphics_state;
+   SET_DYN_VALUE(dst, RS_CULL_MODE, rs.cull_mode, src->cull_mode);
+   SET_DYN_VALUE(dst, RS_FRONT_FACE, rs.front_face, src->front_face);
+   SET_DYN_VALUE(dst, RS_POLYGON_MODE, rs.polygon_mode, src->polygon_mode);
+   SET_DYN_BOOL(dst, RS_DEPTH_CLAMP_ENABLE, rs.depth_clamp_enable, src->depth_clamp_enable);
+   SET_DYN_VALUE(dst, RS_DEPTH_CLIP_ENABLE, rs.depth_clip_enable, src->depth_clip_enable);
+   SET_DYN_BOOL(dst, RS_DEPTH_BIAS_ENABLE, rs.depth_bias.enable, src->depth_bias.enable);
+   SET_DYN_VALUE(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.constant_factor, src->depth_bias.constant_factor);
+   SET_DYN_VALUE(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.clamp, src->depth_bias.clamp);
+   SET_DYN_VALUE(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.slope_factor, src->depth_bias.slope_factor);
+   SET_DYN_VALUE(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.representation, src->depth_bias.representation);
+   SET_DYN_BOOL(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.exact, src->depth_bias.exact);
+}
+
 VKAPI_ATTR void VKAPI_CALL
 vk_common_CmdSetVertexInputEXT(VkCommandBuffer commandBuffer,
    uint32_t vertexBindingDescriptionCount,

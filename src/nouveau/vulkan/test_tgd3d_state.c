@@ -1,0 +1,121 @@
+/* SPDX-License-Identifier: MIT
+ * Compare the shipped receiver with all seven original Vulkan entrypoints.
+ * No real device is opened by this executable. */
+#include "nvk_tgd3d_state.h"
+#include "vk_command_buffer.h"
+#include "vk_device.h"
+#include "vk_common_entrypoints.h"
+#include "vk_graphics_state.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "%d: %s\n", __LINE__, #x); abort(); } } while (0)
+
+static void
+reference(VkCommandBuffer cmd, const struct nvk_tgd3d_raster_state *s)
+{
+   vk_common_CmdSetCullMode(cmd, s->cull_mode);
+   vk_common_CmdSetFrontFace(cmd, s->front_face);
+   vk_common_CmdSetPolygonModeEXT(cmd, s->polygon_mode);
+   vk_common_CmdSetDepthBiasEnable(cmd, s->depth_bias_enable);
+   vk_common_CmdSetDepthBias(cmd, s->depth_bias, s->depth_bias_clamp, s->slope_bias);
+   vk_common_CmdSetDepthClampEnableEXT(cmd, s->depth_clamp_enable);
+   vk_common_CmdSetDepthClipEnableEXT(cmd, s->depth_clip_enable);
+}
+
+static void
+reject(struct vk_device *dev, struct vk_command_buffer *cmd, uint32_t length, const void *s)
+{
+   const struct vk_dynamic_graphics_state before = cmd->dynamic_graphics_state;
+   CHECK(!nvk_tgd3d_set_raster_state(vk_device_to_handle(dev),
+                                    vk_command_buffer_to_handle(cmd), length, s));
+   CHECK(!memcmp(&before, &cmd->dynamic_graphics_state, sizeof(before)));
+}
+
+int main(void)
+{
+   struct vk_device *dev = calloc(1, sizeof(*dev));
+   struct vk_device *other = calloc(1, sizeof(*other));
+   struct vk_command_buffer *a = calloc(1, sizeof(*a)), *b = calloc(1, sizeof(*b));
+   CHECK(dev && other && a && b);
+   vk_object_base_init(dev, &dev->base, VK_OBJECT_TYPE_DEVICE);
+   vk_object_base_init(other, &other->base, VK_OBJECT_TYPE_DEVICE);
+   vk_object_base_init(dev, &a->base, VK_OBJECT_TYPE_COMMAND_BUFFER);
+   vk_object_base_init(dev, &b->base, VK_OBJECT_TYPE_COMMAND_BUFFER);
+   dev->dispatch_table.CmdSetDepthBias2EXT = vk_common_CmdSetDepthBias2EXT;
+   dev->enabled_features.depthClamp = true;
+   dev->enabled_features.depthBiasClamp = true;
+   dev->enabled_features.fillModeNonSolid = true;
+   a->state = b->state = MESA_VK_COMMAND_BUFFER_STATE_RECORDING;
+   struct nvk_tgd3d_state_api api = {.version = NVK_TGD3D_STATE_VERSION, .size = sizeof(api)};
+   struct nvk_tgd3d_state_query q = {.sType = VK_STRUCTURE_TYPE_NVK_TGD3D_STATE_QUERY_MESA, .api = &api};
+   nvk_tgd3d_negotiate_state(dev, &q);
+   CHECK(api.set_raster && api.groups == NVK_TGD3D_STATE_RASTER_BIT && api.owner == vk_device_to_handle(dev));
+   VkCommandBuffer ca = vk_command_buffer_to_handle(a), cb = vk_command_buffer_to_handle(b);
+   unsigned cases = 0;
+   for (unsigned flags = 0; flags < 128; flags++) {
+      struct nvk_tgd3d_raster_state s = {
+         .version = NVK_TGD3D_STATE_VERSION, .size = sizeof(s), .groups = NVK_TGD3D_STATE_RASTER_BIT,
+         .cull_mode = flags & 3, .front_face = (flags >> 2) & 1, .polygon_mode = (flags >> 3) & 1,
+         .depth_bias_enable = (flags >> 4) & 1, .depth_clamp_enable = (flags >> 5) & 1,
+         .depth_clip_enable = (flags >> 6) & 1,
+         .depth_bias = (float)(flags % 5) - 2, .depth_bias_clamp = 1.25f, .slope_bias = -.5f,
+      };
+      memset(&a->dynamic_graphics_state, 0, sizeof(a->dynamic_graphics_state));
+      a->dynamic_graphics_state.cb.logic_op = VK_LOGIC_OP_XOR;
+      BITSET_SET(a->dynamic_graphics_state.dirty, MESA_VK_DYNAMIC_CB_LOGIC_OP);
+      b->dynamic_graphics_state = a->dynamic_graphics_state;
+      reference(ca, &s);
+      CHECK(api.set_raster(api.owner, cb, sizeof(s), &s));
+      CHECK(!memcmp(&a->dynamic_graphics_state, &b->dynamic_graphics_state, sizeof(a->dynamic_graphics_state)));
+      memset(a->dynamic_graphics_state.dirty, 0, sizeof(a->dynamic_graphics_state.dirty));
+      memset(b->dynamic_graphics_state.dirty, 0, sizeof(b->dynamic_graphics_state.dirty));
+      reference(ca, &s);
+      CHECK(api.set_raster(api.owner, cb, sizeof(s), &s));
+      CHECK(!memcmp(&a->dynamic_graphics_state, &b->dynamic_graphics_state, sizeof(a->dynamic_graphics_state)));
+      /* Meta can invalidate a field without changing its stored value. */
+      BITSET_CLEAR(a->dynamic_graphics_state.set, MESA_VK_DYNAMIC_RS_DEPTH_BIAS_FACTORS);
+      BITSET_CLEAR(b->dynamic_graphics_state.set, MESA_VK_DYNAMIC_RS_DEPTH_BIAS_FACTORS);
+      reference(ca, &s);
+      CHECK(api.set_raster(api.owner, cb, sizeof(s), &s));
+      CHECK(!memcmp(&a->dynamic_graphics_state, &b->dynamic_graphics_state, sizeof(a->dynamic_graphics_state)));
+      cases++;
+   }
+   struct nvk_tgd3d_raster_state good = {
+      .version = NVK_TGD3D_STATE_VERSION, .size = sizeof(good), .groups = NVK_TGD3D_STATE_RASTER_BIT,
+      .cull_mode = VK_CULL_MODE_BACK_BIT, .front_face = VK_FRONT_FACE_CLOCKWISE,
+      .polygon_mode = VK_POLYGON_MODE_FILL, .depth_clip_enable = 1,
+   };
+   struct nvk_tgd3d_raster_state bad = good;
+   bad.version++; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.size--; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.groups|=2; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.cull_mode=4; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.front_face=2; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.polygon_mode=2; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.depth_clip_enable=2; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.depth_bias_enable=2; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.depth_clamp_enable=2; reject(dev,b,sizeof(bad),&bad);
+   bad=good; bad.depth_bias=NAN; reject(dev,b,sizeof(bad),&bad);
+   reject(dev,b,sizeof(good)-1,&good);
+   reject(dev,b,sizeof(good),NULL);
+   reject(other,b,sizeof(good),&good);
+   b->state=MESA_VK_COMMAND_BUFFER_STATE_EXECUTABLE; reject(dev,b,sizeof(good),&good);
+   b->state=MESA_VK_COMMAND_BUFFER_STATE_RECORDING;
+   dev->enabled_features.depthClamp=false;
+   bad=good; bad.depth_clamp_enable=1; reject(dev,b,sizeof(bad),&bad);
+   dev->enabled_features.fillModeNonSolid=false;
+   bad=good; bad.polygon_mode=VK_POLYGON_MODE_LINE; reject(dev,b,sizeof(bad),&bad);
+   dev->enabled_features.depthBiasClamp=false;
+   bad=good; bad.depth_bias_clamp=1; reject(dev,b,sizeof(bad),&bad);
+   CHECK(api.set_raster(api.owner,cb,sizeof(good),&good));
+   struct nvk_tgd3d_state_api unavailable = {.version=2,.size=sizeof(unavailable)};
+   q.api=&unavailable; nvk_tgd3d_negotiate_state(dev,&q); CHECK(!unavailable.set_raster);
+   unavailable.version=1; unavailable.size--; nvk_tgd3d_negotiate_state(dev,&q); CHECK(!unavailable.set_raster);
+   printf("PASS: %u raster packets match seven public calls, replay and meta invalidation; invalid packets and wrong owners preserve state\n",cases);
+   printf("packet_bytes=%zu dynamic_state_bytes=%zu public_calls=%u packed_calls=%u\n",
+          sizeof(good),sizeof(a->dynamic_graphics_state),cases*3*7,cases*3);
+   free(a);free(b);free(dev);free(other);
+   return 0;
+}

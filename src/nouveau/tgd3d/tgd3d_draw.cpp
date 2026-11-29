@@ -564,19 +564,29 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       static const D3D10_DDI_RASTERIZER_DESC defaults = {
          D3D10_DDI_FILL_SOLID, D3D10_DDI_CULL_BACK, FALSE, 0, 0.0f, 0.0f, TRUE, FALSE, FALSE, FALSE};
       const auto &d = dev->rasterizer ? dev->rasterizer->desc : defaults;
-      vk.CmdSetCullMode(cmd, d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
-                             d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT :
-                                                                 VK_CULL_MODE_NONE);
-      /* The viewport is flipped, so winding is judged exactly as D3D does. */
-      vk.CmdSetFrontFace(cmd, d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE :
-                                                        VK_FRONT_FACE_CLOCKWISE);
-      vk.CmdSetPolygonModeEXT(cmd, d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE :
-                                                                           VK_POLYGON_MODE_FILL);
-      const bool bias = d.DepthBias != 0 || d.SlopeScaledDepthBias != 0.0f;
-      vk.CmdSetDepthBiasEnable(cmd, bias);
-      vk.CmdSetDepthBias(cmd, (float)d.DepthBias, d.DepthBiasClamp, d.SlopeScaledDepthBias);
-      vk.CmdSetDepthClampEnableEXT(cmd, caps.depthClamp && !d.DepthClipEnable);
-      vk.CmdSetDepthClipEnableEXT(cmd, d.DepthClipEnable != 0);
+      const nvk_tgd3d_raster_state state = {
+         NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_raster_state), NVK_TGD3D_STATE_RASTER_BIT,
+         d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
+            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE,
+         // The viewport is flipped, so winding is judged exactly as D3D does.
+         d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE,
+         d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL,
+         d.DepthBias != 0 || d.SlopeScaledDepthBias != 0.0f,
+         caps.depthClamp && !d.DepthClipEnable, d.DepthClipEnable != 0,
+         (float)d.DepthBias, d.DepthBiasClamp, d.SlopeScaledDepthBias,
+      };
+      const bool packed = vk.SetRasterState &&
+         vk.SetRasterState(dev->vkdev, cmd, sizeof(state), &state);
+      if (!packed) {
+         vk.CmdSetCullMode(cmd, state.cull_mode);
+         vk.CmdSetFrontFace(cmd, VkFrontFace(state.front_face));
+         vk.CmdSetPolygonModeEXT(cmd, VkPolygonMode(state.polygon_mode));
+         vk.CmdSetDepthBiasEnable(cmd, state.depth_bias_enable);
+         vk.CmdSetDepthBias(cmd, state.depth_bias, state.depth_bias_clamp, state.slope_bias);
+         vk.CmdSetDepthClampEnableEXT(cmd, state.depth_clamp_enable);
+         vk.CmdSetDepthClipEnableEXT(cmd, state.depth_clip_enable);
+      }
+      trace(TGD3D_TRACE_PACKED_STATE, S_OK, NVK_TGD3D_STATE_RASTER_BIT, packed ? 1 : 7);
    }
 
    if (dirty & DIRTY_DEPTH_STENCIL) {
