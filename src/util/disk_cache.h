@@ -246,6 +246,19 @@ disk_cache_put_nocopy(struct disk_cache *cache, const cache_key key,
 void *
 disk_cache_get(struct disk_cache *cache, const cache_key key, size_t *size);
 
+#ifdef _WIN32
+/**
+ * Read at most max_size bytes into a 16-byte-aligned owned buffer; release
+ * with _aligned_free(). Check the advertised size before allocating data.
+ * Unlike the optional generic cache API, report allocation failure separately
+ * so a shader importer does not mistake OOM for a miss and compile again.
+ * Missing/corrupt/I/O-failed entries return NULL with out_of_memory false.
+ */
+void *
+disk_cache_get_aligned(struct disk_cache *cache, const cache_key key, size_t max_size, size_t *size,
+                       bool *out_of_memory);
+#endif
+
 /**
  * Store the name \key within the cache, (without any associated data).
  *
@@ -328,6 +341,17 @@ disk_cache_get(struct disk_cache *cache, const cache_key key, size_t *size)
 {
    return NULL;
 }
+
+#ifdef _WIN32
+static inline void *
+disk_cache_get_aligned(struct disk_cache *cache, const cache_key key, size_t max_size, size_t *size,
+                       bool *out_of_memory)
+{
+   if (size) *size = 0;
+   if (out_of_memory) *out_of_memory = false;
+   return NULL;
+}
+#endif
 
 static inline void
 disk_cache_put_key(struct disk_cache *cache, const cache_key key)

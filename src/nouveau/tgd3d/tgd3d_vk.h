@@ -277,6 +277,7 @@ struct VulkanAdapter {
    VkInstanceApi vk;
    VulkanCaps caps;
    bool graphicsShaderShortcut = false;
+   bool nativeShaderImport = true;
    disk_cache *shaderCache = nullptr;
    /* True for the Tegra NVK ICD: runtime-owned WDDM allocations are imported
     * through the owner callbacks and the queue fence is a shared monitored

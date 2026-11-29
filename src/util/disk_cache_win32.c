@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <limits.h>
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -510,13 +511,32 @@ disk_cache_put_nocopy(struct disk_cache *cache, const cache_key key, void *data,
 }
 
 static void *
-cache_read(struct disk_cache *cache, const cache_key key, size_t *size)
+cache_data_alloc(size_t size, bool aligned, bool *out_of_memory)
+{
+   void *data = aligned ? _aligned_malloc(size ? size : 1, 16) : malloc(size ? size : 1);
+   if (!data && out_of_memory)
+      *out_of_memory = true;
+   return data;
+}
+
+static void
+cache_data_free(void *data, bool aligned)
+{
+   if (aligned) _aligned_free(data);
+   else free(data);
+}
+
+static void *
+cache_read(struct disk_cache *cache, const cache_key key, size_t *size,
+           size_t max_size, bool aligned, bool *out_of_memory)
 {
    if (!cache || !cache->path)
       return NULL;
    wchar_t *path = cache_filename(cache, key);
-   if (!path)
+   if (!path) {
+      if (out_of_memory) *out_of_memory = true;
       return NULL;
+   }
    const DWORD sharing = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
    HANDLE file = CreateFileW(path, GENERIC_READ | FILE_WRITE_ATTRIBUTES, sharing,
                              NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -537,10 +557,10 @@ cache_read(struct disk_cache *cache, const cache_key key, size_t *size)
    if (!GetFileSizeEx(file, &length) ||
        !ReadFile(file, &header, sizeof(header), &read, NULL) || read != sizeof(header) ||
        header.magic != WIN_CACHE_MAGIC || memcmp(header.key, key, sizeof(cache_key)) ||
-       header.size > UINT32_MAX || header.size > cache->max_size ||
+       header.size > UINT32_MAX || header.size > cache->max_size || header.size > max_size ||
        (uint64_t)length.QuadPart != sizeof(header) + header.size)
       goto done;
-   data = malloc(header.size ? header.size : 1);
+   data = cache_data_alloc(header.size, aligned, out_of_memory);
    if (!data)
       goto done;
    bool valid = !header.size ||
@@ -549,7 +569,7 @@ cache_read(struct disk_cache *cache, const cache_key key, size_t *size)
    if (valid)
       _mesa_blake3_compute(data, header.size, digest);
    if (!valid || memcmp(digest, header.digest, sizeof(digest))) {
-      free(data);
+      cache_data_free(data, aligned);
       data = NULL;
    } else {
       if (size)
@@ -563,9 +583,12 @@ done:
    return data;
 }
 
-void *
-disk_cache_get(struct disk_cache *cache, const cache_key key, size_t *size)
+static void *
+cache_get(struct disk_cache *cache, const cache_key key, size_t *size,
+          size_t max_size, bool aligned, bool *out_of_memory)
 {
+   if (out_of_memory)
+      *out_of_memory = false;
    if (size)
       *size = 0;
    if (!cache)
@@ -573,20 +596,35 @@ disk_cache_get(struct disk_cache *cache, const cache_key key, size_t *size)
    void *data = NULL;
    if (cache->get_cb) {
       long n = cache->get_cb(key, sizeof(cache_key), NULL, 0);
-      if (n > 0 && (uint64_t)n <= cache->max_size) {
-         data = malloc(n);
+      if (n > 0 && (uint64_t)n <= cache->max_size && (uint64_t)n <= max_size) {
+         data = cache_data_alloc(n, aligned, out_of_memory);
          if (data && cache->get_cb(key, sizeof(cache_key), data, n) != n) {
-            free(data);
+            cache_data_free(data, aligned);
             data = NULL;
          }
          if (data && size)
             *size = n;
       }
    } else {
-      data = cache_read(cache, key, size);
+      data = cache_read(cache, key, size, max_size, aligned, out_of_memory);
    }
    InterlockedIncrement(data ? &cache->hits : &cache->misses);
    return data;
+}
+
+void *
+disk_cache_get(struct disk_cache *cache, const cache_key key, size_t *size)
+{
+   return cache_get(cache, key, size, SIZE_MAX, false, NULL);
+}
+
+void *
+disk_cache_get_aligned(struct disk_cache *cache, const cache_key key, size_t max_size, size_t *size,
+                       bool *out_of_memory)
+{
+   /* Read directly into Vulkan binary-input alignment on all Windows ABIs,
+    * including x86. The caller owns this immutable buffer until consumption. */
+   return cache_get(cache, key, size, max_size, true, out_of_memory);
 }
 
 void

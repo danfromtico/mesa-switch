@@ -31,33 +31,45 @@ static VkResult import_binary(Device *dev, const VkShaderCreateInfoEXT &info,
                               const cache_key key, VkShaderEXT *shader)
 {
    disk_cache *cache = dev->adapter->vk.shaderCache;
+   *shader = VK_NULL_HANDLE;
    size_t size = 0;
-   void *stored = disk_cache_get(cache, key, &size);
+   bool outOfMemory = false;
+   std::unique_ptr<void, decltype(&_aligned_free)> stored(
+      disk_cache_get_aligned(cache, key, maxBinary, &size, &outOfMemory), _aligned_free);
+   if (outOfMemory) return VK_ERROR_OUT_OF_HOST_MEMORY;
    if (stored && size && size <= maxBinary) {
-      /* Vulkan requires 16-byte alignment for both binary input and output. */
-      void *aligned = _aligned_malloc(size, 16);
-      if (aligned) {
-         memcpy(aligned, stored, size);
-         VkShaderCreateInfoEXT binary = info;
-         binary.codeType = VK_SHADER_CODE_TYPE_BINARY_EXT;
-         binary.codeSize = size;
+      // The cache validates key/length/digest and reads directly into aligned,
+      // immutable owned storage, including on x86. Vulkan/NVK consume this
+      // input synchronously and retain their own code/data for export/retire.
+      assert(!((uintptr_t)stored.get() & 15));
+      VkShaderCreateInfoEXT binary = info;
+      binary.codeType = VK_SHADER_CODE_TYPE_BINARY_EXT;
+      binary.codeSize = size;
+      binary.pCode = stored.get();
+      auto release = [](void *p) { ::operator delete(p); };
+      std::unique_ptr<void, decltype(release)> copy(nullptr, release);
+      const bool copyInput = !dev->adapter->vk.nativeShaderImport;
+      if (copyInput) {
+         // Explicit reference path for same-binary comparisons. maxBinary
+         // bounds size+15 on every supported ABI; failed storage is real OOM.
+         try { copy.reset(::operator new(size + 15)); }
+         catch (const std::bad_alloc &) { return VK_ERROR_OUT_OF_HOST_MEMORY; }
+         void *aligned = reinterpret_cast<void *>((uintptr_t(copy.get()) + 15) & ~uintptr_t(15));
+         memcpy(aligned, stored.get(), size);
          binary.pCode = aligned;
-         VkResult result = dev->vk.CreateShadersEXT(dev->vkdev, 1, &binary, nullptr, shader);
-         _aligned_free(aligned);
-         free(stored);
-         if (result == VK_SUCCESS) {
-            trace(TGD3D_TRACE_SHADER_CACHE, S_OK, 1, size);
-            return result;
-         }
-         /* Only an incompatible binary is a cache miss. OOM/device loss
-          * must reach the existing DDI error path without another compile. */
-         if (result != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
-            return result;
-         disk_cache_remove(cache, key);
-         stored = nullptr;
       }
+      trace(TGD3D_TRACE_SHADER_IMPORT, S_OK, copyInput, size);
+      VkResult result = dev->vk.CreateShadersEXT(dev->vkdev, 1, &binary, nullptr, shader);
+      if (result == VK_SUCCESS) {
+         trace(TGD3D_TRACE_SHADER_CACHE, S_OK, 1, size);
+         return result;
+      }
+      /* Only an incompatible binary is a cache miss. OOM/device loss
+       * must reach the existing DDI error path without another compile. */
+      if (result != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
+         return result;
+      disk_cache_remove(cache, key);
    }
-   free(stored);
    return VK_INCOMPATIBLE_SHADER_BINARY_EXT;
 }
 

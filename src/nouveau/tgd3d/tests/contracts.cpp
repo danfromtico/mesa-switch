@@ -42,6 +42,7 @@ static bool failNextNew, countNewAfterSubmit;
 static unsigned newAfterSubmit;
 static bool countTextureAllocations;
 static unsigned textureAllocations;
+void shader_cache_fail_next_new() { failNextNew = true; }
 void *operator new(size_t bytes)
 {
    if (failNextNew) { failNextNew = false; throw std::bad_alloc(); }

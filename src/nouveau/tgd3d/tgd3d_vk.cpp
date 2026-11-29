@@ -402,6 +402,8 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    const bool disabled = GetEnvironmentVariableW(L"TGD3D_GRAPHICS_SHADER_SHORTCUT", setting, 2) == 1 &&
                          setting[0] == L'0';
    graphicsShaderShortcut = shaderCache && !disabled;
+   nativeShaderImport = !(GetEnvironmentVariableW(L"TGD3D_NATIVE_SHADER_IMPORT", setting, 2) == 1 &&
+                         setting[0] == L'0');
    return S_OK;
 }
 
