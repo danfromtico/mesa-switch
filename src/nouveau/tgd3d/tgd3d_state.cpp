@@ -110,6 +110,9 @@ static void APIENTRY SetBlendState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HBLENDSTAT
                                    const FLOAT factor[4], UINT sample_mask)
 {
    Device *dev = D(hDevice);
+   if (dev->blend == obj<BlendState>(handle) && dev->sampleMask == sample_mask &&
+       !memcmp(dev->blendFactor, factor, sizeof(dev->blendFactor)))
+      return;
    dev->blend = obj<BlendState>(handle);
    memcpy(dev->blendFactor, factor, sizeof(dev->blendFactor));
    dev->sampleMask = sample_mask;
@@ -146,6 +149,8 @@ static void APIENTRY SetDepthStencilState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HDE
                                           UINT stencil_ref)
 {
    Device *dev = D(hDevice);
+   if (dev->depthStencil == obj<DepthStencilState>(handle) && dev->stencilRef == stencil_ref)
+      return;
    dev->depthStencil = obj<DepthStencilState>(handle);
    dev->stencilRef = stencil_ref;
    dev->dirty |= DIRTY_DEPTH_STENCIL;
@@ -176,6 +181,8 @@ static void APIENTRY DestroyRasterizerState(D3D10DDI_HDEVICE hDevice, D3D10DDI_H
 static void APIENTRY SetRasterizerState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRASTERIZERSTATE handle)
 {
    Device *dev = D(hDevice);
+   if (dev->rasterizer == obj<RasterizerState>(handle))
+      return;
    dev->rasterizer = obj<RasterizerState>(handle);
    dev->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;
 }
@@ -318,6 +325,8 @@ static void APIENTRY DestroyElementLayout(D3D10DDI_HDEVICE hDevice, D3D10DDI_HEL
 static void APIENTRY IaSetInputLayout(D3D10DDI_HDEVICE hDevice, D3D10DDI_HELEMENTLAYOUT handle)
 {
    Device *dev = D(hDevice);
+   if (dev->inputLayout == obj<ElementLayout>(handle))
+      return;
    dev->inputLayout = obj<ElementLayout>(handle);
    dev->dirty |= DIRTY_VERTEX_INPUT | DIRTY_SHADERS;   /* integer inputs select a VS variant */
 }
@@ -352,6 +361,8 @@ static void APIENTRY IaSetIndexBuffer(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRESOUR
 static void APIENTRY IaSetTopology(D3D10DDI_HDEVICE hDevice, D3D10_DDI_PRIMITIVE_TOPOLOGY topology)
 {
    Device *dev = D(hDevice);
+   if (dev->topology == topology)
+      return;
    dev->topology = topology;
    dev->dirty |= DIRTY_TOPOLOGY;
 }
@@ -477,7 +488,11 @@ static void APIENTRY SetViewports(D3D10DDI_HDEVICE hDevice, UINT count, UINT cle
 {
    Device *dev = D(hDevice);
    (void)clear;
-   dev->viewportCount = count > 16 ? 16 : count;
+   count = count > 16 ? 16 : count;
+   if (dev->viewportCount == count &&
+       (!count || !memcmp(dev->viewports, viewports, sizeof(*viewports) * count)))
+      return;
+   dev->viewportCount = count;
    if (dev->viewportCount)
       memcpy(dev->viewports, viewports, sizeof(*viewports) * dev->viewportCount);
    dev->dirty |= DIRTY_VIEWPORTS | DIRTY_SCISSORS;
@@ -488,7 +503,11 @@ static void APIENTRY SetScissorRects(D3D10DDI_HDEVICE hDevice, UINT count, UINT 
 {
    Device *dev = D(hDevice);
    (void)clear;
-   dev->scissorCount = count > 16 ? 16 : count;
+   count = count > 16 ? 16 : count;
+   if (dev->scissorCount == count &&
+       (!count || !memcmp(dev->scissors, rects, sizeof(*rects) * count)))
+      return;
+   dev->scissorCount = count;
    if (dev->scissorCount)
       memcpy(dev->scissors, rects, sizeof(*rects) * dev->scissorCount);
    dev->dirty |= DIRTY_SCISSORS;

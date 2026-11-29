@@ -963,6 +963,85 @@ static void graphics_storage_layout()
    std::puts("PASS: 448 graphics UAV layout bindings, seven unique writes for fifteen declarations in five stages, reusable null descriptor scratch (CPU control)");
 }
 
+static void state_rebind_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   D3D10DDI_DEVICEFUNCS table = {};
+   state_fill_table(&table);
+   BlendState blend;
+   DepthStencilState depth;
+   RasterizerState rasterizer;
+   ElementLayout layout;
+   FLOAT factor[] = {0.25f, 0.5f, 0.75f, 1.0f};
+   D3D10_DDI_VIEWPORT viewports[16] = {};
+   D3D10_DDI_RECT scissors[16] = {};
+   viewports[0].Width = viewports[0].Height = 32;
+   scissors[0].right = scissors[0].bottom = 32;
+   const D3D10DDI_HDEVICE h = {&dev};
+   auto bind = [&]() {
+      table.pfnSetBlendState(h, {&blend}, factor, 0x7fu);
+      table.pfnSetDepthStencilState(h, {&depth}, 3);
+      table.pfnSetRasterizerState(h, {&rasterizer});
+      table.pfnIaSetInputLayout(h, {&layout});
+      table.pfnIaSetTopology(h, D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+      table.pfnSetViewports(h, 1, 0, viewports);
+      table.pfnSetScissorRects(h, 1, 0, scissors);
+   };
+   bind();
+   /* Rebinding must leave both clean state and a pending command-buffer or
+    * meta invalidation intact. Only an actual draw consumes dirty bits. */
+   for (uint32_t pending : {0u, uint32_t(DIRTY_VERTEX_BUFFERS), uint32_t(DIRTY_ALL)}) {
+      dev.dirty = pending;
+      bind();
+      CHECK(dev.dirty == pending);
+   }
+   dev.dirty = 0;
+   factor[2] = 0.5f;
+   table.pfnSetBlendState(h, {&blend}, factor, 0x7fu);
+   CHECK(dev.dirty == (DIRTY_BLEND | DIRTY_SHADERS) && dev.blendFactor[2] == 0.5f);
+   dev.dirty = 0;
+   table.pfnSetBlendState(h, {&blend}, factor, 0x3fu);
+   CHECK(dev.dirty == (DIRTY_BLEND | DIRTY_SHADERS) && dev.sampleMask == 0x3fu);
+   dev.dirty = 0;
+   table.pfnSetDepthStencilState(h, {&depth}, 7);
+   CHECK(dev.dirty == DIRTY_DEPTH_STENCIL && dev.stencilRef == 7);
+   dev.dirty = 0;
+   table.pfnSetRasterizerState(h, {});
+   CHECK(dev.dirty == (DIRTY_RASTERIZER | DIRTY_SCISSORS) && !dev.rasterizer);
+   dev.dirty = 0;
+   table.pfnIaSetInputLayout(h, {});
+   CHECK(dev.dirty == (DIRTY_VERTEX_INPUT | DIRTY_SHADERS) && !dev.inputLayout);
+   dev.dirty = 0;
+   table.pfnIaSetTopology(h, D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP);
+   CHECK(dev.dirty == DIRTY_TOPOLOGY && dev.topology == D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP);
+   dev.dirty = 0;
+   viewports[0].Width = 64;
+   table.pfnSetViewports(h, 1, 0, viewports);
+   CHECK(dev.dirty == (DIRTY_VIEWPORTS | DIRTY_SCISSORS) && dev.viewports[0].Width == 64);
+   dev.dirty = 0;
+   scissors[0].right = 64;
+   table.pfnSetScissorRects(h, 1, 0, scissors);
+   CHECK(dev.dirty == DIRTY_SCISSORS && dev.scissors[0].right == 64);
+   /* The existing count clamp and empty bindings are part of the DDI
+    * behavior, including callers with no array for an empty range. */
+   table.pfnSetViewports(h, 17, 0, viewports);
+   table.pfnSetScissorRects(h, 17, 0, scissors);
+   CHECK(dev.viewportCount == 16 && dev.scissorCount == 16);
+   dev.dirty = 0;
+   table.pfnSetViewports(h, 16, 1, viewports);
+   table.pfnSetScissorRects(h, 16, 1, scissors);
+   CHECK(!dev.dirty);
+   table.pfnSetViewports(h, 0, 16, nullptr);
+   table.pfnSetScissorRects(h, 0, 16, nullptr);
+   CHECK(!dev.viewportCount && !dev.scissorCount &&
+         dev.dirty == (DIRTY_VIEWPORTS | DIRTY_SCISSORS));
+   dev.dirty = 0;
+   table.pfnSetViewports(h, 0, 0, nullptr);
+   table.pfnSetScissorRects(h, 0, 0, nullptr);
+   CHECK(!dev.dirty);
+   std::puts("PASS: redundant state bindings preserve clean and pending state, changed values and empty ranges invalidate correctly");
+}
+
 static void descriptor_contract()
 {
    reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
@@ -1037,7 +1116,54 @@ static void descriptor_contract()
    table.pfnVsSetConstantBuffers({&dev}, 13, 1, &binding);
    table.pfnDraw({&dev}, 3, 0);
    CHECK(updates == 6 && cbBuffers[0] == chunk.buffer && cbOffsets[0] == 768 && cbRanges[0] == 896);
+   static unsigned vertexUpdates, streamUpdates;
+   static std::vector<VkVertexInputBindingDescription2EXT> vertexBindings;
+   static std::vector<VkVertexInputAttributeDescription2EXT> vertexAttributes;
+   vertexUpdates = streamUpdates = 0;
+   dev.vk.CmdSetVertexInputEXT = [](VkCommandBuffer, uint32_t count,
+         const VkVertexInputBindingDescription2EXT *bindings, uint32_t attributes,
+         const VkVertexInputAttributeDescription2EXT *inputs) VKAPI_CALL {
+      ++vertexUpdates;
+      vertexBindings.assign(bindings, bindings + count);
+      vertexAttributes.assign(inputs, inputs + attributes);
+   };
+   dev.vk.CmdBindVertexBuffers2 = [](VkCommandBuffer, uint32_t first, uint32_t count,
+         const VkBuffer *, const VkDeviceSize *, const VkDeviceSize *, const VkDeviceSize *) VKAPI_CALL {
+      CHECK(first == 0 && count == 16);
+      ++streamUpdates;
+   };
+   ElementLayout input = {};
+   input.count = 4;
+   const UINT slots[] = {7, 2, 7, 15};
+   for (UINT i = 0; i < input.count; ++i) {
+      auto &element = input.elements[i];
+      element.InputRegister = i;
+      element.InputSlot = slots[i];
+      element.Format = DXGI_FORMAT_R32_FLOAT;
+      element.AlignedByteOffset = i * 4;
+      element.InputSlotClass = D3D10_DDI_INPUT_PER_VERTEX_DATA;
+   }
+   table.pfnIaSetInputLayout({&dev}, {&input});
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(vertexUpdates == 1 && streamUpdates == 1 &&
+         vertexBindings.size() == 3 && vertexAttributes.size() == 4);
+   CHECK(vertexBindings[0].binding == 7 && vertexBindings[1].binding == 2 &&
+         vertexBindings[2].binding == 15 && vertexAttributes[2].binding == 7);
+   dev.dirty |= DIRTY_BLEND;
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(vertexUpdates == 1 && streamUpdates == 1);
+   dev.dirty |= DIRTY_VERTEX_BUFFERS;
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(vertexUpdates == 1 && streamUpdates == 2);
+   dev.dirty = DIRTY_ALL;
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(vertexUpdates == 2 && streamUpdates == 3);
+   table.pfnIaSetInputLayout({&dev}, {});
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(vertexUpdates == 3 && streamUpdates == 3 &&
+         vertexBindings.empty() && vertexAttributes.empty());
    std::puts("PASS: all 42 constant-buffer slots; immutable full snapshots after one-slot changes");
+   std::puts("PASS: sparse and repeated vertex slots preserve order, clean and unrelated draws skip vertex updates, full invalidation rebuilds state");
 }
 
 static unsigned scratchImages, scratchBuffers, scratchCalls;
@@ -2351,7 +2477,7 @@ int main(int argc, char **argv)
    overlap_contracts();
    clear_view_contract();
    device_error_contract();
-   rotated_views(); graphics_storage_layout(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
+   rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
    indirect_draw_contract(); readonly_depth_contract();
    query_contract();
    query_failure_contract();

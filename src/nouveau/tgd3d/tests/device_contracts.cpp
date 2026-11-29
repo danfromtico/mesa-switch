@@ -372,6 +372,23 @@ static void legacy9_initialization_contract()
       state.Value = 1;
       CHECK(table.pfnSetRenderState(device, &state) == D3DERR_NOTAVAILABLE);
    }
+   Device *graphics = static_cast<legacy9::LegacyDevice *>(device)->slot.state;
+   for (UINT id : {UINT(D3DRS_CULLMODE), UINT(D3DRS_SCISSORTESTENABLE),
+                  UINT(D3DRS_ZWRITEENABLE), UINT(D3DRS_ZFUNC)}) {
+      graphics->dirty = 0;
+      state = {static_cast<D3DDDIRENDERSTATETYPE>(id), 1};
+      CHECK(table.pfnSetRenderState(device, &state) == S_OK);
+      const UINT expected = id == D3DRS_CULLMODE || id == D3DRS_SCISSORTESTENABLE ?
+                            DIRTY_RASTERIZER | DIRTY_SCISSORS : DIRTY_DEPTH_STENCIL;
+      CHECK(graphics->dirty == expected);
+      graphics->dirty = DIRTY_ALL;
+      CHECK(table.pfnSetRenderState(device, &state) == S_OK && graphics->dirty == DIRTY_ALL);
+   }
+   for (UINT id : {UINT(D3DRS_CULLMODE), UINT(D3DRS_ZFUNC)}) {
+      graphics->dirty = 0;
+      state = {static_cast<D3DDDIRENDERSTATETYPE>(id), UINT_MAX};
+      CHECK(table.pfnSetRenderState(device, &state) == E_INVALIDARG && !graphics->dirty);
+   }
    D3DDDIARG_TEXTURESTAGESTATE stage{0, D3DDDITSS_MAXANISOTROPY, 1};
    CHECK(table.pfnSetTextureStageState(device, &stage) == S_OK);
    stage = {1, D3DDDITSS_COLOROP, D3DTOP_DISABLE};

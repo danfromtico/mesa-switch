@@ -364,13 +364,18 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       case D3DCULL_CCW: s->raster.desc.CullMode = D3D10_DDI_CULL_BACK; break;
       default: return E_INVALIDARG;
       }
+      // D3D9 mutates these objects in place. D3D10 state rebinding can
+      // otherwise reuse an unchanged object pointer without emitting state.
+      dev->slot.state->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;
       return S_OK;
    case D3DRS_ZWRITEENABLE:
       s->depth.desc.DepthWriteMask = args->Value ? D3D10_DDI_DEPTH_WRITE_MASK_ALL : D3D10_DDI_DEPTH_WRITE_MASK_ZERO;
+      dev->slot.state->dirty |= DIRTY_DEPTH_STENCIL;
       return S_OK;
    case D3DRS_ZFUNC:
       if (args->Value < D3DCMP_NEVER || args->Value > D3DCMP_ALWAYS) return E_INVALIDARG;
       s->depth.desc.DepthFunc = static_cast<D3D10_DDI_COMPARISON_FUNC>(args->Value);
+      dev->slot.state->dirty |= DIRTY_DEPTH_STENCIL;
       return S_OK;
    case D3DRS_FILLMODE: return args->Value == D3DFILL_SOLID ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SHADEMODE: return args->Value == D3DSHADE_GOURAUD ? S_OK : D3DERR_NOTAVAILABLE;
@@ -380,6 +385,7 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       return args->Value == FALSE ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SCISSORTESTENABLE:
       s->raster.desc.ScissorEnable = args->Value != FALSE;
+      dev->slot.state->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;
       return S_OK;
    default: return fixed_state(args->State, args->Value);
    }

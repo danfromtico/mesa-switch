@@ -196,6 +196,8 @@ static void prepare_reads(Device *dev)
 
 static bool bind_textures(Device *dev, VkCommandBuffer cmd)
 {
+   if (!(dev->dirty & (DIRTY_TEXTURES | DIRTY_TEXEL_BUFFERS)))
+      return true;
    bool any = false, any_buffers = false;
    for (uint32_t s = 0; s < GRAPHICS_STAGE_COUNT; ++s) {
       const Shader *shader = dev->stage[s].shader;
@@ -678,6 +680,9 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       vk.CmdSetScissorWithCount(cmd, viewport_count, rects);
    }
 
+   if (!(dirty & (DIRTY_VERTEX_INPUT | DIRTY_VERTEX_BUFFERS)))
+      return;
+
    const ElementLayout *layout = dev->inputLayout;
    uint32_t slot_mask = 0;
    if (layout)
@@ -687,6 +692,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       VkVertexInputBindingDescription2EXT bindings[16];
       VkVertexInputAttributeDescription2EXT attributes[32];
       uint32_t binding_count = 0, attribute_count = 0;
+      uint32_t seen_bindings = 0;
       for (UINT i = 0; layout && i < layout->count; i++) {
          const auto &e = layout->elements[i];
          VkVertexInputAttributeDescription2EXT &a = attributes[attribute_count++];
@@ -695,11 +701,10 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          a.binding = e.InputSlot;
          a.format = vertex_vk_format(e.Format);
          a.offset = e.AlignedByteOffset;
-         bool known = false;
-         for (uint32_t b = 0; b < binding_count; b++)
-            known |= bindings[b].binding == e.InputSlot;
-         if (known)
+         const uint32_t slot = 1u << e.InputSlot;
+         if (seen_bindings & slot)
             continue;
+         seen_bindings |= slot;
          VkVertexInputBindingDescription2EXT &b = bindings[binding_count++];
          b = {VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT};
          b.binding = e.InputSlot;
