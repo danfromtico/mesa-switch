@@ -1408,6 +1408,78 @@ static void packed_raster_contract()
    std::puts("PASS: raster dispatch 7 to 1, clean draws, legacy fallback, rejection fallback, full invalidation and caps");
 }
 
+static void packed_additional_contract()
+{
+   static unsigned oldDepth, oldBlend, packedDepth, packedBlend;
+   static bool accept;
+   static nvk_tgd3d_depth_stencil_state ds;
+   static nvk_tgd3d_single_blend_state bs;
+   for (unsigned mode=0;mode<3;mode++) {
+      reset(); Adapter adapter; Device dev; init_device(dev,&adapter);
+      Shader vs; Resource target; View view; draw_fixture(dev,vs,target,view);
+      D3D10DDI_DEVICEFUNCS t;draw_fill_table(&t);
+      oldDepth=oldBlend=packedDepth=packedBlend=0;accept=mode==2;
+      dev.vk.CmdSetDepthTestEnable=[](VkCommandBuffer,VkBool32) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetDepthWriteEnable=[](VkCommandBuffer,VkBool32) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetDepthCompareOp=[](VkCommandBuffer,VkCompareOp) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetStencilTestEnable=[](VkCommandBuffer,VkBool32) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetStencilOp=[](VkCommandBuffer,VkStencilFaceFlags,VkStencilOp,VkStencilOp,VkStencilOp,VkCompareOp) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetStencilCompareMask=[](VkCommandBuffer,VkStencilFaceFlags,uint32_t) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetStencilWriteMask=[](VkCommandBuffer,VkStencilFaceFlags,uint32_t) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetStencilReference=[](VkCommandBuffer,VkStencilFaceFlags,uint32_t) VKAPI_CALL {oldDepth++;};
+      dev.vk.CmdSetLogicOpEnableEXT=[](VkCommandBuffer,VkBool32) VKAPI_CALL {oldBlend++;};
+      dev.vk.CmdSetLogicOpEXT=[](VkCommandBuffer,VkLogicOp) VKAPI_CALL {oldBlend++;};
+      dev.vk.CmdSetColorBlendEnableEXT=[](VkCommandBuffer,uint32_t,uint32_t,const VkBool32 *) VKAPI_CALL {oldBlend++;};
+      dev.vk.CmdSetColorBlendEquationEXT=[](VkCommandBuffer,uint32_t,uint32_t,const VkColorBlendEquationEXT *) VKAPI_CALL {oldBlend++;};
+      dev.vk.CmdSetColorWriteMaskEXT=[](VkCommandBuffer,uint32_t,uint32_t,const VkColorComponentFlags *) VKAPI_CALL {oldBlend++;};
+      dev.vk.CmdSetBlendConstants=[](VkCommandBuffer,const float *) VKAPI_CALL {oldBlend++;};
+      dev.vk.CmdSetAlphaToCoverageEnableEXT=[](VkCommandBuffer,VkBool32) VKAPI_CALL {oldBlend++;};
+      if (mode) {
+         dev.vk.SetDepthStencilState=[](VkDevice d,VkCommandBuffer c,uint32_t size,const void *p) VKAPI_CALL -> VkBool32 {
+            CHECK(d==handle<VkDevice>(1)&&c&&size==sizeof(ds));memcpy(&ds,p,size);packedDepth++;
+            CHECK(ds.version==1&&ds.size==sizeof(ds)&&ds.groups==2);return accept;
+         };
+         dev.vk.SetSingleBlendState=[](VkDevice d,VkCommandBuffer c,uint32_t size,const void *p) VKAPI_CALL -> VkBool32 {
+            CHECK(d==handle<VkDevice>(1)&&c&&size==sizeof(bs));memcpy(&bs,p,size);packedBlend++;
+            CHECK(bs.version==1&&bs.size==sizeof(bs)&&bs.groups==4);return accept;
+         };
+      }
+      t.pfnDraw({&dev},3,0);
+      CHECK(!setErrorCalls&&oldDepth==(accept?0u:9u)&&oldBlend==(accept?0u:6u));
+      CHECK(packedDepth==(mode?1u:0u)&&packedBlend==(mode?1u:0u));
+      if(mode) CHECK(ds.depth_test&&ds.depth_write&&ds.depth_compare==VK_COMPARE_OP_LESS&&!ds.stencil_test&&
+                     !bs.logic_enable&&!bs.blend_enable&&!bs.coverage_enable&&bs.write_mask==15);
+      t.pfnDraw({&dev},3,0);
+      CHECK(oldDepth==(accept?0u:9u)&&oldBlend==(accept?0u:6u)&&packedDepth==(mode?1u:0u)&&packedBlend==(mode?1u:0u));
+      DepthStencilState depth={};depth.desc.DepthEnable=depth.desc.StencilEnable=TRUE;
+      depth.desc.DepthWriteMask=D3D10_DDI_DEPTH_WRITE_MASK_ALL;depth.desc.DepthFunc=D3D10_DDI_COMPARISON_GREATER;
+      depth.desc.FrontEnable=depth.desc.BackEnable=TRUE;
+      depth.desc.FrontFace={D3D10_DDI_STENCIL_OP_REPLACE,D3D10_DDI_STENCIL_OP_INCR,D3D10_DDI_STENCIL_OP_DECR,D3D10_DDI_COMPARISON_EQUAL};
+      depth.desc.BackFace={D3D10_DDI_STENCIL_OP_ZERO,D3D10_DDI_STENCIL_OP_INVERT,D3D10_DDI_STENCIL_OP_KEEP,D3D10_DDI_COMPARISON_NOT_EQUAL};
+      depth.desc.StencilReadMask=0xa5;depth.desc.StencilWriteMask=0x5a;
+      dev.depthStencil=&depth;dev.stencilRef=0x1234;dev.dirty=DIRTY_DEPTH_STENCIL;
+      t.pfnDraw({&dev},3,0);CHECK(oldDepth==(accept?0u:18u)&&packedDepth==(mode?2u:0u));
+      if(mode) CHECK(ds.depth_compare==VK_COMPARE_OP_GREATER&&ds.stencil_test&&ds.reference==0x1234&&ds.read_mask==0xa5&&ds.write_mask==0x5a&&ds.front[0]==VK_STENCIL_OP_REPLACE&&ds.back[0]==VK_STENCIL_OP_ZERO);
+      BlendState blend={};blend.logicOpEnabled=true;blend.logicOp=VK_LOGIC_OP_XOR;
+      blend.desc.BlendEnable[0]=TRUE;blend.desc.RenderTargetWriteMask[0]=0xd;blend.desc.AlphaToCoverageEnable=TRUE;
+      blend.equation={VK_BLEND_FACTOR_SRC_ALPHA,VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,VK_BLEND_OP_ADD,VK_BLEND_FACTOR_ONE,VK_BLEND_FACTOR_ZERO,VK_BLEND_OP_MAX};
+      dev.blend=&blend;dev.blendFactor[0]=0.25f;view.formatFlags=FMT_UINT|FMT_ALPHA_ONE;dev.dirty=DIRTY_BLEND;
+      t.pfnDraw({&dev},3,0);CHECK(oldBlend==(accept?0u:13u)&&packedBlend==(mode?2u:0u));
+      if(mode) CHECK(bs.logic_enable&&bs.logic_op==VK_LOGIC_OP_XOR&&!bs.blend_enable&&bs.write_mask==5&&bs.coverage_enable&&bs.constants[0]==0.25f&&bs.equation[0]==VK_BLEND_FACTOR_SRC_ALPHA);
+      dev.rtv[1]=&view;dev.boundColorCount=2;dev.dirty=DIRTY_BLEND;
+      const unsigned beforeMrt=oldBlend;t.pfnDraw({&dev},3,0);
+      CHECK(oldBlend==beforeMrt+7&&packedBlend==(mode?2u:0u));
+      dev.boundColorCount=0;dev.dirty=DIRTY_BLEND;
+      const unsigned beforeZero=oldBlend;t.pfnDraw({&dev},3,0);
+      CHECK(oldBlend==beforeZero+4&&packedBlend==(mode?2u:0u));
+      dev.rtv[1]=nullptr;dev.boundColorCount=1;dev.dirty=DIRTY_ALL;
+      t.pfnDraw({&dev},3,0);
+      CHECK(!setErrorCalls&&packedDepth==(mode?3u:0u)&&packedBlend==(mode?3u:0u));
+      dev.depthStencil=nullptr;dev.blend=nullptr;
+   }
+   std::puts("PASS: depth 9 to 1 and single-blend 6/7 to 1, defaults/changes/clean/rejection, integer/X8 masks, MRT/zero fallback and full invalidation");
+}
+
 static void indirect_draw_contract()
 {
    D3DWDDM1_3DDI_DEVICEFUNCS t; device_fill_table13(&t);
@@ -1466,7 +1538,7 @@ static void indirect_draw_contract()
    std::puts("PASS: indirect draw uses GPU-only arguments with bounds/flags/features checked, write ordering and completion-based retirement; no CPU readback (CPU control)");
 }
 
-static void readonly_depth_contract()
+static void readonly_depth_contract(bool packed=false)
 {
    reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
    D3DWDDM1_3DDI_DEVICEFUNCS t; device_fill_table13(&t);
@@ -1483,6 +1555,13 @@ static void readonly_depth_contract()
    stateChanges = 0;
    dev.vk.CmdSetDepthWriteEnable = [](VkCommandBuffer, VkBool32 value) VKAPI_CALL { depthWrites = value; ++stateChanges; };
    dev.vk.CmdSetStencilWriteMask = [](VkCommandBuffer, VkStencilFaceFlags, UINT value) VKAPI_CALL { stencilWrites = value; };
+   if (packed) dev.vk.SetDepthStencilState=[](VkDevice,VkCommandBuffer,uint32_t size,const void *p) VKAPI_CALL -> VkBool32 {
+      CHECK(size==sizeof(nvk_tgd3d_depth_stencil_state));
+      nvk_tgd3d_depth_stencil_state state;memcpy(&state,p,size);
+      CHECK(state.version==1&&state.size==size&&state.groups==2&&state.depth_test&&state.stencil_test);
+      depthWrites=state.depth_write;stencilWrites=state.write_mask;stateChanges++;return VK_TRUE;
+   };
+
    View dsv[4];
    for (UINT flags = 0; flags < 4; ++flags) {
       dsv[flags].dev = &dev; dsv[flags].res = &depth; dsv[flags].type = ViewType::DSV;
@@ -2526,7 +2605,7 @@ int main(int argc, char **argv)
    clear_view_contract();
    device_error_contract();
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
-   packed_raster_contract(); indirect_draw_contract(); readonly_depth_contract();
+   packed_raster_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
    query_contract();
    query_failure_contract();
    stream_output_contract();

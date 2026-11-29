@@ -186,6 +186,38 @@ struct nvk_tgd3d_state_query {
 #define VK_STRUCTURE_TYPE_NVK_TGD3D_STATE_QUERY_MESA (VkStructureType)1000001013
 #define VK_STRUCTURE_TYPE_NVK_TGD3D_STATE_QUERY_MESA_cast struct nvk_tgd3d_state_query
 
+/* A separate query preserves the published raster v1 contract. */
+#define NVK_TGD3D_STATE_DEPTH_STENCIL_BIT 2u
+#define NVK_TGD3D_STATE_SINGLE_BLEND_BIT 4u
+struct nvk_tgd3d_depth_stencil_state {
+   uint32_t version, size, groups;
+   uint32_t depth_test, depth_write, depth_compare, stencil_test;
+   uint32_t front[4], back[4]; /* fail, pass, depth fail, compare */
+   uint32_t read_mask, write_mask, reference;
+};
+struct nvk_tgd3d_single_blend_state {
+   uint32_t version, size, groups;
+   uint32_t logic_enable, logic_op, coverage_enable;
+   float constants[4];
+   uint32_t blend_enable;
+   uint32_t equation[6]; /* source/destination/color op, source/destination/alpha op */
+   uint32_t write_mask;
+};
+typedef VkBool32 (VKAPI_PTR *PFN_nvk_tgd3d_set_state)(
+   VkDevice owner, VkCommandBuffer command, uint32_t size, const void *packet);
+struct nvk_tgd3d_additional_state_api {
+   uint32_t version, size, groups;
+   VkDevice owner;
+   PFN_nvk_tgd3d_set_state set_depth_stencil, set_single_blend;
+};
+struct nvk_tgd3d_additional_state_query {
+   VkStructureType sType;
+   const void *pNext;
+   struct nvk_tgd3d_additional_state_api *api;
+};
+#define VK_STRUCTURE_TYPE_NVK_TGD3D_ADDITIONAL_STATE_QUERY_MESA (VkStructureType)1000001014
+#define VK_STRUCTURE_TYPE_NVK_TGD3D_ADDITIONAL_STATE_QUERY_MESA_cast struct nvk_tgd3d_additional_state_query
+
 /* The Windows tgd3d frontend supplies this marker when it creates its
  * embedded NVK instance. NVK uses it to attribute device telemetry.
  */

@@ -498,6 +498,23 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
       state_query.pNext = info.pNext;
       info.pNext = &state_query;
    }
+   nvk_tgd3d_additional_state_api additional_api = {};
+   nvk_tgd3d_additional_state_query additional_query = {
+      VK_STRUCTURE_TYPE_NVK_TGD3D_ADDITIONAL_STATE_QUERY_MESA};
+   wchar_t depth_setting[2] = {}, blend_setting[2] = {};
+   const bool depth_disabled =
+      GetEnvironmentVariableW(L"TGD3D_PACKED_DEPTH_STENCIL_STATE", depth_setting, 2) == 1 &&
+      depth_setting[0] == L'0';
+   const bool blend_disabled =
+      GetEnvironmentVariableW(L"TGD3D_PACKED_SINGLE_BLEND_STATE", blend_setting, 2) == 1 &&
+      blend_setting[0] == L'0';
+   if (nvk && (!depth_disabled || !blend_disabled)) {
+      additional_api.version = NVK_TGD3D_STATE_VERSION;
+      additional_api.size = sizeof(additional_api);
+      additional_query.api = &additional_api;
+      additional_query.pNext = info.pNext;
+      info.pNext = &additional_query;
+   }
    bool accepted = false;
    wsi_win32_runtime_device_info owner = {VK_STRUCTURE_TYPE_WSI_WIN32_RUNTIME_DEVICE_INFO_MESA};
    if (runtime) {
@@ -537,6 +554,13 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    if (state_api.version == NVK_TGD3D_STATE_VERSION && state_api.size == sizeof(state_api) &&
        state_api.groups == NVK_TGD3D_STATE_RASTER_BIT && state_api.owner == *device)
       api->SetRasterState = state_api.set_raster;
+   if (additional_api.version == NVK_TGD3D_STATE_VERSION &&
+       additional_api.size == sizeof(additional_api) && additional_api.owner == *device) {
+      if (!depth_disabled && (additional_api.groups & NVK_TGD3D_STATE_DEPTH_STENCIL_BIT))
+         api->SetDepthStencilState = additional_api.set_depth_stencil;
+      if (!blend_disabled && (additional_api.groups & NVK_TGD3D_STATE_SINGLE_BLEND_BIT))
+         api->SetSingleBlendState = additional_api.set_single_blend;
+   }
    return VK_SUCCESS;
 }
 

@@ -166,6 +166,8 @@ struct VkInstanceApi {
 
 struct VkDeviceApi {
    PFN_nvk_tgd3d_set_raster_state SetRasterState = nullptr;
+   PFN_nvk_tgd3d_set_state SetDepthStencilState = nullptr;
+   PFN_nvk_tgd3d_set_state SetSingleBlendState = nullptr;
 #define X(n) PFN_vk##n n = nullptr;
    TGD3D_VK_DEVICE_FUNCS(X)
    TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)

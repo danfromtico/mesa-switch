@@ -602,32 +602,50 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          d.DepthFunc = D3D10_DDI_COMPARISON_LESS;
          d.FrontFace = d.BackFace = keep;
       }
-      vk.CmdSetDepthTestEnable(cmd, d.DepthEnable != 0);
       const UINT readOnly = dev->dsv ? dev->dsv->dsvFlags : 0;
-      vk.CmdSetDepthWriteEnable(cmd, d.DepthEnable && d.DepthWriteMask == D3D10_DDI_DEPTH_WRITE_MASK_ALL &&
-                                  !(readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH));
-      vk.CmdSetDepthCompareOp(cmd, compare_op(d.DepthFunc));
-      vk.CmdSetStencilTestEnable(cmd, d.StencilEnable != 0);
       const auto &front = d.FrontEnable ? d.FrontFace : keep;
       const auto &back = d.BackEnable ? d.BackFace : keep;
-      vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil_op(front.StencilFailOp),
-                         stencil_op(front.StencilPassOp), stencil_op(front.StencilDepthFailOp),
-                         compare_op(front.StencilFunc));
-      vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, stencil_op(back.StencilFailOp),
-                         stencil_op(back.StencilPassOp), stencil_op(back.StencilDepthFailOp),
-                         compare_op(back.StencilFunc));
-      vk.CmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, d.StencilReadMask);
-      vk.CmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK,
-         (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) ? 0 : d.StencilWriteMask);
-      vk.CmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dev->stencilRef);
+      bool packed = false;
+      if (vk.SetDepthStencilState) {
+         const nvk_tgd3d_depth_stencil_state state = {
+            NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_depth_stencil_state), NVK_TGD3D_STATE_DEPTH_STENCIL_BIT,
+            d.DepthEnable != 0,
+            d.DepthEnable && d.DepthWriteMask == D3D10_DDI_DEPTH_WRITE_MASK_ALL &&
+               !(readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH),
+            compare_op(d.DepthFunc), d.StencilEnable != 0,
+            {stencil_op(front.StencilFailOp), stencil_op(front.StencilPassOp),
+             stencil_op(front.StencilDepthFailOp), compare_op(front.StencilFunc)},
+            {stencil_op(back.StencilFailOp), stencil_op(back.StencilPassOp),
+             stencil_op(back.StencilDepthFailOp), compare_op(back.StencilFunc)},
+            d.StencilReadMask,
+            (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) ? 0u : d.StencilWriteMask,
+            dev->stencilRef,
+         };
+         packed = vk.SetDepthStencilState(dev->vkdev, cmd, sizeof(state), &state);
+      }
+      if (!packed) {
+         vk.CmdSetDepthTestEnable(cmd, d.DepthEnable != 0);
+         vk.CmdSetDepthWriteEnable(cmd, d.DepthEnable && d.DepthWriteMask == D3D10_DDI_DEPTH_WRITE_MASK_ALL &&
+                                     !(readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH));
+         vk.CmdSetDepthCompareOp(cmd, compare_op(d.DepthFunc));
+         vk.CmdSetStencilTestEnable(cmd, d.StencilEnable != 0);
+         vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil_op(front.StencilFailOp),
+                            stencil_op(front.StencilPassOp), stencil_op(front.StencilDepthFailOp),
+                            compare_op(front.StencilFunc));
+         vk.CmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, stencil_op(back.StencilFailOp),
+                            stencil_op(back.StencilPassOp), stencil_op(back.StencilDepthFailOp),
+                            compare_op(back.StencilFunc));
+         vk.CmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, d.StencilReadMask);
+         vk.CmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK,
+            (readOnly & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL) ? 0 : d.StencilWriteMask);
+         vk.CmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dev->stencilRef);
+      }
+      trace(TGD3D_TRACE_PACKED_STATE, S_OK, NVK_TGD3D_STATE_DEPTH_STENCIL_BIT, packed ? 1 : 9);
    }
 
    if (dirty & DIRTY_BLEND) {
       const BlendState *state = dev->blend;
       const bool logic = state && state->logicOpEnabled;
-      vk.CmdSetLogicOpEnableEXT(cmd, logic);
-      if (logic)
-         vk.CmdSetLogicOpEXT(cmd, state->logicOp);
       const uint32_t count = dev->boundColorCount;
       VkBool32 enables[D3D10_DDI_SIMULTANEOUS_RENDER_TARGET_COUNT];
       VkColorBlendEquationEXT equations[D3D10_DDI_SIMULTANEOUS_RENDER_TARGET_COUNT];
@@ -644,13 +662,35 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          if (flags & FMT_ALPHA_ONE)
             masks[i] &= ~VK_COLOR_COMPONENT_A_BIT;
       }
-      if (count) {
-         vk.CmdSetColorBlendEnableEXT(cmd, 0, count, enables);
-         vk.CmdSetColorBlendEquationEXT(cmd, 0, count, equations);
-         vk.CmdSetColorWriteMaskEXT(cmd, 0, count, masks);
+      const bool coverage = count && state && state->desc.AlphaToCoverageEnable;
+      bool packed = false;
+      if (count == 1 && vk.SetSingleBlendState) {
+         const auto &eq = equations[0];
+         nvk_tgd3d_single_blend_state packet = {
+            NVK_TGD3D_STATE_VERSION, sizeof(packet), NVK_TGD3D_STATE_SINGLE_BLEND_BIT,
+            logic, logic ? (uint32_t)state->logicOp : (uint32_t)VK_LOGIC_OP_COPY, coverage,
+            {}, enables[0],
+            {(uint32_t)eq.srcColorBlendFactor, (uint32_t)eq.dstColorBlendFactor, (uint32_t)eq.colorBlendOp,
+             (uint32_t)eq.srcAlphaBlendFactor, (uint32_t)eq.dstAlphaBlendFactor, (uint32_t)eq.alphaBlendOp},
+            masks[0],
+         };
+         memcpy(packet.constants, dev->blendFactor, sizeof(packet.constants));
+         packed = vk.SetSingleBlendState(dev->vkdev, cmd, sizeof(packet), &packet);
       }
-      vk.CmdSetBlendConstants(cmd, dev->blendFactor);
-      vk.CmdSetAlphaToCoverageEnableEXT(cmd, dev->boundColorCount && state && state->desc.AlphaToCoverageEnable);
+      if (!packed) {
+         vk.CmdSetLogicOpEnableEXT(cmd, logic);
+         if (logic)
+            vk.CmdSetLogicOpEXT(cmd, state->logicOp);
+         if (count) {
+            vk.CmdSetColorBlendEnableEXT(cmd, 0, count, enables);
+            vk.CmdSetColorBlendEquationEXT(cmd, 0, count, equations);
+            vk.CmdSetColorWriteMaskEXT(cmd, 0, count, masks);
+         }
+         vk.CmdSetBlendConstants(cmd, dev->blendFactor);
+         vk.CmdSetAlphaToCoverageEnableEXT(cmd, coverage);
+      }
+      trace(TGD3D_TRACE_PACKED_STATE, S_OK, NVK_TGD3D_STATE_SINGLE_BLEND_BIT,
+            packed ? 1 : 3 + (logic ? 1 : 0) + (count ? 3 : 0));
    }
 
    const uint32_t viewport_count = std::max(1u, std::min(dev->viewportCount, caps.maxViewports));

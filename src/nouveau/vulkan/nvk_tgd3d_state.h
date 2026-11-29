@@ -7,4 +7,6 @@ VkBool32 VKAPI_CALL nvk_tgd3d_set_raster_state(
    VkDevice owner, VkCommandBuffer command, uint32_t size, const void *packet);
 void nvk_tgd3d_negotiate_state(struct vk_device *device,
                              const struct nvk_tgd3d_state_query *query);
+void nvk_tgd3d_negotiate_additional_state(struct vk_device *device,
+                             const struct nvk_tgd3d_additional_state_query *query);
 #endif

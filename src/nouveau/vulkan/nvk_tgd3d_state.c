@@ -61,3 +61,24 @@ nvk_tgd3d_negotiate_state(struct vk_device *dev,
    query->api->owner = vk_device_to_handle(dev);
    query->api->set_raster = nvk_tgd3d_set_raster_state;
 }
+
+void
+nvk_tgd3d_negotiate_additional_state(struct vk_device *dev,
+                           const struct nvk_tgd3d_additional_state_query *query)
+{
+   if (!query || !query->api || query->api->version != NVK_TGD3D_STATE_VERSION ||
+       query->api->size != sizeof(*query->api))
+      return;
+   /* A fixed-clock comparison did not establish a win for I386, nor for
+    * general MRT blending. Advertise only the measured admission subsets. */
+   (void)dev;
+#ifdef _WIN64
+   query->api->groups = NVK_TGD3D_STATE_DEPTH_STENCIL_BIT;
+   query->api->owner = vk_device_to_handle(dev);
+   query->api->set_depth_stencil = vk_cmd_set_tgd3d_depth_stencil_state;
+#if defined(__arm64ec__) || defined(_M_ARM64EC)
+   query->api->groups |= NVK_TGD3D_STATE_SINGLE_BLEND_BIT;
+   query->api->set_single_blend = vk_cmd_set_tgd3d_single_blend_state;
+#endif
+#endif
+}

@@ -579,6 +579,9 @@ nvk_CreateDevice(VkPhysicalDevice physicalDevice,
       const struct nvk_tgd3d_state_query *query =
          vk_find_struct_const(pCreateInfo->pNext, NVK_TGD3D_STATE_QUERY_MESA);
       nvk_tgd3d_negotiate_state(&dev->vk, query);
+      const struct nvk_tgd3d_additional_state_query *additional =
+         vk_find_struct_const(pCreateInfo->pNext, NVK_TGD3D_ADDITIONAL_STATE_QUERY_MESA);
+      nvk_tgd3d_negotiate_additional_state(&dev->vk, additional);
    }
 #endif
 

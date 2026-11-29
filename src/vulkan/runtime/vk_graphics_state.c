@@ -4,6 +4,7 @@
 #include "vk_command_buffer.h"
 #include "vk_common_entrypoints.h"
 #include "vk_device.h"
+#include "vk_internal_exts.h"
 #include "vk_log.h"
 #include "vk_pipeline.h"
 #include "vk_render_pass.h"
@@ -11,6 +12,7 @@
 #include "vk_util.h"
 
 #include <assert.h>
+#include <math.h>
 
 enum mesa_vk_graphics_state_groups {
    MESA_VK_GRAPHICS_STATE_VERTEX_INPUT_BIT            = (1 << 0),
@@ -2441,6 +2443,102 @@ vk_cmd_set_rasterization_state(struct vk_command_buffer *cmd,
    SET_DYN_VALUE(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.representation, src->depth_bias.representation);
    SET_DYN_BOOL(dst, RS_DEPTH_BIAS_FACTORS, rs.depth_bias.exact, src->depth_bias.exact);
 }
+
+#ifdef _WIN32
+VkBool32 VKAPI_CALL
+vk_cmd_set_tgd3d_depth_stencil_state(VkDevice owner, VkCommandBuffer command,
+                                    uint32_t size, const void *packet)
+{
+   STATIC_ASSERT(sizeof(struct nvk_tgd3d_depth_stencil_state) == 72);
+   if (!owner || !command || !packet || size != sizeof(struct nvk_tgd3d_depth_stencil_state))
+      return VK_FALSE;
+   VK_FROM_HANDLE(vk_device, dev, owner);
+   VK_FROM_HANDLE(vk_command_buffer, cmd, command);
+   struct nvk_tgd3d_depth_stencil_state snapshot;
+   memcpy(&snapshot, packet, sizeof(snapshot));
+   const struct nvk_tgd3d_depth_stencil_state *s = &snapshot;
+   if (cmd->base.device != dev || cmd->state != MESA_VK_COMMAND_BUFFER_STATE_RECORDING ||
+       s->version != NVK_TGD3D_STATE_VERSION || s->size != size ||
+       s->groups != NVK_TGD3D_STATE_DEPTH_STENCIL_BIT ||
+       s->depth_test > 1 || s->depth_write > 1 || s->depth_compare > VK_COMPARE_OP_ALWAYS ||
+       s->stencil_test > 1)
+      return VK_FALSE;
+   for (unsigned i = 0; i < 4; i++)
+      if (s->front[i] > 7 || s->back[i] > 7)
+         return VK_FALSE;
+
+   struct vk_dynamic_graphics_state *dyn = &cmd->dynamic_graphics_state;
+   SET_DYN_BOOL(dyn, DS_DEPTH_TEST_ENABLE, ds.depth.test_enable, s->depth_test);
+   SET_DYN_BOOL(dyn, DS_DEPTH_WRITE_ENABLE, ds.depth.write_enable, s->depth_write);
+   SET_DYN_VALUE(dyn, DS_DEPTH_COMPARE_OP, ds.depth.compare_op, s->depth_compare);
+   SET_DYN_BOOL(dyn, DS_STENCIL_TEST_ENABLE, ds.stencil.test_enable, s->stencil_test);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.front.op.fail, s->front[0]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.front.op.pass, s->front[1]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.front.op.depth_fail, s->front[2]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.front.op.compare, s->front[3]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_COMPARE_MASK, ds.stencil.front.compare_mask, (uint8_t)s->read_mask);
+   SET_DYN_VALUE(dyn, DS_STENCIL_WRITE_MASK, ds.stencil.front.write_mask, (uint8_t)s->write_mask);
+   SET_DYN_VALUE(dyn, DS_STENCIL_REFERENCE, ds.stencil.front.reference, (uint8_t)s->reference);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.back.op.fail, s->back[0]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.back.op.pass, s->back[1]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.back.op.depth_fail, s->back[2]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_OP, ds.stencil.back.op.compare, s->back[3]);
+   SET_DYN_VALUE(dyn, DS_STENCIL_COMPARE_MASK, ds.stencil.back.compare_mask, (uint8_t)s->read_mask);
+   SET_DYN_VALUE(dyn, DS_STENCIL_WRITE_MASK, ds.stencil.back.write_mask, (uint8_t)s->write_mask);
+   SET_DYN_VALUE(dyn, DS_STENCIL_REFERENCE, ds.stencil.back.reference, (uint8_t)s->reference);
+   return VK_TRUE;
+}
+
+VkBool32 VKAPI_CALL
+vk_cmd_set_tgd3d_single_blend_state(VkDevice owner, VkCommandBuffer command,
+                                   uint32_t size, const void *packet)
+{
+   STATIC_ASSERT(sizeof(struct nvk_tgd3d_single_blend_state) == 72);
+   if (!owner || !command || !packet || size != sizeof(struct nvk_tgd3d_single_blend_state))
+      return VK_FALSE;
+   VK_FROM_HANDLE(vk_device, dev, owner);
+   VK_FROM_HANDLE(vk_command_buffer, cmd, command);
+   struct nvk_tgd3d_single_blend_state snapshot;
+   memcpy(&snapshot, packet, sizeof(snapshot));
+   const struct nvk_tgd3d_single_blend_state *s = &snapshot;
+   if (cmd->base.device != dev || cmd->state != MESA_VK_COMMAND_BUFFER_STATE_RECORDING ||
+       s->version != NVK_TGD3D_STATE_VERSION || s->size != size ||
+       s->groups != NVK_TGD3D_STATE_SINGLE_BLEND_BIT ||
+       s->logic_enable > 1 || s->logic_op > VK_LOGIC_OP_SET || s->coverage_enable > 1 ||
+       s->blend_enable > 1 || s->write_mask > 0xf ||
+       (s->logic_enable && !dev->enabled_features.logicOp))
+      return VK_FALSE;
+   for (unsigned i = 0; i < 4; i++)
+      if (!isfinite(s->constants[i]))
+         return VK_FALSE;
+   for (unsigned i = 0; i < 6; i++) {
+      if (i == 2 || i == 5) {
+         if (s->equation[i] > VK_BLEND_OP_MAX)
+            return VK_FALSE;
+      } else if (s->equation[i] > VK_BLEND_FACTOR_ONE_MINUS_SRC1_ALPHA ||
+                 (s->equation[i] >= VK_BLEND_FACTOR_SRC1_COLOR &&
+                  !dev->enabled_features.dualSrcBlend)) {
+         return VK_FALSE;
+      }
+   }
+
+   struct vk_dynamic_graphics_state *dyn = &cmd->dynamic_graphics_state;
+   SET_DYN_BOOL(dyn, CB_LOGIC_OP_ENABLE, cb.logic_op_enable, s->logic_enable);
+   if (s->logic_enable)
+      SET_DYN_VALUE(dyn, CB_LOGIC_OP, cb.logic_op, s->logic_op);
+   SET_DYN_BOOL(dyn, CB_BLEND_ENABLES, cb.attachments[0].blend_enable, s->blend_enable);
+   SET_DYN_VALUE(dyn, CB_BLEND_EQUATIONS, cb.attachments[0].src_color_blend_factor, s->equation[0]);
+   SET_DYN_VALUE(dyn, CB_BLEND_EQUATIONS, cb.attachments[0].dst_color_blend_factor, s->equation[1]);
+   SET_DYN_VALUE(dyn, CB_BLEND_EQUATIONS, cb.attachments[0].color_blend_op, s->equation[2]);
+   SET_DYN_VALUE(dyn, CB_BLEND_EQUATIONS, cb.attachments[0].src_alpha_blend_factor, s->equation[3]);
+   SET_DYN_VALUE(dyn, CB_BLEND_EQUATIONS, cb.attachments[0].dst_alpha_blend_factor, s->equation[4]);
+   SET_DYN_VALUE(dyn, CB_BLEND_EQUATIONS, cb.attachments[0].alpha_blend_op, s->equation[5]);
+   SET_DYN_VALUE(dyn, CB_WRITE_MASKS, cb.attachments[0].write_mask, s->write_mask);
+   SET_DYN_ARRAY(dyn, CB_BLEND_CONSTANTS, cb.blend_constants, 0, 4, s->constants);
+   SET_DYN_BOOL(dyn, MS_ALPHA_TO_COVERAGE_ENABLE, ms.alpha_to_coverage_enable, s->coverage_enable);
+   return VK_TRUE;
+}
+#endif
 
 VKAPI_ATTR void VKAPI_CALL
 vk_common_CmdSetVertexInputEXT(VkCommandBuffer commandBuffer,
