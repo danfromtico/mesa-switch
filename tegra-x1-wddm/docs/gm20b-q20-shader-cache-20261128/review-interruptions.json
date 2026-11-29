@@ -1,0 +1,25 @@
+{
+  "first_compile": {
+    "receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/umd-v1-arm64/build-result.json",
+      "sha256": "c28b7623f72cd474556599fccdfc0549af26a5f22cda5d6ab33e2f4805721bd8"
+    },
+    "cause": "Original draft assumed a 20-byte binary cache key. Windows build with Mesa BLAKE3 exposed the 32-byte key; corrected in all qualified targets."
+  },
+  "stream_selector": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-source-review-v3.json",
+    "sha256": "12ec919293d7b3ef65bb1c02f07c0018954b1726f1d736690fe497d559eb8be3"
+  },
+  "frequency_guard": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/repeat-counter-resolution.json",
+    "sha256": "9f9d9477c835b81a96878f72d3668b4e2f053c8a83dee1f5c303a5fe533568ed"
+  },
+  "sampler_brackets": [
+    {
+      "case": "x86-warm",
+      "wall_ms": 239.45984375,
+      "bracket_ms": 1297.3558854166668
+    }
+  ],
+  "unplanned_restarts": 0
+}

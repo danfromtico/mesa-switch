@@ -1,0 +1,578 @@
+{
+  "code_head": "8aca1834e911a249e44c0118c8879477541b9a53",
+  "source_base": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "files": {
+    "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md": {
+      "size": 292981,
+      "sha256": "fa3d763774ce1962f625710eada1a4a7307b914807d4c4aa3cd3809ccce55151"
+    },
+    "tegra-x1-wddm/docs/gm20b-fastpath-20261128/README.md": {
+      "size": 1830,
+      "sha256": "adccbd4101f513103c24b2c64f5ae20c7d403588e93c9aa9fe7cf2c8242177f6"
+    },
+    "tegra-x1-wddm/docs/gm20b-fastpath-20261128/offscreen-comparisons.json": {
+      "size": 5793,
+      "sha256": "5e37d43b5f0b841af7fbec25be53bca6d1d0214ae50cb398b4ccd23e3a217bc1"
+    },
+    "tegra-x1-wddm/docs/gm20b-fastpath-20261128/prior-boot-107334.json": {
+      "size": 4166,
+      "sha256": "e3bd8396068af4fb169b8f98e521bb6715f57eed9290459721f2d2efbc3146d8"
+    },
+    "tegra-x1-wddm/docs/gm20b-q1-color-20261128/README.md": {
+      "size": 765,
+      "sha256": "bd6914f9516df3f90794207c99f83f284d110d83028adbb86c9455fb1129d8e1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q1-color-20261128/build.json": {
+      "size": 1477,
+      "sha256": "f2fda045db0015a5478e65ddf317fbdf5085aad823dbbde72e779b09f50b4ab2"
+    },
+    "tegra-x1-wddm/docs/gm20b-q1-color-20261128/cleanup.json": {
+      "size": 2442,
+      "sha256": "549d930e5ed0fd9ad4bff80f789b81c859c72c36b8dd5582ba2196de96a974ac"
+    },
+    "tegra-x1-wddm/docs/gm20b-q1-color-20261128/etw-summary.json": {
+      "size": 4055,
+      "sha256": "81e9b71204288070dee6737d03ab83f7500724566238df8e63cc4a05f5538559"
+    },
+    "tegra-x1-wddm/docs/gm20b-q1-color-20261128/hardware-results.json": {
+      "size": 6378,
+      "sha256": "f4761788ac0862993046ee9df1cb4f94e9a2d1e77c620d2bc0c2684ded3e27f1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q1-color-20261128/qualification.json": {
+      "size": 1125,
+      "sha256": "22d3ac0c648e3903347c13509d36e9ea0342269b85ce965a551eaf43c8691e40"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/README.md": {
+      "size": 1394,
+      "sha256": "9eb2a4db784e3189dab04813af970d295b2f795592a407eda158b6e64ce8ac15"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/build.json": {
+      "size": 6151,
+      "sha256": "9106b52a36357a89b49f658a25dd0d81d9421879072434926d30ba0742af390a"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/cleanup.json": {
+      "size": 2943,
+      "sha256": "95f9d7f96e19d5f5d655df92a0b60b77da32f499e826756cc8c83e946e841a65"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/code-review.json": {
+      "size": 1767,
+      "sha256": "71e95a934a8774fee3c390def26ed4db1821547ce38533b71d3d94ffc782acd8"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/controlled-restart.json": {
+      "size": 3460,
+      "sha256": "846a9839568ee01cf517e440799f8a589ff8dbca25afea012229a41b99e46c02"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/etw-summary.json": {
+      "size": 3919,
+      "sha256": "f01b57f8289bfa78e11c5b63af26cde771a6267020fb85d706589b22427ded79"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/hardware-results.json": {
+      "size": 2177,
+      "sha256": "c011dcedc8df2869f47f7cbab82d10642aa6b0b43f67881757338c4dbcd807d7"
+    },
+    "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/qualification.json": {
+      "size": 1729,
+      "sha256": "2085185473646fb09e0433ddcc8e8dc959e14b635a823a84cd7538a66217521b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/README.md": {
+      "size": 1050,
+      "sha256": "03b3d1f55bd0299644554e5945273b4d7ac78a1dc45d384a09b8076cd6d20c42"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/build.json": {
+      "size": 1751,
+      "sha256": "4ab929f17ec88fac84e0069de4c14b655d03e10879269f32add4fa92866176bd"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-0.json": {
+      "size": 12178,
+      "sha256": "a337ab7d43cd3134a4d0b57b0ff3c5bbe7ca5478b94e7107c935ed3e49db84d6"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-1.json": {
+      "size": 12167,
+      "sha256": "5654a90513cf501bfab566011bc60c2a9c25111b91aa193fd8924d6dd056e178"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-2.json": {
+      "size": 12175,
+      "sha256": "ffc29cb82d587fee77763265468b2eb393fea1c7865566a7098cbd2bccec6396"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-3.json": {
+      "size": 12619,
+      "sha256": "0e44ea1d4b1ab515ec7d04082268a3bba3586f561e2f1f439751d917c5e0ddc0"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-4.json": {
+      "size": 12664,
+      "sha256": "e152f3486ac76b9894e9a9bb9c272377d5c875faeffb4cbfc7d62d40f99850f2"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-5.json": {
+      "size": 12179,
+      "sha256": "c1f0d2475fd1b5b0caa6051dbebdd58d442f00553aed9076c6587bfa3863a23d"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/qualification.json": {
+      "size": 11178,
+      "sha256": "204fdaf22b4580de7ab1da42a9f517fd4d326484b7cf77ef3a416aa6b2fb2117"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/system-window.json": {
+      "size": 747,
+      "sha256": "b8c93cf694dfc408163a4fa0e4b9057648f3f168dc3c340b60f515aecdf5bb5c"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/cleanup.json": {
+      "size": 4507,
+      "sha256": "0c61d0932163faee420edacb4eab8ef1a51c46254a30a368781fc97d9acaa19b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/controlled-restart.json": {
+      "size": 2704,
+      "sha256": "b757f54423540f7981183a25066bc80828bd9d8f5f981862c22dbde63e31b81d"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/hardware-results.json": {
+      "size": 2777,
+      "sha256": "b7a2c663725b626785791e487c8ea8f1f8cc8a1557689f5aa02c84e9b5867bed"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/qualification.json": {
+      "size": 4093,
+      "sha256": "810f9c45afa7287ce8fadfdf46b113d92a68f146e6254f2ee976f6848f1ecb30"
+    },
+    "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/system-events.json": {
+      "size": 1264,
+      "sha256": "e8a2ca7626b911fbf2736978db9255dfa08b7396939c21ccd55d101c8f150907"
+    },
+    "tegra-x1-wddm/docs/gm20b-q16-game-clocks-20261128/README.md": {
+      "size": 773,
+      "sha256": "12b1e1f614714eb408300e342eb2f456d1c58d4a775deb778a16de24429ab26e"
+    },
+    "tegra-x1-wddm/docs/gm20b-q16-game-clocks-20261128/build.json": {
+      "size": 1410,
+      "sha256": "f9af3aca92b20c0c1e20e994c8044d2af9204086881452b4d89ea05caa809435"
+    },
+    "tegra-x1-wddm/docs/gm20b-q17-sampler-mainline-20261128/README.md": {
+      "size": 671,
+      "sha256": "1a8e7f050694fcba050781371f42c46ecb4f20f9722ab4209422b62943eae753"
+    },
+    "tegra-x1-wddm/docs/gm20b-q17-sampler-mainline-20261128/build.json": {
+      "size": 9830,
+      "sha256": "ca27b2960dea24d8578cfdf376fc991ec36fab2e330057cbcab5451dfad335ac"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/README.md": {
+      "size": 881,
+      "sha256": "2bd6850fe568f5e9dfe33fec4cf848d8957642bae06f1754db85a5ace3a4ad3f"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/build.json": {
+      "size": 1358,
+      "sha256": "9258962cbf6d70ce917aa5228e90ff5bf48263e0cae27d4616e6203a07c8fe8f"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/cleanup.json": {
+      "size": 3104,
+      "sha256": "62c3f7a90f6d3e5a31272c0b358a06d39b6f2402ecd29a9452e07c1e45856925"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/controlled-restart.json": {
+      "size": 1096,
+      "sha256": "7a2dbfadb70c760d938e9fd38d15def175b5b71ac8c701ede46d4832290c9a24"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/etw-summary.json": {
+      "size": 7386,
+      "sha256": "d603007f637c1c8cf123177be0f6a1f3aeccc97564b339aeaff90ac0bfb5a625"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/hardware-results.json": {
+      "size": 11633,
+      "sha256": "f44a5f3d119f270587d226b7e9911cfd8ff275c28eb7bde8514fa4f4dccd83a3"
+    },
+    "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/qualification.json": {
+      "size": 2904,
+      "sha256": "c04eda9f96ff8a9a3cea43c05d718946926d9517f24d88c266e8fc89adfdc5ce"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/README.md": {
+      "size": 2595,
+      "sha256": "0aebba8340e06aeccd6033dd5cd54a875f661cfc3dbb0091f5a67e76870d1146"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/build.json": {
+      "size": 8279,
+      "sha256": "42d980f9e1c43d0473690cf59b798a77213dacfed1073d494cfb76d56728c808"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/cleanup.json": {
+      "size": 2413,
+      "sha256": "de478bf682b29a44e915a5d52720a6020a41873bd05f377269d89c8d326cc361"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/controlled-restart.json": {
+      "size": 5951,
+      "sha256": "451d0c49eba9c6e752b21983b02766db8679a48afce3c96cf49d5bdd4fd56820"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/etw-summary.json": {
+      "size": 12253,
+      "sha256": "061679d06912733227cf8dc83c0da7aa1a90af1eba81657c8509a24e65fce5a9"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/fixed-frequencies.json": {
+      "size": 10783,
+      "sha256": "bd078f323a033978207b669165fed66be516c82373c07c7f052c2cdb243bbd3b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/hardware-results.json": {
+      "size": 44273,
+      "sha256": "26dfbc847d54015f9c5a58cd4ef5e15226e7646ffd9d3e8587d24950396cec4b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/qualification.json": {
+      "size": 3047,
+      "sha256": "71e0df009a1189695d19cdd5481aa27c2a00142647f07e0aaebf69df5a3bfa60"
+    },
+    "tegra-x1-wddm/docs/gm20b-q20-shader-cache-20261128/review-interruptions.json": {
+      "size": 1093,
+      "sha256": "928812040bf7093f60af5b946375ad091b22171b374c190ced8d7c0241485e80"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/README.md": {
+      "size": 1651,
+      "sha256": "ff0c7903aa4e44c4665ea679b504b4699107cfed512cc65f1aa34512ee91db33"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/group-cpu-comparison.json": {
+      "size": 10160,
+      "sha256": "15a13f6651873322e58711113a06998c1fb389284bb8039c560696b0a54df032"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/group-cpu-control.json": {
+      "size": 16748,
+      "sha256": "8e8759bd63730e4f48c8385876782f3a07559c2bb3a93a0a42c01fd5ab70b3df"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/lifecycle-review.json": {
+      "size": 1460,
+      "sha256": "57290f2308dba53f461d818246efbf96d836f9ee848643e6d57130a73959adbb"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/lifecycle.c": {
+      "size": 5398,
+      "sha256": "8d40305cb367c046dfc54ea83657dfae75a9627315a4aa04b40cfa9548be96eb"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/raster-cleanup.json": {
+      "size": 2421,
+      "sha256": "906ab6a857cafa0605f674b0275858a580a100826fc4094aaaf513630af89545"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/raster-hardware.json": {
+      "size": 6756,
+      "sha256": "a6fcf7d4efc62457e3b07e6f6f0f2c99c654fd33cd8f0944d786600de78662dc"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/raster-patches.json": {
+      "size": 814,
+      "sha256": "3a7730ad1416a14026b972266fbe53df92efadb3c4d37cbab3fedb9cd60150c8"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/raster-qualification.json": {
+      "size": 6854,
+      "sha256": "5432f84f0be272c8c81f67971488f8d2a575c7925bc04628f433a430bd7bb407"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/raster-review.json": {
+      "size": 2758,
+      "sha256": "78ff036723dd06baf698d54777ed97b58e3f84bb67d4df5dd6ae86449c916ae2"
+    },
+    "tegra-x1-wddm/docs/gm20b-q24-state-20261128/README.md": {
+      "size": 1444,
+      "sha256": "b5584cb803bf09567826c8880f1c0da6dd30530c335937f7671751ef4bf24fb0"
+    },
+    "tegra-x1-wddm/docs/gm20b-q24-state-20261128/cleanup.json": {
+      "size": 2413,
+      "sha256": "1f3633d627b325ac3f0fc510fc30968f141c630a87f2c6bdee19b96e21ed5da5"
+    },
+    "tegra-x1-wddm/docs/gm20b-q24-state-20261128/hardware.json": {
+      "size": 18465,
+      "sha256": "f268317d8f796df2028db5d2dc3941b71822547cb075952b850b88a975deed8f"
+    },
+    "tegra-x1-wddm/docs/gm20b-q24-state-20261128/qualification.json": {
+      "size": 18347,
+      "sha256": "1cb7fadaefb5429ff3849fa257a08f72b5feb3c067cfc50d256f8ccaea56ee31"
+    },
+    "tegra-x1-wddm/docs/gm20b-q24-state-20261128/review-interruptions.json": {
+      "size": 1724,
+      "sha256": "7394101de7b1bd293401ab4b969de25312bc709e8d13652ddb31e922785ae130"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/README.md": {
+      "size": 2029,
+      "sha256": "cf92a124c515729d70180d0624437ed63731d541295c56d3b4aa8192e29dfd05"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/baseline-irq-counts.json": {
+      "size": 3641,
+      "sha256": "b0c23b3563c4363a75b633cf3eb841845331002b8b71a2c9961a90565db44183"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/build.json": {
+      "size": 6025,
+      "sha256": "a607a82657edc2282449d5a54ce1d0fabf1d827e9c8a7b6059382efd063dc868"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/cleanup.json": {
+      "size": 2828,
+      "sha256": "ebebf17ca5f104d78cc65001269b6454d4fa19c8dd998c66b3bf4b776b990867"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/controlled-restart.json": {
+      "size": 958,
+      "sha256": "6e69ea50dd6de35612367cde9a7770049fac971d1b908f2b20e6733da3bd75c0"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/etw-summary.json": {
+      "size": 2992,
+      "sha256": "5b73c7e977cf852011d9b243cd6590fedbca5682dc61603fd4f5d22708809189"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/hardware-results.json": {
+      "size": 1031,
+      "sha256": "feac7bee370a492c394736c28745cd44e6719eb467df898d1e7833d454cd899e"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/measurement-review.json": {
+      "size": 661,
+      "sha256": "5aa85ae11ce8a7ca6619765c1ce8560d91c9a4c7f08dc247142e67bfa586741a"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/qualification.json": {
+      "size": 1468,
+      "sha256": "f9c30a98b937cfd5e2bc196dae2101ca96f002fa2a6033a49d74f96d01e2e87c"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/transport-interruption.json": {
+      "size": 4324,
+      "sha256": "78cc271b812bfa55c170cc8d9ba7f81ba3213c2d83b85fc1584650e732a94ca1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/unresponsive-110327.json": {
+      "size": 4264,
+      "sha256": "671a88de75f1bf2ad6eacef72126db0ba1f156da01a803ca81162b7aebaaf8af"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/README.md": {
+      "size": 6288,
+      "sha256": "a89105e88212b76936d6a844cf6a63e7ba898b96b15958a6c5b0df3c3d9ca86b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/build.json": {
+      "size": 5795,
+      "sha256": "9970e10c07e2fec3f5c914583a260cbff58f7d1b40a2a5fef1a86f038a062d93"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/cleanup.json": {
+      "size": 3599,
+      "sha256": "d83421b6c7cc1270b0e0196e9f43ca1ff619b4fc04362ca5d95c4830de69445b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/collector-pressure.json": {
+      "size": 3147,
+      "sha256": "24a7d06ad75a13f371b40b192fd66bdb02886f0da10a36ddfa6a8e87ad008562"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/completion-cleanup.json": {
+      "size": 2885,
+      "sha256": "8f64ee02863ef7b7f1818c913b1a3f7d78c08b72f1628599ffb89787988cad53"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/controlled-restarts.json": {
+      "size": 13371,
+      "sha256": "0ff830efac880e78c6e98749dcb7f3c6996b7a525d7e2ce38c314431d9280a8f"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/daily-source-lineage.json": {
+      "size": 4077,
+      "sha256": "139ff4a511707d458f9e6c5ea64000682ac0e4034050a68980e4c95a95910529"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/daily-x86-observer-build.json": {
+      "size": 2584,
+      "sha256": "c7d041c81bc7c634229765799103bb942d223194eebe83d795f094750d9d7afc"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/ec-forwarder-pilot.json": {
+      "size": 1936,
+      "sha256": "2b14d5cf9a7f17eda68c1308652bc31557ddd44971105bf4f7604a7d6394de64"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/etw-summary.json": {
+      "size": 9334,
+      "sha256": "f3f0af90d20ddf581d3ea8f14822e50abcbb6251891d358225bd8ef3127ffa11"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a1.json": {
+      "size": 20774,
+      "sha256": "c1c479995f37294d6749bb7b910d93332a197207eb3ffad78c606e1a4075c41c"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a2.json": {
+      "size": 20741,
+      "sha256": "cd6ce8c0804d7b8fdfea39f044113682c577e5bcb6ba3441c3339c03d588fa74"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a3.json": {
+      "size": 20580,
+      "sha256": "4bce22ce41bba092a16b6815de1a0741dec3cfd1c3267e14ba9c7900c3442f15"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-b1.json": {
+      "size": 20848,
+      "sha256": "83f88b8d684e74d2965c0c5b7999d03f7067808140ec2c7deef9e007935e4273"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-b2.json": {
+      "size": 20698,
+      "sha256": "a23c79b6c73abf3cbf6428526ef75e57ba175d3b05ccc9a7ecf63ad3813c62fe"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-daily1.json": {
+      "size": 20808,
+      "sha256": "a6596b9a599ab28ff81fd7dc51f36939a0a52cbba9a8e800f066dcd7f7de5281"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-observer-review.json": {
+      "size": 2924,
+      "sha256": "488e596a1969845cd974095183e3ea056ee1023b14f20a993cf72cffbdce9157"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-pilots-111402.json": {
+      "size": 15666,
+      "sha256": "51ccd51bf8bc58aefc0de00c2d5197ee66c8f9739bcfd64f8d2f37147285bf8a"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/measurement-review.json": {
+      "size": 1419,
+      "sha256": "05f4119f0bf3d2273eda56f24628978edd4595d3df120084fe56aaf866acf1b0"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pacing-control.json": {
+      "size": 5410,
+      "sha256": "4d1e2d57e5437bea9ff12ef6c93471dcd8b881c9283301ad2c105bee8f720b10"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pacing.json": {
+      "size": 2519,
+      "sha256": "a57c84cea3cfc4a04a539c373486b6976d812c33dbaaab412000f2fccc6f760a"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/paired-game-hardware.json": {
+      "size": 35578,
+      "sha256": "aa43b12d3e1bd06e686292bc88fe1276b19c9fedf9aee7515e8aa0bb79091264"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/paired-qualification.json": {
+      "size": 6013,
+      "sha256": "f44372a6f31598dd884fc89984ef67e8c5530ccd185b8845faeae2bac5b6dbc2"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/per-frame-build.json": {
+      "size": 6693,
+      "sha256": "135ef10006aadd5cf5cc26f210b5d442ae008e2efc227a06000acfe2de536f35"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pilot-restoration.json": {
+      "size": 5327,
+      "sha256": "016415256fdb077ec1563fe2b6d89a1c4da91862af29022f2aba40745515cb76"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pilots-111046.json": {
+      "size": 9853,
+      "sha256": "6452d01807e81361edd4b6727f2332be8cb1f55c1f2c6f88f1c6a810a1d773c8"
+    },
+    "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/qualification.json": {
+      "size": 1830,
+      "sha256": "4e19185e6d9e56c7229d66ec7eed5c58c129e21cb1171055f60ad0c1e37ead20"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/README.md": {
+      "size": 1596,
+      "sha256": "c2d26523c123ee332ad50aaa27849047f87f56e29c031947f4e4125f2a275a56"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/build.json": {
+      "size": 13841,
+      "sha256": "b5353cc965b9bb9b0364e2908eb6f7edd6518f2b94c71d462d157dbea740e90c"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/cleanup.json": {
+      "size": 1737,
+      "sha256": "b4544c3723335248dc81b68c4cfa6c70f9bfe4048a5cb1f5046b845a198ee66f"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/code-review.json": {
+      "size": 7980,
+      "sha256": "986de1b1e1c34fa89e960038422106b5ebaf2b61cab8ed8ce3ddc49c01d120d9"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/controlled-restart.json": {
+      "size": 4879,
+      "sha256": "f573eea3032c1afe283ddcb6f4ec4e5065aceda5ceb795e185940c25c2dc6668"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/private-x86-game.json": {
+      "size": 7281,
+      "sha256": "c185f967dfb2f2dd7711219ce188f93952e94ac647640aa0ff179051cb5124b2"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/qualification.json": {
+      "size": 5212,
+      "sha256": "b7611ab7f0342f095989d5240198ee8884289dc3615fd1fbe60eeaf099b234b7"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/stock-etw-summary.json": {
+      "size": 4280,
+      "sha256": "c75582bff66bce79832b22b03b438ea44fe3536092c3e2f8b15362497d63d965"
+    },
+    "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/stock-hardware-results.json": {
+      "size": 2835,
+      "sha256": "2cff620cfd7f4aa7e85e3da1d6c1f60cfe82520d2000ddd3c0be052ca71e9ec4"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/README.md": {
+      "size": 1589,
+      "sha256": "8c932ce86670c7f330faf3c3e176715f799f250a936d80433e606843bd478ebb"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/build.json": {
+      "size": 2990,
+      "sha256": "bc4028549f80eaac770041b42629a89ec1a965e0e9a71ae112849f8f29e03d1a"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/cleanup.json": {
+      "size": 2543,
+      "sha256": "915ecd73c7616bf47f0865cb223bbf803221b1157c244809306f2a4c4c1bc698"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/controlled-restart.json": {
+      "size": 2944,
+      "sha256": "c5a570c396d18b2c3fb3d168a2e3d07996fd27eeeab8399b0d16b2b1c0d6f4a1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/descriptor-measurement.json": {
+      "size": 15918,
+      "sha256": "bc958ecfdededa4be47eeff551b39b6fc5edb4935ec4f80690ff0efc2e0f93c1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/etw-summary.json": {
+      "size": 16065,
+      "sha256": "926a9a14bc92152141b62553766b3c27f3ee66500b7e2a94b63c358397202cd8"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/hardware-results.json": {
+      "size": 5522,
+      "sha256": "dbc4fb4c22d60dc654f9bc39ba11850a5a17602bb53922aff920636dd00771ce"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/layout-qualification.json": {
+      "size": 48996,
+      "sha256": "3dbd437163198a558fb4166dccca344caa3f43d3f6ae9716d2e0df114dadcdc1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/qualification.json": {
+      "size": 33799,
+      "sha256": "8cfbbb09f7950c47d1c84e274b2d73ff38f86b4a4f2ad49a6430e1e5675ad4a4"
+    },
+    "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/review-interruptions.json": {
+      "size": 1387,
+      "sha256": "acec6598646a189a80d2d9b2c0b0b0965d5786f8b3c87e1989af32cb344521a3"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/README.md": {
+      "size": 1343,
+      "sha256": "9e3378698a128a903d1190e5daff06043c1cd9bed92ce64886d6184eb8902463"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/build.json": {
+      "size": 4817,
+      "sha256": "80d067b4e5622ac46f6ee44dc6668f924965bed8cbb0590565e2420e17582123"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/cleanup.json": {
+      "size": 2883,
+      "sha256": "9feb8f58819417ea5e37802e41ece889a23861d42af164a3001ae867d55e40bc"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/code-review.json": {
+      "size": 3699,
+      "sha256": "5fb3cc8179439365a91c28003fc87ddf8009bb0c66f44a181a7f3a9a808b4ddf"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/controlled-restart.json": {
+      "size": 3547,
+      "sha256": "339b77b914e010c1eca8306b9394fa39e176b68a2314ffb412cc5db3f471b563"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/etw-summary.json": {
+      "size": 4935,
+      "sha256": "e7fb9543d38d69109c7a37c50f29ed0c4ea43f36cd2f111b1da354e647b14adf"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/hardware-results.json": {
+      "size": 22663,
+      "sha256": "7fc6fef88b2581bceb1faf60b6c33965ffdc53bf7d07e1874770be7d6b083910"
+    },
+    "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/qualification.json": {
+      "size": 3707,
+      "sha256": "dba2734e9fb5d93e3c97b2d432a32408279367d4618ff21e14baa885356c0aaa"
+    },
+    "tegra-x1-wddm/docs/gm20b-q9-win32-hits-20261128/README.md": {
+      "size": 995,
+      "sha256": "2d88800d619154a32411bdcbde9c2c082784e8bd6da15194bdac10308ca76c0d"
+    },
+    "tegra-x1-wddm/docs/gm20b-q9-win32-hits-20261128/qualification.json": {
+      "size": 1857,
+      "sha256": "6375bbb6a3ee82063ab98db6e4c0a457582ba842f464f6455e32bfa42b0514cd"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/README.md": {
+      "size": 1609,
+      "sha256": "4c4cf8dd407db541f859b203482285bbd01aedc1d91ad8ff4f8815175d4e254f"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/evidence-check.json": {
+      "size": 11966,
+      "sha256": "9dcf5496fc06bc6631731546d681748419d5d27fe305f741a42ac73bf1bbf8b3"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/evidence-qualified.json": {
+      "size": 784,
+      "sha256": "c5115f450f2a61304022812c035bbf435b08e98adb6957719734329caf7a9564"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/links-qualified.json": {
+      "size": 535,
+      "sha256": "d1e15293f895eabe7030eb10369d4e27b9c43355e03e30d1a3943e4cf94d2704"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/publication.json": {
+      "size": 22918,
+      "sha256": "a2b87dff9fd5fdf17f5096b42b27c2c96388611a27bf16beb29f2284e52251a6"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/source-gate.json": {
+      "size": 541,
+      "sha256": "6fd6f68f076e72c9161645a1829e0074e3289a2be526111d84ac2a01d7f30e7f"
+    },
+    "tegra-x1-wddm/docs/gm20b-source-publication-20261128/source-patches.json": {
+      "size": 316,
+      "sha256": "6cc260c91b53d5709136d89682677bc0acbd5628a5cf2a380c0c7826688f8073"
+    },
+    "tegra-x1-wddm/docs/open-faults.json": {
+      "size": 587495,
+      "sha256": "e23bb0abac4408d0c930563611e6c3d6e3f2cda8aa550624e1e7e230af3e25d5"
+    }
+  }
+}

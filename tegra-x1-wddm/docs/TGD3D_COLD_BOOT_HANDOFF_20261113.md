@@ -1,5 +1,11 @@
 # GM20B 图形与 H.264 硬解基线
 
+## Q21 光栅组验收与恢复
+
+boot 115818 已恢复原 B0，Code 0、oem53.inf、原八项组件/101 文件、永久许可、私有 x86、加载器设置及日用动态频率已核对，试验任务和目录归档清退。当前没有保持现场请求。主树和整合树均为 `8aca1834e911a249e44c0118c8879477541b9a53`。光栅组实机验收通过，Q21 尚待 depth/stencil 与 blend 独立结论。[本项回执](gm20b-q21-packed-state-20261128/README.md)
+
+三 ABI 分组 CPU 对照已完成，设备仍为同一 B0 启动且日用频率已恢复。下一条具体动作：按 `queue-q21-groups/comparison.json` 决定 depth/stencil、blend 的最小实现或放弃；这些原型没有进入本次发布源码。之后 Q22a → Q22b → Q23a → Q23b；不重新启动 Q16/Q19/Q11。
+
 ## 2026-11-28 当前日用 B0 与 Q11 恢复状态
 
 日用目录 `C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80`，boot 113716、GPU Code 0、oem53.inf、永久许可生效。八项组件与 101 个原包文件吻合。私有 x86 ICD SHA-256 为 `cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4`，加载器设置为 `514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1`，既有日用收据 SHA-256 为 `2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b`。[恢复与清理](gm20b-q11-stability-20261128/cleanup.json)
@@ -627,7 +633,7 @@ SetDisplayMode。**观察器不覆盖 DWM/KMD，因此不能据此推断桌面�
 全屏不再作为桌面横屏的前置条件。已退掉本轮临时 ETW 源码，冻结副本和结果仍保留。
 
 用户要求核对 WDDM 2.6，本轮完成显示路径静态审查，见
-[WDDM 2.6 显示契约核对](WDDM26_DISPLAY_AUDIT_20261116.md)。明确缺失的是
+历史记录引用 `WDDM26_DISPLAY_AUDIT_20261116.md`（该文件未入库，当前不作为已核验依据）。明确缺失的是
 CollectDiagnosticInfo；更贴近横屏的问题是活动路径方向到主表面/DC 的衔接，以及
 现代 UMD 呈现接口尚未注册。三项分别记录，均未冒充已证明的黑屏根因。
 实际 VBlank 完成回调存在，不添加伪造 HsyncFlipCompletion，不盲目强开显示窗口。

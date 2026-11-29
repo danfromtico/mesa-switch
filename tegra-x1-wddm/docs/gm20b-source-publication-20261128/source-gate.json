@@ -1,0 +1,9 @@
+{
+  "remote": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "head": "8aca1834e911a249e44c0118c8879477541b9a53",
+  "exit": 0,
+  "trusted_checker_sha256": "ff40c44527bb7fb3053e95a5319f200abd47166a719d6b341ab2ecdd2adac695",
+  "stdout": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-publish-20261128/source-gate.stdout",
+  "stderr": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-publish-20261128/source-gate.stderr",
+  "baseline_changed": false
+}

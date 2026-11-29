@@ -1,0 +1,144 @@
+{
+  "before": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/before-verified.json",
+    "sha256": "588198bf575e26592a71f52e8bbf2cd096de48d6b6678b8efa588bef51b46290"
+  },
+  "transitions": [
+    {
+      "boot": 114158,
+      "code": 43,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "permanent": false,
+      "one_use": false,
+      "token": null,
+      "selected": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-close-v2-selected.json",
+        "sha256": "b7b6691a62397c9539b6379138a25c03010df58a5a93ec2c39a67de0b2ba02cb"
+      },
+      "state_and_events": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-close-v2.stdout",
+        "sha256": "3b61cfa9e3d9591c464637357c578e2904e51cf4049b4990c8d2bee94a4662bc"
+      },
+      "event_ids": [
+        12,
+        1074
+      ],
+      "system_kmd_sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    },
+    {
+      "boot": 114247,
+      "code": 0,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ20-20261128\\trial-v2",
+      "permanent": false,
+      "one_use": true,
+      "token": 0,
+      "selected": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-arm-v2-selected.json",
+        "sha256": "95970b9888e4b9dabe391d5ad4923a45c95a0778f92020a06d8dbcb08005a939"
+      },
+      "state_and_events": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-arm-v2.stdout",
+        "sha256": "63d1b059e4ec614e3b1ceba1df2723d0b2e7c51116142bfc25bd57577bbcba45"
+      },
+      "event_ids": [
+        12,
+        1074
+      ],
+      "system_kmd_sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    },
+    {
+      "boot": 114330,
+      "code": 43,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ20-20261128\\trial-v2",
+      "permanent": false,
+      "one_use": false,
+      "token": null,
+      "selected": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-close-v2tov3-selected.json",
+        "sha256": "4538cb9c8539e4edaaed2daeaf4910732add17493cd3ef0e2a50f7d2bfad7ba9"
+      },
+      "state_and_events": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-close-v2tov3.stdout",
+        "sha256": "e817be10e1f25575f4010823a3bcf0fc5b96d86c4cfefe42886acb11ebf563b3"
+      },
+      "event_ids": [
+        12,
+        1074
+      ],
+      "system_kmd_sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    },
+    {
+      "boot": 114419,
+      "code": 0,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ20-20261128\\trial-v3",
+      "permanent": false,
+      "one_use": true,
+      "token": 0,
+      "selected": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-arm-v3-selected.json",
+        "sha256": "748fd1e4eb9f9ff4f7c2fe0bbbcc573e983f9716e13586a15f41e7791bdaab5c"
+      },
+      "state_and_events": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-arm-v3.stdout",
+        "sha256": "56733a8d2a9203f7559d536b0da866ede698c05059abc0df4d58534eed0086da"
+      },
+      "event_ids": [
+        12,
+        1074
+      ],
+      "system_kmd_sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    },
+    {
+      "boot": 114506,
+      "code": 43,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ20-20261128\\trial-v3",
+      "permanent": false,
+      "one_use": false,
+      "token": null,
+      "selected": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-close-final-selected.json",
+        "sha256": "7d725611e53e8c541f48c45ab15d6d5be0464d8289cd9ff9de074bd62e372d38"
+      },
+      "state_and_events": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-close-final.stdout",
+        "sha256": "ba4a2fa5cf3c721c1abf16b4cd152bd72857146653ba8af14a224cbc9247a862"
+      },
+      "event_ids": [
+        12,
+        1074
+      ],
+      "system_kmd_sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    },
+    {
+      "boot": 114595,
+      "code": 0,
+      "inf": "oem53.inf",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "permanent": true,
+      "one_use": false,
+      "token": null,
+      "selected": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-restore-final-selected.json",
+        "sha256": "afeb2820a2f378f9520513c7c18b10f16e3246f42a2e3ae6b84eda56a342acca"
+      },
+      "state_and_events": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/verified-q20-restore-final.stdout",
+        "sha256": "310651347a66f040fe252af88c383a39a3150a2c6c48b00e13b42d4de8ded40b"
+      },
+      "event_ids": [
+        12,
+        1074
+      ],
+      "system_kmd_sha256": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9"
+    }
+  ],
+  "restored": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/after-verified.json",
+    "sha256": "258ea8c7a08f4baaf953fa13aa8d8a735ff6a0ac3f4d6c31fed88de9a734ac20"
+  }
+}

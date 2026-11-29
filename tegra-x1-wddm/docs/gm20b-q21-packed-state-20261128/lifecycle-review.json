@@ -1,0 +1,18 @@
+{
+  "commit": "8aca1834e911a249e44c0118c8879477541b9a53",
+  "parent": "0b8871d02377162aa0e1797e220111a347154bd4",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-queue-integration-20261128/src/nouveau/vulkan/nvk_cmd_buffer.c",
+    "sha256": "d0b1d37e210123b90dd34fc47e8ef55f06106578e920df4977b0628d07c62990"
+  },
+  "findings": [],
+  "root_cause": "NVK intentionally predates common recording-state tracking; vk_queue_submit_add_command_buffer explicitly accepts INITIAL for such drivers. The new private receiver cannot assume this field is maintained unless NVK opts in.",
+  "fix_review": [
+    "nvk_reset_cmd_buffer retains its existing unconditional reset, so vk_command_buffer_begin sees INITIAL and does not reset twice.",
+    "vk_command_buffer_end returns exactly the existing record_result while setting INVALID or EXECUTABLE; submit still transitions to PENDING.",
+    "Receiver rejects INITIAL/EXECUTABLE/PENDING and wrong owners without mutation. The check remains unchanged.",
+    "Common ResetCommandBuffer now performs the expected reset for recorded buffers; real probe covers completed submit/fence wait/reset/re-record before destruction.",
+    "No snapshots, references, submission completion, WFI or recovery paths removed."
+  ],
+  "required_validation": "Three complete NVK targets, real four-client lifecycle checks, ten paired D3D output/call-count checks, restore B0 and original power. Pending actual receipts."
+}

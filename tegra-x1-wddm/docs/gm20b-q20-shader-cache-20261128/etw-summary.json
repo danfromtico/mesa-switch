@@ -1,0 +1,509 @@
+{
+  "boot": 114419,
+  "export": "ProcessTrace=0 matched=4788 invalid=0 events_lost=0 buffers_lost=0 end_time=134404004249856422 buffers_written=17",
+  "counts": {
+    "16": 1164,
+    "30": 620,
+    "6": 1764,
+    "11": 111,
+    "1": 13,
+    "2": 13,
+    "3": 13,
+    "33": 9,
+    "14": 130,
+    "7": 65,
+    "4": 13,
+    "15": 336,
+    "18": 122,
+    "13": 84,
+    "17": 190,
+    "8": 82,
+    "5": 13,
+    "36": 46
+  },
+  "filetime_window": [
+    134404003926733562,
+    134404004245149304
+  ],
+  "process_join": [
+    "pid",
+    "process_start"
+  ],
+  "key_events": [
+    {
+      "case": "arm64-default-cold",
+      "pid": 7484,
+      "process_start": 134404003961291400,
+      "utc_filetime": 134404003962804761,
+      "stage": "VS",
+      "status": "00000001",
+      "arg1": 139322
+    },
+    {
+      "case": "arm64-default-cold",
+      "pid": 7484,
+      "process_start": 134404003961291400,
+      "utc_filetime": 134404003962947154,
+      "stage": "HS",
+      "status": "00000001",
+      "arg1": 137447
+    },
+    {
+      "case": "arm64-default-cold",
+      "pid": 7484,
+      "process_start": 134404003961291400,
+      "utc_filetime": 134404003963015886,
+      "stage": "DS",
+      "status": "00000001",
+      "arg1": 135156
+    },
+    {
+      "case": "arm64-warm",
+      "pid": 3692,
+      "process_start": 134404003998751394,
+      "utc_filetime": 134404004000573823,
+      "stage": "VS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "arm64-warm",
+      "pid": 3692,
+      "process_start": 134404003998751394,
+      "utc_filetime": 134404004000583528,
+      "stage": "HS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "arm64-warm",
+      "pid": 3692,
+      "process_start": 134404003998751394,
+      "utc_filetime": 134404004000590546,
+      "stage": "DS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "x64-default-cold",
+      "pid": 8172,
+      "process_start": 134404004042835707,
+      "utc_filetime": 134404004054600980,
+      "stage": "VS",
+      "status": "00000001",
+      "arg1": 173593
+    },
+    {
+      "case": "x64-default-cold",
+      "pid": 8172,
+      "process_start": 134404004042835707,
+      "utc_filetime": 134404004054863679,
+      "stage": "HS",
+      "status": "00000001",
+      "arg1": 131458
+    },
+    {
+      "case": "x64-default-cold",
+      "pid": 8172,
+      "process_start": 134404004042835707,
+      "utc_filetime": 134404004054968294,
+      "stage": "DS",
+      "status": "00000001",
+      "arg1": 188541
+    },
+    {
+      "case": "x64-warm",
+      "pid": 6876,
+      "process_start": 134404004109640058,
+      "utc_filetime": 134404004111920372,
+      "stage": "VS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "x64-warm",
+      "pid": 6876,
+      "process_start": 134404004109640058,
+      "utc_filetime": 134404004111931037,
+      "stage": "HS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "x64-warm",
+      "pid": 6876,
+      "process_start": 134404004109640058,
+      "utc_filetime": 134404004111939567,
+      "stage": "DS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "arm64ec-warm",
+      "pid": 1512,
+      "process_start": 134404004128288231,
+      "utc_filetime": 134404004130705859,
+      "stage": "VS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "arm64ec-warm",
+      "pid": 1512,
+      "process_start": 134404004128288231,
+      "utc_filetime": 134404004130715203,
+      "stage": "HS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "arm64ec-warm",
+      "pid": 1512,
+      "process_start": 134404004128288231,
+      "utc_filetime": 134404004130722446,
+      "stage": "DS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "x86-default-cold",
+      "pid": 3244,
+      "process_start": 134404004203096267,
+      "utc_filetime": 134404004204934838,
+      "stage": "VS",
+      "status": "00000001",
+      "arg1": 1039895
+    },
+    {
+      "case": "x86-default-cold",
+      "pid": 3244,
+      "process_start": 134404004203096267,
+      "utc_filetime": 134404004205241709,
+      "stage": "PS",
+      "status": "00000001",
+      "arg1": 227708
+    },
+    {
+      "case": "x86-default-cold",
+      "pid": 3244,
+      "process_start": 134404004203096267,
+      "utc_filetime": 134404004205370030,
+      "stage": "PS",
+      "status": "00000001",
+      "arg1": 208854
+    },
+    {
+      "case": "x86-warm",
+      "pid": 7284,
+      "process_start": 134404004238185992,
+      "utc_filetime": 134404004239875109,
+      "stage": "VS",
+      "status": "00000000",
+      "arg1": 0
+    },
+    {
+      "case": "x86-warm",
+      "pid": 7284,
+      "process_start": 134404004238185992,
+      "utc_filetime": 134404004239895548,
+      "stage": "PS",
+      "status": "00000000",
+      "arg1": 0
+    }
+  ],
+  "cold_miss_ns": {
+    "count": 19,
+    "min": 128229,
+    "median": 138750,
+    "mean": 198604.2105263158,
+    "max": 1039895,
+    "sum": 3773480
+  },
+  "warm_default_by_stage": {
+    "VS": {
+      "hit": 4,
+      "miss": 0
+    },
+    "GS": {
+      "hit": 6,
+      "miss": 0
+    },
+    "PS": {
+      "hit": 8,
+      "miss": 0
+    },
+    "HS": {
+      "hit": 3,
+      "miss": 0
+    },
+    "DS": {
+      "hit": 3,
+      "miss": 0
+    },
+    "CS": {
+      "hit": 3,
+      "miss": 0
+    }
+  },
+  "pairs": [
+    {
+      "arch": "arm64",
+      "phase": "cold",
+      "off": "arm64-off-cold",
+      "on": "arm64-default-cold",
+      "on_minus_off_ms": {
+        "process_wall_ms": -180.40046874999996,
+        "shader_ms": -23.350999999999985,
+        "frontend_ms": 1.5078999999999994,
+        "backend_ms": -24.857
+      }
+    },
+    {
+      "arch": "arm64",
+      "phase": "warm",
+      "off": "arm64-off-warm",
+      "on": "arm64-warm",
+      "on_minus_off_ms": {
+        "process_wall_ms": -3.140312499999993,
+        "shader_ms": -18.72,
+        "frontend_ms": -16.7321,
+        "backend_ms": -1.9498999999999995
+      }
+    },
+    {
+      "arch": "x64",
+      "phase": "cold",
+      "off": "x64-off-cold",
+      "on": "x64-default-cold",
+      "on_minus_off_ms": {
+        "process_wall_ms": 990.0705208333333,
+        "shader_ms": -15.160999999999987,
+        "frontend_ms": 3.4632000000000005,
+        "backend_ms": -18.64009999999999
+      }
+    },
+    {
+      "arch": "x64",
+      "phase": "warm",
+      "off": "x64-off-warm",
+      "on": "x64-warm",
+      "on_minus_off_ms": {
+        "process_wall_ms": -14.23494791666667,
+        "shader_ms": -13.524,
+        "frontend_ms": -11.663,
+        "backend_ms": -1.8379000000000003
+      }
+    },
+    {
+      "arch": "x86",
+      "phase": "cold",
+      "off": "x86-off-cold",
+      "on": "x86-default-cold",
+      "on_minus_off_ms": {
+        "process_wall_ms": -913.5286458333333,
+        "shader_ms": -353.72799999999995,
+        "frontend_ms": -91.85319999999999,
+        "backend_ms": -261.75840000000005
+      }
+    },
+    {
+      "arch": "x86",
+      "phase": "warm",
+      "off": "x86-off-warm",
+      "on": "x86-warm",
+      "on_minus_off_ms": {
+        "process_wall_ms": -19.496406250000007,
+        "shader_ms": -9.078,
+        "frontend_ms": -7.720300000000002,
+        "backend_ms": -1.3841999999999999
+      }
+    }
+  ],
+  "unfiltered": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/fixed-analysis-test2.json",
+    "sha256": "be4c013acb76b7c01c264725e5f169292942d3c7851ff2aa9340440d1b4f0084"
+  },
+  "ETL": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/shaders.etl",
+    "sha256": "07485ca4016f9505ec78b9eb002cee4d211578bb6b7b449a9713b536caabe4d6"
+  },
+  "exported_events": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/shaders.jsonl",
+    "sha256": "f270fc848b0de0fb1809547557294175760eeaefb4bbb01c6d329f8c903e33f7"
+  },
+  "two_repeat_warm": {
+    "VS": {
+      "hit": 8,
+      "miss": 0
+    },
+    "GS": {
+      "hit": 12,
+      "miss": 0
+    },
+    "PS": {
+      "hit": 16,
+      "miss": 0
+    },
+    "HS": {
+      "hit": 6,
+      "miss": 0
+    },
+    "DS": {
+      "hit": 6,
+      "miss": 0
+    },
+    "CS": {
+      "hit": 6,
+      "miss": 0
+    }
+  },
+  "total_warm": {
+    "VS": {
+      "hit": 12,
+      "miss": 0
+    },
+    "GS": {
+      "hit": 18,
+      "miss": 0
+    },
+    "PS": {
+      "hit": 24,
+      "miss": 0
+    },
+    "HS": {
+      "hit": 9,
+      "miss": 0
+    },
+    "DS": {
+      "hit": 9,
+      "miss": 0
+    },
+    "CS": {
+      "hit": 9,
+      "miss": 0
+    }
+  },
+  "direct_cold_ns": {
+    "n": 38,
+    "min": 121250,
+    "median": 134895.0,
+    "mean": 165723.26315789475,
+    "max": 460781
+  },
+  "per_process_first_ns": {
+    "n": 6,
+    "min": 134947,
+    "median": 155442.0,
+    "mean": 251692.16666666666,
+    "max": 460781
+  },
+  "following_misses_ns": {
+    "n": 32,
+    "min": 121250,
+    "median": 132760.0,
+    "mean": 149604.09375,
+    "max": 287031
+  },
+  "paired_differences": {
+    "arm64-cold": [
+      {
+        "wall_ms": -5.954479166666658,
+        "shader_ms": 1.3709999999999951,
+        "frontend_ms": 2.0675999999999988,
+        "birth_to_shader_ms": 5.352100000000007,
+        "first_to_last_shader_ms": 2.447900000000004
+      },
+      {
+        "wall_ms": 6.409947916666681,
+        "shader_ms": 38.12800000000001,
+        "frontend_ms": 2.597999999999999,
+        "birth_to_shader_ms": -8.115399999999994,
+        "first_to_last_shader_ms": 38.63799999999999
+      }
+    ],
+    "arm64-warm": [
+      {
+        "wall_ms": -10.701770833333342,
+        "shader_ms": -13.08,
+        "frontend_ms": -11.7659,
+        "birth_to_shader_ms": 5.655499999999989,
+        "first_to_last_shader_ms": -16.3551
+      },
+      {
+        "wall_ms": -15.76619791666667,
+        "shader_ms": -13.456000000000001,
+        "frontend_ms": -12.094899999999999,
+        "birth_to_shader_ms": 2.4458000000000055,
+        "first_to_last_shader_ms": -16.7359
+      }
+    ],
+    "x64-cold": [
+      {
+        "wall_ms": -8.861354166666672,
+        "shader_ms": -10.768999999999991,
+        "frontend_ms": 1.328100000000001,
+        "birth_to_shader_ms": 0.9791000000000167,
+        "first_to_last_shader_ms": -10.947500000000005
+      },
+      {
+        "wall_ms": 12.822499999999991,
+        "shader_ms": 24.995000000000005,
+        "frontend_ms": -0.22619999999999862,
+        "birth_to_shader_ms": -3.0648999999999944,
+        "first_to_last_shader_ms": 24.9414
+      }
+    ],
+    "x64-warm": [
+      {
+        "wall_ms": -12.521822916666622,
+        "shader_ms": -10.292000000000002,
+        "frontend_ms": -8.6662,
+        "birth_to_shader_ms": -1.4604000000000212,
+        "first_to_last_shader_ms": -12.0177
+      },
+      {
+        "wall_ms": -1.4591666666667038,
+        "shader_ms": -9.75,
+        "frontend_ms": -8.2722,
+        "birth_to_shader_ms": 13.232400000000013,
+        "first_to_last_shader_ms": -11.910300000000001
+      }
+    ],
+    "x86-cold": [
+      {
+        "wall_ms": -1.615312500000016,
+        "shader_ms": 2.9170000000000016,
+        "frontend_ms": 0.4997000000000007,
+        "birth_to_shader_ms": -1.7927999999999997,
+        "first_to_last_shader_ms": 2.728899999999996
+      },
+      {
+        "wall_ms": -41.35635416666668,
+        "shader_ms": -38.624,
+        "frontend_ms": 1.9716000000000005,
+        "birth_to_shader_ms": -3.8202,
+        "first_to_last_shader_ms": -38.779
+      }
+    ],
+    "x86-warm": [
+      {
+        "wall_ms": -1.0586979166666595,
+        "shader_ms": -5.341000000000001,
+        "frontend_ms": -6.1818,
+        "birth_to_shader_ms": 3.1580999999999904,
+        "first_to_last_shader_ms": -5.9954
+      },
+      {
+        "wall_ms": -11.786614583333318,
+        "shader_ms": -7.901,
+        "frontend_ms": -7.445600000000001,
+        "birth_to_shader_ms": -3.7321000000000026,
+        "first_to_last_shader_ms": -9.074399999999999
+      }
+    ]
+  },
+  "two_repetitions_and_disk": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/repeat-with-storage.json",
+    "sha256": "e787c063b578c237399a005f8383713e49eb78d42344fe28014bcedaf289bc59"
+  }
+}

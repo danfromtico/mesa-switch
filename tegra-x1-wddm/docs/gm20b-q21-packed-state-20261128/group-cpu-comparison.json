@@ -1,0 +1,408 @@
+{
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-groups/result.json",
+    "sha256": "8e8759bd63730e4f48c8385876782f3a07559c2bb3a93a0a42c01fd5ab70b3df"
+  },
+  "rows": [
+    {
+      "abi": "arm64",
+      "group": "depth-stencil",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 56.703125,
+          "candidate_ns": 38.739583333333336,
+          "saved_ns": 17.963541666666664
+        },
+        {
+          "order": 2,
+          "original_ns": 58.04340277777778,
+          "candidate_ns": 38.74826388888889,
+          "saved_ns": 19.295138888888886
+        }
+      ],
+      "both_faster": true
+    },
+    {
+      "abi": "arm64",
+      "group": "blend-off-0",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 16.03298611111111,
+          "candidate_ns": 42.74131944444444,
+          "saved_ns": -26.708333333333332
+        },
+        {
+          "order": 2,
+          "original_ns": 16.03125,
+          "candidate_ns": 42.739583333333336,
+          "saved_ns": -26.708333333333336
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64",
+      "group": "blend-off-1",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 42.078125,
+          "candidate_ns": 70.79166666666667,
+          "saved_ns": -28.71354166666667
+        },
+        {
+          "order": 2,
+          "original_ns": 61.43576388888889,
+          "candidate_ns": 72.43402777777779,
+          "saved_ns": -10.998263888888893
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64",
+      "group": "blend-off-8",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 177.25,
+          "candidate_ns": 269.10069444444446,
+          "saved_ns": -91.85069444444446
+        },
+        {
+          "order": 2,
+          "original_ns": 153.59027777777777,
+          "candidate_ns": 269.13368055555554,
+          "saved_ns": -115.54340277777777
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64",
+      "group": "blend-on-0",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 18.710069444444446,
+          "candidate_ns": 45.40972222222222,
+          "saved_ns": -26.699652777777775
+        },
+        {
+          "order": 2,
+          "original_ns": 18.70138888888889,
+          "candidate_ns": 45.40972222222222,
+          "saved_ns": -26.708333333333332
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64",
+      "group": "blend-on-1",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 44.744791666666664,
+          "candidate_ns": 70.11631944444444,
+          "saved_ns": -25.37152777777778
+        },
+        {
+          "order": 2,
+          "original_ns": 44.74131944444444,
+          "candidate_ns": 70.11631944444444,
+          "saved_ns": -25.375
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64",
+      "group": "blend-on-8",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 155.59895833333334,
+          "candidate_ns": 273.03125,
+          "saved_ns": -117.43229166666666
+        },
+        {
+          "order": 2,
+          "original_ns": 163.30208333333334,
+          "candidate_ns": 281.22048611111114,
+          "saved_ns": -117.9184027777778
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64ec",
+      "group": "depth-stencil",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 172.05034722222223,
+          "candidate_ns": 47.640625,
+          "saved_ns": 124.40972222222223
+        },
+        {
+          "order": 2,
+          "original_ns": 186.22222222222223,
+          "candidate_ns": 47.34722222222222,
+          "saved_ns": 138.875
+        }
+      ],
+      "both_faster": true
+    },
+    {
+      "abi": "arm64ec",
+      "group": "blend-off-0",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 38.73611111111111,
+          "candidate_ns": 48.08159722222222,
+          "saved_ns": -9.345486111111114
+        },
+        {
+          "order": 2,
+          "original_ns": 59.43402777777778,
+          "candidate_ns": 48.07986111111111,
+          "saved_ns": 11.354166666666671
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64ec",
+      "group": "blend-off-1",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 88.15104166666667,
+          "candidate_ns": 72.78819444444444,
+          "saved_ns": 15.362847222222229
+        },
+        {
+          "order": 2,
+          "original_ns": 116.03645833333333,
+          "candidate_ns": 72.81770833333333,
+          "saved_ns": 43.21875
+        }
+      ],
+      "both_faster": true
+    },
+    {
+      "abi": "arm64ec",
+      "group": "blend-off-8",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 224.64236111111111,
+          "candidate_ns": 274.44444444444446,
+          "saved_ns": -49.80208333333334
+        },
+        {
+          "order": 2,
+          "original_ns": 224.38715277777777,
+          "candidate_ns": 288.11111111111114,
+          "saved_ns": -63.72395833333337
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64ec",
+      "group": "blend-on-0",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 48.75173611111111,
+          "candidate_ns": 50.755208333333336,
+          "saved_ns": -2.0034722222222285
+        },
+        {
+          "order": 2,
+          "original_ns": 70.47222222222221,
+          "candidate_ns": 50.75868055555556,
+          "saved_ns": 19.713541666666657
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "arm64ec",
+      "group": "blend-on-1",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 115.55902777777779,
+          "candidate_ns": 81.76388888888889,
+          "saved_ns": 33.7951388888889
+        },
+        {
+          "order": 2,
+          "original_ns": 119.53125,
+          "candidate_ns": 75.46006944444444,
+          "saved_ns": 44.07118055555556
+        }
+      ],
+      "both_faster": true
+    },
+    {
+      "abi": "arm64ec",
+      "group": "blend-on-8",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 226.02951388888889,
+          "candidate_ns": 292.0260416666667,
+          "saved_ns": -65.9965277777778
+        },
+        {
+          "order": 2,
+          "original_ns": 257.13368055555554,
+          "candidate_ns": 278.21006944444446,
+          "saved_ns": -21.076388888888914
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "depth-stencil",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 424.28819444444446,
+          "candidate_ns": 411.7916666666667,
+          "saved_ns": 12.496527777777771
+        },
+        {
+          "order": 2,
+          "original_ns": 419.375,
+          "candidate_ns": 421.26388888888886,
+          "saved_ns": -1.8888888888888573
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "blend-off-0",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 122.67361111111111,
+          "candidate_ns": 297.29340277777777,
+          "saved_ns": -174.61979166666666
+        },
+        {
+          "order": 2,
+          "original_ns": 118.21006944444444,
+          "candidate_ns": 298.05902777777777,
+          "saved_ns": -179.84895833333331
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "blend-off-1",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 306.10590277777777,
+          "candidate_ns": 478.6614583333333,
+          "saved_ns": -172.55555555555554
+        },
+        {
+          "order": 2,
+          "original_ns": 302.17881944444446,
+          "candidate_ns": 467.74131944444446,
+          "saved_ns": -165.5625
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "blend-off-8",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 1177.0034722222222,
+          "candidate_ns": 1702.03125,
+          "saved_ns": -525.0277777777778
+        },
+        {
+          "order": 2,
+          "original_ns": 1128.1145833333333,
+          "candidate_ns": 1713.1944444444446,
+          "saved_ns": -585.0798611111113
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "blend-on-0",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 178.34895833333334,
+          "candidate_ns": 360.8645833333333,
+          "saved_ns": -182.51562499999997
+        },
+        {
+          "order": 2,
+          "original_ns": 178.53993055555557,
+          "candidate_ns": 373.13715277777777,
+          "saved_ns": -194.5972222222222
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "blend-on-1",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 338.71527777777777,
+          "candidate_ns": 565.4131944444445,
+          "saved_ns": -226.69791666666669
+        },
+        {
+          "order": 2,
+          "original_ns": 367.94965277777777,
+          "candidate_ns": 532.3628472222222,
+          "saved_ns": -164.4131944444444
+        }
+      ],
+      "both_faster": false
+    },
+    {
+      "abi": "x86",
+      "group": "blend-on-8",
+      "pairs": [
+        {
+          "order": 1,
+          "original_ns": 1186.154513888889,
+          "candidate_ns": 1778.171875,
+          "saved_ns": -592.0173611111111
+        },
+        {
+          "order": 2,
+          "original_ns": 1207.1996527777778,
+          "candidate_ns": 1762.34375,
+          "saved_ns": -555.1440972222222
+        }
+      ],
+      "both_faster": false
+    }
+  ],
+  "scope": "CPU candidate screening only, no production group installed, no GPU timing or FPS inference. Candidate includes snapshot and field validation, then direct dirty updates. Original blend already uses array calls and cached equations; no extra repacking charged to it."
+}

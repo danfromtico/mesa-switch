@@ -1,0 +1,240 @@
+{
+  "utc": "2026-11-29T06:17:05.728377+00:00",
+  "trees": {
+    "switch-gm20b-perf-readonly": {
+      "head": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+      "status": "",
+      "expected": {
+        "head": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+        "status": ""
+      },
+      "head_matches": true,
+      "status_matches": true
+    },
+    "switch-deko3d-perf-reference": {
+      "head": "373bfd43d8b2d805fa2eb7d406dbb823032df958",
+      "status": "?? .DS_Store\n",
+      "expected": {
+        "head": "373bfd43d8b2d805fa2eb7d406dbb823032df958",
+        "status": "?? .DS_Store"
+      },
+      "head_matches": true,
+      "status_matches": false
+    },
+    "switch-nouveau-perf-reference": {
+      "head": "f4585067150b85e33f60876149a6e742928da75e",
+      "status": "",
+      "expected": {
+        "head": "f4585067150b85e33f60876149a6e742928da75e",
+        "status": ""
+      },
+      "head_matches": true,
+      "status_matches": true
+    },
+    "switch-libnx-perf-reference": {
+      "head": "b156b4774fb2df7b93402169509266da7547fc4c",
+      "status": "",
+      "expected": {
+        "head": "b156b4774fb2df7b93402169509266da7547fc4c",
+        "status": ""
+      },
+      "head_matches": true,
+      "status_matches": true
+    },
+    "switch-nvgpu-perf-reference": {
+      "head": "1ae0167d360287ca78f5a2572f0de42594140312",
+      "status": "",
+      "expected": {
+        "head": "1ae0167d360287ca78f5a2572f0de42594140312",
+        "status": ""
+      },
+      "head_matches": true,
+      "status_matches": true
+    }
+  },
+  "frozen_manifests": {
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/MANIFEST.json": {
+      "sha256": "bb3b643cdd99bd1eb4b2d3a3437f87ab85e844d00764317bc75de38116bd7684",
+      "files_checked": 524
+    },
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/FINAL_MANIFEST.json": {
+      "sha256": "d65122ac01c5b827f520d31e686ad301ba10229d43c5a3c4b32bdd075f8cd2f0",
+      "files_checked": 292
+    }
+  },
+  "manifest_differences": [
+    {
+      "manifest": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/FINAL_MANIFEST.json",
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/FINAL.md",
+      "expected": "c7f5d3b87295870227951701f5e60254a43c7e79de1986e0902d7a14320823da",
+      "actual": "548f7faa0599f1a4ae95c6a29a44a9a6f503de29f01aecda670b3646393079db"
+    }
+  ],
+  "original_transfers": [
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/trial-106676.etl",
+      "sha256": "13cc1629896a4cd8796ca266bf911c41eddbdea810a905264e553e49e86a12f1"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/trial-106676.jsonl",
+      "sha256": "8f56bbcd2f610f9bfaeb3546ebfe5d6122b631a43f37f4dafb21f90ef31f91fd"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/trial-106676-export.err",
+      "sha256": "cd778806b0c1092838557a24117e9d79904dc944d569a3d2944c3316ea8c2a55"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/trial-106676-summary.json",
+      "sha256": "17bbeb22fbbec92f0e2e14b121748998119cdd9b6787793b6b7adfad64f42795"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/explorer-v2.etl",
+      "sha256": "0977c8fd02f6bf15731f11df11e7d60beb0f902c972e4c0b79dc0512fb17628f"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/explorer-v2.jsonl",
+      "sha256": "c0a65a3aa73e6531a58b26535820c8a2e89b420f5ade96f5e8225786a2e68cf6"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/export-v2.err",
+      "sha256": "f09567385edca3133fd97ebc663db179f0394a151ebaa51911603d6e383a844e"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/capture-v2.log",
+      "sha256": "a51e720fff3a01859ed1388c414b46ab325949856e26cafa00c736f4bd462499"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/capture-v2.ps1",
+      "sha256": "fae58f82fa7a1c70a39766c92d00922980f1d420942f17fd0e3c0154af67265b"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/collect_trial_evidence.ps1",
+      "sha256": "7f2663c17c9f52ec63bfbe34a235397d0252f30eefe65e191ff54663548a1746"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/deploy_and_verify_v2.ps1",
+      "sha256": "4fb616f7ad3e6997625d933e1fe256009a5759849d27a3ce92b91be59a3c7451"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/explorer-verify.etl",
+      "sha256": "b7733cc03f71512e732b742abb063aeb39f2a9e9e2aec30ab3224aa0ca850c57"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/explorer-verify.jsonl",
+      "sha256": "4f403d9941a6c4dc94e8e5595c0e13e82924a856a913e5b08b238fdfcfd83bd3"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/export.err",
+      "sha256": "42414c9def9971f34ec8e3beade803c556041c857b87fbe0f94d3df30a4d0612"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces/capture.ps1",
+      "sha256": "a32e55a7e9df01bb6ebff9f52a4478260c20297d03eebc00d7c767f1b91676f1"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces-extra/activate_clean_package.ps1",
+      "sha256": "0d3dbe00dbc2c5d58c422704943e2ad3b84dddf196a1e83dbc9025e8d57e335c"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces-extra/verify_explorer_etw.ps1",
+      "sha256": "320941d4fdb7155af2679612403c31508e0961b702ae2beda746e2ca601c4e29"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/historical-traces-extra/vk-control-106676.json",
+      "sha256": "59bd335ee5de21259f969cb2f82b4cd25df9f61f64604c71de2dab2d902517e2"
+    }
+  ],
+  "decoded": [
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/decoded/trial-106676.jsonl",
+      "events": 7598,
+      "invalid": 0,
+      "source_sha256": "8f56bbcd2f610f9bfaeb3546ebfe5d6122b631a43f37f4dafb21f90ef31f91fd",
+      "decoded_sha256": "69dcded07b6bb5b8ecbd8bb76d844db519c1f771c3d05ce090d58233b7e648f4"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/decoded/explorer-v2.jsonl",
+      "events": 10924,
+      "invalid": 0,
+      "source_sha256": "c0a65a3aa73e6531a58b26535820c8a2e89b420f5ade96f5e8225786a2e68cf6",
+      "decoded_sha256": "3cf7bc108bd783aac887f7b84af2e5abd64a4262f8e0aa5a38eb74670c8186a1"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/decoded/explorer-verify.jsonl",
+      "events": 33011,
+      "invalid": 0,
+      "source_sha256": "4f403d9941a6c4dc94e8e5595c0e13e82924a856a913e5b08b238fdfcfd83bd3",
+      "decoded_sha256": "f2efaaf690ccd305c73c73f01cdfddab3f325ac55198cca4b156bbda06e9b0cb"
+    }
+  ],
+  "patches": [
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0001-wddm-skip-zeroing-prefixes-overwritten-by-captured-c.patch",
+      "sha256": "eebdd727c6bbf50b8b8539c62ba9df707261ccad3aa6b753afaf808e1fe51367",
+      "tree": "0750188e10b6e5369592f06c192506d4732cf2fd"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0002-nvk-win32-index-live-primary-VAs-without-resurrectin.patch",
+      "sha256": "7fff2aa50c417bce7b7473ad4ce18278b244b190458df8e8e252e67671dee5ab",
+      "tree": "272bd34cc106a43d6b9c8d6adfee7a6d70f0b70f"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0003-nvk-win32-build-native-indirect-commands-in-the-fina.patch",
+      "sha256": "3424c19ec1573fd1818038008c35920245f3a69c101d36d4b195ae573d03b2dd",
+      "tree": "71b5cc4089329bda1acc2ecb6e04608cdb7b2092"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0004-nvk-tests-resolve-registry-headers-in-a-complete-che.patch",
+      "sha256": "9e08f104d531e465c9564133df7196b5cbfa6b50e8e7a340f94ac06e81b31064",
+      "tree": "60bf9db62931558ad8e12930d50b1c030d51d69b"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0005-wddm-docs-record-pre-trial-restart-107334-on-the-dai.patch",
+      "sha256": "685b5f7c869f0c7520ae1b2c61c59845081bbd482b1cf444861c682ccda5463b",
+      "tree": "516c7db86f75dee295f5c5496ebb141d5d7f0850"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0006-wddm-measure-submission-admission-snapshot-and-worke.patch",
+      "sha256": "2fa5eccaf387e936f40276a7690a1c3946747d40b2eacca26fda1b83ca9b95a6",
+      "tree": "c8e63f58f4c42ee8d87a4a768d97fc64e8851154"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0007-wddm-tests-use-the-WDK-scalar-shared-by-the-host-rep.patch",
+      "sha256": "d93fb837b88f33271aabbb27e377e8a0129be41548df96bdc40cdb78b531ecc3",
+      "tree": "7ac44bca87a6cd2600eb4e530cc7ff0e0e95fc79"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0008-tgd3d-trial-source-keyed-reflection-and-binary-reuse.patch",
+      "sha256": "99044737fde15373693e61e58e3a97659e6ec1d92a5e6b56ae1377afc3752ffd",
+      "tree": "bb7db6b306cdd932e646e4d3d8a33c9f9e56483f"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0009-tgd3d-tests-provide-missing-shader-fixtures-in-a-ful.patch",
+      "sha256": "ddc321e8cc1212b7444d1fa77e8dd6137be8a570ad42da2dd5f7ca1d699f849b",
+      "tree": "0db71cb72ba134ab3b84860b19f7ca88ca9f4da5"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0010-wddm-trial-one-earlier-fence-observation-per-pending.patch",
+      "sha256": "2c9247319926cad842fa5398d640c6e1e9f7ed50aa912d81bf69c20f41160047",
+      "tree": "0550ce0da94f20d86d1544e150e475620cc4a520"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0011-wddm-docs-record-forced-sample-color-mismatch-on-the.patch",
+      "sha256": "fff18c223ac6fcc99849de79f36030850267d838c242631923d050326f8af50f",
+      "tree": "74b5e8eae32062fa7ba9abdf0816ed476a15929a"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0012-tgd3d-tests-use-the-target-callback-ABI-and-pointer-.patch",
+      "sha256": "697e55a9b2ac20cb6545bd195f6a9328ff2728eaec13d49292cc2b15cf1b56c4",
+      "tree": "56fa193063a45efc1144b601eed8fcfe4d18ef71"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patches/0013-util-win32-avoid-retrying-absent-shader-cache-entrie.patch",
+      "sha256": "7ef2d5e079553ae9e1e4f0b8bd34c2d3cb13151718b13e77352cd7683ef0715d",
+      "tree": "7206688e37bbab55ef4949b397844e9167a51cc2"
+    }
+  ],
+  "patch_base": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "patch_head": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+  "forward_and_reverse": true
+}

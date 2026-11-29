@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "trees": "All five HEADs and tracked/untracked status match the recorded state after newline normalization; deko3d retains its pre-existing .DS_Store.",
+  "frozen_files": "All 524 first-batch files and 291 of 292 follow-up files exactly match. FINAL.md retains the complete 19360-byte frozen body and adds only documented Q8/Q9 annotations; original bytes are also stored separately.",
+  "report_annotations": 1310,
+  "original_report": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/frozen-report-bytes/c7f5d3b87295870227951701f5e60254a43c7e79de1986e0902d7a14320823da.orig",
+  "raw": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-publish-20261128/evidence-check.json"
+}

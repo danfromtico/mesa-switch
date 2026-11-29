@@ -1,0 +1,19 @@
+{
+  "head": "8aca1834e911a249e44c0118c8879477541b9a53",
+  "base": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+  "commits": [
+    "0b8871d02377162aa0e1797e220111a347154bd4",
+    "8aca1834e911a249e44c0118c8879477541b9a53"
+  ],
+  "forward": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/q21.patch",
+    "sha256": "373fc4c550cf0b1e53d536013904686d8f41181b13f7fd947c79c802b6f3e123"
+  },
+  "reverse": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/q21-reverse.patch",
+    "sha256": "a63b5987e2e5478ab0bf353d6de8bb40f2e10a8565ac7c53daf965807689275f"
+  },
+  "apply_mainline": true,
+  "reverse_candidate": true,
+  "status": "Pending real fast-path validation; do not publish or promote yet."
+}
