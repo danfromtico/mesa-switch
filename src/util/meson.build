@@ -536,6 +536,8 @@ if with_tests
                dependencies : idep_mesautil, build_by_default : false)
     test('win32_disk_cache', executable('test-win32-disk-cache',
       'tests/cache_win32_test.c', dependencies : idep_mesautil), suite : ['util'])
+    test('win32_aligned_cache', executable('test-win32-aligned-cache',
+      'tests/cache_win32_aligned_test.c', dependencies : idep_mesautil), suite : ['util'])
   endif
 
   test(

@@ -179,12 +179,13 @@ static void program_concurrency_and_failures()
    std::printf("PASS: program concurrency, %u allocation-failure points, device loss/seal/generation and fence retirement\n", oomPoints);
 }
 
-static void program_binary_alias()
+static void program_binary_alias(bool directImport)
 {
    Fixture f;
+   f.adapter.vk.nativeShaderImport = directImport;
    VkPhysicalDeviceShaderObjectPropertiesEXT props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_OBJECT_PROPERTIES_EXT};
    const uint64_t unique = (uint64_t(GetCurrentProcessId()) << 32) | GetTickCount();
-   memcpy(props.shaderBinaryUUID, &unique, sizeof(unique)); props.shaderBinaryVersion = 22;
+   memcpy(props.shaderBinaryUUID, &unique, sizeof(unique)); props.shaderBinaryVersion = 22 + directImport;
    f.adapter.vk.shaderCache = create_shader_cache(props); CHECK(f.adapter.vk.shaderCache);
    f.adapter.vk.graphicsShaderShortcut = true;
    const std::vector<uint8_t> source = {'D', 'X', 'B', 'C', 22};
@@ -205,6 +206,24 @@ static void program_binary_alias()
    CHECK(lookup_graphics_shader(&second, 0, nullptr, source, shortcut));
    CHECK(import_graphics_shader(shortcut, f.info, &hb, &request) == VK_SUCCESS && imports == oldImports + 1);
    f.release(b); f.drain();
+   // The integrated import must unwind both its temporary input and the
+   // program publication transaction, including the extra-copy reference.
+   unsigned oomPoints = 0;
+   for (int i = 0; i < 64; i++) {
+      second.reflected = false;
+      CHECK(lookup_graphics_shader(&second, 0, nullptr, source, shortcut));
+      const unsigned c = creates, d = destroys;
+      program_fail_new_after(i);
+      VkResult result = import_graphics_shader(shortcut, f.info, &hb, &request);
+      program_fail_new_after(-1);
+      if (result == VK_SUCCESS) { f.release(b); f.drain(); break; }
+      ++oomPoints;
+      CHECK(result == VK_ERROR_OUT_OF_HOST_MEMORY && !b && !hb && f.dev.shaderPrograms.empty());
+      CHECK(creates - c == destroys - d);
+   }
+   CHECK(oomPoints >= 4 && oomPoints < 64);
+   std::printf("PASS: interned binary %s input, %u allocation-failure points and exact cleanup\n",
+               directImport ? "direct" : "copied", oomPoints);
    // An export failure must never publish a half-created program.
    disk_cache_remove(f.adapter.vk.shaderCache, shortcut.record.binaryKey);
    exportResult = VK_ERROR_DEVICE_LOST;
@@ -254,7 +273,8 @@ static void program_ddi_ownership()
 
 void shader_program_contracts()
 {
-   program_keys_and_lifetime(); program_concurrency_and_failures(); program_binary_alias(); program_ddi_ownership();
+   program_keys_and_lifetime(); program_concurrency_and_failures();
+   program_binary_alias(true); program_binary_alias(false); program_ddi_ownership();
    CHECK(creates == destroys);
    std::printf("PASS: shader program interning %u controls; %u creations, %u exact destructions (CPU substitutes only)\n",
                checks.load(), creates.load(), destroys.load());

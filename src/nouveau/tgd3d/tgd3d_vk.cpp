@@ -406,6 +406,8 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    graphicsShaderShortcut = shaderCache && !disabled;
    shaderProgramInterning = !(GetEnvironmentVariableW(L"TGD3D_SHADER_PROGRAM_INTERNING", setting, 2) == 1 &&
                               setting[0] == L'0');
+   nativeShaderImport = !(GetEnvironmentVariableW(L"TGD3D_NATIVE_SHADER_IMPORT", setting, 2) == 1 &&
+                         setting[0] == L'0');
    return S_OK;
 }
 

@@ -44,6 +44,7 @@ static bool countTextureAllocations;
 static unsigned textureAllocations;
 static thread_local int programFailNewAfter = -1;
 void program_fail_new_after(int count) { programFailNewAfter = count; }
+void shader_cache_fail_next_new() { failNextNew = true; }
 void *operator new(size_t bytes)
 {
    if (programFailNewAfter == 0) throw std::bad_alloc();

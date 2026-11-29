@@ -55,6 +55,7 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_PACKED_STATE = 37, /* arg0 group, arg1 actual frontend calls (1 packed or 7 original) */
    TGD3D_TRACE_SHADER_PROGRAM = 38, /* arg0 op << 32 | stage, arg1 VkShaderEXT;
                                     * 1/2 SPIR-V/binary create, 3/4 reuse, 5 last ref, 6 retire */
+   TGD3D_TRACE_SHADER_IMPORT = 39, /* preparation only: arg0 0 borrowed / 1 copied; arg1 binary bytes */
 };
 
 enum tgd3d_timing_kind {

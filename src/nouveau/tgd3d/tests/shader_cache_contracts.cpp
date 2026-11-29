@@ -13,6 +13,7 @@ using namespace tgd3d;
 static unsigned spvCalls, binaryCalls, destroyed;
 static VkResult binaryResult = VK_SUCCESS, exportResult = VK_SUCCESS;
 static const uint32_t opaque[] = {0x54475348, 1, 2, 3, 4, 5, 6, 7};
+void shader_cache_fail_next_new();
 
 static Shader fresh_shader(Device &dev)
 {
@@ -358,6 +359,16 @@ void shader_cache_contracts(bool child)
    dev.vkdev = (VkDevice)(uintptr_t)2;
    CHECK(create_shader_cached(&dev, info, &next) == VK_SUCCESS && next != first);
    CHECK(spvCalls == 1 && binaryCalls == 1);
+   // The identical opaque binary must work through direct cache storage and
+   // the opt-out copy. A failed reference buffer is OOM, never another compile.
+   dev.adapter->vk.nativeShaderImport = false;
+   shader_cache_fail_next_new();
+   CHECK(create_shader_cached(&dev, info, &next) == VK_ERROR_OUT_OF_HOST_MEMORY && !next);
+   CHECK(spvCalls == 1 && binaryCalls == 1);
+   CHECK(create_shader_cached(&dev, info, &next) == VK_SUCCESS && spvCalls == 1 && binaryCalls == 2);
+   dev.adapter->vk.nativeShaderImport = true;
+   --binaryCalls; // retain the original downstream cache/error assertions
+   std::puts("PASS: direct native input, extra-copy reference, aligned synchronous consumption and OOM without recompilation");
    binaryResult = VK_INCOMPATIBLE_SHADER_BINARY_EXT;
    CHECK(create_shader_cached(&dev, info, &next) == VK_SUCCESS);
    CHECK(spvCalls == 2 && binaryCalls == 2);
