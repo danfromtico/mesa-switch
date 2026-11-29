@@ -137,7 +137,7 @@
       "sha256": "205d32ac274e22d00aff95a1f7914e52581f6a8ee866855ffb7701078f8527a7"
     },
     "known_faults": {
-      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/open-faults.json",
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/q5-input-open-faults.json",
       "sha256": "e23bb0abac4408d0c930563611e6c3d6e3f2cda8aa550624e1e7e230af3e25d5"
     }
   },

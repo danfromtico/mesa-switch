@@ -1,8 +1,8 @@
 # GM20B 图形与 H.264 硬解基线
 
-## 2026-11-28 当前日用 B0 的 Q5 验收状态
+## 2026-11-28 当前日用 B0 与 Q5 回执
 
-当前 boot 112813、GPU Code 0、oem53.inf，目录 C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80。KMD 4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9。永久许可 False，一次性许可 True，令牌 0。下表列出日用回滚组合。验证所选组件的实际加载、像素和正常退出；结束后按已有 action 回执回滚。[Q5 实机回执](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-arm-base.stdout>)
+Q5 已完成并恢复 boot 112993。GPU Code 0，oem53.inf，日用永久许可开启；原八项组件、101 个包内文件、私有 I386 ICD 和加载器均已核对。KMD 为 4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9，目录 C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80。下表为同一日用组合。完整生产候选仅获 Q11 提名。私有 x86 单项的游戏改善尚未达到自身保留门槛。下一项 Q7 逐 draw 描述符实测。[组合](gm20b-q5-combination-20261128/qualification.json) · [恢复与清理](gm20b-q5-combination-20261128/cleanup.json)
 
 Q10 完成私有 x86 离屏绘图。最近实际恢复为 boot 110870、Code 0、oem53.inf、永久许可，日用目录为 C:\ProgramData\SwitchWOA\GpuUpdate\shutdown-d3-4a4ccc9a7c80。八项组件、101 个包文件、私有 x86 ICD 与原 loader 已核验。Q10 的实机测试文件和采集器已清理。Q4 的游戏目录留供下一轮使用。[Q10 恢复](gm20b-q10-private-x86-20261128/cleanup.json)
 

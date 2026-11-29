@@ -1,0 +1,49 @@
+{
+  "restored": {
+    "boot": 112993,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-29T01:25:00.9256749Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 89
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "removed_driver_store": [
+    "oem0.inf"
+  ],
+  "removed_tasks": [
+    "Gm20bQueueQ5-20261128-measure1"
+  ],
+  "removed_staging_entries": 99,
+  "root_state": {
+    "root_present": false,
+    "retained": []
+  },
+  "unknown_preserved": [],
+  "device_raw_archive": {
+    "boot": 112993,
+    "archive": "q5-raw-archived.zip",
+    "sha256": "00ddb09e554fa446414fe01386c938e7e488d5551095823d91b07e358f4f3eb8",
+    "files": 162,
+    "unknown_top_level_preserved": [
+      "q5-archive-outputs2.ps1"
+    ],
+    "raw_inventory_file": "q5-archive-outputs2.stdout",
+    "raw_inventory_sha256": "0dca8e3c9bb1872314e226465bf513ce32bb05894d7a99ba5fa813765c13178c"
+  },
+  "raw_stability": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/code0-window-original-scope.json",
+    "sha256": "84608e784b1a5caf9a7d67cc08c74df15eed608787dc1a65fdb9a7e944a83665"
+  },
+  "baseline_rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/after-verified.json",
+    "sha256": "32b326930711200dc64069fdea70479774558269b141cae8a1e78e64215a2635"
+  }
+}

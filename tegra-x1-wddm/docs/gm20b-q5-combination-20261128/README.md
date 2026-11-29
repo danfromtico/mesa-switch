@@ -1,9 +1,9 @@
-# Q5 已保留候选组合
+# Q5 生产组合与晋升建议
 
-源码的单个完整差异可往返 13 个原提交，回滚恢复原树对象。实机包包含已签名的首次回读 KMD、六个缓存实现、原硬件入口测试程序以及与既有 Windows CPU 回执逐一匹配的 56 个控制。Q4 的诊断 ICD 单独保存。生产组合以一次性许可在 boot 112637 完成 62 项 Windows CPU 控制和 10 项 GPU 功能验证。[判定与逐候选范围](qualification.json)
+一次性启动 112637 完成 56 项原控制、6 项额外控制和 10 项 GPU 功能测试。两种 ABI 在 ETW 开、关状态下各完成 24 次串行绘图，开追踪的 48 个包均能关联到权威完成回读。[构建及组件](build.json) · [实机入口与输出](stock-hardware-results.json) · [首次回读](stock-etw-summary.json) · [引用、失败与回滚](code-review.json)
 
-[组件及源码树身份](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/combination.json>) · [包内成员](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/combined-package.json>)
+建议完整生产组合进入 Q11。Q4 同条件游戏的 x86 三组均达保留门槛；x64 仅通过游戏配对中位不劣化条件。保持 VS/PS 暖缓存显式开关；文件缓存收益限于明确缺失与预算内排序。[逐候选判定](qualification.json)
 
-生产 KMD 下，x64 和 x86 各在 ETW 开、关状态完成 24 次 Vulkan 绘图。每次均核对 1,024 个像素及 128 字节保护区。开追踪的 48 次提交均匹配到同一 context/fence 的权威完成回读。逐包原件保存在回执所列路径。[目标构建与签名](build.json) · [真实进程和加载组件](stock-hardware-results.json) · [首次回读与 ETW](stock-etw-summary.json)
+日用 KMD 启动 112813 时，原版、候选、原版的三个私有 x86 生产进程完成硬件绘图。再用匹配的游戏观测版本完成 2 次热身和 48 次正式回放，四组每帧改善中位为 2.41、2.81、3.59、2.81 ms，保留门槛为 3.84 ms。该组件暂不单独晋升。[逐对数据与原件](private-x86-game.json)
 
-boot 112813 已恢复日用 KMD 和原八项系统组件，许可为一次性。生产私有 x86 ICD 按日用、候选、日用顺序完成三次绘图。游戏对照正在这一启动上运行。[功能门与引用计数](code-review.json) · [真实 x86 往返](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-x86-b0-qualified.json>)
+共 6 次受控重启。末次 boot 112993，GPU Code 0、oem53.inf、原八项组件、101 个包内文件、私有 ICD、加载器及日用永久许可均已核对。既有日用验收字段指向 KMD 二进制，原版具名硬件对照另行保留。后续晋升使用仓库开放故障门和 Q11 实屏验收。[重启](controlled-restart.json) · [清理与恢复](cleanup.json) · [原版对照](</Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/daily-reference-after-measure1-qualified.json>)

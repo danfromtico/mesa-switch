@@ -1,0 +1,120 @@
+{
+  "operations": [
+    {
+      "operation": "q5-close-daily",
+      "previous_boot": 112460,
+      "boot": 112548,
+      "code": 43,
+      "inf": "oem53.inf",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "controlled_request_record": 112530,
+      "receipt": {
+        "file": "verified-q5-close-daily.stdout",
+        "sha256": "add50285d1829d1560e4614c8f8ddf631c39f053a0eab33ded1698c3aafc72be",
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-close-daily.stdout"
+      }
+    },
+    {
+      "operation": "q5-arm-stock",
+      "previous_boot": 112548,
+      "boot": 112637,
+      "code": 0,
+      "inf": "oem0.inf",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "directory": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\stackB",
+      "permanent": false,
+      "one_time": true,
+      "token": 0,
+      "controlled_request_record": 112620,
+      "receipt": {
+        "file": "verified-q5-arm-stock.stdout",
+        "sha256": "5f3795e5c30d5f7247441027a182ac8f5be48c2e43b73abc5404dfc45dc9ff9f",
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-arm-stock.stdout"
+      }
+    },
+    {
+      "operation": "q5-close-stock",
+      "previous_boot": 112637,
+      "boot": 112724,
+      "code": 43,
+      "inf": "oem0.inf",
+      "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "directory": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\stackB",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "controlled_request_record": 112707,
+      "receipt": {
+        "file": "verified-q5-close-stock.stdout",
+        "sha256": "79297c8e736acd198cb4218fa9a816d9962ea5ec80ab806712655b55cc7d6a3a",
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-close-stock.stdout"
+      }
+    },
+    {
+      "operation": "q5-arm-base",
+      "previous_boot": 112724,
+      "boot": 112813,
+      "code": 0,
+      "inf": "oem53.inf",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "permanent": false,
+      "one_time": true,
+      "token": 0,
+      "controlled_request_record": 112792,
+      "receipt": {
+        "file": "verified-q5-arm-base.stdout",
+        "sha256": "fa7a38ae087c47a082170c2b77f10ae5b332ebdc4b476129fb0183aed60b3de8",
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-arm-base.stdout"
+      }
+    },
+    {
+      "operation": "q5-close-base",
+      "previous_boot": 112813,
+      "boot": 112904,
+      "code": 43,
+      "inf": "oem53.inf",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "permanent": false,
+      "one_time": false,
+      "token": null,
+      "controlled_request_record": 112887,
+      "receipt": {
+        "file": "verified-q5-close-base.stdout",
+        "sha256": "e84c289f57b05092a4eea1122237e549dd7d3784a5b22a29369c7a612a4ff5b1",
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-close-base.stdout"
+      }
+    },
+    {
+      "operation": "q5-restore",
+      "previous_boot": 112904,
+      "boot": 112993,
+      "code": 0,
+      "inf": "oem53.inf",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "permanent": true,
+      "one_time": false,
+      "token": null,
+      "controlled_request_record": 112972,
+      "receipt": {
+        "file": "verified-q5-restore.stdout",
+        "sha256": "5835aa4afa1b8a2196aebaf531156426e55ab9aaaf018eb858b08852f542808c",
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-restore.stdout"
+      }
+    }
+  ],
+  "stock_code0_window": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/code0-window-stock-scope.json",
+    "sha256": "205d32ac274e22d00aff95a1f7914e52581f6a8ee866855ffb7701078f8527a7"
+  },
+  "original_code0_window": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/code0-window-original-scope.json",
+    "sha256": "84608e784b1a5caf9a7d67cc08c74df15eed608787dc1a65fdb9a7e944a83665"
+  }
+}
