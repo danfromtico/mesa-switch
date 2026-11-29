@@ -561,20 +561,28 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
    }
 
    if (dirty & DIRTY_RASTERIZER) {
-      static const D3D10_DDI_RASTERIZER_DESC defaults = {
+      static constexpr D3D10_DDI_RASTERIZER_DESC defaults = {
          D3D10_DDI_FILL_SOLID, D3D10_DDI_CULL_BACK, FALSE, 0, 0.0f, 0.0f, TRUE, FALSE, FALSE, FALSE};
-      const auto &d = dev->rasterizer ? dev->rasterizer->desc : defaults;
-      const nvk_tgd3d_raster_state state = {
-         NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_raster_state), NVK_TGD3D_STATE_RASTER_BIT,
-         d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
-            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE,
-         // The viewport is flipped, so winding is judged exactly as D3D does.
-         d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE,
-         d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL,
-         d.DepthBias != 0 || d.SlopeScaledDepthBias != 0.0f,
-         caps.depthClamp && !d.DepthClipEnable, d.DepthClipEnable != 0,
-         (float)d.DepthBias, d.DepthBiasClamp, d.SlopeScaledDepthBias,
-      };
+      static constexpr auto defaultState = RasterizerState::encode(defaults);
+      nvk_tgd3d_raster_state scratch;
+      const auto *packet = &defaultState;
+      if (dev->rasterizer) {
+         if (dev->rasterizer->immutable) {
+            packet = &dev->rasterizer->encoded;
+            // Reuse the packet directly on the normal capable device. The
+            // capability decision stays here; never modify the owned template.
+            if (!caps.depthClamp && packet->depth_clamp_enable) {
+               scratch = *packet;
+               scratch.depth_clamp_enable = VK_FALSE;
+               packet = &scratch;
+            }
+         } else {
+            scratch = RasterizerState::encode(dev->rasterizer->desc);
+            scratch.depth_clamp_enable &= caps.depthClamp;
+            packet = &scratch;
+         }
+      }
+      const auto &state = *packet;
       const bool packed = vk.SetRasterState &&
          vk.SetRasterState(dev->vkdev, cmd, sizeof(state), &state);
       if (!packed) {

@@ -253,6 +253,25 @@ struct DepthStencilState {
 struct RasterizerState {
    D3D10_DDI_RASTERIZER_DESC desc;
    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+   nvk_tgd3d_raster_state encoded{};
+   // Only the immutable D3D10/11 creation DDI sets this. Legacy9 owns a
+   // mutable embedded descriptor and keeps translating it when dirty.
+   bool immutable = false;
+
+   static constexpr nvk_tgd3d_raster_state encode(const D3D10_DDI_RASTERIZER_DESC &d)
+   {
+      return {
+         NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_raster_state), NVK_TGD3D_STATE_RASTER_BIT,
+         d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
+            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE,
+         // The viewport is flipped; retain D3D's winding interpretation.
+         d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE,
+         d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL,
+         d.DepthBias != 0 || d.SlopeScaledDepthBias != 0.0f,
+         !d.DepthClipEnable, d.DepthClipEnable != 0,
+         (float)d.DepthBias, d.DepthBiasClamp, d.SlopeScaledDepthBias,
+      };
+   }
 };
 
 struct Sampler {

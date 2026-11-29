@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
  *
- * State objects and binding entry points. D3D10 state objects hold their
- * description; the draw path turns bound state into Vulkan dynamic state.
+ * State objects and binding entry points. Immutable raster and blend fields
+ * are translated here; draw-time capabilities and attachments remain dynamic.
  */
 #include "tgd3d.h"
 
@@ -166,7 +166,10 @@ static void APIENTRY CreateRasterizerState(D3D10DDI_HDEVICE, const D3D10_DDI_RAS
                                            D3D10DDI_HRASTERIZERSTATE handle,
                                            D3D10DDI_HRTRASTERIZERSTATE)
 {
-   (new (handle.pDrvPrivate) RasterizerState())->desc = *desc;
+   auto *state = new (handle.pDrvPrivate) RasterizerState();
+   state->desc = *desc;
+   state->encoded = RasterizerState::encode(state->desc);
+   state->immutable = true;
 }
 
 static void APIENTRY DestroyRasterizerState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRASTERIZERSTATE handle)

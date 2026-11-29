@@ -1395,7 +1395,7 @@ static void packed_raster_contract()
                       !observed.depth_bias_enable && !observed.depth_clamp_enable && observed.depth_clip_enable);
       table.pfnDraw({&dev}, 3, 0);
       CHECK(oldCalls == (accept ? 0u : 7u) && packedCalls == (mode ? 1u : 0u));
-      RasterizerState raster; raster.desc.CullMode = D3D10_DDI_CULL_NONE;
+      RasterizerState raster{}; raster.desc.CullMode = D3D10_DDI_CULL_NONE;
       raster.desc.FillMode = D3D10_DDI_FILL_WIREFRAME; raster.desc.DepthClipEnable = FALSE;
       raster.desc.DepthBias = 3; raster.desc.SlopeScaledDepthBias = 0.5f;
       dev.rasterizer = &raster; dev.dirty = DIRTY_RASTERIZER; adapter.vk.caps.depthClamp = true;
@@ -1411,6 +1411,87 @@ static void packed_raster_contract()
       dev.rasterizer = nullptr;
    }
    std::puts("PASS: raster dispatch 7 to 1, clean draws, legacy fallback, rejection fallback, full invalidation and caps");
+}
+
+static void immutable_raster_contract()
+{
+   static nvk_tgd3d_raster_state observed;
+   static const void *packet, *ownedPacket;
+   static unsigned oldCalls, packedCalls, directUses;
+   static bool accept;
+   const D3D10_DDI_RASTERIZER_DESC descriptions[] = {
+      {D3D10_DDI_FILL_WIREFRAME, D3D10_DDI_CULL_FRONT, TRUE, -17, 0.25f, -0.5f, FALSE, FALSE, FALSE, FALSE},
+      {D3D10_DDI_FILL_SOLID, D3D10_DDI_CULL_BACK, FALSE, 0, 0.0f, 0.0f, TRUE, FALSE, FALSE, FALSE},
+      {D3D10_DDI_FILL_SOLID, D3D10_DDI_CULL_NONE, 2, 7, -0.25f, 0.0f, 2, FALSE, FALSE, FALSE},
+   };
+   const nvk_tgd3d_raster_state expected[] = {
+      {1, 48, 1, VK_CULL_MODE_FRONT_BIT, VK_FRONT_FACE_COUNTER_CLOCKWISE, VK_POLYGON_MODE_LINE, 1, 1, 0, -17, 0.25f, -0.5f},
+      {1, 48, 1, VK_CULL_MODE_BACK_BIT, VK_FRONT_FACE_CLOCKWISE, VK_POLYGON_MODE_FILL, 0, 0, 1, 0, 0, 0},
+      {1, 48, 1, VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE, VK_POLYGON_MODE_FILL, 1, 0, 1, 7, -0.25f, 0},
+   };
+   static_assert(sizeof(observed) == 48, "raster v1 packet size");
+   directUses = 0;
+   for (unsigned mode = 0; mode < 3; mode++) {
+      reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+      Shader vs; Resource target; View view; draw_fixture(dev, vs, target, view);
+      D3D10DDI_DEVICEFUNCS table{}; state_fill_table(&table); draw_fill_table(&table);
+      accept = mode == 2;
+      dev.vk.CmdSetCullMode = [](VkCommandBuffer, VkCullModeFlags v) VKAPI_CALL { observed.cull_mode = v; ++oldCalls; };
+      dev.vk.CmdSetFrontFace = [](VkCommandBuffer, VkFrontFace v) VKAPI_CALL { observed.front_face = v; ++oldCalls; };
+      dev.vk.CmdSetPolygonModeEXT = [](VkCommandBuffer, VkPolygonMode v) VKAPI_CALL { observed.polygon_mode = v; ++oldCalls; };
+      dev.vk.CmdSetDepthBiasEnable = [](VkCommandBuffer, VkBool32 v) VKAPI_CALL { observed.depth_bias_enable = v; ++oldCalls; };
+      dev.vk.CmdSetDepthBias = [](VkCommandBuffer, float bias, float clamp, float slope) VKAPI_CALL {
+         observed.depth_bias = bias; observed.depth_bias_clamp = clamp; observed.slope_bias = slope; ++oldCalls;
+      };
+      dev.vk.CmdSetDepthClampEnableEXT = [](VkCommandBuffer, VkBool32 v) VKAPI_CALL { observed.depth_clamp_enable = v; ++oldCalls; };
+      dev.vk.CmdSetDepthClipEnableEXT = [](VkCommandBuffer, VkBool32 v) VKAPI_CALL { observed.depth_clip_enable = v; ++oldCalls; };
+      if (mode) dev.vk.SetRasterState = [](VkDevice, VkCommandBuffer, uint32_t size, const void *p) VKAPI_CALL -> VkBool32 {
+         CHECK(size == sizeof(observed)); memcpy(&observed, p, size); packet = p; ++packedCalls;
+         if (p == ownedPacket) ++directUses;
+         return accept;
+      };
+      auto draw = [&](nvk_tgd3d_raster_state want, uint32_t dirty, bool direct) {
+         want.depth_clamp_enable &= adapter.vk.caps.depthClamp;
+         observed = {1, 48, 1}; packet = nullptr; oldCalls = packedCalls = 0;
+         dev.dirty |= dirty; table.pfnDraw({&dev}, 3, 0);
+         CHECK(!setErrorCalls && !memcmp(&observed, &want, sizeof(want)));
+         CHECK(oldCalls == (accept ? 0u : 7u) && packedCalls == (mode ? 1u : 0u));
+         if (mode && ownedPacket) CHECK((packet == ownedPacket) == direct);
+      };
+      for (unsigned i = 0; i < 3; i++) {
+         alignas(RasterizerState) BYTE memory[sizeof(RasterizerState)];
+         CHECK(table.pfnCalcPrivateRasterizerStateSize({&dev}, &descriptions[i]) == sizeof(memory));
+         table.pfnCreateRasterizerState({&dev}, &descriptions[i], {memory}, {});
+         auto *state = reinterpret_cast<RasterizerState *>(memory);
+         CHECK(state->immutable && !memcmp(&state->encoded, &expected[i], sizeof(observed)));
+         ownedPacket = &state->encoded;
+         table.pfnSetRasterizerState({&dev}, {memory});
+         // Poison only fields owned by this immutable translation. A repeated
+         // draw must consume the original packet, not re-translate desc.
+         state->desc.CullMode = D3D10_DDI_CULL_NONE;
+         state->desc.FillMode = D3D10_DDI_FILL_SOLID;
+         state->desc.FrontCounterClockwise = FALSE;
+         state->desc.DepthBias = 1234; state->desc.DepthClipEnable = TRUE;
+         for (bool cap : {true, false, true}) {
+            adapter.vk.caps.depthClamp = cap;
+            draw(expected[i], DIRTY_ALL, cap || !expected[i].depth_clamp_enable);
+            CHECK(!memcmp(&state->encoded, &expected[i], sizeof(observed)));
+         }
+         for (unsigned replay = 0; replay < 32; replay++) draw(expected[i], DIRTY_RASTERIZER, true);
+         table.pfnDestroyRasterizerState({&dev}, {memory});
+         CHECK(!dev.rasterizer && (dev.dirty & DIRTY_RASTERIZER));
+         ownedPacket = nullptr; draw(expected[1], DIRTY_ALL, false);
+      }
+      RasterizerState mutableState{};
+      mutableState.desc = descriptions[0]; CHECK(!mutableState.immutable);
+      dev.rasterizer = &mutableState; ownedPacket = &mutableState.encoded;
+      draw(expected[0], DIRTY_ALL, false);
+      mutableState.desc = descriptions[2];
+      draw(expected[2], DIRTY_RASTERIZER, false);
+      dev.rasterizer = nullptr; ownedPacket = nullptr;
+   }
+   CHECK(directUses > 192);
+   std::printf("PASS: immutable raster templates %u direct packet reuses; descriptor poison, caps patch, legacy/rejected fallback, DIRTY_ALL and mutable descriptors (CPU substitutes)\n", directUses);
 }
 
 static void packed_additional_contract()
@@ -2621,7 +2702,7 @@ int main(int argc, char **argv)
    clear_view_contract();
    device_error_contract();
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
-   packed_raster_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
+   packed_raster_contract(); immutable_raster_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
    query_contract();
    query_failure_contract();
    stream_output_contract();
