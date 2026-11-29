@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * Shader objects bypass Vulkan pipeline caches. Persist their opaque binaries
- * through Mesa's existing Win32 blob cache; never share a live VkShader handle.
+ * through Mesa's existing Win32 blob cache. Identical live programs may share
+ * a handle within one device; the last owner retains the normal fence lifetime.
  */
 #include "tgd3d_shader_shortcut.h"
 #include "ir/ir.h"
@@ -27,40 +28,6 @@ disk_cache *create_shader_cache(const VkPhysicalDeviceShaderObjectPropertiesEXT 
 
 static constexpr size_t maxBinary = 16u * 1024 * 1024;
 
-static VkResult import_binary(Device *dev, const VkShaderCreateInfoEXT &info,
-                              const cache_key key, VkShaderEXT *shader)
-{
-   disk_cache *cache = dev->adapter->vk.shaderCache;
-   size_t size = 0;
-   void *stored = disk_cache_get(cache, key, &size);
-   if (stored && size && size <= maxBinary) {
-      /* Vulkan requires 16-byte alignment for both binary input and output. */
-      void *aligned = _aligned_malloc(size, 16);
-      if (aligned) {
-         memcpy(aligned, stored, size);
-         VkShaderCreateInfoEXT binary = info;
-         binary.codeType = VK_SHADER_CODE_TYPE_BINARY_EXT;
-         binary.codeSize = size;
-         binary.pCode = aligned;
-         VkResult result = dev->vk.CreateShadersEXT(dev->vkdev, 1, &binary, nullptr, shader);
-         _aligned_free(aligned);
-         free(stored);
-         if (result == VK_SUCCESS) {
-            trace(TGD3D_TRACE_SHADER_CACHE, S_OK, 1, size);
-            return result;
-         }
-         /* Only an incompatible binary is a cache miss. OOM/device loss
-          * must reach the existing DDI error path without another compile. */
-         if (result != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
-            return result;
-         disk_cache_remove(cache, key);
-         stored = nullptr;
-      }
-   }
-   free(stored);
-   return VK_INCOMPATIBLE_SHADER_BINARY_EXT;
-}
-
 /* The linker identity covers both the UMD and its statically linked DXBC
  * converter. Unidentified toolchains take the normal compile path. */
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -83,6 +50,253 @@ static const uint8_t *shader_build_id()
       if (!memcmp(cv, "RSDS", 4) && memcmp(cv + 4, zero, sizeof(zero))) return cv + 4;
    }
    return nullptr;
+}
+
+static GraphicsShaderRecord reflection_record(const Shader &s)
+{
+   GraphicsShaderRecord r{};
+   r.stage = s.stage;
+   r.cbMask = s.cbMask; r.samplerMask = s.samplerMask;
+   r.inputRegisters = s.inputRegisters; r.outputRegisters = s.outputRegisters;
+   memcpy(r.srvMask, s.srvMask, sizeof(r.srvMask));
+   memcpy(r.srvBufferMask, s.srvBufferMask, sizeof(r.srvBufferMask));
+   r.uavMask = s.uavMask; r.uavBufferMask = s.uavBufferMask;
+   r.tessIoMask = s.tessIoMask;
+   r.inputControlPoints = s.inputControlPoints; r.tessDomain = s.tessDomain;
+   r.groupSize = s.groupSize; r.bindingCount = s.bindings.size();
+   return r;
+}
+
+struct ShaderProgram {
+   std::vector<uint8_t> metadata, code[2]; /* 0 SPIR-V, 1 native binary */
+   uint64_t hash[2] = {};
+   VkShaderEXT shader = VK_NULL_HANDLE;
+   uint32_t references = 1;
+   Stage stage = STAGE_VS;
+   uint64_t sequence = 0;
+   ShaderProgram *next = nullptr;
+};
+
+struct ProgramLock {
+   Device *dev;
+   explicit ProgramLock(Device *d) : dev(d) { if (dev) AcquireSRWLockExclusive(&dev->shaderProgramsLock); }
+   ~ProgramLock() { if (dev) ReleaseSRWLockExclusive(&dev->shaderProgramsLock); }
+};
+
+static void unindex_program(Device *dev, ShaderProgram *program)
+{
+   for (unsigned i = 0; i < 2; i++) {
+      if (program->code[i].empty()) continue;
+      auto range = dev->shaderPrograms.equal_range(program->hash[i]);
+      for (auto it = range.first; it != range.second;) {
+         if (it->second == program) it = dev->shaderPrograms.erase(it);
+         else ++it;
+      }
+   }
+}
+
+static void destroy_program(Device *dev, ShaderProgram *program)
+{
+   trace(TGD3D_TRACE_SHADER_PROGRAM, S_OK, UINT64_C(6) << 32 | program->stage, (uint64_t)program->shader);
+   dev->vk.DestroyShaderEXT(dev->vkdev, program->shader, nullptr);
+   delete program;
+}
+
+void release_shader_program(Device *dev, ShaderProgram *program, uint64_t sequence)
+{
+   ProgramLock lock(dev);
+   program->sequence = std::max(program->sequence, sequence);
+   assert(program->references);
+   if (--program->references) return;
+   unindex_program(dev, program);
+   // No allocation on last release, including under host OOM. This list is
+   // drained only by retire()'s existing completed value, or final idle proof.
+   program->next = dev->retiredShaderPrograms;
+   dev->retiredShaderPrograms = program;
+   trace(TGD3D_TRACE_SHADER_PROGRAM, S_OK, UINT64_C(5) << 32 | program->stage, (uint64_t)program->shader);
+}
+
+void retire_shader_programs(Device *dev, uint64_t completed)
+{
+   ProgramLock lock(dev);
+   for (ShaderProgram **link = &dev->retiredShaderPrograms; *link;) {
+      ShaderProgram *p = *link;
+      if (p->sequence > completed) { link = &p->next; continue; }
+      *link = p->next;
+      destroy_program(dev, p);
+   }
+}
+
+void seal_shader_programs(Device *dev)
+{
+   ProgramLock lock(dev);
+   dev->shaderProgramsClosed = true;
+}
+
+void destroy_shader_programs(Device *dev)
+{
+   ProgramLock lock(dev);
+   assert(dev->shaderProgramsClosed && !dev->retiredShaderPrograms);
+   // Normal DDI teardown has already released all shaders. Also dispose any
+   // remaining children after idle, never on the undrained-device path.
+   while (!dev->shaderPrograms.empty()) {
+      ShaderProgram *p = dev->shaderPrograms.begin()->second;
+      unindex_program(dev, p);
+      destroy_program(dev, p);
+   }
+}
+
+/* The lock covers lookup, backend creation and publication. Another creator
+ * can neither duplicate the import nor observe an object whose export may
+ * still report device loss. There is no cross-device or zero-ref index. */
+class ProgramTransaction {
+   Device *dev;
+   ShaderProgramRequest *request;
+   bool enabled;
+   ProgramLock lock;
+   std::vector<uint8_t> metadata, code[2];
+   uint64_t hashes[2] = {};
+   VkShaderEXT owned = VK_NULL_HANDLE;
+   bool shared = false;
+
+   void bytes(const void *p, size_t n) {
+      const auto *b = static_cast<const uint8_t *>(p);
+      if (n) metadata.insert(metadata.end(), b, b + n);
+   }
+   template<typename T> void value(T v) { bytes(&v, sizeof(v)); }
+   uint64_t key(unsigned type, const void *data, size_t size) const {
+      blake3_hasher h; blake3_hash digest;
+      _mesa_blake3_init(&h);
+      _mesa_blake3_update(&h, metadata.data(), metadata.size());
+      _mesa_blake3_update(&h, &type, sizeof(type));
+      _mesa_blake3_update(&h, data, size);
+      _mesa_blake3_final(&h, digest);
+      uint64_t result; memcpy(&result, digest, sizeof(result)); return result;
+   }
+public:
+   ProgramTransaction(Device *d, const VkShaderCreateInfoEXT &info, ShaderProgramRequest *r,
+                      const GraphicsShaderShortcut *reflection = nullptr)
+      : dev(d), request(r), enabled(r && d->adapter->vk.shaderProgramInterning && shader_build_id() &&
+         !info.pNext && !info.pSpecializationInfo && !info.pushConstantRangeCount &&
+         info.pName && !strcmp(info.pName, "main")), lock(enabled ? d : nullptr)
+   {
+      if (r) *r->program = nullptr;
+      if (!enabled) return;
+      const auto &caps = *dev->caps;
+      const auto &vk = dev->adapter->vk;
+      const auto &s = *r->source;
+      // Format/layout version, device lifetime, module build, driver/compiler
+      // identities, complete compilation options and reflection. Handles for
+      // equivalent descriptor layouts are deliberately not semantic identity.
+      value(uint32_t(1)); value(uint64_t(uintptr_t(dev))); value(uint64_t(uintptr_t(dev->vkdev)));
+      bytes(shader_build_id(), 20);
+      bytes(caps.deviceUUID, VK_UUID_SIZE); bytes(caps.driverUUID, VK_UUID_SIZE);
+      bytes(vk.shaderBinaryUUID, VK_UUID_SIZE); value(vk.shaderBinaryVersion);
+      const uint32_t options[] = {info.flags, info.stage, info.nextStage, info.setLayoutCount,
+         uint32_t(s.stage), caps.apiVersion, caps.driverVersion, caps.cbSlots, caps.graphicsSetCount(),
+         caps.graphicsUavSlots, caps.graphicsUavStages, caps.geometryShader, caps.tessellationShader,
+         caps.roundRTE, caps.roundRTZ, caps.denormPreserve, caps.denormFlush, caps.zeroInfNanPreserve,
+         caps.compute, caps.downlevelCompute, caps.transformFeedback, caps.scalarBlockLayout,
+         D3D_CB_SLOTS, D3D_SRV_SLOTS, D3D_SAMPLER_SLOTS, D3D_UAV_SLOTS, SET1_STRIDE};
+      bytes(options, sizeof(options)); value(r->variant);
+      value(uint32_t(r->capture != nullptr));
+      if (r->capture) {
+         value(uint32_t(r->capture->stride)); value(uint32_t(r->capture->discardRaster));
+         value(uint64_t(r->capture->fields.size()));
+         for (auto f : r->capture->fields) { value(f.reg); value(f.mask); value(f.offset); }
+      }
+      auto record = reflection ? reflection->record : reflection_record(s);
+      memset(record.binaryKey, 0, sizeof(record.binaryKey)); // opaque bytes are compared below
+      bytes(&record, sizeof(record));
+      bytes(reflection ? reflection->srvKind : s.srvKind, D3D_SRV_SLOTS);
+      const auto &bindings = reflection ? reflection->bindings : s.bindings;
+      for (auto b : bindings) { value(b.binding); value(b.slot); value(uint32_t(b.type)); value(b.kind); }
+   }
+   ~ProgramTransaction() {
+      if (owned) dev->vk.DestroyShaderEXT(dev->vkdev, owned, nullptr);
+   }
+   bool closed() const { return enabled && dev->shaderProgramsClosed; }
+   bool find(VkShaderCodeTypeEXT type, const void *data, size_t size, VkShaderEXT *out) {
+      if (!enabled) return false;
+      unsigned i = type == VK_SHADER_CODE_TYPE_BINARY_EXT;
+      hashes[i] = key(i, data, size);
+      auto range = dev->shaderPrograms.equal_range(hashes[i]);
+      for (auto it = range.first; it != range.second; ++it) {
+         ShaderProgram *p = it->second;
+         if (p->metadata != metadata || p->code[i].size() != size ||
+             memcmp(p->code[i].data(), data, size)) continue;
+         if (p->references == UINT32_MAX) throw std::bad_alloc();
+         ++p->references; *out = p->shader; *request->program = p; shared = true;
+         trace(TGD3D_TRACE_SHADER_PROGRAM, S_OK, uint64_t(i + 3) << 32 | request->source->stage,
+               (uint64_t)*out);
+         return true;
+      }
+      const auto *b = static_cast<const uint8_t *>(data);
+      code[i].assign(b, b + size);
+      return false;
+   }
+   void forget_binary() { code[1].clear(); }
+   void exported(const void *data, size_t size) {
+      if (!enabled) return;
+      hashes[1] = key(1, data, size);
+      const auto *b = static_cast<const uint8_t *>(data);
+      code[1].assign(b, b + size);
+   }
+   void created(VkShaderCodeTypeEXT type, VkShaderEXT shader) {
+      if (enabled) owned = shader;
+      if (request)
+         trace(TGD3D_TRACE_SHADER_PROGRAM, S_OK,
+               uint64_t(type == VK_SHADER_CODE_TYPE_BINARY_EXT ? 2 : 1) << 32 | request->source->stage,
+               (uint64_t)shader);
+   }
+   void discard(VkShaderEXT shader) {
+      dev->vk.DestroyShaderEXT(dev->vkdev, shader, nullptr); owned = VK_NULL_HANDLE;
+   }
+   VkResult finish(VkShaderEXT *out) {
+      if (!enabled || shared) return VK_SUCCESS;
+      std::unique_ptr<ShaderProgram> p(new ShaderProgram);
+      p->metadata = std::move(metadata);
+      p->shader = *out; p->stage = request->source->stage;
+      for (unsigned i = 0; i < 2; i++) { p->code[i] = std::move(code[i]); p->hash[i] = hashes[i]; }
+      try {
+         for (unsigned i = 0; i < 2; i++)
+            if (!p->code[i].empty()) dev->shaderPrograms.emplace(p->hash[i], p.get());
+      } catch (...) {
+         unindex_program(dev, p.get());
+         throw;
+      }
+      *request->program = p.release(); owned = VK_NULL_HANDLE;
+      return VK_SUCCESS;
+   }
+};
+
+static VkResult import_binary(Device *dev, const VkShaderCreateInfoEXT &info,
+                              const cache_key key, VkShaderEXT *shader, ProgramTransaction &program)
+{
+   disk_cache *cache = dev->adapter->vk.shaderCache;
+   size_t size = 0;
+   std::unique_ptr<void, decltype(&free)> stored(disk_cache_get(cache, key, &size), free);
+   if (stored && size && size <= maxBinary) {
+      if (program.find(VK_SHADER_CODE_TYPE_BINARY_EXT, stored.get(), size, shader)) return VK_SUCCESS;
+      // Native import alignment/copy remains unchanged in Q22a; Q22b handles it.
+      std::unique_ptr<void, decltype(&_aligned_free)> aligned(_aligned_malloc(size, 16), _aligned_free);
+      if (aligned) {
+         memcpy(aligned.get(), stored.get(), size);
+         VkShaderCreateInfoEXT binary = info;
+         binary.codeType = VK_SHADER_CODE_TYPE_BINARY_EXT;
+         binary.codeSize = size; binary.pCode = aligned.get();
+         VkResult result = dev->vk.CreateShadersEXT(dev->vkdev, 1, &binary, nullptr, shader);
+         if (result == VK_SUCCESS) {
+            program.created(binary.codeType, *shader);
+            trace(TGD3D_TRACE_SHADER_CACHE, S_OK, 1, size);
+            return result;
+         }
+         if (result != VK_INCOMPATIBLE_SHADER_BINARY_EXT) return result;
+         disk_cache_remove(cache, key);
+      }
+   }
+   program.forget_binary();
+   return VK_INCOMPATIBLE_SHADER_BINARY_EXT;
 }
 
 using ResourceKind = dxbc_spv::ir::ResourceKind;
@@ -302,19 +516,29 @@ bool lookup_graphics_shader(Shader *shader, uint64_t variant, const StreamOutput
 }
 
 VkResult import_graphics_shader(GraphicsShaderShortcut &s, const VkShaderCreateInfoEXT &info,
-                                VkShaderEXT *handle)
+                                VkShaderEXT *handle, ShaderProgramRequest *request)
 {
    Shader &shader = *s.source;
    const auto &r = s.record;
    VkShaderCreateInfoEXT binary = info;
    VkDescriptorSetLayout set = VK_NULL_HANDLE;
    VkPipelineLayout pipeline = VK_NULL_HANDLE;
-   if (shader.stage == STAGE_CS && !shader.reflected) {
-      VkResult rc = create_compute_shader_layout(shader.dev, s.bindings, set, pipeline);
-      if (rc != VK_SUCCESS) return rc;
-      binary.pSetLayouts = &set;
+   VkResult result;
+   *handle = VK_NULL_HANDLE;
+   try {
+      ProgramTransaction program(shader.dev, info, request, &s);
+      if (program.closed()) return VK_ERROR_DEVICE_LOST;
+      if (shader.stage == STAGE_CS && !shader.reflected) {
+         VkResult rc = create_compute_shader_layout(shader.dev, s.bindings, set, pipeline);
+         if (rc != VK_SUCCESS) return rc;
+         binary.pSetLayouts = &set;
+      }
+      result = import_binary(shader.dev, binary, r.binaryKey, handle, program);
+      if (result == VK_SUCCESS) result = program.finish(handle);
+   } catch (const std::bad_alloc &) {
+      result = VK_ERROR_OUT_OF_HOST_MEMORY;
+      *handle = VK_NULL_HANDLE;
    }
-   VkResult result = import_binary(shader.dev, binary, r.binaryKey, handle);
    if (result != VK_SUCCESS) {
       if (pipeline) shader.dev->vk.DestroyPipelineLayout(shader.dev->vkdev, pipeline, nullptr);
       if (set) shader.dev->vk.DestroyDescriptorSetLayout(shader.dev->vkdev, set, nullptr);
@@ -387,11 +611,20 @@ static void remember_graphics_shader(const GraphicsShaderShortcut *s, const cach
 }
 
 VkResult create_shader_cached(Device *dev, const VkShaderCreateInfoEXT &info, VkShaderEXT *shader,
-                              const Shader *compute, const GraphicsShaderShortcut *shortcut)
+                              const Shader *compute, const GraphicsShaderShortcut *shortcut,
+                              ShaderProgramRequest *request) try
 {
+   *shader = VK_NULL_HANDLE;
+   ProgramTransaction program(dev, info, request);
+   if (program.closed()) return VK_ERROR_DEVICE_LOST;
+   if (program.find(info.codeType, info.pCode, info.codeSize, shader)) return VK_SUCCESS;
    disk_cache *cache = dev->adapter->vk.shaderCache;
-   if (!cache)
-      return dev->vk.CreateShadersEXT(dev->vkdev, 1, &info, nullptr, shader);
+   if (!cache) {
+      VkResult result = dev->vk.CreateShadersEXT(dev->vkdev, 1, &info, nullptr, shader);
+      if (result != VK_SUCCESS) return result;
+      program.created(info.codeType, *shader);
+      return program.finish(shader);
+   }
 
    /* Hash SPIR-V after reflection/conversion so all float controls, IO
     * classes, dual-source outputs and resource mappings enter the key.
@@ -424,9 +657,12 @@ VkResult create_shader_cached(Device *dev, const VkShaderCreateInfoEXT &info, Vk
    cache_key key;
    disk_cache_compute_key(cache, digest, sizeof(digest), key);
 
-   VkResult cached = import_binary(dev, info, key, shader);
+   VkResult cached = import_binary(dev, info, key, shader, program);
    if (cached != VK_INCOMPATIBLE_SHADER_BINARY_EXT) {
-      if (cached == VK_SUCCESS) remember_graphics_shader(shortcut, key);
+      if (cached == VK_SUCCESS) {
+         remember_graphics_shader(shortcut, key);
+         return program.finish(shader);
+      }
       return cached;
    }
    trace(TGD3D_TRACE_SHADER_CACHE, S_OK, 0, 0);
@@ -434,31 +670,35 @@ VkResult create_shader_cached(Device *dev, const VkShaderCreateInfoEXT &info, Vk
    VkResult result = dev->vk.CreateShadersEXT(dev->vkdev, 1, &info, nullptr, shader);
    if (result != VK_SUCCESS)
       return result;
+   program.created(info.codeType, *shader);
    size_t size = 0;
    VkResult exported = dev->vk.GetShaderBinaryDataEXT(dev->vkdev, *shader, &size, nullptr);
    if (exported == VK_SUCCESS && size && size <= maxBinary) {
       const size_t capacity = size;
-      void *binary = _aligned_malloc(capacity, 16);
+      std::unique_ptr<void, decltype(&_aligned_free)> binary(_aligned_malloc(capacity, 16), _aligned_free);
       if (binary) {
-         exported = dev->vk.GetShaderBinaryDataEXT(dev->vkdev, *shader, &size, binary);
+         exported = dev->vk.GetShaderBinaryDataEXT(dev->vkdev, *shader, &size, binary.get());
          if (exported == VK_SUCCESS && size && size <= capacity) {
             /* The cache copies the bytes before queueing its low-priority
              * writer. Neither a VkDevice nor a runtime callback is retained. */
-            disk_cache_put(cache, key, binary, size, nullptr);
+            program.exported(binary.get(), size);
+            disk_cache_put(cache, key, binary.get(), size, nullptr);
             remember_graphics_shader(shortcut, key);
             trace(TGD3D_TRACE_SHADER_CACHE, S_OK, 2, size);
          }
-         _aligned_free(binary);
       }
    }
    if (exported == VK_ERROR_DEVICE_LOST) {
       /* The new object has never been submitted. Cache export is optional,
        * but discovering device loss must not turn into successful creation. */
-      dev->vk.DestroyShaderEXT(dev->vkdev, *shader, nullptr);
+      program.discard(*shader);
       *shader = VK_NULL_HANDLE;
       return exported;
    }
-   return result;
+   return program.finish(shader);
+} catch (const std::bad_alloc &) {
+   *shader = VK_NULL_HANDLE;
+   return VK_ERROR_OUT_OF_HOST_MEMORY;
 }
 
 }

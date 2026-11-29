@@ -561,6 +561,7 @@ void retire(Device *dev, bool force)
    }
    /* Deferred objects are queued in sequence order per kind, but a resource
     * destroyed early may carry an older sequence than its neighbours. */
+   retire_shader_programs(dev, done);
    for (size_t i = 0; i < dev->deferred.size();) {
       if (dev->deferred[i].seq <= done) {
          Deferred d = dev->deferred[i];

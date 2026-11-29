@@ -53,6 +53,8 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_RESOURCE_FAIL = 35,  /* arg0 format << 32 | misc, arg1 samples << 48 | usage << 32 | mips << 16 | arraySize */
    TGD3D_TRACE_GRAPHICS_SHADER_SHORTCUT = 36, /* arg0 stage; S_OK imported, S_FALSE fell back, arg1 miss ns */
    TGD3D_TRACE_PACKED_STATE = 37, /* arg0 group, arg1 actual frontend calls (1 packed or 7 original) */
+   TGD3D_TRACE_SHADER_PROGRAM = 38, /* arg0 op << 32 | stage, arg1 VkShaderEXT;
+                                    * 1/2 SPIR-V/binary create, 3/4 reuse, 5 last ref, 6 retire */
 };
 
 enum tgd3d_timing_kind {

@@ -460,7 +460,7 @@ bool lower_stream_output(const Shader *shader, ir::Builder &builder, const Strea
    return lowered == components;
 }
 
-VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
+VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, ShaderProgram **program)
 {
    Device *dev = shader->dev;
    const VulkanCaps &caps = *dev->caps;
@@ -533,13 +533,14 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
    };
 
    GraphicsShaderShortcut shortcut;
+   ShaderProgramRequest request{shader, key, capture, program};
    const bool observeLookup = dev->adapter->vk.graphicsShaderShortcut && trace_timing_enabled();
    const uint64_t lookupBegin = observeLookup ? qpc_now() : 0;
    if (lookup_graphics_shader(shader, key, capture, container, shortcut)) {
       trace(TGD3D_TRACE_SHADER_PHASE, S_OK, frontend, identity);
       trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
       VkShaderEXT handle = VK_NULL_HANDLE;
-      const VkResult cached = import_graphics_shader(shortcut, info, &handle);
+      const VkResult cached = import_graphics_shader(shortcut, info, &handle, &request);
       if (cached != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
          return finish(cached, handle);
       /* An evicted or incompatible opaque binary falls through with pristine
@@ -623,7 +624,7 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture)
    info.pCode = code.data();
    VkShaderEXT handle = VK_NULL_HANDLE;
    trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
-   const VkResult result = create_shader_cached(dev, info, &handle, compute ? shader : nullptr, &shortcut);
+   const VkResult result = create_shader_cached(dev, info, &handle, compute ? shader : nullptr, &shortcut, &request);
    return finish(result, handle);
 }
 
@@ -693,6 +694,7 @@ void create_shader(D3D10DDI_HDEVICE hDevice, const UINT *code, D3D10DDI_HSHADER 
    }
    /* Token 1 of a shader program is its length in 32-bit words. */
    VkShaderEXT base = VK_NULL_HANDLE;
+   ShaderProgram *program = nullptr;
    try {
       shader->soPassthrough = passthrough;
       if (!passthrough) shader->tokens.assign(code, code + code[1]);
@@ -709,7 +711,7 @@ void create_shader(D3D10DDI_HDEVICE hDevice, const UINT *code, D3D10DDI_HSHADER 
       // variant. Do not insert a geometry invocation into the D3D pipeline.
       if (passthrough) return;
       shader->variants.reserve(1);
-      base = compile(shader, 0, shader->so.get());
+      base = compile(shader, 0, shader->so.get(), &program);
    } catch (const std::bad_alloc &) {
       shader_create_failed(shader, E_OUTOFMEMORY);
       return;
@@ -718,7 +720,7 @@ void create_shader(D3D10DDI_HDEVICE hDevice, const UINT *code, D3D10DDI_HSHADER 
       shader_create_failed(shader, FAILED(shader->error) ? shader->error : E_FAIL);
       return;
    }
-   shader->variants.push_back({stage == STAGE_DS ? shader->tessIoMask : 0, base});
+   shader->variants.push_back({stage == STAGE_DS ? shader->tessIoMask : 0, base, {}, program});
 }
 
 void APIENTRY CreateVertexShader(D3D10DDI_HDEVICE hDevice, const UINT *code, D3D10DDI_HSHADER handle,
@@ -769,8 +771,12 @@ void APIENTRY DestroyShader(D3D10DDI_HDEVICE hDevice, D3D10DDI_HSHADER handle)
          dev->dirty |= DIRTY_SHADERS;
       }
    }
-   for (const auto &variant : shader->variants)
-      defer(dev, DeferredType::Shader, (uint64_t)variant.shader, dev->lastSeq());
+   for (const auto &variant : shader->variants) {
+      if (variant.program)
+         release_shader_program(dev, variant.program, dev->lastSeq());
+      else
+         defer(dev, DeferredType::Shader, (uint64_t)variant.shader, dev->lastSeq());
+   }
    defer(dev, DeferredType::PipelineLayout, (uint64_t)shader->computeLayout, dev->lastSeq());
    defer(dev, DeferredType::SetLayout, (uint64_t)shader->computeSet, dev->lastSeq());
    shader->~Shader();
@@ -837,9 +843,10 @@ VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<c
           (variant.capture && capture && *variant.capture == *capture)))
          return variant.shader;
    VkShaderEXT handle;
+   ShaderProgram *program = nullptr;
    try {
       shader->variants.reserve(shader->variants.size() + 1);
-      handle = compile(shader, key, capture ? capture.get() : shader->so.get());
+      handle = compile(shader, key, capture ? capture.get() : shader->so.get(), &program);
    } catch (const std::bad_alloc &) {
       TG_ERROR(shader->dev, E_OUTOFMEMORY);
       return VK_NULL_HANDLE;
@@ -850,7 +857,7 @@ VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<c
          shader->error = S_OK;    /* a transient failure leaves the base usable */
       return VK_NULL_HANDLE;
    }
-   shader->variants.push_back({key, handle, capture});
+   shader->variants.push_back({key, handle, capture, program});
    return handle;
 }
 

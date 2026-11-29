@@ -72,6 +72,7 @@ static void APIENTRY CheckMultisampleQualityLevels(D3D10DDI_HDEVICE, DXGI_FORMAT
 
 static bool device_teardown(Device *dev)
 {
+   seal_shader_programs(dev);
    if (!video_device_destroy(dev)) {
       trace_message("video session cleanup failed; retaining device state for process cleanup");
       return false;
@@ -97,6 +98,7 @@ static bool device_teardown(Device *dev)
       }
       /* The device is idle: release everything still deferred. */
       retire(dev, true);
+      destroy_shader_programs(dev);
       release_parked_images(dev);
       blit_destroy(dev);
       device_layouts_destroy(dev);

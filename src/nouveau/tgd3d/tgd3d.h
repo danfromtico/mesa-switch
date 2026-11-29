@@ -24,6 +24,7 @@
 #include <list>
 #include <memory>
 #include <new>
+#include <unordered_map>
 #include <vector>
 
 namespace tgd3d {
@@ -32,6 +33,8 @@ struct Device;
 struct Resource;
 struct View;
 struct Shader;
+struct ShaderProgram;
+struct ShaderProgramRequest;
 struct RuntimeResource;
 struct RuntimeQueueState;
 struct VideoSession;
@@ -313,6 +316,7 @@ struct ShaderVariant {
    uint64_t key;
    VkShaderEXT shader;
    std::shared_ptr<const StreamOutput> capture{};
+   ShaderProgram *program = nullptr;
 };
 
 struct ShaderBinding {
@@ -451,6 +455,12 @@ struct Device : DeviceSlot {
    VkDeviceApi vk;
    const VulkanCaps *caps = nullptr;
    bool nvk = false;
+   /* Each table belongs to this VkDevice lifetime. Only referenced programs
+    * are indexed; zero-reference objects wait on the ordinary retire fence. */
+   SRWLOCK shaderProgramsLock = SRWLOCK_INIT;
+   std::unordered_multimap<uint64_t, ShaderProgram *> shaderPrograms;
+   ShaderProgram *retiredShaderPrograms = nullptr;
+   bool shaderProgramsClosed = false;
    RuntimeQueueState *runtimeQueue = nullptr;
    wsi_win32_runtime runtimeTransport = {};
    bool runtimeQueueAccepted = false;
@@ -640,7 +650,12 @@ void create_shader11(D3D10DDI_HDEVICE, const UINT *, D3D10DDI_HSHADER, Stage,
 void set_graphics_shader(D3D10DDI_HDEVICE, D3D10DDI_HSHADER, Stage);
 struct GraphicsShaderShortcut;
 VkResult create_shader_cached(Device *dev, const VkShaderCreateInfoEXT &info, VkShaderEXT *shader,
-                              const Shader *compute = nullptr, const GraphicsShaderShortcut *shortcut = nullptr);
+                              const Shader *compute = nullptr, const GraphicsShaderShortcut *shortcut = nullptr,
+                              ShaderProgramRequest *program = nullptr);
+void release_shader_program(Device *dev, ShaderProgram *program, uint64_t sequence);
+void retire_shader_programs(Device *dev, uint64_t completed);
+void seal_shader_programs(Device *dev);
+void destroy_shader_programs(Device *dev); /* only after the existing idle proof */
 
 /* tgd3d_draw.cpp */
 void draw_fill_table(D3D10DDI_DEVICEFUNCS *table);
