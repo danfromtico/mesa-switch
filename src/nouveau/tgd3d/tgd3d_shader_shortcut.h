@@ -26,11 +26,18 @@ struct GraphicsShaderShortcut {
    std::vector<ShaderBinding> bindings;
 };
 
+struct ShaderProgramRequest {
+   Shader *source;
+   uint64_t variant;
+   const StreamOutput *capture;
+   ShaderProgram **program;
+};
+
 VkResult create_compute_shader_layout(Device *dev, const std::vector<ShaderBinding> &bindings,
                                       VkDescriptorSetLayout &set, VkPipelineLayout &pipeline);
 bool lookup_graphics_shader(Shader *shader, uint64_t variant, const StreamOutput *capture,
                             const std::vector<uint8_t> &container, GraphicsShaderShortcut &shortcut);
 VkResult import_graphics_shader(GraphicsShaderShortcut &shortcut, const VkShaderCreateInfoEXT &info,
-                                VkShaderEXT *handle);
+                                VkShaderEXT *handle, ShaderProgramRequest *program = nullptr);
 
 }

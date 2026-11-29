@@ -42,8 +42,12 @@ static bool failNextNew, countNewAfterSubmit;
 static unsigned newAfterSubmit;
 static bool countTextureAllocations;
 static unsigned textureAllocations;
+static thread_local int programFailNewAfter = -1;
+void program_fail_new_after(int count) { programFailNewAfter = count; }
 void *operator new(size_t bytes)
 {
+   if (programFailNewAfter == 0) throw std::bad_alloc();
+   if (programFailNewAfter > 0) --programFailNewAfter;
    if (failNextNew) { failNextNew = false; throw std::bad_alloc(); }
    if (countNewAfterSubmit) ++newAfterSubmit;
    if (countTextureAllocations) ++textureAllocations;
@@ -2201,6 +2205,7 @@ static void compute_shader_contract()
 {
    reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
    adapter.vk.caps.compute = true;
+   adapter.vk.shaderProgramInterning = true;
    dev.vk.CreateDescriptorSetLayout = [](VkDevice, const VkDescriptorSetLayoutCreateInfo *info,
                                         const VkAllocationCallbacks *, VkDescriptorSetLayout *out) VKAPI_CALL {
       CHECK(info->bindingCount > 0 && info->bindingCount <= D3D_CB_SLOTS+D3D_SAMPLER_SLOTS+D3D_SRV_SLOTS+2*D3D_UAV_SLOTS);
@@ -2223,6 +2228,7 @@ static void compute_shader_contract()
       CHECK(count == 1 && info->stage == VK_SHADER_STAGE_COMPUTE_BIT && !info->nextStage &&
             info->setLayoutCount == 1 && *info->pSetLayouts == handle<VkDescriptorSetLayout>(0xc0) &&
             info->codeType == VK_SHADER_CODE_TYPE_SPIRV_EXT && info->codeSize >= 20);
+      ++shaderBackendCalls;
       FILE *file = fopen(shaderOutput,"wb"); CHECK(file);
       CHECK(fwrite(info->pCode,1,info->codeSize,file)==info->codeSize && !fclose(file));
       *out=handle<VkShaderEXT>(0xc2);return VK_SUCCESS;
@@ -2254,17 +2260,25 @@ static void compute_shader_contract()
       auto program = container.getCodeChunk();
       CHECK(program && program.getSize() >= 16);
       shaderOutput=item.file;
-      alignas(Shader) BYTE storage[sizeof(Shader)];
+      alignas(Shader) BYTE storage[sizeof(Shader)], duplicate[sizeof(Shader)];
       D3D10DDI_HSHADER handle{storage};
+      shaderBackendCalls = 0;
       t.pfnCreateComputeShader({&dev}, static_cast<const UINT *>(program.getData(8)), handle, {});
+      t.pfnCreateComputeShader({&dev}, static_cast<const UINT *>(program.getData(8)), {duplicate}, {});
       blob->Release();
       auto *sh=reinterpret_cast<Shader *>(storage);
       CHECK(SUCCEEDED(lastError) && sh->stage==STAGE_CS && sh->variants.size()==1 &&
             sh->bindings.size()==item.bindings);
+      auto *other = reinterpret_cast<Shader *>(duplicate);
+      CHECK(other->variants.size() == 1 && sh->variants[0].program &&
+            sh->variants[0].program == other->variants[0].program && shaderBackendCalls == 1);
       t.pfnCsSetShader({&dev},handle);
       CHECK(dev.stage[STAGE_CS].shader==sh && !dev.stage[STAGE_PS].shader);
       t.pfnDestroyShader({&dev},handle);
       CHECK(!dev.stage[STAGE_CS].shader);
+      retire(&dev,true);
+      CHECK(shader_variant(other, 0) == (VkShaderEXT)(uintptr_t)0xc2);
+      t.pfnDestroyShader({&dev}, {duplicate});
       retire(&dev,true);
    }
    FreeLibrary(module);
@@ -2532,6 +2546,7 @@ void runtime_contracts();
 void runtime_queue_contracts();
 void resource_creation_contracts();
 void shader_cache_contracts(bool child);
+void shader_program_contracts();
 
 /* Reproduce compiler issues with real application shaders without executing
  * them or installing a driver. This D3D10 control accepts standalone SM4.0
@@ -2633,5 +2648,6 @@ int main(int argc, char **argv)
    resource_creation_contracts();
    offer_contracts();
    shader_cache_contracts(false);
+   shader_program_contracts();
    std::puts("CPU controls passed; no GPU execution, WDDM runtime or physical display tested.");
 }
