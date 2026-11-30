@@ -1855,7 +1855,7 @@ static void APIENTRY ResourceResolveSubresource(D3D10DDI_HDEVICE hDevice, D3D10D
    const bool reinterpret = srcFormat != src->vkFormat || dstFormat != dst->vkFormat;
    if (reinterpret && !dev->caps->typedResolve) { TG_ERROR(dev, DXGI_ERROR_UNSUPPORTED); return; }
    flush_pending_clears(dev, nullptr);
-   if (!cmd_begin(dev)) return;
+   if (!cmd_begin(dev, &dst->storage)) return;
    image_use(dev, src->storage, false);
    barrier_for_read(dev, src->storage.writeSerial);
    image_use(dev, dst->storage, true);

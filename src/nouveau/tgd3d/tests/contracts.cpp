@@ -1836,6 +1836,56 @@ static void independent_blend_contract()
    std::puts("PASS: independent MRT DDI creation/bind/draw, eight equations/enables/masks, clean reuse, count change and destroyed-state defaults (CPU substitutes)");
 }
 
+static void msaa_resolve_write_batches()
+{
+   for (bool failSplit : {false, true}) {
+      reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+      D3D11_1DDI_DEVICEFUNCS table; device_fill_table11(&table);
+      Resource src, dst[17];
+      src.dev = &dev; src.kind = ResKind::Image;
+      src.width = src.height = 16; src.samples = VK_SAMPLE_COUNT_4_BIT;
+      src.format = DXGI_FORMAT_R8G8B8A8_UNORM; src.vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+      src.storage.image = handle<VkImage>(0x900); src.storage.layoutReady = true;
+      for (UINT i = 0; i < 17; ++i) {
+         dst[i].dev = &dev; dst[i].kind = ResKind::Image; dst[i].width = dst[i].height = 16;
+         dst[i].format = src.format; dst[i].vkFormat = src.vkFormat;
+         dst[i].storage.image = handle<VkImage>(0x1000 + i); dst[i].storage.layoutReady = true;
+         dst[i].storage.writtenAllocation = 200 + i;
+      }
+      static UINT resolves;
+      resolves = 0;
+      dev.vk.CmdResolveImage2 = [](VkCommandBuffer, const VkResolveImageInfo2 *r) VKAPI_CALL {
+         CHECK(r->srcImage == handle<VkImage>(0x900) && r->regionCount == 1 && !r->pNext);
+         CHECK(r->pRegions[0].extent.width == 16 && r->pRegions[0].extent.height == 16);
+         ++resolves;
+      };
+      auto resolve = [&](UINT i) {
+         table.pfnResourceResolveSubresource({&dev}, {&dst[i]}, 0, {&src}, 0, src.format);
+      };
+      for (UINT i = 0; i < 16; ++i) resolve(i);
+      CHECK(resolves == 16 && !submissions && dev.writtenCount == 16 && !setErrorCalls);
+      failAt = failSplit ? 2 : 0;
+      resolve(16);
+      CHECK(submissions == 1 && writtenBatches.size() == 1 && writtenBatches[0].size() == 16);
+      for (UINT i = 0; i < 16; ++i)
+         CHECK(writtenBatches[0][i] == 200 + i && dst[i].storage.lastUse == 1);
+      CHECK(!completedValue && !cpuWaits && !cpuSignals);
+      if (failSplit) {
+         CHECK(FAILED(dev.lost) && setErrorCalls && resolves == 16 && !dst[16].storage.lastUse);
+         CHECK(src.storage.lastUse == 1);
+      } else {
+         CHECK(!setErrorCalls && resolves == 17 && dev.writtenCount == 1 && dev.writtenAllocations[0] == 216);
+         CHECK(src.storage.lastUse == 2 && dst[16].storage.lastUse == 2);
+         resolve(16); // The same backing consumes no second write-list entry.
+         CHECK(resolves == 18 && dev.writtenCount == 1);
+         CHECK(flush(&dev, false) == S_OK && submissions == 2 && writtenBatches.size() == 2);
+         CHECK(writtenBatches[1] == std::vector<uint32_t>({216}) && !dev.writtenCount);
+         CHECK(!completedValue && !cpuWaits && !cpuSignals);
+      }
+   }
+   std::puts("PASS: MSAA resolves split displayable writes16/1 before source-use publication, deduplicate backing and stop on failed prefix submission without fake completion (CPU substitutes)");
+}
+
 static void msaa_draw_resolve_contract()
 {
    reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
@@ -3100,6 +3150,7 @@ int main(int argc, char **argv)
    color_tir_contract();
    independent_blend_contract();
    msaa_draw_resolve_contract();
+   msaa_resolve_write_batches();
    msaa_shader_contract();
    query_contract();
    query_failure_contract();
