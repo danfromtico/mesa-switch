@@ -91,7 +91,11 @@ function Get-SwitchReactivationEvidence($Selected,$Qualification,$Bookmark,$Even
         throw 'Later activation needs one controlled restart without an abnormal shutdown'
     }
     $boot=$boots[0].RecordId
-    return [pscustomobject]@{trial=[pscustomobject]@{boot_record=$boot};system_log=[pscustomobject]@{
+    $trial=[pscustomobject]@{boot_record=$boot}
+    if ($proved.trial.arm64x_implementation) {
+        $trial | Add-Member -NotePropertyName arm64x_implementation -NotePropertyValue $proved.trial.arm64x_implementation
+    }
+    return [pscustomobject]@{trial=$trial;system_log=[pscustomobject]@{
         first_record=$Bookmark.first_record;last_record=$LastRecord;boot_records=@($boot);abnormal_events=@();
         restarts=@([pscustomobject]@{kind='controlled';boot_record=$boot;system_records=@($shutdown[0].RecordId,$boot)})}}
 }
@@ -108,9 +112,13 @@ function Assert-SwitchLiveTrial([string]$PolicyRoot,[string]$Directory,$Profile,
     $dwm=@(Get-Process dwm -ErrorAction Stop|Where-Object SessionId -gt 0)
     if ($dwm.Count -ne 1) { throw 'A unique interactive desktop is required' }
     $modules=@(Get-Process -Id $dwm[0].Id -Module -ErrorAction Stop)
-    foreach ($name in @('TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_nvk_arm64.dll')) {
+    foreach ($name in (Get-SwitchDesktopComponents $Evidence.trial | Where-Object { $_ -like '*.dll' })) {
         $path=Join-Path (Join-Path $Directory 'app') $name
         if (@($modules|Where-Object FileName -ieq $path).Count -ne 1 -or (Get-FileHash -LiteralPath $path).Hash -ne $Profile.PSObject.Properties[$name].Value) { throw "DWM did not load the qualified component: $name" }
+    }
+    if ($Evidence.trial.arm64x_implementation -and
+        @($modules|Where-Object ModuleName -in @('tg_d3d_arm64.dll','tg_d3d_x64.dll')).Count) {
+        throw 'DWM still loads a split UMD alongside the qualified ARM64X implementation'
     }
     $oldest=Get-WinEvent -LogName System -Oldest -MaxEvents 1 -ErrorAction Stop
     $newest=Get-WinEvent -LogName System -MaxEvents 1 -ErrorAction Stop

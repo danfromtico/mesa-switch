@@ -54,6 +54,41 @@ $bad=Clone $e;$bad.trial.one_time=$false
 Block 'permanent boot substituted for trial' {Assert-SwitchPromotion $empty $bad $proof $candidate $directory} 'one-time'
 $bad=Clone $e;$bad.trial.loaded.'tg_d3d_arm64.dll'='f'*64
 Block 'incorrect loaded UMD' {Assert-SwitchPromotion $empty $bad $proof $candidate $directory} 'Loaded graphics'
+$fullProfile=Clone $base.components
+$fullProfile.'TegraGpuD3DVk.dll'='9'*64
+$full=Clone $e
+$full.components=Clone $fullProfile
+$full.trial.loaded=Clone $fullProfile
+$full.trial.loaded.PSObject.Properties.Remove('tg_d3d_arm64.dll')
+$full.trial|Add-Member -NotePropertyName arm64x_implementation -NotePropertyValue ([pscustomobject]@{
+    sha256=$fullProfile.'TegraGpuD3DVk.dll';native_machine='0xaa64';ec_machine='0x8664';
+    native_exports=[pscustomobject]@{OpenAdapter=4096;OpenAdapter10=4128;OpenAdapter10_2=4160};
+    ec_exports=[pscustomobject]@{OpenAdapter=8192;OpenAdapter10=8224;OpenAdapter10_2=8256};
+    evidence_file='dual-pe.json';evidence_sha256='8'*64})
+$abis=@('arm64','x64','arm64ec')
+$full.cases=@(for($i=0;$i -lt $abis.Count;$i++){
+    $client=Clone $case
+    $client.evidence_sha256=([string]($i+1))*64
+    $client|Add-Member -NotePropertyMembers @{
+        client_abi=$abis[$i];client_sha256=([string]($i+4))*64;hardware_draw=$true;
+        loaded_components=[pscustomobject]@{'TegraGpuD3DVk.dll'=$fullProfile.'TegraGpuD3DVk.dll'};
+        loaded_component_paths=[pscustomobject]@{'TegraGpuD3DVk.dll'="$directory\app\TegraGpuD3DVk.dll"}
+    }
+    $client
+})
+Assert-SwitchPromotion $empty $full $proof $fullProfile $directory
+Assert-SwitchChangedComponentLoads $base.components $fullProfile $full
+Write-Output 'PASS a complete ARM64X entry with its own native and EC implementations and three distinct hardware clients'
+$bad=Clone $full;$bad.trial.arm64x_implementation.ec_exports.OpenAdapter10_2=4160
+Block 'dual views pointing to the same implementation' {Assert-SwitchPromotion $empty $bad $proof $fullProfile $directory} 'distinct implementation'
+$bad=Clone $full;$bad.cases[2].loaded_component_paths.'TegraGpuD3DVk.dll'='C:\somewhere\TegraGpuD3DVk.dll'
+Block 'ARM64EC cannot use another path' {Assert-SwitchPromotion $empty $bad $proof $fullProfile $directory} 'receipt for arm64ec'
+$bad=Clone $full;$bad.cases[2].client_sha256=$bad.cases[1].client_sha256
+Block 'x64 and ARM64EC cannot reuse one executable' {Assert-SwitchPromotion $empty $bad $proof $fullProfile $directory} 'own executable'
+$bad=Clone $full;$bad.trial.PSObject.Properties.Remove('arm64x_implementation')
+Block 'missing native leaf without ARM64X proof' {Assert-SwitchPromotion $empty $bad $proof $fullProfile $directory} 'Loaded graphics'
+$dormant=Clone $fullProfile;$dormant.'tg_d3d_arm64.dll'='7'*64
+Block 'changed dormant leaf still requires a real load' {Assert-SwitchChangedComponentLoads $base.components $dormant $full} 'No test'
 $bad=Clone $e;$bad.system_log.restarts[0].explained=$false
 Block 'unexplained restart' {Assert-SwitchPromotion $empty $bad $proof $candidate $directory} 'unexplained'
 $bad=Clone $e;$bad.system_log.abnormal_events=@([pscustomobject]@{id=41;record=111;boot_record=110})
