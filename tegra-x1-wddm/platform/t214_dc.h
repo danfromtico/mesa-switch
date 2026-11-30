@@ -49,7 +49,9 @@
 #define T214_DC_WIN_A_HCOUNTER     (1u << 2)
 #define T214_DC_DSI_ENABLE         (1u << 29)
 #define T214_DC_WIN_ENABLE         (1u << 30)
-/* Only used to reject/clear an inherited transform, never to rotate scanout. */
+#define T214_DC_WIN_H_DECREMENT    (1u << 0)
+#define T214_DC_WIN_V_DECREMENT    (1u << 2)
+#define T214_DC_WIN_SCAN_COLUMN    (1u << 4)
 #define T214_DC_WIN_TRANSFORM_BITS 0x15u
 #define T214_DC_COLOR_BGRA8888     12u
 #define T214_DC_PACK(h, v)         ((h) | ((v) << 16))
@@ -64,9 +66,21 @@
 #define T214_DC_PANEL_PRESCALED    T214_DC_PACK(T214_DC_PANEL_PITCH, T214_DC_PANEL_HEIGHT)
 #define T214_DC_DDA_IDENTITY       T214_DC_PACK(0x1000u, 0x1000u)
 
+/* Source-to-panel counter-clockwise rotation, independent of mode metadata. */
+enum tg_t214_dc_rotation {
+    TG_T214_DC_IDENTITY, TG_T214_DC_CCW90, TG_T214_DC_CCW180, TG_T214_DC_CCW270
+};
+
+struct tg_t214_dc_layout {
+    uint32_t width, height, pitch, options, h_offset, v_offset;
+};
+
+bool tg_t214_dc_get_layout(enum tg_t214_dc_rotation rotation, struct tg_t214_dc_layout *layout);
+
 struct tg_t214_dc_scanout {
     uint64_t address;
     bool visible;
+    enum tg_t214_dc_rotation rotation;
 };
 
 struct tg_t214_dc_io {
@@ -109,6 +123,12 @@ bool tg_t214_dc_latched_surface(const struct tg_t214_dc *dc, struct tg_t214_dc_s
  * Only an address change with the same fetch layout may use HBlank. */
 enum tg_t214_dc_result tg_t214_dc_queue_surface(struct tg_t214_dc *dc,
     const struct tg_t214_dc_scanout *scanout, bool immediate);
+/* Error unwind only, under the same display synchronization: replace an
+ * outstanding armed fetch with a still-pinned previous binding at VBlank.
+ * This is NOT a completion. Confirm the active bank before retiring either
+ * binding; on a stuck controller retain the recovery state and backing. */
+enum tg_t214_dc_result tg_t214_dc_restore_surface(struct tg_t214_dc *dc,
+    const struct tg_t214_dc_scanout *scanout);
 /* This fixed-mode path scans a contiguous, page-aligned native surface
  * entirely below 4 GiB. The caller owns its backing and cache visibility.
  */

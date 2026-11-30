@@ -127,6 +127,11 @@ subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 str(root / "platform/t214_dc.c"), str(root / "tests/test_dc_portrait.c"),
                 "-o", str(dc_test)], check=True)
 subprocess.run([str(dc_test.resolve())], check=True)
+rotation_test = args.out / "test-dc-rotation"
+subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                str(root / "platform/t214_dc.c"), str(root / "tests/test_dc_rotation.c"),
+                "-o", str(rotation_test)], check=True)
+subprocess.run([str(rotation_test.resolve())], check=True)
 frontend_test = args.out / "test-t214-frontend"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 str(root / "platform/t214_frontend.c"), str(root / "tests/test_frontend.c"),

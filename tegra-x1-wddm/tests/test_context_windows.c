@@ -641,14 +641,6 @@ __declspec(noinline) static void TestGdiPresent(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_
     DXGKARG_CREATEALLOCATION create={.NumAllocations=2,.pAllocationInfo=info};
     e->Tables->Scanout=(TG_GPU_PRIVATE_MEMORY){(HANDLE)8,e->Tables->Memory.CpuAddress,
         {.QuadPart=0x98000000},TG_GPU_SCANOUT_SEGMENT_BYTES};
-    if(destination_landscape) {
-        /* A shadow may be landscape; the physical primary stays portrait. */
-        CHECK(TgGpuDdiCreateAllocation(e,&create)==STATUS_INVALID_PARAMETER);
-        CHECK(!info[0].hAllocation && !info[1].hAllocation && !e->AllocationBytes &&
-              PoolsInUse()==before && !device->OpenAllocations);
-        RtlZeroMemory(&e->Tables->Scanout,sizeof(e->Tables->Scanout));
-        return;
-    }
     CHECK(TgGpuDdiCreateAllocation(e,&create)==STATUS_SUCCESS);
     os_allocation[1]=info[0].hAllocation;os_allocation[2]=info[1].hAllocation;
     DXGK_OPENALLOCATIONINFO oi[2]={{.hAllocation=1},{.hAllocation=2}};
@@ -1347,10 +1339,6 @@ __declspec(noinline) static void TestAllocations(TG_GPU_CONTEXT_ENGINE *e,TG_GPU
         primary.Rotation=rotation;
         primary.Width=quarter?1280:720;primary.Height=quarter?720:1280;
         primary.Pitch=primary.Width*4;
-        if(rotation!=D3DDDI_ROTATION_IDENTITY) {
-            CHECK(ddi->DxgkDdiCreateAllocation(e,&create)==STATUS_INVALID_PARAMETER && !e->AllocationBytes);
-            continue;
-        }
         CHECK(NT_SUCCESS(ddi->DxgkDdiCreateAllocation(e,&create)));
         describe=(DXGKARG_DESCRIBEALLOCATION){.hAllocation=info[0].hAllocation};
         CHECK(NT_SUCCESS(ddi->DxgkDdiDescribeAllocation(e,&describe)) &&

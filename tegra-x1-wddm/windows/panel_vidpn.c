@@ -262,8 +262,9 @@ static NTSTATUS APIENTRY query_hardware_capability(HANDLE context, DXGKARG_QUERY
         return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE;
     if (args->TargetId != adapter->Panel.Boot.TargetId)
         return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET;
-    /* The UMD performs a GPU copy before fixed portrait scanout. */
-    args->VidPnHWCaps = (D3DKMDT_VIDPN_HW_CAPABILITY){.DriverRotation = 1};
+    /* Full-panel primary rotation is performed by Window A fetch hardware.
+     * Explicit Rotate Blts and panel-oriented shared primaries remain valid. */
+    args->VidPnHWCaps = (D3DKMDT_VIDPN_HW_CAPABILITY){0};
     return STATUS_SUCCESS;
 }
 
@@ -476,8 +477,7 @@ static NTSTATUS update_active_path_impl(HANDLE context,
     const D3DKMDT_VIDPN_PRESENT_PATH_ROTATION rotation=path->ContentTransformation.Rotation;
     if (!fixed_rotation(rotation))
         return STATUS_GRAPHICS_PATH_CONTENT_GEOMETRY_TRANSFORMATION_NOT_SUPPORTED;
-    /* All scanout allocations have the same portrait layout. A smooth path
-     * change updates the angle consumed by future Rotate Blts; it neither
+    /* A smooth path change updates mode metadata consumed by future requests; it neither
      * reinterprets old pixels nor disables output. DWM/GPU completion and
      * the subsequent actual primary latch still control frame retirement. */
     adapter->Panel.PathRotation=rotation;

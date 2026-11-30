@@ -2271,6 +2271,37 @@
       "daily_workaround": "Use the selected B0 daily driver. Do not arm the native nonstall count candidate or trial a worker wake on this evidence.",
       "close_when": "Obtain independently durable, source-qualified arm/pending/ack/disarm and boot or dump evidence, explain the unresponsive interval and verify fault, reset and power teardown before any repeat of the trigger.",
       "resolution": null
+    },
+    {
+      "id": "SWITCH-ROTATION-TRANSITION-RESTART-20261116",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "rotation-transition",
+        "dc-column-scan",
+        "presentation"
+      ],
+      "trigger": "Historical Windows direction changes on 2026-11-16: ordinary 90-degree mode application on one candidate, restore after a short 90-degree picture on another, and the final 180-to90 return on the fixed row-scan stack. These are distinct episodes, not one attributed hardware failure.",
+      "cause": "Unknown. Preserved evidence does not identify the failing DDI, GPU operation or resource retirement. The short 90-degree picture was 720x1280/pitch2880 with ColumnScanObserved=false; it does not prove a column-scan failure or pass. Some native tails were zero-filled or unsealed.",
+      "daily_workaround": "Retain the currently selected fixed 90-degree row-scan baseline. Resolve current device identity from the authoritative current-baseline pointer before any restoration. Do not replay the old failed combinations.",
+      "close_when": "Establish a supported cause or exclusion for each relevant direction-transition episode from attributable evidence, implement any necessary correction, and qualify corresponding entry/exit and backing retirement on the actual Switch with explicit one-use permission and component hashes. CPU models, screenshots or Code0 alone do not close this fault.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/COLUMN_SCAN_HISTORY_AUDIT_20261116.md",
+          "sha256": "633c1401ceca04ded14ce3d5942f7722e03eea24d34c89bb0dfa9cb43c577297"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/ROW_SCAN_ROTATION_EVIDENCE_20261116.md",
+          "sha256": "d26ef876db52ad8d27474aca283130185e14b5ac541e9cc7dbee0e1b32f16e85"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/ROW_SCAN_BASELINE_20261116.json",
+          "sha256": "e6da70e66652eea487fcf78011d1b326379cf72ed6258e96fc6ad2b982ce9817"
+        }
+      ],
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
     }
   ],
   "independent_qualifications": [

@@ -28,7 +28,7 @@ int main(void)
     struct tg_t214_dc_scanout active;
     assert(tg_t214_dc_latched_surface(&dc,&active));portrait(&m);
     for(unsigned i=0;i<3;++i) {
-        struct tg_t214_dc_scanout next={0xc1000000+i*0x400000,true};
+        struct tg_t214_dc_scanout next={.address=0xc1000000+i*0x400000,.visible=true};
         assert(tg_t214_dc_queue_surface(&dc,&next,false)==TG_T214_DC_OK);
         assert(!tg_t214_dc_latched_surface(&dc,&active));
         latch(&m,false);assert(!tg_t214_dc_latched_surface(&dc,&active));
@@ -50,7 +50,7 @@ int main(void)
         assert(m.assembly[T214_DC_STATE_ACCESS]==0);
     }
     unsigned writes=m.writes;
-    struct tg_t214_dc_scanout bad={0xfff00000,true};
+    struct tg_t214_dc_scanout bad={.address=0xfff00000,.visible=true};
     assert(tg_t214_dc_queue_surface(&dc,&bad,false)==TG_T214_DC_INVALID && m.writes==writes);
     bad.address=0xc1000004;
     assert(tg_t214_dc_queue_surface(&dc,&bad,false)==TG_T214_DC_INVALID && m.writes==writes);

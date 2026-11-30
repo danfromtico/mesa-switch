@@ -96,10 +96,14 @@ static NTSTATUS request(const DXGK_ALLOCATIONINFO *info,TG_GPU_ALLOCATION_DESC *
     if(!(r->flags&TG_GPU_ALLOCATION_CPU_VISIBLE) || r->bytes!=T214_GPU_POST_FB_SIZE ||
         primary->ModeRotation>D3DDDI_ROTATION_270 ||
         (primary->ModeRotation && !(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY)) ||
-        primary->Rotation!=D3DDDI_ROTATION_IDENTITY ||
-        !((primary->Width==T214_DC_PANEL_WIDTH && primary->Height==T214_DC_PANEL_HEIGHT) ||
-          (!(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY) &&
-           primary->Width==T214_DC_PANEL_HEIGHT && primary->Height==T214_DC_PANEL_WIDTH)) ||
+        primary->Rotation<D3DDDI_ROTATION_IDENTITY || primary->Rotation>D3DDDI_ROTATION_270 ||
+        (!(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY) && primary->Rotation!=D3DDDI_ROTATION_IDENTITY) ||
+        ((r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY) ?
+          ((primary->Rotation==D3DDDI_ROTATION_90 || primary->Rotation==D3DDDI_ROTATION_270) ?
+            (primary->Width!=T214_DC_PANEL_HEIGHT || primary->Height!=T214_DC_PANEL_WIDTH) :
+            (primary->Width!=T214_DC_PANEL_WIDTH || primary->Height!=T214_DC_PANEL_HEIGHT)) :
+          !((primary->Width==T214_DC_PANEL_WIDTH && primary->Height==T214_DC_PANEL_HEIGHT) ||
+            (primary->Width==T214_DC_PANEL_HEIGHT && primary->Height==T214_DC_PANEL_WIDTH))) ||
         primary->Pitch!=primary->Width*4 ||
         (primary->Format!=D3DDDIFMT_X8R8G8B8 && primary->Format!=D3DDDIFMT_A8R8G8B8))
         return STATUS_INVALID_PARAMETER;
