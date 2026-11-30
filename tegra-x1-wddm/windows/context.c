@@ -92,9 +92,20 @@ static VOID context_snapshot_locked(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_CONTEXT *c,
     }
 }
 
+VOID TgGpuInitializeContextLifetime(TG_GPU_CONTEXT_ENGINE *e)
+{
+    KeInitializeSpinLock(&e->Lock);
+    InitializeListHead(&e->Processes);
+    InitializeListHead(&e->Devices);
+    InitializeListHead(&e->Contexts);
+    e->Stopping=TRUE;
+}
+
 NTSTATUS TgGpuInitializeContextEngine(TG_GPU_CONTEXT_ENGINE *e,
     const DXGKRNL_INTERFACE *dxgk, TG_GPU_TABLE_SEGMENT *tables)
 {
+    KIRQL irql;
+    NTSTATUS status;
     if (!e || !dxgk || !tables || !tables->Memory.Handle || !tables->SegmentId ||
         dxgk->Version<DXGKDDI_INTERFACE_VERSION_WDDM2_4 ||
         !dxgk->DxgkCbAllocateContiguousMemory || !dxgk->DxgkCbFreeContiguousMemory ||
@@ -102,17 +113,22 @@ NTSTATUS TgGpuInitializeContextEngine(TG_GPU_CONTEXT_ENGINE *e,
         !dxgk->DxgkCbQueueDpc || !dxgk->DxgkCbNotifyDpc ||
         !dxgk->DxgkCbReserveGpuVirtualAddressRange)
         return STATUS_INVALID_PARAMETER;
+    KeAcquireSpinLock(&e->Lock,&irql);
+    if(!e->Stopping || e->Commands.Handle || e->Graphics.Memory.Handle) {
+        KeReleaseSpinLock(&e->Lock,irql);
+        return STATUS_INVALID_DEVICE_STATE;
+    }
     TgGpuResetDebugCache(&e->DebugCache);
-    /* CollectDbgInfo can span reinitialization. Clear the engine around its
-     * resident cache, preserving the invalidated sequence and atomic words. */
-    SIZE_T cache_offset=FIELD_OFFSET(TG_GPU_CONTEXT_ENGINE,DebugCache);
-    SIZE_T cache_end=cache_offset+sizeof(e->DebugCache);
-    RtlZeroMemory(e,cache_offset);
-    RtlZeroMemory((UCHAR *)e+cache_end,sizeof(*e)-cache_end);
+    RtlZeroMemory(&e->Tables,sizeof(*e)-FIELD_OFFSET(TG_GPU_CONTEXT_ENGINE,Tables));
     e->Dxgk=*dxgk; e->Tables=tables;
-    KeInitializeSpinLock(&e->Lock);
-    InitializeListHead(&e->Processes); InitializeListHead(&e->Devices); InitializeListHead(&e->Contexts);
-    return TgGpuAllocatePrivateMemory(dxgk,TG_GPU_COMMAND_BYTES,0x80000000,0xffffffff,&e->Commands);
+    KeReleaseSpinLock(&e->Lock,irql);
+    status=TgGpuAllocatePrivateMemory(dxgk,TG_GPU_COMMAND_BYTES,0x80000000,0xffffffff,&e->Commands);
+    if(NT_SUCCESS(status)) {
+        KeAcquireSpinLock(&e->Lock,&irql);
+        e->Stopping=FALSE;
+        KeReleaseSpinLock(&e->Lock,irql);
+    }
+    return status;
 }
 NTSTATUS TgGpuInitializeGraphicsTemplate(TG_GPU_CONTEXT_ENGINE *e,
     const struct tg_gpu_gr_work *work,const struct tg_gpu_gr_context_status *golden)

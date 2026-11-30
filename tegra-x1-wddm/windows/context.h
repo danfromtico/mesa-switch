@@ -56,10 +56,14 @@ struct _TG_GPU_CONTEXT {
     UINT PagingEvidenceGeneration; /* first observed CE sub-operation per epoch */
 };
 struct _TG_GPU_CONTEXT_ENGINE {
-    DXGKRNL_INTERFACE Dxgk;
-    TG_GPU_TABLE_SEGMENT *Tables;
+    /* Resident from owner construction through removal, including stopped starts. */
     KSPIN_LOCK Lock;
     LIST_ENTRY Processes, Devices, Contexts;
+    BOOLEAN Stopping;
+    TG_GPU_DEBUG_CACHE DebugCache;
+    DXGKRNL_INTERFACE Dxgk;
+    /* Per-start state begins here. */
+    TG_GPU_TABLE_SEGMENT *Tables;
     TG_GPU_CONTEXT_WORK *Active;
     TG_GPU_CONTEXT_WORK *Notification;
     PVOID QueueOwner;
@@ -82,7 +86,6 @@ struct _TG_GPU_CONTEXT_ENGINE {
     UINT Creating;
     UINT AllocationCount,ResourceCount;
     UINT64 AllocationBytes;
-    BOOLEAN Stopping;
     LUID AdapterLuid;
     BOOLEAN AdapterIdentityReady, PagingOnly;
     struct tg_nvdec_resource_info NvdecInfo; /* copied start snapshot; no borrowed MMIO */
@@ -100,7 +103,6 @@ struct _TG_GPU_CONTEXT_ENGINE {
     volatile LONG DiagMmioEnterCount;
     volatile LONG DiagMmioDoneCount;
     TG_GPU_FAULT_ISR FaultIsr;
-    TG_GPU_DEBUG_CACHE DebugCache;
 };
 /* The single physical execution slot is serialized; the number of software
  * contexts is limited only by allocation failures, not a fixed slot array.
@@ -130,8 +132,8 @@ struct _TG_GPU_CONTEXT_WORK {
  * operation/session retains the actual device until its last DMA is retired. */
 NTSTATUS TgGpuReferenceVideoDevice(TG_GPU_CONTEXT_ENGINE *, HANDLE, TG_GPU_DEVICE **);
 void TgGpuDereferenceVideoDevice(TG_GPU_DEVICE *);
-/* Owner storage is zeroed once before first use (nonpaged zeroed pool in the
- * adapter/diagnostic callers). The resident cache then lives until owner free. */
+/* Call once on zeroed owner storage before publishing the adapter handle. */
+VOID TgGpuInitializeContextLifetime(TG_GPU_CONTEXT_ENGINE *);
 NTSTATUS TgGpuInitializeContextEngine(TG_GPU_CONTEXT_ENGINE *, const DXGKRNL_INTERFACE *,
                                      TG_GPU_TABLE_SEGMENT *);
 /* Install the trusted cold backend's immutable golden copy once. Submission

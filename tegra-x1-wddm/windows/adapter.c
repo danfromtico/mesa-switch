@@ -25,6 +25,7 @@ NTSTATUS APIENTRY TgGpuDdiAddDevice(PDEVICE_OBJECT physical,PVOID *out)
     a=ExAllocatePool2(POOL_FLAG_NON_PAGED,sizeof(*a),TAG);
     if(!a)return STATUS_NO_MEMORY;
     a->PhysicalDevice=physical;
+    TgGpuInitializeContextLifetime(&a->Engine);
     TgGpuRecordStartup(a,TgGpuStartupAdded,STATUS_SUCCESS);
     *out=a;
     return STATUS_SUCCESS;

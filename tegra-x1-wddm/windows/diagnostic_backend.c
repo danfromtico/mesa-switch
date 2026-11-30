@@ -440,6 +440,7 @@ NTSTATUS TgGpuRunDiagnosticBackend(TG_GPU_DIAGNOSTIC_BACKEND **state,
     PAGED_CODE();
     if(!state || *state || !io || !firmware || !s)return STATUS_INVALID_PARAMETER;
     b=ExAllocatePool2(POOL_FLAG_NON_PAGED,sizeof(*b),TAG);if(!b)return STATUS_NO_MEMORY;
+    TgGpuInitializeContextLifetime(&b->Engine);
     *state=b;b->Progress.requested=1;b->Progress.stage=1;
     KeInitializeSpinLock(&b->NotifyLock);KeInitializeEvent(&b->Completed,NotificationEvent,FALSE);
     b->Dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;b->Dxgk.DeviceHandle=b;
