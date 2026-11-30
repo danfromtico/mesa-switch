@@ -150,7 +150,8 @@ VkDescriptorSet alloc_descriptor_snapshot(Device *dev, VkDescriptorSetLayout lay
 
 bool srv_matches(uint8_t kind, const View *view)
 {
-   /* dxbc_spv::ir::ResourceKind: 0-2 buffers, 3/4 1D, 5/6 2D, 9/10 cube, 11 3D. */
+   /* dxbc_spv::ir::ResourceKind: 0-2 buffers, 3/4 1D, 5/6 2D,
+    * 7/8 multisampled 2D, 9/10 cube, 11 3D. */
    const bool buffer = view->res->kind == ResKind::Buffer;
    if (kind <= 2)
       return buffer;
@@ -158,7 +159,9 @@ bool srv_matches(uint8_t kind, const View *view)
       return false;
    switch (view->info.viewType) {
    case VK_IMAGE_VIEW_TYPE_1D: return kind == 3 || kind == 4;
-   case VK_IMAGE_VIEW_TYPE_2D: return kind == 5 || kind == 6;
+   case VK_IMAGE_VIEW_TYPE_2D:
+      return view->res->samples == VK_SAMPLE_COUNT_1_BIT ? kind == 5 || kind == 6 :
+                                                         kind == 7 || kind == 8;
    case VK_IMAGE_VIEW_TYPE_CUBE: return kind == 9;
    case VK_IMAGE_VIEW_TYPE_3D: return kind == 11;
    default: return false;
@@ -262,7 +265,7 @@ static bool bind_textures(Device *dev, VkCommandBuffer cmd)
                VkImageView handle = VK_NULL_HANDLE;
                /* An empty or mismatched slot reads zero, as Direct3D defines. */
                if (view && srv_matches(kind, view)) {
-                  handle = view_get(view, kind == 4 || kind == 6 || kind == 10);
+                  handle = view_get(view, kind == 4 || kind == 6 || kind == 8 || kind == 10);
                   if (!handle)
                      return false;
                }

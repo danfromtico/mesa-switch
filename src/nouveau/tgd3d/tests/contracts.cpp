@@ -1047,6 +1047,97 @@ static void state_rebind_contract()
    std::puts("PASS: redundant state bindings preserve clean and pending state, changed values and empty ranges invalidate correctly");
 }
 
+static void msaa_srv_binding_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   adapter.vk.caps.compute = true;
+   for (auto &limit : adapter.vk.caps.maxWorkgroups) limit = 65535;
+   static VkImageView expectedView;
+   static unsigned descriptorWrites, draws, dispatches, imageViews;
+   descriptorWrites = draws = dispatches = imageViews = 0;
+   dev.vk.CreateDescriptorSetLayout = [](VkDevice, const VkDescriptorSetLayoutCreateInfo *,
+                                        const VkAllocationCallbacks *, VkDescriptorSetLayout *out) VKAPI_CALL {
+      *out = handle<VkDescriptorSetLayout>(100 + layouts++); return VK_SUCCESS;
+   };
+   dev.vk.CreatePipelineLayout = [](VkDevice, const VkPipelineLayoutCreateInfo *,
+                                   const VkAllocationCallbacks *, VkPipelineLayout *out) VKAPI_CALL {
+      *out = handle<VkPipelineLayout>(200); return VK_SUCCESS;
+   };
+   dev.vk.CreateDescriptorPool = [](VkDevice, const VkDescriptorPoolCreateInfo *,
+                                   const VkAllocationCallbacks *, VkDescriptorPool *out) VKAPI_CALL {
+      *out = handle<VkDescriptorPool>(300); return VK_SUCCESS;
+   };
+   dev.vk.AllocateDescriptorSets = [](VkDevice, const VkDescriptorSetAllocateInfo *, VkDescriptorSet *out) VKAPI_CALL {
+      *out = handle<VkDescriptorSet>(400 + descriptorSets++); return VK_SUCCESS;
+   };
+   dev.vk.CreateImageView = [](VkDevice, const VkImageViewCreateInfo *info,
+                              const VkAllocationCallbacks *, VkImageView *out) VKAPI_CALL {
+      const uintptr_t index = (uintptr_t)info->image - 800;
+      CHECK(index < 4 && (info->viewType == VK_IMAGE_VIEW_TYPE_2D || info->viewType == VK_IMAGE_VIEW_TYPE_2D_ARRAY));
+      const bool arrayed = info->viewType == VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+      CHECK(info->subresourceRange.layerCount == (arrayed ? 2u : 1u));
+      *out = handle<VkImageView>(900 + index * 2 + arrayed); ++imageViews; return VK_SUCCESS;
+   };
+   dev.vk.UpdateDescriptorSets = [](VkDevice, UINT count, const VkWriteDescriptorSet *writes,
+                                   UINT, const VkCopyDescriptorSet *) VKAPI_CALL {
+      CHECK(count == 1 && writes[0].descriptorType == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE);
+      CHECK(writes[0].pImageInfo && writes[0].pImageInfo->imageView == expectedView &&
+            writes[0].pImageInfo->imageLayout == VK_IMAGE_LAYOUT_GENERAL);
+      ++descriptorWrites;
+   };
+   dev.vk.CmdDraw = [](VkCommandBuffer, UINT n, UINT instances, UINT, UINT) VKAPI_CALL {
+      CHECK(n == 3 && instances == 1); ++draws;
+   };
+   dev.vk.CmdDispatch = [](VkCommandBuffer, UINT x, UINT y, UINT z) VKAPI_CALL {
+      CHECK(x == 1 && y == 1 && z == 1); ++dispatches;
+   };
+   CHECK(SUCCEEDED(device_layouts_create(&dev)));
+   Shader vs, ps, cs;
+   vs.dev = ps.dev = cs.dev = &dev;
+   vs.stage = STAGE_VS; ps.stage = STAGE_PS; cs.stage = STAGE_CS;
+   vs.variants.push_back({0, handle<VkShaderEXT>(600)});
+   ps.variants.push_back({0, handle<VkShaderEXT>(601)});
+   cs.variants.push_back({0, handle<VkShaderEXT>(602)});
+   ps.srvMask[0] = 1;
+   cs.computeSet = handle<VkDescriptorSetLayout>(700); cs.computeLayout = handle<VkPipelineLayout>(701);
+   cs.bindings.push_back({0, 0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 7});
+   dev.stage[STAGE_VS].shader = &vs; dev.stage[STAGE_PS].shader = &ps; dev.stage[STAGE_CS].shader = &cs;
+   Resource target; target.dev = &dev; target.kind = ResKind::Image;
+   target.storage.image = handle<VkImage>(750); target.storage.layoutReady = true;
+   View rtv; rtv.dev = &dev; rtv.res = &target; rtv.type = ViewType::RTV;
+   rtv.width = rtv.height = 32; rtv.layers = 1;
+   rtv.cache[0] = {target.storage.image, handle<VkImageView>(751), false};
+   dev.rtv[0] = &rtv; dev.viewportCount = 1; dev.viewports[0].Width = dev.viewports[0].Height = 32;
+   Resource images[4]; View views[4];
+   D3D11_1DDI_DEVICEFUNCS table{}; device_fill_table11(&table);
+   for (UINT i = 0; i < 4; ++i) {
+      Resource &image = images[i]; View &view = views[i];
+      image.dev = &dev; image.kind = ResKind::Image; image.samples = VkSampleCountFlagBits(1u << i);
+      image.storage.image = handle<VkImage>(800 + i); image.storage.layoutReady = true;
+      view.dev = &dev; view.res = &image; view.type = ViewType::SRV;
+      view.info = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO}; view.info.viewType = VK_IMAGE_VIEW_TYPE_2D;
+      view.info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 2};
+      for (uint8_t kind : {5, 6, 7, 8}) {
+         const bool match = i ? kind >= 7 : kind <= 6;
+         expectedView = match ? handle<VkImageView>(900 + i * 2 + (kind == 6 || kind == 8)) : VK_NULL_HANDLE;
+         ps.srvKind[0] = kind; cs.bindings[0].kind = kind;
+         dev.stage[STAGE_PS].srv[0] = dev.stage[STAGE_CS].srv[0] = &view;
+         dev.dirty = DIRTY_ALL;
+         table.pfnDraw({&dev}, 3, 0);
+         table.pfnDispatch({&dev}, 1, 1, 1);
+         CHECK(!setErrorCalls && SUCCEEDED(dev.lost));
+         if (match) CHECK(image.storage.lastUse == dev.recordingSeq());
+      }
+   }
+   expectedView = VK_NULL_HANDLE;
+   dev.stage[STAGE_PS].srv[0] = dev.stage[STAGE_CS].srv[0] = nullptr; dev.dirty = DIRTY_ALL;
+   table.pfnDraw({&dev}, 3, 0); table.pfnDispatch({&dev}, 1, 1, 1);
+   CHECK(draws == 17 && dispatches == 17 && descriptorWrites == 34 && imageViews == 8);
+   CHECK(descriptorSets == 34 && !cpuWaits && !cpuSignals && !setErrorCalls);
+   end_rendering(&dev); cmd_destroy(&dev); device_layouts_destroy(&dev);
+   std::puts("PASS: graphics/compute 1/2/4/8-sample SRV snapshots, 2D/MS array shape, mismatched/null views and image lifetime references (CPU control)");
+}
+
 static void descriptor_contract()
 {
    reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
@@ -3151,6 +3242,7 @@ int main(int argc, char **argv)
    independent_blend_contract();
    msaa_draw_resolve_contract();
    msaa_resolve_write_batches();
+   msaa_srv_binding_contract();
    msaa_shader_contract();
    query_contract();
    query_failure_contract();

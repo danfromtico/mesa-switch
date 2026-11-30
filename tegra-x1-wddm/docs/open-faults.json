@@ -2283,11 +2283,29 @@
       ],
       "trigger": "One-time c857 MSAA candidate boot126712 kept GPUCode0 but DWM repeatedly exited0x8898008d and DWM/Explorer loaded WARP. Mandatory postboot identity check stopped all fixture/game tests.",
       "evidence": [
-        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot126712.json"
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot126712.json",
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json"
       ],
-      "cause": "Pending. A21second loss-free UMD trace shows9 successful device initializations followed by teardown, with no resource or submission events. Incorrect new DSV/MSAA capability bits are established in source, but causality to runtime rejection is not yet verified.",
+      "cause": "Pending. A21second loss-free UMD trace shows9 successful device initializations followed by teardown, with no resource or submission events. Incorrect new DSV/MSAA capability bits are established in source, but causality to runtime rejection is not yet verified. Later6a boot127712 with both format-capability corrections loaded the expectedhardwareDWM/Explorer modules withoutcompositorrestart during the firstfixture. That fixture failedMSAAreadback separately; globalacceptance criteria remain unmet.",
       "daily_workaround": "Retain the accepted5c KMD31a0 plus07c0a6a user-mode combination, restored and checked at boot126965; keep c857 and subsequent unqualified corrections local and under one-time trials.",
       "close_when": "Explain the desktop fallback and qualify corrected DDI format answers, hardware DWM/Explorer loading without compositor restarts,4ABI MSAA/TIR/MRT, affectedNVK entries and native game before baseline promotion.",
+      "resolution": null
+    },
+    {
+      "id": "GM20B-MSAA-READBACK-127712",
+      "status": "open",
+      "kind": "incorrect-rendering",
+      "affected_scopes": [
+        "tgd3d-native-fl11_1",
+        "tgd3d-msaa"
+      ],
+      "trigger": "Once-only6a candidateboot127712 first ARM64 UNORM4x sample reader left all128payload words atdecafbad. Exit4 stopped remainingcases; no accepted fixturemoduleidentity because it exitedbefore finalmodulelist. DWM/Explorer exactcandidatehashes held, Code0 and0newSystemfault/restart events.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json"
+      ],
+      "cause": "srv_matches rejected DXBC resource kinds7/8 (MS2D/MS2DArray); both graphics and compute descriptor writers therefore emitted null. Array-view selection also omittedkind8. This deterministically explains an empty sample-count query path; corrected hardware pixels still require a new trial.",
+      "daily_workaround": "Keep selected5c/31a0 KMD with07 user-mode; restoredboot127896, permanentpermission, pretrialmode1 verified. CurrentMSAA candidate remainslocal.",
+      "close_when": "Qualify corrected sampled-image descriptors and four-entry MSAA pixels, then currentTIR/MRT/NVK/nativegame regressions with actualloadedhashes and normalexit.",
       "resolution": null
     }
   ],
