@@ -1,0 +1,277 @@
+{
+  "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "head": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/images-pacing1/arm64/tg_d3d_arm64.dll",
+        "sha256": "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/umd-arm64-pacing1/result.json",
+        "sha256": "c16b612d9261d217633af5ae1ec2a2ee738c556eea0490a244f3b5340ef028d3"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "format": "COFF-ARM64",
+      "purpose": "Candidate caller-controlled synchronization and optional FPS pacing; not accepted/published. NVK/KMD unchanged."
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "head": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/images-pacing1/arm64ec/tg_d3d_x64.dll",
+        "sha256": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/umd-arm64ec-pacing1/result.json",
+        "sha256": "993c9795ccd322ec682c9516e15fff3f712af6f7f59a19d6c93fc5fb2b68568d"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "format": "COFF-ARM64EC",
+      "purpose": "Candidate caller-controlled synchronization and optional FPS pacing; not accepted/published. NVK/KMD unchanged."
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "head": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/images-pacing1/x86/TegraGpuD3DVk.dll",
+        "sha256": "3d7775c6cb1b48d40ebbac0d54942d5e31d512a967626d5524d1497c37a010dd"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/umd-x86-pacing1/result.json",
+        "sha256": "29b68d0850961b5d5fc0f8b9e256d65c800a97b3398b69d28d14540903ee0fcd"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "format": "COFF-i386",
+      "purpose": "Candidate caller-controlled synchronization and optional FPS pacing; not accepted/published. NVK/KMD unchanged."
+    }
+  },
+  "cpu": {
+    "valid": true,
+    "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+    "boot": 122878,
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/pacing-cpu-results.stdout",
+      "sha256": "af1c42a6fc5a5b2d0056155b5fa73e5dd0d29b7fb93eb682a2e0c39207f7f760"
+    },
+    "cases": [
+      {
+        "abi": "arm64",
+        "done": true,
+        "exit": 0,
+        "pass_lines": 103,
+        "pacing": true,
+        "sync": true
+      },
+      {
+        "abi": "arm64ec",
+        "done": true,
+        "exit": 0,
+        "pass_lines": 103,
+        "pacing": true,
+        "sync": true
+      },
+      {
+        "abi": "x86",
+        "done": true,
+        "exit": 0,
+        "pass_lines": 103,
+        "pacing": true,
+        "sync": true
+      }
+    ],
+    "gpu_candidate_deployed": false
+  },
+  "launcher": {
+    "valid": true,
+    "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+    "cases": [
+      {
+        "name": "fps0",
+        "done": true,
+        "exit": 0,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "fps30",
+        "done": true,
+        "exit": 0,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "fps60",
+        "done": true,
+        "exit": 0,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "exit7",
+        "done": true,
+        "exit": 7,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "badlimit",
+        "done": true,
+        "exit": 64,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "badflag",
+        "done": true,
+        "exit": 64,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "missing",
+        "done": true,
+        "exit": 1,
+        "parent_environment_unchanged": true
+      },
+      {
+        "name": "cmd",
+        "done": true,
+        "exit": 0,
+        "parent_environment_unchanged": true
+      }
+    ],
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/launcher-results.stdout",
+      "sha256": "6731db9ffa232232f069ef299bbc2a9665f7cc2b5bf6681df47d255d4129a03f"
+    },
+    "covers": [
+      "30/60/0 process setting",
+      "spaces/literalquotes/trailingbackslash/emptystring/Unicode supplementarycharacter",
+      "working directory",
+      "exit7 propagation",
+      "badlimit/badflag/missingprogram rejected",
+      "cmd entrypoint",
+      "parentenvironmentunchanged/restored"
+    ],
+    "candidate_driver_deployed": false
+  },
+  "review": {
+    "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+    "reviewed_utc": "2026-11-30T09:11:09.307655+00:00",
+    "reviewer": "this chat, solo per explicit goal; no external agent",
+    "files": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/README.md",
+        "sha256": "845a9beffab9d3aaf6294763bc04eb8cf3ac7d64108d167f380a0be17c3b8e4f"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/contracts.cpp",
+        "sha256": "ddf8210a653a82616f616cd0c488b264d98ebb55a03b85c5cb59988654c475c7"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/frame_pacing_contracts.cpp",
+        "sha256": "a28f1388a59b8f16d2420a84130edad1a4f13f2829353562f2010053c672b92d"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/meson.build",
+        "sha256": "bdeeecdef483276adeaab58b303150f23858ccaeef327d21013b7e553de43978"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/runtime_contracts.cpp",
+        "sha256": "03d6bac27c42a48a8631a8a1b7c3b2194beac8b88f65de560cccce9a310d2166"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d.h",
+        "sha256": "a347c907ffafed02f1f0d62ff833f2488444657de9d796d72ca10f79f6167aa4"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+        "sha256": "458a532d645daf958d3b7142838ba349151a467821ef4fb00fdaa6d7fc68c2df"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d_frame_pacing.h",
+        "sha256": "86777bf7c766950d0661150c56fc35f735569a30a89442ca8c190f04e5260927"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d_legacy9_device.cpp",
+        "sha256": "71e56908431a77d024513d0f2d04183e61254535b589973650235c7a37397338"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/tegra-x1-wddm/tools/Tgd3d-Run.ps1",
+        "sha256": "ddfb609df38a292b58e8c3e7eac7a8f58f0d9ab0052fe1b3bdfe24d0165a9182"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/tegra-x1-wddm/tools/tgd3d-run.cmd",
+        "sha256": "5e3239dcc28fadfd58bbed645b191cb97b6868fdc6b6027d5ed6935ece6d6f56"
+      }
+    ],
+    "conclusions": [
+      "No KMD/NVK production changes. Snapshots/resource refs/fence completion/WFI preserved.",
+      "Runtime callback token and result preserved; no sync override; unsupported tearing/MPO zero interval remain rejected.",
+      "Optional setting read per device. Disabled path does not create timer or sleep; enabled limit uses one owned unnamed timer and serializes caller pacing.",
+      "Successful callback precedes pacing; real callback time is included in budget. Need actual sync1 plus fps60 measurement before acceptance.",
+      "Launcher sets child environment only, removes launcher flag, preserves target args/cwd/exit. Existing8 CPU launcher cases qualified.",
+      "CPU parsing/0/30/60/concurrency/long-gap/handle teardown plus prior103 group total passed for each implementation.",
+      "Raw baseline ETW has93lost events; no fulltrace completeness claim. Native game clocks/modules/pixels are independently verified."
+    ],
+    "acceptance_plan": {
+      "window_cases": 15,
+      "client_abis": [
+        "arm64",
+        "x64",
+        "arm64ec"
+      ],
+      "cap_cases": "0/30/60 with sync0; sync1 with0/60, actual launcher",
+      "nominal_cap_bounds": "27..31 forfps30;54..61 forfps60 in this lightweight120frame test; investigate any miss instead of loosening thresholds",
+      "functional_entries": [
+        "arm64",
+        "x64 client EC",
+        "EC client EC",
+        "private x86"
+      ],
+      "game": "same508frame nativeFTE uncapped3warm comparison; actualRAM must match, noSSH whiletiming"
+    },
+    "limits": [
+      "No universal DXVK/Zink limit",
+      "No new tearing support",
+      "No claim of gameFPS improvement",
+      "Same-device swapchains share budget; distinct devices have independent budgets"
+    ]
+  },
+  "four_hardware_entries": {
+    "boot": 123428,
+    "commit": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+    "count": 4,
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/hardware-qualification.zip",
+      "sha256": "a70049aba88ede6fc7cc8788fdf747ef13c3d2f378f4a22d2649f277542f8649"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-qualification/hardware.json",
+      "sha256": "70ae0687e199fe4b29d0c3ef10ff8aeb7a557eecaad789abbad64add2b1e6a5d"
+    },
+    "terminal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/terminal-qualification.json",
+      "sha256": "5f23bc94b321aa66535579a380948186bf89804f925cb5576126edf475bef05f"
+    }
+  },
+  "abi": "Native ARM64 andEC implementations; bothx64/EC clients validated. PrivateI386 hardware entry validated; itsnewtimer controls areCPU-only. ExistingARM64X forwarders unchanged. KMD/NVK unchanged."
+}

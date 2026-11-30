@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "name": "candidate-arm64ec",
+  "scenario": "system-arm64ec-fl110-hardware-triangle",
+  "source_commit": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "before_boot": 123428,
+  "after_boot": 123428,
+  "passed": true,
+  "output_verified": true,
+  "normal_exit": true,
+  "desktop_available": true,
+  "loaded_components": {
+    "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+  },
+  "baseline_case_sha256": "3b22af97c93061aef0ca9cf8e79f65054817c3fb1fd71aac344b4ac8ba5dd7fa",
+  "comparison_result": "no-regression",
+  "comparison_reason": "Same client bytes, FL11_0, 280painted/309untouched pixels, actual ABI-specific modules, normalexit andcontinuousdesktop on qualificationboot. Same candidate binaries previouslypassed18actual-launcher windowcases andnativeFTE; cap0/30/60 andsync1+cap60 results inwindow-candidate-qualified.json. NoFPSspeedupclaim.",
+  "observed": {
+    "name": "cache-init-arm64ec",
+    "abi": "arm64ec",
+    "pid": 2188,
+    "birth": 134405057426116500,
+    "finished": true,
+    "exit": 0,
+    "identity": true,
+    "output_ok": true,
+    "gpu": 0,
+    "boot": 123428,
+    "desktop": {
+      "dwm": [
+        1472
+      ],
+      "explorer": [
+        5568
+      ]
+    },
+    "expected": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.dll": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+    },
+    "actual": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+    },
+    "exe": "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Pacing1-20261130\\interop\\system-fl110-arm64ec.exe",
+    "exe_sha": "7b2e12a8a3d9d5611f60f9b7406cc409fe6db0541a248b57d121e29c1eda1973",
+    "checks": [
+      "requested-feature-level\tb000",
+      "runtime\thardware\tb000",
+      "triangle-readback\t280\t309",
+      "complete\t1"
+    ]
+  },
+  "stdout": "requested-feature-level\tb000\nhardware-adapter\t0000000000005bd1\t10de\t12e\t53\nruntime\thardware\tb000\t414f5753\t31304630\t0\t0000000000005bd1\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL\ntriangle-readback\t280\t309\ncomplete\t1\n"
+}

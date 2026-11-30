@@ -5384,6 +5384,261 @@
           "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
         }
       ]
+    },
+    {
+      "evidence_sha256": "83f4f6a2d3d0e9c4cbc6da758dd6453a39a62bf9c8b5ba42af0f2008777e7380",
+      "before_commit": "c9a881c291596626297f9b573d4285cc1a00b38d",
+      "previous_qualification_sha256": "700d9ee620dde83c654863481043f4a5af1f7c3622890307a8b0ecc2e5b1b734",
+      "previous_control_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3",
+      "inherited_faults": [
+        "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+        "GM20B-POST-QUALIFICATION-RESTART-92154",
+        "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+        "GM20B-LEGACY-SEQUENTIAL-RESTART",
+        "GM20B-WDDM20-PRESENT1-REMOVAL",
+        "GM20B-WDDM20-FLIP-RESTART",
+        "SWITCH-LOAD-TRANSITION-RESTART",
+        "SWITCH-WIFI-STARTUP",
+        "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+        "SWITCH-COMMIT-PRESSURE-RESTART",
+        "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+        "GM20B-POST-SELECTION-CONTROL-RESTART",
+        "SWITCH-BASELINE-HANDOFF-RESTARTS",
+        "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+        "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+        "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+        "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+        "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+        "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+        "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+        "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+        "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+        "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+        "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+        "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+        "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+        "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+        "GM20B-PAL4-PDE-KIND-20261127",
+        "GM20B-PRIOR-BASELINE-RESTART-107334",
+        "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327"
+      ],
+      "fault_assessments": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "relation": "covered",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。旧触发所用interval1仍由runtime原请求保留，旧不支持的tearing/MPO0及实验接口范围未扩大；新可选计时默认关闭。此处只比较现已验收的普通DISCARD路径，不重现或解释历史崩溃，也不将其销案。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。旧触发所用interval1仍由runtime原请求保留，旧不支持的tearing/MPO0及实验接口范围未扩大；新可选计时默认关闭。此处只比较现已验收的普通DISCARD路径，不重现或解释历史崩溃，也不将其销案。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。旧触发所用interval1仍由runtime原请求保留，旧不支持的tearing/MPO0及实验接口范围未扩大；新可选计时默认关闭。此处只比较现已验收的普通DISCARD路径，不重现或解释历史崩溃，也不将其销案。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "relation": "covered",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "relation": "covered",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "relation": "covered",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。旧触发所用interval1仍由runtime原请求保留，旧不支持的tearing/MPO0及实验接口范围未扩大；新可选计时默认关闭。此处只比较现已验收的普通DISCARD路径，不重现或解释历史崩溃，也不将其销案。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。旧触发所用interval1仍由runtime原请求保留，旧不支持的tearing/MPO0及实验接口范围未扩大；新可选计时默认关闭。此处只比较现已验收的普通DISCARD路径，不重现或解释历史崩溃，也不将其销案。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "relation": "covered",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "relation": "covered",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "relation": "disjoint",
+          "reason": "本项仅移除普通Present的同步覆盖并增加默认关闭的进程可选返回节拍；原GPU提交、命令快照、引用、完成/WFI、KMD/NVK及恢复均未改。三ABI目标/CPU、四硬件入口、18项真实启动器窗口及不限帧原生游戏对照、最新8fc实回退通过。历史原因及未覆盖触发保持开放；当前比较只支持本补丁有界功能和正常受控启停，不承诺历史故障修复。",
+          "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
+        }
+      ]
     }
   ],
   "dxgkrnl_contracts": {
