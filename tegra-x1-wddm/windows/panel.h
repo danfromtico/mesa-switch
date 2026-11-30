@@ -14,6 +14,7 @@ typedef struct _TG_GPU_PANEL_FLIP {
     enum tg_t214_dc_rotation Rotation;
     UINT64 Submission;
     struct tg_gpu_panel_storage Storage;
+    D3DDDIFORMAT Format;
 } TG_GPU_PANEL_FLIP;
 
 typedef struct _TG_GPU_PANEL {

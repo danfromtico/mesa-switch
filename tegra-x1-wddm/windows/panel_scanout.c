@@ -9,7 +9,7 @@ typedef struct _FLIP_ACTION {
     TG_GPU_PANEL_FLIP Flip;
     NTSTATUS Status;
     TG_GPU_PANEL_FLIP Previous;
-    BOOLEAN Restoring, Completed;
+    BOOLEAN Restoring, Completed, SharedPrimaryTransition;
 } FLIP_ACTION;
 
 static bool matches(const TG_GPU_PANEL_FLIP *flip, const struct tg_t214_dc_scanout *active)
@@ -51,6 +51,14 @@ static BOOLEAN program_flip(PVOID context)
         return TRUE;
     }
     TG_GPU_PANEL_FLIP flip = action->Flip;
+    if (action->SharedPrimaryTransition &&
+        (!latched || !flip.Address || !panel->Displayed.Submission ||
+         flip.Rotation != active.rotation || flip.Format != panel->Displayed.Format)) {
+        /* The rotation fixes the size/pitch of both validated allocations.
+         * Compare with the latched binding before arming a DirectFlip. */
+        action->Status = STATUS_INVALID_PARAMETER;
+        return TRUE;
+    }
     if (!flip.Address) {
         /* A disabled MPO plane supplies no allocation. Preserve its binding
          * so source visibility can re-enable the primary without another flip. */
@@ -61,10 +69,11 @@ static BOOLEAN program_flip(PVOID context)
         flip.Address = active.address;
         flip.Rotation = active.rotation;
         flip.Storage = panel->Displayed.Storage;
+        flip.Format = panel->Displayed.Format;
     }
     flip.Visible = flip.Visible && panel->SourceVisible && panel->TargetActive;
     if (flip.Immediate && latched && matches(&flip, &active) &&
-        panel->Displayed.PresentId==flip.PresentId) {
+        panel->Displayed.PresentId==flip.PresentId && panel->Displayed.Format==flip.Format) {
         action->Status=STATUS_SUCCESS;
         return TRUE;
     }
@@ -135,9 +144,11 @@ static BOOLEAN restore_flip(PVOID context)
     return TRUE;
 }
 
-static NTSTATUS flip(TG_GPU_ADAPTER *adapter, TG_GPU_PANEL_FLIP scanout, BOOLEAN mode_change)
+static NTSTATUS flip(TG_GPU_ADAPTER *adapter, TG_GPU_PANEL_FLIP scanout,
+    BOOLEAN mode_change, BOOLEAN shared_primary_transition)
 {
-    FLIP_ACTION action = {.Panel=&adapter->Panel, .Flip=scanout, .Status=STATUS_UNSUCCESSFUL};
+    FLIP_ACTION action = {.Panel=&adapter->Panel, .Flip=scanout, .Status=STATUS_UNSUCCESSFUL,
+        .SharedPrimaryTransition=shared_primary_transition};
     /* A modeset has no scheduled flip receipt to retire the previous primary.
      * Keep the PASSIVE-level call alive until its address and layout are active.
      * Ordinary MMIO flips retain their asynchronous VSync notification path. */
@@ -245,6 +256,7 @@ static NTSTATUS APIENTRY set_primary(HANDLE context, const DXGKARG_SETVIDPNSOURC
             !storage_matches(&allocation, scanout.Rotation))
             return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE_MODE;
         scanout.Storage = binding_storage(&allocation, TG_GPU_PANEL_BINDING_LEGACY, 0);
+        scanout.Format = (D3DDDIFORMAT)allocation.Format;
         status = TgGpuResolveScanoutAddress(&adapter->Tables,
             (UINT64)args->PrimaryAddress.QuadPart, T214_GPU_POST_FB_SIZE, &scanout.Address);
         if (!NT_SUCCESS(status))
@@ -252,7 +264,7 @@ static NTSTATUS APIENTRY set_primary(HANDLE context, const DXGKARG_SETVIDPNSOURC
     } else if (!args->Flags.ModeChange) {
         return STATUS_INVALID_PARAMETER;
     }
-    return flip(adapter, scanout, args->Flags.ModeChange != 0);
+    return flip(adapter, scanout, args->Flags.ModeChange != 0, args->Flags.SharedPrimaryTransition != 0);
 }
 
 static bool full_surface(const RECT *rect, UINT width, UINT height)
@@ -324,12 +336,13 @@ static NTSTATUS APIENTRY set_primary_mpo(HANDLE context,
         if (!native_plane(&plane->PlaneAttributes, &allocation, &scanout.Rotation))
             return STATUS_INVALID_PARAMETER;
         scanout.Storage = binding_storage(&allocation, TG_GPU_PANEL_BINDING_MPO, plane->PlaneAttributes.Rotation);
+        scanout.Format = (D3DDDIFORMAT)allocation.Format;
         status = TgGpuResolveScanoutAddress(&adapter->Tables,
             (UINT64)primary->SegmentAddress.QuadPart, T214_GPU_POST_FB_SIZE, &scanout.Address);
         if (!NT_SUCCESS(status))
             return status;
     }
-    NTSTATUS status=flip(adapter, scanout, FALSE);
+    NTSTATUS status=flip(adapter, scanout, FALSE, FALSE);
     return status==STATUS_DEVICE_BUSY?STATUS_RETRY:status;
 }
 

@@ -52,7 +52,13 @@ static void adapter_caps_contracts()
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
    count = 0;
    CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
+   /* A desktop adapter can negotiate MPO1 only after the public KMT query
+    * returned the rotation caps for its own source. */
+   adapter.desktopPlaneRotation = true;
+   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
    adapter.vk.nvk = false;
+   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
+   adapter.desktopPlaneRotation = false;
    adapter.videoEnabled = false;
    struct { UINT before, caps, after; } out = {0xdeadbeef, 0xffffffff, 0xbeefdead};
    D3D10_2DDIARG_GETCAPS query = {D3D11DDICAPS_3DPIPELINESUPPORT, nullptr, &out.caps, sizeof(out.caps)};

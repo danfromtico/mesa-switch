@@ -1670,7 +1670,8 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(output[2].desc.BaseAddress.QuadPart==0x98000000 &&
           output[2].desc.CpuTranslatedAddress.QuadPart==0x98000000 &&
           output[2].desc.Size==TG_GPU_SCANOUT_SEGMENT_BYTES &&
-          output[2].desc.Flags.CpuVisible && !output[2].desc.Flags.Aperture);
+          output[2].desc.Flags.CpuVisible && output[2].desc.Flags.DirectFlip &&
+          !output[2].desc.Flags.Aperture && !output[1].desc.Flags.DirectFlip);
     for(i=0;i<sizeof(output[2].extension);++i) CHECK(output[2].extension[i]==0xa5);
     CHECK(NT_SUCCESS(TgGpuResolveVidMmPage(e->Tables,TG_GPU_SCANOUT_SEGMENT,PAGE_SIZE,PAGE_SIZE,&address)));
     CHECK(address==0x98001000);
@@ -1733,6 +1734,7 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(driver.WDDMVersion==DXGKDDI_WDDMv2_6 && driver.MiscCaps.ComputeOnly &&
           driver.GpuEngineTopology.NbAsymetricProcessingNodes==1);
     CHECK(!driver.SupportNonVGA && !driver.FlipCaps.FlipOnVSyncMmIo && !driver.SupportSmoothRotation);
+    CHECK(!driver.SupportDirectFlip && !driver.SupportMultiPlaneOverlay);
     CHECK(!driver.PresentationCaps.Value);
     CHECK(driver.MemoryManagementCaps.GpuMmuSupported && driver.SchedulingCaps.PreemptionAware &&
           driver.MemoryManagementCaps.CrossAdapterResource && !driver.MemoryManagementCaps.IoMmuSupported);
@@ -1741,7 +1743,8 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(NT_SUCCESS(d->DxgkDdiQueryAdapterInfo(e,&a)) && driver.MiscCaps.ComputeOnly);
     CHECK(NT_SUCCESS(TgGpuDdiQueryDisplayAdapterInfo(e,&a)));
     CHECK(driver.SupportNonVGA && driver.FlipCaps.FlipOnVSyncMmIo && !driver.MiscCaps.ComputeOnly);
-    CHECK(driver.SupportSmoothRotation && driver.SupportMultiPlaneOverlay && driver.MaxOverlayPlanes==1);
+    CHECK(driver.SupportSmoothRotation && driver.SupportDirectFlip &&
+          driver.SupportMultiPlaneOverlay && driver.MaxOverlayPlanes==1);
     CHECK(driver.MaxQueuedMultiPlaneOverlayFlipVSync==1 && !driver.SupportMultiPlaneOverlayImmediateFlip);
     CHECK(driver.PresentationCaps.NoCacheCoherentApertureMemory &&
           driver.PresentationCaps.NoScreenToScreenBlt && driver.PresentationCaps.NoOverlapScreenBlt &&

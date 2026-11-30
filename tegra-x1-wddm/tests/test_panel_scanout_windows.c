@@ -349,6 +349,34 @@ static void check_reported_child(DRIVER_INITIALIZATION_DATA *d)
     CHECK(model.writes==writes);
 }
 
+static __declspec(noinline) void direct_flip_transition(DRIVER_INITIALIZATION_DATA *d)
+{
+    DXGKARG_SETVIDPNSOURCEADDRESS direct={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
+        .PrimaryAddress={.QuadPart=0x98000000},.hAllocation=&allocations[0],.ContextCount=1,
+        .Flags={.FlipOnNextVSync=1,.SharedPrimaryTransition=1}};
+    const UINT64 old_address=adapter.Panel.Displayed.Address;
+    const UINT64 old_submission=adapter.Panel.NextSubmission;
+    const UINT direct_writes=model.writes;
+    allocations[0].Format=D3DDDIFMT_X8R8G8B8;
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&direct)==STATUS_INVALID_PARAMETER);
+    CHECK(model.writes==direct_writes+2); /* Select and restore the active read bank. */
+    allocations[0].Format=D3DDDIFMT_A8R8G8B8;
+    allocations[0].Rotation=D3DDDI_ROTATION_180; /* Same dimensions, different addressing. */
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&direct)==STATUS_INVALID_PARAMETER);
+    CHECK(model.writes==direct_writes+4 && !model.assembly[T214_DC_STATE_CONTROL]);
+    CHECK(!adapter.Panel.Pending.Address && adapter.Panel.NextSubmission==old_submission);
+    active_is(old_address,TRUE);
+    allocations[0].Rotation=D3DDDI_ROTATION_IDENTITY;
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&direct)==STATUS_SUCCESS);
+    CHECK(adapter.Panel.Pending.Address==(UINT64)direct.PrimaryAddress.QuadPart && adapter.Panel.Displayed.Address==old_address);
+    latch(&model,false);signal_vblank(d);
+    CHECK(model.active[T214_DC_WIN_A_ADDR]==old_address);
+    CHECK(adapter.Panel.CompletedSubmission==old_submission && adapter.Panel.Pending.Address);
+    latch(&model,true);signal_vblank(d);
+    active_is((UINT64)direct.PrimaryAddress.QuadPart,TRUE);
+    CHECK(adapter.Panel.Displayed.Format==D3DDDIFMT_A8R8G8B8 && !adapter.Panel.Pending.Address);
+}
+
 void start(void)
 {
     DRIVER_INITIALIZATION_DATA d={0};TgGpuRegisterPanelLifecycle(&d);
@@ -389,6 +417,8 @@ void start(void)
     }
 
     snapshot_controls(&d);
+    direct_flip_transition(&d);
+
     /* Public capabilities must expose the same single rotating RGB primary
      * that the address/check DDIs accept, without leaking extra-plane caps. */
     DXGKARG_GETMULTIPLANEOVERLAYCAPS caps={.VidPnSourceId=1,.MaxPlanes=99};

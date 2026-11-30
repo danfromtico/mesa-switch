@@ -97,6 +97,7 @@ NTSTATUS TgGpuDescribeScanoutSegment(const TG_GPU_TABLE_SEGMENT *Segment,
     Description->Size = Segment->Scanout.Bytes;
     Description->Flags.CpuVisible = 1;
     Description->Flags.PopulatedFromSystemMemory = 1;
+    Description->Flags.DirectFlip = 1;
     Description->Flags.LocalBudgetGroup = 1;
     return STATUS_SUCCESS;
 }

@@ -4,6 +4,7 @@
  */
 #include "tgd3d.h"
 
+#include <d3dkmthk.h>
 #include <string.h>
 
 using namespace tgd3d;
@@ -34,9 +35,51 @@ static HRESULT APIENTRY CloseAdapter(D3D10DDI_HADAPTER hAdapter)
    return close_native_adapter(static_cast<Adapter *>(hAdapter.pDrvPrivate));
 }
 
-/* Ordinary processes retain the accepted negotiation. WDDM 2.0 is offered
- * only to an explicitly opted-in NVK application, never to the desktop by
- * installing this UMD alone. */
+/* The DWM needs the DXGI 1.4 MPO1 callback to submit a rotated desktop plane.
+ * Require a matching KMD with rotation enabled on its actual active source. */
+static bool is_system_dwm()
+{
+   wchar_t expected[MAX_PATH] = {}, image[MAX_PATH] = {};
+   constexpr wchar_t suffix[] = L"\\dwm.exe";
+   const UINT dirLen = GetSystemDirectoryW(expected, std::size(expected));
+   if (!dirLen || dirLen + std::size(suffix) > std::size(expected))
+      return false;
+   memcpy(expected + dirLen, suffix, sizeof(suffix));
+   const DWORD imageLen = GetModuleFileNameW(nullptr, image, std::size(image));
+   return imageLen && imageLen < std::size(image) &&
+          CompareStringOrdinal(image, -1, expected, -1, TRUE) == CSTR_EQUAL;
+}
+
+static bool query_desktop_plane_rotation(uint64_t luid)
+{
+   HMODULE gdi = GetModuleHandleW(L"gdi32.dll");
+   if (!gdi) return false;
+   const auto open = reinterpret_cast<PFND3DKMT_OPENADAPTERFROMLUID>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTOpenAdapterFromLuid")));
+   const auto query = reinterpret_cast<PFND3DKMT_GETMULTIPLANEOVERLAYCAPS>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTGetMultiPlaneOverlayCaps")));
+   const auto close = reinterpret_cast<PFND3DKMT_CLOSEADAPTER>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTCloseAdapter")));
+   if (!open || !query || !close) return false;
+   D3DKMT_OPENADAPTERFROMLUID adapter{};
+   adapter.AdapterLuid = {static_cast<DWORD>(luid), static_cast<LONG>(luid >> 32)};
+   NTSTATUS status = open(&adapter);
+   D3DKMT_GET_MULTIPLANE_OVERLAY_CAPS caps{};
+   if (status >= 0) {
+      caps.hAdapter = adapter.hAdapter;
+      status = query(&caps);
+      D3DKMT_CLOSEADAPTER done{adapter.hAdapter};
+      const NTSTATUS closed = close(&done);
+      if (status >= 0 && closed < 0) status = closed;
+   }
+   const bool supported = status >= 0 && caps.MaxPlanes == 1 && caps.MaxRGBPlanes == 1 &&
+      caps.MaxYUVPlanes == 0 && caps.OverlayCaps.Version3DDISupport &&
+      caps.OverlayCaps.RotationWithoutIndependentFlip;
+   trace(TGD3D_TRACE_DESKTOP_MPO_CAPS, status < 0 ? HRESULT_FROM_NT(status) : supported ? S_OK : S_FALSE,
+         caps.OverlayCaps.Value, (uint64_t(caps.MaxPlanes) << 32) | caps.MaxRGBPlanes);
+   return supported;
+}
+
 static const UINT64 supported_versions[] = {
    D3D10_0_DDI_SUPPORTED,
    D3D10_0_x_DDI_SUPPORTED,
@@ -48,9 +91,11 @@ static HRESULT APIENTRY GetSupportedVersions(D3D10DDI_HADAPTER h, UINT32 *count,
 {
    if (!h.pDrvPrivate || !count) return E_INVALIDARG;
    wchar_t application[2] = {};
-   const bool modern = static_cast<const Adapter *>(h.pDrvPrivate)->vk.nvk &&
+   const auto *adapter = static_cast<const Adapter *>(h.pDrvPrivate);
+   const bool applicationOptIn =
       GetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", application, std::size(application)) == 1 &&
       application[0] == L'1';
+   const bool modern = adapter->vk.nvk && (adapter->desktopPlaneRotation || applicationOptIn);
    const UINT32 legacy = std::size(supported_versions);
    const UINT32 available = legacy + (modern ? 1 : 0);
    const UINT32 capacity = *count;
@@ -201,6 +246,8 @@ HRESULT tgd3d::open_native_adapter(HANDLE runtime_handle, const D3DDDI_ADAPTERCA
       delete adapter;
       return hr;
    }
+   if (adapter->vk.nvk && is_system_dwm())
+      adapter->desktopPlaneRotation = query_desktop_plane_rotation(luid);
    /* A later failed final GPU wait can outlive the DDI device/adapter.
     * Acquire a counted module reference while failure can still unwind. */
    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
