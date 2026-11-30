@@ -1,40 +1,43 @@
-# 四机型驱动与供电接入复核
+# 四机型驱动接入：本地候选与证据
 
-本轮沿用发布点 `3bd9dcba12c28d1b3a113367525bcea20e2c2c91` 和已选 Lite 运行时 `5c5842f20745`，对照 OLED 进度包、DanilKhmyrov/windows-switch 的 `832d090687f49d6ca1ca7ec6861f096e35089b58`、固定版本的 Switchroot 与 Hekate。候选保存在三个独立本地工作树。本文的构建和模型回归在主机完成，各机型的新候选仍待实机验收。[前一轮机型准备](SWITCH_BOARD_READINESS_20261130.md) · [现有 Lite 验收](lite-kmd-context-callbacks-20261130/README.md)
+本轮从已发布、已验收的 `3bd9dcba12c28d1b3a113367525bcea20e2c2c91` 继续。图形行为提交截至 `c8e900f5e18c1047c453d37b6f82a31883d5f7ae`；WinX 截至 `a423fb5571a91ec8b379583463a7a4386b2b229e`。候选未部署、未晋升、未推送，所有新增 SYS/DLL 尚未签名。本文替代第二轮“初代后端待开发”的过时结论。第一轮准备文档和历史回执继续保留。
 
-## 本轮实现
+用户最新选择为 **优先 SwitchFan + SPB，保留现有 SwBatt**。最终 Kimi 独立复核另存于连续证据目录，不将一次离线构建当作硬件支持声明。
 
-- KMD 在认领 B01 电源前校验返回地址为 `0x31` 或 `0x33`，其他地址在 CLAIM_RAIL 前退出。现有 MAX77812 后端只接受这两个地址，初代 MAX77621 的 `0x1c` 有独立的寄存器和使能方式。回归覆盖两个合法地址、六种错误返回及关闭清理。[平台预检](../windows/platform_io.c) · [平台回归](../tests/test_platform_windows.c)
-- 面板接管记录 Display A 活动窗口的可见性，并据此初始化 `SourceVisible` 和已显示表面。主机模型覆盖 assembly bank 与 active bank 可见性不同的交接，以及现有可见 POST 的取得和归还。[显示控制器](../platform/t214_dc.c) · [面板初始化](../windows/panel.c) · [控制回归](../tests/test_dc_portrait.c)
-- 构建脚本接通 `--render --native-test-version N`，复用既有原生提交及许可入口，同时写入匹配的 INF 版本与 SYS 哈希身份。显示版的 16 个构建产物与修改脚本前逐个相同。纯渲染包使用现有默认 729600 kHz 构建配置，运行时仍须通过供电、校准和启动检查。其 INF 为 ComputeAccelerator，适用于只分配渲染资源的准备配置。[构建入口](../tools/build.py) · [运行时启动入口](../windows/render_miniport.c)
-- windows-switch 的 SwBatt 候选修复了 README 中原始 M1 代码 `0x10` 在关停恢复时被拒绝的问题。M1 关闭时允许恢复低代码，开启 M1 前校验现有电压仍在原有活动范围内。检查和写入使用同一 I2C5 所有权。SwBatt 和 Swhid 等待共享事件超时后退出，只有成功取得事件的调用方才释放。两驱动均构建为 ARM64 SYS，并完成生产请求代码的故障注入模型。此修改针对该供电桥接实现。[上游故障记录与原实现](https://github.com/DanilKhmyrov/windows-switch/blob/832d090687f49d6ca1ca7ec6861f096e35089b58/README.md#gpu) · [SwBatt](https://github.com/DanilKhmyrov/windows-switch/blob/832d090687f49d6ca1ca7ec6861f096e35089b58/drivers/swbatt/swbatt.c)
-- WinX 的 `SWITCH_IOWA_GPU` 在正确的 Hekate/Iowa 配置下发布 12 个 B01 渲染资源和 GSI 189、190。实际 AML 在十组模拟芯片/板型输入中正确判断存在性。独立 EFI 工具增加 `-pmic`，初代读取 MAX77621 状态和 MAX77620 GPIO6，B01 根据 ODM28 相位读取对应 MAX77812。I2C5 已初始化状态及读取失败有本地控制。四款 BL33 与 EFI 均构建，Lite 原始 DSDT 与前轮逐字节一致。
+## 已落地的共用部分与板级分支
 
-## OLED 包差异的处理
+- 四款共用 KMD、NVK、tgd3d 主线与私有 ABI，不另开 OLED 图形栈。KMD 在实际芯片/时钟验证后返回 GM20B `0x12b` 或 `0x12e`；NVK、tgd3d 原生适配器入口及测试客户端同时接受这两种值。未知芯片不伪装 Lite。
+- WinX 使用 HIDREV 与 ODM4 精确识别零售 Icosa/Iowa/Hoag/Aula；SMBIOS、实际板型与构建配置相符才发布节点。未知、混合或原型字段拒绝。Lite 产品标识与系统入口保留。
+- SwitchFan 共用 token claim/release 协议、原始状态保存、隔离前提、失败保留所有权及重复释放语义。SPB/I2C 控制器、资源连接及传输仍复用既有 WinX 实现。
+- Icosa 使用现有 Icosa SwitchFan，专门访问 MAX77621 VOUT/DVS/CONTROL 与 MAX77620 GPIO6/AME。先保存再修改，关断/回滚在 GPU 隔离后恢复。GPIO6 与电源键所用 MAX77620 连接按共享资源与 ShareAccess 接通。
+- T210 使用固定 PLL 分支、运行时读取 speedo/revision，按有来源的 CVB 校核固定 1 V 启动条件；仅支持所列 460800/729600 kHz，超出校核值拒绝。保留原 B01 校准与时钟路径；T210 不进入 C1NA 动态 DVFS。
+- Iowa/Aula 使用独立 `switchb01fan.sys`、SWOA0403/0404 与真实板型/ODM28 PMIC 相位选择，共用 B01 MAX77812 M1 后端。GPU 不依赖 IsLite/CpuConfigured；保留 CPU/DDR 位、较高继承电压，原使能 M1 恢复时不制造关断脉冲。
+- Iowa/Aula 固件新增 I2C1/I2C5/FAN0 依赖、PWM1 风扇和已核实的 PA5/PV4 准备；不映射 PWM0。Icosa/Iowa 提供显式选择的渲染 GPU0。Aula 提供与贡献者源码和 AML 相符的 14 MMIO/3 IRQ 显示资源。
+- Iowa/Aula 独立电池由现有 SwitchBattery 复用：SWOA0315/0316、PdBoard2/3，校验实际板型，只接通 I2C1 0x36/0x6b。报告 SOC/电压/温度/充电/外接电源，沿用限定 REG05 定时器策略；不写猜测的充电电流、电压或校准。与 Lite 的 PD 限流表明确分开。
 
-按统一换行比较，进度包的 KMD 与发布点共有 61 个文件差异。`platform/t214_power.c` 和 `windows/platform_io.c` 在该发布点与 OLED 包相同。SwBatt 设备识别、旧查询格式和重连处理已在主线，其回归保留了与 SwitchFan 的区别。[SwBatt 兼容控制](../tests/test_platform_windows.c)
+## 来源与 OLED 修复取舍
 
-| 差异 | 结论及现有路径 |
-| --- | --- |
-| 重启后的 IoStatus、回滚和 Channel 绑定 | `TgGpuRestartBackendEx` 已在启动后检查 IoStatus、失败时清理，并在新启动前清空 Channel。ISR 武装成功后才启动 worker。复用主线。 |
-| 故障 epoch、BAR1 完成值和通知 | 主线保持故障归属、同步通知及失败返回。旧包的 CPU 镜像替代、更新 epoch 后退役、未同步直接通知尚无同次状态证据，仍需 OLED 的完整故障记录。 |
-| 重启失败返回成功、BUSY/RETRY 后不请求恢复 | 成功返回会掩盖未恢复硬件或丢失已承诺的 fence。主线保留既有恢复责任。 |
-| 缺失 MMIO 与第三中断的合成 | 本轮从固件提供有来源的 GPU0。Windows 资源解析继续使用实际分配的范围和中断。 |
-| 面板可见性与额外 child indication | 已采用活动窗口可见性。主线成功启动后发布 child，既有查询独立于 DC 当前所有权。额外通知缺少同次启动需求证据。 |
-| VidPN 的 release_path | 原实现各条已取得 path 的正常及失败出口都有释放，且会传回释放错误。借用的 topology handle 无需额外释放。 |
-| 2 GiB aperture 和 RAMFC 高字 | 容量调整是作者试验值。主线私有命令块限于 4 GiB 以下，并显式拒绝更高地址；高字在当前有效域中为零。 |
-| RGBA 转换、payload 拷贝、轮询和计时 | 保留已验收主线的呈现、拷贝优化及 ETW 计时。旧 OLED 包缺少相应近期实现。 |
-| ArmStart、独立日志和关闭 DVFS 开关 | 继续使用主线许可与诊断入口。SwBatt 的 mode 0 已提供固定时钟策略。 |
-| Windows 主机跳过测试与纯渲染原生版本 | 保留完整本地测试；纯渲染原生版本已接通，并完成目标构建。 |
+固定来源：Switchroot DTS `cf785c4c176499b301170d79fe57b77f365b73cd`；Hekate `8e1392df4569ac501a115867056b13c361429e9e`；Switchroot kernel `2d0059fd3167a8df756de2aa0489d4aa70a9fc15`；nvgpu `1ae0167d360287ca78f5a2572f0de42594140312`；windows-switch `832d090687f49d6ca1ca7ec6861f096e35089b58`。旧 OLED 包与 20261130-2340 新包分别登记原件哈希、源码版本、报告与产物。
 
-Windows 的映射回调使用分配给适配器的已翻译资源。重启回调的成功返回代表该调用已成功完成，因此本轮保留实际失败状态。[内存映射契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/dispmprt/nc-dispmprt-dxgkcb_map_memory) · [重启契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_restartfromtimeout)
+新包 bundle 的 `d14f7b4837a3f13b7f71dd5d9e71f56caa41da2a` 已验证包含发布点 3bd9dcba12c。79 个变更路径（含17个备份）逐个登记。本候选采纳真实 POST boot_visible、原生纯渲染构建、必要枚举封装及 NVK DDI11.1 runtime transport 路由。主线已有上下文早初始化、Size/Version 回调前缀、恢复错误回传、RGBA/呈现和性能优化继续保留。
 
-## 初代与 B01 的接入边界
+`step.log` 的旧实现每行同步打开、write-through 写入、关闭文件，热路径调用会触发排空。用户随后确认“step.log 修复以后，SwBatt路线桌面也流畅了”。因此不再把该轮卡顿归因于 SwBatt；这条反馈是用户物理观测，尚没有对应启动号/完整哈希的本任务验收。
 
-初代设备树的 GPU 使用 I2C5 地址 `0x1c` 的 MAX77621，并指定 MAX77620 GPIO6 作为使能信号。VOUT、VOUT_DVS、CONTROL1/2 的配置和步进有公开实现。Hekate 的通用默认表与 Switchroot 的板级初始化约束各有适用路径。新 EFI 入口可取得本机原始状态，以确定交接时哪组使能与 DVS 配置实际生效。[Icosa 连接](https://github.com/CTCaer/switch-l4t-platform-t210-nx/blob/cf785c4c176499b301170d79fe57b77f365b73cd/kernel-dts/nx-platforms/tegra210-odin-pmic.dtsi#L54) · [Hekate 寄存器与配置](https://github.com/CTCaer/hekate/blob/8e1392df4569ac501a115867056b13c361429e9e/bdk/power/max7762x.c) · [MAX77621 Linux 驱动](https://github.com/CTCaer/switch-l4t-kernel-4.9/blob/2d0059fd3167a8df756de2aa0489d4aa70a9fc15/drivers/regulator/max8973-regulator.c)
+新报告把所述 Code43 定位为一次性许可未装填，并报告硬件 D3D11 FL11_0 与 Clear 读回。旧的退出挂死记录不由桌面流畅自动销案。不导入同步文件日志、绕过 fault epoch/完成同步、吞掉 RestartFromTimeout 错误、合成未分配资源、2 GiB 容量试验或把 BUSY/RETRY 丢弃后报告 SUCCESS 的实验。DispatchGate 有界等待必须保留提交/完成责任，不能以超时本身声称退出修复。
 
-Linux 的 GPU 供电流程先取得 regulator，再处理时钟、reset、clamp 和 MC。GPCPLL 模式与电压约束还依赖 speedo、SKU 和校准。当前 Windows 图形后端的时钟实现针对 B01，SwBatt 的 GPU 桥接也只实现 MAX77812。初代完整渲染仍需要独立的 Windows MAX77621/GPIO6 所有权及 T210 时钟接入。此次已完成其连接与顺序追踪、原始状态采集入口和 B01 误认领防止；确定初代候选运行配置所缺的实机数据是启动时 regulator/DVS/GPIO6 状态、芯片 speedo/校准、Windows 中 I2C5/PMIC 的当前所有者及重启恢复回读。[GPU 供电顺序](https://github.com/CTCaer/switch-l4t-kernel-nvgpu/blob/1ae0167d360287ca78f5a2572f0de42594140312/drivers/gpu/nvgpu/os/linux/platform_gk20a_tegra.c) · [GPCPLL 选择](https://github.com/CTCaer/switch-l4t-kernel-nvgpu/blob/1ae0167d360287ca78f5a2572f0de42594140312/drivers/gpu/nvgpu/gm20b/clk_gm20b.c) · [SKU 与 speedo](https://github.com/CTCaer/switch-l4t-kernel-4.9/blob/2d0059fd3167a8df756de2aa0489d4aa70a9fc15/drivers/soc/tegra/fuse/speedo-tegra210.c)
+## 验证范围
 
-Iowa、Hoag、Aula 复用已存在的 B01 KMD 后端。WinX 的 Lite 使用 SwitchFan 所有者，windows-switch 配置使用 SwBatt 和 Swhid 的共享总线事件。后续实机需确认实际安装的是哪条供电路径，以及同次启动的 PMIC 相位、模块完整哈希和恢复结果。GPU0、POST、Display A 的资源已分别对照上游补丁和用户提供固件；windows-switch 的 edk2-stable202102 补丁组合与当前 WinX 的 edk2-stable202402 构建分别保留。[B01 电源树](https://github.com/CTCaer/switch-l4t-platform-t210-nx/blob/cf785c4c176499b301170d79fe57b77f365b73cd/kernel-dts/nx-platforms/tegra210b01-nx-pmic.dtsi) · [固件构建开关](https://github.com/DanilKhmyrov/windows-switch/blob/832d090687f49d6ca1ca7ec6861f096e35089b58/uefi/container-build.sh)
+- KMD：本地主机 core/power/clock 回归和正式 ARM64 显示、纯渲染目标构建；real-WDK 的 platform/context/hardware/panel 四个可执行程序在 Unicorn CPU 模型通过，后两项按相同产物哈希复用有效记录。这不是 Windows 内核或 GPU 实机运行。
+- SwitchFan：生产请求/后端模型覆盖两个 B01 板型及两种 PMIC 相位、token、调用者模式、温度/电压、原值恢复、CPU/DDR 位保留和故障重试；Icosa 覆盖 GPIO6/CONTROL/低原值恢复和失败保留。风扇与 Hekate 43 组既有轨迹比较、新 B01 48 组启动/错配控制通过。
+- 固件：四款 AARCH64 BL33/嵌入 DSDT 检查；Iowa/Aula 新 BAT0 另有 12 组 ACPICA 真实 AML 存在性控制及连接/依赖核对。Lite 完整 DSDT 与同选项 WinX 原版相同，候选 BL33 与前一轮离线候选相同；不能据此声称与现用实机 BL33 相同。
+- 电池：生产板型/资源入口与状态读取、PD 算术表、充电定时器/错误和恢复、battc IRP 所有权回归通过；B01/Lite ARM64 SYS 构建通过。
+- NVK：ARM64、ARM64EC、x86 三目标构建，KMT 22 个主机控制通过。tgd3d：三目标 DLL 与真实 WDK/SDK 头文件 contract EXE 构建；CreateDevice 18 控制及原生适配器准入/回滚 28 控制通过。完整 Windows contract EXE 尚未运行。
+- ABI：原生 ARM64 保留；x64/ARM64EC 客户端使用完整 ARM64EC `tg_nvk_x64.dll`/`tg_d3d_x64.dll`；x86 保留私有 ICD。PE/CHPE 与导出检查独立记录。未生成完整 ARM64X，也未把已有系统转发器记为完整实现。桌面 DXVK 原生 ARM64 包保持。
 
-作者报告中的 OLED Code 0、Vulkan 读回和 11 月 29 日 14时52分面板接管属于各自组件组合。18时40分至18时45分的记录是另一固件组合下的 Code 43，负载卡住也仍有记录。当前源码审查无法为这些历史轮次补齐同次启动身份、ISR/worker 与故障时序。新候选的 OLED 验收保留待实机状态。
+## 明确边界与后续验收
+
+四板 GPU 软件准备不等于四板 Windows 全系统支持。Iowa/Aula 本配置尚未接入 XUSB/UPHY、PX3 VBUS/PK5 VCONN/PD/DP；未发布第三个 PD SPB 连接。现有 SwitchAudio 有 ALC5639/PV6 耳机路径，但该 GPU 配置未枚举 AUD0。SwBatt 的整机临界温度关机与完整充电策略没有因接通 GPU PMIC 自动得到替代。上述是具体软件配套缺口，另列于交接，不能伪称“只缺实机”。OLED Windows 动态亮度、可拆手柄也未由本 GPU 包宣称完成。
+
+用户暂不使用实机。Lite 新候选兼容性验证放最后，需 GPU 主聊明确交还窗口；此前先按当时最新回执保存真实固件/ACPI/组件回滚组合。其他三款各需对应机器验证 PMIC/校准、启动 Code0、真实 DLL 路径及全哈希、绘图/退出、呈现与恢复。ARM64EC 要分别用 x64、ARM64EC 客户端验收；x86 按私有入口。任何不明重启登记开放故障，不晋升相关候选。永久许可、一次性许可与发布流程保持仓库现状。
+
+本机连续证据目录：`/Users/rujian/Documents/Codex/switch-four-board-prep-20261130`；入口 `HANDOFF.md`、`board-status.json`、`handoff.json`、`final-review/`，保留每轮输入、构建、回归及最终 Kimi 复核结论。
