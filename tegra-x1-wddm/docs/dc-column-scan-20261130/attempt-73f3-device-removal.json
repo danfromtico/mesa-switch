@@ -1,0 +1,173 @@
+{
+  "source": "73f3feb45c684e919a7503d4a7ad45a12f13b550",
+  "boot": 129206,
+  "kernel": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "43b386f264ef8e1fd7770ec714f2ebd85162299b389c4ba9baed12d1ad9a14af"
+  },
+  "one_use": true,
+  "token_value": 0,
+  "permanent": false,
+  "code": 0,
+  "modules": [
+    {
+      "pid": 1440,
+      "proc": "dwm",
+      "start": "2026-11-30T21:50:25.1545774Z",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-73f3feb45c68\\app\\TegraGpuD3DVk.dll",
+      "sha": "8bcf59fd788160c88d0edace540a2af80866a534812d06e05bbefde65a96c76a"
+    },
+    {
+      "pid": 1440,
+      "proc": "dwm",
+      "start": "2026-11-30T21:50:25.1545774Z",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-73f3feb45c68\\app\\libvulkan_nouveau.dll",
+      "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+    },
+    {
+      "pid": 1440,
+      "proc": "dwm",
+      "start": "2026-11-30T21:50:25.1545774Z",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-73f3feb45c68\\app\\tg_nvk_arm64.DLL",
+      "sha": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+    }
+  ],
+  "capabilities": {
+    "luid": "0000000000005c26",
+    "source_id": 0,
+    "source_flags": 1,
+    "path_flags": 1,
+    "target_available": 1,
+    "target_rotation": 2,
+    "mpo_status": "00000000",
+    "mpo": 1,
+    "direct_status": "00000000",
+    "direct": 1,
+    "mpo3_status": "00000000",
+    "mpo3": 1,
+    "kernel_caps_status": "00000000",
+    "kernel_caps": 1,
+    "caps_status": "00000000",
+    "max_planes": 1,
+    "rgb_planes": 1,
+    "caps": 2050,
+    "segment_statistics_available": true,
+    "adapter_statistics_status": "00000000",
+    "segment_statistics": [
+      {
+        "index": 0,
+        "status": "00000000",
+        "aperture": 0,
+        "commit_limit": 16777216,
+        "bytes_committed": 2883584,
+        "bytes_resident": 2883584
+      },
+      {
+        "index": 1,
+        "status": "00000000",
+        "aperture": 1,
+        "commit_limit": 1048576,
+        "bytes_committed": 0,
+        "bytes_resident": 0
+      },
+      {
+        "index": 2,
+        "status": "00000000",
+        "aperture": 0,
+        "commit_limit": 209715200,
+        "bytes_committed": 11059200,
+        "bytes_resident": 11059200
+      },
+      {
+        "index": 3,
+        "status": "00000000",
+        "aperture": 1,
+        "commit_limit": 18446744073709551615,
+        "bytes_committed": 60780544,
+        "bytes_resident": 60780544
+      }
+    ],
+    "close_status": "00000000"
+  },
+  "active_dc": {
+    "requested_luid": "0000000000005c26",
+    "width": 720,
+    "height": 1280,
+    "pitch": 2880,
+    "rotation": 0,
+    "options": 0,
+    "target_active": 1,
+    "source_visible": 0,
+    "displayed_binding": {
+      "address": "00000000e9908000",
+      "present": 0,
+      "submission": 454,
+      "width": 720,
+      "height": 1280,
+      "pitch": 2880,
+      "storage_rotation": 1,
+      "mode_rotation": 2,
+      "plane_rotation": 1,
+      "origin": 2,
+      "physical_rotation": 0,
+      "visible": 0
+    },
+    "completed_submission": 454
+  },
+  "early_snapshots": 2,
+  "dwm_pid": 1440,
+  "startup_device_removed_errors": 154,
+  "startup_events_lost": 106,
+  "unfiltered_live_events_lost": 4792240,
+  "short_filtered_trace_seconds": 5,
+  "filtered_lost": 0,
+  "dwm_error_marks": 11,
+  "mark_from_user_mode": 1,
+  "mark_reason": 6,
+  "later_umd_site": "tgd3d_cmd.cpp:54",
+  "mpo3_requests_in_filtered_capture": 0,
+  "os_adapter_resets_in_filtered_capture": 0,
+  "active_physical_column_proved": false,
+  "direction_changes_requested": 0,
+  "physical_screen_observation": null,
+  "cause": "DWM marked each sampled graphics device in error before the UMD observed removal. The triggering user-mode call and its underlying error remain unresolved. Windows requested the source be hidden; the display window enable bit was clear.",
+  "originals": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/candidate-start-qualified.stdout",
+      "sha256": "b96288b3ce966d2351e49fd41121515fc25d25ec8efc526212c0898eb2d4f495"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/candidate-segment-caps.case.json",
+      "sha256": "d03467684111c36ac2ec7f377ae29fd318fda0e358fa5786ec9e170597e145b3"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/candidate-initial-active.case.json",
+      "sha256": "e0b1e40a46a57d60ec690075fa7a16af0b66423b8a109e98e3933915384ccae1"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/read-early-observer.stdout",
+      "sha256": "6f758d19bb0af8d82804e2e173dcecfdf368202092ab8385a27fbfb7ace13ebf"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/startup-display-path.json",
+      "sha256": "eaccc617f27aeea9976385d72b1297d42ff4c302a02b09e1ef78e9b0ae641ce4"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/startup-umd-device-episodes.json",
+      "sha256": "e18cc9d9b5d7e0fae9807150c6e473bd7844dd16e07b256c5616f81b25d3c244"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/narrow-user-device-removals.json",
+      "sha256": "f30287932359a6ec874b7a72c2f86c8c91cc31ab62926760d5311401dbd1ebd1"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/narrow-mpo-completions.json",
+      "sha256": "8e299b0a5fabb418d4a038227e031794f228760a45349d878688aae55d01cf17"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/before-restore-boot-slots.stdout",
+      "sha256": "97f204f6a878c727ec8b6125cc136153606452cf02e576b16ed5c9e3eb218b61"
+    }
+  ]
+}

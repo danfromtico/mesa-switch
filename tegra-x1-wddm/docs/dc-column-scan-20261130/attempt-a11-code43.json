@@ -1,0 +1,35 @@
+{
+  "candidate_source": "a11e58bfd6ef582dd337a70191debbd8a76ab7e0",
+  "kmd": "3629294670e01a269bb8807722b8d12a494e2bfa544e3d717a5ecd3aa49c2272",
+  "boot": 127335,
+  "status": "activation_failed_Code43",
+  "native_dwm_observed": false,
+  "trial_permission_consumed": true,
+  "persistent_permission": false,
+  "gate_hardware_panel_status": [
+    0,
+    0,
+    0
+  ],
+  "unexpected_restart_observed": false,
+  "notes": "No direction changes or GPU workload on failed boot. PnP411/0xC00000E5 precedes this boot and also occurs on first candidate staging behind the closed gate; it is not treated as this activation cause. Root cause unknown. Stop functional testing, disarm and restore the selected daily stack.",
+  "raw": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial/inspect-v5-boot-code43.stdout",
+      "sha256": "ed29f9cdb45fa5e8333321c9d4562cfdcbd2570baa83f1b534fb1dfe80ac0548"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial/v5-startup-parameters.stdout",
+      "sha256": "a8a2a18a776230ec40b5563b2fda0039d4f89037fecee2b2a53ddc4d96afc0dd"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial/request-arm-column-v5.json",
+      "sha256": "776356ddeeacdc9249c4ca8163311fa9bb53c06bfc492437dd456ec6454693b2"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial/v5-pnp-failure-events.stdout",
+      "sha256": "2cde021e174838c958f82f4ad0b640fe27105328b2b9e22798d02c7ba76bec2b"
+    }
+  ],
+  "accepted": false
+}

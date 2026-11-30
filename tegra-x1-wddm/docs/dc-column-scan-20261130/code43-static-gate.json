@@ -1,0 +1,34 @@
+{
+  "scope": "Static initialization check in the Windows image captured after daily restoration",
+  "image": {
+    "name": "dxgkrnl.sys",
+    "version": "10.0.22621.2792",
+    "boot": 127524,
+    "sha256": "99d425e1c997eae32909fa4f37d6c8e2e846a5374c602295546c8be2547aa5e6"
+  },
+  "public_pdb": {
+    "guid": "797F457A-6488-C67C-8E55-B0F3E771DC32",
+    "pe_and_dbi_age": 1,
+    "info_stream_age": 2,
+    "sha256": "7f0a811d1c74569f9dbe428cc2d73355beb4e0864b7b77c81e1bbf3540fa74e9"
+  },
+  "kernel_check": {
+    "rva": "0x183354",
+    "function": "DXGADAPTER::Initialize",
+    "caps_object_offset": "0x908",
+    "DXGK_DRIVERCAPS_SupportMultiPlaneOverlay_offset": "0x21c",
+    "DXGK_DRIVERCAPS_SupportDirectFlip_offset": "0x21b",
+    "diagnostic_rva": "0x1b0198",
+    "failure_return_rva": "0x182110",
+    "status": "STATUS_INVALID_PARAMETER (0xc000000d)",
+    "rejects": {
+      "SupportMultiPlaneOverlay": true,
+      "SupportDirectFlip": false
+    }
+  },
+  "failed_boot": 127335,
+  "live_branch_observed": false,
+  "revised_candidate": "412c0c7319aae291c10b4783093d81edfe7334e2",
+  "raw_review_sha256": "84b076e32ca9286287fdaa4046f7c9476bad26a107e96f8e63be04c815b93eda",
+  "resolution": "Revised one-use startup and column-scan validation pending"
+}
