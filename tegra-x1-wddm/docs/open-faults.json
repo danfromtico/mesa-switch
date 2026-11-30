@@ -2332,15 +2332,40 @@
         "scanout-segment-startup"
       ],
       "trigger": "One-use activation of 59cda041a6cc with the size-negotiated scanout segment. One marked shutdown on boot 128541 was followed by kernel boots 128633 and 128647 and System 41/6008.",
-      "cause": "Unknown. The recovered boot saw a consumed token, closed gate and Code 43. The retained evidence leaves the first-boot KMD load, segment allocation and active DC layout unresolved.",
+      "cause": "The interrupted boot reached native DWM and a real 200 MiB scanout segment. Windows queued six MPO3 PresentIds and received address-based VSync reports instead of those IDs. Five adapter resets followed with the render fences complete. The OS shutdown cause remains open. The follow-up candidate encountered a separate device-recreation loop.",
       "daily_workaround": "Use the current accepted daily selection and its verified recovery material. Keep this candidate disabled.",
       "close_when": "Locate or independently exclude the cause of the interrupted startup and validate a corrected startup under one-use permission. Verify native DWM, the intended segment, matched active DC and primary layout, direction transitions and restoration.",
       "resolution": null,
       "evidence": [
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/boot-128633-system-trace.json"
       ],
       "evidence_hashes": {
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json": "fc1f19b238837325c25f04518a69df684ef8673d23f5f433897306fd1c8b76a0"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json": "fc1f19b238837325c25f04518a69df684ef8673d23f5f433897306fd1c8b76a0",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/boot-128633-system-trace.json": "0019e4f11ec59c3cea098bc71727e26d304f389ac94f78c012eee7c460661a70"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
+    },
+    {
+      "id": "DC-MPO-DWM-RECREATE-129206",
+      "status": "open",
+      "kind": "presentation-device-removal",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation",
+        "mpo-completion"
+      ],
+      "trigger": "One-use startup of 73f3feb45c68 with the full scanout segment and corrected VBlank dispatch. DWM repeatedly recreated its native device while Window A remained hidden.",
+      "cause": "DWM marked each sampled graphics device in error before the UMD observed removal. The triggering user-mode call and its underlying error remain unresolved. Windows requested the source be hidden; the display window enable bit was clear.",
+      "daily_workaround": "Use the latest accepted daily profile. Keep this candidate disabled.",
+      "close_when": "Identify the first failing user-mode operation, verify stable DWM, successful distinct MPO3 flip completions and a visible matched DC layout on a materially corrected candidate, then qualify direction changes and recovery.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-73f3-device-removal.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-73f3-device-removal.json": "02afa501d003103501b5cd043230c5f40b439139c6caf1dc45d706b12a4dc1d0"
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
