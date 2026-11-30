@@ -52,9 +52,12 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;
-        /* MPO3 also carries the ordinary primary on current Windows. That
-         * entry point does not imply support for extra overlay planes:
-         * SupportMultiPlaneOverlay and MaxOverlayPlanes remain zero. */
+        /* One RGB plane, including the DWM primary. WDDM 2.2+ obtains its
+         * rotation caps through GetMultiPlaneOverlayCaps; registering the
+         * MPO3 address DDI alone does not advertise hardware rotation. */
+        caps.SupportMultiPlaneOverlay=display;
+        caps.MaxOverlayPlanes=display?1:0;
+        caps.MaxQueuedMultiPlaneOverlayFlipVSync=display?1:0;
         /* QUERYSEGMENT4 exposes only a noncoherent paging aperture. */
         caps.PresentationCaps.NoCacheCoherentApertureMemory=display;
         /* The fixed-panel Present path copies between shadow and primary;

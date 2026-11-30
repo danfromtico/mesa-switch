@@ -1741,7 +1741,8 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(NT_SUCCESS(d->DxgkDdiQueryAdapterInfo(e,&a)) && driver.MiscCaps.ComputeOnly);
     CHECK(NT_SUCCESS(TgGpuDdiQueryDisplayAdapterInfo(e,&a)));
     CHECK(driver.SupportNonVGA && driver.FlipCaps.FlipOnVSyncMmIo && !driver.MiscCaps.ComputeOnly);
-    CHECK(driver.SupportSmoothRotation && !driver.SupportMultiPlaneOverlay && !driver.MaxOverlayPlanes);
+    CHECK(driver.SupportSmoothRotation && driver.SupportMultiPlaneOverlay && driver.MaxOverlayPlanes==1);
+    CHECK(driver.MaxQueuedMultiPlaneOverlayFlipVSync==1 && !driver.SupportMultiPlaneOverlayImmediateFlip);
     CHECK(driver.PresentationCaps.NoCacheCoherentApertureMemory &&
           driver.PresentationCaps.NoScreenToScreenBlt && driver.PresentationCaps.NoOverlapScreenBlt &&
           !output[1].desc.Flags.CacheCoherent && !driver.PresentationCaps.SupportKernelModeCommandBuffer);

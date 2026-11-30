@@ -333,6 +333,26 @@ static NTSTATUS APIENTRY set_primary_mpo(HANDLE context,
     return status==STATUS_DEVICE_BUSY?STATUS_RETRY:status;
 }
 
+static NTSTATUS APIENTRY get_mpo_caps(HANDLE context, DXGKARG_GETMULTIPLANEOVERLAYCAPS *args)
+{
+    PAGED_CODE();
+    TG_GPU_ADAPTER *adapter = context;
+    if (!adapter || !args)
+        return STATUS_INVALID_PARAMETER;
+    if (args->VidPnSourceId != 0)
+        return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE;
+    if (!adapter->Panel.Dc.owned)
+        return STATUS_DEVICE_NOT_READY;
+    /* Window A is the sole full-panel RGB input. Match the UMD's rotation
+     * capability; check_mpo still validates the exact allocation and rects.
+     * Do not advertise extra planes, stretching, YUV or independent flip. */
+    *args = (DXGKARG_GETMULTIPLANEOVERLAYCAPS){
+        .MaxPlanes = 1, .MaxRGBPlanes = 1,
+        .OverlayCaps = {.RotationWithoutIndependentFlip = 1},
+        .MaxStretchFactor = 1.0f, .MaxShrinkFactor = 1.0f};
+    return STATUS_SUCCESS;
+}
+
 static NTSTATUS APIENTRY check_mpo(HANDLE context, DXGKARG_CHECKMULTIPLANEOVERLAYSUPPORT3 *args)
 {
     PAGED_CODE();
@@ -930,6 +950,7 @@ void TgGpuRegisterPanelScanout(DRIVER_INITIALIZATION_DATA *ddis)
     ddis->DxgkDdiSetVidPnSourceAddress = set_primary;
     ddis->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3 = set_primary_mpo;
     ddis->DxgkDdiCheckMultiPlaneOverlaySupport3 = check_mpo;
+    ddis->DxgkDdiGetMultiPlaneOverlayCaps = get_mpo_caps;
     ddis->DxgkDdiEscape = panel_escape;
     ddis->DxgkDdiSystemDisplayEnable = system_display_enable;
     ddis->DxgkDdiSystemDisplayWrite = system_display_write;

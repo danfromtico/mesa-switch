@@ -9,3 +9,7 @@
 同步模式/立即请求超时后会在同一序列化下把 armed fetch 改回仍存活的旧绑定，并等待实际恢复；恢复超时不报告成功，保留 Pending。新增 v2 只读快照直接保留提交时的存储描述、MPO 请求方向和内部提交序号，v1 仍兼容。完全失去控制器/同步能力时的 OS 驻留行为尚无实机证据；不把保留元数据当作额外驻留引用。当前准备候选包与恢复清单，之后自主协调实机窗口。普通 DWM 是否实际产生横向存储尚未观察；不能用模型替代。历史切向重启已在 open-faults.json 单列，根因未知，相关晋升保持阻止。
 
 实现参照是已有历史四向布局审计；没有回滚旧提交或带入其它候选。以权威 current-baseline/current-connection 和主会话明确交窗为设备操作前提，旧提交与旧 IP 不作为恢复目标。
+
+首个候选698dc26e4c01已在一次性许可boot127152运行。普通桌面逻辑90/270/0/180及返回90均成功，读回仍为720×1280、pitch2880、identity MPO主平面；这不是列扫描验收，不能晋升。原始逐次寄存器/同址绑定、模式调用日志及启动ETL保存在独立证据目录switch-dc-column-evidence-20261130/trial；尾部只有计划1074和新boot，无新增异常重启记录。
+
+后续差异补齐WDDM2.2+的DxgkDdiGetMultiPlaneOverlayCaps：只声明包含DWM主平面的一个RGB输入、四向旋转且不支持IndependentFlip；公开驱动caps与现有UMD单平面caps一致。该入口按微软WDDM2.2规则由KMD提供（https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_getmultiplaneoverlaycaps）。布局、精确矩形、allocation所有权和活动锁存检查仍由原有check/address路径执行。它是基于缺失协商入口的下一项候选，不代表DWM已选择横向存储，须另存新实机回执。
