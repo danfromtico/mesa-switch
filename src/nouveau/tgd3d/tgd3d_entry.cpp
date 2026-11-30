@@ -180,7 +180,8 @@ HRESULT tgd3d::open_native_adapter(HANDLE runtime_handle, const D3DDDI_ADAPTERCA
    const uint32_t required = TG_GPU_ADAPTER_LUID_VALID | TG_GPU_ADAPTER_NATIVE_SUBMIT;
    const uint64_t luid = (uint64_t)(uint32_t)info.luid_high << 32 | info.luid_low;
    if (info.version != TG_GPU_ADAPTER_ABI || info.size != sizeof(info) || info.reserved ||
-       (info.flags & required) != required || info.vendor != 0x10de || info.chipset != 0x12e ||
+       (info.flags & required) != required || info.vendor != 0x10de ||
+       (info.chipset != 0x12b && info.chipset != 0x12e) ||
        !info.memory_budget_bytes || info.memory_budget_bytes > TG_GPU_MEMORY_BUDGET_BYTES || !luid)
       return DXGI_ERROR_UNSUPPORTED;
 
