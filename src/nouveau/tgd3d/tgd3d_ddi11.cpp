@@ -232,18 +232,10 @@ static SIZE_T APIENTRY BlendSize(D3D10DDI_HDEVICE, const D3D11_1_DDI_BLEND_DESC 
    return sizeof(BlendState);
 }
 
-static bool same_blend(const D3D11_1_DDI_RENDER_TARGET_BLEND_DESC &a,
-                       const D3D11_1_DDI_RENDER_TARGET_BLEND_DESC &b)
-{
-   return a.SrcBlend == b.SrcBlend && a.DestBlend == b.DestBlend && a.BlendOp == b.BlendOp &&
-          a.SrcBlendAlpha == b.SrcBlendAlpha && a.DestBlendAlpha == b.DestBlendAlpha &&
-          a.BlendOpAlpha == b.BlendOpAlpha;
-}
-
 static void APIENTRY CreateBlend(D3D10DDI_HDEVICE h, const D3D11_1_DDI_BLEND_DESC *in,
                                  D3D10DDI_HBLENDSTATE handle, D3D10DDI_HRTBLENDSTATE rt)
 {
-   if (!in) { TG_ERROR(D(h), E_INVALIDARG); return; }
+   if (!in || !handle.pDrvPrivate) { TG_ERROR(D(h), E_INVALIDARG); return; }
    D3D10_DDI_BLEND_DESC desc = {};
    desc.AlphaToCoverageEnable = in->AlphaToCoverageEnable;
    const auto &first = in->RenderTarget[0];
@@ -267,15 +259,15 @@ static void APIENTRY CreateBlend(D3D10DDI_HDEVICE h, const D3D11_1_DDI_BLEND_DES
                                    static_cast<UINT>(target.LogicOp) >= std::size(ops))) {
          TG_ERROR(D(h), E_INVALIDARG); return;
       }
-      if (target.BlendEnable && !same_blend(first, target)) {
-         TG_ERROR(D(h), DXGI_ERROR_UNSUPPORTED); return;
-      }
       desc.BlendEnable[i] = target.BlendEnable;
       desc.RenderTargetWriteMask[i] = target.RenderTargetWriteMask;
    }
-   legacy().pfnCreateBlendState(h, &desc, handle, rt);
+   auto *state = new (handle.pDrvPrivate) BlendState();
+   state->desc = desc;
+   for (UINT i = 0; i < D3D10_DDI_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
+      state->set_target(i, in->RenderTarget[in->IndependentBlendEnable ? i : 0]);
+   (void)rt;
    if (first.LogicOpEnable) {
-      auto *state = static_cast<BlendState *>(handle.pDrvPrivate);
       state->logicOpEnabled = true;
       state->logicOp = ops[first.LogicOp];
    }

@@ -1758,7 +1758,7 @@ static void packed_additional_contract()
       if(mode) CHECK(ds.depth_compare==VK_COMPARE_OP_GREATER&&ds.stencil_test&&ds.reference==0x1234&&ds.read_mask==0xa5&&ds.write_mask==0x5a&&ds.front[0]==VK_STENCIL_OP_REPLACE&&ds.back[0]==VK_STENCIL_OP_ZERO);
       BlendState blend={};blend.logicOpEnabled=true;blend.logicOp=VK_LOGIC_OP_XOR;
       blend.desc.BlendEnable[0]=TRUE;blend.desc.RenderTargetWriteMask[0]=0xd;blend.desc.AlphaToCoverageEnable=TRUE;
-      blend.equation={VK_BLEND_FACTOR_SRC_ALPHA,VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,VK_BLEND_OP_ADD,VK_BLEND_FACTOR_ONE,VK_BLEND_FACTOR_ZERO,VK_BLEND_OP_MAX};
+      blend.equations[0]={VK_BLEND_FACTOR_SRC_ALPHA,VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,VK_BLEND_OP_ADD,VK_BLEND_FACTOR_ONE,VK_BLEND_FACTOR_ZERO,VK_BLEND_OP_MAX};
       dev.blend=&blend;dev.blendFactor[0]=0.25f;view.formatFlags=FMT_UINT|FMT_ALPHA_ONE;dev.dirty=DIRTY_BLEND;
       t.pfnDraw({&dev},3,0);CHECK(oldBlend==(accept?0u:13u)&&packedBlend==(mode?2u:0u));
       if(mode) CHECK(bs.logic_enable&&bs.logic_op==VK_LOGIC_OP_XOR&&!bs.blend_enable&&bs.write_mask==5&&bs.coverage_enable&&bs.constants[0]==0.25f&&bs.equation[0]==VK_BLEND_FACTOR_SRC_ALPHA);
@@ -1774,6 +1774,66 @@ static void packed_additional_contract()
       dev.depthStencil=nullptr;dev.blend=nullptr;
    }
    std::puts("PASS: depth 9 to 1 and single-blend 6/7 to 1, defaults/changes/clean/rejection, integer/X8 masks, MRT/zero fallback and full invalidation");
+}
+
+static void independent_blend_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   Shader vs; Resource target; View view; draw_fixture(dev, vs, target, view);
+   D3D11_1DDI_DEVICEFUNCS table; device_fill_table11(&table);
+   static VkColorBlendEquationEXT emitted[8];
+   static VkBool32 enables[8];
+   static VkColorComponentFlags masks[8];
+   static unsigned calls, count;
+   calls = count = 0;
+   dev.vk.CmdSetColorBlendEquationEXT = [](VkCommandBuffer, UINT first, UINT n, const VkColorBlendEquationEXT *p) VKAPI_CALL {
+      CHECK(!first && n <= 8); count = n; ++calls; memcpy(emitted, p, n * sizeof(*p));
+   };
+   dev.vk.CmdSetColorBlendEnableEXT = [](VkCommandBuffer, UINT first, UINT n, const VkBool32 *p) VKAPI_CALL {
+      CHECK(!first && n <= 8); memcpy(enables, p, n * sizeof(*p));
+   };
+   dev.vk.CmdSetColorWriteMaskEXT = [](VkCommandBuffer, UINT first, UINT n, const VkColorComponentFlags *p) VKAPI_CALL {
+      CHECK(!first && n <= 8); memcpy(masks, p, n * sizeof(*p));
+   };
+   D3D11_1_DDI_BLEND_DESC desc = {};
+   desc.IndependentBlendEnable = TRUE;
+   for (UINT i = 0; i < 8; ++i) {
+      auto &t = desc.RenderTarget[i];
+      t.BlendEnable = i != 3;
+      t.SrcBlend = i & 1 ? D3D10_DDI_BLEND_SRC_ALPHA : D3D10_DDI_BLEND_BLEND_FACTOR;
+      t.DestBlend = D3D10_DDI_BLEND_ONE;
+      t.BlendOp = i & 1 ? D3D10_DDI_BLEND_OP_ADD : D3D10_DDI_BLEND_OP_SUBTRACT;
+      t.SrcBlendAlpha = D3D10_DDI_BLEND_ONE;
+      t.DestBlendAlpha = D3D10_DDI_BLEND_ZERO;
+      t.BlendOpAlpha = D3D10_DDI_BLEND_OP_MAX;
+      t.RenderTargetWriteMask = i + 1;
+      dev.rtv[i] = &view;
+   }
+   dev.boundColorCount = 8;
+   alignas(BlendState) unsigned char memory[sizeof(BlendState)];
+   table.pfnCreateBlendState({&dev}, &desc, {memory}, {});
+   const FLOAT factors[4] = {.25f, .5f, .75f, 1.f};
+   table.pfnSetBlendState({&dev}, {memory}, factors, ~0u);
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(!setErrorCalls && count == 8 && calls == 1);
+   for (UINT i = 0; i < 8; ++i) {
+      CHECK(enables[i] == (i != 3) && masks[i] == i + 1);
+      CHECK(emitted[i].srcColorBlendFactor == (i & 1 ? VK_BLEND_FACTOR_SRC_ALPHA : VK_BLEND_FACTOR_CONSTANT_COLOR));
+      CHECK(emitted[i].colorBlendOp == (i & 1 ? VK_BLEND_OP_ADD : VK_BLEND_OP_SUBTRACT));
+      CHECK(emitted[i].alphaBlendOp == VK_BLEND_OP_MAX);
+   }
+   // Same immutable state retains the clean-draw fast path. Changing the
+   // target count must emit that target's own equation again.
+   table.pfnDraw({&dev}, 3, 0); CHECK(calls == 1);
+   dev.boundColorCount = 1; dev.dirty |= DIRTY_BLEND;
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(calls == 2 && count == 1 && emitted[0].srcColorBlendFactor == VK_BLEND_FACTOR_CONSTANT_COLOR);
+   table.pfnDestroyBlendState({&dev}, {memory});
+   CHECK(!dev.blend && (dev.dirty & DIRTY_BLEND));
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(calls == 3 && !enables[0] && masks[0] == 15 && emitted[0].srcColorBlendFactor == VK_BLEND_FACTOR_ONE);
+   CHECK(!setErrorCalls);
+   std::puts("PASS: independent MRT DDI creation/bind/draw, eight equations/enables/masks, clean reuse, count change and destroyed-state defaults (CPU substitutes)");
 }
 
 static void indirect_draw_contract()
@@ -2916,6 +2976,7 @@ int main(int argc, char **argv)
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
    packed_raster_contract(); immutable_raster_contract(); immutable_depth_contract(); immutable_blend_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
    color_tir_contract();
+   independent_blend_contract();
    query_contract();
    query_failure_contract();
    stream_output_contract();

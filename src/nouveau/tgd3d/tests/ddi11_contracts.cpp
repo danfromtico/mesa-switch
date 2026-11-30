@@ -588,6 +588,39 @@ void ddi11_contracts()
    t.pfnCreateBlendState(h, &blend, {state.object()}, {});
    CHECK(errors == 1 && error == E_INVALIDARG);
 
+   blend.RenderTarget[0].LogicOpEnable = FALSE;
+   blend.RenderTarget[0].BlendEnable = TRUE;
+   blend.RenderTarget[7] = blend.RenderTarget[0];
+   blend.RenderTarget[7].SrcBlend = D3D10_DDI_BLEND_BLEND_FACTOR;
+   blend.RenderTarget[7].DestBlend = D3D10_DDI_BLEND_ONE;
+   blend.RenderTarget[7].BlendOp = D3D10_DDI_BLEND_OP_REV_SUBTRACT;
+   blend.RenderTarget[7].SrcBlendAlpha = D3D10_DDI_BLEND_SRC1_ALPHA;
+   blend.RenderTarget[7].RenderTargetWriteMask = 5;
+   errors = 0;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && state.object()->usesBlendFactor && blend_uses_dual_source(state.object()));
+   CHECK(state.object()->equations[0].srcColorBlendFactor == VK_BLEND_FACTOR_SRC_ALPHA &&
+         state.object()->equations[7].srcColorBlendFactor == VK_BLEND_FACTOR_CONSTANT_COLOR &&
+         state.object()->equations[7].colorBlendOp == VK_BLEND_OP_REVERSE_SUBTRACT &&
+         state.object()->equations[7].srcAlphaBlendFactor == VK_BLEND_FACTOR_SRC1_ALPHA &&
+         state.object()->desc.RenderTargetWriteMask[7] == 5);
+   t.pfnDestroyBlendState(h, {state.object()});
+   blend.RenderTarget[7].BlendEnable = FALSE;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && !state.object()->usesBlendFactor && !blend_uses_dual_source(state.object()));
+   t.pfnDestroyBlendState(h, {state.object()});
+   // With independent blending off, every unused descriptor is ignored,
+   // including its otherwise invalid logic/blend combination.
+   blend.IndependentBlendEnable = FALSE;
+   blend.RenderTarget[7].LogicOpEnable = blend.RenderTarget[7].BlendEnable = TRUE;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && !state.object()->usesBlendFactor && !blend_uses_dual_source(state.object()));
+   for (unsigned i = 0; i < 8; ++i)
+      CHECK(!std::memcmp(&state.object()->equations[i], &state.object()->equations[0], sizeof(state.object()->equations[0])));
+   t.pfnDestroyBlendState(h, {state.object()});
+   t.pfnCreateBlendState(h, &blend, {}, {});
+   CHECK(errors == 1 && error == E_INVALIDARG);
+
    BOOL direct = TRUE;
    t.pfnCheckDirectFlipSupport(h, {}, {}, 0, &direct);
    CHECK(!direct);

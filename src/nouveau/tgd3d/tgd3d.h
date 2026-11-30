@@ -248,12 +248,14 @@ struct View {
 
 struct BlendState {
    D3D10_DDI_BLEND_DESC desc;
-   VkColorBlendEquationEXT equation;
-   bool usesBlendFactor;
+   VkColorBlendEquationEXT equations[D3D10_DDI_SIMULTANEOUS_RENDER_TARGET_COUNT];
+   bool usesBlendFactor = false;
    bool logicOpEnabled = false;
    bool dualSource = false;
    bool dualSourceEncoded = false;
    VkLogicOp logicOp = VK_LOGIC_OP_COPY;
+
+   void set_target(UINT index, const D3D11_1_DDI_RENDER_TARGET_BLEND_DESC &target);
 };
 
 struct DepthStencilState {

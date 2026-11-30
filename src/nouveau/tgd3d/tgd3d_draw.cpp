@@ -650,7 +650,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          const uint16_t flags = view ? view->formatFlags : 0;
          /* Integer targets cannot blend; X8 targets never store alpha. */
          enables[i] = state && state->desc.BlendEnable[i] && !(flags & (FMT_UINT | FMT_SINT));
-         equations[i] = state ? state->equation : replace;
+         equations[i] = state ? state->equations[i] : replace;
          masks[i] = state ? state->desc.RenderTargetWriteMask[i] : 0xf;
          if (flags & FMT_ALPHA_ONE)
             masks[i] &= ~VK_COLOR_COMPONENT_A_BIT;
