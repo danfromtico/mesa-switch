@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <evntprov.h>
 #include <shlobj.h>
+#include <sddl.h>
 #include <limits.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -66,7 +67,7 @@ struct win_cache_entry {
  * write, or shader hot paths. Enable keyword 1, verbose, before cache creation.
  * {a4e5c6d7-4df2-4e69-9e61-902a80336a32}
  * Event IDs: 1 begin, 2 override, 3 profile, 4 normalized path, 5 directory,
- * 6 index open, 7 mapping, 8 view, 9 ready. Status is HRESULT for event 3 and
+ * 6 index open, 7 mapping, 8 view, 9 ready, 10 account directory. Status is HRESULT for event 3 and
  * Win32 otherwise. Event 4's ERROR_GEN_FAILURE means normalization/allocation
  * failed, not a specific filesystem failure. Every event carries the complete
  * driver namespace and path, plus the cache instance and current readiness.
@@ -374,6 +375,84 @@ create_cache_directories(wchar_t *path, const struct cache_init_trace *trace)
    return error == ERROR_SUCCESS;
 }
 
+/* Virtual accounts such as DWM can lack a registered LocalAppData profile.
+ * Their inherited USERPROFILE may belong to SYSTEM, so it is not a safe or
+ * usable substitute. An administrator may provision a private directory and
+ * register it for the effective user SID in the machine's 64-bit registry.
+ * This backend only reads that mapping; it never changes ACLs or identities.
+ */
+static wchar_t *
+account_cache_directory(const struct cache_init_trace *trace)
+{
+   HANDLE token = NULL;
+   wchar_t *sid = NULL, *key = NULL, *base = NULL;
+   DWORD status = ERROR_SUCCESS;
+   if (!OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, TRUE, &token)) {
+      status = GetLastError();
+      if (status != ERROR_NO_TOKEN)
+         goto done;
+      if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+         status = GetLastError();
+         goto done;
+      }
+   }
+   struct {
+      TOKEN_USER user;
+      BYTE sid[SECURITY_MAX_SID_SIZE];
+   } info;
+   DWORD bytes;
+   if (!GetTokenInformation(token, TokenUser, &info, sizeof(info), &bytes) ||
+       !ConvertSidToStringSidW(info.user.User.Sid, &sid)) {
+      status = GetLastError();
+      goto done;
+   }
+   key = join_path(L"SOFTWARE\\SwitchWOA\\ShaderCacheAccounts", sid);
+   if (!key) {
+      status = ERROR_NOT_ENOUGH_MEMORY;
+      goto done;
+   }
+   const DWORD flags = RRF_RT_REG_SZ | RRF_NOEXPAND | RRF_SUBKEY_WOW6464KEY;
+   bytes = 0;
+   status = RegGetValueW(HKEY_LOCAL_MACHINE, key, L"Directory", flags,
+                         NULL, NULL, &bytes);
+   if (status != ERROR_SUCCESS)
+      goto done;
+   if (bytes < 4 * sizeof(wchar_t) || bytes > 32768 * sizeof(wchar_t) ||
+       bytes % sizeof(wchar_t)) {
+      status = ERROR_INVALID_DATA;
+      goto done;
+   }
+   base = calloc(bytes / sizeof(wchar_t) + 1, sizeof(wchar_t));
+   if (!base) {
+      status = ERROR_NOT_ENOUGH_MEMORY;
+      goto done;
+   }
+   status = RegGetValueW(HKEY_LOCAL_MACHINE, key, L"Directory", flags,
+                         NULL, base, &bytes);
+   if (status != ERROR_SUCCESS)
+      goto done;
+   /* Only an absolute local directory; no environment expansion or current
+    * directory dependence for an account without a registered profile.
+    */
+   if (bytes % sizeof(wchar_t) ||
+       (wcslen(base) + 1) * sizeof(wchar_t) != bytes ||
+       !((base[0] >= L'A' && base[0] <= L'Z') ||
+         (base[0] >= L'a' && base[0] <= L'z')) ||
+       base[1] != L':' || base[2] != L'\\')
+      status = ERROR_INVALID_DATA;
+done:
+   if (token)
+      CloseHandle(token);
+   LocalFree(sid);
+   free(key);
+   if (status != ERROR_SUCCESS) {
+      free(base);
+      base = NULL;
+   }
+   trace_cache_init(trace, 10, status, base);
+   return base;
+}
+
 static wchar_t *
 cache_directory(const char *custom, const struct cache_init_trace *trace)
 {
@@ -397,7 +476,10 @@ cache_directory(const char *custom, const struct cache_init_trace *trace)
       trace_cache_init(trace, 3, hr, SUCCEEDED(hr) ? base : NULL);
       if (FAILED(hr)) {
          free(base);
-         return NULL;
+         base = hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)
+            ? account_cache_directory(trace) : NULL;
+         if (!base)
+            return NULL;
       }
    }
    wchar_t suffix[96] = L"mesa_shader_cache_win32";

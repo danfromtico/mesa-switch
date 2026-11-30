@@ -322,6 +322,7 @@ endif
 
 if host_machine.system() == 'windows' and with_shader_cache
   deps_for_libmesa_util += cc.find_library('shell32')
+  deps_for_libmesa_util += cc.find_library('advapi32')
 endif
 
 if with_platform_android
@@ -538,6 +539,8 @@ if with_tests
       'tests/cache_win32_test.c', dependencies : idep_mesautil), suite : ['util'])
     test('win32_aligned_cache', executable('test-win32-aligned-cache',
       'tests/cache_win32_aligned_test.c', dependencies : idep_mesautil), suite : ['util'])
+    test('win32_account_cache', executable('test-win32-account-cache',
+      'tests/cache_win32_account_test.c', dependencies : idep_mesautil), suite : ['util'])
   endif
 
   test(
