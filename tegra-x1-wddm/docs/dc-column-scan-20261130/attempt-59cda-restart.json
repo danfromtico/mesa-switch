@@ -1,0 +1,103 @@
+{
+  "fault": "DC-SCANOUT-STARTUP-RESTART-128633",
+  "candidate_source": "59cda041a6ccb037260880fafecc31b373259080",
+  "selected_kmd_before_restart": "389276d05f2daca29d884a02b1b4d839c9a6f47f8da7008fba8649d50c2da0bc",
+  "permanent_at_activation": false,
+  "one_use_at_activation": 1,
+  "previous_boot": 128541,
+  "planned_shutdown": {
+    "record": 128616,
+    "marker": "SwitchWOA DC 59cda041a6cc activate-59cda"
+  },
+  "first_boot": 128633,
+  "next_boot": 128647,
+  "unexpected_shutdown_record": 128656,
+  "kernel_power_record": 128665,
+  "bugcheck_code": 0,
+  "first_boot_loaded_kmd": null,
+  "first_boot_scanout": null,
+  "first_boot_physical_image": null,
+  "second_boot": {
+    "code": 43,
+    "inf": "oem8.inf",
+    "selected_file_sha256": "389276d05f2daca29d884a02b1b4d839c9a6f47f8da7008fba8649d50c2da0bc",
+    "kernel_inventory": null,
+    "inventory_error": "使用“0”个参数调用“FileName”时发生异常:“Active tegragpurender image was not enumerated”",
+    "one_use_value": 0,
+    "permanent": false,
+    "startup_registry": {
+      "StartGateStatus": 3221225635,
+      "BootPermitStatus": 3221225506,
+      "ResourceStatus": 0,
+      "HardwareStatus": 4294967295,
+      "HardwareStage": 314,
+      "PanelStatus": 4294967295
+    },
+    "desktop_candidate_modules": [],
+    "new_dump_files_observed": [],
+    "sealed_kmd_event_6_v1": {
+      "pid": 876,
+      "payload_bytes": 28,
+      "version": 1,
+      "diagnostic_type": 2,
+      "adapter_available": true,
+      "stage": 3,
+      "stage_name": "TgGpuStartupPermit",
+      "start_status": "0xc00000a3",
+      "buffer_size_in": 524288,
+      "buffer_size_out": 20
+    }
+  },
+  "last_boot_etl": {
+    "trace": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/column-startup.etl",
+      "sha256": "41cb800db67fea13f7b5eed6c16d8f0145832ff4c1557331864e79808d1ba672"
+    },
+    "end": 134405464128904318,
+    "buffers": 2,
+    "events_lost": 0,
+    "buffers_lost": 0,
+    "invalid": 0,
+    "counts": {
+      "kmd:6": 1
+    },
+    "miniport_caps_reply": [],
+    "dwm": []
+  },
+  "direction_changes_requested": 0,
+  "candidate_present_cases_run": 0,
+  "column_scan_qualified": false,
+  "performance_comparison": null,
+  "assessment": "One planned activation has two kernel boot records. The next observed boot reported a closed native gate and no enumerated render driver. The first boot has no matched active primary or DC readback. The trial-owned startup ETL and the sampled startup registry describe the subsequent boot. Independently retained system ETLs permit further analysis of the interrupted boot.",
+  "originals": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/activate-59cda.stdout",
+      "sha256": "9b23c260fea0c7f5071cb84e78b1340622a56f94967423606b003d0ea6406178"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/first-contact-activation-a.stdout",
+      "sha256": "6812b506d39b9e8f35982f29bfc89aedd1442396012a2bf23e10463ae7d3f5b6"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/activation-full-event-interval.stdout",
+      "sha256": "4e9d1d71ce7943cda7e8e25074b04ce3dfedfb73e830456b2cbd3aba7621fc2f"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/failed-startup-stop.stdout",
+      "sha256": "4f5f0e8819ab18d0577109b498804832509556e7f0d023ac955b75c161eb4098"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/column-startup.etl.receipt.json",
+      "sha256": "b5fd83d8bbafd0c6b81947d9bb4cb861c5517200510f69a049f085f48c522771"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/column-startup-decode.json",
+      "sha256": "6fc2adea3dbf42714d4535cb78765eb38ac3a5219d48c5deaad222a1438f667e"
+    }
+  ],
+  "additional_system_boot_traces": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/retained-system-slots.json",
+    "sha256": "8dd991a85ffe4a22c8c71bf4a14f747eb6fb2d66abae6b85dc9a9c7c412ac173",
+    "scope": "Eight inactive streams in slots 002 and 003 retained by handle length and SHA-256. Boot and event attribution require decoding."
+  }
+}

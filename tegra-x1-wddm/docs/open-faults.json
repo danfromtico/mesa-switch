@@ -2321,6 +2321,29 @@
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
+    },
+    {
+      "id": "DC-SCANOUT-STARTUP-RESTART-128633",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation",
+        "scanout-segment-startup"
+      ],
+      "trigger": "One-use activation of 59cda041a6cc with the size-negotiated scanout segment. One marked shutdown on boot 128541 was followed by kernel boots 128633 and 128647 and System 41/6008.",
+      "cause": "Unknown. The recovered boot saw a consumed token, closed gate and Code 43. The retained evidence leaves the first-boot KMD load, segment allocation and active DC layout unresolved.",
+      "daily_workaround": "Use the current accepted daily selection and its verified recovery material. Keep this candidate disabled.",
+      "close_when": "Locate or independently exclude the cause of the interrupted startup and validate a corrected startup under one-use permission. Verify native DWM, the intended segment, matched active DC and primary layout, direction transitions and restoration.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json": "fc1f19b238837325c25f04518a69df684ef8673d23f5f433897306fd1c8b76a0"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
     }
   ],
   "independent_qualifications": [
