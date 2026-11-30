@@ -3603,7 +3603,7 @@ static void TestSubmitGateFailure(const DXGKRNL_INTERFACE *dxgk)
     static TG_GPU_CONTEXT_ENGINE e;static TG_GPU_WORK_QUEUE q;
     for(UINT path=0;path<3;++path) {
         memset(&e,0,sizeof(e));memset(&q,0,sizeof(q));
-        TgGpuInitializeContextLifetime(&e);e.Dxgk=*dxgk;e.Commands.Handle=(HANDLE)1;
+        TgGpuInitializeContextLifetime(&e);e.Stopping=FALSE;e.Dxgk=*dxgk;e.Commands.Handle=(HANDLE)1;
         CHECK(TgGpuInitializeWorkQueue(&q,&e)==STATUS_SUCCESS);
         e.LastCompletedFence=17;q.DispatchGate.Header.SignalState=0; /* another owner */
         const UINT pools=PoolsInUse(),dma=interrupts,faults=recovery_interrupts,accesses=hw.reads+hw.writes;
@@ -3726,7 +3726,7 @@ static __declspec(noinline) VOID TestPreemption(const DXGKRNL_INTERFACE *dxgk)
     /* Retain only the owned snapshot, after admission is paused and the
      * worker is out. Inspect chunk boundaries and exact copied bytes without
      * issuing GPU I/O or changing completion/ownership state. */
-    CHECK(KeWaitForSingleObject(&q.DispatchGate,Executive,KernelMode,FALSE,NULL)==STATUS_SUCCESS);
+    CHECK(TgGpuWaitForGate(&q.DispatchGate,NULL)==STATUS_SUCCESS);
     q.Paused=TRUE;accesses=hw.reads+hw.writes;
     UINT trace_pools=PoolsInUse(),trace_refs=c->References;
     packet_trace_enabled=FALSE;TgGpuTraceResetWork(&q,&io,&power);
@@ -4762,7 +4762,6 @@ void start(void)
     dxgk.DxgkCbSynchronizeExecution=Synchronize;dxgk.DxgkCbNotifyInterrupt=Interrupt;
     dxgk.DxgkCbQueueDpc=Queue;dxgk.DxgkCbNotifyDpc=Dpc;
     dxgk.DxgkCbReserveGpuVirtualAddressRange=Reserve;
-    TestSubmitGateFailure(&dxgk);
     dxgk.DxgkCbAcquireHandleData=AcquireHandle;dxgk.DxgkCbReleaseHandleData=ReleaseHandle;
     TgGpuInitializeContextLifetime(&e);
     CHECK(NT_SUCCESS(TgGpuInitializeContextEngine(&e,&dxgk,&tables)));
@@ -5087,5 +5086,6 @@ void start(void)
     TestPreemption(&dxgk);
     TestQueuedProgramState(&dxgk);
     TestFaultIsr(&dxgk,&tables);
+    trace_engine=NULL;TestSubmitGateFailure(&dxgk);
     WriteFile(GetStdHandle((ULONG)-11),pass,sizeof(pass)-1,&written,NULL);ExitProcess(0);
 }

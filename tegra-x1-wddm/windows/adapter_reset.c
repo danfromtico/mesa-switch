@@ -159,7 +159,7 @@ NTSTATUS TgGpuSetAdapterPowerState(TG_GPU_ADAPTER *a,ULONG uid,
      * DispatchGate with ZERO timeout when not busy (never inferring mutex
      * ownership from Queue.Servicing!). Both hardware faults AND prior software
      * RecoveryPending / Queue.Failure hand off recovery without ever entering
-     * TgGpuSuspendBackend's infinite KeWaitForSingleObject(..., NULL). */
+     * TgGpuSuspendBackend's teardown waits (now separately bounded). */
     BOOLEAN prior_fault_or_failed=FALSE;
     BOOLEAN gate_held=FALSE;
     NTSTATUS recovery_status=STATUS_DEVICE_DATA_ERROR;
