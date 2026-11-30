@@ -96,6 +96,7 @@ struct FormatInfo {
 const FormatInfo *format_info(DXGI_FORMAT format);
 /* Resource image format for a D3D resource format and bind flags. */
 VkFormat resource_vk_format(const Device *dev, DXGI_FORMAT format, UINT bind);
+VkSampleCountFlags resource_sample_counts(Device *dev, DXGI_FORMAT format, UINT bind);
 /* View format and aspect of `view` on a resource created with `resource`. */
 bool view_vk_format(const Device *dev, DXGI_FORMAT resource, UINT bind, DXGI_FORMAT view,
                     VkFormat *format, VkImageAspectFlags *aspect, VkComponentMapping *swizzle);
@@ -183,6 +184,8 @@ struct Resource {
    UINT usage = 0, bind = 0, mapFlags = 0, misc = 0, structureStride = 0;
    DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
    UINT mips = 1, arraySize = 1;
+   VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+   bool centeredSamples = false;
    UINT width = 0, height = 1, depth = 1;
    ResKind kind = ResKind::Buffer;
    bool primary = false;
@@ -293,6 +296,7 @@ struct DepthStencilState {
 struct RasterizerState {
    D3D10_DDI_RASTERIZER_DESC desc;
    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+   bool forceSampleCount = false;
    // A nonzero packet version marks an immutable D3D10/11 template. Legacy9
    // leaves this zero and keeps translating its mutable descriptor when dirty.
    nvk_tgd3d_raster_state encoded{};
@@ -599,6 +603,8 @@ struct Device : DeviceSlot {
    uint32_t dirty = DIRTY_ALL;
    uint32_t renderWidth = 0, renderHeight = 0;
    uint32_t boundColorCount = 0;
+   VkSampleCountFlagBits renderSamples = VK_SAMPLE_COUNT_1_BIT;
+   bool renderCenteredSamples = false;
    VkDescriptorSet textureSet = VK_NULL_HANDLE, texelBufferSet = VK_NULL_HANDLE;
    std::vector<PendingClear> pendingClears;
    std::vector<Query *> activeQueries;

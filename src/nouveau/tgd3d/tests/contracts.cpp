@@ -1836,6 +1836,77 @@ static void independent_blend_contract()
    std::puts("PASS: independent MRT DDI creation/bind/draw, eight equations/enables/masks, clean reuse, count change and destroyed-state defaults (CPU substitutes)");
 }
 
+static void msaa_draw_resolve_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   Shader vs; Resource target; View view; draw_fixture(dev, vs, target, view);
+   auto &caps = adapter.vk.caps;
+   caps.sampleLocations = true; caps.tirMsrtSamples = 14; caps.typedResolve = true;
+   D3D11_1DDI_DEVICEFUNCS t; device_fill_table11(&t);
+   static UINT rasterSamples, outputMask, forced, locationCount, resolves, destroyed;
+   static bool locationEnable, typed;
+   rasterSamples = outputMask = forced = locationCount = resolves = destroyed = 0;
+   dev.vk.CmdBeginRendering = [](VkCommandBuffer, const VkRenderingInfo *info) VKAPI_CALL {
+      const auto *p = static_cast<const nvk_tir_rendering_info *>(info->pNext);
+      forced = p ? p->rasterSamples : 0;
+   };
+   dev.vk.CmdSetRasterizationSamplesEXT = [](VkCommandBuffer, VkSampleCountFlagBits n) VKAPI_CALL {rasterSamples = n;};
+   dev.vk.CmdSetSampleMaskEXT = [](VkCommandBuffer, VkSampleCountFlagBits n, const VkSampleMask *mask) VKAPI_CALL {CHECK(n == rasterSamples); outputMask = *mask;};
+   dev.vk.CmdSetSampleLocationsEnableEXT = [](VkCommandBuffer, VkBool32 b) VKAPI_CALL {locationEnable = b;};
+   dev.vk.CmdSetSampleLocationsEXT = [](VkCommandBuffer, const VkSampleLocationsInfoEXT *info) VKAPI_CALL {
+      CHECK(info->sampleLocationGridSize.width == 1 && info->sampleLocationGridSize.height == 1);
+      locationCount = info->sampleLocationsCount;
+      for (UINT i = 0; i < locationCount; ++i) CHECK(info->pSampleLocations[i].x == .5f && info->pSampleLocations[i].y == .5f);
+   };
+   target.samples = VK_SAMPLE_COUNT_4_BIT;
+   t.pfnDraw({&dev}, 3, 0); CHECK(!setErrorCalls && rasterSamples == 4 && !forced && !locationEnable);
+   end_rendering(&dev); target.centeredSamples = true;
+   t.pfnDraw({&dev}, 3, 0); CHECK(locationEnable && locationCount == 4);
+   RasterizerState rs; rs.forceSampleCount = true;
+   t.pfnSetRasterizerState({&dev}, {&rs});
+   FLOAT factors[4]{};t.pfnSetBlendState({&dev}, {}, factors, 2);
+   t.pfnDraw({&dev}, 3, 0); CHECK(!setErrorCalls && rasterSamples == 4 && forced == 1 && outputMask == 2);
+   t.pfnSetRasterizerState({&dev}, {});
+   t.pfnDraw({&dev}, 3, 0); CHECK(!forced && rasterSamples == 4);
+   Resource mismatch; mismatch.samples = VK_SAMPLE_COUNT_8_BIT; View other = view; other.res = &mismatch;
+   end_rendering(&dev);dev.rtv[1] = &other;
+   t.pfnDraw({&dev}, 3, 0);CHECK(setErrorCalls == 1 && lastError == E_INVALIDARG && !dev.rendering);
+   dev.rtv[1] = nullptr;
+   dev.vk.CmdResolveImage2 = [](VkCommandBuffer, const VkResolveImageInfo2 *r) VKAPI_CALL {
+      ++resolves;CHECK(r->srcImage == handle<VkImage>(800) && r->dstImage == handle<VkImage>(801));
+      CHECK(r->regionCount == 1 && r->pRegions[0].srcSubresource.baseArrayLayer == 1 &&
+            r->pRegions[0].dstSubresource.baseArrayLayer == 0 && r->pRegions[0].extent.width == 16 && r->pRegions[0].extent.height == 16);
+      const auto *f = static_cast<const nvk_resolve_format_info *>(r->pNext);typed = f != nullptr;
+      if (f) CHECK(f->sType == VK_STRUCTURE_TYPE_NVK_RESOLVE_FORMAT_INFO_MESA && f->format == VK_FORMAT_R8G8B8A8_SRGB);
+   };
+   Resource src, dst;src.dev = dst.dev = &dev;src.kind = dst.kind = ResKind::Image;
+   src.width = src.height = dst.width = dst.height = 16;src.arraySize = 2;
+   src.samples = VK_SAMPLE_COUNT_4_BIT;src.format = dst.format = DXGI_FORMAT_R8G8B8A8_TYPELESS;
+   src.vkFormat = dst.vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+   src.aspects = dst.aspects = VK_IMAGE_ASPECT_COLOR_BIT;
+   src.storage.image = handle<VkImage>(800);dst.storage.image = handle<VkImage>(801);
+   src.storage.layoutReady = dst.storage.layoutReady = true;
+   const unsigned errorsBefore = setErrorCalls;
+   t.pfnResourceResolveSubresource({&dev}, {&dst}, 0, {&src}, 1, DXGI_FORMAT_R8G8B8A8_UNORM);
+   CHECK(resolves == 1 && !typed && setErrorCalls == errorsBefore);
+   t.pfnResourceResolveSubresource({&dev}, {&dst}, 0, {&src}, 1, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
+   CHECK(resolves == 2 && typed && src.storage.lastUse == dev.recordingSeq() && dst.storage.lastUse == dev.recordingSeq());
+   CHECK(src.storage.lastUse && dst.storage.writeSerial && !cpuWaits && !cpuSignals);
+   t.pfnResourceResolveSubresource({&dev}, {&dst}, 1, {&src}, 1, DXGI_FORMAT_R8G8B8A8_UNORM);
+   CHECK(resolves == 2 && setErrorCalls == errorsBefore + 1);
+   caps.typedResolve = false;
+   t.pfnResourceResolveSubresource({&dev}, {&dst}, 0, {&src}, 1, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
+   CHECK(resolves == 2 && setErrorCalls == errorsBefore + 2);
+   t.pfnResourceCopy({&dev}, {&dst}, {&src});CHECK(resolves == 2 && setErrorCalls == errorsBefore + 3);
+   D3D10DDI_MAPPED_SUBRESOURCE map{};
+   t.pfnStagingResourceMap({&dev}, {&src}, 0, D3D10_DDI_MAP_READ, 0, &map);
+   CHECK(!map.pData && setErrorCalls == errorsBefore + 4);
+   dev.vk.DestroyImage = [](VkDevice, VkImage, const VkAllocationCallbacks *) VKAPI_CALL {++destroyed;};
+   storage_destroy(&dev, src.storage, false);storage_destroy(&dev, dst.storage, false);
+   CHECK(!destroyed);completedValue = dev.recordingSeq();retire(&dev);CHECK(destroyed == 2);
+   std::puts("PASS: MSAA draw/center/Forced1 state transitions and full output mask, typed resolve subresources, mismatches, map rejection and real completion-owned retirement (CPU substitutes)");
+}
+
 static void indirect_draw_contract()
 {
    D3DWDDM1_3DDI_DEVICEFUNCS t; device_fill_table13(&t);
@@ -2652,6 +2723,52 @@ static void sampled_shader_contract(const char *source, const char *outputPath)
    std::puts("PASS: SM4 sampled image, sampler and constant buffer 13 reflection and SPIR-V");
 }
 
+static void msaa_shader_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   adapter.vk.shaderProgramInterning = adapter.vk.graphicsShaderShortcut = false;
+   static UINT expected, calls;
+   expected = 1; calls = 0;
+   dev.vk.CreateShadersEXT = [](VkDevice, UINT n, const VkShaderCreateInfoEXT *info,
+                               const VkAllocationCallbacks *, VkShaderEXT *out) VKAPI_CALL {
+      CHECK(n == 1 && info->stage == VK_SHADER_STAGE_FRAGMENT_BIT);
+      const auto *p = static_cast<const UINT *>(info->pCode);
+      const size_t words = info->codeSize / 4;
+      float fp = float(expected); UINT bits;memcpy(&bits, &fp, sizeof(bits));
+      bool constant = false;
+      for (size_t i = 5; i < words;) {
+         const UINT length = p[i] >> 16, op = p[i] & 0xffff;
+         CHECK(length && i + length <= words);
+         if (op == 43 && length == 4 && (p[i + 3] == expected || p[i + 3] == bits)) constant = true;
+         // MSAA high key bits must not accidentally turn SV_Target1 into
+         // dual-source Index1 at Location0.
+         if (op == 71 && length == 4 && p[i + 2] == 32) CHECK(p[i + 3] != 1);
+         i += length;
+      }
+      CHECK(constant);*out = handle<VkShaderEXT>(1200 + ++calls);return VK_SUCCESS;
+   };
+   HMODULE module = LoadLibraryW(L"d3dcompiler_47.dll");CHECK(module);
+   auto compile = reinterpret_cast<pD3DCompile>(reinterpret_cast<void *>(GetProcAddress(module, "D3DCompile")));CHECK(compile);
+   const char *source = "struct O{float4 a:SV_Target0;float4 b:SV_Target1;};"
+      "O main(){O o;o.a=(float)GetRenderTargetSampleCount();o.b=float4(.2,.3,.6,.7);return o;}";
+   ID3DBlob *code = nullptr, *errors = nullptr;
+   HRESULT hr = compile(source, strlen(source), nullptr, nullptr, nullptr, "main", "ps_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &errors);
+   if(errors){std::fwrite(errors->GetBufferPointer(),1,errors->GetBufferSize(),stderr);errors->Release();}
+   CHECK(SUCCEEDED(hr) && code);
+   Signature sig(static_cast<const UINT *>(code->GetBufferPointer()), code->GetBufferSize()/4);
+   D3D11_1DDI_DEVICEFUNCS t;device_fill_table11(&t);
+   alignas(Shader) BYTE memory[sizeof(Shader)];t.pfnCreatePixelShader({&dev},sig.code,{memory},{},&sig.io);
+   CHECK(!setErrorCalls && calls == 1);auto *shader = reinterpret_cast<Shader *>(memory);
+   VkShaderEXT four = VK_NULL_HANDLE;
+   for (UINT samples : {4u,8u,4u,1u}) {
+      expected = samples;auto handle = shader_variant(shader, UINT64_C(1) * (samples-1) << 32);CHECK(handle);
+      if(samples==4){if(four)CHECK(handle==four);else four=handle;}
+   }
+   CHECK(calls == 3 && shader->variants.size() == 3 && !setErrorCalls);
+   t.pfnDestroyShader({&dev},{memory});retire(&dev,true);code->Release();FreeLibrary(module);
+   std::puts("PASS: PS storage sample-count1/4/8 specialization, full high-bit variant reuse and independent MRT output decoration (CPU translation)");
+}
+
 static void presentation_rotation_contract()
 {
 #ifdef TGD3D_RED_PRIMARY_CONTROL
@@ -2977,6 +3094,8 @@ int main(int argc, char **argv)
    packed_raster_contract(); immutable_raster_contract(); immutable_depth_contract(); immutable_blend_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
    color_tir_contract();
    independent_blend_contract();
+   msaa_draw_resolve_contract();
+   msaa_shader_contract();
    query_contract();
    query_failure_contract();
    stream_output_contract();

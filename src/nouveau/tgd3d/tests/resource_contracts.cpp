@@ -99,6 +99,71 @@ static void dynamic_unmap_failure_contract()
    std::puts("PASS: failed dynamic-texture Unmap releases its upload once, preserves other live slices and submits no GPU work (CPU control)");
 }
 
+static void msaa_resource_contract()
+{
+   static VkSampleCountFlagBits createdSamples;
+   static VkImageCreateFlags createdFlags;
+   D3D10DDI_DEVICEFUNCS table = {}; device_fill_table(&table); resource_fill_table(&table);
+   for (UINT samples : {2u, 4u, 8u}) for (UINT quality : {0u, 0xffffffffu, 0xfffffffeu})
+   for (bool depth : {false, true}) for (UINT fail : {0u, 1u, 2u, 3u}) {
+      Adapter adapter; Device dev; init(&dev, &adapter);
+      failureStep = fail; failureResult = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+      adapter.vk.caps.sampleLocations = adapter.vk.caps.sampleRateShading = true;
+      adapter.vk.vk.GetPhysicalDeviceImageFormatProperties2 = [](VkPhysicalDevice, const VkPhysicalDeviceImageFormatInfo2 *in, VkImageFormatProperties2 *out) VKAPI_CALL {
+         CHECK(in->type == VK_IMAGE_TYPE_2D && in->tiling == VK_IMAGE_TILING_OPTIMAL);
+         CHECK(in->usage & (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT));
+         out->imageFormatProperties.sampleCounts = 15; return VK_SUCCESS;
+      };
+      dev.vk.CreateImage = [](VkDevice, const VkImageCreateInfo *info, const VkAllocationCallbacks *, VkImage *out) VKAPI_CALL {
+         createdSamples = info->samples; createdFlags = info->flags;
+         ++calls; if (failureStep == 1) return failureResult;
+         *out = (VkImage)(uintptr_t)2; ++liveImages; return VK_SUCCESS;
+      };
+      D3D10DDI_MIPINFO mip{64,64,1,64,64,1};
+      D3D10DDIARG_CREATERESOURCE desc = {};
+      desc.pMipInfoList = &mip; desc.MipLevels = desc.ArraySize = 1;
+      desc.SampleDesc = {samples, quality}; desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+      desc.Format = depth ? DXGI_FORMAT_D32_FLOAT : DXGI_FORMAT_R8G8B8A8_UNORM;
+      desc.Usage = D3D10_DDI_USAGE_DEFAULT;
+      desc.BindFlags = depth ? D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET;
+      UINT levels = 0; table.pfnCheckMultisampleQualityLevels({&dev}, desc.Format, samples, &levels); CHECK(levels == 1);
+      table.pfnCheckMultisampleQualityLevels({&dev}, desc.Format, 3, &levels); CHECK(!levels);
+      alignas(Resource) unsigned char memory[sizeof(Resource)];
+      table.pfnCreateResource({&dev}, &desc, {memory}, {});
+      CHECK(createdSamples == samples && !!(createdFlags & VK_IMAGE_CREATE_SAMPLE_LOCATIONS_COMPATIBLE_DEPTH_BIT_EXT) == depth);
+      if (!fail) {
+         auto *res = reinterpret_cast<Resource *>(memory);
+         CHECK(!notifications && res->samples == samples && res->centeredSamples == (quality == 0xfffffffeu));
+         table.pfnDestroyResource({&dev}, {memory});
+      } else CHECK(notifications == 1 && reported == E_OUTOFMEMORY);
+      CHECK(!liveImages && !liveMemory && !dev.resources);
+   }
+   for (unsigned invalid = 0; invalid < 7; ++invalid) {
+      Adapter adapter; Device dev; init(&dev, &adapter); failureStep = 0;
+      adapter.vk.caps.sampleLocations = adapter.vk.caps.sampleRateShading = true;
+      adapter.vk.vk.GetPhysicalDeviceImageFormatProperties2 = [](VkPhysicalDevice, const VkPhysicalDeviceImageFormatInfo2 *, VkImageFormatProperties2 *out) VKAPI_CALL {
+         out->imageFormatProperties.sampleCounts = 15; return VK_SUCCESS;
+      };
+      D3D10DDI_MIPINFO mip{16,16,1,16,16,1};
+      D3D10DDIARG_CREATERESOURCE desc = {};
+      desc.pMipInfoList = &mip; desc.MipLevels = desc.ArraySize = 1; desc.SampleDesc.Count = 4;
+      desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D; desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+      desc.Usage = D3D10_DDI_USAGE_DEFAULT; desc.BindFlags = D3D10_DDI_BIND_RENDER_TARGET;
+      D3D10_DDIARG_SUBRESOURCE_UP initial = {};
+      if (invalid == 0) desc.SampleDesc.Count = 3;
+      if (invalid == 1) desc.SampleDesc.Quality = 1;
+      if (invalid == 2) desc.Usage = D3D10_DDI_USAGE_STAGING;
+      if (invalid == 3) desc.MapFlags = D3D10_DDI_CPU_ACCESS_READ;
+      if (invalid == 4) desc.BindFlags |= D3D11_DDI_BIND_UNORDERED_ACCESS;
+      if (invalid == 5) desc.pInitialDataUP = &initial;
+      if (invalid == 6) desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
+      alignas(Resource) unsigned char memory[sizeof(Resource)];
+      table.pfnCreateResource({&dev}, &desc, {memory}, {});
+      CHECK(notifications == 1 && reported == DXGI_ERROR_UNSUPPORTED && !calls && !dev.resources);
+   }
+   std::puts("PASS: ordinary2/4/8 MSAA resource and quality negotiation, standard/center/depth flags, allocation failure cleanup and invalid input rejection before allocation (CPU substitutes)");
+}
+
 static void a8_render_target_contract()
 {
    static VkFormat queriedFormat, createdFormat;
@@ -236,5 +301,6 @@ void resource_creation_contracts()
    }
    dynamic_unmap_failure_contract();
    a8_render_target_contract();
+   msaa_resource_contract();
    std::puts("PASS: image/buffer/staging allocation and map failures report OOM after cleanup; removed devices allocate nothing; view errors retain their class (CPU control)");
 }

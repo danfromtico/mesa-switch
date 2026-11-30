@@ -87,6 +87,10 @@ static void adapter_caps_contracts()
    constexpr VkSampleCountFlags color_tir =
       VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT;
    c.tirColorSamples = color_tir;
+   levels(7); // color TIR alone does not prove ordinary MSAA or Forced1+MSRT
+   constexpr VkSampleCountFlags msaa = VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
+   c.tirMsrtSamples = c.colorSamples = c.depthSamples = msaa;
+   c.sampleLocations = c.sampleRateShading = c.typedResolve = true;
    const wchar_t *values[] = {nullptr, L"0", L"1", L"10", L"", L"true"};
    for (const wchar_t *value : values) {
       CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", value));
@@ -96,6 +100,15 @@ static void adapter_caps_contracts()
       c.tirColorSamples = color_tir & ~missing; levels(7);
    }
    c.tirColorSamples = color_tir;
+   for (auto *mask : {&c.tirMsrtSamples, &c.colorSamples, &c.depthSamples}) {
+      for (VkSampleCountFlagBits missing : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_8_BIT}) {
+         *mask = msaa & ~missing; levels(7);
+      }
+      *mask = msaa;
+   }
+   for (auto *feature : {&c.sampleLocations, &c.sampleRateShading, &c.typedResolve}) {
+      *feature = false; levels(7); *feature = true;
+   }
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
    levels(15);
    c.formatA8 = false; levels(7); c.formatA8 = true;

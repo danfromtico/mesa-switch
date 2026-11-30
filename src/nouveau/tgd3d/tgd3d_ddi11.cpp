@@ -294,6 +294,7 @@ static void APIENTRY CreateRasterizer(D3D10DDI_HDEVICE h, const D3D11_1_DDI_RAST
       in->ScissorEnable, in->MultisampleEnable, in->AntialiasedLineEnable};
    legacy().pfnCreateRasterizerState(h, &desc, handle, rt);
    static_cast<RasterizerState *>(handle.pDrvPrivate)->samples = VkSampleCountFlagBits(samples);
+   static_cast<RasterizerState *>(handle.pDrvPrivate)->forceSampleCount = in->ForcedSampleCount != 0;
 }
 
 static SIZE_T APIENTRY RasterizerSize20(D3D10DDI_HDEVICE, const D3DWDDM2_0DDI_RASTERIZER_DESC *)

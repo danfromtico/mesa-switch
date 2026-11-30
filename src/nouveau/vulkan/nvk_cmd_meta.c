@@ -11,6 +11,7 @@
 #include "nvk_physical_device.h"
 
 #include "vk_format.h"
+#include "vk_internal_exts.h"
 
 #include "nv_push_cl9097.h"
 #include "nv_push_cl90c0.h"
@@ -299,7 +300,35 @@ nvk_CmdResolveImage2(VkCommandBuffer commandBuffer,
    struct nvk_meta_save_gfx save;
    nvk_meta_begin_gfx(cmd, &save);
 
-   vk_meta_resolve_image2(&cmd->vk, &dev->meta, pResolveImageInfo);
+#ifdef _WIN32
+   const struct nvk_resolve_format_info *typed =
+      vk_find_struct_const(pResolveImageInfo->pNext, NVK_RESOLVE_FORMAT_INFO_MESA);
+   if (typed) {
+      VK_FROM_HANDLE(vk_image, src, pResolveImageInfo->srcImage);
+      VK_FROM_HANDLE(vk_image, dst, pResolveImageInfo->dstImage);
+      const struct nvk_physical_device *pdev = nvk_device_physical(dev);
+      const VkFormat format = typed->format;
+      if (pdev->info.chipset != 0x12e || pdev->info.cls_eng3d != MAXWELL_B ||
+          src->base.device != &dev->vk || dst->base.device != &dev->vk ||
+          src->samples <= 1 || dst->samples != 1 ||
+          !vk_format_is_color(format) || vk_format_is_compressed(format) || vk_format_is_int(format) ||
+          vk_format_get_blocksize(src->format) != vk_format_get_blocksize(format) ||
+          vk_format_get_blocksize(dst->format) != vk_format_get_blocksize(format) ||
+          (src->format != format && !(src->create_flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)) ||
+          (dst->format != format && !(dst->create_flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT))) {
+         vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
+      } else {
+         vk_meta_resolve_image(&cmd->vk, &dev->meta,
+            src, format, pResolveImageInfo->srcImageLayout,
+            dst, format, pResolveImageInfo->dstImageLayout,
+            pResolveImageInfo->regionCount, pResolveImageInfo->pRegions,
+            VK_RESOLVE_MODE_AVERAGE_BIT, VK_RESOLVE_MODE_NONE);
+      }
+   } else
+#endif
+   {
+      vk_meta_resolve_image2(&cmd->vk, &dev->meta, pResolveImageInfo);
+   }
 
    nvk_meta_end_gfx(cmd, &save);
 }

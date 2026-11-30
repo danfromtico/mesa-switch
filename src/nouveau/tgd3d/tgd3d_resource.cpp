@@ -84,6 +84,29 @@ static bool family_formats(const Device *dev, DXGI_FORMAT format, std::vector<Vk
    return list->size() > 1;
 }
 
+VkSampleCountFlags resource_sample_counts(Device *dev, DXGI_FORMAT format, UINT bind)
+{
+   if (!dev || !dev->caps || !dev->caps->sampleLocations || !dev->caps->sampleRateShading ||
+       !dev->adapter || !dev->adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2)
+      return VK_SAMPLE_COUNT_1_BIT;
+   const auto *info = format_info(format);
+   if (!info || (info->flags & (FMT_BC | FMT_NO_VIEW | FMT_NV12))) return 0;
+   const VkFormat vkFormat = resource_vk_format(dev, format, bind);
+   if (vkFormat == VK_FORMAT_UNDEFINED || ((info->flags & FMT_R_AS_ALPHA) && !dev->hasA8)) return 0;
+   VkPhysicalDeviceImageFormatInfo2 query = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2};
+   query.format = vkFormat;
+   query.type = VK_IMAGE_TYPE_2D;
+   query.tiling = VK_IMAGE_TILING_OPTIMAL;
+   query.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+   if (bind & D3D10_DDI_BIND_RENDER_TARGET) query.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+   if (bind & D3D10_DDI_BIND_DEPTH_STENCIL) query.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+   VkImageFormatProperties2 out = {VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2};
+   if (dev->adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(dev->adapter->vk.pdev, &query, &out) != VK_SUCCESS)
+      return 0;
+   return out.imageFormatProperties.sampleCounts & (VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_2_BIT |
+      VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT);
+}
+
 HRESULT image_create(Device *dev, Resource *res)
 {
    const FormatInfo *info = format_info(res->format);
@@ -99,7 +122,7 @@ HRESULT image_create(Device *dev, Resource *res)
    ici.extent = {res->width, res->height, res->depth};
    ici.mipLevels = res->mips;
    ici.arrayLayers = res->arraySize;
-   ici.samples = VK_SAMPLE_COUNT_1_BIT;
+   ici.samples = res->samples;
    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
    ici.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
    /* DXGI may ask for a rotated presentation copy even when the application's
@@ -115,6 +138,8 @@ HRESULT image_create(Device *dev, Resource *res)
       ici.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
    ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
    ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+   if (depth && res->samples > VK_SAMPLE_COUNT_1_BIT)
+      ici.flags |= VK_IMAGE_CREATE_SAMPLE_LOCATIONS_COMPATIBLE_DEPTH_BIT_EXT;
    if (res->tiledShared)
       ici.flags |= VK_IMAGE_CREATE_ALIAS_BIT;
    if (res->cube)
@@ -524,8 +549,18 @@ static HRESULT create_resource(Device *dev, const D3D10DDIARG_CREATERESOURCE *de
    trace(TGD3D_TRACE_RESOURCE, E_PENDING, (uint64_t)res->dim << 32 | res->bind,
          (uint64_t)res->width << 32 | res->height);
 
-   if (desc->SampleDesc.Count > 1)
-      return DXGI_ERROR_UNSUPPORTED;   /* no multisampling is advertised */
+   res->samples = VkSampleCountFlagBits(std::max(1u, desc->SampleDesc.Count));
+   res->centeredSamples = desc->SampleDesc.Quality == D3D10_1_DDIARG_CENTER_MULTISAMPLE_PATTERN;
+   if (res->samples > VK_SAMPLE_COUNT_1_BIT) {
+      if ((res->samples != VK_SAMPLE_COUNT_2_BIT && res->samples != VK_SAMPLE_COUNT_4_BIT && res->samples != VK_SAMPLE_COUNT_8_BIT) ||
+          res->dim != D3D10DDIRESOURCE_TEXTURE2D || res->mips != 1 || res->depth != 1 ||
+          res->usage != D3D10_DDI_USAGE_DEFAULT || res->mapFlags || desc->pInitialDataUP || desc->pPrimaryDesc ||
+          (res->bind & (D3D11_DDI_BIND_UNORDERED_ACCESS | D3D10_DDI_BIND_PRESENT)) ||
+          (res->misc & (D3D10_DDI_RESOURCE_MISC_SHARED | D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE)) ||
+          (desc->SampleDesc.Quality != 0 && desc->SampleDesc.Quality != D3D10_1_DDIARG_STANDARD_MULTISAMPLE_PATTERN &&
+           !res->centeredSamples) || !(resource_sample_counts(dev, res->format, res->bind) & res->samples))
+         return DXGI_ERROR_UNSUPPORTED;
+   }
 
    HRESULT hr = S_OK;
    if (res->dim == D3D10DDIRESOURCE_BUFFER) {
@@ -1296,6 +1331,7 @@ static void APIENTRY ResourceMap(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE hR
    Resource *res = R(hResource);
    out->pData = nullptr;
    out->RowPitch = out->DepthPitch = 0;
+   if (res->samples != VK_SAMPLE_COUNT_1_BIT) { TG_ERROR(dev, E_INVALIDARG); return; }
    if (runtime_is_offered(resource_runtime(res))) { TG_ERROR(dev, DXGI_ERROR_INVALID_CALL); return; }
    const bool reads = type == D3D10_DDI_MAP_READ || type == D3D10_DDI_MAP_READWRITE;
    const bool writes = type != D3D10_DDI_MAP_READ;
@@ -1427,6 +1463,7 @@ static void APIENTRY ResourceUpdateSubresourceUP(D3D10DDI_HDEVICE hDevice, D3D10
    Resource *res = R(hDst);
    HRESULT hr = S_OK;
    if (runtime_is_offered(resource_runtime(res))) { TG_ERROR(dev, DXGI_ERROR_INVALID_CALL); return; }
+   if (res->samples != VK_SAMPLE_COUNT_1_BIT) { TG_ERROR(dev, E_INVALIDARG); return; }
    if (res->kind == ResKind::Buffer) {
       const VkDeviceSize begin = box ? (VkDeviceSize)box->left : 0;
       const VkDeviceSize end = box ? (VkDeviceSize)box->right : res->size;
@@ -1542,6 +1579,12 @@ static bool copy_region(Device *dev, Resource *dst, UINT dst_sub, UINT dx, UINT 
    if (empty_box(box))
       return true;
    if (FAILED(dev->lost)) return false;
+   if (src->samples != dst->samples ||
+       (src->samples > VK_SAMPLE_COUNT_1_BIT && (box || dx || dy || dz ||
+        dst->kind != ResKind::Image || src->kind != ResKind::Image ||
+        dst->width != src->width || dst->height != src->height || src->centeredSamples != dst->centeredSamples))) {
+      TG_ERROR(dev, E_INVALIDARG); return false;
+   }
    if (runtime_is_offered(resource_runtime(src)) || runtime_is_offered(resource_runtime(dst))) {
       TG_ERROR(dev, DXGI_ERROR_INVALID_CALL); return false;
    }
@@ -1777,11 +1820,57 @@ static void APIENTRY ResourceCopy(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE h
       copy_region(dev, dst, sub, 0, 0, 0, src, sub, nullptr);
 }
 
-static void APIENTRY ResourceResolveSubresource(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE, UINT,
-                                                D3D10DDI_HRESOURCE, UINT, DXGI_FORMAT)
+static void APIENTRY ResourceResolveSubresource(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE hDst, UINT dstSub,
+                                                D3D10DDI_HRESOURCE hSrc, UINT srcSub, DXGI_FORMAT format)
 {
-   /* Multisampled resources cannot be created, so there is nothing to resolve. */
-   TG_ERROR(D(hDevice), DXGI_ERROR_UNSUPPORTED);
+   Device *dev = D(hDevice);
+   if (FAILED(dev->lost)) return;
+   Resource *src = R(hSrc), *dst = R(hDst);
+   const FormatInfo *info = format_info(format);
+   if (!src || !dst || src->dev != dev || dst->dev != dev || !info ||
+       (info->flags & (FMT_TYPELESS | FMT_NO_VIEW | FMT_DEPTH | FMT_STENCIL | FMT_BC | FMT_UINT | FMT_SINT)) ||
+       src->kind != ResKind::Image || dst->kind != ResKind::Image ||
+       src->imageType != VK_IMAGE_TYPE_2D || dst->imageType != VK_IMAGE_TYPE_2D ||
+       src->samples <= VK_SAMPLE_COUNT_1_BIT || dst->samples != VK_SAMPLE_COUNT_1_BIT ||
+       srcSub >= src->subresources() || dstSub >= dst->subresources() ||
+       src->mipWidth(srcSub % src->mips) != dst->mipWidth(dstSub % dst->mips) ||
+       src->mipHeight(srcSub % src->mips) != dst->mipHeight(dstSub % dst->mips)) {
+      TG_ERROR(dev, E_INVALIDARG); return;
+   }
+   if (runtime_is_offered(resource_runtime(src)) || runtime_is_offered(resource_runtime(dst))) {
+      TG_ERROR(dev, DXGI_ERROR_INVALID_CALL); return;
+   }
+   VkFormat srcFormat, dstFormat;
+   VkImageAspectFlags aspect; VkComponentMapping swizzle;
+   const auto *si = format_info(src->format), *di = format_info(dst->format);
+   if (!si || !di || (!(si->flags & FMT_TYPELESS) && src->format != format) ||
+       (!(di->flags & FMT_TYPELESS) && dst->format != format) ||
+       !view_vk_format(dev, src->format, src->bind, format, &srcFormat, &aspect, &swizzle) ||
+       !view_vk_format(dev, dst->format, dst->bind, format, &dstFormat, &aspect, &swizzle) ||
+       srcFormat != dstFormat) {
+      TG_ERROR(dev, E_INVALIDARG); return;
+   }
+   nvk_resolve_format_info typed = {VK_STRUCTURE_TYPE_NVK_RESOLVE_FORMAT_INFO_MESA};
+   typed.format = srcFormat;
+   const bool reinterpret = srcFormat != src->vkFormat || dstFormat != dst->vkFormat;
+   if (reinterpret && !dev->caps->typedResolve) { TG_ERROR(dev, DXGI_ERROR_UNSUPPORTED); return; }
+   flush_pending_clears(dev, nullptr);
+   if (!cmd_begin(dev)) return;
+   image_use(dev, src->storage, false);
+   barrier_for_read(dev, src->storage.writeSerial);
+   image_use(dev, dst->storage, true);
+   if (FAILED(dev->lost)) return;
+   VkImageResolve2 region = {VK_STRUCTURE_TYPE_IMAGE_RESOLVE_2};
+   region.srcSubresource = layers_of(src, srcSub, VK_IMAGE_ASPECT_COLOR_BIT);
+   region.dstSubresource = layers_of(dst, dstSub, VK_IMAGE_ASPECT_COLOR_BIT);
+   region.extent = {src->mipWidth(srcSub % src->mips), src->mipHeight(srcSub % src->mips), 1};
+   VkResolveImageInfo2 resolve = {VK_STRUCTURE_TYPE_RESOLVE_IMAGE_INFO_2};
+   resolve.pNext = reinterpret ? &typed : nullptr;
+   resolve.srcImage = src->storage.image; resolve.dstImage = dst->storage.image;
+   resolve.srcImageLayout = resolve.dstImageLayout = VK_IMAGE_LAYOUT_GENERAL;
+   resolve.regionCount = 1; resolve.pRegions = &region;
+   dev->vk.CmdResolveImage2(dev->cmd, &resolve);
+   dev->stats.copyBytes += uint64_t(region.extent.width) * region.extent.height * info->bytes;
 }
 
 static void APIENTRY GenMips(D3D10DDI_HDEVICE hDevice, D3D10DDI_HSHADERRESOURCEVIEW hView)

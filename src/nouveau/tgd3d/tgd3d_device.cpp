@@ -52,6 +52,15 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
    const VkFormatFeatureFlags f = props.optimalTilingFeatures;
    if (f & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)
       *out |= D3D10_DDI_FORMAT_SUPPORT_SHADER_SAMPLE;
+   const bool depth = info->flags & (FMT_DEPTH | FMT_STENCIL);
+   const auto samples = resource_sample_counts(dev, format,
+      depth ? D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET);
+   if (samples & ~VK_SAMPLE_COUNT_1_BIT) {
+      if (f & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)
+         *out |= D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_LOAD;
+      if (f & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT)
+         *out |= D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_RENDERTARGET;
+   }
    /* A8 stored as R8 can be sampled through a swizzle but not rendered. */
    if ((f & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT) &&
        !((info->flags & FMT_R_AS_ALPHA) && !dev->hasA8)) {
@@ -64,10 +73,16 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
    }
 }
 
-static void APIENTRY CheckMultisampleQualityLevels(D3D10DDI_HDEVICE, DXGI_FORMAT, UINT samples,
+static void APIENTRY CheckMultisampleQualityLevels(D3D10DDI_HDEVICE h, DXGI_FORMAT format, UINT samples,
                                                    UINT *levels)
 {
-   *levels = samples == 1 ? 1 : 0;      /* multisampling is not implemented */
+   *levels = samples == 1 ? 1 : 0;
+   if (samples != 2 && samples != 4 && samples != 8) return;
+   const auto *info = format_info(format);
+   if (!info || (info->flags & (FMT_TYPELESS | FMT_NO_VIEW))) return;
+   const UINT bind = info->flags & (FMT_DEPTH | FMT_STENCIL) ?
+      D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET;
+   *levels = (resource_sample_counts(D(h), format, bind) & samples) != 0;
 }
 
 static bool device_teardown(Device *dev)

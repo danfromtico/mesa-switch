@@ -97,7 +97,10 @@ UINT tgd3d::native_pipeline_levels(const Adapter *adapter)
     * Older NVK implementations retain FL11_0 instead of dropping TIR draws. */
    constexpr VkSampleCountFlags color_tir =
       VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT;
+   constexpr VkSampleCountFlags msaa = VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
    if ((c.tirColorSamples & color_tir) == color_tir &&
+       (c.tirMsrtSamples & msaa) == msaa && (c.colorSamples & msaa) == msaa &&
+       (c.depthSamples & msaa) == msaa && c.sampleLocations && c.sampleRateShading && c.typedResolve &&
        c.formatA8 && c.logicOp && (c.graphicsUavStages & stages) == stages &&
        c.graphicsUavSlots >= 64 && ((c.attachmentlessSamples | c.tirSamples) & VK_SAMPLE_COUNT_16_BIT))
       levels |= D3D11DDI_ENCODE_3DPIPELINESUPPORT_CAP(D3D11_1DDI_3DPIPELINELEVEL_11_1);

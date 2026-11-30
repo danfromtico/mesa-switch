@@ -1905,6 +1905,14 @@ nvk_GetPhysicalDeviceProperties2(
    if (color)
       color->rasterSamples = pdev->info.chipset == 0x12e && pdev->info.cls_eng3d == MAXWELL_B ?
          VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT : 0;
+   struct nvk_tir_msrt_properties *msrt =
+      vk_find_struct(pProperties->pNext, NVK_TIR_MSRT_PROPERTIES_MESA);
+   if (msrt) {
+      const bool supported = pdev->info.chipset == 0x12e && pdev->info.cls_eng3d == MAXWELL_B;
+      msrt->storageSamples = supported ?
+         VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT : 0;
+      msrt->typedResolve = supported;
+   }
 #endif
 }
 
