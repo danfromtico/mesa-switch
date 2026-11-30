@@ -303,7 +303,6 @@ void resource_slice_detach(Resource *res)
 {
    /* Destruction and residency/priority changes cannot leave cached backing
     * or a late GPU retirement pointing at a dead or changed resource owner. */
-   if (!reusable_resource(res)) return;
    Device *dev = res->dev;
    for (size_t i = 0; i < dev->chunks.size();) {
       Chunk *chunk = dev->chunks[i];
