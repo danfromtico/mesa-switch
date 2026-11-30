@@ -1234,9 +1234,30 @@ nvk_CmdBeginRendering(VkCommandBuffer commandBuffer,
    const struct nvk_tir_rendering_info *tir =
       vk_find_struct_const(pRenderingInfo->pNext, NVK_TIR_RENDERING_INFO_MESA);
    if (tir) {
+      const bool color = pRenderingInfo->colorAttachmentCount != 0;
+      const bool samples_valid = tir->rasterSamples == VK_SAMPLE_COUNT_16_BIT ||
+         (color && (tir->rasterSamples == VK_SAMPLE_COUNT_4_BIT ||
+                    tir->rasterSamples == VK_SAMPLE_COUNT_8_BIT));
       if (pdev->info.chipset != 0x12e || pdev->info.cls_eng3d != MAXWELL_B ||
-          tir->rasterSamples != VK_SAMPLE_COUNT_16_BIT || pRenderingInfo->colorAttachmentCount ||
+          !samples_valid || pRenderingInfo->colorAttachmentCount > NVK_MAX_RTS ||
           pRenderingInfo->pDepthAttachment || pRenderingInfo->pStencilAttachment || render->flags) {
+         vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FEATURE_NOT_PRESENT);
+         return;
+      }
+      bool has_color = false;
+      for (uint32_t i = 0; i < pRenderingInfo->colorAttachmentCount; i++) {
+         const VkRenderingAttachmentInfo *att = &pRenderingInfo->pColorAttachments[i];
+         if (att->imageView == VK_NULL_HANDLE)
+            continue;
+         VK_FROM_HANDLE(nvk_image_view, view, att->imageView);
+         if (view->vk.image->samples != VK_SAMPLE_COUNT_1_BIT ||
+             att->resolveMode != VK_RESOLVE_MODE_NONE || att->resolveImageView != VK_NULL_HANDLE) {
+            vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FEATURE_NOT_PRESENT);
+            return;
+         }
+         has_color = true;
+      }
+      if (color && !has_color) {
          vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FEATURE_NOT_PRESENT);
          return;
       }
@@ -1864,6 +1885,10 @@ nvk_CmdEndRendering2KHR(VkCommandBuffer commandBuffer,
    struct nvk_rendering_state *render = &cmd->state.gfx.render;
 
    if (render->tir_samples) {
+      if (render->color_att_count) {
+         struct nv_push *p = nvk_cmd_buffer_push(cmd, 1);
+         P_IMMD(p, NVB197, SET_TIR, MODE_DISABLED);
+      }
       render->tir_samples = 0;
       BITSET_SET(cmd->vk.dynamic_graphics_state.dirty, MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES);
    }
@@ -3803,6 +3828,23 @@ nvk_flush_ms_state(struct nvk_cmd_buffer *cmd)
       &cmd->vk.dynamic_graphics_state;
 
    if (BITSET_TEST(dyn->dirty, MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES)) {
+      if (render->tir_samples && render->color_att_count) {
+         /* Storage stays 1x; coverage and shader input use the forced pattern.
+          * Enable TIR before programming a nonzero raster sample mode. Never
+          * emit RASTER=1X1 on disable: the early Lite clear experiment rejected
+          * that value. SET_TIR alone ends the mixed-sample mode. */
+         assert(render->samples == 1 && dyn->ms.rasterization_samples == 1);
+         const uint32_t mode = render->tir_samples == 4 ?
+            NVB197_SET_ANTI_ALIAS_RASTER_SAMPLES_MODE_2X2 :
+            render->tir_samples == 8 ? NVB197_SET_ANTI_ALIAS_RASTER_SAMPLES_MODE_4X2_D3D :
+                                       NVB197_SET_ANTI_ALIAS_RASTER_SAMPLES_MODE_4X4;
+         struct nv_push *p = nvk_cmd_buffer_push(cmd, 6);
+         P_IMMD(p, NVB197, SET_TIR, MODE_RASTER_N_TARGET_M);
+         P_IMMD(p, NVB197, SET_ANTI_ALIAS_RASTER, mode);
+         P_IMMD(p, NVB197, SET_TIR_MODULATION, COMPONENT_SELECT_NO_MODULATION);
+         P_1INC(p, NV9097, CALL_MME_MACRO(NVK_MME_SET_ANTI_ALIAS));
+         P_INLINE_DATA(p, nvk_mme_anti_alias_samples(render->tir_samples));
+      }
       /* When we don't have any attachments, we can't know the sample count
        * from the render pass so we need to emit SET_ANTI_ALIAS here.  See the
        * comment in nvk_BeginRendering() for more details.
@@ -3898,8 +3940,13 @@ nvk_flush_ms_state(struct nvk_cmd_buffer *cmd)
        BITSET_TEST(dyn->dirty, MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES)) {
       struct nv_push *p = nvk_cmd_buffer_push(cmd, 5);
       uint32_t mask = dyn->ms.sample_mask & 0xffff;
-      if (render->tir_samples)
-         mask = 0xffff;
+      if (render->tir_samples) {
+         /* D3D's mask refers to output samples, not the forced pattern.
+          * For a single-sample RTV only bit0 gates shader invocation; when
+          * enabled, every raster sample participates in input coverage and
+          * centroid selection. UAV-only rasterization ignores this mask. */
+         mask = !render->color_att_count || (mask & 1) ? 0xffff : 0;
+      }
       P_MTHD(p, NV9097, SET_SAMPLE_MASK_X0_Y0);
       P_NV9097_SET_SAMPLE_MASK_X0_Y0(p, mask);
       P_NV9097_SET_SAMPLE_MASK_X1_Y0(p, mask);

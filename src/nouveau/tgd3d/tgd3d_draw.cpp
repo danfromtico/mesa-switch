@@ -450,7 +450,8 @@ static bool begin_rendering(Device *dev, bool hasStorageOutput)
    }
    VkRenderingInfo info = {VK_STRUCTURE_TYPE_RENDERING_INFO};
    nvk_tir_rendering_info tir = {VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA};
-   if (dev->rasterizer && (dev->caps->tirSamples & dev->rasterizer->samples)) {
+   const auto tir_samples = colors ? dev->caps->tirColorSamples : dev->caps->tirSamples;
+   if (dev->rasterizer && (tir_samples & dev->rasterizer->samples)) {
       tir.rasterSamples = dev->rasterizer->samples;
       info.pNext = &tir;
    }
@@ -515,7 +516,8 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
    }
    if (dirty & (DIRTY_RASTERIZER | DIRTY_BLEND | DIRTY_STATIC)) {
       const auto samples = dev->rasterizer ? dev->rasterizer->samples : VK_SAMPLE_COUNT_1_BIT;
-      const auto targetSamples = dev->caps->tirSamples & samples ? VK_SAMPLE_COUNT_1_BIT : samples;
+      const auto tir_samples = dev->boundColorCount ? dev->caps->tirColorSamples : dev->caps->tirSamples;
+      const auto targetSamples = tir_samples & samples ? VK_SAMPLE_COUNT_1_BIT : samples;
       vk.CmdSetRasterizationSamplesEXT(cmd, targetSamples);
       // D3D11 ignores the output-merger sample mask for UAV-only rasterization.
       const VkSampleMask sample_mask = dev->boundColorCount || dev->dsv ? dev->sampleMask : ~0u;
@@ -869,9 +871,10 @@ static VkCommandBuffer prepare_draw(Device *dev, bool indexed)
       if (dev->rtv[i]) writes[count++] = &dev->rtv[i]->res->storage;
    if (dev->dsv) writes[count++] = &dev->dsv->res->storage;
    const UINT attachments = count;
-   if (attachments && dev->rasterizer && dev->rasterizer->samples > VK_SAMPLE_COUNT_1_BIT) {
-      // Mixing single-sample attachments and multisample rasterization needs
-      // its own target-independent rendering path.
+   if (attachments && dev->rasterizer && dev->rasterizer->samples > VK_SAMPLE_COUNT_1_BIT &&
+       (dev->dsv || !(dev->caps->tirColorSamples & dev->rasterizer->samples))) {
+      // Older NVK and other Vulkan implementations retain the original
+      // rejection. The separate private query proves the color-TIR contract.
       trace_message("Forced multisampling with an attachment is unsupported");
       return VK_NULL_HANDLE;
    }

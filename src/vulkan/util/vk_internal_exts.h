@@ -161,6 +161,18 @@ struct nvk_tir_rendering_info {
 #define VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA (VkStructureType)1000001011
 #define VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA_cast struct nvk_tir_rendering_info
 
+/* Separate query: do not extend the size of the published UAV-only query.
+ * A nonzero mask additionally permits nvk_tir_rendering_info with one or
+ * more single-sample color views, no depth/stencil, and no resolve. The
+ * frontend supplies pixel-frequency shaders and an output-sample mask. */
+struct nvk_tir_color_properties {
+   VkStructureType sType;
+   void *pNext;
+   VkSampleCountFlags rasterSamples;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA (VkStructureType)1000001015
+#define VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA_cast struct nvk_tir_color_properties
+
 /* Device-scoped, synchronous updates for the in-tree tgd3d frontend.
  * The receiver consumes the complete packet before returning. */
 #define NVK_TGD3D_STATE_VERSION 1u

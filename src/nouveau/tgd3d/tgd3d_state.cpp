@@ -193,6 +193,13 @@ static void APIENTRY SetRasterizerState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRAST
    Device *dev = D(hDevice);
    if (dev->rasterizer == obj<RasterizerState>(handle))
       return;
+   const auto *next = obj<RasterizerState>(handle);
+   const auto old_samples = dev->rasterizer ? dev->rasterizer->samples : VK_SAMPLE_COUNT_1_BIT;
+   const auto new_samples = next ? next->samples : VK_SAMPLE_COUNT_1_BIT;
+   // The private raster pattern belongs to BeginRendering. A sample-count
+   // change needs a new pass even when its color attachments stay bound.
+   if (old_samples != new_samples)
+      end_rendering(dev);
    dev->rasterizer = obj<RasterizerState>(handle);
    dev->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;
 }

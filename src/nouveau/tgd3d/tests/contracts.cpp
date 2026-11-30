@@ -1413,6 +1413,60 @@ static void packed_raster_contract()
    std::puts("PASS: raster dispatch 7 to 1, clean draws, legacy fallback, rejection fallback, full invalidation and caps");
 }
 
+static void color_tir_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   Shader vs; Resource target; View view; draw_fixture(dev, vs, target, view);
+   D3D10DDI_DEVICEFUNCS table{}; state_fill_table(&table); draw_fill_table(&table);
+   static UINT expected, begins, ends, draws, mask;
+   expected = begins = ends = draws = 0; mask = ~0u;
+   dev.vk.CmdBeginRendering = [](VkCommandBuffer, const VkRenderingInfo *info) VKAPI_CALL {
+      CHECK(info->colorAttachmentCount == 1 && !info->pDepthAttachment && !info->pStencilAttachment);
+      const auto *tir = static_cast<const nvk_tir_rendering_info *>(info->pNext);
+      if (expected == 1) CHECK(!tir);
+      else CHECK(tir && tir->sType == VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA &&
+                 UINT(tir->rasterSamples) == expected);
+      ++begins;
+   };
+   dev.vk.CmdEndRendering = [](VkCommandBuffer) VKAPI_CALL { ++ends; };
+   dev.vk.CmdSetRasterizationSamplesEXT = [](VkCommandBuffer, VkSampleCountFlagBits samples) VKAPI_CALL {
+      CHECK(samples == VK_SAMPLE_COUNT_1_BIT);
+   };
+   dev.vk.CmdSetSampleMaskEXT = [](VkCommandBuffer, VkSampleCountFlagBits samples, const VkSampleMask *value) VKAPI_CALL {
+      CHECK(samples == VK_SAMPLE_COUNT_1_BIT && *value == mask);
+   };
+   dev.vk.CmdDraw = [](VkCommandBuffer, UINT, UINT, UINT, UINT) VKAPI_CALL { ++draws; };
+   RasterizerState raster[5]{};
+   const UINT samples[] = {16, 4, 8, 1, 16};
+   // Old backend: absent color query keeps the prior safe rejection.
+   raster[0].samples = VK_SAMPLE_COUNT_16_BIT;
+   table.pfnSetRasterizerState({&dev}, {&raster[0]});
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(!draws && !begins && !setErrorCalls);
+   adapter.vk.caps.tirColorSamples = VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT;
+   for (unsigned i = 0; i < std::size(samples); ++i) {
+      expected = samples[i]; raster[i].samples = VkSampleCountFlagBits(expected);
+      table.pfnSetRasterizerState({&dev}, {&raster[i]});
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(begins == i + 1 && ends == i && draws == 2 * i + 1);
+      table.pfnSetRasterizerState({&dev}, {&raster[i]});
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(begins == i + 1 && ends == i && draws == 2 * i + 2);
+   }
+   for (UINT value : {0u, 2u, 1u, ~0u}) {
+      mask = value; dev.sampleMask = value; dev.dirty |= DIRTY_BLEND;
+      table.pfnDraw({&dev}, 3, 0);
+      CHECK(begins == 5 && ends == 4);
+   }
+   end_rendering(&dev);
+   const UINT before = draws;
+   View depth; dev.dsv = &depth; depth.res = &target;
+   table.pfnDraw({&dev}, 3, 0);
+   CHECK(draws == before && begins == 5 && !dev.rendering);
+   dev.dsv = nullptr; dev.rtv[0] = nullptr; dev.rasterizer = nullptr;
+   std::puts("PASS: private color TIR capability, 16/4/8/1 transitions, output mask forwarding and depth rejection (CPU only)");
+}
+
 static void immutable_raster_contract()
 {
    static nvk_tgd3d_raster_state observed;
@@ -2861,6 +2915,7 @@ int main(int argc, char **argv)
    device_error_contract();
    rotated_views(); graphics_storage_layout(); state_rebind_contract(); descriptor_contract(); descriptor_scratch_contract(); draw_error_contract(); empty_box_contract();
    packed_raster_contract(); immutable_raster_contract(); immutable_depth_contract(); immutable_blend_contract(); packed_additional_contract(); indirect_draw_contract(); readonly_depth_contract(); readonly_depth_contract(true);
+   color_tir_contract();
    query_contract();
    query_failure_contract();
    stream_output_contract();

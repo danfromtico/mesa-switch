@@ -231,6 +231,7 @@ struct VulkanCaps {
    uint32_t maxColorAttachments = 0;
    uint32_t maxViewports = 0;
    VkSampleCountFlags tirSamples = 0;
+   VkSampleCountFlags tirColorSamples = 0;
    VkSampleCountFlags attachmentlessSamples = VK_SAMPLE_COUNT_1_BIT;
    float maxSamplerAnisotropy = 1.0f;
    float timestampPeriod = 0.0f;

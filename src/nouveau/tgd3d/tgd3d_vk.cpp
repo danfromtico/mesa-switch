@@ -232,13 +232,16 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    const bool has_4444 = ext.has(VK_EXT_4444_FORMATS_EXTENSION_NAME);
 
    nvk_tir_properties tir = {VK_STRUCTURE_TYPE_NVK_TIR_PROPERTIES_MESA};
+   nvk_tir_color_properties tir_color = {VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA};
    props.pNext = caps.externalMemoryHost ? &host : nullptr;
    if (nvk) {
       tir.pNext = props.pNext;
-      props.pNext = &tir;
+      tir_color.pNext = &tir;
+      props.pNext = &tir_color;
    }
    vk.GetPhysicalDeviceProperties2(pdev, &props);
    caps.tirSamples = tir.rasterSamples;
+   caps.tirColorSamples = tir_color.rasterSamples;
    const VkPhysicalDeviceLimits &limits = props.properties.limits;
    caps.apiVersion = props.properties.apiVersion;
    if (caps.apiVersion < VK_API_VERSION_1_3)

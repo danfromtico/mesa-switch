@@ -1900,6 +1900,11 @@ nvk_GetPhysicalDeviceProperties2(
    if (tir)
       tir->rasterSamples = pdev->info.chipset == 0x12e && pdev->info.cls_eng3d == MAXWELL_B ?
                            VK_SAMPLE_COUNT_16_BIT : 0;
+   struct nvk_tir_color_properties *color =
+      vk_find_struct(pProperties->pNext, NVK_TIR_COLOR_PROPERTIES_MESA);
+   if (color)
+      color->rasterSamples = pdev->info.chipset == 0x12e && pdev->info.cls_eng3d == MAXWELL_B ?
+         VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT : 0;
 #endif
 }
 
