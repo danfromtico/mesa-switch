@@ -481,6 +481,8 @@ static HRESULT APIENTRY SetResourcePriority(DXGI_DDI_ARG_SETRESOURCEPRIORITY *ar
       return D3DDDIERR_DEVICEREMOVED;
    if (!dev->kt.pfnSetPriorityCb)
       return DXGI_ERROR_UNSUPPORTED;
+   resource_slice_detach(res);
+   if (FAILED(dev->lost)) return dev->lost;
    D3DDDICB_SETPRIORITY priority = {};
    priority.NumAllocations = 1;
    priority.HandleList = &allocation;

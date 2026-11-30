@@ -52,6 +52,8 @@ static HRESULT APIENTRY OfferResources(DXGI_DDI_ARG_OFFERRESOURCES *args)
    if (FAILED(hr) || FAILED(dev->lost)) return FAILED(hr) ? hr : dev->lost;
    for (UINT i = 0; i < args->Resources; ++i) {
       auto *res = reinterpret_cast<Resource *>(args->pResources[i]);
+      resource_slice_detach(res);
+      if (FAILED(dev->lost)) return dev->lost;
       if (res->slice) slice_unmap(dev, res->slice);
    }
    hr = runtime_offer(dev, list.get(), args->Resources, args->Priority);

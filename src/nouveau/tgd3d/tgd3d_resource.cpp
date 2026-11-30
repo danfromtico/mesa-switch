@@ -494,6 +494,7 @@ static void retire_resource_image(Device *dev, ImageStorage &storage)
 static void resource_fail(Device *dev, Resource *res, HRESULT hr,
                           DXGI_DDI_PRIMARY_DESC *primary = nullptr)
 {
+   resource_slice_detach(res);
    if (res->slice)
       slice_release(dev, res->slice, std::max(res->sliceLastUse, res->sliceLastWrite));
    slice_release(dev, res->soCounter, res->soCounterLastUse);
@@ -761,6 +762,7 @@ static void APIENTRY DestroyResource(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRESOURC
    Resource *res = R(hResource);
    flush_pending_clears(dev, nullptr);
    resource_unbind(dev, res);
+   resource_slice_detach(res);
    for (auto &map : res->maps)
       if (map.upload)
          slice_release(dev, map.upload, 0);

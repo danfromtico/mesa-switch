@@ -56,6 +56,7 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_SHADER_PROGRAM = 38, /* arg0 op << 32 | stage, arg1 VkShaderEXT;
                                     * 1/2 SPIR-V/binary create, 3/4 reuse, 5 last ref, 6 retire */
    TGD3D_TRACE_SHADER_IMPORT = 39, /* preparation only: arg0 0 borrowed / 1 copied; arg1 binary bytes */
+   TGD3D_TRACE_RESOURCE_SLICE_CACHE = 40, /* teardown: arg0 1 allocations / 2 reuse / 3 peak idle bytes / 4 peak idle count; arg1 count */
 };
 
 enum tgd3d_timing_kind {

@@ -105,6 +105,7 @@ uint32_t format_numeric_class(DXGI_FORMAT format); /* 0 float/norm, 1 uint, 2 si
 /* ------------------------------------------------------------------ */
 /* Host-visible suballocation                                           */
 
+struct Resource;
 struct Chunk {
    VkBuffer buffer = VK_NULL_HANDLE;
    VkDeviceMemory memory = VK_NULL_HANDLE;
@@ -115,6 +116,10 @@ struct Chunk {
    uint32_t live = 0;       /* slices held by a resource or by unfinished GPU work */
    uint32_t videoWrites = 0; /* decoder Begin/End holds CPU mapping and residency */
    bool dedicated = false;
+   Resource *reuseOwner = nullptr; /* never transfer application backing to another owner */
+   Chunk *reuseNext = nullptr;
+   VkDeviceSize reuseCharge = 0;
+   bool cached = false;
 };
 
 struct Slice {
@@ -194,6 +199,8 @@ struct Resource {
    VkDeviceSize size = 0;
    uint64_t sliceLastUse = 0;
    uint64_t sliceLastWrite = 0;   /* last GPU write into the slice (staging readback) */
+   Chunk *idleSlices = nullptr; /* completed private dynamic-buffer backing, same hRT owner */
+   uint32_t idleSliceCount = 0;
 
    /* Image storage. */
    ImageStorage storage;
@@ -551,6 +558,10 @@ struct Device : DeviceSlot {
    /* Host-visible storage */
    std::vector<Chunk *> chunks;
    Chunk *currentChunk = nullptr;
+   int resourceSliceReusePolicy = -1; /* process-scoped A/B control, read once */
+   VkDeviceSize idleResourceSliceBytes = 0, peakResourceSliceBytes = 0;
+   uint32_t idleResourceSliceCount = 0, peakResourceSliceCount = 0;
+   uint64_t resourceSliceAllocations = 0, resourceSliceReuses = 0;
    std::deque<DeferredSlice> deferredSlices;
    std::deque<Deferred> deferred;
    std::vector<View *> views; /* includes views caching rotated swapchain images */
@@ -661,6 +672,7 @@ void APIENTRY ClearView11(D3D10DDI_HDEVICE, D3D11DDI_HANDLETYPE, void *,
 /* tgd3d_upload.cpp */
 HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slice *slice);
 HRESULT resource_slice_alloc(Resource *res, Slice *slice);
+void resource_slice_detach(Resource *res);
 HRESULT slice_map(Device *dev, Slice slice);
 void slice_unmap(Device *dev, Slice slice);
 void slice_release(Device *dev, Slice slice, uint64_t lastUse);

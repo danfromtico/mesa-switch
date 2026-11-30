@@ -14,7 +14,40 @@ enum : VkDeviceSize {
    CHUNK_SIZE = 1024 * 1024,
    DEDICATED_THRESHOLD = CHUNK_SIZE / 4,
    MAX_IDLE_CHUNKS = 4,
+   MAX_RESOURCE_IDLE_BYTES = 8 * 1024 * 1024,
+   MAX_RESOURCE_IDLE_CHUNKS = 64,
+   MAX_OWNER_IDLE_CHUNKS = 32,
 };
+
+static bool reusable_resource(Resource *res)
+{
+   return res->kind == ResKind::Buffer && res->usage == D3D10_DDI_USAGE_DYNAMIC &&
+          !res->misc && !res->opened && !res->primary;
+}
+
+static bool resource_reuse_enabled(Device *dev)
+{
+   if (dev->resourceSliceReusePolicy < 0) {
+      wchar_t value[4] = {};
+      const DWORD length = GetEnvironmentVariableW(L"TGD3D_RESOURCE_SLICE_REUSE", value, ARRAYSIZE(value));
+      dev->resourceSliceReusePolicy = !length || (length == 1 && value[0] == L'1');
+   }
+   return dev->resourceSliceReusePolicy != 0;
+}
+
+static void cache_remove(Device *dev, Chunk *chunk)
+{
+   if (!chunk->cached) return;
+   Resource *owner = chunk->reuseOwner;
+   Chunk **link = &owner->idleSlices;
+   while (*link != chunk) link = &(*link)->reuseNext;
+   *link = chunk->reuseNext;
+   --owner->idleSliceCount;
+   --dev->idleResourceSliceCount;
+   dev->idleResourceSliceBytes -= chunk->reuseCharge;
+   chunk->cached = false;
+   chunk->reuseNext = nullptr;
+}
 
 static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chunk **out,
                              D3D10DDI_HRTRESOURCE resource = {})
@@ -67,6 +100,9 @@ static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chun
    chunk->cpu = static_cast<uint8_t *>(cpu);
    chunk->size = size;
    chunk->dedicated = dedicated;
+   /* Charge at least a WDDM 64-KiB granule, not just the application's bytes. */
+   chunk->reuseCharge = req.size <= MAX_RESOURCE_IDLE_BYTES ?
+      (req.size + 65535) & ~VkDeviceSize(65535) : MAX_RESOURCE_IDLE_BYTES + 1;
    dev->chunks.push_back(chunk);
    *out = chunk;
    return S_OK;
@@ -74,6 +110,7 @@ static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chun
 
 static void chunk_destroy(Device *dev, Chunk *chunk)
 {
+   cache_remove(dev, chunk);
    for (size_t i = 0; i < dev->chunks.size(); i++) {
       if (dev->chunks[i] == chunk) {
          dev->chunks.erase(dev->chunks.begin() + i);
@@ -99,11 +136,30 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
    if (FAILED(dev->lost)) return dev->lost;
    if (!res->hRT.handle || !res->size || res->size > TG_GPU_MEMORY_BUDGET_BYTES)
       return E_INVALIDARG;
+   const bool eligible = reusable_resource(res);
+   const bool reuse = eligible && resource_reuse_enabled(dev);
+   if (reuse && res->idleSlices) {
+      Chunk *chunk = res->idleSlices;
+      cache_remove(dev, chunk);
+      Slice fresh = {chunk, 0, res->size};
+      HRESULT hr = slice_map(dev, fresh);
+      if (FAILED(hr)) {
+         chunk_destroy(dev, chunk);
+         return hr;
+      }
+      chunk->live = 1;
+      chunk->used = res->size;
+      ++dev->resourceSliceReuses;
+      *out = fresh;
+      return S_OK;
+   }
    /* An offered application buffer must not discard unrelated slices of an
     * upload pool. Driver-internal uploads retain the existing pooled path. */
    Chunk *chunk = nullptr;
    HRESULT hr = chunk_create(dev, (res->size + 4095) & ~VkDeviceSize(4095), true, &chunk, res->hRT);
    if (FAILED(hr)) return hr;
+   if (eligible) ++dev->resourceSliceAllocations;
+   if (reuse && chunk->reuseCharge <= MAX_RESOURCE_IDLE_BYTES) chunk->reuseOwner = res;
    chunk->live = 1;
    chunk->used = res->size;
    *out = {chunk, 0, res->size};
@@ -201,6 +257,23 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
    if (--chunk->live)
       return;
    if (chunk->dedicated) {
+      Resource *owner = chunk->reuseOwner;
+      /* live reaches zero only after the original sequence_done/retire proof.
+       * Keep the runtime's allocation and mapping tied to this exact owner. */
+      if (owner && SUCCEEDED(dev->lost) && !runtime_is_offered(chunk->runtime) &&
+          owner->idleSliceCount < MAX_OWNER_IDLE_CHUNKS &&
+          dev->idleResourceSliceCount < MAX_RESOURCE_IDLE_CHUNKS &&
+          chunk->reuseCharge <= MAX_RESOURCE_IDLE_BYTES - dev->idleResourceSliceBytes) {
+         chunk->cached = true;
+         chunk->reuseNext = owner->idleSlices;
+         owner->idleSlices = chunk;
+         ++owner->idleSliceCount;
+         ++dev->idleResourceSliceCount;
+         dev->idleResourceSliceBytes += chunk->reuseCharge;
+         dev->peakResourceSliceBytes = std::max(dev->peakResourceSliceBytes, dev->idleResourceSliceBytes);
+         dev->peakResourceSliceCount = std::max(dev->peakResourceSliceCount, dev->idleResourceSliceCount);
+         return;
+      }
       chunk_destroy(dev, chunk);
       return;
    }
@@ -217,9 +290,31 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
 
 void upload_destroy(Device *dev)
 {
+   trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 1, dev->resourceSliceAllocations);
+   trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 2, dev->resourceSliceReuses);
+   trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 3, dev->peakResourceSliceBytes);
+   trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 4, dev->peakResourceSliceCount);
    dev->deferredSlices.clear();
    while (!dev->chunks.empty())
       chunk_destroy(dev, dev->chunks.back());
+}
+
+void resource_slice_detach(Resource *res)
+{
+   /* Destruction and residency/priority changes cannot leave cached backing
+    * or a late GPU retirement pointing at a dead or changed resource owner. */
+   if (!reusable_resource(res)) return;
+   Device *dev = res->dev;
+   for (size_t i = 0; i < dev->chunks.size();) {
+      Chunk *chunk = dev->chunks[i];
+      if (chunk->reuseOwner != res) { ++i; continue; }
+      if (chunk->cached) {
+         chunk_destroy(dev, chunk);
+      } else {
+         chunk->reuseOwner = nullptr;
+         ++i;
+      }
+   }
 }
 
 void upload_trim(Device *dev)

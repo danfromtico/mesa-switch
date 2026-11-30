@@ -45,6 +45,7 @@ struct State {
    uint64_t evictionBudget = 0;
    uint64_t paging = 0, nextPaging = 0, render = 0;
    bool failPaging = false;
+   bool failLock = false;
    UINT discard = 0;
    HRESULT offerResult = S_OK;
    HRESULT evictResult = S_OK;
@@ -129,6 +130,7 @@ void init(Device *dev, Adapter *adapter)
    };
    cb.pfnLock2Cb = [](HANDLE, D3DDDICB_LOCK2 *a) APIENTRY -> HRESULT {
       auto &block = s.allocations.at(a->hAllocation); CHECK(!block.offered);
+      if (s.failLock) { s.failLock = false; return E_OUTOFMEMORY; }
       a->pData = block.cpu.data(); ++s.locks; return S_OK;
    };
    cb.pfnUnlock2Cb = [](HANDLE, const D3DDDICB_UNLOCK2 *a) APIENTRY -> HRESULT {
@@ -289,6 +291,133 @@ static void trim_contracts()
    std::puts("PASS: periodic/budget Trim evicts only completed idle backing, preserves scanout and in-flight memory, restores paging before GPU use, balances retry references and handles destroy-before-submit (CPU control)");
 }
 
+static void resource_slice_reuse_contracts()
+{
+   Adapter adapter; Device dev; init(&dev, &adapter);
+   dev.resourceSliceReusePolicy = 1;
+   D3D11_1DDI_DEVICEFUNCS table = {}; device_fill_table11(&table);
+   DXGI1_3_DDI_BASE_FUNCTIONS dxgi = {}; dxgi_fill_presentation13(&dxgi);
+   alignas(Resource) BYTE aBytes[sizeof(Resource)], bBytes[sizeof(Resource)];
+   auto *a = reinterpret_cast<Resource *>(aBytes), *b = reinterpret_cast<Resource *>(bBytes);
+   D3D10DDI_MIPINFO mip = {256,1,1,256,1,1};
+   D3D11DDIARG_CREATERESOURCE desc = {};
+   desc.pMipInfoList = &mip; desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
+   desc.Usage = D3D10_DDI_USAGE_DYNAMIC; desc.BindFlags = D3D10_DDI_BIND_VERTEX_BUFFER;
+   desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+   table.pfnCreateResource({&dev}, &desc, {a}, {h<HANDLE>(1)});
+   table.pfnCreateResource({&dev}, &desc, {b}, {h<HANDLE>(2)});
+   CHECK(!s.errors && dev.resourceSliceAllocations == 2);
+   Slice old = a->slice; a->slice = {};
+   std::memset(old.cpu(), 0x35, 256);
+   dev.submitted = 1; s.render = 0;
+   slice_release(&dev, old, 1);
+   CHECK(dev.deferredSlices.size() == 1 && old.chunk->live == 1 && !a->idleSlices);
+   CHECK(resource_slice_alloc(a, &a->slice) == S_OK && a->slice.chunk != old.chunk);
+   CHECK(old.cpu()[0] == 0x35 && !s.deallocations);
+   retire(&dev); CHECK(!a->idleSlices && !s.deallocations);
+   s.render = 1; retire(&dev);
+   CHECK(a->idleSlices == old.chunk && !old.chunk->live && a->idleSliceCount == 1);
+   Slice reused;
+   const UINT allocations = s.nextAllocation;
+   CHECK(resource_slice_alloc(a, &reused) == S_OK && reused.chunk == old.chunk);
+   CHECK(s.nextAllocation == allocations && dev.resourceSliceReuses == 1 && reused.cpu()[0] == 0x35);
+   slice_unmap(&dev, reused); slice_release(&dev, reused, 0);
+   CHECK(!reused.chunk->cpu && a->idleSlices == reused.chunk);
+   Slice foreign;
+   CHECK(resource_slice_alloc(b, &foreign) == S_OK && foreign.chunk != old.chunk);
+   CHECK(s.nextAllocation == allocations + 1); slice_release(&dev, foreign, 0);
+   CHECK(resource_slice_alloc(a, &reused) == S_OK && reused.chunk == old.chunk && reused.cpu());
+   // Destroying the owner must disown pending generations before its private
+   // storage address can be reused by a newly created D3D resource.
+   dev.submitted = 2; slice_release(&dev, reused, 2);
+   table.pfnDestroyResource({&dev}, {a});
+   CHECK(dev.deferredSlices.size() == 1 && !old.chunk->reuseOwner);
+   table.pfnCreateResource({&dev}, &desc, {a}, {h<HANDLE>(3)});
+   CHECK(!a->idleSlices && a->slice.chunk != old.chunk);
+   const UINT freed = s.deallocations;
+   s.render = 2; retire(&dev);
+   CHECK(s.deallocations == freed + 1 && dev.deferredSlices.empty() && !a->idleSlices);
+   // A failed remap consumes the optional cache entry once, without leaving
+   // a live slice or a dangling entry; the current application backing stays.
+   Slice extra;
+   CHECK(resource_slice_alloc(a, &extra) == S_OK);
+   slice_unmap(&dev, extra); slice_release(&dev, extra, 0);
+   CHECK(a->idleSliceCount == 1); s.failLock = true;
+   Slice failed;
+   CHECK(FAILED(resource_slice_alloc(a, &failed)) && !failed && !a->idleSlices);
+   CHECK(SUCCEEDED(dev.lost) && a->slice && !s.errors);
+   // Offer failure still detaches cached/old generations while preserving
+   // usable active storage and the original callback failure result.
+   CHECK(resource_slice_alloc(a, &extra) == S_OK); slice_release(&dev, extra, 0);
+   DXGI_DDI_HRESOURCE list[] = {(DXGI_DDI_HRESOURCE)a};
+   DXGI_DDI_ARG_OFFERRESOURCES offer = {(DXGI_DDI_HDEVICE)&dev, list, 1, D3DDDI_OFFER_PRIORITY_NORMAL};
+   s.offerResult = E_OUTOFMEMORY;
+   CHECK(dxgi.pfnOfferResources(&offer) == E_OUTOFMEMORY && !a->idleSlices && !a->slice.chunk->reuseOwner);
+   CHECK(!runtime_is_offered(resource_runtime(a)) && slice_map(&dev, a->slice) == S_OK);
+   CHECK(resource_slice_alloc(a, &extra) == S_OK); slice_release(&dev, extra, 0);
+   s.offerResult = S_OK;
+   CHECK(dxgi.pfnOfferResources(&offer) == S_OK && !a->idleSlices);
+   BOOL discarded = FALSE;
+   DXGI_DDI_ARG_RECLAIMRESOURCES reclaim = {(DXGI_DDI_HDEVICE)&dev, list, &discarded, 1};
+   CHECK(dxgi.pfnReclaimResources(&reclaim) == S_OK && !discarded);
+   CHECK(resource_slice_alloc(a, &extra) == S_OK); slice_release(&dev, extra, 0);
+   dev.kt.pfnSetPriorityCb = [](HANDLE, const D3DDDICB_SETPRIORITY *v) APIENTRY -> HRESULT {
+      CHECK(v->NumAllocations == 1 && v->pPriorities[0] == 0x78000000); return E_FAIL;
+   };
+   DXGI_DDI_ARG_SETRESOURCEPRIORITY priority = {};
+   priority.hDevice = (DXGI_DDI_HDEVICE)&dev; priority.hResource = (DXGI_DDI_HRESOURCE)a; priority.Priority = 0x78000000;
+   CHECK(dxgi.pfnSetResourcePriority(&priority) == E_FAIL && !a->idleSlices && !a->slice.chunk->reuseOwner);
+   table.pfnDestroyResource({&dev}, {a}); table.pfnDestroyResource({&dev}, {b});
+   CHECK(!dev.idleResourceSliceCount && !dev.idleResourceSliceBytes && dev.chunks.empty());
+   CHECK(s.allocations.empty() && s.memory.empty() && !s.errors && !s.renderWaits);
+   cmd_destroy(&dev); runtime_device_destroy(&dev);
+   std::puts("PASS: private dynamic-buffer reuse requires real completion, preserves pending bytes and owner identity, disowns address reuse, handles remap failure and invalidates on Offer/priority/destruction (CPU control)");
+}
+
+static void resource_slice_limits_contracts()
+{
+   for (unsigned large = 0; large < 2; ++large) {
+      Adapter adapter; Device dev; init(&dev, &adapter); dev.resourceSliceReusePolicy = 1;
+      D3D11_1DDI_DEVICEFUNCS table = {}; device_fill_table11(&table);
+      alignas(Resource) BYTE storage[3][sizeof(Resource)]; Resource *resources[3];
+      UINT size = large ? 1024 * 1024 : 256;
+      D3D10DDI_MIPINFO mip = {size,1,1,size,1,1};
+      D3D11DDIARG_CREATERESOURCE desc = {};
+      desc.pMipInfoList = &mip; desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
+      desc.Usage = D3D10_DDI_USAGE_DYNAMIC; desc.BindFlags = D3D10_DDI_BIND_VERTEX_BUFFER;
+      desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+      for (UINT i = 0; i < 3; ++i) {
+         resources[i] = reinterpret_cast<Resource *>(storage[i]);
+         table.pfnCreateResource({&dev}, &desc, {resources[i]}, {h<HANDLE>(i + 1)});
+         std::vector<Slice> slices(large ? 10 : 40);
+         for (auto &slice : slices) CHECK(resource_slice_alloc(resources[i], &slice) == S_OK);
+         for (auto slice : slices) slice_release(&dev, slice, 0);
+         CHECK(resources[i]->idleSliceCount <= 32 && dev.idleResourceSliceCount <= 64 &&
+               dev.idleResourceSliceBytes <= 8 * 1024 * 1024);
+      }
+      CHECK(dev.idleResourceSliceCount == (large ? 8 : 64));
+      CHECK(dev.idleResourceSliceBytes == (large ? 8 * 1024 * 1024 : 4 * 1024 * 1024));
+      CHECK(trim_memory(&dev) == S_OK && !dev.idleResourceSliceCount && !dev.idleResourceSliceBytes);
+      for (auto *res : resources) { CHECK(!res->idleSlices); table.pfnDestroyResource({&dev}, {res}); }
+      CHECK(s.allocations.empty() && s.memory.empty() && dev.chunks.empty() && !s.errors);
+      cmd_destroy(&dev); runtime_device_destroy(&dev);
+   }
+   // The original allocation/release path is retained for the process A/B
+   // control and for shared/opened/non-dynamic resources.
+   for (unsigned excluded = 0; excluded < 4; ++excluded) {
+      Adapter adapter; Device dev; init(&dev, &adapter); dev.resourceSliceReusePolicy = excluded ? 1 : 0;
+      Resource res; res.dev = &dev; res.hRT.handle = h<HANDLE>(1); res.size = 256;
+      res.usage = excluded == 1 ? D3D10_DDI_USAGE_DEFAULT : D3D10_DDI_USAGE_DYNAMIC;
+      res.misc = excluded == 2 ? D3D10_DDI_RESOURCE_MISC_SHARED : 0; res.opened = excluded == 3;
+      Slice slice; CHECK(resource_slice_alloc(&res, &slice) == S_OK);
+      slice_release(&dev, slice, 0);
+      CHECK(dev.chunks.empty() && !res.idleSlices && !dev.idleResourceSliceCount && !dev.resourceSliceReuses);
+      CHECK(s.allocations.empty() && s.memory.empty() && !s.errors);
+      runtime_device_destroy(&dev);
+   }
+   std::puts("PASS: resource reuse bounds per-owner/global counts and charged bytes, trims all idle backing, preserves disabled/shared/opened/default paths and exact teardown (CPU control)");
+}
+
 static void budget_failure_contracts()
 {
    Adapter adapter; Device dev; init(&dev, &adapter);
@@ -428,5 +557,7 @@ void offer_contracts()
    std::puts("PASS: runtime-owned private image/buffer backing, optimal PTE kind, distinct buffers, GPU-gated Offer, deduplication, paging-retry Reclaim, stale CPU remapping and real render retirement (CPU control)");
    trim_contracts();
    budget_failure_contracts();
+   resource_slice_reuse_contracts();
+   resource_slice_limits_contracts();
 #endif
 }
