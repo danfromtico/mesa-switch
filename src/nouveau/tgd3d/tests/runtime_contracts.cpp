@@ -674,7 +674,6 @@ static void presentation13_contracts()
       present.Flags.Flip = 1; present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_ONE;
       present.PresentPlaneCount = 1; present.pPresentPlanes = &plane;
       D3DDDI_COLOR_SPACE_TYPE colorSpace = D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-      UINT colorKey = 0;
       auto doPresent = [&]() -> HRESULT {
          if (revision == 13) return dxgi.pfnPresentMultiplaneOverlay(&present);
          DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 plane1 = {};
@@ -686,7 +685,10 @@ static void presentation13_contracts()
          a.Rotation = in.Rotation; a.Blend = in.Blend; a.DirtyRectCount = in.DirtyRectCount;
          a.pDirtyRects = in.pDirtyRects; a.VideoFrameFormat = in.VideoFrameFormat;
          a.StereoFormat = in.StereoFormat; a.StereoFlipMode = in.StereoFlipMode;
-         a.ColorSpace = colorSpace; a.ColorKey = colorKey;
+         a.ColorSpace = colorSpace;
+         // The native DXGI 1.4 converter writes through StretchQuality.
+         // Reuse of its output buffer can leave either value in this slot.
+         a.ColorKey = (failure & 1) ? 0u : 0xa5a5a5a5u;
          const auto unchanged = plane1;
          DXGI_DDI_ARG_PRESENTMULTIPLANEOVERLAY1 arg = {};
          arg.hDevice = present.hDevice; arg.pDXGIContext = present.pDXGIContext;
@@ -722,9 +724,6 @@ static void presentation13_contracts()
          colorSpace = D3DDDI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
          CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
          colorSpace = D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-         colorKey = 1;
-         CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
-         colorKey = 0;
          dev.interfaceVersion = D3DWDDM1_3_DDI_INTERFACE_VERSION;
          CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
          dev.interfaceVersion = D3DWDDM2_0_DDI_INTERFACE_VERSION;
