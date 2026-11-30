@@ -1,0 +1,34 @@
+{
+  "valid": true,
+  "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "observation": {
+    "core_directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\tools",
+    "files": [
+      {
+        "sha": "5e3239dcc28fadfd58bbed645b191cb97b6868fdc6b6027d5ed6935ece6d6f56",
+        "path": "C:\\Users\\ruje\\Desktop\\tgd3d\\tgd3d-run.cmd"
+      },
+      {
+        "sha": "5e3239dcc28fadfd58bbed645b191cb97b6868fdc6b6027d5ed6935ece6d6f56",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\tools\\tgd3d-run.cmd"
+      },
+      {
+        "sha": "ddfb609df38a292b58e8c3e7eac7a8f58f0d9ab0052fe1b3bdfe24d0165a9182",
+        "path": "C:\\Users\\ruje\\Desktop\\tgd3d\\Tgd3d-Run.ps1"
+      },
+      {
+        "sha": "ddfb609df38a292b58e8c3e7eac7a8f58f0d9ab0052fe1b3bdfe24d0165a9182",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\tools\\Tgd3d-Run.ps1"
+      }
+    ],
+    "boot": 123520,
+    "directory": "C:\\Users\\ruje\\Desktop\\tgd3d",
+    "global_environment_changed": false,
+    "usage": "C:\\Users\\ruje\\Desktop\\tgd3d\\使用方法.txt",
+    "usage_sha": "4cabdd7db3a9e7d747f6d76278e4ca05dab886b6699ab2720609b538274d6d74"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/install-accepted-launcher.stdout",
+    "sha256": "579b84b293db912f24f611a1d4cbb5c75beea117ad8fab8464d818c05136bf9f"
+  }
+}
