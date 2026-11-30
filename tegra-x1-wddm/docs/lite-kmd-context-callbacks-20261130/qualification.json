@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "change_kind": "independent",
+  "source_commit": "5c5842f20745e3995d96ca5180b9fbe4e08e5178",
+  "base_commit": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "changed_paths": [
+    "tegra-x1-wddm/docs/graphics-baseline.json",
+    "tegra-x1-wddm/docs/open-faults.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/.gitattributes",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/README.md",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/activation-cleanup.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/activation.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/additional-evidence.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/baseline-arm64.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/baseline-arm64ec.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/baseline-x64.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/candidate-arm64.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/candidate-arm64ec.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/candidate-x64.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/controlled-restart.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/counter-preflight-qualified.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/cpu-qualified.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/daily-selection.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/decision.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/first-ab-inconclusive.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/fixed-clocks-qualified.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/game-comparison.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/game-repeat-off-scene.png",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/game-reuse-ab-qualified.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/game-scene.png",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/image-review.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/local-source-review.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/measurement-design.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/previous-qualification.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/qualification.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-accept.stdout",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-baseline-hardware.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-cpu-controls.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-current-hardware.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-dynamic-hardware.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-final-selected.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-game.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-installed-policy.stdout",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-permanent.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-repeat-1.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/raw-repeat-2.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/repeat-1-clock.tsv",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/repeat-2-clock.tsv",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/restored-daily.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/source-build-validation.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/source-review.json",
+    "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/work-and-limits.json",
+    "tegra-x1-wddm/tests/test_context_windows.c",
+    "tegra-x1-wddm/tools/build.py",
+    "tegra-x1-wddm/windows/adapter.c",
+    "tegra-x1-wddm/windows/context.c",
+    "tegra-x1-wddm/windows/context.h",
+    "tegra-x1-wddm/windows/diagnostic_backend.c",
+    "tegra-x1-wddm/windows/dxgk_interface.h"
+  ],
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+  },
+  "trial": {
+    "one_time": true,
+    "gpu_code": 0,
+    "power": "Online",
+    "boot_record": 125161,
+    "loaded": {
+      "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+    }
+  },
+  "system_log": {
+    "complete": true,
+    "first_record": 125143,
+    "last_record": 125229,
+    "boot_records": [
+      125161
+    ],
+    "abnormal_events": [],
+    "restarts": [
+      {
+        "boot_record": 125161,
+        "kind": "controlled",
+        "explained": true,
+        "cause": "Once-only activation after a verified restore of the selected predecessor.",
+        "system_records": [
+          125144,
+          125161
+        ],
+        "evidence_file": "controlled-restart.json",
+        "evidence_sha256": "19c72918e39406606c879f1be1c079e9df4d6ed121fa91922d30748fe2db0207"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "hardware draw and readback on arm64",
+      "abi": "arm64",
+      "passed": true,
+      "before_boot": 125161,
+      "after_boot": 125161,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "loaded_components": {
+        "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+      },
+      "evidence_file": "hardware-arm64.json",
+      "evidence_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+    },
+    {
+      "name": "hardware draw and readback on x64",
+      "abi": "x64",
+      "passed": true,
+      "before_boot": 125161,
+      "after_boot": 125161,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "loaded_components": {
+        "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "evidence_file": "hardware-x64.json",
+      "evidence_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106"
+    },
+    {
+      "name": "hardware draw and readback on arm64ec",
+      "abi": "arm64ec",
+      "passed": true,
+      "before_boot": 125161,
+      "after_boot": 125161,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "loaded_components": {
+        "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "evidence_file": "hardware-arm64ec.json",
+      "evidence_sha256": "fc9d0e051721e12a55f7f25058b524d3a25bd82de183ae9fba920758ddca5fd1"
+    },
+    {
+      "name": "hardware draw and readback on x86",
+      "abi": "x86",
+      "passed": true,
+      "before_boot": 125161,
+      "after_boot": 125161,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "loaded_components": {
+        "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3"
+      },
+      "evidence_file": "hardware-x86.json",
+      "evidence_sha256": "0774f8c6f66613af1475cea09454cb1c29a9c22fb389be524d87b8754eab327a"
+    },
+    {
+      "name": "second once-only activation after verified predecessor restore",
+      "passed": true,
+      "before_boot": 125161,
+      "after_boot": 125161,
+      "evidence_file": "lifecycle.json",
+      "evidence_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+    }
+  ],
+  "scope": "Adapter construction, command-memory admission and capture of the Windows callback table. Short table cases execute in the Windows CPU fixture. Live Windows supplies the interface used for device startup.",
+  "private_x86": {
+    "umd": "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6",
+    "nvk": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+  }
+}

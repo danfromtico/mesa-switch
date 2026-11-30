@@ -1,0 +1,107 @@
+{
+    "first":  124595,
+    "last":  125225,
+    "oldest":  76329,
+    "events":  [
+                   {
+                       "id":  1074,
+                       "record":  124596,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T12:43:38.1479728Z",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B LiteKmd5c5842f20745 litekmd5c5842f20745-close"
+                   },
+                   {
+                       "id":  12,
+                       "record":  124613,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T12:44:01.9224747Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T12:43:59.870807100Z 启动。"
+                   },
+                   {
+                       "id":  1074,
+                       "record":  124688,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T12:46:23.5212619Z",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B LiteKmd5c5842f20745 litekmd5c5842f20745-arm"
+                   },
+                   {
+                       "id":  12,
+                       "record":  124705,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T12:46:46.7625024Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T12:46:44.732521900Z 启动。"
+                   },
+                   {
+                       "id":  1074,
+                       "record":  124779,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T12:50:50.0021283Z",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B LiteKmd5c5842f20745 litekmd5c5842f20745-rollback-close"
+                   },
+                   {
+                       "id":  12,
+                       "record":  124796,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T12:51:13.3262605Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T12:51:11.265877900Z 启动。"
+                   },
+                   {
+                       "id":  1074,
+                       "record":  124875,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T12:53:42.1233479Z",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B LiteKmd5c5842f20745 litekmd5c5842f20745-rollback-restore"
+                   },
+                   {
+                       "id":  12,
+                       "record":  124892,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T12:54:05.3664717Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T12:54:03.311146100Z 启动。"
+                   },
+                   {
+                       "id":  1074,
+                       "record":  124965,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T12:58:18.8536710Z",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B LiteKmd5c5842f20745 litekmd5c5842f20745-promote-close"
+                   },
+                   {
+                       "id":  12,
+                       "record":  124982,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T12:58:42.1978698Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T12:58:40.145303200Z 启动。"
+                   },
+                   {
+                       "id":  1074,
+                       "record":  125049,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T13:06:02.3770919Z",
+                       "message":  "The process C:\\Windows\\System32\\RuntimeBroker.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 其他(计划外)\r\n Reason Code: 0x0\r\n Shutdown Type: 重启\r\n Comment: "
+                   },
+                   {
+                       "id":  12,
+                       "record":  125065,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T13:06:16.5544987Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T13:06:14.492235100Z 启动。"
+                   },
+                   {
+                       "id":  1074,
+                       "record":  125144,
+                       "provider":  "User32",
+                       "utc":  "2026-11-30T13:10:38.2769075Z",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B LiteKmd5c5842f20745 litekmd5c5842f20745-promote-arm"
+                   },
+                   {
+                       "id":  12,
+                       "record":  125161,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-11-30T13:11:01.4943180Z",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T13:10:59.440848400Z 启动。"
+                   }
+               ],
+    "boot":  125161,
+    "code":  0
+}

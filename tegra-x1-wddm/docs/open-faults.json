@@ -241,7 +241,8 @@
       "trigger": "Wi-Fi driver failed to start on a boot reported by the operator, followed by a manual restart.",
       "evidence": [
         "tegra-x1-wddm/docs/LOAD_STABILITY_FOLLOWUP_20261116.json#wifi_startup_followup_20261118",
-        "tegra-x1-wddm/docs/dxvk-games-20261118/gdi-fullscreen-gm20b/wifi-startup.json"
+        "tegra-x1-wddm/docs/dxvk-games-20261118/gdi-fullscreen-gm20b/wifi-startup.json",
+        "tegra-x1-wddm/docs/lite-kmd-context-callbacks-20261130/operator-restart.json"
       ],
       "cause": "Startup cause unknown. The manual restart is documented separately from graphics resets.",
       "daily_workaround": "Use confirmed working connectivity for remote operation. Keep startup reliability out of acceptance until it is tested.",
@@ -3360,6 +3361,186 @@
           "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
           "reason": "Only tg_d3d_arm64.dll changed (enabling native A8_UNORM shared/RT and gating FL11_1 TIR); KMD, NVK, ACR, and x64 UMD are unchanged. Boot 106676 completed cleanly with one controlled restart, zero abnormal shutdowns, passing Explorer ETW/contracts and vk-triangle control; this historical fault remains open.",
           "test_sha256": "19274f283c7377af2bc9e484efd4c4a41ec0c5a94feb42ee7f2baf9c9e9742c2"
+        }
+      ]
+    },
+    {
+      "evidence_sha256": "8018258f32a5d41b2524648310fa13d191307db87e4d8fe57ee1dbf99935c0dc",
+      "independence": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "reason": "The forced-16 FL11_1 color operation uses the UMD render-target path. This trial preserved the accepted UMD hash and measured native FL11_0 drawing and readback with the new KMD.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "reason": "The recorded trigger involves legacy presentation or a process-scoped WDDM override. This patch changes adapter construction and startup callback capture. The public WDDM 2.6 hardware draw retained its expected pixels and desktop process identities on the accepted presentation implementation.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "reason": "The recorded trigger involves legacy presentation or a process-scoped WDDM override. This patch changes adapter construction and startup callback capture. The public WDDM 2.6 hardware draw retained its expected pixels and desktop process identities on the accepted presentation implementation.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "reason": "The recorded trigger involves legacy presentation or a process-scoped WDDM override. This patch changes adapter construction and startup callback capture. The public WDDM 2.6 hardware draw retained its expected pixels and desktop process identities on the accepted presentation implementation.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "reason": "This change affects the lifetime of the adapter list heads and the bounded startup snapshot. The current hardware client completed allocation, drawing, readback and exit with a continuous desktop. The complete boot audit also covers the resource-exhaustion and abnormal-shutdown events from this trial window.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "reason": "WLAN connectivity was lost following the disarm request while the predecessor KMD package was selected. Boot 125065 followed the operator-confirmed Windows restart, with a corresponding User32 request. Wi-Fi Code 0, the accepted driver hash and a fresh closed-gate check were observed before installing the candidate. The exact connectivity cause remains open.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "reason": "This change affects the lifetime of the adapter list heads and the bounded startup snapshot. The current hardware client completed allocation, drawing, readback and exit with a continuous desktop. The complete boot audit also covers the resource-exhaustion and abnormal-shutdown events from this trial window.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "reason": "The recorded trigger involves legacy presentation or a process-scoped WDDM override. This patch changes adapter construction and startup callback capture. The public WDDM 2.6 hardware draw retained its expected pixels and desktop process identities on the accepted presentation implementation.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "reason": "The recorded trigger involves legacy presentation or a process-scoped WDDM override. This patch changes adapter construction and startup callback capture. The public WDDM 2.6 hardware draw retained its expected pixels and desktop process identities on the accepted presentation implementation.",
+          "test_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "reason": "The earlier trial used a diagnostic KMD package. Here the loaded module path and full digest identify the display KMD built from the accepted branch. Both once-only activations and the intervening restore are matched to shutdown requests and clean boots.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "reason": "The recorded shell or display scene uses the desktop composition and display stack. Startup established the accepted native DWM modules and the separate ARM64EC client completed a hardware readback with the same DWM and Explorer processes.",
+          "test_sha256": "fc9d0e051721e12a55f7f25058b524d3a25bd82de183ae9fba920758ddca5fd1"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "reason": "The earlier trial used a diagnostic KMD package. Here the loaded module path and full digest identify the display KMD built from the accepted branch. Both once-only activations and the intervening restore are matched to shutdown requests and clean boots.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "reason": "The recorded path concerns submission completion, timeout recovery, interrupt handling or rail ownership. Their implementations are inherited from the accepted source. The x64 client established an ordinary context, retired its hardware draw, verified output and exited with its actual ABI-specific components.",
+          "test_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "reason": "The recorded diagnostic concerns crash-dump capture and retention. The production change preserves the resident diagnostic cache and its sequence protocol. The actual rollback and once-only reactivation used ordinary controlled boots with complete System event coverage.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "reason": "The recorded path concerns submission completion, timeout recovery, interrupt handling or rail ownership. Their implementations are inherited from the accepted source. The x64 client established an ordinary context, retired its hardware draw, verified output and exited with its actual ABI-specific components.",
+          "test_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "reason": "The recorded shell or display scene uses the desktop composition and display stack. Startup established the accepted native DWM modules and the separate ARM64EC client completed a hardware readback with the same DWM and Explorer processes.",
+          "test_sha256": "fc9d0e051721e12a55f7f25058b524d3a25bd82de183ae9fba920758ddca5fd1"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "reason": "The earlier trial used a diagnostic KMD package. Here the loaded module path and full digest identify the display KMD built from the accepted branch. Both once-only activations and the intervening restore are matched to shutdown requests and clean boots.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "reason": "The recorded diagnostic concerns crash-dump capture and retention. The production change preserves the resident diagnostic cache and its sequence protocol. The actual rollback and once-only reactivation used ordinary controlled boots with complete System event coverage.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "reason": "The recorded shell or display scene uses the desktop composition and display stack. Startup established the accepted native DWM modules and the separate ARM64EC client completed a hardware readback with the same DWM and Explorer processes.",
+          "test_sha256": "fc9d0e051721e12a55f7f25058b524d3a25bd82de183ae9fba920758ddca5fd1"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "reason": "The recorded path concerns submission completion, timeout recovery, interrupt handling or rail ownership. Their implementations are inherited from the accepted source. The x64 client established an ordinary context, retired its hardware draw, verified output and exited with its actual ABI-specific components.",
+          "test_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "reason": "The recorded path concerns submission completion, timeout recovery, interrupt handling or rail ownership. Their implementations are inherited from the accepted source. The x64 client established an ordinary context, retired its hardware draw, verified output and exited with its actual ABI-specific components.",
+          "test_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "reason": "The PAL4 failure concerns validation of a page-table update during gameplay. This change initializes the adapter list before publication and preserves active root binding, PTE validation and update encoding. The retained private x86 client established and used a real hardware context with its accepted UMD and ICD.",
+          "test_sha256": "0774f8c6f66613af1475cea09454cb1c29a9c22fb389be524d87b8754eab327a"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "reason": "The historical restart belongs to a different boot and profile. This qualification starts at the verified handoff. The System log identifies each gate closure, once-only activation and actual return to the exact predecessor, with every OS boot matched to a driver request or the recorded operator action.",
+          "test_sha256": "a061f474435dd2c065aaafa937d14b8cb55b17ea6d2509f9f358be62d0b9a5be"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "reason": "The recorded path concerns submission completion, timeout recovery, interrupt handling or rail ownership. Their implementations are inherited from the accepted source. The x64 client established an ordinary context, retired its hardware draw, verified output and exited with its actual ABI-specific components.",
+          "test_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106"
         }
       ]
     }

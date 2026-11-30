@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "source_commit": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
-  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+  "source_commit": "5c5842f20745e3995d96ca5180b9fbe4e08e5178",
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745",
   "components": {
     "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
-    "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
     "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
     "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
     "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
@@ -12,6 +12,6 @@
     "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
     "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
   },
-  "qualification": "tegra-x1-wddm/docs/q26-resource-backing-reuse-20261130/qualification.json",
-  "qualification_sha256": "ca43454bef2663bb69d4e06c477e503d0b9a7aeae5342dd28af2829a108fb5eb"
+  "qualification": "tegra-x1-wddm/docs/lite-kmd-context-callbacks-20261130/qualification.json",
+  "qualification_sha256": "8018258f32a5d41b2524648310fa13d191307db87e4d8fe57ee1dbf99935c0dc"
 }
