@@ -896,7 +896,7 @@ __declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter,
         engine->UserdBar1Ready=saved_bar1;
         engine->HardwareOwner=NULL;
         present=request;
-        present.DmaBufferPrivateDataSize=sizeof(words);
+        present.DmaBufferPrivateDataSize=used-1;
         CHECK(TgGpuDdiPresent(cc.hContext,&present)==STATUS_GRAPHICS_INSUFFICIENT_DMA_BUFFER && present.pDmaBuffer==words);
         present=request;
         slots[DXGK_PRESENT_DESTINATION_INDEX].hDeviceSpecificAllocation=oi[0].hDeviceSpecificAllocation;
