@@ -78,18 +78,30 @@ static void adapter_caps_contracts()
          CHECK(!!CalcPrivateDeviceSize({&high}, &size) == !!(expected & (1u << level)));
       }
    };
-   /* FL11_1 stays opt-in by default until attachment-bound TIR is supported. */
+   /* Missing color-TIR support cannot be bypassed by an old environment
+    * override. Complete support is advertised by default for every process. */
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
    levels(7);
-   for (const wchar_t *value : {L"0", L"10", L"", L"true"}) {
-      CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", value));
-      levels(7);
-   }
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", L"1"));
+   levels(7);
+   constexpr VkSampleCountFlags color_tir =
+      VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT;
+   c.tirColorSamples = color_tir;
+   const wchar_t *values[] = {nullptr, L"0", L"1", L"10", L"", L"true"};
+   for (const wchar_t *value : values) {
+      CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", value));
+      levels(15);
+   }
+   for (VkSampleCountFlagBits missing : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_8_BIT, VK_SAMPLE_COUNT_16_BIT}) {
+      c.tirColorSamples = color_tir & ~missing; levels(7);
+   }
+   c.tirColorSamples = color_tir;
+   CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
    levels(15);
    c.formatA8 = false; levels(7); c.formatA8 = true;
    c.graphicsUavSlots = 63; levels(7); c.graphicsUavSlots = 64;
    c.tirSamples = 0; levels(7); c.attachmentlessSamples = VK_SAMPLE_COUNT_16_BIT;
+   levels(15);
    c.logicOp = false; levels(7); c.logicOp = true;
    c.graphicsUavStages &= ~VK_SHADER_STAGE_GEOMETRY_BIT; levels(7);
    c.tessellationShader = false; levels(1);
