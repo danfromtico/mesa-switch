@@ -1868,10 +1868,6 @@ static void msaa_draw_resolve_contract()
    t.pfnDraw({&dev}, 3, 0); CHECK(!setErrorCalls && rasterSamples == 4 && forced == 1 && outputMask == 2);
    t.pfnSetRasterizerState({&dev}, {});
    t.pfnDraw({&dev}, 3, 0); CHECK(!forced && rasterSamples == 4);
-   Resource mismatch; mismatch.samples = VK_SAMPLE_COUNT_8_BIT; View other = view; other.res = &mismatch;
-   end_rendering(&dev);dev.rtv[1] = &other;
-   t.pfnDraw({&dev}, 3, 0);CHECK(setErrorCalls == 1 && lastError == E_INVALIDARG && !dev.rendering);
-   dev.rtv[1] = nullptr;
    dev.vk.CmdResolveImage2 = [](VkCommandBuffer, const VkResolveImageInfo2 *r) VKAPI_CALL {
       ++resolves;CHECK(r->srcImage == handle<VkImage>(800) && r->dstImage == handle<VkImage>(801));
       CHECK(r->regionCount == 1 && r->pRegions[0].srcSubresource.baseArrayLayer == 1 &&
@@ -1904,6 +1900,15 @@ static void msaa_draw_resolve_contract()
    dev.vk.DestroyImage = [](VkDevice, VkImage, const VkAllocationCallbacks *) VKAPI_CALL {++destroyed;};
    storage_destroy(&dev, src.storage, false);storage_destroy(&dev, dst.storage, false);
    CHECK(!destroyed);completedValue = dev.recordingSeq();retire(&dev);CHECK(destroyed == 2);
+   // Draw's existing void-DDI contract reports only device removal. Keep
+   // this failure last; subsequent valid operations need a different device.
+   Resource mismatch; mismatch.dev = &dev; mismatch.kind = ResKind::Image;
+   mismatch.samples = VK_SAMPLE_COUNT_8_BIT; mismatch.storage.image = handle<VkImage>(802);
+   View other = view; other.res = &mismatch;
+   end_rendering(&dev);dev.rtv[1] = &other;
+   const unsigned errorsBeforeDraw = setErrorCalls;
+   t.pfnDraw({&dev}, 3, 0);
+   CHECK(setErrorCalls == errorsBeforeDraw + 1 && lastError == D3DDDIERR_DEVICEREMOVED && FAILED(dev.lost) && !dev.rendering);
    std::puts("PASS: MSAA draw/center/Forced1 state transitions and full output mask, typed resolve subresources, mismatches, map rejection and real completion-owned retirement (CPU substitutes)");
 }
 
