@@ -1,24 +1,24 @@
 {
   "schema": 1,
-  "updated_utc": "2026-11-29T23:34:12.649626+00:00",
-  "accepted_runtime_source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
-  "published_before_this_docs_update": "d90db5a81dda552ae962f85c0c86ec0f1709417d",
-  "boot": 120366,
+  "updated_utc": "2026-11-30T03:38:10.191273+00:00",
+  "accepted_runtime_source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "published_before_this_docs_update": "c2f65cf9370f465d545f719b7b0533cc4e6d81e9",
+  "boot": 122138,
   "permanent": true,
   "one_time": false,
   "current_selection": {
-    "file": "../q23a-state-templates-baseline-20261129/daily-selection.json",
-    "sha256": "8223742013a372b957a74479dbb5e50273f5aeb5278c772b1b5fb8f732065f10"
+    "file": "../q32-dwm-account-cache-20261129/daily-selection.json",
+    "sha256": "d42ee8ecc3debef5831b0ad0aabdf6f027e59ebe42321c8ed67738e0426a89a3"
   },
   "gpu_components": {
     "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
     "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
     "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
-    "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
-    "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+    "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
     "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
-    "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
-    "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
   },
   "peripherals": {
     "audio": {
@@ -39,14 +39,14 @@
     }
   },
   "private_x86_umd": {
-    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\TegraGpuD3DVk.dll",
-    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/signed-TegraGpuD3DVk.dll",
-    "sha256": "4dc7501d177bbfed714eb9f63d915dd1afd0fe147e2008465748c08289f7d92d",
+    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\TegraGpuD3DVk.dll",
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/x86/TegraGpuD3DVk.dll",
+    "sha256": "e3de0ffff0125c2ded90b66f3e115f5a9b4168c28e6c3e9706689befbf6e9a14",
     "abi": "I386 private DDI"
   },
   "private_x86_nvk": {
-    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\libvulkan_nouveau.dll",
-    "sha256": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+    "sha256": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
     "abi": "I386 private ICD"
   },
   "rounds": {
@@ -259,6 +259,36 @@
         "file": "../q23b-read-serial-assessment-20261129/raw-windows-control.stdout",
         "sha256": "eaa060102784fc09210361fec219ecfec63c9ce858f43a94befaecc9d729e64c"
       }
+    },
+    "Q32": {
+      "index": {
+        "file": "../q32-dwm-account-cache-20261129/README.md",
+        "sha256": "1078fd5b49e6a3cac5222e11b44e839bdfd6cf11d326a43d743a81765daead95"
+      },
+      "qualification": {
+        "file": "../q32-dwm-account-cache-20261129/qualification.json",
+        "sha256": "c3285c7166f209411925511a4a57fb27dbd8a7b82df3e7b4e2a9753949af3d5c"
+      },
+      "persistence": {
+        "file": "../q32-dwm-account-cache-20261129/persistence-qualified.json",
+        "sha256": "d0eaf20062588456d6c5b81d4790adf60bb0b6bcb217543a28a176a197be632f"
+      },
+      "builds": {
+        "file": "../q32-dwm-account-cache-20261129/source-build-validation.json",
+        "sha256": "86d8e27381e948ea4678396ba66b7dd5dd4dae930defb5d08ba1279194999388"
+      },
+      "activation": {
+        "file": "../q32-dwm-account-cache-20261129/activation.json",
+        "sha256": "237c4b3150febde61575bfa3c07df3a6d802231d446ef7478beea326b1ad7147"
+      },
+      "cleanup": {
+        "file": "../q32-dwm-account-cache-20261129/activation-cleanup.json",
+        "sha256": "3f7068588ce9ad2a294f4ebb02c9f6b2e68a63fb138990212fb8e9a5a486beb4"
+      },
+      "rollback": {
+        "file": "../q32-dwm-account-cache-20261129/account-rollback-qualified.json",
+        "sha256": "19e60d992a24d0c042459cb86cc6ca76917f609efbd622f07c2021a668cc1017"
+      }
     }
   },
   "scope_notes": [
@@ -267,10 +297,22 @@
     "Q23b does not change production behavior; repeat reads were already coalesced. Wide-barrier narrowing remains blocked on alias/access facts.",
     "All original logs remain at their recorded evidence paths; no rejected Q7 source branch is published."
   ],
-  "remaining": [
-    "Q12 delivery pointer/manifest consistency",
-    "Q16/Q19/Q11 paused; do not restart automatically",
-    "Q3 IRQ fault and other independent hardware experiments remain as recorded in NEXT_QUEUE"
-  ],
-  "queue": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md"
+  "remaining": "Q32 source/device selection complete; publication/CI recorded by external NEXT_QUEUE. ContinueQ25–Q31; original paused items reviewed without automatic long-test replay.",
+  "queue": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md",
+  "shader_cache_account": {
+    "sid": "S-1-5-90-0-1",
+    "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+    "registry_key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+    "state": {
+      "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+      "mapped": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "directory_sddl": "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+      "registry_sddl": "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+    },
+    "helper_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\ShaderCache-Account.ps1",
+    "helper_sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70",
+    "install_receipt_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\account-reinstalled.json",
+    "install_receipt_sha256": "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+  }
 }

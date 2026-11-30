@@ -1,0 +1,91 @@
+{
+  "boot": 122138,
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "state": {
+    "utc": "2026-11-30T03:19:59.1163307Z",
+    "boot": 122138,
+    "code": 0,
+    "sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "inf": "oem0.inf",
+    "uptime": 0,
+    "startGate": 0,
+    "persistent": true,
+    "oneTime": false,
+    "token": null,
+    "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a",
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\nvk_windows_icd.json",
+    "modules": [
+      {
+        "pid": 1420,
+        "proc": "dwm",
+        "start": "2026-11-30T03:19:04.9270609Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      {
+        "pid": 1420,
+        "proc": "dwm",
+        "start": "2026-11-30T03:19:04.9270609Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_arm64.DLL",
+        "sha": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      {
+        "pid": 1420,
+        "proc": "dwm",
+        "start": "2026-11-30T03:19:04.9270609Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 1420,
+        "proc": "dwm",
+        "start": "2026-11-30T03:19:04.9270609Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.DLL",
+        "sha": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+      },
+      {
+        "pid": 5844,
+        "proc": "explorer",
+        "start": "2026-11-30T03:19:35.9521962Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      {
+        "pid": 5844,
+        "proc": "explorer",
+        "start": "2026-11-30T03:19:35.9521962Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_arm64.DLL",
+        "sha": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      {
+        "pid": 5844,
+        "proc": "explorer",
+        "start": "2026-11-30T03:19:35.9521962Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 5844,
+        "proc": "explorer",
+        "start": "2026-11-30T03:19:35.9521962Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.DLL",
+        "sha": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+      }
+    ],
+    "latest_system": 122202
+  },
+  "previous_acceptance": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/accepted-mainline.json",
+    "sha256": "06b75a31ed365d4b64ad0dde3c19e3209f1836cff92af50fd471febd3bc9d37c"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/verified-q32account-permanent.stdout",
+    "sha256": "c8f112fffe7c4d39867d885fe9d1dee64ff98a3dd0eed51e7412110b99f98c70"
+  }
+}

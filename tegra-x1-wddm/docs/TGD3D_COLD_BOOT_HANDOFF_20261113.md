@@ -2,20 +2,20 @@
 
 ## 当前正式日用基线（2026-11-29）
 
-日用源码 `8a1b363cb564f9e2da301d32644a1df4c60c02b1`，永久启动boot120366/Code0，无一次许可。Q20/Q24/Q21/Q22a/b及Q23a的已选实现均已晋升并发布，Q23b首候选已有serial去重；宽屏障缩窄缺alias/access事实，未改同步路径。当前完整组件/ABI、原五个NVK入口、Audio11、Wi-Fi0.5.8.0、电池15、PowerTray603与日用策略见[正式选择](q23a-state-templates-baseline-20261129/daily-selection.json)及[逐轮索引](gm20b-fastpath-20261128/current-round-index.json)。
+日用源码 `5feeedc4d58a88fbf96f4069ebdbd441a554e665`，永久启动boot122138/Code0，无一次许可。Q32已修复DWM虚拟账户缺失LocalAppData造成的持久缓存失效；按实际SID使用私有目录，现有父目录和SYSTEM profile权限不变。同key受控miss→真实写回→后续成功导入已闭环，暖轮45hit/0miss；没有游戏FPS声明。Q20/Q24/Q21/Q22a/b/Q23a等已有优化全部保留。当前八组件、三种实现ABI、五个NVK入口、外设及缓存配置见[正式选择](q32-dwm-account-cache-20261129/daily-selection.json)和[启用/清理](q32-dwm-account-cache-20261129/activation.json)。
 
-Q23实机/CPU工具已归档清理，没有后台测试或SSH主连接。Q18隔离、Q15索引与Q12交付入口/清单已收口；旧Q20–Q23批次无剩余实现项；用户最新目标新增Q25–Q30：Q1–Q19补缺、tgd3d原生游戏/FL11_1、DXVK、Zink及独立stencil export。先完成当前文档发布，再Q25按真实游戏价值排缺项。Q16/Q19/Q11不自动全量重开。唯一操作队列是工作区的NEXT_QUEUE.md，恢复只用其current-baseline.json指向的清单。下方旧B0、旧窗口和旧候选文字全部是历史记录，不是当前恢复目标。
+Q32实机工具、五项自有任务和暂存目录已归档清理，已选核心目录和私有缓存保留。Q32之后继续Q25的Q1–Q19补缺，然后按同一NEXT_QUEUE推进原生游戏/FL11_1、DXVK、Zink、独立stencil export及相关WDDM2.6缺口；不因本项完成结束扩展目标。Q16/Q19/Q11不自动全量重开。恢复使用工作区current-baseline.json指向的5fe新清单，保留Audio11、Wi-Fi0.5.8.0、电池15、PowerTray603、Touch1.0.1.2及日用策略。下方旧8a/B0/窗口/候选均为历史记录，不能作为当前恢复目标。
 
 | 当前GPU组件 | SHA-256 |
 |---|---|
 | nv_acr_ucode_prod.bin | `f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841` |
 | tegragpurender.sys | `895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63` |
 | libvulkan_nouveau.dll | `3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab` |
-| tg_d3d_x64.dll | `155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50` |
-| tg_nvk_x64.dll | `d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067` |
+| tg_d3d_x64.dll | `cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313` |
+| tg_nvk_x64.dll | `652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953` |
 | TegraGpuD3DVk.dll | `9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff` |
-| tg_nvk_arm64.dll | `6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38` |
-| tg_d3d_arm64.dll | `4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5` |
+| tg_nvk_arm64.dll | `5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8` |
+| tg_d3d_arm64.dll | `2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc` |
 
 ## 以下保留历史交接原文
 

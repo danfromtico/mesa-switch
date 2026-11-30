@@ -1,0 +1,793 @@
+{
+    "owned_tasks":  5,
+    "tray_fan":  1,
+    "tray_mode":  1,
+    "peripherals":  {
+                        "audio":  {
+                                      "sha256":  "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+                                      "version":  "1.0.0.11",
+                                      "code":  0,
+                                      "device_id":  "ACPI\\SWOA0C01\\0",
+                                      "inf":  "oem4.inf",
+                                      "loaded_path":  "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+                                  },
+                        "wifi":  {
+                                     "sha256":  "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+                                     "version":  "0.5.8.0",
+                                     "code":  0,
+                                     "device_id":  "ACPI\\SWOA0D01\\0",
+                                     "inf":  "oem5.inf",
+                                     "loaded_path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+                                 }
+                    },
+    "components":  {
+                       "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+                       "tegragpurender.sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                       "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                       "tg_d3d_x64.dll":  "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+                       "tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                       "TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                       "tg_nvk_arm64.dll":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                       "tg_d3d_arm64.dll":  "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+                   },
+    "accepted_sha":  "16c8681b2ba51e6fdc2c3e5a84803960e3f3a2c860a04295ddc5f01f7c784906",
+    "private_entries":  {
+                            "value":  [
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\app\\tg_nvk_x64.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json",
+                                              "backup":  "selector-1.json",
+                                              "dll_sha":  "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+                                              "sha":  "887274eb96e603d8e2b500b43095781bb615a3b3a530eae8bd3a5c79bfd1a874",
+                                              "selected_file":  "selected-selector-1.json",
+                                              "selected_sha":  "e5bbf181c43e13fcfb04c02b4741643e6aa84d4d9cf3aa901fd4773d4bc461dd",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_x64.dll",
+                                              "selected_dll_sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                              "abi":  "x64"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json",
+                                              "backup":  "selector-2.json",
+                                              "dll_sha":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+                                              "sha":  "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee",
+                                              "selected_file":  "selected-selector-2.json",
+                                              "selected_sha":  "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "selected_dll_sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+                                              "abi":  "x86"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\app\\tg_nvk_arm64.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json",
+                                              "backup":  "selector-3.json",
+                                              "dll_sha":  "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+                                              "sha":  "40cdf2bc1332678c69b98fa6ce7e06dab9b08bcefbd9c3ec38039212dacf8289",
+                                              "selected_file":  "selected-selector-3.json",
+                                              "selected_sha":  "b11e8e46dcb0eb94266234f045b3aad3de3bd90cd7a6a6e818a57556b5fa1e29",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.dll",
+                                              "selected_dll_sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                              "abi":  "arm64"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json",
+                                              "backup":  "selector-4.json",
+                                              "dll_sha":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+                                              "sha":  "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee",
+                                              "selected_file":  "selected-selector-4.json",
+                                              "selected_sha":  "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "selected_dll_sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+                                              "abi":  "x86"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json",
+                                              "backup":  "selector-5.json",
+                                              "dll_sha":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+                                              "sha":  "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee",
+                                              "selected_file":  "selected-selector-5.json",
+                                              "selected_sha":  "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "selected_dll_sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+                                              "abi":  "x86"
+                                          }
+                                      ],
+                            "Count":  5
+                        },
+    "battery":  {
+                    "charge_limit":  85,
+                    "code":  0,
+                    "trace":  15,
+                    "sha":  "69d68c3927e462e41dab26b77f58894719dfcf156cf85433d0c984795381eb3d"
+                },
+    "system_faults":  [
+
+                      ],
+    "power":  {
+                  "Utc":  "2026-11-30T03:26:53.8842535Z",
+                  "Power":  {
+                                "Version":  2,
+                                "IsLite":  1,
+                                "CpuConfigured":  1,
+                                "PowerMode":  1,
+                                "CpuTargetKhz":  918000,
+                                "CpuActualKhz":  916804,
+                                "CpuBootKhz":  998400,
+                                "CpuMv":  615,
+                                "RamActualKhz":  1331200,
+                                "GpuPolicyMode":  1,
+                                "GpuPolicyMinKhz":  76800,
+                                "GpuPolicyMaxKhz":  537600,
+                                "GpuReportedKhz":  76800,
+                                "GpuReportedUv":  590000,
+                                "GpuStatusWord":  119219457,
+                                "TempC":  37,
+                                "TempValid":  1,
+                                "FanDuty":  51,
+                                "Flags":  20,
+                                "CpuPolicyMinKhz":  102000,
+                                "CpuPolicyMaxKhz":  1581000,
+                                "CpuRequestedMaxKhz":  1581000,
+                                "GpuRequestedMaxKhz":  537600,
+                                "CpuSpeedo":  1630,
+                                "CpuProcessId":  0,
+                                "CpuDfllAvailable":  1,
+                                "CpuDfllActive":  1,
+                                "CpuLastError":  0,
+                                "CpuLoadPermille":  500,
+                                "GpuSampleAgeMs":  374,
+                                "SocTempC":  37,
+                                "BoardTempC":  36,
+                                "TempSampleAgeMs":  1640
+                            }
+              },
+    "state":  {
+                  "utc":  "2026-11-30T03:26:14.8554840Z",
+                  "boot":  122138,
+                  "code":  0,
+                  "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                  "inf":  "oem0.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  true,
+                  "oneTime":  false,
+                  "token":  null,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T03:19:04.9270609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T03:19:04.9270609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T03:19:04.9270609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T03:19:04.9270609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  },
+                                  {
+                                      "pid":  5844,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T03:19:35.9521962Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5844,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T03:19:35.9521962Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+                                  },
+                                  {
+                                      "pid":  5844,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T03:19:35.9521962Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5844,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T03:19:35.9521962Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  }
+                              ],
+                  "latest_system":  122212
+              },
+    "tray":  "60391a68ae70850ee31b99593c65130b95dfe605ada3e64e39c5c61a4074099c",
+    "shader_cache_account":  {
+                                 "mode":  "Inspect",
+                                 "time":  "2026-11-30T03:26:43.4864480Z",
+                                 "complete":  true,
+                                 "dwm":  {
+                                             "session":  1,
+                                             "pid":  1420,
+                                             "creation":  "2026-11-30T03:19:04.9270600Z"
+                                         },
+                                 "sid":  "S-1-5-90-0-1",
+                                 "directory":  "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+                                 "key":  "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+                                 "state":  {
+                                               "directory":  "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+                                               "key":  "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+                                               "mapped":  "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+                                               "directory_sddl":  "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+                                               "registry_sddl":  "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+                                           }
+                             },
+    "owned_processes":  0,
+    "fan":  "c30754a3a8c8114f35f799814f2e4228e047f35bc16471d6db191c6fb24e4b3d",
+    "touch":  {
+                  "path":  "C:\\Windows\\system32\\drivers\\switchtouch.sys",
+                  "code":  0,
+                  "state":  "Running",
+                  "sha":  "d0a056d2de17a3968d7a9340154516f132c0c69bbd3e99a393a5e6557cdb1a39"
+              },
+    "loader":  "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "core_files":  [
+                       {
+                           "length":  1393,
+                           "relative":  "accepted-baseline.json",
+                           "sha":  "16c8681b2ba51e6fdc2c3e5a84803960e3f3a2c860a04295ddc5f01f7c784906"
+                       },
+                       {
+                           "length":  1106,
+                           "relative":  "account-reinstalled.json",
+                           "sha":  "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+                       },
+                       {
+                           "length":  1640,
+                           "relative":  "Enable-RuntimeAppContainerRead.ps1",
+                           "sha":  "bad0be6b80fec86dde827c5a5c3cb1ecaeebec35b8d19b4e5055e29dc32a3eef"
+                       },
+                       {
+                           "length":  1558,
+                           "relative":  "icd-registration.json",
+                           "sha":  "a924d77f61163a87701793b765bae34988680688b994e87c19d1b2950ff95eb6"
+                       },
+                       {
+                           "length":  4291,
+                           "relative":  "private-entries-baseline.json",
+                           "sha":  "b6c270e79b42e8f34a6ae68cc95e303133537f0d32a128d29a1967560b76c120"
+                       },
+                       {
+                           "length":  973,
+                           "relative":  "shader-cache-account-verified.json",
+                           "sha":  "04d01bf8efa0041b29c7c0873af6f3bce323e114bdc5d9a7989b0b1d3d656a17"
+                       },
+                       {
+                           "length":  7227,
+                           "relative":  "ShaderCache-Account.ps1",
+                           "sha":  "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70"
+                       },
+                       {
+                           "length":  9940,
+                           "relative":  "trial-components.json",
+                           "sha":  "562d729e1392147a4f756ce268044df00104d11841c8d06e63fa57ab5632c909"
+                       },
+                       {
+                           "length":  21137,
+                           "relative":  "app\\kmt-native.obj",
+                           "sha":  "fa77159d909cf01f72b7f7fe4bffb04cdd7cddfbf3ed7d5e348f9c7a8eea43c9"
+                       },
+                       {
+                           "length":  718,
+                           "relative":  "app\\kmt-sdk.obj",
+                           "sha":  "f51a2b057715e392cb68cd6bce2d0a4bb6020df19b993c9fcd07a50dc11c2e1f"
+                       },
+                       {
+                           "length":  15904,
+                           "relative":  "app\\libvulkan_nouveau.dll",
+                           "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                       },
+                       {
+                           "length":  128000,
+                           "relative":  "app\\nvdec.bin",
+                           "sha":  "7b5ac5ad66dad47e77f2a056991e422dd2630fa17e0a57a5874af492efa0f909"
+                       },
+                       {
+                           "length":  6212,
+                           "relative":  "app\\nvdec.bin.LICENSE",
+                           "sha":  "bc5225a57f49c5249dcf238e4ae6437811677a2a8a7f579c3d839e058653ee44"
+                       },
+                       {
+                           "length":  63488,
+                           "relative":  "app\\nvk-windows-check.exe",
+                           "sha":  "be0000fbf724085398eb0e575d1a390fdd75030c47bf4ba74ddf6145444a8bdd"
+                       },
+                       {
+                           "length":  81408,
+                           "relative":  "app\\nvk-windows-shared-check.exe",
+                           "sha":  "6ee8d7a507aca96841714e0990e3b3421911f7b490077910c818fd2c9be0e33a"
+                       },
+                       {
+                           "length":  79872,
+                           "relative":  "app\\nvk-windows-vulkan-shared-check.exe",
+                           "sha":  "b52adee567521d578750ecbfd073105e85f57a299c79753668fa4c3e56007a4e"
+                       },
+                       {
+                           "length":  242,
+                           "relative":  "app\\nvk_windows_icd.json",
+                           "sha":  "82fa78c8a386726d638a812cfd55b243a538526fb3600b349e5f48cbdfd21365"
+                       },
+                       {
+                           "length":  15392,
+                           "relative":  "app\\TegraGpuD3DVk.dll",
+                           "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                       },
+                       {
+                           "length":  76288,
+                           "relative":  "app\\test-kmt-shared.exe",
+                           "sha":  "603ea1c2fe9a252f9845b2175e7e9c515c31d1071b79c9bc95eee9a36c8f0e25"
+                       },
+                       {
+                           "length":  20357,
+                           "relative":  "app\\test-kmt-shared.obj",
+                           "sha":  "16aed3a386276edfad8ec22bb81c2c71218d3907299afb9ba11c5ade4a71fd4a"
+                       },
+                       {
+                           "length":  78848,
+                           "relative":  "app\\test-kmt-sync.exe",
+                           "sha":  "1d13c01f4adfeda24e4e63c4da7bf7c62629f03d855bba8cb6b9ad964dc47ea7"
+                       },
+                       {
+                           "length":  28732,
+                           "relative":  "app\\test-kmt-sync.obj",
+                           "sha":  "a5e9551fca126c24e41a1b882736ef8892b2574b3947afc22e5d5888507626e4"
+                       },
+                       {
+                           "length":  61952,
+                           "relative":  "app\\test-kmt.exe",
+                           "sha":  "168f45c9c7162af87996de3eb5f5ca36632b0ed627d6959758090b6745c01b45"
+                       },
+                       {
+                           "length":  1000960,
+                           "relative":  "app\\test-nvk-win32-sync.exe",
+                           "sha":  "28308761796bdd1ed5f6bf8552ad8e344b8712c2920c7c50c6091c130560eb69"
+                       },
+                       {
+                           "length":  58368,
+                           "relative":  "app\\test-win32-image-flags.exe",
+                           "sha":  "a10a5d66f9e424b7566d4319783b202acc7b2a2adc6cfa334873f91d474cd8d2"
+                       },
+                       {
+                           "length":  62464,
+                           "relative":  "app\\test-win32-pacing.exe",
+                           "sha":  "0d8430e6c14e6fcb7550f2c6d5418c5cec1a281b6141ef932f5efc74e31b67b5"
+                       },
+                       {
+                           "length":  3951664,
+                           "relative":  "app\\tgd3d-contracts.exe",
+                           "sha":  "fb4548d0ffa0d7395fd00db3544b754526064a2d7caa3d631a719a1ab2e1b0a4"
+                       },
+                       {
+                           "length":  3443640,
+                           "relative":  "app\\tg_d3d_arm64.dll",
+                           "sha":  "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+                       },
+                       {
+                           "length":  3831736,
+                           "relative":  "app\\tg_d3d_x64.dll",
+                           "sha":  "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313"
+                       },
+                       {
+                           "length":  17681336,
+                           "relative":  "app\\tg_nvk_arm64.dll",
+                           "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                       },
+                       {
+                           "length":  17099192,
+                           "relative":  "app\\tg_nvk_x64.dll",
+                           "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                       },
+                       {
+                           "length":  226,
+                           "relative":  "app\\warcraft-neon-x86.json",
+                           "sha":  "f8db087e80e633b90eeed628da102774a36c85dc4475c7ed3a2d0afe9cf866d3"
+                       },
+                       {
+                           "length":  528,
+                           "relative":  "package\\fecs.bin",
+                           "sha":  "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253"
+                       },
+                       {
+                           "length":  108,
+                           "relative":  "package\\fecs_sig.bin",
+                           "sha":  "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc"
+                       },
+                       {
+                           "length":  528,
+                           "relative":  "package\\gpccs.bin",
+                           "sha":  "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba"
+                       },
+                       {
+                           "length":  652,
+                           "relative":  "package\\gpmu_ucode_desc.bin",
+                           "sha":  "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b"
+                       },
+                       {
+                           "length":  47872,
+                           "relative":  "package\\gpmu_ucode_image.bin",
+                           "sha":  "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699"
+                       },
+                       {
+                           "length":  70502,
+                           "relative":  "package\\NETB_img.bin",
+                           "sha":  "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3"
+                       },
+                       {
+                           "length":  18944,
+                           "relative":  "package\\nv_acr_ucode_prod.bin",
+                           "sha":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+                       },
+                       {
+                           "length":  1280,
+                           "relative":  "package\\pmu_bl.bin",
+                           "sha":  "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1"
+                       },
+                       {
+                           "length":  76,
+                           "relative":  "package\\pmu_sig.bin",
+                           "sha":  "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132"
+                       },
+                       {
+                           "length":  2048,
+                           "relative":  "package\\tegragpuno3d.dll",
+                           "sha":  "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d"
+                       },
+                       {
+                           "length":  7302,
+                           "relative":  "package\\tegragpurender.cat",
+                           "sha":  "13feb21917b7947466bf5887a9318977ca97df8abaa31c12e823374fe6183570"
+                       },
+                       {
+                           "length":  1555,
+                           "relative":  "package\\tegragpurender.inf",
+                           "sha":  "3d68fdd591e08b73fb7d2a41fabda503f6cbac33a71796173c5fd6d59c3d909d"
+                       },
+                       {
+                           "length":  318408,
+                           "relative":  "package\\tegragpurender.sys",
+                           "sha":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63"
+                       },
+                       {
+                           "length":  64,
+                           "relative":  "predecessor-rollback\\active-policy.txt",
+                           "sha":  "d313c6589be26cde81073d94b7703993f66e6e14df9d1085d7088f01d8a45bd7"
+                       },
+                       {
+                           "length":  1397,
+                           "relative":  "predecessor-rollback\\last-accepted.json",
+                           "sha":  "b9bcbabc7ed0af439417fea969c801f4780a908e61de591dbdd86c31e27247a1"
+                       },
+                       {
+                           "length":  4082,
+                           "relative":  "predecessor-rollback\\loader-settings.json",
+                           "sha":  "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1"
+                       },
+                       {
+                           "length":  1304,
+                           "relative":  "predecessor-rollback\\Native-Boot.ps1",
+                           "sha":  "b366e79db9c0f55aed09a9c7d19bf71df63b5c361e2cf7f8b48f517c3f62f0a2"
+                       },
+                       {
+                           "length":  216,
+                           "relative":  "predecessor-rollback\\selector-1.json",
+                           "sha":  "887274eb96e603d8e2b500b43095781bb615a3b3a530eae8bd3a5c79bfd1a874"
+                       },
+                       {
+                           "length":  236,
+                           "relative":  "predecessor-rollback\\selector-2.json",
+                           "sha":  "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee"
+                       },
+                       {
+                           "length":  218,
+                           "relative":  "predecessor-rollback\\selector-3.json",
+                           "sha":  "40cdf2bc1332678c69b98fa6ce7e06dab9b08bcefbd9c3ec38039212dacf8289"
+                       },
+                       {
+                           "length":  236,
+                           "relative":  "predecessor-rollback\\selector-4.json",
+                           "sha":  "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee"
+                       },
+                       {
+                           "length":  236,
+                           "relative":  "predecessor-rollback\\selector-5.json",
+                           "sha":  "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee"
+                       },
+                       {
+                           "length":  2302,
+                           "relative":  "predecessor-rollback\\selectors.json",
+                           "sha":  "43d42bb8832e181023d356db5ce3a65def9a57f31a665d80d565ce03f93c80ef"
+                       },
+                       {
+                           "length":  13554,
+                           "relative":  "predecessor-rollback\\policy\\Baseline-Device.ps1",
+                           "sha":  "2daa42faea42a2be4913738b8d97aed138b718a558eaa99ee8e538bb6351d74c"
+                       },
+                       {
+                           "length":  30117,
+                           "relative":  "predecessor-rollback\\policy\\Baseline-Promotion.ps1",
+                           "sha":  "c4ca89798265b9a5ce2b7a9b513cc34af196b6e62d3e83d326cfa1e90700eafc"
+                       },
+                       {
+                           "length":  1127,
+                           "relative":  "predecessor-rollback\\policy\\graphics-baseline.json",
+                           "sha":  "dcb4819b8410459af02afd521f7d7cf8099d28efcdf8454e5f53fb090006d0fc"
+                       },
+                       {
+                           "length":  8335,
+                           "relative":  "predecessor-rollback\\policy\\Install-GraphicsBootPolicy.ps1",
+                           "sha":  "5ecebad470d243814b2ce90354f2e09dcd947715babda834152a59c074c5d505"
+                       },
+                       {
+                           "length":  1304,
+                           "relative":  "predecessor-rollback\\policy\\Invoke-GraphicsBootPolicy.ps1",
+                           "sha":  "b366e79db9c0f55aed09a9c7d19bf71df63b5c361e2cf7f8b48f517c3f62f0a2"
+                       },
+                       {
+                           "length":  720,
+                           "relative":  "predecessor-rollback\\policy\\manifest.json",
+                           "sha":  "f2552fab40f68dba997c507df78af5ca24870c7883fd2255de77b08ebdec94a1"
+                       },
+                       {
+                           "length":  12129,
+                           "relative":  "predecessor-rollback\\policy\\Native-Boot.ps1",
+                           "sha":  "d2b3224084221321be52fe4440f1e67008a1b955ae2d1c3c1fe80e62da26ebfe"
+                       },
+                       {
+                           "length":  718730,
+                           "relative":  "predecessor-rollback\\policy\\open-faults.json",
+                           "sha":  "9e5a8277eb3b020c66ac848f2ec6dbbbc61e90d845e2849b6dffa5fea17f3cab"
+                       },
+                       {
+                           "length":  90,
+                           "relative":  "qualification\\.gitattributes",
+                           "sha":  "cd06b56a2dac155072ee73b3af3e791c50feb4d605b91364f296668ce567d45e"
+                       },
+                       {
+                           "length":  1106,
+                           "relative":  "qualification\\account-installed.json",
+                           "sha":  "e8d53906cb035f4357a21415ca26bd991547fbe99765b4323bcff63e5d6801d0"
+                       },
+                       {
+                           "length":  975,
+                           "relative":  "qualification\\account-provision-qualified.json",
+                           "sha":  "71e38c371e349ee7f8ee9e2e323e73d59dfacce1e284a6305247bb29ecf9e513"
+                       },
+                       {
+                           "length":  1106,
+                           "relative":  "qualification\\account-reinstalled.json",
+                           "sha":  "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+                       },
+                       {
+                           "length":  979,
+                           "relative":  "qualification\\account-reprovision-qualified.json",
+                           "sha":  "7e9afb7f8ac97de1c677ad320650cd3516ec9bd24d14bec3904213aeb6ab474b"
+                       },
+                       {
+                           "length":  3970,
+                           "relative":  "qualification\\account-rollback-archive-qualified.json",
+                           "sha":  "caa6400a5f6f3b681da1287aeff609442228e0d129b5137772a53754b05cb130"
+                       },
+                       {
+                           "length":  1099,
+                           "relative":  "qualification\\account-rollback-qualified.json",
+                           "sha":  "19e60d992a24d0c042459cb86cc6ca76917f609efbd622f07c2021a668cc1017"
+                       },
+                       {
+                           "length":  824,
+                           "relative":  "qualification\\account-rollback-removed.json",
+                           "sha":  "d349ab071cb0ca423cab8c024291e1ad04dfbc82a598763c6dd7c50a86a486f7"
+                       },
+                       {
+                           "length":  3724,
+                           "relative":  "qualification\\baseline-arm64.json",
+                           "sha":  "de871af213775f530cc887a862bad32357f9973201d63ef12c0d15d5f6dcea12"
+                       },
+                       {
+                           "length":  3720,
+                           "relative":  "qualification\\baseline-arm64ec.json",
+                           "sha":  "42c76e7be439ccdba65166c8bcc984cf6f34c5fbab408fcadb5d52eeca05064d"
+                       },
+                       {
+                           "length":  17795,
+                           "relative":  "qualification\\baseline-fl110-raw.json",
+                           "sha":  "03a6634a92ed233e532bf1b695ec9d2361c848805ce0d58e3118c371fb1e55be"
+                       },
+                       {
+                           "length":  3704,
+                           "relative":  "qualification\\baseline-x64.json",
+                           "sha":  "5311fb91f44aa1d0644196015c6118f39ff36f3ba33359745ecb6562038f269b"
+                       },
+                       {
+                           "length":  4891,
+                           "relative":  "qualification\\candidate-arm64.json",
+                           "sha":  "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+                       },
+                       {
+                           "length":  4885,
+                           "relative":  "qualification\\candidate-arm64ec.json",
+                           "sha":  "4dfe6addd1ac6a73b47392d5e71e1d90ae742cc71e6bc933b1a258a0c5a27b16"
+                       },
+                       {
+                           "length":  4865,
+                           "relative":  "qualification\\candidate-x64.json",
+                           "sha":  "b04152b7169cb391eff766da355e3a84959a0968eb19f599e013f644cf0ededf"
+                       },
+                       {
+                           "length":  8465,
+                           "relative":  "qualification\\controlled-restart.json",
+                           "sha":  "77f7a9c7772fa1eda3e16cc93d17eb353c418dc1cec8aeb1421a3495c9757867"
+                       },
+                       {
+                           "length":  61458,
+                           "relative":  "qualification\\cpu-results.json",
+                           "sha":  "cade5423cac0017da8caf37e6129510cbfe6738f01a7eb95ccd244b5f5f1821c"
+                       },
+                       {
+                           "length":  12875,
+                           "relative":  "qualification\\dwm-hit-decoded.json",
+                           "sha":  "7ed7b353b96e450a93966adbdaf1739bc9bca70c5e17dcc9b6c3cb9259b7c8d3"
+                       },
+                       {
+                           "length":  12839,
+                           "relative":  "qualification\\dwm-init-decoded.json",
+                           "sha":  "507d3bda2ea6240abeb7b0abc2caa62de8424de9ba9245d9bef10ad0966ca20f"
+                       },
+                       {
+                           "length":  12839,
+                           "relative":  "qualification\\dwm-miss-decoded.json",
+                           "sha":  "6048a098ede027ce98aac0eae9b1bd10e46d3ecc7f60c287e4ac92d53736a44d"
+                       },
+                       {
+                           "length":  827,
+                           "relative":  "qualification\\entries-qualified.json",
+                           "sha":  "0d4f1add9464dc915de518a256934bc1e59b81f899d1fa3eac93201de8903e5f"
+                       },
+                       {
+                           "length":  1598,
+                           "relative":  "qualification\\functional-diagnostic.json",
+                           "sha":  "fd5c05ea6ccb245f3f14cbd46265881e01e7d285d9278707f5ff2a01fc421728"
+                       },
+                       {
+                           "length":  669,
+                           "relative":  "qualification\\initial-qualified.json",
+                           "sha":  "3db1e4de4b3d5a7af4f2e0cb6e254531a667a26c8aff078db66a8dffdead1f59"
+                       },
+                       {
+                           "length":  2089,
+                           "relative":  "qualification\\local-source-review.json",
+                           "sha":  "22c286cccac83353a1bd185251133fe05cb2e217cee7e12e35e809264d44c772"
+                       },
+                       {
+                           "length":  5498,
+                           "relative":  "qualification\\miss-writer-qualified.json",
+                           "sha":  "5a9419a79119bb1a031dca670c7b6730f2e4727e5e8564277dd58049f934f92c"
+                       },
+                       {
+                           "length":  1007,
+                           "relative":  "qualification\\native-key-after-hit-qualified.json",
+                           "sha":  "4a48d675498a65beba312c97b6a1e9ea774d681373672c5e49136955253c206f"
+                       },
+                       {
+                           "length":  1010,
+                           "relative":  "qualification\\native-key-after-miss-qualified.json",
+                           "sha":  "958e51fffd4d8545be6f1caa6dfb00f7f05484bfd61ada8648b6978f3afa2fe3"
+                       },
+                       {
+                           "length":  4304,
+                           "relative":  "qualification\\persistence-qualified.json",
+                           "sha":  "d0eaf20062588456d6c5b81d4790adf60bb0b6bcb217543a28a176a197be632f"
+                       },
+                       {
+                           "length":  21977,
+                           "relative":  "qualification\\previous-qualification.json",
+                           "sha":  "c3d204841a4e222003ba007000d5b028f5d30ac3b82c59143dedb8ad0982a196"
+                       },
+                       {
+                           "length":  23351,
+                           "relative":  "qualification\\qualification.json",
+                           "sha":  "c3285c7166f209411925511a4a57fb27dbd8a7b82df3e7b4e2a9753949af3d5c"
+                       },
+                       {
+                           "length":  30234,
+                           "relative":  "qualification\\raw-hardware.json",
+                           "sha":  "a5bfffb158bd473c555b7b9cb6e22fc665e9998a0e6d5f7b4cbd4154d38ccc9f"
+                       },
+                       {
+                           "length":  1183,
+                           "relative":  "qualification\\README.md",
+                           "sha":  "0330f5407822fcf16418d978bb095ab624fe47535d11597a88a1e6fc25dcb6cb"
+                       },
+                       {
+                           "length":  1315,
+                           "relative":  "qualification\\restored-daily.json",
+                           "sha":  "8b3e025f11e25bfb210ce95e916f40b162b63ec94004191edb23ea0742ebe87a"
+                       },
+                       {
+                           "length":  2888,
+                           "relative":  "qualification\\selected-key.json",
+                           "sha":  "0a30af2f343b261cb418695ce56386c25ed6379d5bfd8c2195f2cdea6ce8ad20"
+                       },
+                       {
+                           "length":  15408,
+                           "relative":  "qualification\\source-build-validation.json",
+                           "sha":  "86d8e27381e948ea4678396ba66b7dd5dd4dae930defb5d08ba1279194999388"
+                       },
+                       {
+                           "length":  72819,
+                           "relative":  "qualification\\validate-selected-entries.stdout",
+                           "sha":  "e16031e7346ee0e69c9f48b4540556f7bfb8813b6f0083bb31c6d897f899df15"
+                       },
+                       {
+                           "length":  2316,
+                           "relative":  "qualification\\windows-qualified-diag.json",
+                           "sha":  "b56a76054b568dd016557f7c195890002145075be4c1415b2482dcf20d21c7d0"
+                       },
+                       {
+                           "length":  6157,
+                           "relative":  "qualification\\work-and-limits.json",
+                           "sha":  "78557afccded5cf9e2329c976f26184be84eca61c51c875d16ef94870ff3386c"
+                       },
+                       {
+                           "length":  18607544,
+                           "relative":  "replacement\\x86\\libvulkan_nouveau.dll",
+                           "sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+                       },
+                       {
+                           "length":  3765688,
+                           "relative":  "replacement\\x86\\TegraGpuD3DVk.dll",
+                           "sha":  "e3de0ffff0125c2ded90b66f3e115f5a9b4168c28e6c3e9706689befbf6e9a14"
+                       }
+                   ],
+    "shader_cache_install":  {
+                                 "mode":  "Install",
+                                 "time":  "2026-11-30T02:55:36.9966225Z",
+                                 "complete":  true,
+                                 "dwm":  {
+                                             "session":  1,
+                                             "pid":  1424,
+                                             "creation":  "2026-11-30T02:51:35.1615960Z"
+                                         },
+                                 "sid":  "S-1-5-90-0-1",
+                                 "directory":  "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+                                 "key":  "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+                                 "requested_sddl":  "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+                                 "state":  {
+                                               "directory":  "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+                                               "key":  "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+                                               "mapped":  "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+                                               "directory_sddl":  "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+                                               "registry_sddl":  "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+                                           }
+                             }
+}

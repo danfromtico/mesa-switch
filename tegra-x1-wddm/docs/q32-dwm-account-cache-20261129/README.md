@@ -6,4 +6,4 @@
 
 [完整构建与Windows契约](source-build-validation.json)、[本次启动四客户端](raw-hardware.json)、[五私有入口](entries-qualified.json)、[组件和新增配置实际回退](account-rollback-qualified.json)、[权限边界](account-reprovision-qualified.json)与[正式资格](qualification.json)分别登记。既有全部父目录和SYSTEM profile权限不变。
 
-[部署与撤销方法](../SHADER_CACHE_ACCOUNTS.md)。本目录的资格不等于已经完成设备Accept/永久启动/发布；最终选择回执在完成后另补。Q32之后继续同一NEXT_QUEUE的Q25，不宣告扩展目标完成。
+[部署与撤销方法](../SHADER_CACHE_ACCOUNTS.md)。已完成设备Accept及永久启动122138、完整组件/五入口/私有缓存配置/外设核对与临时任务清理：[日用选择](daily-selection.json)、[启用回执](activation.json)。GitHub推送及CI由外部队列继续记录。Q32之后继续同一NEXT_QUEUE的Q25，不宣告扩展目标完成。
