@@ -45,7 +45,7 @@ struct State {
    uint64_t evictionBudget = 0;
    uint64_t paging = 0, nextPaging = 0, render = 0;
    bool failPaging = false;
-   bool failLock = false;
+   bool failMap = false;
    UINT discard = 0;
    HRESULT offerResult = S_OK;
    HRESULT evictResult = S_OK;
@@ -130,7 +130,6 @@ void init(Device *dev, Adapter *adapter)
    };
    cb.pfnLock2Cb = [](HANDLE, D3DDDICB_LOCK2 *a) APIENTRY -> HRESULT {
       auto &block = s.allocations.at(a->hAllocation); CHECK(!block.offered);
-      if (s.failLock) { s.failLock = false; return E_OUTOFMEMORY; }
       a->pData = block.cpu.data(); ++s.locks; return S_OK;
    };
    cb.pfnUnlock2Cb = [](HANDLE, const D3DDDICB_UNLOCK2 *a) APIENTRY -> HRESULT {
@@ -204,6 +203,7 @@ void init(Device *dev, Adapter *adapter)
    };
    dev->vk.MapMemory = [](VkDevice, VkDeviceMemory memory, VkDeviceSize, VkDeviceSize, VkMemoryMapFlags, void **cpu) VKAPI_CALL {
       auto &m = s.memory.at((uintptr_t)memory); CHECK(!m.mapped);
+      if (s.failMap) { s.failMap = false; return VK_ERROR_MEMORY_MAP_FAILED; }
       VkResult result = m.owner->map_cpu(m.owner->context, cpu);
       m.mapped = result == VK_SUCCESS; return result;
    };
@@ -342,7 +342,7 @@ static void resource_slice_reuse_contracts()
    Slice extra;
    CHECK(resource_slice_alloc(a, &extra) == S_OK);
    slice_unmap(&dev, extra); slice_release(&dev, extra, 0);
-   CHECK(a->idleSliceCount == 1); s.failLock = true;
+   CHECK(a->idleSliceCount == 1); s.failMap = true;
    Slice failed;
    CHECK(FAILED(resource_slice_alloc(a, &failed)) && !failed && !a->idleSlices);
    CHECK(SUCCEEDED(dev.lost) && a->slice && !s.errors);
