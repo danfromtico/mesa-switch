@@ -1655,6 +1655,7 @@ static __declspec(noinline) void TestT210Resource(const DXGKRNL_INTERFACE *callb
 
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)
 {
+    e->GpuChipset=0x12e; /* This fixture models a running B01 engine. */
     DXGKARG_QUERYADAPTERINFO a={0};
     DXGK_QUERYSEGMENTIN4 input={0};
     DXGK_QUERYSEGMENTOUT4 segment,before;
@@ -1797,6 +1798,12 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(abi.info.version==1 && abi.info.size==48 && !abi.info.reserved);
     CHECK(abi.info.memory_budget_bytes==UINT64_C(536870912));
     CHECK(abi.info.vendor==0x10de && abi.info.chipset==0x12e && abi.info.sm==53 && abi.info.gr_class==0xb197);
+    e->GpuChipset=0x12b;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS && abi.info.chipset==0x12b);
+    e->GpuChipset=0;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_DEVICE_NOT_READY);
+    e->GpuChipset=0x12e;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
     CHECK(abi.info.flags==(e->AdapterIdentityReady?(TG_GPU_ADAPTER_LUID_VALID|
           (e->PagingOnly?0u:TG_GPU_ADAPTER_NATIVE_SUBMIT)):0u));
     CHECK(abi.info.luid_low==(e->AdapterIdentityReady?e->AdapterLuid.LowPart:0u));

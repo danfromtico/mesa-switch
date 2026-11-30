@@ -338,6 +338,7 @@ enum tg_gpu_clock_result tg_gpu_clock_start(const struct tg_gpu_power_io *io,
         !tg_gpu_identify(clk_read(io, 0), &id))
         return TG_GPU_CLOCK_BAD_STATE;
     if (id.chipset == TG_GPU_CHIP_GM20B) return start_t210_clock(io, power, target, c);
+    if (power->pmic_address != 0x31 && power->pmic_address != 0x33) return TG_GPU_CLOCK_BAD_STATE;
     c->legacy = false;
     c->stage = 0;
     /* Freshly reset GPU only. Existing clock owners are never displaced. */

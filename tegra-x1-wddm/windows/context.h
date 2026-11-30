@@ -87,6 +87,7 @@ struct _TG_GPU_CONTEXT_ENGINE {
     UINT AllocationCount,ResourceCount;
     UINT64 AllocationBytes;
     LUID AdapterLuid;
+    ULONG GpuChipset; /* established by hardware startup, not a board-name guess */
     BOOLEAN AdapterIdentityReady, PagingOnly;
     struct tg_nvdec_resource_info NvdecInfo; /* copied start snapshot; no borrowed MMIO */
     struct tg_nvdec_client_info NvdecClients;

@@ -121,9 +121,10 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_UMDRIVERPRIVATE: {
+        if (e->GpuChipset!=0x12bu && e->GpuChipset!=0x12eu) return STATUS_DEVICE_NOT_READY;
         struct tg_gpu_adapter_info info={.version=TG_GPU_ADAPTER_ABI,.size=sizeof(info),
             .memory_budget_bytes=TG_GPU_MEMORY_BUDGET_BYTES,.vendor=0x10de,
-            .chipset=0x12e,.sm=53,.gr_class=0xb197};
+            .chipset=e->GpuChipset,.sm=53,.gr_class=0xb197};
         /* The public KMT call can reach the miniport with output only. */
         status=buffers(a,a->InputDataSize?sizeof(info):0,sizeof(info));
         if(!NT_SUCCESS(status))return status;
