@@ -7,6 +7,7 @@
  */
 #include "t214_clock.h"
 #include "t214_emc_gpu_floor.h"
+#include "t214_resources.h"
 #include "../core/identity.h"
 
 #define GPU 0x57000000u
@@ -233,6 +234,97 @@ uint32_t tg_gpu_clock_required_uv(uint32_t speedo, uint32_t target)
     return ((uint32_t)peak + 4999u) / 5000u * 5000u;
 }
 
+/* Switchroot tegra210-dvfs.c FIXED_FREQ_CVB_TABLE, speedo scale 100.
+ * Keep the source's 1.0 V boot rail and reject a frequency whose characterized
+ * envelope exceeds it. 729.6 MHz uses the next 768 MHz table row. */
+uint32_t tg_gpu_clock_t210_required_uv(uint32_t raw_speedo, uint32_t revision, uint32_t target)
+{
+    int32_t speedo, c0, c1, voltage;
+    if (!raw_speedo || raw_speedo > 5000u || revision > 7u) return UINT32_MAX;
+    if (revision >= 3) speedo = (int32_t)raw_speedo;
+    else if (revision == 2) speedo = ((1082 * (int32_t)raw_speedo / 100) - 1662) / 10;
+    else speedo = (int32_t)raw_speedo - 75;
+    if (speedo <= 0) return UINT32_MAX;
+    if (target == TG_GPU_LOW_POWER_KHZ) { c0 = 2122872; c1 = -95095; }
+    else if (target == TG_GPU_FIXED_KHZ) { c0 = 2458841; c1 = -102685; }
+    else return UINT32_MAX;
+    voltage = div_nearest(1632 * speedo, 100) + c1;
+    voltage = div_nearest(voltage * speedo, 100) + c0;
+    /* 950 mV is the highest fixed-mode minimum among T210 speedo profiles. */
+    if (voltage < 950000) voltage = 950000;
+    return 606250u + ((uint32_t)voltage - 606250u + 6249u) / 6250u * 6250u;
+}
+
+static const uint32_t t210_clock_masks[TG_GPU_CLOCK_SAVED_REGS] = {
+    0x17, 0x3fffff, 0, 0, 0, 1u << 29, 0, 1, 0x80003f3f, 1, 0, 0, 0x003f0000
+};
+
+static enum tg_gpu_clock_result start_t210_clock(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, uint32_t target, struct tg_gpu_clock *c)
+{
+    uint32_t revision = 0, coeff, out, i;
+    uint8_t vout, dvs;
+    if (power->pmic_address != 0x1c ||
+        (target != TG_GPU_LOW_POWER_KHZ && target != TG_GPU_FIXED_KHZ))
+        return TG_GPU_CLOCK_BAD_STATE;
+    if ((clk_read(io, CFG) & ENABLE) || (clk_read(io, VCO) & 1))
+        return TG_GPU_CLOCK_BAD_STATE;
+    for (i = 0; i < 3; ++i) {
+        const uint32_t spare = io->read32(io->context, T210_GPU_SPEEDO_REV_BASE + 4u * i);
+        if (spare == UINT32_MAX) return TG_GPU_CLOCK_CALIBRATION_ERROR;
+        revision |= (spare & 1u) << i;
+    }
+    c->gpu_speedo = io->read32(io->context, 0x7000f930u);
+    if (tg_gpu_clock_t210_required_uv(c->gpu_speedo, revision, target) > 1000000u)
+        return TG_GPU_CLOCK_RAIL_ERROR;
+    if (!io->read_pmic(io->context, 0x1c, 0, &vout) ||
+        !io->read_pmic(io->context, 0x1c, 1, &dvs) || !(vout & 0x80u) ||
+        (vout & 0x7fu) != 63u || (dvs & 0x7fu) != 63u)
+        return TG_GPU_CLOCK_RAIL_ERROR;
+    c->legacy = true;
+    c->rail_uv = 1000000u;
+    c->target_khz = target;
+    for (i = 0; i < TG_GPU_CLOCK_SAVED_REGS; ++i)
+        if (t210_clock_masks[i]) c->saved[i] = clk_read(io, clock_regs[i]);
+    c->owned = true;
+    c->running = false;
+    c->stage = 1;
+    clk_select(io, 0);
+    clk_update(io, OUT, 0x80003f3f, 0x80000000);
+    clk_update(io, BYPASS, 1, 0);
+    clk_update(io, SLOW, 0x003f0000, 0);
+    clk_update(io, DVFS1, 1u << 29, 0); /* FIXED_FREQ_CVB_TABLE uses legacy PLL mode. */
+    coeff = target == TG_GPU_LOW_POWER_KHZ ? 0x00023001u : 0x00012601u;
+    if (((coeff >> 16) & 0x3fu) < 2) {
+        clk_write_vcodiv_double(io, (clk_read(io, OUT) & ~OUT_VCODIV_MASK) | OUT_VCODIV_BY2);
+        io->delay_us(io->context, 2);
+    }
+    clk_update(io, CFG, IDDQ, 0);
+    io->delay_us(io->context, 5);
+    clk_update(io, CFG, SYNC, 0);
+    clk_update(io, COEFF, 0x3fffff, coeff);
+    clk_update(io, CFG, ENABLE | 0x10u, ENABLE); /* Enable LOCK detector. */
+    c->stage = 2;
+    for (i = 0; i < 500; ++i) {
+        io->delay_us(io->context, 1);
+        if (clk_read(io, CFG) & 0x20000u) break;
+    }
+    if (i == 500) return TG_GPU_CLOCK_READBACK_ERROR;
+    clk_update(io, CFG, SYNC, SYNC);
+    clk_select(io, 1);
+    out = clk_read(io, OUT);
+    if (out & OUT_VCODIV_MASK) {
+        io->delay_us(io->context, 2);
+        clk_write_vcodiv_double(io, out & ~OUT_VCODIV_MASK);
+    }
+    if ((clk_read(io, COEFF) & 0x3fffff) != coeff ||
+        (clk_read(io, CFG) & (ENABLE | SYNC | IDDQ)) != (ENABLE | SYNC) ||
+        !(clk_read(io, VCO) & 1u) || (clk_read(io, OUT) & OUT_VCODIV_MASK) ||
+        (clk_read(io, SLOW) & 0x003f0000u)) return TG_GPU_CLOCK_READBACK_ERROR;
+    c->running = true;
+    return tg_gpu_clock_measure(io, c);
+}
+
 enum tg_gpu_clock_result tg_gpu_clock_start(const struct tg_gpu_power_io *io,
     const struct tg_gpu_power *power, uint32_t target, struct tg_gpu_clock *c)
 {
@@ -243,8 +335,10 @@ enum tg_gpu_clock_result tg_gpu_clock_start(const struct tg_gpu_power_io *io,
         !io->read_pmic || !io->write_pmic || !io->delay_us || !power->ready || c->owned ||
         (target != TG_GPU_FIXED_KHZ && target != TG_GPU_LOW_POWER_KHZ &&
          target != TG_GPU_OVERCLOCK_KHZ) ||
-        !tg_gpu_identify(clk_read(io, 0), &id) || id.chipset != TG_GPU_CHIP_GM20B_B)
+        !tg_gpu_identify(clk_read(io, 0), &id))
         return TG_GPU_CLOCK_BAD_STATE;
+    if (id.chipset == TG_GPU_CHIP_GM20B) return start_t210_clock(io, power, target, c);
+    c->legacy = false;
     c->stage = 0;
     /* Freshly reset GPU only. Existing clock owners are never displaced. */
     if ((clk_read(io, CFG) & ENABLE) || (clk_read(io, VCO) & 1))
@@ -474,7 +568,7 @@ enum tg_gpu_clock_result tg_gpu_clock_set_rate(const struct tg_gpu_power_io *io,
     int32_t ext_cal, old_cal;
     enum tg_gpu_clock_result res;
     if (!io || !power || !c || !io->read32 || !io->write32 || !io->read_pmic ||
-        !io->write_pmic || !io->delay_us || !power->owned || !power->ready ||
+        !io->write_pmic || !io->delay_us || !power->owned || !power->ready || c->legacy ||
         !c->owned || !c->running || !c->adc_slope_uv)
         return TG_GPU_CLOCK_BAD_STATE;
     coeff = pll_coeff_for_khz(target);
@@ -542,9 +636,10 @@ enum tg_gpu_clock_result tg_gpu_clock_stop(const struct tg_gpu_power_io *io,
     c->running = false;
     /* Restore CFG last, so the original IDDQ state follows other registers. */
     for (i = TG_GPU_CLOCK_SAVED_REGS; i-- > 0; ) {
-        clk_update(io, clock_regs[i], clock_masks[i], c->saved[i]);
-        if ((clk_read(io, clock_regs[i]) & clock_masks[i]) !=
-            (c->saved[i] & clock_masks[i])) ok = false;
+        const uint32_t mask = c->legacy ? t210_clock_masks[i] : clock_masks[i];
+        if (!mask) continue;
+        clk_update(io, clock_regs[i], mask, c->saved[i]);
+        if ((clk_read(io, clock_regs[i]) & mask) != (c->saved[i] & mask)) ok = false;
     }
     if (!ok) return TG_GPU_CLOCK_READBACK_ERROR;
     c->owned = false;

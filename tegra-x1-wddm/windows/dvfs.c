@@ -240,7 +240,7 @@ VOID TgGpuDvfsAttach(TG_GPU_HARDWARE *h, TG_GPU_PLATFORM *p, TG_GPU_WORK_QUEUE *
     ULONGLONG now;
     BOOLEAN locked = FALSE;
     PAGED_CODE();
-    if (!h || !p || !h->Ready || !h->Clock.owned || !h->Clock.running)
+    if (!h || !p || !h->Ready || !h->Clock.owned || !h->Clock.running || h->Clock.legacy)
         return;
     if (q && q->Engine) {
         if (KeWaitForSingleObject(&q->DispatchGate, Executive, KernelMode, FALSE, NULL) == STATUS_SUCCESS)

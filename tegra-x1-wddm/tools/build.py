@@ -50,8 +50,8 @@ if args.paging_stop_probe and args.native_test_version is None:
     parser.error("--paging-stop-probe requires --native-test-version")
 if args.keep_fan and not args.probe:
     parser.error("--keep-fan requires --probe")
-if args.render_gpu_khz != 729600 and not args.display:
-    parser.error("the low-power render clock requires --display")
+if args.render_gpu_khz != 729600 and not (args.display or args.render):
+    parser.error("the low-power render clock requires --display or --render")
 build_miniport = args.render or args.display
 gr_names=("NETB_img.bin", "fecs.bin", "gpccs.bin")
 if (args.probe or build_miniport) and (not args.gr_firmware or

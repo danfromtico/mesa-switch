@@ -46,6 +46,10 @@
 #define T214_GPU_EXTRA_RESOURCES(X) T214_GPU_POWER_RESOURCES(X) T214_GPU_ID_RESOURCES(X)
 #define T214_GPU_RESOURCE_COUNT 11
 
+/* T210 speedo revision uses cached FUSE_SPARE_BIT2..4, read-only. */
+#define T210_GPU_SPEEDO_REV_BASE 0x7000FB88
+#define T210_GPU_SPEEDO_REV_SIZE 0x0000000C
+
 /* Optional decode bundle, assigned to the same GPU0 PnP device. CAR L belongs
  * to FAN0 and is deliberately excluded. MC flush is already owned above.
  * SMMU views are read-only until an actual translation contract is selected.

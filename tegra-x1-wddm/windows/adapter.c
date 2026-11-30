@@ -12,7 +12,7 @@
 
 static BOOLEAN mapped(const TG_GPU_ADAPTER *a)
 {
-    if(a->Resources.LicMapping || a->Resources.DisplayRegisters)return TRUE;
+    if(a->Resources.LicMapping || a->Resources.DisplayRegisters || a->Resources.SpeedoRevisionMapping)return TRUE;
     for(UINT i=0;i<TgGpuApertureCount;++i)if(a->Resources.Mapping[i])return TRUE;
     for(UINT i=0;i<TgNvdecApertureCount;++i)if(a->Resources.NvdecMapping[i])return TRUE;
     return FALSE;

@@ -46,6 +46,7 @@ struct tg_gpu_power {
     bool owned;
     bool ready;
     uint8_t pmic_address;
+    /* T210 stores VOUT and VOUT_DVS here; B01 stores EN_CTRL and M1_VOUT. */
     uint8_t original_enable;
     uint8_t original_voltage;
     uint32_t original_clocks;

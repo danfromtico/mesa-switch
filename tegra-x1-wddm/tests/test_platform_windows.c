@@ -512,7 +512,7 @@ static NTSTATUS FASTCALL CallDriver(PDEVICE_OBJECT dev,PIRP irp)
     } else if(op->reg==TG_GPU_PMIC_RELEASE_RAIL){
         ULONG req_tok=(op->value>>16)&0xffffu;
         ULONG rel_val=op->value&0xffffu;
-        CHECK(op->write==1 && op->address==0x33 && rel_val==0x5446u);
+        CHECK(op->write==1 && op->address==model.address && rel_val==0x5446u);
         if(!model.token_aware_provider)CHECK(req_tok==0u);
         if(model.token_aware_provider &&
            ((model.provider_claim_token!=0u && req_tok!=model.provider_claim_token) ||
@@ -529,8 +529,8 @@ static NTSTATUS FASTCALL CallDriver(PDEVICE_OBJECT dev,PIRP irp)
             }
         }
     } else {
-        CHECK(op->address==0x33 && (op->reg==0x23 || op->reg==0x06));
-        UCHAR *reg=op->reg==0x23?&model.voltage:&model.enable;
+        CHECK(op->address==model.address && (op->reg==(model.address==0x1c?1u:0x23u) || op->reg==(model.address==0x1c?0u:0x06u)));
+        UCHAR *reg=op->reg==(model.address==0x1c?1u:0x23u)?&model.voltage:&model.enable;
         if(op->write){*reg=(UCHAR)op->value;++model.raw_writes;}
         else {
             op->value=*reg;
@@ -719,6 +719,34 @@ static void TestSwBattControl(void)
     CHECK(model.plain_queries==1 && !platform.RailClaimed && !model.raw_writes);
     CHECK(TgGpuClosePlatform(&platform)==STATUS_SUCCESS && model.pnp_unregs==1);
     fake_target_device.DriverObject=NULL;
+}
+
+static void TestT210Platform(void)
+{
+    ULONG spare[3]={1,1,0};
+    UCHAR address=0;
+    for(UINT fault=0;fault<3;++fault) {
+        Setup();model.address=0x1c;model.token_aware_provider=TRUE;
+        registers[TgGpuHidrev][0]=0x2110;
+        resources.SpeedoRevisionMapping=fault==1?NULL:spare;
+        if(fault==2) model.claim=STATUS_NOT_SUPPORTED;
+        CHECK(TgGpuOpenPlatform(&platform,&resources)==STATUS_SUCCESS);
+        CHECK(TgGpuPlatformPreflight(&platform,&address)==
+            (fault==1?STATUS_DEVICE_PROTOCOL_ERROR:fault==2?STATUS_NOT_SUPPORTED:STATUS_SUCCESS));
+        if(!fault) {
+            CHECK(address==0x1c && platform.RailClaimed && model.provider_claimed);
+            struct tg_gpu_power_io io=TgGpuPlatformIo(&platform);
+            CHECK(io.read32(io.context,T210_GPU_SPEEDO_REV_BASE)==1);
+            io.write32(io.context,T210_GPU_SPEEDO_REV_BASE,0);
+            CHECK(spare[0]==1 && platform.IoStatus==STATUS_DEVICE_CONFIGURATION_ERROR);
+            platform.IoStatus=STATUS_SUCCESS;
+            model.enable=0x54;model.voltage=0x46;
+            CHECK(TgGpuPlatformAbandonRail(&platform,0x1c)==STATUS_SUCCESS && !platform.RailClaimed);
+            CHECK(model.releases==1 && !model.raw_writes);
+        } else CHECK(!platform.RailClaimed && !model.raw_writes);
+        CHECK(TgGpuClosePlatform(&platform)==STATUS_SUCCESS);
+    }
+    resources.SpeedoRevisionMapping=NULL;registers[TgGpuHidrev][0]=0;
 }
 
 static void TestSwBattVersioned(void)
@@ -1682,6 +1710,7 @@ void start(void)
     }
     CHECK(!model.live_pool && !model.live_irps && !model.live_workitems && !model.file_refs && !model.owner_refs);
     TestSwBattVersioned();
+    TestT210Platform();
     CHECK(!model.live_pool && !model.live_irps && !model.live_workitems && !model.file_refs && !model.owner_refs);
     CHECK(WriteFile(GetStdHandle((ULONG)-11),pass,sizeof(pass)-1,&written,NULL));ExitProcess(0);
 }

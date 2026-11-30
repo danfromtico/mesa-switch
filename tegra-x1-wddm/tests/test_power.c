@@ -46,8 +46,8 @@ static void write32(void *opaque, uint32_t address, uint32_t value)
     case 0x7000e6d4:
         if ((value & 1) && m->fail_clamp_set) break;
         if (!(value & 1)) {
-            assert(m->enable & 1);
-            assert(m->voltage == 110);
+            assert(m->enable & (m->hidrev == 0x2110 ? 0x80 : 1));
+            assert((m->voltage & 0x7f) == (m->hidrev == 0x2110 ? 63 : 110));
             assert((m->clocks & 0x21000000) == 0x21000000);
             assert(m->reset & (1u << 24));
         }
@@ -61,9 +61,9 @@ static void write32(void *opaque, uint32_t address, uint32_t value)
 static bool read_pmic(void *opaque, uint8_t address, uint8_t reg, uint8_t *value)
 {
     struct model *m = opaque;
-    assert(address == 0x33);
-    if (reg == 0x06) *value = m->enable;
-    else if (reg == 0x23) *value = m->voltage;
+    assert(address == (m->hidrev == 0x2110 ? 0x1c : 0x33));
+    if (reg == (address == 0x1c ? 0 : 0x06)) *value = m->enable;
+    else if (reg == (address == 0x1c ? 1 : 0x23)) *value = m->voltage;
     else assert(!"unexpected PMIC register");
     return true;
 }
@@ -71,12 +71,12 @@ static bool read_pmic(void *opaque, uint8_t address, uint8_t reg, uint8_t *value
 static bool write_pmic(void *opaque, uint8_t address, uint8_t reg, uint8_t value)
 {
     struct model *m = opaque;
-    assert(address == 0x33);
+    assert(address == (m->hidrev == 0x2110 ? 0x1c : 0x33));
     ++m->writes;
-    if (reg == 0x06) {
-        assert((value & ~1u) == (m->enable & ~1u)); /* CPU/DDR unchanged */
+    if (reg == (address == 0x1c ? 0 : 0x06)) {
+        if (address != 0x1c) assert((value & ~1u) == (m->enable & ~1u)); /* CPU/DDR unchanged */
         m->enable = value;
-    } else if (reg == 0x23) {
+    } else if (reg == (address == 0x1c ? 1 : 0x23)) {
         if (m->fail_voltage_once) { m->fail_voltage_once = false; return false; }
         m->voltage = value;
     } else assert(!"unexpected PMIC write");
@@ -199,6 +199,27 @@ int main(void)
     model.fail_release = false;
     assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_OK && !state.owned && model.releases == 2);
     assert(model.enable == 0x51 && model.voltage == 98);
+    /* Icosa normal/failed start, release retry and a second start. */
+    io.release_pmic = NULL;
+    for (unsigned pass = 0; pass < 3; ++pass) {
+        model = initial; memset(&state, 0, sizeof(state));
+        model.hidrev = 0x2110; model.enable = 0x10; model.voltage = 0x91;
+        model.fail_voltage_once = pass == 1;
+        assert(tg_gpu_power_up(&io, 0x1c, &state) ==
+            (pass == 1 ? TG_GPU_POWER_PMIC_ERROR : TG_GPU_POWER_OK));
+        if (pass == 2) {
+            model.fail_reset_set = true;
+            assert(tg_gpu_power_down(&io, &state) == TG_GPU_POWER_RESET_ERROR && state.owned);
+            model.fail_reset_set = false;
+        }
+        assert(tg_gpu_power_down(&io, &state) == TG_GPU_POWER_OK && !state.owned);
+        assert(model.enable == 0x10 && model.voltage == 0x91 && model.clamp == 0x81);
+        assert(tg_gpu_power_up(&io, 0x1c, &state) == TG_GPU_POWER_OK);
+        assert(tg_gpu_power_down(&io, &state) == TG_GPU_POWER_OK);
+        assert(model.enable == 0x10 && model.voltage == 0x91);
+    }
+    model = initial; memset(&state, 0, sizeof(state));
+    assert(tg_gpu_power_up(&io, 0x1c, &state) == TG_GPU_POWER_UNSUPPORTED_BOARD && !model.writes);
     puts("T214 power ordering, EMC rail retention and unwind tests passed (model, not hardware).");
     return 0;
 }

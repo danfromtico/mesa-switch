@@ -38,6 +38,8 @@ typedef struct _TG_GPU_RESOURCES {
      */
     CM_PARTIAL_RESOURCE_DESCRIPTOR Lic;
     PVOID LicMapping;
+    CM_PARTIAL_RESOURCE_DESCRIPTOR SpeedoRevision;
+    PVOID SpeedoRevisionMapping;
     /* Optional Display A register resource. Startup reads the inherited
      * scanout state. Panel ownership is negotiated separately.
      */

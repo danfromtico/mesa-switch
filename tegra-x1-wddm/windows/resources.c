@@ -139,6 +139,11 @@ TgGpuReleaseResources(const DXGKRNL_INTERFACE *Dxgk,
         else if (NT_SUCCESS(result))
             result = status;
     }
+    if (Resources->SpeedoRevisionMapping) {
+        NTSTATUS status = Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle, Resources->SpeedoRevisionMapping);
+        if (NT_SUCCESS(status)) Resources->SpeedoRevisionMapping = NULL;
+        else if (NT_SUCCESS(result)) result = status;
+    }
     if(Resources->LicMapping) {
         NTSTATUS status=Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle,Resources->LicMapping);
         if(NT_SUCCESS(status)) Resources->LicMapping=NULL;
@@ -169,7 +174,7 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
     NTSTATUS status;
     PAGED_CODE();
 
-    if(Resources->LicMapping || Resources->DisplayRegisters) return STATUS_INVALID_DEVICE_STATE;
+    if(Resources->LicMapping || Resources->SpeedoRevisionMapping || Resources->DisplayRegisters) return STATUS_INVALID_DEVICE_STATE;
     for (i = 0; i < TgGpuApertureCount; ++i)
         if (Resources->Mapping[i])
             return STATUS_INVALID_DEVICE_STATE;
@@ -210,6 +215,15 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
                     Resources->NvdecMemory[n] = *resource;
                     Resources->NvdecInfo.resource_mask |= bit;
                 }
+                continue;
+            }
+            if (resource->u.Memory.Start.QuadPart == T210_GPU_SPEEDO_REV_BASE) {
+                if (Resources->SpeedoRevision.Type ||
+                    resource->u.Memory.Length != T210_GPU_SPEEDO_REV_SIZE ||
+                    resource->ShareDisposition != CmResourceShareDeviceExclusive ||
+                    (resource->Flags & (CM_RESOURCE_MEMORY_READ_ONLY | CM_RESOURCE_MEMORY_WRITE_ONLY)) != CM_RESOURCE_MEMORY_READ_ONLY)
+                    return STATUS_DEVICE_CONFIGURATION_ERROR;
+                Resources->SpeedoRevision = *resource;
                 continue;
             }
             if (resource->u.Memory.Start.QuadPart == T214_GPU_DC_BASE) {
@@ -273,6 +287,19 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
         status = Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle,
             Resources->Memory[i].u.Memory.Start, TgGpuSizes[i],
             FALSE, FALSE, MmNonCached, &Resources->Mapping[i]);
+        if (!NT_SUCCESS(status)) {
+            NTSTATUS cleanup = TgGpuReleaseResources(Dxgk, Resources);
+            return NT_SUCCESS(cleanup) ? status : cleanup;
+        }
+    }
+    if (Resources->SpeedoRevision.Type) {
+        PVOID mapping = NULL;
+        status = Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle, Resources->SpeedoRevision.u.Memory.Start,
+            T210_GPU_SPEEDO_REV_SIZE, FALSE, FALSE, MmNonCached, &mapping);
+        if (NT_SUCCESS(status)) {
+            if (mapping) Resources->SpeedoRevisionMapping = mapping;
+            else status = STATUS_DEVICE_CONFIGURATION_ERROR;
+        }
         if (!NT_SUCCESS(status)) {
             NTSTATUS cleanup = TgGpuReleaseResources(Dxgk, Resources);
             return NT_SUCCESS(cleanup) ? status : cleanup;

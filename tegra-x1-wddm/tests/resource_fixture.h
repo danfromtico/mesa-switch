@@ -24,7 +24,8 @@ static NTSTATUS APIENTRY ResourceMap(HANDLE device,PHYSICAL_ADDRESS address,ULON
     if(resource_maps<=T214_GPU_RESOURCE_COUNT)
         CHECK(address.QuadPart==resource_profile[resource_maps-1][0]&&
               bytes==resource_profile[resource_maps-1][1]);
-    else CHECK(address.QuadPart==T214_GPU_LIC_BASE&&bytes==T214_GPU_LIC_SIZE);
+    else CHECK((address.QuadPart==T214_GPU_LIC_BASE&&bytes==T214_GPU_LIC_SIZE) ||
+               (address.QuadPart==T210_GPU_SPEEDO_REV_BASE&&bytes==T210_GPU_SPEEDO_REV_SIZE));
     if(resource_maps==resource_fail_map) return STATUS_INSUFFICIENT_RESOURCES;
     resource_live|=1u<<(resource_maps-1);
     *output=(PVOID)(ULONG_PTR)(0x10000+resource_maps*PAGE_SIZE);
@@ -33,7 +34,7 @@ static NTSTATUS APIENTRY ResourceMap(HANDLE device,PHYSICAL_ADDRESS address,ULON
 static NTSTATUS APIENTRY ResourceUnmap(HANDLE device,PVOID address)
 {
     UINT index=(UINT)(((ULONG_PTR)address-0x10000)/PAGE_SIZE);
-    CHECK(device==(HANDLE)1&&index&&index<=T214_GPU_RESOURCE_COUNT+1);
+    CHECK(device==(HANDLE)1&&index&&index<=T214_GPU_RESOURCE_COUNT+2);
     CHECK(resource_live&(1u<<(index-1)));++resource_unmaps;
     if(index==resource_fail_unmap) return STATUS_UNSUCCESSFUL;
     resource_live&=~(1u<<(index-1));return STATUS_SUCCESS;

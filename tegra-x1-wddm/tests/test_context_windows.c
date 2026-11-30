@@ -1623,6 +1623,36 @@ static bool WritePmic(void *context,UINT8 address,UINT8 reg,UINT8 value)
 
 #include "resource_fixture.h"
 
+static void TestT210Resource(const DXGKRNL_INTERFACE *callbacks)
+{
+    DXGKRNL_INTERFACE d=*callbacks;
+    d.DeviceHandle=(HANDLE)1;d.DxgkCbGetDeviceInformation=ResourceInfo;
+    d.DxgkCbMapMemory=ResourceMap;d.DxgkCbUnmapMemory=ResourceUnmap;
+    for (UINT fault=0;fault<4;++fault) {
+        TG_GPU_RESOURCES r={0};
+        CM_PARTIAL_RESOURCE_LIST *list=ResourceList(TRUE);
+        CM_PARTIAL_RESOURCE_DESCRIPTOR *spare=&list->PartialDescriptors[list->Count++];
+        spare->Type=CmResourceTypeMemory;spare->ShareDisposition=CmResourceShareDeviceExclusive;
+        spare->Flags=fault==1?CM_RESOURCE_MEMORY_READ_WRITE:CM_RESOURCE_MEMORY_READ_ONLY;
+        spare->u.Memory.Start.QuadPart=T210_GPU_SPEEDO_REV_BASE;
+        spare->u.Memory.Length=T210_GPU_SPEEDO_REV_SIZE;
+        if (fault==2) resource_fail_map=T214_GPU_RESOURCE_COUNT+1;
+        NTSTATUS status=TgGpuAcquireResources(&d,&r);
+        if (fault==1 || fault==2) {
+            CHECK(status==(fault==1?STATUS_DEVICE_CONFIGURATION_ERROR:STATUS_INSUFFICIENT_RESOURCES));
+            CHECK(!resource_live && !r.SpeedoRevisionMapping);continue;
+        }
+        CHECK(status==STATUS_SUCCESS && r.SpeedoRevisionMapping);
+        if (fault==3) {
+            resource_fail_unmap=T214_GPU_RESOURCE_COUNT+1;
+            CHECK(TgGpuReleaseResources(&d,&r)==STATUS_UNSUCCESSFUL && r.SpeedoRevisionMapping);
+            CHECK(TgGpuAcquireResources(&d,&r)==STATUS_INVALID_DEVICE_STATE);
+            resource_fail_unmap=0;
+        }
+        CHECK(TgGpuReleaseResources(&d,&r)==STATUS_SUCCESS && !r.SpeedoRevisionMapping && !resource_live);
+    }
+}
+
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)
 {
     DXGKARG_QUERYADAPTERINFO a={0};
@@ -4977,6 +5007,7 @@ void start(void)
     for(i=0;i<64;++i) CHECK(!pool_used[i] && !memory_used[i]);
     for(i=0;i<4;++i)CHECK(!graphics_used[i]);
     TestContextCacheReinitialize(&dxgk,&tables);
+    TestT210Resource(&dxgk);
     TestAdapterLifecycle(&dxgk);
     TestAdapterResetFences();
     TestAdapterTerminalShutdown(&dxgk);
