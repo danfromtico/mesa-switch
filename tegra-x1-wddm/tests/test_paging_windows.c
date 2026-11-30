@@ -343,13 +343,25 @@ void *memcpy(void *destination, const void *source, size_t bytes)
  */
 static _Alignas(PAGE_SIZE) UCHAR segment_bytes[TG_GPU_TABLE_BYTES * 2];
 static _Alignas(PAGE_SIZE) UCHAR alias_bytes[TG_GPU_TABLE_BYTES * 2];
+static _Alignas(PAGE_SIZE) UCHAR scanout_bytes[TG_GPU_SCANOUT_SEGMENT_BYTES];
 static BOOLEAN bad_alias_page;
 static BOOLEAN fail_allocate, fail_free;
 static UINT allocate_calls, free_calls;
+static UINT transient_left,delay_calls;
+static NTSTATUS transient_status=STATUS_NO_MEMORY,delay_status=STATUS_SUCCESS;
+static NTSTATUS NTAPI AllocationDelay(KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER delay)
+{
+    CHECK(mode==KernelMode && !alertable && delay && delay->QuadPart==-1000000LL);
+    ++delay_calls;return delay_status;
+}
+NTSTATUS (NTAPI *const __imp_KeDelayExecutionThread)(KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER)=AllocationDelay;
 static PHYSICAL_ADDRESS NTAPI TestPhysical(PVOID Address)
 {
     PHYSICAL_ADDRESS result;
     ULONG_PTR p = (ULONG_PTR)Address, base;
+    if(p>=(ULONG_PTR)scanout_bytes && p<(ULONG_PTR)scanout_bytes+sizeof(scanout_bytes)) {
+        result.QuadPart=0x98000000+p-(ULONG_PTR)scanout_bytes;return result;
+    }
     BOOLEAN alias = p >= (ULONG_PTR)alias_bytes && p < (ULONG_PTR)alias_bytes + sizeof(alias_bytes);
     base = alias ? (ULONG_PTR)alias_bytes : (ULONG_PTR)segment_bytes;
     CHECK(p >= base && p < base + sizeof(segment_bytes));
@@ -362,20 +374,22 @@ PHYSICAL_ADDRESS (NTAPI * const __imp_MmGetPhysicalAddress)(PVOID) = TestPhysica
 static NTSTATUS NTAPI Allocate(HANDLE Device, DXGKARGCB_ALLOCATECONTIGUOUSMEMORY *Args)
 {
     ++allocate_calls;
-    CHECK(Device == (HANDLE)1 && Args->NumberOfBytes == sizeof(segment_bytes));
+    CHECK(Device == (HANDLE)1 && (Args->NumberOfBytes == sizeof(segment_bytes) ||
+        Args->NumberOfBytes == sizeof(scanout_bytes)));
     CHECK(Args->LowestAcceptableAddress.QuadPart == 0x80000000 &&
           Args->HighestAcceptableAddress.QuadPart == 0xffffffff);
     CHECK(Args->CacheType == DXGK_MEMORY_CACHING_TYPE_NON_CACHED &&
           Args->BoundaryAddressMultiple.QuadPart == 0);
     if (fail_allocate) return STATUS_INSUFFICIENT_RESOURCES;
-    Args->hMemoryHandle = (HANDLE)2;
-    Args->pMemory = segment_bytes;
+    if(transient_left){--transient_left;return transient_status;}
+    Args->hMemoryHandle = Args->NumberOfBytes==sizeof(scanout_bytes)?(HANDLE)3:(HANDLE)2;
+    Args->pMemory = Args->NumberOfBytes==sizeof(scanout_bytes)?scanout_bytes:segment_bytes;
     return STATUS_SUCCESS;
 }
 static NTSTATUS NTAPI Free(HANDLE Device, const DXGKARGCB_FREECONTIGUOUSMEMORY *Args)
 {
     ++free_calls;
-    CHECK(Device == (HANDLE)1 && Args->hMemoryHandle == (HANDLE)2);
+    CHECK(Device == (HANDLE)1 && (Args->hMemoryHandle == (HANDLE)2 || Args->hMemoryHandle == (HANDLE)3));
     return fail_free ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS;
 }
 
@@ -465,6 +479,43 @@ static void TestSegment(void)
     CHECK(NT_SUCCESS(TgGpuDestroyTableSegment(&dxgk,&segment)));
     CHECK(!segment.SegmentId && !segment.Memory.Handle && !segment.Memory.CpuAddress && !segment.Memory.Bytes);
     CHECK(NT_SUCCESS(TgGpuDestroyTableSegment(&dxgk,&segment)) && free_calls == 2);
+}
+
+static void TestSegmentRetries(void)
+{
+    DXGKRNL_INTERFACE dxgk={0};TG_GPU_TABLE_SEGMENT segment={0};
+    dxgk.DeviceHandle=(HANDLE)1;dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;
+    dxgk.DxgkCbAllocateContiguousMemory=Allocate;dxgk.DxgkCbFreeContiguousMemory=Free;
+    /* Exercise both the page-table and unchanged full-size scanout requests. */
+    for(UINT scanout=0;scanout<2;++scanout)for(UINT error=0;error<2;++error) {
+        for(UINT failures=0;failures<=4;++failures) {
+            if(scanout)CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_SUCCESS);
+            transient_status=error?STATUS_INSUFFICIENT_RESOURCES:STATUS_NO_MEMORY;
+            transient_left=failures;allocate_calls=delay_calls=0;
+            NTSTATUS status=scanout?TgGpuCreateScanoutSegment(&dxgk,&segment):
+                TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment);
+            CHECK(status==(failures==4?transient_status:STATUS_SUCCESS));
+            CHECK(allocate_calls==(failures==4?4:failures+1) && delay_calls==(failures==4?3:failures));
+            TG_GPU_PRIVATE_MEMORY *memory=scanout?&segment.Scanout:&segment.Memory;
+            if(failures==4)CHECK(!memory->Handle && !memory->Bytes && !memory->CpuAddress);
+            else {
+                CHECK(memory->Handle && memory->Bytes==(scanout?sizeof(scanout_bytes):sizeof(segment_bytes)));
+                const UINT calls=allocate_calls,delays=delay_calls;
+                CHECK((scanout?TgGpuCreateScanoutSegment(&dxgk,&segment):
+                    TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment))==STATUS_INVALID_DEVICE_STATE);
+                CHECK(allocate_calls==calls && delay_calls==delays);
+            }
+            CHECK(TgGpuDestroyTableSegment(&dxgk,&segment)==STATUS_SUCCESS && !segment.Memory.Handle && !segment.Scanout.Handle);
+        }
+    }
+    /* Permanent errors and failed waits must not spin or lose ownership. */
+    transient_status=STATUS_NOT_SUPPORTED;transient_left=4;allocate_calls=delay_calls=0;
+    CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_NOT_SUPPORTED);
+    CHECK(allocate_calls==1 && !delay_calls && !segment.Memory.Handle);
+    transient_status=STATUS_NO_MEMORY;transient_left=4;allocate_calls=delay_calls=0;delay_status=STATUS_UNSUCCESSFUL;
+    CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_UNSUCCESSFUL);
+    CHECK(allocate_calls==1 && delay_calls==1 && !segment.Memory.Handle);
+    transient_left=0;delay_status=STATUS_SUCCESS;
 }
 
 struct tlb_model {
@@ -843,6 +894,7 @@ void start(void)
     TestNvdecResources();
     TestDisplayFlip();
     TestSegment();
+    TestSegmentRetries();
     TestRoot();
     TestPitchMappings();
     TestPagingBuffer();

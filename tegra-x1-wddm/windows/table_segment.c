@@ -4,6 +4,24 @@
 #define T214_TABLE_LOW  UINT64_C(0x80000000)
 #define T214_TABLE_HIGH UINT64_C(0xffffffff)
 
+/* Start-only allocations: retry transient pressure without shrinking the
+ * advertised segment or losing a retained allocation. No delay after the
+ * last attempt; all other errors retain their original failure semantics. */
+static NTSTATUS allocate_segment(const DXGKRNL_INTERFACE *Dxgk,SIZE_T Bytes,
+    TG_GPU_PRIVATE_MEMORY *Memory)
+{
+    NTSTATUS status;
+    for(ULONG attempt=0;attempt<4;++attempt) {
+        status=TgGpuAllocatePrivateMemory(Dxgk,Bytes,T214_TABLE_LOW,T214_TABLE_HIGH,Memory);
+        if((status!=STATUS_NO_MEMORY && status!=STATUS_INSUFFICIENT_RESOURCES) ||
+           Memory->Handle || attempt==3)return status;
+        LARGE_INTEGER delay={.QuadPart=-1000000LL}; /* 100 ms */
+        NTSTATUS wait=KeDelayExecutionThread(KernelMode,FALSE,&delay);
+        if(wait!=STATUS_SUCCESS)return NT_SUCCESS(wait)?STATUS_UNSUCCESSFUL:wait;
+    }
+    return status;
+}
+
 static BOOLEAN ValidContiguousMemory(const TG_GPU_PRIVATE_MEMORY *Memory)
 {
     UINT64 base;
@@ -34,8 +52,7 @@ NTSTATUS TgGpuCreateTableSegment(const DXGKRNL_INTERFACE *Dxgk,
         return STATUS_INVALID_PARAMETER;
     if (Segment->Memory.Handle || Segment->SegmentId)
         return STATUS_INVALID_DEVICE_STATE;
-    status = TgGpuAllocatePrivateMemory(Dxgk, Bytes, T214_TABLE_LOW,
-        T214_TABLE_HIGH, &Segment->Memory);
+    status = allocate_segment(Dxgk, Bytes, &Segment->Memory);
     if (!NT_SUCCESS(status)) return status;
     Segment->SegmentId = SegmentId;
     RtlZeroMemory((PVOID)Segment->AperturePfns, sizeof(Segment->AperturePfns));
@@ -78,8 +95,7 @@ NTSTATUS TgGpuCreateScanoutSegment(const DXGKRNL_INTERFACE *Dxgk,
     PAGED_CODE();
     if (!ValidSegment(Segment) || Segment->SegmentId == TG_GPU_SCANOUT_SEGMENT)
         return STATUS_INVALID_DEVICE_STATE;
-    NTSTATUS status = TgGpuAllocatePrivateMemory(Dxgk, TG_GPU_SCANOUT_SEGMENT_BYTES,
-        T214_TABLE_LOW, T214_TABLE_HIGH, &Segment->Scanout);
+    NTSTATUS status = allocate_segment(Dxgk, TG_GPU_SCANOUT_SEGMENT_BYTES, &Segment->Scanout);
     if (!NT_SUCCESS(status))
         return status;
     /* On failure StopDevice owns cleanup of the retained handle. */
