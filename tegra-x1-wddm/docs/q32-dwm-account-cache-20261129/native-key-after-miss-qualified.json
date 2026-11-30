@@ -1,0 +1,19 @@
+{
+  "phase": "miss",
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "boot": 121673,
+  "key": "b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf",
+  "sid": "S-1-5-90-0-1",
+  "namespace": "tgd3d-layout-1-e51b9759231314c46523003a4c879c70-0",
+  "sha256": "43fbcce74671da27d38a7b0c360554569f6f3308aa06317435b503ea9431ff9d",
+  "bytes": 1750,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/native-key-after-miss.stdout",
+    "sha256": "8712af0d8230bcec8cd524973021a5e52d09b1b79e95ef9572ed298207d3045c"
+  },
+  "file": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/native-after-miss.bin",
+    "sha256": "43fbcce74671da27d38a7b0c360554569f6f3308aa06317435b503ea9431ff9d"
+  },
+  "validation": "Outer key/magic/length and native UUID/version/length inspected; digest acceptance is evidenced by the actual driver import in the hit capture."
+}

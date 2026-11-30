@@ -1,0 +1,13 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "boot": 121673,
+  "cache_init": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/dwm-init-decoded.json",
+    "sha256": "507d3bda2ea6240abeb7b0abc2caa62de8424de9ba9245d9bef10ad0966ca20f"
+  },
+  "hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/functional-diagnostic.json",
+    "sha256": "fd5c05ea6ccb245f3f14cbd46265881e01e7d285d9278707f5ff2a01fc421728"
+  },
+  "state": "once-only account1 held pending specific miss/write/same-key hit proof; not promoted"
+}

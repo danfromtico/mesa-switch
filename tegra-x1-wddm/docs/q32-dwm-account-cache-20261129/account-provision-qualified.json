@@ -1,0 +1,16 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "helper": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/tegra-x1-wddm/tools/ShaderCache-Account.ps1",
+    "sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70"
+  },
+  "install": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/account-installed.json",
+    "sha256": "e8d53906cb035f4357a21415ca26bd991547fbe99765b4323bcff63e5d6801d0"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/provision-private-account.stdout",
+    "sha256": "6305263b7e8ad5c416c464c48dc15cea135d68df5c299f54afc96832f2dcfd85"
+  },
+  "boundary": "Only newly owned per-DWM-SID directory and HKLM64 mapping; all recorded existing parent/profile ACLs unchanged. No cache persistence claim until actual DWM writer/read evidence."
+}

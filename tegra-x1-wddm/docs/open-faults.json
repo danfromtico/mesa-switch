@@ -4874,6 +4874,261 @@
           "test_sha256": "f2569e8eafec0cb50341547c832e9a09b266925c4f220f157d0ba3be252729af"
         }
       ]
+    },
+    {
+      "evidence_sha256": "c3285c7166f209411925511a4a57fb27dbd8a7b82df3e7b4e2a9753949af3d5c",
+      "before_commit": "c2f65cf9370f465d545f719b7b0533cc4e6d81e9",
+      "previous_qualification_sha256": "c3d204841a4e222003ba007000d5b028f5d30ac3b82c59143dedb8ad0982a196",
+      "previous_control_sha256": "f2569e8eafec0cb50341547c832e9a09b266925c4f220f157d0ba3be252729af",
+      "inherited_faults": [
+        "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+        "GM20B-POST-QUALIFICATION-RESTART-92154",
+        "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+        "GM20B-LEGACY-SEQUENTIAL-RESTART",
+        "GM20B-WDDM20-PRESENT1-REMOVAL",
+        "GM20B-WDDM20-FLIP-RESTART",
+        "SWITCH-LOAD-TRANSITION-RESTART",
+        "SWITCH-WIFI-STARTUP",
+        "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+        "SWITCH-COMMIT-PRESSURE-RESTART",
+        "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+        "GM20B-POST-SELECTION-CONTROL-RESTART",
+        "SWITCH-BASELINE-HANDOFF-RESTARTS",
+        "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+        "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+        "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+        "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+        "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+        "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+        "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+        "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+        "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+        "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+        "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+        "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+        "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+        "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+        "GM20B-PAL4-PDE-KIND-20261127",
+        "GM20B-PRIOR-BASELINE-RESTART-107334",
+        "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327"
+      ],
+      "fault_assessments": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。FL11_0普通三角形不覆盖带颜色附件的强制多采样缺口，该门控保持原样。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "relation": "covered",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。本轮覆盖的是有1074/12依据的受控许可关闭、恢复与启动，没有重演或解释历史异常触发。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "relation": "covered",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。本轮覆盖的是有1074/12依据的受控许可关闭、恢复与启动，没有重演或解释历史异常触发。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "relation": "covered",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。本轮覆盖的是有1074/12依据的受控许可关闭、恢复与启动，没有重演或解释历史异常触发。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "relation": "covered",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。本轮覆盖的是有1074/12依据的受控许可关闭、恢复与启动，没有重演或解释历史异常触发。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "relation": "covered",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。本轮覆盖的是有1074/12依据的受控许可关闭、恢复与启动，没有重演或解释历史异常触发。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "relation": "covered",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。本轮覆盖的是有1074/12依据的受控许可关闭、恢复与启动，没有重演或解释历史异常触发。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "relation": "disjoint",
+          "reason": "本项仅修复Windows缓存目录发现，并为实际DWM SID创建私有目录/只读配置。缓存key、内容校验、native导入、shader状态、KMD、present、资源完成/隔离/WFI/恢复代码均未改；三端同输入像素对照、四入口绘图、真实DWM同key写回/命中，以及组件与配置实际撤销均通过。历史触发未重演；本次按未改动的相关实现和有界功能对照登记范围分离，不将新缓存结果用于解释或关闭旧故障。不更改中断路由/ISR/唤醒，Q3原因仍未明。",
+          "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
+        }
+      ]
     }
   ],
   "dxgkrnl_contracts": {

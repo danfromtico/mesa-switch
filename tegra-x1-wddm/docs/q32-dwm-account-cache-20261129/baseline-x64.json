@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "name": "baseline-x64",
+  "scenario": "system-x64-fl110-hardware-triangle",
+  "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "before_boot": 120750,
+  "after_boot": 120750,
+  "passed": true,
+  "output_verified": true,
+  "normal_exit": true,
+  "desktop_available": true,
+  "loaded_components": {
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+    "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+    "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+    "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+  },
+  "observed": {
+    "exit": 0,
+    "stdout": "requested-feature-level\tb000\r\nhardware-adapter\t00000000000061a2\t10de\t12e\t53\r\nruntime\thardware\tb000\t414f5753\t31304630\t0\t00000000000061a2\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_x64.DLL\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_x64.DLL\r\ntriangle-readback\t280\t309\r\ncomplete\t1\r\n",
+    "sha": "9301d0d4d7b54f2c4d765d604fbee0cba1c5eb6aa4c391ddd77742b21e8bfd9f",
+    "actual": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_x64.DLL": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_x64.DLL": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50"
+    },
+    "done": true,
+    "abi": "x64",
+    "exe": "C:\\ProgramData\\SwitchWOA\\Gm20bQ32Diag-20261129\\system-fl110-x64.exe",
+    "stderr": "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+    "identity": true,
+    "pid": 5568,
+    "output": true
+  },
+  "raw_baseline": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/diagnostic/fl110-results.json",
+    "sha256": "03a6634a92ed233e532bf1b695ec9d2361c848805ce0d58e3118c371fb1e55be"
+  },
+  "scope": "Previously completed exact8a/FL11_0 client control, with explicit requested/returned level and no FL11_1 override; no repeat run."
+}

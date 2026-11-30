@@ -1,0 +1,19 @@
+{
+  "boot": 121861,
+  "baseline_source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "candidate_source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "gpu_restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/restored-daily.json",
+    "sha256": "8b3e025f11e25bfb210ce95e916f40b162b63ec94004191edb23ea0742ebe87a"
+  },
+  "cache_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/account-rollback-archive-qualified.json",
+    "sha256": "caa6400a5f6f3b681da1287aeff609442228e0d129b5137772a53754b05cb130"
+  },
+  "config_removal": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/remove-owned-account-config.stdout",
+    "sha256": "db328972d0d133f52fbaa55ea2151c6240d3b6d658e2ded201eede83136b2ac1"
+  },
+  "complete": true,
+  "next": "Reinstall identical per-SID directory/mapping, re-arm the same validated binaries for current-boot entry validation and formal promotion."
+}
