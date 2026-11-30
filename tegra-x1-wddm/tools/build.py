@@ -356,15 +356,18 @@ if args.windows_tests:
                     str(root / "windows/platform_io.c")], check=True)
     context_test = args.out / "test_context_windows.obj"
     inactive_video = args.out / "nvdec_inactive_fixture.obj"
+    inactive_brightness = args.out / "brightness_inactive_fixture.obj"
     subprocess.run([args.clang_cl, *flags, "/clang:-funwind-tables", f"/Fo{inactive_video}", "--",
                     str(root / "tests/nvdec_inactive_fixture.c")], check=True)
+    subprocess.run([args.clang_cl,*flags,"/clang:-funwind-tables",f"/Fo{inactive_brightness}","--",
+                    str(root / "tests/brightness_inactive_fixture.c")],check=True)
     subprocess.run([args.clang_cl, *flags, "/DRELOCATABLE_USER_SHARED_DATA",
                     "/clang:-funwind-tables", f"/Fo{context_test}", "--",
                     str(root / "tests/test_context_windows.c")], check=True)
     subprocess.run([args.link, "/nologo", "/machine:arm64", "/subsystem:console,10.0",
                     "/entry:start", "/include:_load_config_used", "/nodefaultlib", "/release", "/opt:ref", "/timestamp:0",
                     f"/out:{args.out / 'test-context.exe'}", str(context_test),
-                    str(inactive_video), str(platform_io_model), str(library), str(sdk_lib)], check=True)
+                    str(inactive_video), str(inactive_brightness), str(platform_io_model), str(library), str(sdk_lib)], check=True)
     timings_test = args.out / "test_panel_timings_windows.obj"
     subprocess.run([args.clang_cl, *flags, "/clang:-funwind-tables", f"/Fo{timings_test}", "--",
                     str(root / "tests/test_panel_timings_windows.c")], check=True)
