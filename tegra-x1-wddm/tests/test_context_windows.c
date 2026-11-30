@@ -1623,7 +1623,7 @@ static bool WritePmic(void *context,UINT8 address,UINT8 reg,UINT8 value)
 
 #include "resource_fixture.h"
 
-static void TestT210Resource(const DXGKRNL_INTERFACE *callbacks)
+static __declspec(noinline) void TestT210Resource(const DXGKRNL_INTERFACE *callbacks)
 {
     DXGKRNL_INTERFACE d=*callbacks;
     d.DeviceHandle=(HANDLE)1;d.DxgkCbGetDeviceInformation=ResourceInfo;
