@@ -100,9 +100,10 @@ static uint32_t header(uint32_t method, uint32_t count)
 
 uint32_t tg_gpu_encode_present_copy(uint32_t *words, uint32_t capacity,
     uint64_t source, uint64_t destination, const struct tg_gpu_present_copy *copy, bool opaque,
-    bool cpu_readback)
+    bool cpu_readback, bool swap_red_blue)
 {
-    const uint32_t count = opaque ? 17 : 13;
+    const bool remap = opaque || swap_red_blue;
+    const uint32_t count = remap ? 17 : 13;
     if (!words || !copy || capacity < count || !copy->row_bytes || !copy->lines ||
         (copy->row_bytes & 3) || copy->source_pitch < copy->row_bytes ||
         copy->destination_pitch < copy->row_bytes ||
@@ -117,12 +118,15 @@ uint32_t tg_gpu_encode_present_copy(uint32_t *words, uint32_t capacity,
         return 0;
     uint32_t *p = words;
     *p++ = header(0, 1); *p++ = MAXWELL_DMA_COPY_A;
-    if (opaque) {
+    if (remap) {
         *p++ = header(NVB0B5_SET_REMAP_CONST_A, 3); *p++ = 0xff; *p++ = 0;
-        *p++ = NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_X, SRC_X) |
+        *p++ = (swap_red_blue ? NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_X, SRC_Z) :
+                               NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_X, SRC_X)) |
             NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_Y, SRC_Y) |
-            NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_Z, SRC_Z) |
-            NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_W, CONST_A) |
+            (swap_red_blue ? NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_Z, SRC_X) :
+                             NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_Z, SRC_Z)) |
+            (opaque ? NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_W, CONST_A) :
+                      NVDEF(NVB0B5, SET_REMAP_COMPONENTS, DST_W, SRC_W)) |
             NVDEF(NVB0B5, SET_REMAP_COMPONENTS, COMPONENT_SIZE, ONE) |
             NVDEF(NVB0B5, SET_REMAP_COMPONENTS, NUM_SRC_COMPONENTS, FOUR) |
             NVDEF(NVB0B5, SET_REMAP_COMPONENTS, NUM_DST_COMPONENTS, FOUR);
@@ -131,7 +135,7 @@ uint32_t tg_gpu_encode_present_copy(uint32_t *words, uint32_t capacity,
     *p++ = (uint32_t)(from >> 32); *p++ = (uint32_t)from;
     *p++ = (uint32_t)(to >> 32); *p++ = (uint32_t)to;
     *p++ = copy->source_pitch; *p++ = copy->destination_pitch;
-    *p++ = opaque ? copy->row_bytes / 4 : copy->row_bytes; *p++ = copy->lines;
+    *p++ = remap ? copy->row_bytes / 4 : copy->row_bytes; *p++ = copy->lines;
     *p++ = header(NVB0B5_LAUNCH_DMA, 1);
     /* A CPU lock may follow the scheduler fence for a staging surface. */
     *p++ = (cpu_readback ? NVDEF(NVB0B5, LAUNCH_DMA, DATA_TRANSFER_TYPE, NON_PIPELINED) :
@@ -140,6 +144,6 @@ uint32_t tg_gpu_encode_present_copy(uint32_t *words, uint32_t capacity,
         NVDEF(NVB0B5, LAUNCH_DMA, SRC_MEMORY_LAYOUT, PITCH) |
         NVDEF(NVB0B5, LAUNCH_DMA, DST_MEMORY_LAYOUT, PITCH) |
         NVDEF(NVB0B5, LAUNCH_DMA, MULTI_LINE_ENABLE, TRUE) |
-        (opaque ? NVDEF(NVB0B5, LAUNCH_DMA, REMAP_ENABLE, TRUE) : 0);
+        (remap ? NVDEF(NVB0B5, LAUNCH_DMA, REMAP_ENABLE, TRUE) : 0);
     return (uint32_t)(p - words);
 }

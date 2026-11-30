@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 #include "../core/present_blit.h"
 #include "../core/command_stream.h"
+#include "nouveau/headers/drf.h"
+#include "nouveau/headers/nvidia/classes/clb0b5.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -24,20 +26,26 @@ static void execute(const uint32_t *words, uint32_t count, bool opaque,
             if (opaque) destination[to + 3] = 255;
         }
     } else {
-    const unsigned shift = opaque ? 4 : 0;
+    const bool remap = count == 17;
+    const unsigned shift = remap ? 4 : 0;
     assert(count == 13 + shift && words[1] == 0xb0b5);
+    assert(NVVAL_GET(words[count-1], NVB0B5, LAUNCH_DMA, REMAP_ENABLE) == remap);
     const uint64_t src = ((uint64_t)words[3 + shift] << 32) | words[4 + shift];
     const uint64_t dst = ((uint64_t)words[5 + shift] << 32) | words[6 + shift];
     assert(src >= SOURCE_VA && dst >= DESTINATION_VA);
-    const unsigned bytes = words[9 + shift] * (opaque ? 4 : 1);
-    if (opaque) assert(words[3] == 255 && words[5] == 0x03304210);
+    const unsigned bytes = words[9 + shift] * (remap ? 4 : 1);
+    if (remap) assert(words[3] == 255 && (words[5] & 0xffff0000) == 0x03300000);
     for (unsigned y = 0; y < words[10 + shift]; ++y) {
         const uint64_t from = src - SOURCE_VA + (uint64_t)y * words[7 + shift];
         const uint64_t to = dst - DESTINATION_VA + (uint64_t)y * words[8 + shift];
         assert(from <= source_bytes && bytes <= source_bytes - from);
         assert(to <= destination_bytes && bytes <= destination_bytes - to);
-        memcpy(destination + to, source + from, bytes);
-        for (unsigned x = 3; opaque && x < bytes; x += 4) destination[to + x] = 255;
+        if (!remap) memcpy(destination + to, source + from, bytes);
+        else for (unsigned x = 0; x < bytes; x += 4) for (unsigned c = 0; c < 4; ++c) {
+            const unsigned select = (words[5] >> (c * 4)) & 7;
+            assert(select <= 4);
+            destination[to + x + c] = select < 4 ? source[from + x + select] : (uint8_t)words[3];
+        }
     }
     }
     uint32_t captured[TG_GPU_PRESENT_HALFTURN_WORDS];
@@ -61,7 +69,7 @@ static void copies(const struct tg_gpu_present_blit *plan, struct tg_gpu_blit_re
             struct tg_gpu_present_copy copy;
             assert(tg_gpu_present_blit_copy(plan, rect, i, &copy));
             count = tg_gpu_encode_present_copy(words, TG_GPU_PRESENT_HALFTURN_WORDS,
-                SOURCE_VA, DESTINATION_VA, &copy, opaque, false);
+                SOURCE_VA, DESTINATION_VA, &copy, opaque, false, false);
         }
         assert(count);
         execute(words, count, opaque, source, source_bytes, dst, dst_bytes);
@@ -156,12 +164,42 @@ static void halfturn_admission(void)
         SOURCE_VA, SOURCE_VA, &half, false));
 }
 
+static void rgba_window_copy(void)
+{
+    uint32_t source[32], destination[60], expected[60], words[17];
+    for (unsigned i=0;i<32;++i) source[i]=0x5a000000 | ((i*3+1)<<16) | ((i*7+2)<<8) | (i+3);
+    struct tg_gpu_present_blit plan;
+    const struct tg_gpu_blit_rect src={0,0,5,3},dst={2,1,7,4},clip={3,2,6,4};
+    assert(tg_gpu_present_blit_init(&plan,(struct tg_gpu_blit_surface){5,3,32},
+        (struct tg_gpu_blit_surface){9,5,48},src,dst,0));
+    struct tg_gpu_present_copy copy;
+    assert(tg_gpu_present_blit_copy(&plan,clip,0,&copy));
+    for (unsigned opaque=0;opaque<2;++opaque) {
+        for(unsigned i=0;i<60;++i) destination[i]=expected[i]=0xcafebabe;
+        for(unsigned y=2;y<4;++y) for(unsigned x=3;x<6;++x) {
+            const uint32_t p=source[(y-1)*8+x-2];
+            expected[y*12+x]=(p&0x0000ff00) | ((p&0xff)<<16) | ((p>>16)&0xff) |
+                (opaque?0xff000000u:(p&0xff000000u));
+        }
+        for(unsigned i=0;i<17;++i) words[i]=0x12345678;
+        assert(!tg_gpu_encode_present_copy(words,16,SOURCE_VA,DESTINATION_VA,&copy,opaque,true,true));
+        for(unsigned i=0;i<17;++i) assert(words[i]==0x12345678);
+        assert(tg_gpu_encode_present_copy(words,17,SOURCE_VA,DESTINATION_VA,&copy,opaque,true,true)==17);
+        assert(words[5]==(opaque?0x03304012u:0x03303012u));
+        assert(NVVAL_GET(words[16],NVB0B5,LAUNCH_DMA,DATA_TRANSFER_TYPE)==
+            NVB0B5_LAUNCH_DMA_DATA_TRANSFER_TYPE_NON_PIPELINED);
+        execute(words,17,opaque,(const uint8_t *)source,sizeof(source),(uint8_t *)destination,sizeof(destination));
+        assert(!memcmp(destination,expected,sizeof(destination)));
+    }
+}
+
 int main(void)
 {
     for (unsigned angle = 0; angle < 360; angle += 90) {
         labelled_rectangle(angle, false); labelled_rectangle(angle, true); clipped_offsets(angle);
     }
     halfturn_admission();
+    rgba_window_copy();
     struct tg_gpu_present_blit plan;
     const struct tg_gpu_blit_surface s = {3,2,16};
     const struct tg_gpu_blit_rect r = {0,0,3,2};
@@ -175,8 +213,8 @@ int main(void)
     assert(!tg_gpu_present_blit_init(&plan, s, s, r, (struct tg_gpu_blit_rect){0,0,2,2}, 0));
     assert(!tg_gpu_present_blit_init(&plan, s, s, r, r, 45));
     uint32_t words[17]; for (unsigned i = 0; i < 17; ++i) words[i] = 0x12345678;
-    assert(!tg_gpu_encode_present_copy(words, 12, SOURCE_VA, DESTINATION_VA, &copy, false, false));
+    assert(!tg_gpu_encode_present_copy(words, 12, SOURCE_VA, DESTINATION_VA, &copy, false, false, false));
     for (unsigned i = 0; i < 17; ++i) assert(words[i] == 0x12345678);
-    puts("PASS: 0/90/180/270 CE/2D packets, clipped pixels, pitch/alpha, bounded stream and mapping checks (CPU model only)");
+    puts("PASS: 0/90/180/270 CE/2D packets, clipped pixels, pitch/alpha, RGBA channel remap, bounded stream and mapping checks (CPU model only)");
     return 0;
 }

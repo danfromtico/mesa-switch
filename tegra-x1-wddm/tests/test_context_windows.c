@@ -782,14 +782,16 @@ cleanup:
 #define TG_EXPECT_WINDOW_COPY 1
 /* Standard GDI allocations have their own pitch and size. Exercise a legal
  * 640x360 -> padded 641x361 window copy through the regular virtual GDI DDI. */
-__declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter, TG_GPU_DEVICE *device, BOOLEAN ordinary)
+__declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter, TG_GPU_DEVICE *device, BOOLEAN ordinary, BOOLEAN rgba)
 {
     TG_GPU_CONTEXT_ENGINE *engine = &adapter->Engine;
     const UINT before = PoolsInUse();
+    const UINT shift=rgba?4:0, packet_words=13+shift, packet_bytes=packet_words*sizeof(UINT);
     D3DKMDT_GDISURFACEDATA gdi[2] = {
         {.Width=640, .Height=360, .Format=D3DDDIFMT_A8R8G8B8, .Type=D3DKMDT_GDISURFACE_TEXTURE_CPUVISIBLE_CROSSADAPTER},
         {.Width=641, .Height=361, .Format=D3DDDIFMT_A8R8G8B8, .Type=D3DKMDT_GDISURFACE_TEXTURE_CPUVISIBLE_CROSSADAPTER}
     };
+    if(rgba)gdi[0].Format=D3DDDIFMT_A8B8G8R8;
     TG_GPU_LINEAR_ALLOCATION_REQUEST desc[2] = {0};
     DXGK_ALLOCATIONINFO info[2] = {0};
     D3DKMDT_STAGINGSURFACEDATA staging = {.Width=640,.Height=360};
@@ -824,8 +826,8 @@ __declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter,
     slots[DXGK_PRESENT_SOURCE_INDEX].AllocationVirtualAddress=0x100000;
     slots[DXGK_PRESENT_DESTINATION_INDEX].AllocationVirtualAddress=0x100000+desc[0].Buffer.bytes;
     TG_GPU_QUEUE_ENTRY private_data={0};
-    UINT words[13]={0};
-    DXGKARG_PRESENT present={.pDmaBuffer=words,.DmaSize=sizeof(words),.pDmaBufferPrivateData=&private_data,
+    UINT words[TG_GPU_PRESENT_COPY_MAX_WORDS]={0};
+    DXGKARG_PRESENT present={.pDmaBuffer=words,.DmaSize=packet_bytes,.pDmaBufferPrivateData=&private_data,
         .DmaBufferPrivateDataSize=sizeof(private_data),.pAllocationInfo=slots,.SrcRect={0,0,640,360},
         .DstRect={1,1,641,361},.Flags={.Blt=1},.DmaBufferGpuVirtualAddress=0x10000};
     if (ordinary) {
@@ -834,21 +836,33 @@ __declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter,
         present.pDstSubRects=&present.DstRect;
     }
     const DXGKARG_PRESENT request=present;
+    if(rgba && ordinary) {
+        present.DmaSize=13*sizeof(UINT);
+        CHECK(TgGpuDdiPresent(cc.hContext,&present)==STATUS_GRAPHICS_INSUFFICIENT_DMA_BUFFER &&
+            present.pDmaBuffer==words && !present.MultipassOffset && !words[0]);
+        present=request;
+    }
     NTSTATUS hr=TgGpuDdiPresent(cc.hContext,&present);
+    if(rgba && !ordinary) {
+        CHECK(hr==STATUS_NOT_SUPPORTED && present.pDmaBuffer==words && !present.MultipassOffset && !words[0]);
+        goto close_present;
+    }
 #ifdef TG_EXPECT_WINDOW_COPY
-    CHECK(hr==STATUS_SUCCESS && present.MultipassOffset==1 && present.pDmaBuffer==words+13);
-    CHECK(words[7]==desc[0].Pitch && words[8]==desc[1].Pitch && words[9]==640*4 && words[10]==360);
-    CHECK(words[4]==slots[DXGK_PRESENT_SOURCE_INDEX].AllocationVirtualAddress);
+    CHECK(hr==STATUS_SUCCESS && present.MultipassOffset==1 && present.pDmaBuffer==words+packet_words);
+    CHECK(words[7+shift]==desc[0].Pitch && words[8+shift]==desc[1].Pitch &&
+        words[9+shift]==(rgba?640u:640u*4) && words[10+shift]==360);
+    CHECK(words[4+shift]==slots[DXGK_PRESENT_SOURCE_INDEX].AllocationVirtualAddress);
     const UINT destination=(UINT)slots[DXGK_PRESENT_DESTINATION_INDEX].AllocationVirtualAddress+
         (ordinary?0:desc[1].Pitch+4);
-    CHECK(words[6]==destination);
+    CHECK(words[6+shift]==destination);
+    if(rgba)CHECK(words[5]==0x03303012u);
     if (ordinary) {
-        CHECK((words[12]&7)==6); /* Non-pipelined, flushed CE write for subsequent CPU lock. */
+        CHECK((words[12+shift]&7)==6); /* Non-pipelined, flushed CE write for subsequent CPU lock. */
         UINT used=(UINT)((UCHAR *)present.pDmaBufferPrivateData-(UCHAR *)&private_data);
         CHECK(cc.ContextInfo.DmaBufferPrivateDataSize>=used);
         RtlZeroMemory(words,sizeof(words)); /* The encoding DDI has returned. */
         DXGKARG_SUBMITCOMMANDVIRTUAL submit={.hContext=cc.hContext,.Flags.Present=1,.SubmissionFenceId=23,
-            .DmaBufferSize=sizeof(words),.DmaBufferVirtualAddress=request.DmaBufferGpuVirtualAddress,
+            .DmaBufferSize=packet_bytes,.DmaBufferVirtualAddress=request.DmaBufferGpuVirtualAddress,
             .pDmaBufferPrivateData=&private_data,.DmaBufferPrivateDataSize=used-1};
         TG_GPU_COMMAND_SNAPSHOT *snapshot=NULL;
         CHECK(TgGpuCapturePresentSnapshot(engine,&submit,&snapshot)==STATUS_INVALID_PARAMETER && !snapshot);
@@ -863,14 +877,14 @@ __declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter,
         CHECK(TgGpuDdiSubmitCommandVirtual(engine,&submit)==STATUS_SUCCESS && !IsListEmpty(&queue.Pending));
         RtlZeroMemory(&private_data,sizeof(private_data)); /* Only the owned snapshot stays queued. */
         TG_GPU_QUEUE_ENTRY *entry=CONTAINING_RECORD(queue.Pending.Flink,TG_GPU_QUEUE_ENTRY,Link);
-        CHECK(entry->Owned && entry->Snapshot && !entry->Snapshot->HasIndirect && entry->Snapshot->Words[6]==destination);
+        CHECK(entry->Owned && entry->Snapshot && !entry->Snapshot->HasIndirect && entry->Snapshot->Bytes==packet_bytes && entry->Snapshot->Words[6+shift]==destination);
         CHECK(entry->Work.SubmissionFence==23 && !entry->Work.CompletionReady && entry->Work.Context==cc.hContext);
         CHECK(TgGpuDdiDestroyContext(cc.hContext)==STATUS_DEVICE_BUSY);
         /* Both scheduler no-ops must queue behind the real copy and must not
          * retain or overwrite OS private data on this application context. */
         for (UINT i=0;i<2;++i) {
             submit.Flags.NullRendering=!i;
-            submit.DmaBufferSize=i?0:sizeof(words);
+            submit.DmaBufferSize=i?0:packet_bytes;
             submit.SubmissionFenceId=24+i;
             CHECK(TgGpuDdiSubmitCommandVirtual(engine,&submit)==STATUS_SUCCESS);
             TG_GPU_QUEUE_ENTRY *marker=CONTAINING_RECORD(queue.Pending.Blink,TG_GPU_QUEUE_ENTRY,Link);
@@ -896,6 +910,7 @@ __declspec(noinline) static void TestWindowSizedPresent(TG_GPU_ADAPTER *adapter,
     ULONG written=0;
     if (!ordinary)
         CHECK(WriteFile(GetStdHandle((ULONG)-11),receipt,sizeof(receipt)-1,&written,NULL) && written==sizeof(receipt)-1);
+close_present:
     CHECK(TgGpuDdiDestroyContext(cc.hContext)==STATUS_SUCCESS);
     HANDLE handles[2]={oi[0].hDeviceSpecificAllocation,oi[1].hDeviceSpecificAllocation};
     DXGKARG_CLOSEALLOCATION close={.NumAllocations=2,.pOpenHandleList=handles};
@@ -919,8 +934,10 @@ static void TestRotatedGdiPresent(const DXGKRNL_INTERFACE *dxgk)
     CHECK(TgGpuInitializeContextEngine(e,dxgk,&tables)==STATUS_SUCCESS);TestGraphicsTemplate(e);
     CHECK(TgGpuDdiCreateProcess(e,&process)==STATUS_SUCCESS);device.hKmdProcess=process.hKmdProcess;
     CHECK(TgGpuDdiCreateDevice(e,&device)==STATUS_SUCCESS);
-    TestWindowSizedPresent(&adapter,device.hDevice,FALSE);
-    TestWindowSizedPresent(&adapter,device.hDevice,TRUE);
+    TestWindowSizedPresent(&adapter,device.hDevice,FALSE,FALSE);
+    TestWindowSizedPresent(&adapter,device.hDevice,TRUE,FALSE);
+    TestWindowSizedPresent(&adapter,device.hDevice,TRUE,TRUE);
+    TestWindowSizedPresent(&adapter,device.hDevice,FALSE,TRUE);
     TestGdiPresent(e,device.hDevice,FALSE,TRUE,FALSE,90);
     TestGdiPresent(e,device.hDevice,TRUE,TRUE,FALSE,90);
     TestGdiPresent(e,device.hDevice,FALSE,FALSE,FALSE,180);

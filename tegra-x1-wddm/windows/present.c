@@ -81,6 +81,11 @@ NTSTATUS APIENTRY TgGpuDdiPresent(HANDLE context,DXGKARG_PRESENT *a)
     NTSTATUS status=TgGpuGetPresentSurfaces(c->Device,src->hDeviceSpecificAllocation,
         dst->hDeviceSpecificAllocation,&source,&destination);
     if(!NT_SUCCESS(status))return status;
+    /* The ordinary window path converts a typed RGBA backbuffer into the
+     * runtime's XRGB staging surface. GDI rotations retain their existing
+     * BGRA-only contract; no RGBA destination or scanout is admitted. */
+    const BOOLEAN swap_red_blue=source.Format==D3DDDIFMT_A8B8G8R8;
+    if(swap_red_blue && !window)return STATUS_NOT_SUPPORTED;
     if (window && (!(source.Buffer.flags & TG_GPU_ALLOCATION_LINEAR_SURFACE) ||
                    !(destination.Buffer.flags & TG_GPU_ALLOCATION_LINEAR_SURFACE) ||
                    destination.Format != D3DDDIFMT_X8R8G8B8 ||
@@ -109,7 +114,7 @@ NTSTATUS APIENTRY TgGpuDdiPresent(HANDLE context,DXGKARG_PRESENT *a)
        !surface_va(c,src->AllocationVirtualAddress,source.Buffer.bytes) ||
        !surface_va(c,dst->AllocationVirtualAddress,destination.Buffer.bytes))return STATUS_INVALID_PARAMETER;
     const BOOLEAN opaque=source.Format==D3DDDIFMT_X8R8G8B8 && destination.Format==D3DDDIFMT_A8R8G8B8;
-    const UINT packet_words=rotation==180?TG_GPU_PRESENT_HALFTURN_WORDS:(opaque?17:13);
+    const UINT packet_words=rotation==180?TG_GPU_PRESENT_HALFTURN_WORDS:((opaque||swap_red_blue)?17:13);
     /* Screen-to-screen overlap is not advertised. Shadow/primary ranges are
      * distinct; reject overlap before emitting any commands. */
     if(src->AllocationVirtualAddress<dst->AllocationVirtualAddress+destination.Buffer.bytes &&
@@ -144,7 +149,8 @@ NTSTATUS APIENTRY TgGpuDdiPresent(HANDLE context,DXGKARG_PRESENT *a)
                 struct tg_gpu_present_copy copy;
                 if(!tg_gpu_present_blit_copy(&plan,r,stripe,&copy))return STATUS_INVALID_PARAMETER;
                 words=tg_gpu_encode_present_copy(p,available,
-                    src->AllocationVirtualAddress,dst->AllocationVirtualAddress,&copy,opaque!=FALSE,window!=FALSE);
+                    src->AllocationVirtualAddress,dst->AllocationVirtualAddress,&copy,opaque!=FALSE,window!=FALSE,
+                    swap_red_blue!=FALSE);
             }
             if(!words)return STATUS_INVALID_PARAMETER;
             p+=words;available-=words;++next;

@@ -445,7 +445,7 @@ void TgGpuRegisterAllocationDdis(DRIVER_INITIALIZATION_DATA *d)
 /* A copy may use a window-sized linear RGB allocation. Direct scanout has
  * its own stricter format, orientation and extent validation below. */
 static NTSTATUS copy_surface_layout(const TG_GPU_ALLOCATION *allocation,
-                                    TG_GPU_PRIMARY_ALLOCATION_REQUEST *desc)
+                                    TG_GPU_PRIMARY_ALLOCATION_REQUEST *desc, BOOLEAN rgba_source)
 {
     const TG_GPU_ALLOCATION_DESC *layout = &allocation->Desc;
     if (layout->Buffer.flags & TG_GPU_ALLOCATION_LINEAR_SURFACE) {
@@ -468,7 +468,8 @@ static NTSTATUS copy_surface_layout(const TG_GPU_ALLOCATION *allocation,
             return STATUS_NOT_SUPPORTED;
         *desc = layout->Primary;
     }
-    if (desc->Format != D3DDDIFMT_X8R8G8B8 && desc->Format != D3DDDIFMT_A8R8G8B8)
+    if (desc->Format != D3DDDIFMT_X8R8G8B8 && desc->Format != D3DDDIFMT_A8R8G8B8 &&
+        !(rgba_source && desc->Format == D3DDDIFMT_A8B8G8R8))
         return STATUS_NOT_SUPPORTED;
     return STATUS_SUCCESS;
 }
@@ -488,9 +489,9 @@ NTSTATUS TgGpuGetPresentSurfaces(TG_GPU_DEVICE *device,HANDLE source,HANDLE dest
     if (NT_SUCCESS(status) && src->Allocation == dst->Allocation)
         status = STATUS_NOT_SUPPORTED;
     if (NT_SUCCESS(status))
-        status = copy_surface_layout(src->Allocation, source_layout);
+        status = copy_surface_layout(src->Allocation, source_layout, TRUE);
     if (NT_SUCCESS(status))
-        status = copy_surface_layout(dst->Allocation, destination_layout);
+        status = copy_surface_layout(dst->Allocation, destination_layout, FALSE);
     KeReleaseSpinLock(&device->Engine->Lock, irql);
     return status;
 }
