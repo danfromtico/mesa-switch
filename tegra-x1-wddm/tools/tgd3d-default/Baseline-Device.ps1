@@ -103,8 +103,6 @@ function Assert-SwitchLiveTrial([string]$PolicyRoot,[string]$Directory,$Profile,
     if ((Test-Path "$svc\AllowNativeBoot") -or (Get-ItemProperty "$svc\AllowDesktopStart" -ErrorAction Stop).PolicyMode -ne 'Trial') { throw 'Expected the one-time policy' }
     $permit=[IO.File]::ReadAllBytes($Token)
     if ($permit.Length -ne 4096 -or [BitConverter]::ToUInt32($permit,0) -ne 0) { throw 'One-time permission was not consumed' }
-    Add-Type -AssemblyName System.Windows.Forms
-    if ([Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus -ne 'Online') { throw 'The qualification requires external power' }
     $gpu=(Get-PnpDeviceProperty -InstanceId 'ACPI\SWOA0F01\0' -KeyName DEVPKEY_Device_ProblemCode -ErrorAction Stop).Data
     if ($gpu -ne 0) { throw 'The candidate desktop is not Code 0' }
     $dwm=@(Get-Process dwm -ErrorAction Stop|Where-Object SessionId -gt 0)

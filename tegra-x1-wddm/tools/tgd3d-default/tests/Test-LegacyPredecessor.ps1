@@ -56,7 +56,7 @@ $e=[pscustomobject]@{schema=1;change_kind='presentation';source_commit='1'*40;ba
     system_log=[pscustomobject]@{complete=$true;first_record=100;last_record=190;boot_records=@(110);abnormal_events=@();restarts=@($boot)};cases=@($case)}
 Block 'open faults still block a new presentation candidate' {Assert-SwitchPromotion $ledger $e ('b'*64) $candidate $e.directory $actual $path} 'Open faults block'
 $e.trial.one_time=$false
-Block 'one-time candidate evidence still mandatory' {Assert-SwitchPromotion $ledger $e ('b'*64) $candidate $e.directory $actual $path} 'one-time AC boot'
+Block 'one-time candidate evidence still mandatory' {Assert-SwitchPromotion $ledger $e ('b'*64) $candidate $e.directory $actual $path} 'one-time boot'
 $e.trial.one_time=$true;$e.system_log.restarts[0].explained=$false
 Block 'unexplained reboot still blocks candidate' {Assert-SwitchPromotion $ledger $e ('b'*64) $candidate $e.directory $actual $path} 'unexplained or unbounded restart'
 Write-Output 'LEGACY_PREDECESSOR_TESTS_PASS'

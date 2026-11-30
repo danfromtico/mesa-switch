@@ -31,6 +31,17 @@ $e=[pscustomobject]@{schema=1;change_kind='presentation';source_commit='1'*40;ba
     cases=@($case)}
 Assert-SwitchPromotion $empty $e $proof $candidate $directory
 Write-Output 'PASS no open faults with tested native candidate'
+foreach($power in @('Offline','Unknown')) {
+    $recorded=Clone $e;$recorded.trial.power=$power
+    Assert-SwitchPromotion $empty $recorded $proof $candidate $directory
+}
+Write-Output 'PASS recorded battery or unknown power does not substitute for graphics qualification'
+$bad=Clone $e;$bad.trial.power=''
+Block 'missing power observation' {Assert-SwitchPromotion $empty $bad $proof $candidate $directory} 'recorded power'
+$bad=Clone $e;$bad.trial.power='Offline';$bad.trial.one_time=$false
+Block 'battery boot still requires one-time permission' {Assert-SwitchPromotion $empty $bad $proof $candidate $directory} 'one-time'
+$bad=Clone $e;$bad.trial.power='Offline';$bad.trial.gpu_code=43
+Block 'battery boot still requires Code 0' {Assert-SwitchPromotion $empty $bad $proof $candidate $directory} 'Code 0'
 Block 'presentation blocked with Code 0' {Assert-SwitchPromotion $open $e $proof $candidate $directory} 'Open faults block'
 Block 'missing ledger' {Read-SwitchPolicyJson (Join-Path $DocsDirectory 'intentionally-absent-open-faults.json')} 'missing'
 Block 'malformed empty ledger' {Assert-SwitchFaultLedger ([pscustomobject]@{schema=1})} 'schema'

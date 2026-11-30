@@ -310,7 +310,9 @@ function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Ca
     if ($Evidence.schema -ne 1 -or $Evidence.change_kind -cnotin @('presentation','independent','verified-fix') -or $Evidence.source_commit -notmatch '^[0-9a-f]{40}$' -or $Evidence.base_commit -notmatch '^[0-9a-f]{40}$' -or $Evidence.changed_paths -isnot [array] -or !$Evidence.changed_paths.Count -or $Evidence.directory -ne $Directory -or [string]::IsNullOrWhiteSpace($Directory)) { throw 'Invalid candidate identity or change scope' }
     if (!(Test-SwitchSameProfile $Evidence.components $Candidate)) { throw 'Candidate artifacts differ from the hardware evidence' }
     $trial = $Evidence.trial
-    if (!$trial -or $trial.one_time -isnot [bool] -or !$trial.one_time -or ($trial.gpu_code -isnot [int] -and $trial.gpu_code -isnot [long]) -or $trial.gpu_code -ne 0 -or $trial.power -ne 'Online' -or !(Test-SwitchRecordId $trial.boot_record)) { throw 'The measured desktop must have Code 0 on a one-time AC boot' }
+    # The owner permits battery-powered qualification. Preserve the actual
+    # PowerLineStatus as evidence without making external power a prerequisite.
+    if (!$trial -or $trial.one_time -isnot [bool] -or !$trial.one_time -or ($trial.gpu_code -isnot [int] -and $trial.gpu_code -isnot [long]) -or $trial.gpu_code -ne 0 -or $trial.power -cnotin @('Online','Offline','Unknown') -or !(Test-SwitchRecordId $trial.boot_record)) { throw 'The measured desktop must have Code 0 on a one-time boot with recorded power status' }
     foreach ($name in @('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_nvk_arm64.dll')) {
         if (!$trial.loaded -or $trial.loaded.PSObject.Properties[$name].Value -ne $Candidate.PSObject.Properties[$name].Value) { throw "Loaded graphics component not confirmed: $name" }
     }
