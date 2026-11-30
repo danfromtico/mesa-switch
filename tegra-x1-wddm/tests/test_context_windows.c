@@ -226,6 +226,8 @@ static TG_GPU_QUEUE_ENTRY *reuse_private;
 static TG_GPU_CONTEXT *notify_context;
 static UINT notify_references;
 static UINT recovery_records,recovery_interrupts_at_trace;
+static TG_GPU_CONTEXT_ENGINE *wait_test_engine;
+static UINT wait_test_fence;
 static KIRQL recovery_trace_level;
 static TG_GPU_RECOVERY_EVENT recovery_record;
 static TG_GPU_CONTEXT_ENGINE *trace_engine;
@@ -342,17 +344,19 @@ static VOID NTAPI InitializeLock(PKSPIN_LOCK lock)
 }
 VOID (NTAPI * const __imp_KeInitializeSpinLock)(PKSPIN_LOCK)=InitializeLock;
 static VOID NTAPI InitializeEvent(PRKEVENT event,EVENT_TYPE type,BOOLEAN state)
-{ CHECK(event && (type==SynchronizationEvent || (restart_fixture.active && type==NotificationEvent)));event->Header.SignalState=state; }
+{ CHECK(event && (type==SynchronizationEvent || type==NotificationEvent));event->Header.SignalState=state; }
 static LONG NTAPI SetEvent(PRKEVENT event,KPRIORITY priority,BOOLEAN wait)
 { CHECK(event && !priority && !wait);event->Header.SignalState=1;return 0; }
 VOID (NTAPI * const __imp_KeInitializeEvent)(PRKEVENT,EVENT_TYPE,BOOLEAN)=InitializeEvent;
 LONG (NTAPI * const __imp_KeSetEvent)(PRKEVENT,KPRIORITY,BOOLEAN)=SetEvent;
 static VOID NTAPI InitializeMutex(PRKMUTEX m,ULONG rank)
-{CHECK(m && !rank);m->Header.SignalState=1;}
+{CHECK(m && !rank);m->Header.SignalState=1;m->Header.Type=0xfe;}
 KUSER_SHARED_DATA ki_user_shared_data;
 static UINT zero_timeout_gate_probes,null_timeout_on_owned_gate;
 static PKMUTEX bounded_shutdown_gate;
 static UINT bounded_shutdown_gate_waits,bounded_shutdown_gate_timeouts;
+static NTSTATUS dispatch_wait_status;
+static void (*dispatch_wait_hook)(void);
 static NTSTATUS NTAPI WaitSingle(PVOID object,KWAIT_REASON reason,KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER timeout)
 {
     PKMUTEX m=object;
@@ -369,16 +373,28 @@ static NTSTATUS NTAPI WaitSingle(PVOID object,KWAIT_REASON reason,KPROCESSOR_MOD
         if(m->Header.SignalState<=0){++bounded_shutdown_gate_timeouts;return STATUS_TIMEOUT;}
         --m->Header.SignalState;return STATUS_SUCCESS;
     }
-    if(restart_fixture.active && timeout) {
+    if(restart_fixture.active && timeout && m->Header.Type!=0xfe) {
         CHECK(object && reason==Executive && mode==KernelMode && !alertable &&
             timeout->QuadPart<0 && timeout->QuadPart>=-10000000LL &&
             level==PASSIVE_LEVEL && ((PRKEVENT)object)->Header.SignalState==1);
         return STATUS_SUCCESS;
     }
-    CHECK(m && reason==Executive && mode==KernelMode && !alertable && !timeout && level==PASSIVE_LEVEL);
-    if(m->Header.SignalState<=0)++null_timeout_on_owned_gate;
+    CHECK(m && reason==Executive && mode==KernelMode && !alertable && timeout && timeout->QuadPart==-10000000LL && level==PASSIVE_LEVEL);
+    if(!timeout && m->Header.SignalState<=0)++null_timeout_on_owned_gate;
     CHECK(m->Header.SignalState<=1);--m->Header.SignalState;return STATUS_SUCCESS;
 }
+static NTSTATUS NTAPI WaitDispatch(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REASON reason,
+    KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER timeout,PKWAIT_BLOCK blocks)
+{
+    CHECK(count==2 && type==WaitAny && !blocks && timeout && timeout->QuadPart==-10000000LL);
+    if(dispatch_wait_hook){void (*hook)(void)=dispatch_wait_hook;dispatch_wait_hook=NULL;hook();}
+    if(((PKEVENT)objects[0])->Header.SignalState)return STATUS_WAIT_0;
+    if(dispatch_wait_status!=STATUS_SUCCESS)return dispatch_wait_status;
+    NTSTATUS status=WaitSingle(objects[1],reason,mode,alertable,timeout);
+    return status==STATUS_SUCCESS?STATUS_WAIT_0+1:status;
+}
+static LONG NTAPI ReadEvent(PRKEVENT e){CHECK(e);return e->Header.SignalState;}
+LONG (NTAPI *const __imp_KeReadStateEvent)(PRKEVENT)=ReadEvent;
 static LONG NTAPI ReleaseMutex(PRKMUTEX m,BOOLEAN wait)
 {LONG old=m->Header.SignalState;CHECK(!wait && old<=0 && level==PASSIVE_LEVEL);++m->Header.SignalState;return old;}
 VOID (NTAPI * const __imp_KeInitializeMutex)(PRKMUTEX,ULONG)=InitializeMutex;
@@ -537,6 +553,8 @@ static VOID NTAPI Interrupt(HANDLE device,DXGKARGCB_NOTIFY_INTERRUPT_DATA *data)
     CHECK(device==(HANDLE)1 && in_sync);
     if(data->InterruptType==DXGK_INTERRUPT_GPU_ENGINE_TIMEOUT) {
         CHECK(!data->GpuEngineTimeout.NodeOrdinal && !data->GpuEngineTimeout.EngineOrdinal);
+        if(wait_test_engine)CHECK(wait_test_engine->SubmittedFenceValid &&
+            wait_test_engine->LastSubmittedFence==wait_test_fence && wait_test_engine->Creating);
         ++recovery_interrupts;return;
     }
     if(data->InterruptType==DXGK_INTERRUPT_DMA_PREEMPTED) {
@@ -3572,6 +3590,43 @@ static NTSTATUS SubmitModel(TG_GPU_CONTEXT_ENGINE *e,const DXGKARG_SUBMITCOMMAND
     return status;
 }
 
+static void NewerTimedOutSubmit(void)
+{
+    DXGKARG_SUBMITCOMMANDVIRTUAL newer={.SubmissionFenceId=0};
+    CHECK(wait_test_engine && wait_test_engine->Creating==1);
+    CHECK(wait_test_engine->LastSubmittedFence==UINT32_MAX);
+    CHECK(TgGpuDdiSubmitCommandVirtual(wait_test_engine,&newer)==STATUS_SUCCESS);
+    CHECK(wait_test_engine->Creating==1 && wait_test_engine->LastSubmittedFence==0);
+}
+static void TestSubmitGateFailure(const DXGKRNL_INTERFACE *dxgk)
+{
+    TG_GPU_CONTEXT_ENGINE e={0};TG_GPU_WORK_QUEUE q={0};
+    for(UINT path=0;path<3;++path) {
+        memset(&e,0,sizeof(e));memset(&q,0,sizeof(q));
+        TgGpuInitializeContextLifetime(&e);e.Dxgk=*dxgk;e.Commands.Handle=(HANDLE)1;
+        CHECK(TgGpuInitializeWorkQueue(&q,&e)==STATUS_SUCCESS);
+        e.LastCompletedFence=17;q.DispatchGate.Header.SignalState=0; /* another owner */
+        const UINT pools=PoolsInUse(),dma=interrupts,faults=recovery_interrupts,accesses=hw.reads+hw.writes;
+        wait_test_engine=&e;wait_test_fence=path==2?0:88;
+        DXGKARG_SUBMITCOMMANDVIRTUAL a={.SubmissionFenceId=path==2?UINT32_MAX:88};
+        dispatch_wait_status=STATUS_TIMEOUT;
+        if(path==1){e.Stopping=TRUE;TgGpuPauseWorkQueue(&q);}
+        if(path==2)dispatch_wait_hook=NewerTimedOutSubmit;
+        CHECK(TgGpuDdiSubmitCommandVirtual(&e,&a)==STATUS_SUCCESS);
+        CHECK(e.SubmittedFenceValid && e.LastSubmittedFence==wait_test_fence && e.LastCompletedFence==17 && !e.Creating);
+        CHECK(PoolsInUse()==pools && interrupts==dma && hw.reads+hw.writes==accesses &&
+            IsListEmpty(&q.Pending) && !q.Current.Engine && !q.Servicing && q.DispatchGate.Header.SignalState==0);
+        CHECK(recovery_interrupts==faults+(path!=1));
+        if(path!=1)CHECK(e.RecoveryPending && e.RecoveryStatus==STATUS_IO_TIMEOUT &&
+            recovery_record.Source==TgGpuRecoverySubmitGate && recovery_record.SubmissionFence==wait_test_fence);
+        else CHECK(!e.RecoveryPending);
+        CHECK(TgGpuServiceWorkQueue(&q,NULL,NULL)==(path==1?STATUS_CANCELLED:STATUS_IO_TIMEOUT));
+        CHECK(!q.Servicing && q.DispatchGate.Header.SignalState==0 && PoolsInUse()==pools);
+        q.DispatchGate.Header.SignalState=1;dispatch_wait_status=STATUS_SUCCESS;wait_test_engine=NULL;
+        CHECK(TgGpuStopWorkQueue(&q)==STATUS_SUCCESS);
+    }
+}
+
 static VOID RequestPreempt(TG_GPU_CONTEXT_ENGINE *e,UINT fence)
 {
     DXGKARG_PREEMPTCOMMAND a={.PreemptionFenceId=fence};UINT accesses=hw.reads+hw.writes;
@@ -4702,6 +4757,7 @@ void start(void)
     dxgk.DxgkCbSynchronizeExecution=Synchronize;dxgk.DxgkCbNotifyInterrupt=Interrupt;
     dxgk.DxgkCbQueueDpc=Queue;dxgk.DxgkCbNotifyDpc=Dpc;
     dxgk.DxgkCbReserveGpuVirtualAddressRange=Reserve;
+    TestSubmitGateFailure(&dxgk);
     dxgk.DxgkCbAcquireHandleData=AcquireHandle;dxgk.DxgkCbReleaseHandleData=ReleaseHandle;
     TgGpuInitializeContextLifetime(&e);
     CHECK(NT_SUCCESS(TgGpuInitializeContextEngine(&e,&dxgk,&tables)));

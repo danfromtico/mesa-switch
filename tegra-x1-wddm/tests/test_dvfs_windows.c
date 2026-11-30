@@ -188,6 +188,18 @@ static NTSTATUS NTAPI WaitObject(PVOID obj,KWAIT_REASON reason,KPROCESSOR_MODE m
     if(model.stop_on_gate)hardware.Dvfs.Configured=0;
     return STATUS_SUCCESS;
 }
+static NTSTATUS gate_wait_status;
+static NTSTATUS NTAPI WaitGates(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REASON reason,
+    KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER timeout,PKWAIT_BLOCK blocks)
+{
+    CHECK(count==2 && type==WaitAny && objects[0]==&queue.Stop &&
+        objects[1]==&queue.DispatchGate && !blocks && timeout && timeout->QuadPart==-10000000LL);
+    if(queue.Stop.Header.SignalState)return STATUS_WAIT_0;
+    if(gate_wait_status!=STATUS_SUCCESS)return gate_wait_status;
+    return WaitObject(objects[1],reason,mode,alertable,NULL)==STATUS_SUCCESS?STATUS_WAIT_0+1:STATUS_UNSUCCESSFUL;
+}
+NTSTATUS (NTAPI *const __imp_KeWaitForMultipleObjects)(ULONG,PVOID[],WAIT_TYPE,KWAIT_REASON,
+    KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER,PKWAIT_BLOCK)=WaitGates;
 static LONG NTAPI ReleaseMutex(PRKMUTEX m,BOOLEAN wait)
 {CHECK(m==&queue.DispatchGate && !wait && model.gate_depth && model.level==PASSIVE_LEVEL);--model.gate_depth;return 0;}
 static LONG NTAPI SetEvent(PRKEVENT e,KPRIORITY prio,BOOLEAN wait)
@@ -466,6 +478,19 @@ void start(void)
     model.qpc_ticks+=600000ULL;
     CHECK(TgGpuDvfsStep(&hardware,&queue,TRUE)==STATUS_SUCCESS);
     CHECK(hardware.Dvfs.Transitions==0 && hardware.Clock.target_khz==460800u && hardware.Clock.rail_uv==800000u);
+
+    const ULONG boot_khz=hardware.Dvfs.BootKhz;
+    const UINT before_gate_writes=model.pmic_writes;
+    for(UINT failure=0;failure<2;++failure) {
+        gate_wait_status=failure?STATUS_SUCCESS:STATUS_TIMEOUT;
+        queue.Stop.Header.SignalState=failure!=0;
+        TgGpuDvfsAttach(&hardware,&platform,&queue);
+        CHECK(hardware.Dvfs.Configured==1 && hardware.Dvfs.BootKhz==boot_khz && !model.gate_depth);
+        model.qpc_ticks+=1100000ULL;
+        CHECK(TgGpuDvfsStep(&hardware,&queue,FALSE)==(failure?STATUS_CANCELLED:STATUS_IO_TIMEOUT));
+        CHECK(model.pmic_writes==before_gate_writes && !model.gate_depth && hardware.Clock.target_khz==460800u);
+    }
+    gate_wait_status=STATUS_SUCCESS;queue.Stop.Header.SignalState=0;
 
     /* 2. SwitchFan enables Console Dynamic (HighOPT 153.6..768.0 MHz). */
     model.policy=TG_GPU_DVFS_POLICY_PACK(1,153600u,768000u,1);

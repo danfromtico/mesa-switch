@@ -30,11 +30,17 @@ static VOID run(PVOID context)
         }
         if(!pending && dvfs) {
             status=TgGpuDvfsStep(w->Hardware,w->Queue,wait==STATUS_WAIT_0+1);
+            if(status==STATUS_CANCELLED && KeReadStateEvent(&w->Queue->Stop)) {
+                status=STATUS_SUCCESS;break;
+            }
             if(!NT_SUCCESS(status))break;
         }
         if(pending || wait==STATUS_WAIT_0+1) {
             if(!pending && dvfs)TgGpuDvfsNoteServiceBegin(&w->Hardware->Dvfs);
             status=TgGpuServiceWorkQueue(w->Queue,&w->Hardware->Io,&w->Hardware->Power);
+            if(status==STATUS_CANCELLED && KeReadStateEvent(&w->Queue->Stop)) {
+                status=STATUS_SUCCESS;break;
+            }
             if(!NT_SUCCESS(status))break;
             /* Try one early observation on entering a pending interval. A long
              * packet retains the one-millisecond cadence after this wake. */
@@ -74,11 +80,13 @@ NTSTATUS TgGpuStartWorker(TG_GPU_WORKER *w,TG_GPU_WORK_QUEUE *q,TG_GPU_HARDWARE 
 NTSTATUS TgGpuStopWorkerEx(TG_GPU_WORKER *w,PLARGE_INTEGER timeout)
 {
     NTSTATUS status;
+    LARGE_INTEGER bounded={.QuadPart=TG_GPU_WAIT_100NS};
     PAGED_CODE();
     if(!w)return STATUS_INVALID_PARAMETER;
     if(!w->Thread)return STATUS_SUCCESS;
+    TgGpuPauseWorkQueue(w->Queue);
     (VOID)KeSetEvent(&w->Stop,IO_NO_INCREMENT,FALSE);
-    status=ZwWaitForSingleObject(w->Thread,FALSE,timeout);
+    status=ZwWaitForSingleObject(w->Thread,FALSE,timeout?timeout:&bounded);
     if(status!=STATUS_SUCCESS)return NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status;
     status=ZwClose(w->Thread);
     if(NT_SUCCESS(status)){w->Thread=NULL;w->Queue=NULL;w->Hardware=NULL;}

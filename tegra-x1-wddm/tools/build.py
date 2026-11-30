@@ -117,6 +117,11 @@ subprocess.run([args.cc, "-std=c11", "-O2", "-fshort-wchar", "-Wall", "-Wextra",
                 str(root / "tests/test_platform_threads.c"),
                 "-o", str(platform_threads_test)], check=True)
 subprocess.run([str(platform_threads_test.resolve())], check=True)
+dispatch_wait_test = args.out / "test-dispatch-wait-threads"
+subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
+                f"-I{host_nt_shim}", str(root / "tests/test_dispatch_wait_threads.c"),
+                "-o", str(dispatch_wait_test)], check=True)
+subprocess.run([str(dispatch_wait_test.resolve())], check=True)
 clock = root / "platform/t214_clock.c"
 clock_test = args.out / "test-t214-clock"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

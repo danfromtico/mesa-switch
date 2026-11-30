@@ -119,7 +119,8 @@ NTSTATUS TgGpuInitializeWorkQueue(TG_GPU_WORK_QUEUE *q,TG_GPU_CONTEXT_ENGINE *e)
     RtlZeroMemory(q,sizeof(*q));q->Engine=e;
     KeInitializeSpinLock(&q->Lock);InitializeListHead(&q->Pending);
     KeInitializeMutex(&q->DispatchGate,0);
-    KeInitializeEvent(&q->Wake,SynchronizationEvent,FALSE);e->QueueOwner=q;
+    KeInitializeEvent(&q->Wake,SynchronizationEvent,FALSE);
+    KeInitializeEvent(&q->Stop,NotificationEvent,FALSE);e->QueueOwner=q;
     e->EngineQueryFence=e->LastCompletedFence;
     KeReleaseSpinLock(&e->Lock,irql);return STATUS_SUCCESS;
 }
@@ -390,7 +391,7 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
     BOOLEAN wake=FALSE;
     if(!q || !q->Engine) return STATUS_INVALID_PARAMETER;
     TG_GPU_SUBMISSION_TIMING storage,*timing=TgGpuBeginTiming(&storage,TgGpuTimingWorker);
-    status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,NULL);
+    status=TgGpuWaitForGate(&q->DispatchGate,&q->Stop);
     if(status!=STATUS_SUCCESS)return NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status;
     TgGpuMarkTiming(timing,1);
     KeAcquireSpinLock(&q->Lock,&irql);

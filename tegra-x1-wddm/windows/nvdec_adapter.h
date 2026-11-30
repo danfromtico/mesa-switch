@@ -32,7 +32,7 @@ typedef struct _TG_NVDEC_ADAPTER {
     volatile LONG Closing;
     NTSTATUS IoStatus;
     BOOLEAN Initialized;
-    BOOLEAN ShutdownBounded, DispatchGateHeld;
+    BOOLEAN DispatchGateHeld;
 } TG_NVDEC_ADAPTER;
 
 void TgNvdecAdapterInitialize(struct _TG_GPU_ADAPTER *Adapter);

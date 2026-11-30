@@ -15,7 +15,8 @@ typedef struct _TG_GPU_WORKER {
  * request WDDM recovery; actual reset/restart callbacks remain separate. */
 NTSTATUS TgGpuStartWorker(TG_GPU_WORKER *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *);
 NTSTATUS TgGpuStopWorker(TG_GPU_WORKER *);
-/* Terminal teardown uses a caller-supplied relative timeout and retains the
- * thread/ownership records on timeout so a later cleanup can retry safely. */
+/* Stop cancels queue gate waiters and joins with a one-second default budget.
+ * A supplied relative timeout overrides it. Timeout retains thread/ownership
+ * records so cleanup can retry; it never means the worker has exited. */
 NTSTATUS TgGpuStopWorkerEx(TG_GPU_WORKER *,PLARGE_INTEGER Timeout);
 #endif

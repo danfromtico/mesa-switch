@@ -61,7 +61,10 @@ static BOOLEAN DeleteTimer(PEX_TIMER timer,BOOLEAN cancel,BOOLEAN wait,PEXT_DELE
 static VOID NTAPI InitializeEvent(PRKEVENT e,EVENT_TYPE type,BOOLEAN state)
 {CHECK(e==&worker.Stop && type==NotificationEvent && !state);e->Header.SignalState=state;}
 static LONG NTAPI SetEvent(PRKEVENT e,KPRIORITY priority,BOOLEAN wait)
-{CHECK(e==&worker.Stop && !priority && !wait);e->Header.SignalState=1;return 0;}
+{CHECK((e==&worker.Stop || e==&queue.Stop) && !priority && !wait);e->Header.SignalState=1;return 0;}
+static LONG NTAPI ReadEvent(PRKEVENT e)
+{CHECK(e==&queue.Stop);return e->Header.SignalState;}
+LONG (NTAPI * const __imp_KeReadStateEvent)(PRKEVENT)=ReadEvent;
 static KIRQL NTAPI Lock(PKSPIN_LOCK l){CHECK(l==&queue.Lock && !*l);*l=1;return PASSIVE_LEVEL;}
 static VOID NTAPI Release(PKSPIN_LOCK l,KIRQL old){CHECK(l==&queue.Lock && *l && old==PASSIVE_LEVEL);*l=0;}
 static NTSTATUS NTAPI Wait(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REASON reason,
@@ -81,7 +84,7 @@ static NTSTATUS NTAPI Wait(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REAS
     return model.waits[i];
 }
 static NTSTATUS NTAPI Join(HANDLE h,BOOLEAN alertable,PLARGE_INTEGER timeout)
-{CHECK(h==(HANDLE)123 && !alertable && (!timeout || timeout->QuadPart==-10000000LL) &&
+{CHECK(h==(HANDLE)123 && !alertable && (timeout && timeout->QuadPart==-10000000LL) &&
     worker.Stop.Header.SignalState);++model.joins;return model.join;}
 static NTSTATUS NTAPI Close(HANDLE h)
 {CHECK(h==(HANDLE)123 && model.terminated && model.joins);++model.closes;return model.close;}
@@ -215,5 +218,18 @@ void start(void)
     CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
     CHECK(model.dvfs_steps==1 && !model.services && queue.Paused && model.recovery_requests==1);
     CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS);
+    /* Cancellation only means normal exit when this queue is being stopped. */
+    for(UINT path=0;path<3;++path) {
+        Setup();queue.Stop.Header.SignalState=path!=2;
+        if(path==1) {
+            hardware.Dvfs.Configured=1;model.timed[0]=TRUE;
+            model.expected_timeout[0]=-2000000LL;model.dvfs_status=STATUS_CANCELLED;
+        } else model.service[0]=STATUS_CANCELLED;
+        CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);
+        model.routine(model.context);
+        CHECK(model.terminated && model.recovery_requests==(path==2));
+        CHECK(model.exit_status==(path==2?STATUS_CANCELLED:STATUS_SUCCESS));
+        CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS && queue.Paused && queue.Stop.Header.SignalState);
+    }
     CHECK(WriteFile(GetStdHandle((ULONG)-11),pass,sizeof(pass)-1,&written,NULL));ExitProcess(0);
 }

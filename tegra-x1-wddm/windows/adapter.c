@@ -47,6 +47,7 @@ NTSTATUS APIENTRY TgGpuDdiStopDevice(PVOID context)
         a->Engine.Stopping=TRUE;a->Engine.AdapterIdentityReady=FALSE;
         KeReleaseSpinLock(&a->Engine.Lock,irql);
     }
+    if(a->QueueReady)TgGpuPauseWorkQueue(&a->Queue);
     status=TgNvdecAdapterStop(a);
     if(status!=STATUS_SUCCESS)return status;
     status=TgGpuStopWorker(&a->Worker);

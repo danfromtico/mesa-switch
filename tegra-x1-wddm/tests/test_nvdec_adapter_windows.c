@@ -54,6 +54,17 @@ static NTSTATUS NTAPI wait_object(PVOID p,KWAIT_REASON r,KPROCESSOR_MODE m,BOOLE
     else CHECK(gate->Header.SignalState==1);
     gate->Header.SignalState=0;return STATUS_SUCCESS;
 }
+static NTSTATUS NTAPI wait_gates(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REASON reason,
+    KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER timeout,PKWAIT_BLOCK blocks)
+{
+    CHECK(count==2 && type==WaitAny && objects[0]==&adapter.Queue.Stop &&
+        objects[1]==&adapter.Queue.DispatchGate && !blocks && timeout);
+    if(adapter.Queue.Stop.Header.SignalState)return STATUS_WAIT_0;
+    NTSTATUS status=wait_object(objects[1],reason,mode,alertable,timeout);
+    return status==STATUS_SUCCESS?STATUS_WAIT_0+1:status;
+}
+NTSTATUS (NTAPI *const __imp_KeWaitForMultipleObjects)(ULONG,PVOID[],WAIT_TYPE,KWAIT_REASON,
+    KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER,PKWAIT_BLOCK)=wait_gates;
 static LONG NTAPI release_mutex(PRKMUTEX m,BOOLEAN w)
 { CHECK(!w && !level && !m->Header.SignalState);m->Header.SignalState=1;return 0; }
 static KIRQL NTAPI lock_spin(PKSPIN_LOCK p) { CHECK(!*p && !level);*p=1;level=DISPATCH_LEVEL;return PASSIVE_LEVEL; }
@@ -249,6 +260,18 @@ void start(void)
     CHECK(TgGpuDdiDestroyDevice(first)==STATUS_DEVICE_BUSY && first->Closing && first->VideoReferences==1 && held);
     fail_release=FALSE;CHECK(TgGpuDdiDestroyDevice(first)==0 && !held && destroys==1 && !adapter.Video.Device);
     prepare_load();CHECK(call(&ddi,second)==0 && h->result==0 && h->session!=session && held);
+    /* Ordinary Stop and escape waits must be bounded too, with no release of
+     * the contending owner and no new decode/clock operation on cancellation. */
+    const ULONG old_decodes=decodes,old_acquires=acquires;
+    adapter.Queue.Stop.Header.SignalState=1;
+    make(TG_NVDEC_ESCAPE_STATUS,0,sizeof(struct tg_nvdec_status_result),session);
+    CHECK(call(&ddi,second)==STATUS_SUCCESS && h->result==STATUS_CANCELLED);
+    CHECK(decodes==old_decodes && acquires==old_acquires && adapter.Video.Gate.Header.SignalState==1);
+    adapter.Queue.Stop.Header.SignalState=0;adapter.Queue.DispatchGate.Header.SignalState=0;
+    CHECK(TgNvdecAdapterStop(&adapter)==STATUS_DEVICE_BUSY && held && destroys==1 &&
+        adapter.Video.Gate.Header.SignalState==1 && adapter.Queue.DispatchGate.Header.SignalState==0);
+    adapter.Queue.DispatchGate.Header.SignalState=1;
+    bounded_waits=bounded_timeouts=0;
     adapter.Video.Gate.Header.SignalState=0;
     CHECK(TgNvdecAdapterShutdown(&adapter)==STATUS_DEVICE_BUSY && held && destroys==1 &&
           bounded_waits==1 && bounded_timeouts==1);

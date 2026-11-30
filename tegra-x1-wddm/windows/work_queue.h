@@ -4,6 +4,7 @@
 #include "context.h"
 #include "paging_buffer.h"
 #include "command_snapshot.h"
+#include "dispatch_wait.h"
 #define TG_GPU_DMA_BUFFER_BYTES (64u*1024u)
 #define TG_GPU_PAGING_PRIVATE_ENTRIES 8u
 #define TG_GPU_PAGING_BUFFER_MAGIC 0x50474754u
@@ -39,6 +40,7 @@ typedef struct _TG_GPU_WORK_QUEUE {
     KMUTEX DispatchGate; /* PASSIVE DDI admission and worker completion order */
     LIST_ENTRY Pending;
     KEVENT Wake;
+    KEVENT Stop; /* cancellation for gate waiters; reset only on queue reinit */
     TG_GPU_CONTEXT_WORK Current;
     TG_GPU_PAGING_BUFFER CurrentPaging;
     PVOID CurrentPrivate;
@@ -50,6 +52,14 @@ typedef struct _TG_GPU_WORK_QUEUE {
 } TG_GPU_WORK_QUEUE;
 
 NTSTATUS TgGpuInitializeWorkQueue(TG_GPU_WORK_QUEUE *,TG_GPU_CONTEXT_ENGINE *);
+/* Close admission and cancel gate waiters. Does not release a held mutex,
+ * retire work, or free storage. Queue storage stays alive through worker join. */
+static __inline VOID TgGpuPauseWorkQueue(TG_GPU_WORK_QUEUE *q)
+{
+    KIRQL irql;
+    KeAcquireSpinLock(&q->Lock,&irql);q->Paused=TRUE;KeReleaseSpinLock(&q->Lock,irql);
+    (VOID)KeSetEvent(&q->Stop,IO_NO_INCREMENT,FALSE);
+}
 /* DISPATCH-safe, allocation-free trusted internal/model admission using
  * pDmaBufferPrivateData. The untrusted DDI must use SubmitOrReject and a
  * validated snapshot; it cannot invoke this raw-address internal path.

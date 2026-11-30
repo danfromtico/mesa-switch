@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "reset_backend.h"
 
-#define TG_GPU_SHUTDOWN_WAIT_100NS (-10000000LL)
-
 /* tg_gpu_power_down proves PMC clamp and CAR reset before releasing the rail.
  * If only that final release failed because its provider is already in D3, a
  * second local readback can finish the one-way isolation without claiming that
@@ -51,20 +49,18 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     if(shutdown)e->ShutdownFinal=TRUE;
     if(reset && !e->RecoveryPending){e->RecoveryPending=TRUE;e->RecoveryStatus=STATUS_IO_TIMEOUT;}
     KeReleaseSpinLock(&e->Lock,engine_irql);KeReleaseSpinLock(&q->Lock,irql);
+    if(q->Engine)(VOID)KeSetEvent(&q->Stop,IO_NO_INCREMENT,FALSE);
     /* Never join while holding DispatchGate: a waking worker may be waiting
      * for it. Resetting also suppresses a late worker recovery notification.
-     * Terminal teardown never waits forever for a wedged worker or gate. */
-    if(shutdown) {
-        LARGE_INTEGER timeout={.QuadPart=TG_GPU_SHUTDOWN_WAIT_100NS};
-        status=TgGpuStopWorkerEx(w,&timeout);
-    } else status=TgGpuStopWorker(w);
+     * Stop/TDR and terminal teardown all retain ownership on wait failure. */
+    status=TgGpuStopWorker(w);
     if(!NT_SUCCESS(status))return status;
     if(q->Engine) {
-        LARGE_INTEGER timeout={.QuadPart=TG_GPU_SHUTDOWN_WAIT_100NS};
-        status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,
-            shutdown?&timeout:NULL);
+        /* Cleanup bypasses the cancellation event it just signaled, but still
+         * has a deadline. It cannot reset/free a live mutex owner's objects. */
+        status=TgGpuWaitForGate(&q->DispatchGate,NULL);
         if(status!=STATUS_SUCCESS)
-            return shutdown && NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status;
+            return status==STATUS_IO_TIMEOUT?STATUS_DEVICE_BUSY:status;
         if(reset && TgGpuIsFaultLatched(&e->FaultIsr)) {
             TG_GPU_FAULT_ISR_EVENT details={0};
             if(TgGpuCaptureFaultDetails(&e->FaultIsr,&h->Io,&h->Power,&details)) {
@@ -174,7 +170,7 @@ NTSTATUS TgGpuRestartBackendEx(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
         goto fail;
     }
     status=TgGpuInitializeWorkQueue(q,e);if(!NT_SUCCESS(status))goto fail;
-    status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,NULL);
+    status=TgGpuWaitForGate(&q->DispatchGate,NULL);
     if(status!=STATUS_SUCCESS)goto fail;
     /* Validate IoStatus and arm the stall ISR BEFORE starting the worker or
      * releasing RecoveryPending/Resetting, so no submit can race an unarmed

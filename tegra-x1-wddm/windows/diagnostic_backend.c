@@ -194,7 +194,7 @@ static NTSTATUS wait_completed(TG_GPU_DIAGNOSTIC_BACKEND *b,UINT completed)
     }
     /* Notification can wake us before the worker finishes its bookkeeping.
      * Wait for its dispatch gate before reading saved GR state or reusing PB. */
-    status=KeWaitForSingleObject(&b->Queue.DispatchGate,Executive,KernelMode,FALSE,NULL);
+    status=TgGpuWaitForGate(&b->Queue.DispatchGate,&b->Queue.Stop);
     if(status!=STATUS_SUCCESS)return status;
     if(b->Engine.Active || b->Engine.Notification || b->Engine.Channel.referenced)
         status=STATUS_DEVICE_BUSY;
@@ -214,7 +214,7 @@ static NTSTATUS preempt_then_draw(TG_GPU_DIAGNOSTIC_BACKEND *b,UINT seed)
     /* Hold the real dispatcher mutex to make the admission cut reproducible:
      * canceled report packet -> DISPATCH preempt marker -> surviving draw.
      * The kernel worker cannot consume this prefix until it is complete. */
-    status=KeWaitForSingleObject(&b->Queue.DispatchGate,Executive,KernelMode,FALSE,NULL);
+    status=TgGpuWaitForGate(&b->Queue.DispatchGate,&b->Queue.Stop);
     if(status!=STATUS_SUCCESS)return status;
     status=enqueue(b,1,DECOY_OFFSET,TG_GPU_GR_ENGINE_NEXT_WORDS);
     if(NT_SUCCESS(status)) {
