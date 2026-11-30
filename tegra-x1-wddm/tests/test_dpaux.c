@@ -62,6 +62,7 @@ static void reset(void)
 }
 static void open_aux(void){assert(tg_dpaux_open(&a,&io,false)==TG_AUX_OK);assert(a.owned&&a.ready);assert(m.regs[TG_AUX_PAD]==0xa50024c2&&m.regs[TG_AUX_SPARE]==0x52);}
 static void close_aux(void){assert(tg_dpaux_close(&a)==TG_AUX_OK);assert(!a.owned&&!a.ready);assert(m.regs[TG_AUX_PAD]==0xa500c001&&m.regs[TG_AUX_SPARE]==0x53&&m.regs[TG_AUX_CONTROL]==0x200&&m.regs[TG_AUX_ADDRESS]==0x45);}
+#ifndef TEST_DPAUX_MODEL_ONLY
 int main(void)
 {
     uint8_t b[132],v[40];reset();assert(tg_dpaux_open(&a,&io,true)==TG_AUX_OK&&m.regs[TG_AUX_PAD]==0xa50023a2);close_aux();
@@ -94,3 +95,5 @@ int main(void)
     }
     printf("DPAUX: native/EDID segments, short reads, DEFER/error bounds, HPD/cancel, pending-owner retention, original-state restore and %u I/O faults PASS (CPU register model)\n",controls);
 }
+
+#endif

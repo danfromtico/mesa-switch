@@ -43,6 +43,10 @@ struct tg_dpaux {
 enum tg_dpaux_result tg_dpaux_open(struct tg_dpaux *,const struct tg_dpaux_io *,
                                    bool is_b01);
 enum tg_dpaux_result tg_dpaux_close(struct tg_dpaux *);
+/* Retirement remains bounded but ignores the parent's normal-work cancel
+ * flag. Reconcile an interrupted transaction before restoring sink state. */
+enum tg_dpaux_result tg_dpaux_quiesce(struct tg_dpaux *);
+enum tg_dpaux_result tg_dpaux_retire_write(struct tg_dpaux *,uint32_t,const uint8_t *,uint32_t);
 enum tg_dpaux_result tg_dpaux_hpd(struct tg_dpaux *,bool *);
 enum tg_dpaux_result tg_dpaux_read(struct tg_dpaux *,uint32_t,uint8_t *,uint32_t);
 enum tg_dpaux_result tg_dpaux_write(struct tg_dpaux *,uint32_t,const uint8_t *,uint32_t);

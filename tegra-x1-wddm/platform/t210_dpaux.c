@@ -121,16 +121,20 @@ enum tg_dpaux_result tg_dpaux_read(struct tg_dpaux *a,uint32_t address,uint8_t *
         size-=done;address+=done;data+=done;
     }return TG_AUX_OK;
 }
-enum tg_dpaux_result tg_dpaux_write(struct tg_dpaux *a,uint32_t address,const uint8_t *data,uint32_t size)
+static enum tg_dpaux_result native_write(struct tg_dpaux *a,uint32_t address,const uint8_t *data,uint32_t size,bool cleanup)
 {
     if(!data||!size||address>0xfffff||size>0x100000-address)return TG_AUX_INVALID;
     while(size) {
         uint8_t bytes[16];unsigned n=size>16?16:size,done;memcpy(bytes,data,n);
-        enum tg_dpaux_result r=transfer(a,8,address,bytes,n,&done,false);
+        enum tg_dpaux_result r=transfer(a,8,address,bytes,n,&done,cleanup);
         if(r!=TG_AUX_OK)return r;
         size-=done;address+=done;data+=done;
     }return TG_AUX_OK;
 }
+enum tg_dpaux_result tg_dpaux_write(struct tg_dpaux *a,uint32_t address,const uint8_t *data,uint32_t size)
+{return native_write(a,address,data,size,false);}
+enum tg_dpaux_result tg_dpaux_retire_write(struct tg_dpaux *a,uint32_t address,const uint8_t *data,uint32_t size)
+{return native_write(a,address,data,size,true);}
 static enum tg_dpaux_result stop_i2c(struct tg_dpaux *a)
 {
     enum tg_dpaux_result r=idle(a,false);if(r!=TG_AUX_OK)return r;
@@ -141,6 +145,8 @@ static enum tg_dpaux_result stop_i2c(struct tg_dpaux *a)
     if(a->segment){uint8_t zero=0;r=transfer(a,0,0x30,&zero,1,&done,true);if(r!=TG_AUX_OK)return r;a->segment=false;}
     return TG_AUX_OK;
 }
+enum tg_dpaux_result tg_dpaux_quiesce(struct tg_dpaux *a)
+{return !a||!a->owned?TG_AUX_INVALID:stop_i2c(a);}
 enum tg_dpaux_result tg_dpaux_edid_block(struct tg_dpaux *a,unsigned block,uint8_t data[128])
 {
     if(!a||!a->ready||!data||block>255)return TG_AUX_INVALID;

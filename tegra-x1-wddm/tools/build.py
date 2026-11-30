@@ -142,6 +142,11 @@ subprocess.run([args.cc,"-std=c11","-O2","-Wall","-Wextra","-Werror",
                 str(root / "platform/t210_dpaux.c"),str(root / "tests/test_dpaux.c"),
                 "-o",str(dpaux_test)],check=True)
 subprocess.run([str(dpaux_test.resolve())],check=True)
+dp_link_test=args.out / "test-dp-link"
+subprocess.run([args.cc,"-std=c11","-O2","-Wall","-Wextra","-Werror",
+                str(root / "platform/t210_dpaux.c"),str(root / "platform/t210_dp_link.c"),
+                str(root / "tests/test_dp_link.c"),"-o",str(dp_link_test)],check=True)
+subprocess.run([str(dp_link_test.resolve())],check=True)
 frontend_test = args.out / "test-t214-frontend"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 str(root / "platform/t214_frontend.c"), str(root / "tests/test_frontend.c"),
@@ -293,7 +298,7 @@ flags = ["--target=aarch64-pc-windows-msvc", "/nologo", "/c", "/kernel",
 objects = []
 for source in [*core, power, clock, *nvdec_core, root / "platform/t214_nvdec.c",
                root / "windows/nvdec_backend.c", root / "windows/nvdec_adapter.c",
-               root / "platform/t214_dc.c", root / "platform/aula_dsi.c", root / "platform/t210_dpaux.c", root / "windows/resources.c",
+               root / "platform/t214_dc.c", root / "platform/aula_dsi.c", root / "platform/t210_dpaux.c", root / "platform/t210_dp_link.c", root / "windows/resources.c",
                root / "windows/panel_brightness.c",
                root / "windows/panel.c", root / "windows/panel_vidpn.c",
                root / "windows/panel_scanout.c",
