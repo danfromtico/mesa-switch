@@ -99,6 +99,50 @@ static void dynamic_unmap_failure_contract()
    std::puts("PASS: failed dynamic-texture Unmap releases its upload once, preserves other live slices and submits no GPU work (CPU control)");
 }
 
+static void msaa_format_contract()
+{
+   Adapter adapter; Device dev; init(&dev, &adapter);
+   adapter.vk.caps.sampleLocations = adapter.vk.caps.sampleRateShading = true;
+   static VkSampleCountFlags supported;
+   supported = 15;
+   adapter.vk.vk.GetPhysicalDeviceFormatProperties = [](VkPhysicalDevice, VkFormat format, VkFormatProperties *out) VKAPI_CALL {
+      *out = {};
+      const bool depth = format == VK_FORMAT_D16_UNORM || format == VK_FORMAT_D32_SFLOAT ||
+         format == VK_FORMAT_D24_UNORM_S8_UINT || format == VK_FORMAT_D32_SFLOAT_S8_UINT;
+      out->optimalTilingFeatures = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+         (depth ? VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT : VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT);
+   };
+   adapter.vk.vk.GetPhysicalDeviceImageFormatProperties2 = [](VkPhysicalDevice, const VkPhysicalDeviceImageFormatInfo2 *, VkImageFormatProperties2 *out) VKAPI_CALL {
+      out->imageFormatProperties.sampleCounts = supported; return VK_SUCCESS;
+   };
+   D3D10DDI_DEVICEFUNCS table = {}; device_fill_table(&table);
+   const UINT target = D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_RENDERTARGET;
+   const UINT load = D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_LOAD;
+   struct { DXGI_FORMAT format; UINT flags; } cases[] = {
+      {DXGI_FORMAT_R8G8B8A8_UNORM, target | load}, {DXGI_FORMAT_B8G8R8A8_UNORM, target | load},
+      {DXGI_FORMAT_D16_UNORM, target}, {DXGI_FORMAT_D32_FLOAT, target},
+      {DXGI_FORMAT_D24_UNORM_S8_UINT, target}, {DXGI_FORMAT_D32_FLOAT_S8X24_UINT, target},
+      {DXGI_FORMAT_R24_UNORM_X8_TYPELESS, load}, {DXGI_FORMAT_X24_TYPELESS_G8_UINT, load},
+      {DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS, load}, {DXGI_FORMAT_X32_TYPELESS_G8X24_UINT, load},
+      {DXGI_FORMAT_R32_TYPELESS, 0}, {DXGI_FORMAT_R24G8_TYPELESS, 0}, {DXGI_FORMAT_R8G8B8A8_TYPELESS, 0},
+   };
+   for (const auto &c : cases) {
+      UINT flags = ~0u; table.pfnCheckFormatSupport({&dev}, c.format, &flags);
+      CHECK((flags & (target | load)) == c.flags);
+      if (c.flags == target) {
+         UINT quality = 0; table.pfnCheckMultisampleQualityLevels({&dev}, c.format, 4, &quality);
+         CHECK(quality == 1 && !(flags & D3D10_DDI_FORMAT_SUPPORT_RENDERTARGET));
+      }
+   }
+   supported = VK_SAMPLE_COUNT_1_BIT;
+   for (const auto &c : cases) {
+      UINT flags = ~0u; table.pfnCheckFormatSupport({&dev}, c.format, &flags);
+      CHECK(!(flags & (target | load)));
+   }
+   CHECK(!calls && !notifications && !dev.resources);
+   std::puts("PASS: MSAA format caps distinguish depth targets, aspect SRVs, color views and typeless storage; unsupported hardware samples stay disabled (CPU control)");
+}
+
 static void msaa_resource_contract()
 {
    static VkSampleCountFlagBits createdSamples;
@@ -303,6 +347,7 @@ void resource_creation_contracts()
    }
    dynamic_unmap_failure_contract();
    a8_render_target_contract();
+   msaa_format_contract();
    msaa_resource_contract();
    std::puts("PASS: image/buffer/staging allocation and map failures report OOM after cleanup; removed devices allocate nothing; view errors retain their class (CPU control)");
 }

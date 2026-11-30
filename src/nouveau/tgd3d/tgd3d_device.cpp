@@ -56,9 +56,16 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
    const auto samples = resource_sample_counts(dev, format,
       depth ? D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET);
    if (samples & ~VK_SAMPLE_COUNT_1_BIT) {
-      if (f & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)
+      const bool depthTarget = format == DXGI_FORMAT_D16_UNORM || format == DXGI_FORMAT_D32_FLOAT ||
+         format == DXGI_FORMAT_D24_UNORM_S8_UINT || format == DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+      const bool typed = !(info->flags & FMT_TYPELESS);
+      /* Vulkan depth storage is sampled through a different D3D SRV format.
+       * DSV formats support multisample targets, but never multisample Load.
+       * Conversely, depth/stencil SRV aliases are not attachment formats. */
+      if (typed && !depthTarget && (f & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT))
          *out |= D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_LOAD;
-      if (f & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT)
+      if (typed && ((depthTarget && (f & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) ||
+          (!depth && (f & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT))))
          *out |= D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_RENDERTARGET;
    }
    /* A8 stored as R8 can be sampled through a swizzle but not rendered. */

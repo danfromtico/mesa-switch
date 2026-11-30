@@ -2271,6 +2271,24 @@
       "daily_workaround": "Use the selected B0 daily driver. Do not arm the native nonstall count candidate or trial a worker wake on this evidence.",
       "close_when": "Obtain independently durable, source-qualified arm/pending/ack/disarm and boot or dump evidence, explain the unresponsive interval and verify fault, reset and power teardown before any repeat of the trigger.",
       "resolution": null
+    },
+    {
+      "id": "GM20B-MSAA-DWM-FALLBACK-126712",
+      "status": "open",
+      "kind": "desktop-compositor-restart",
+      "affected_scopes": [
+        "tgd3d-native-fl11_1",
+        "tgd3d-msaa",
+        "desktop-composition"
+      ],
+      "trigger": "One-time c857 MSAA candidate boot126712 kept GPUCode0 but DWM repeatedly exited0x8898008d and DWM/Explorer loaded WARP. Mandatory postboot identity check stopped all fixture/game tests.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot126712.json"
+      ],
+      "cause": "Pending. A21second loss-free UMD trace shows9 successful device initializations followed by teardown, with no resource or submission events. Incorrect new DSV/MSAA capability bits are established in source, but causality to runtime rejection is not yet verified.",
+      "daily_workaround": "Retain the accepted5c KMD31a0 plus07c0a6a user-mode combination, restored and checked at boot126965; keep c857 and subsequent unqualified corrections local and under one-time trials.",
+      "close_when": "Explain the desktop fallback and qualify corrected DDI format answers, hardware DWM/Explorer loading without compositor restarts,4ABI MSAA/TIR/MRT, affectedNVK entries and native game before baseline promotion.",
+      "resolution": null
     }
   ],
   "independent_qualifications": [
