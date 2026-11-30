@@ -1299,6 +1299,62 @@ static void failed_cleanup_ownership_contract()
    std::puts("PASS: failed VA free not replayed; failed deallocation keeps allocation identity for retained imports; late cleanup never replays runtime callbacks; successful resource deallocation closes remaining mappings; creation cleanup failure overrides recoverable OOM (CPU control)");
 }
 
+static void ordinary_backbuffer_contracts()
+{
+   CHECK(!owners[0]); pagingValues[0] = 0;
+   Adapter adapter; Device dev; init(&dev, &adapter, 0);
+   D3D10DDI_MIPINFO mip = {65,17,1,65,17,1};
+   D3D10DDIARG_CREATERESOURCE desc = {};
+   desc.pMipInfoList = &mip; desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+   desc.Usage = D3D10_DDI_USAGE_DEFAULT;
+   desc.BindFlags = D3D10_DDI_BIND_RENDER_TARGET | D3D10_DDI_BIND_PRESENT;
+   desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+   for (UINT version : {D3D11_1_DDI_INTERFACE_VERSION, D3DWDDM2_0_DDI_INTERFACE_VERSION}) {
+      dev.interfaceVersion = version;
+      for (DXGI_FORMAT format : {DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM}) {
+         desc.Format = format;
+         for (UINT discard : {0u, UINT(D3D10_DDI_RESOURCE_MISC_DISCARD_ON_PRESENT)}) {
+            desc.MiscFlags = discard;
+            const unsigned allocated = allocations, released = deallocations;
+            RuntimeResource *resource = nullptr; UINT pitch = 0;
+            CHECK(runtime_shared_create(&dev, &desc, {rt_resource(0)}, &resource, &pitch) == S_OK);
+            CHECK(allocations == allocated + 1 && pitch == 384);
+            CHECK(allocation.Format == (format == DXGI_FORMAT_R8G8B8A8_UNORM ?
+                                         D3DDDIFMT_A8B8G8R8 : D3DDDIFMT_A8R8G8B8));
+            CHECK(allocation.Buffer.flags & TG_GPU_ALLOCATION_LINEAR_SURFACE);
+            CHECK(runtime_allocation(resource) == 0x60 && !runtime_is_primary(resource));
+            VkDeviceMemory memory = VK_NULL_HANDLE;
+            CHECK(runtime_bind_image(&dev, resource, (VkImage)1, &memory) == S_OK && memory);
+            CHECK(owners[0] && deallocations == released);
+            dev.vk.FreeMemory(dev.vkdev, memory, nullptr);
+            CHECK(runtime_destroy(resource) == S_OK && deallocations == released + 1);
+         }
+      }
+   }
+   desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; desc.MiscFlags = 0;
+   for (unsigned failure = 0; failure < 7; ++failure) {
+      auto invalid = desc;
+      switch (failure) {
+      case 0: invalid.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB; break;
+      case 1: invalid.Format = DXGI_FORMAT_R16G16B16A16_FLOAT; break;
+      case 2: invalid.SampleDesc.Count = 4; break;
+      case 3: invalid.ArraySize = 2; break;
+      case 4: invalid.BindFlags = D3D10_DDI_BIND_RENDER_TARGET; break;
+      case 5: invalid.MapFlags = D3D10_DDI_MAP_READ; break;
+      case 6: invalid.Usage = D3D10_DDI_USAGE_DYNAMIC; break;
+      }
+      const unsigned allocated = allocations;
+      RuntimeResource *resource = nullptr; UINT pitch = 0;
+      CHECK(runtime_shared_create(&dev, &invalid, {rt_resource(0)}, &resource, &pitch) ==
+            DXGI_ERROR_UNSUPPORTED && !resource && allocations == allocated);
+   }
+   dev.kt.pfnAllocateCb = [](HANDLE, D3DDDICB_ALLOCATE *) APIENTRY -> HRESULT { return E_OUTOFMEMORY; };
+   RuntimeResource *resource = nullptr; UINT pitch = 0;
+   CHECK(runtime_shared_create(&dev, &desc, {rt_resource(0)}, &resource, &pitch) == E_OUTOFMEMORY && !resource);
+   runtime_device_destroy(&dev);
+   std::puts("PASS: ordinary RGBA/BGRA backbuffers use typed pitched runtime allocations, acknowledged imports and owner teardown; old layout restrictions and allocation failure preserved (CPU control)");
+}
+
 void runtime_contracts()
 {
    Adapter adapter; Device producer, consumer; init(&producer, &adapter, 0); init(&consumer, &adapter, 1);
@@ -1427,4 +1483,5 @@ void runtime_contracts()
    displayable_owner_contract(D3D11_1_DDI_INTERFACE_VERSION);
    failed_cleanup_ownership_contract();
    pending_destroy_contract();
+   ordinary_backbuffer_contracts();
 }

@@ -1035,14 +1035,15 @@ bool runtime_is_tiled_shared(const RuntimeResource *p) { return p && p->tiled_sh
 UINT runtime_shared_layers(const RuntimeResource *p) { return runtime_is_tiled_shared(p) ? p->tiled_layout.array_size : 1; }
 
 /* A windowed blit can hand its back buffer directly to the Windows
- * PresentCb. Give a simple BGRA render/present target the allocation's row
+ * PresentCb. Give a simple RGBA/BGRA render/present target the allocation's row
  * pitch and resource lifetime even when the runtime did not request sharing. */
 bool runtime_linear_back_buffer(const Device *dev, const D3D10DDIARG_CREATERESOURCE *desc)
 {
    return dev->nvk && (dev->interfaceVersion == D3D11_1_DDI_INTERFACE_VERSION ||
                        dev->interfaceVersion == D3DWDDM2_0_DDI_INTERFACE_VERSION) &&
           !desc->pPrimaryDesc && desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE2D &&
-          desc->Usage == D3D10_DDI_USAGE_DEFAULT && desc->Format == DXGI_FORMAT_B8G8R8A8_UNORM &&
+          desc->Usage == D3D10_DDI_USAGE_DEFAULT &&
+          (desc->Format == DXGI_FORMAT_B8G8R8A8_UNORM || desc->Format == DXGI_FORMAT_R8G8B8A8_UNORM) &&
           desc->BindFlags == (D3D10_DDI_BIND_RENDER_TARGET | D3D10_DDI_BIND_PRESENT) &&
           !(desc->MiscFlags & ~D3D10_DDI_RESOURCE_MISC_DISCARD_ON_PRESENT) && !desc->MapFlags &&
           desc->pMipInfoList && desc->pMipInfoList[0].TexelDepth == 1 &&
