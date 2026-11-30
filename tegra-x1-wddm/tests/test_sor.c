@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-struct model {uint32_t regs[128],before[128];uint64_t time;unsigned ops,fail_at,effect,writes,threshold,sequence_stuck;bool pad,spread,cancel;};
+struct model {uint32_t regs[128],before[128];uint64_t time;unsigned ops,fail_at,effect,writes,threshold,sequence_stuck;bool pad,spread,cancel,macro;};
 static struct model m;static struct tg_sor sor;
 static bool rd(void *c,uint32_t r,uint32_t *v){
  assert(c==&m&&r<128);if(++m.ops==m.fail_at)return false;
@@ -23,10 +23,11 @@ static bool wr(void *c,uint32_t r,uint32_t v){
 }
 static bool pad(void *c,bool on){assert(c==&m);bool fail=++m.ops==m.fail_at;if(!fail||m.effect)m.pad=on;return !fail;}
 static bool spread(void *c,bool on){assert(c==&m&&!(m.regs[0x4c]&1));bool fail=++m.ops==m.fail_at;if(!fail||m.effect)m.spread=on;return !fail;}
+static bool clock_mux(void *c,bool on){assert(c==&m&&!(m.regs[0x4c]&1));if(on)assert(m.pad&&!(m.regs[0x17]&5));bool fail=++m.ops==m.fail_at;if(!fail||m.effect)m.macro=on;return !fail;}
 static uint64_t now(void*c){assert(c==&m);return m.time;}
 static void delay(void*c,uint32_t us){assert(c==&m&&us);m.time+=us;}
 static bool cancelled(void*c){assert(c==&m);return m.cancel;}
-static const struct tg_sor_io io={&m,rd,wr,pad,spread,now,delay,cancelled};
+static const struct tg_sor_io io={&m,rd,wr,pad,spread,clock_mux,now,delay,cancelled};
 static void init(unsigned threshold){
  memset(&m,0,sizeof(m));memset(&sor,0,sizeof(sor));m.threshold=threshold;
  for(unsigned i=0;i<128;++i)m.regs[i]=0xa0000000|(i<<16);
@@ -36,7 +37,7 @@ static void init(unsigned threshold){
 static void restored(unsigned b){
  const unsigned list[]={0x13,0x17,0x18,0x19,0x1a,0x1c,0x4a,0x4b,0x4c,0x4e,0x52,0x56,0x5c,0x60,0x6d,0x72,0x73};
  for(unsigned i=0;i<(b==0?15:17);++i)assert(m.regs[list[i]]==m.before[list[i]]);
- assert(!sor.owned&&!sor.ready&&!m.pad);
+ assert(!sor.owned&&!sor.ready&&!m.pad&&!m.macro);
 }
 int main(void){
  struct tg_dp_drive levels[4];unsigned controls=0;

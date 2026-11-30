@@ -112,7 +112,7 @@ static bool power_up(struct tg_sor *s)
 }
 enum tg_sor_result tg_sor_open(struct tg_sor *s,const struct tg_sor_io *io,unsigned board)
 {
-    if(!s||!io||!io->read32||!io->write32||!io->pad_power||!io->link_spread||!io->now_us||!io->delay_us||
+    if(!s||!io||!io->read32||!io->write32||!io->pad_power||!io->link_spread||!io->link_clock||!io->now_us||!io->delay_us||
        (board!=TG_DP_ICOSA&&board!=TG_DP_IOWA&&board!=TG_DP_AULA))return TG_SOR_INVALID;
     if(s->owned)return TG_SOR_BUSY;s->io=*io;s->board=board;s->error=TG_SOR_OK;
     uint32_t test,link,pll,padctl;
@@ -134,6 +134,7 @@ bool tg_sor_configure(void *context,unsigned rate,unsigned n,bool enhanced,bool 
     s->dirty=true;
     if(!update(s,S_LINK,1,0))return false;
     if((s->powered||s->lanes_dirty)&&!lanes(s,0,false))return false;
+    if(!s->io.link_clock(s->io.context,false)){s->error=TG_SOR_IO_ERROR;return false;}
     if(!s->io.link_spread(s->io.context,spread)){s->error=TG_SOR_IO_ERROR;return false;}
     if(!update(s,S_CLK,0x7c,rate<<2))return false;
     delay(s,300); /* source analog PLL settling bound */
@@ -145,6 +146,7 @@ bool tg_sor_configure(void *context,unsigned rate,unsigned n,bool enhanced,bool 
     }
     if(s->board!=TG_DP_ICOSA&&!update(s,S_PAD,rate==20?0x2000:0x1000,rate==20?0x2000:0x1000))return false;
     if(!lanes(s,n,true)||!update(s,S_LINK,1u<<14,enhanced?1u<<14:0))return false;
+    if(!s->io.link_clock(s->io.context,true)){s->error=TG_SOR_IO_ERROR;return false;}
     uint32_t bits;if(!rd(s,S_PAD,&bits)||!update(s,S_PAD,15u<<4,(bits&15)<<4))return false;
     delay(s,20);if(!update(s,S_PAD,15u<<4,0)||!update(s,S_LINK,1,1))return false;
     s->rate=rate;return true;
@@ -177,6 +179,7 @@ enum tg_sor_result tg_sor_close(struct tg_sor *s)
     uint32_t test;if(!rd(s,S_TEST,&test))return s->error;
     if(test&(1u<<10))return TG_SOR_BUSY; /* parent detaches its head first */
     if(!update(s,S_LINK,1,0)||!wr(s,S_PATTERN,0)||!lanes(s,0,false))return s->error;
+    if(!s->io.link_clock(s->io.context,false)){s->error=TG_SOR_IO_ERROR;return s->error;}
     if(!update(s,S_PLL2,1u<<23,1u<<23))return s->error;delay(s,25);
     if(!update(s,S_PLL0,5,5)||!update(s,S_PLL2,(1u<<17)|(1u<<24),(1u<<17)|(1u<<24)))return s->error;
     delay(s,25);if(!update(s,S_PLL2,1u<<22,1u<<22)||!update(s,S_PAD,1u<<23,1u<<23))return s->error;

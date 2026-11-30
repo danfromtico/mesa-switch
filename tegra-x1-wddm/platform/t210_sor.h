@@ -9,6 +9,7 @@ struct tg_sor_io {
     /* Parent owns and snapshots the PMC pad lease. true exits DPD. */
     bool (*pad_power)(void *,bool);
     bool (*link_spread)(void *,bool); /* parent's PLLDP SSC lease */
+    bool (*link_clock)(void *,bool); /* false=safe, true=calibrated SOR brick */
     uint64_t (*now_us)(void *);
     void (*delay_us)(void *,uint32_t);
     bool (*cancelled)(void *);
