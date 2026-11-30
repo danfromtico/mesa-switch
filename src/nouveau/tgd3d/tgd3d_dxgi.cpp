@@ -68,11 +68,9 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
       present.hDstAllocation = dst ? runtime_allocation(dst) : 0;
       present.hContext = dev->hContext;
       present.pDXGIContext = args->pDXGIContext;
-      /* The panel path never tears and never runs an immediate-present
-       * loop: every present waits for at least one real vertical blank. */
-      present.SyncIntervalOverrideValid = TRUE;
-      present.SyncIntervalOverride = args->FlipInterval == DXGI_DDI_FLIP_INTERVAL_IMMEDIATE ?
-         DXGI_DDI_FLIP_INTERVAL_ONE : args->FlipInterval;
+      /* The runtime owns the application's synchronization interval. Do not
+       * turn IMMEDIATE into ONE. The panel latch and real GPU dependencies
+       * remain enforced by the runtime and kernel presentation paths. */
       hr = dev->dxgi->pfnPresentCb(dev->hRTDevice.handle, &present);
       qpc[3] = qpc_now();
       present_result(dev, hr);

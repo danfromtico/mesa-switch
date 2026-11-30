@@ -777,8 +777,8 @@ static void presentation13_contracts()
    callbacks.pfnPresentCb = [](HANDLE device, DXGIDDICB_PRESENT *present) APIENTRY -> HRESULT {
       CHECK(GetCurrentThreadId() == presentThread && device == rt_device(0));
       CHECK(present->hContext == (HANDLE)0x300 && present->hSrcAllocation == 0x60 && !present->hDstAllocation);
-      CHECK(present->pDXGIContext == (void *)0xbeef && present->SyncIntervalOverrideValid &&
-            present->SyncIntervalOverride == DXGI_DDI_FLIP_INTERVAL_ONE);
+      CHECK(present->pDXGIContext == (void *)0xbeef && !present->SyncIntervalOverrideValid &&
+            present->SyncIntervalOverride == DXGI_DDI_FLIP_INTERVAL_IMMEDIATE);
       presentOrder.push_back(4); return DXGI_STATUS_OCCLUDED;
    };
    dev.dxgi = &callbacks; presentThread = GetCurrentThreadId(); presentOrder.clear();
@@ -1457,7 +1457,7 @@ void runtime_contracts()
    callbacks.pfnPresentCb = [](HANDLE h, DXGIDDICB_PRESENT *a) APIENTRY -> HRESULT {
       CHECK(h == rt_device(0) && a->hContext == (HANDLE)(uintptr_t)0x300);
       CHECK(a->hSrcAllocation == 0x60 && !a->hDstAllocation && a->pDXGIContext == (void *)0x12345);
-      CHECK(a->SyncIntervalOverrideValid && a->SyncIntervalOverride == DXGI_DDI_FLIP_INTERVAL_ONE);
+      CHECK(!a->SyncIntervalOverrideValid && a->SyncIntervalOverride == DXGI_DDI_FLIP_INTERVAL_IMMEDIATE);
       ++presents; return presentStatus;
    };
    producer.dxgi = &callbacks;
@@ -1467,12 +1467,22 @@ void runtime_contracts()
    present.pDXGIContext = (void *)0x12345; present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_IMMEDIATE;
    DXGI1_1_DDI_BASE_FUNCTIONS dxgi = {}; dxgi_fill_table(&dxgi, true);
    presentStatus = DXGI_STATUS_OCCLUDED;
-   CHECK(dxgi.pfnPresent(&present) == DXGI_STATUS_OCCLUDED && presents == 1);
+   for (unsigned interval = 0; interval <= DXGI_DDI_FLIP_INTERVAL_FOUR; ++interval) {
+      present.FlipInterval = static_cast<DXGI_DDI_FLIP_INTERVAL_TYPE>(interval);
+      CHECK(dxgi.pfnPresent(&present) == DXGI_STATUS_OCCLUDED && presents == interval + 1);
+      CHECK(static_cast<unsigned>(present.FlipInterval) == interval);
+   }
+   present.FlipInterval = static_cast<DXGI_DDI_FLIP_INTERVAL_TYPE>(DXGI_DDI_FLIP_INTERVAL_FOUR + 1);
+   CHECK(dxgi.pfnPresent(&present) == DXGI_ERROR_UNSUPPORTED && presents == 5);
+   present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_IMMEDIATE;
+   present.Flags.AllowTearing = 1;
+   CHECK(dxgi.pfnPresent(&present) == DXGI_ERROR_UNSUPPORTED && presents == 5);
+   present.Flags.AllowTearing = 0;
    presentStatus = DXGI_ERROR_DEVICE_REMOVED;
    CHECK(dxgi.pfnPresent(&present) == DXGI_ERROR_DEVICE_REMOVED && FAILED(producer.lost));
    CHECK(SUCCEEDED(runtime_destroy(p)));
    runtime_device_destroy(&consumer); runtime_device_destroy(&producer);
-   std::puts("PASS: rejected ignored owner import; Present preserves token/status and requests interval one (no timing proof)");
+   std::puts("PASS: rejected ignored owner import; Present preserves token/status and caller intervals 0..4 without a sync override; invalid interval/tearing still rejected (CPU control)");
    primary_creation_contract();
    primary_private_format_contract();
    primary_mode_completion_contract();
