@@ -1,0 +1,69 @@
+{
+  "valid": true,
+  "boot": 122418,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/game-interaction-retry1.zip",
+    "sha256": "eb96e3552f072528579a5d6e3b67469a78d78c20bf143d67f66b279dced1d074"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction-retry1/result.json",
+    "sha256": "7250c01df3addf73fed17bca9786ad12890a169f75ed221553e20aa2b68edfa8"
+  },
+  "input_markers": [
+    "Q26_INPUT_BEFORE",
+    "Q26_INPUT_AFTER",
+    "Q26_INPUT_RESIZED",
+    "Q26_NORMAL_EXIT"
+  ],
+  "steps": [
+    {
+      "width": 640,
+      "utc": "2026-11-30T06:51:16.7712253Z",
+      "name": "01-prompt",
+      "height": 360,
+      "pid": 6108
+    },
+    {
+      "width": 640,
+      "utc": "2026-11-30T06:51:20.2225614Z",
+      "name": "02-scene",
+      "height": 360,
+      "pid": 6108
+    },
+    {
+      "width": 640,
+      "utc": "2026-11-30T06:51:23.2036146Z",
+      "name": "03-after-turn",
+      "height": 360,
+      "pid": 6108
+    },
+    {
+      "width": 800,
+      "utc": "2026-11-30T06:51:27.6011428Z",
+      "name": "04-resized",
+      "height": 450,
+      "pid": 6108
+    },
+    {
+      "utc": "2026-11-30T06:51:28.9256938Z",
+      "name": "minimized",
+      "pid": 6108
+    },
+    {
+      "width": 800,
+      "utc": "2026-11-30T06:51:31.1872243Z",
+      "name": "05-restored",
+      "height": 450,
+      "pid": 6108
+    },
+    {
+      "width": 640,
+      "utc": "2026-11-30T06:51:33.3990514Z",
+      "name": "06-original-size",
+      "height": 360,
+      "pid": 6108
+    }
+  ],
+  "visual": "pending direct image inspection",
+  "no_performance_claim": true
+}

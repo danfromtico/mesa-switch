@@ -1,0 +1,324 @@
+{
+    "cases":  [
+                  {
+                      "done":  true,
+                      "birth":  134404941177156007,
+                      "pid":  3688,
+                      "abi":  "x64",
+                      "exit":  0,
+                      "modules":  [
+                                      {
+                                          "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll"
+                                      },
+                                      {
+                                          "sha":  "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL"
+                                      },
+                                      {
+                                          "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll"
+                                      },
+                                      {
+                                          "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL"
+                                      }
+                                  ],
+                      "format":  "rgba"
+                  },
+                  {
+                      "done":  true,
+                      "birth":  134404941230799600,
+                      "pid":  5376,
+                      "abi":  "x64",
+                      "exit":  0,
+                      "modules":  [
+                                      {
+                                          "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll"
+                                      },
+                                      {
+                                          "sha":  "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL"
+                                      },
+                                      {
+                                          "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll"
+                                      },
+                                      {
+                                          "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL"
+                                      }
+                                  ],
+                      "format":  "bgra"
+                  },
+                  {
+                      "done":  true,
+                      "birth":  134404941267617756,
+                      "pid":  7360,
+                      "abi":  "arm64ec",
+                      "exit":  0,
+                      "modules":  [
+                                      {
+                                          "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll"
+                                      },
+                                      {
+                                          "sha":  "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL"
+                                      },
+                                      {
+                                          "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll"
+                                      },
+                                      {
+                                          "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL"
+                                      }
+                                  ],
+                      "format":  "rgba"
+                  },
+                  {
+                      "done":  true,
+                      "birth":  134404941301201838,
+                      "pid":  7944,
+                      "abi":  "arm64ec",
+                      "exit":  0,
+                      "modules":  [
+                                      {
+                                          "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll"
+                                      },
+                                      {
+                                          "sha":  "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL"
+                                      },
+                                      {
+                                          "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll"
+                                      },
+                                      {
+                                          "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL"
+                                      }
+                                  ],
+                      "format":  "bgra"
+                  },
+                  {
+                      "done":  true,
+                      "birth":  134404941336712683,
+                      "pid":  1760,
+                      "abi":  "arm64",
+                      "exit":  0,
+                      "modules":  [
+                                      {
+                                          "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll"
+                                      },
+                                      {
+                                          "sha":  "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_arm64.DLL"
+                                      },
+                                      {
+                                          "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll"
+                                      },
+                                      {
+                                          "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_arm64.DLL"
+                                      }
+                                  ],
+                      "format":  "rgba"
+                  },
+                  {
+                      "done":  true,
+                      "birth":  134404941367787566,
+                      "pid":  4276,
+                      "abi":  "arm64",
+                      "exit":  0,
+                      "modules":  [
+                                      {
+                                          "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll"
+                                      },
+                                      {
+                                          "sha":  "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_arm64.DLL"
+                                      },
+                                      {
+                                          "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll"
+                                      },
+                                      {
+                                          "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                          "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_arm64.DLL"
+                                      }
+                                  ],
+                      "format":  "bgra"
+                  }
+              ],
+    "events":  [
+
+               ],
+    "purpose":  "Functional RGBA/BGRA presentation isolation, not a performance measurement",
+    "error":  "",
+    "power_before_and_after_unchanged_by_controller":  true,
+    "after":  {
+                  "utc":  "2026-11-30T06:35:40.1045599Z",
+                  "boot":  122418,
+                  "code":  0,
+                  "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                  "inf":  "oem1.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1444,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T06:27:51.9029713Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1444,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T06:27:51.9029713Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+                                  },
+                                  {
+                                      "pid":  1444,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T06:27:51.9029713Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1444,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T06:27:51.9029713Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  },
+                                  {
+                                      "pid":  5296,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T06:28:22.4701503Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5296,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T06:28:22.4701503Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+                                  },
+                                  {
+                                      "pid":  5296,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T06:28:22.4701503Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5296,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T06:28:22.4701503Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  }
+                              ],
+                  "latest_system":  122488
+              },
+    "before":  {
+                   "utc":  "2026-11-30T06:35:14.6727078Z",
+                   "boot":  122418,
+                   "code":  0,
+                   "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                   "inf":  "oem1.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  false,
+                   "oneTime":  true,
+                   "token":  0,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  1444,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T06:27:51.9029713Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  1444,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T06:27:51.9029713Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+                                   },
+                                   {
+                                       "pid":  1444,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T06:27:51.9029713Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1444,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T06:27:51.9029713Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                   },
+                                   {
+                                       "pid":  5296,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T06:28:22.4701503Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  5296,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T06:28:22.4701503Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+                                   },
+                                   {
+                                       "pid":  5296,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T06:28:22.4701503Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  5296,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T06:28:22.4701503Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                   }
+                               ],
+                   "latest_system":  122488
+               }
+}

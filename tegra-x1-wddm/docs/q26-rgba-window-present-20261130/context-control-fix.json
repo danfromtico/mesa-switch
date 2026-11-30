@@ -1,0 +1,89 @@
+{
+  "source": "bfed89c469e59b4a0952c217b97abe3404a44efe",
+  "production_library_source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "commands": [
+    [
+      "/opt/homebrew/opt/llvm/bin/clang-cl",
+      "--target=aarch64-pc-windows-msvc",
+      "/nologo",
+      "/c",
+      "/kernel",
+      "/GS-",
+      "/Gy",
+      "/Zl",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/std:c11",
+      "/clang:-ffreestanding",
+      "-Wno-microsoft-anon-tag",
+      "-Wno-pragma-pack",
+      "-Wno-ignored-pragma-intrinsic",
+      "-Wno-nonportable-include-path",
+      "/D_ARM64_",
+      "/DARM64",
+      "/D_WIN64",
+      "/D_WIN32_WINNT=0x0A00",
+      "/DNTDDI_VERSION=0x0A00000C",
+      "/DNDEBUG",
+      "/DTG_GPU_RENDER_KHZ=460800",
+      "/DDXGKDDI_INTERFACE_VERSION=DXGKDDI_INTERFACE_VERSION_WDDM2_6",
+      "/I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/vulkan/nvkmd/windows",
+      "/I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src",
+      "/I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/headers",
+      "/I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/headers/nvidia/classes",
+      "/imsvc/Users/rujian/.local/share/mesa-switch-woa-build/wdk/c/Include/10.0.26100.0/km/crt",
+      "/imsvc/Users/rujian/.local/share/mesa-switch-woa-build/wdk/c/Include/10.0.26100.0/km",
+      "/imsvc/Users/rujian/.local/share/mesa-switch-woa-build/wdk/c/Include/10.0.26100.0/shared",
+      "/imsvc/Users/rujian/.local/share/mesa-switch-woa-build/sdk/c/Include/10.0.26100.0/shared",
+      "/imsvc/Users/rujian/.local/share/mesa-switch-woa-build/sdk/c/Include/10.0.26100.0/ucrt",
+      "/DRELOCATABLE_USER_SHARED_DATA",
+      "/clang:-funwind-tables",
+      "/Fo/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/context-control-fix/test_context_windows.obj",
+      "--",
+      "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_context_windows.c"
+    ],
+    [
+      "/opt/homebrew/bin/lld-link",
+      "/nologo",
+      "/machine:arm64",
+      "/subsystem:console,10.0",
+      "/entry:start",
+      "/include:_load_config_used",
+      "/nodefaultlib",
+      "/release",
+      "/opt:ref",
+      "/timestamp:0",
+      "/out:/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/context-control-fix/test-context.exe",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/context-control-fix/test_context_windows.obj",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/nvdec_inactive_fixture.obj",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/platform_io_model.obj",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/TegraGpuCore.lib",
+      "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/paging-kernel32.lib"
+    ]
+  ],
+  "inputs": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/nvdec_inactive_fixture.obj",
+      "sha256": "09298816346b758c9f3d2cbc0bcf9e98a51c64487ebc4baa74c3473795b23c8e"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/platform_io_model.obj",
+      "sha256": "c6e94fae8b56b692c44397ee2aa22ab89afa729246e2eb6f7d2fdaef2ec779c6"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/TegraGpuCore.lib",
+      "sha256": "74cb9b27e078587e70d1922d86085d03815b7d6ea198fb50f91d205144b18734"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/implementation/kmd-rgba-8fcde6a4/out/paging-kernel32.lib",
+      "sha256": "55d9c5e1b319589e55e633554fd8a1512d5540c45d1db31e338b3840b7bf0f8f"
+    }
+  ],
+  "fixture": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_context_windows.c",
+    "sha256": "21bf03953bbc5982d7c55af6b5ddff508a554fe31d7edf1a5ed340678b147e27"
+  },
+  "exe_sha256": "2d142a886997bf04da36acea1bc0748b29f2d1310679317368714e23ccd6cc30",
+  "cause": "Old negative private-data case used sizeof a13-word array. Enlarging array to17 made its68 bytes exactly enough for an old BGRA packet+16-byte header. Use actual encoded private bytes minus1, so both13/17-word cases are truly short. Production KMD unchanged."
+}

@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "change_kind": "presentation",
+  "source_commit": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "base_commit": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "changed_paths": [
+    "src/nouveau/tgd3d/tests/runtime_contracts.cpp",
+    "src/nouveau/tgd3d/tgd3d_runtime.cpp",
+    "tegra-x1-wddm/core/present_blit.c",
+    "tegra-x1-wddm/core/present_blit.h",
+    "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+    "tegra-x1-wddm/docs/gm20b-fastpath-20261128/current-round-index.json",
+    "tegra-x1-wddm/docs/graphics-baseline.json",
+    "tegra-x1-wddm/docs/open-faults.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/.gitattributes",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/README.md",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-installed.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-provision-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-reinstalled.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-reprovision-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-rollback-archive-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-rollback-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/account-rollback-removed.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/activation-cleanup.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/activation.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/baseline-arm64.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/baseline-arm64ec.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/baseline-fl110-raw.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/baseline-x64.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/candidate-arm64.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/candidate-arm64ec.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/candidate-x64.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/controlled-restart.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/cpu-results.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/daily-selection.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/dwm-hit-decoded.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/dwm-init-decoded.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/dwm-miss-decoded.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/entries-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/functional-diagnostic.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/initial-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/local-source-review.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/miss-writer-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/native-key-after-hit-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/native-key-after-miss-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/persistence-qualified.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/previous-qualification.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/qualification.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/raw-accept.stdout",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/raw-final-selected.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/raw-hardware.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/raw-installed-policy.stdout",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/raw-permanent.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/restored-daily.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/selected-key.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/source-build-validation.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/validate-selected-entries.stdout",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/windows-qualified-diag.json",
+    "tegra-x1-wddm/docs/q32-dwm-account-cache-20261129/work-and-limits.json",
+    "tegra-x1-wddm/tests/test_context_windows.c",
+    "tegra-x1-wddm/tests/test_present_blit.c",
+    "tegra-x1-wddm/windows/allocation.c",
+    "tegra-x1-wddm/windows/present.c"
+  ],
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+  },
+  "trial": {
+    "one_time": true,
+    "gpu_code": 0,
+    "power": "Online",
+    "boot_record": 122785,
+    "loaded": {
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+    }
+  },
+  "system_log": {
+    "complete": true,
+    "first_record": 122767,
+    "last_record": 122855,
+    "boot_records": [
+      122785
+    ],
+    "abnormal_events": [],
+    "restarts": [
+      {
+        "boot_record": 122785,
+        "kind": "controlled",
+        "explained": true,
+        "cause": "Recorded Q26RGBA1 q26rgba1-promote-arm request andUser321074/Kernel-General12 after actual latest5fe rollback.",
+        "system_records": [
+          122768,
+          122785
+        ],
+        "evidence_file": "controlled-restart.json",
+        "evidence_sha256": "86c59264dab826e44b0343b8d13923531b4dc1e800b03ed2988941edafb8dd49"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "schema": 1,
+      "name": "candidate-arm64",
+      "scenario": "system-arm64-fl110-hardware-triangle",
+      "source_commit": "8fcde6a4d32262180b479c9497740702b33e3314",
+      "before_boot": 122785,
+      "after_boot": 122785,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+      },
+      "baseline_case_sha256": "e763c88d968e13b7feac7fdd2ec8c4a11a3fc231bbb5fda013f85c89bd64387f",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Identical client SHA and FL11_0 input,280painted/309untouched pixels, exact actual modules, normal exit and continuous desktop. Additional six format/window controls and native game input/resize/exit independently prove the new RGBA path; no speed claim.",
+      "evidence_file": "candidate-arm64.json",
+      "evidence_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+    },
+    {
+      "schema": 1,
+      "name": "candidate-x64",
+      "scenario": "system-x64-fl110-hardware-triangle",
+      "source_commit": "8fcde6a4d32262180b479c9497740702b33e3314",
+      "before_boot": 122785,
+      "after_boot": 122785,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+      },
+      "baseline_case_sha256": "e2ff26dfecaf2d3bb933b8c70d808f44762a850825a7d330c73f61ae7ace6f93",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Identical client SHA and FL11_0 input,280painted/309untouched pixels, exact actual modules, normal exit and continuous desktop. Additional six format/window controls and native game input/resize/exit independently prove the new RGBA path; no speed claim.",
+      "evidence_file": "candidate-x64.json",
+      "evidence_sha256": "c7d09adb3ecaa094788744287c6c2738a8e11a2358923e3795d8d51dd8175bb1"
+    },
+    {
+      "schema": 1,
+      "name": "candidate-arm64ec",
+      "scenario": "system-arm64ec-fl110-hardware-triangle",
+      "source_commit": "8fcde6a4d32262180b479c9497740702b33e3314",
+      "before_boot": 122785,
+      "after_boot": 122785,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+      },
+      "baseline_case_sha256": "ee649dc97e4b21d3b87489e86fd3f50ea7b99f82ec9dc3fee19fdbb719d945f2",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Identical client SHA and FL11_0 input,280painted/309untouched pixels, exact actual modules, normal exit and continuous desktop. Additional six format/window controls and native game input/resize/exit independently prove the new RGBA path; no speed claim.",
+      "evidence_file": "candidate-arm64ec.json",
+      "evidence_sha256": "f47537f82fc3f00603e40af9de543aad6acc5a30897a2948205a9b5b5814836c"
+    }
+  ],
+  "baseline_cases": [
+    {
+      "schema": 1,
+      "name": "baseline-arm64",
+      "scenario": "system-arm64-fl110-hardware-triangle",
+      "source_commit": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+      "before_boot": 122045,
+      "after_boot": 122045,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      "evidence_file": "baseline-arm64.json",
+      "evidence_sha256": "e763c88d968e13b7feac7fdd2ec8c4a11a3fc231bbb5fda013f85c89bd64387f"
+    },
+    {
+      "schema": 1,
+      "name": "baseline-x64",
+      "scenario": "system-x64-fl110-hardware-triangle",
+      "source_commit": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+      "before_boot": 122045,
+      "after_boot": 122045,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      "evidence_file": "baseline-x64.json",
+      "evidence_sha256": "e2ff26dfecaf2d3bb933b8c70d808f44762a850825a7d330c73f61ae7ace6f93"
+    },
+    {
+      "schema": 1,
+      "name": "baseline-arm64ec",
+      "scenario": "system-arm64ec-fl110-hardware-triangle",
+      "source_commit": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+      "before_boot": 122045,
+      "after_boot": 122045,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+        "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+        "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      "evidence_file": "baseline-arm64ec.json",
+      "evidence_sha256": "ee649dc97e4b21d3b87489e86fd3f50ea7b99f82ec9dc3fee19fdbb719d945f2"
+    }
+  ],
+  "additional_validation": {
+    "four_hardware_entries": "raw-current-hardware.json",
+    "builds": "source-build-validation.json",
+    "paired_format_pixels": "format-qualified.json",
+    "native_game": "game-interaction-qualified.json",
+    "actual_rollback": "restored-daily.json",
+    "work_and_limits": "work-and-limits.json"
+  },
+  "private_implementations": {
+    "x86_umd": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/images-rgba1/x86/TegraGpuD3DVk.dll",
+      "sha256": "d9b5b18cabf0500f489c4aa3f8a1493a306fd453a6b877c703552a7ea0702675"
+    },
+    "x86_nvk": {
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\replacement\\x86\\libvulkan_nouveau.dll",
+      "sha256": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+    }
+  }
+}

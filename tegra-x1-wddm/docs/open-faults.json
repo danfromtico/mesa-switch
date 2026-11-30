@@ -5129,6 +5129,261 @@
           "test_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723"
         }
       ]
+    },
+    {
+      "evidence_sha256": "700d9ee620dde83c654863481043f4a5af1f7c3622890307a8b0ecc2e5b1b734",
+      "before_commit": "2ba0c602ba2a57fb79567a50e5b5508b667bbae0",
+      "previous_qualification_sha256": "c3285c7166f209411925511a4a57fb27dbd8a7b82df3e7b4e2a9753949af3d5c",
+      "previous_control_sha256": "72e5e1e0dd7255e5bffa0d926c53f38f9ff9fc84080a571dfa096caea16b0723",
+      "inherited_faults": [
+        "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+        "GM20B-POST-QUALIFICATION-RESTART-92154",
+        "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+        "GM20B-LEGACY-SEQUENTIAL-RESTART",
+        "GM20B-WDDM20-PRESENT1-REMOVAL",
+        "GM20B-WDDM20-FLIP-RESTART",
+        "SWITCH-LOAD-TRANSITION-RESTART",
+        "SWITCH-WIFI-STARTUP",
+        "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+        "SWITCH-COMMIT-PRESSURE-RESTART",
+        "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+        "GM20B-POST-SELECTION-CONTROL-RESTART",
+        "SWITCH-BASELINE-HANDOFF-RESTARTS",
+        "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+        "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+        "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+        "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+        "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+        "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+        "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+        "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+        "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+        "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+        "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+        "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+        "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+        "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+        "GM20B-PAL4-PDE-KIND-20261127",
+        "GM20B-PRIOR-BASELINE-RESTART-107334",
+        "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327"
+      ],
+      "fault_assessments": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。强制多采样附件门控未改，FL11_0游戏不覆盖Q1/FL11_1缺口。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "relation": "covered",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。历史首Present/SEQUENTIAL/FLIP重启或移除并未重演或解释；新的格式准入仅普通RGBA路径，旧BGRA行为有同条件屏幕对照，不能用本次成功给旧故障销案。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。历史首Present/SEQUENTIAL/FLIP重启或移除并未重演或解释；新的格式准入仅普通RGBA路径，旧BGRA行为有同条件屏幕对照，不能用本次成功给旧故障销案。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。历史首Present/SEQUENTIAL/FLIP重启或移除并未重演或解释；新的格式准入仅普通RGBA路径，旧BGRA行为有同条件屏幕对照，不能用本次成功给旧故障销案。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "relation": "covered",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "relation": "covered",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "relation": "covered",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。历史首Present/SEQUENTIAL/FLIP重启或移除并未重演或解释；新的格式准入仅普通RGBA路径，旧BGRA行为有同条件屏幕对照，不能用本次成功给旧故障销案。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。历史首Present/SEQUENTIAL/FLIP重启或移除并未重演或解释；新的格式准入仅普通RGBA路径，旧BGRA行为有同条件屏幕对照，不能用本次成功给旧故障销案。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "relation": "covered",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "relation": "covered",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。对应历史触发未被解释；只按未改动源码和本次有界功能/受控重启范围比较，不声明历史故障已修复。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "relation": "disjoint",
+          "reason": "本次仅给普通单样本RGBA8窗口backbuffer接入既有typed/pitched资源，并在既有拥有快照的CE窗口copy交换R/B。旧BGRA13/17字、GDI/旋转/scanout、资源引用/隔离/真实完成/WFI/故障恢复路径保留；六格式窗口、四入口、实际游戏输入/resize/退出及最新5fe实回退通过。中断路由/ISR/唤醒未改；Q3未解释卡死仍开放。",
+          "test_sha256": "531fb1af17c1de698e1c6bb178c0514eb9d9096250708c96cc43b0cd5619d4e3"
+        }
+      ]
     }
   ],
   "dxgkrnl_contracts": {

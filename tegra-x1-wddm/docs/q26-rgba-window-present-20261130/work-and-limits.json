@@ -1,0 +1,44 @@
+{
+  "classification": "Correctness repair and native game usability, no measured speedup",
+  "cause": "FTE uses ordinary RGBA8 DISCARD backbuffer. Old UMD routed only BGRA through typed/pitched runtime allocation; old KMD accepted only BGRA and had no R/B conversion in this copy. GPU image was valid but Present returned0x087a0001 and screen stayed wallpaper/blue.",
+  "repair": "Admit the same exact simple RGBA shape and encode X/Z remap in the owned17-word ordinary window CE copy. Preserve bounds/snapshot/refs/visibility/fences/WFI.",
+  "paired_format_result": "OldRGBA GPU57600/57600,screen0; newRGBA GPU57600/57600,screen57564/57600. BGRA unchanged at57564;36pixels are lower rounded window corners. Three affected public client ABIs checked; privatex86 offscreen lifetime/drawing also checked.",
+  "game": "Actual systemD3D11/dxgi andECtgd3d+NVK loaded. Scene/HUD/weapon visible, input rotates view,800x450 resize/minimize/restore/640x360 andnormal exit pass.",
+  "restore": {
+    "valid": true,
+    "boot": 122605,
+    "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+    },
+    "core_files": 103,
+    "selectors": 5,
+    "permanent": true,
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/restored-q26-pretrial-baseline.stdout",
+      "sha256": "086457f20428780403747af90383b5e0877f7dc80a142853ec96ab34b9cb3517"
+    },
+    "baseline": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/trial-inputs.json",
+      "sha256": "09042bb5902458829175af8b20782766666e97baceeaea86cccef95de6de8e4e"
+    },
+    "account_configuration_preserved": true,
+    "ram_note": "RAM is not written. Pretrial2500000 was transient owner state; observed1331200 after controlled restart. No speed comparison uses the differing state."
+  },
+  "limits": [
+    "Old blank game FPS is invalid as a before/after performance comparison.",
+    "Visual replay22.8FPS is not a steadyperformance result; RAM1331200 after reboot differs from pretrial2500000 owner setting, never changed by this task.",
+    "Internal FTE screenshot has inverted row convention; OS screenshot is upright. No new human panel observation is claimed.",
+    "Current IMMEDIATE-to-ONE present policy remains unchanged and must be investigated separately for uncapped performance.",
+    "No sRGB/HDR/MSAA/new scanout/rotation/FL11_1 claim. Historical faults remain open.",
+    "External power is not a prerequisite under latest explicit owner instruction. Actual power status is retained.",
+    "Q26 performance and Q27–31 remain open; this repair is not completion of the overall goal."
+  ]
+}

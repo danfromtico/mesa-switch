@@ -1,0 +1,15 @@
+PASS exact registered and device legacy identities; idempotence and unchanged normal path
+PASS unrecognized reference
+PASS different predecessor source_commit
+PASS different predecessor directory
+PASS different predecessor qualification
+PASS different predecessor qualification_sha256
+PASS different predecessor KMD
+PASS additional unaccepted component
+PASS modified reconstruction
+PASS modified raw hardware provenance
+PASS modified baseline case
+PASS open faults still block a new presentation candidate
+PASS one-time candidate evidence still mandatory
+PASS unexplained reboot still blocks candidate
+LEGACY_PREDECESSOR_TESTS_PASS

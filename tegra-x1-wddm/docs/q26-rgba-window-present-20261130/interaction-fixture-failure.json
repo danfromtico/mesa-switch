@@ -1,0 +1,16 @@
+{
+  "cause": "PowerShell treats boxed IntPtr.Zero as truthy; while(!$script:h) exited before window creation. The retained h stayed zero, first Shot rejected it. No keys or resize actions executed.",
+  "control": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/interaction-null-handle-control.stdout",
+    "sha256": "c2faf7f59107ea4672d0e017f3e322dab0029a7b3ca937648b98421c164b9c11"
+  },
+  "failed_result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction/result.json",
+    "sha256": "776bfd6599121416c499a1400798109524a61d341b701cfb97ceba758ca9378d"
+  },
+  "game_source": "FTE creates/shows D3D11 window during initialization; wait must explicitly compare IntPtr.Zero.",
+  "same_boot": 122418,
+  "code": 0,
+  "events": [],
+  "scope": "Fixture only; driver binaries unchanged. Retest only missing interaction behavior."
+}
