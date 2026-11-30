@@ -755,8 +755,8 @@ void start(void)
         resources.Memory[i].u.Memory.Length=sizeof(registers[i]);resources.Mapping[i]=registers[i];
     }
     resources.LicMapping=lic;
-    TestPmicAddressAdmission();
     TestSwBattControl();
+    TestPmicAddressAdmission();
     Setup();CHECK(TgGpuOpenPlatform(NULL,&resources)==STATUS_INVALID_PARAMETER);
     resources.Mapping[4]=NULL;
     CHECK(TgGpuOpenPlatform(&platform,&resources)==STATUS_DEVICE_CONFIGURATION_ERROR && !model.opens);
