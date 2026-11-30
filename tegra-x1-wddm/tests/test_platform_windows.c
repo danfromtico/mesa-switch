@@ -654,6 +654,22 @@ static void Setup(void)
     model.enable=0x55;model.voltage=80;
 }
 #ifndef TG_PLATFORM_FIXTURE_ONLY
+static void TestPmicAddressAdmission(void)
+{
+    const ULONG addresses[]={0,0x1c,0x30,0x31,0x33,0x34,0x80,MAXULONG};
+    for(UINT i=0;i<RTL_NUMBER_OF(addresses);++i) {
+        UCHAR address=0;
+        Setup();model.address=addresses[i];
+        CHECK(TgGpuOpenPlatform(&platform,&resources)==STATUS_SUCCESS);
+        const BOOLEAN valid=addresses[i]==0x31 || addresses[i]==0x33;
+        CHECK(TgGpuPlatformPreflight(&platform,&address)==
+            (valid?STATUS_SUCCESS:STATUS_DEVICE_PROTOCOL_ERROR));
+        CHECK(address==(valid?addresses[i]:0));
+        CHECK(model.claims==(valid?1u:0u) && !model.raw_writes);
+        CHECK(TgGpuClosePlatform(&platform)==STATUS_SUCCESS);
+    }
+}
+
 static void TestSwBattControl(void)
 {
     DECLARE_CONST_UNICODE_STRING(swbatt,L"\\Driver\\SwBatt");
@@ -739,6 +755,7 @@ void start(void)
         resources.Memory[i].u.Memory.Length=sizeof(registers[i]);resources.Mapping[i]=registers[i];
     }
     resources.LicMapping=lic;
+    TestPmicAddressAdmission();
     TestSwBattControl();
     Setup();CHECK(TgGpuOpenPlatform(NULL,&resources)==STATUS_INVALID_PARAMETER);
     resources.Mapping[4]=NULL;

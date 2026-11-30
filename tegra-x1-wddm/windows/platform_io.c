@@ -2352,7 +2352,8 @@ NTSTATUS TgGpuPlatformPreflight(TG_GPU_PLATFORM *p,UCHAR *address)
     deadline=KeQueryInterruptTime()+TG_PLATFORM_PREFLIGHT_BUDGET_100NS;
     status=preflight_query_ready(p,TG_GPU_PMIC_QUERY_ADDRESS,&value,deadline,&remaining_retries);
     if(!NT_SUCCESS(status))return status;
-    if(!value || value>0x7f)return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
+    /* This backend owns MAX77812 M1. Reject another rail before CLAIM_RAIL. */
+    if(value!=0x31u && value!=0x33u)return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
     UCHAR candidate=(UCHAR)value;
     /* Record verified PMIC address immediately so AbandonRail can unwind a
      * timed-out CLAIM_RAIL even when the caller's out-parameter is still 0. */
