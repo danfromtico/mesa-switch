@@ -98,6 +98,16 @@ void frame_pacing_contracts()
       CHECK(!failed.load());
       CHECK(static_cast<double>(now() - begin) / hz.QuadPart >= 5.0 / 60 - 0.001);
    }
+   // On ARM64 Windows, x86 thread-only and SRW-lock controls can report extra
+   // process handles briefly after join. All three pacer timers were
+   // observed closed while that unrelated count settled within 2 ms. Allow
+   // bounded thread teardown here, then require the same exact handle count.
+   const ULONGLONG teardown_deadline = GetTickCount64() + 100;
+   do {
+      CHECK(GetProcessHandleCount(GetCurrentProcess(), &after));
+      if (before == after) break;
+      Sleep(1);
+   } while (GetTickCount64() < teardown_deadline);
    CHECK(GetProcessHandleCount(GetCurrentProcess(), &after) && before == after);
    CHECK(SetEnvironmentVariableW(L"TGD3D_MAX_FPS", length ? saved : nullptr));
    std::puts("PASS: optional FPS cap 0/30/60, invalid configuration, independent device settings, real timer pacing, long-gap reset, concurrent callers and exact handle teardown (CPU timers only)");
