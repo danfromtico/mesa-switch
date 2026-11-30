@@ -80,12 +80,14 @@ enum tg_t214_dc_result tg_t214_dc_acquire(struct tg_t214_dc *dc,
     uint32_t enable = read_reg(io, T214_DC_INT_ENABLE);
     if ((mask & enable) || ((mask | enable) & T214_DC_VBLANK_INT))
         return TG_T214_DC_BUSY;
-    if (!tg_t214_dc_has_boot_mode(io) || active_address(io, NULL) != T214_GPU_POST_FB_BASE)
+    bool boot_visible;
+    if (!tg_t214_dc_has_boot_mode(io) || active_address(io, &boot_visible) != T214_GPU_POST_FB_BASE)
         return TG_T214_DC_MODE_MISMATCH;
 
     uint32_t act = read_reg(io, T214_DC_REG_ACT_CONTROL);
     dc->io = *io;
     dc->boot_hcounter = (act & T214_DC_WIN_A_HCOUNTER) != 0;
+    dc->boot_visible = boot_visible;
     dc->vblank = false;
     dc->owned = true;
     if (dc->boot_hcounter) {

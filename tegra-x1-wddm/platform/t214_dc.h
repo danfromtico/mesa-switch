@@ -80,6 +80,7 @@ struct tg_t214_dc {
     bool owned;
     bool vblank;
     bool boot_hcounter;
+    bool boot_visible;
 };
 
 enum tg_t214_dc_result {

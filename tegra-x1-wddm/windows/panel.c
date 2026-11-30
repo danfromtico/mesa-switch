@@ -86,11 +86,11 @@ NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
         boot.TargetId = 0;
     adapter->Panel.Boot = boot;
     adapter->Panel.PathRotation = D3DKMDT_VPPR_IDENTITY;
-    adapter->Panel.SourceVisible = TRUE;
+    adapter->Panel.SourceVisible = adapter->Panel.Dc.boot_visible;
     adapter->Panel.TargetActive = TRUE;
     adapter->Panel.Displayed = (TG_GPU_PANEL_FLIP){
         .Address = (UINT64)boot.PhysicAddress.QuadPart,
-        .Visible = TRUE,
+        .Visible = adapter->Panel.SourceVisible,
     };
     return STATUS_SUCCESS;
 }
