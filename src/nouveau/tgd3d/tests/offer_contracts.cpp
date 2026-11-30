@@ -361,7 +361,7 @@ static void resource_slice_reuse_contracts()
    DXGI_DDI_ARG_RECLAIMRESOURCES reclaim = {(DXGI_DDI_HDEVICE)&dev, list, &discarded, 1};
    CHECK(dxgi.pfnReclaimResources(&reclaim) == S_OK && !discarded);
    CHECK(resource_slice_alloc(a, &extra) == S_OK); slice_release(&dev, extra, 0);
-   dev.kt.pfnSetPriorityCb = [](HANDLE, const D3DDDICB_SETPRIORITY *v) APIENTRY -> HRESULT {
+   dev.kt.pfnSetPriorityCb = [](HANDLE, D3DDDICB_SETPRIORITY *v) APIENTRY -> HRESULT {
       CHECK(v->NumAllocations == 1 && v->pPriorities[0] == 0x78000000); return E_FAIL;
    };
    DXGI_DDI_ARG_SETRESOURCEPRIORITY priority = {};
