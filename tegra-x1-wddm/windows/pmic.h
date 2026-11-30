@@ -22,6 +22,17 @@
 #define TG_GPU_PMIC_RELEASE_RAIL      0x10du
 #define TG_GPU_PMIC_CLAIM_RAIL        0x10eu
 #define TG_GPU_PMIC_REPORT_EMC_FAILURE 0x10fu
+/* Optional SwitchFan DP rail extension, WinX Common/SwitchFan/dp_rail.h.
+ * These operations never address SwBatt's direct-I2C protocol. */
+#define TG_GPU_PMIC_DP_QUERY          0x110u
+#define TG_GPU_PMIC_DP_CLAIM          0x111u
+#define TG_GPU_PMIC_DP_ENABLE         0x112u
+#define TG_GPU_PMIC_DP_RELEASE        0x113u
+#define TG_GPU_PMIC_DP_SHARED_READ    0x114u
+#define TG_GPU_PMIC_DP_SHARED_LEVEL2  0x115u
+#define TG_GPU_DP_MAGIC               0x4450524cu
+#define TG_GPU_DP_ABI                 0x00010001u
+#define TG_GPU_DP_SHARED_IO           8u
 #define TG_GPU_LIVE_COUNTER_ABI       0x00020001u
 #define TG_GPU_EMC_VOTE_ABI           0x00010001u
 

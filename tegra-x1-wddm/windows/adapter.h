@@ -8,6 +8,7 @@
 #include "platform_io.h"
 #include "worker.h"
 #include "panel.h"
+#include "dock.h"
 #include "nvdec_adapter.h"
 #include "diagnostic_events.h"
 
@@ -32,6 +33,7 @@ typedef struct _TG_GPU_ADAPTER {
     TG_GPU_WORKER Worker;
     TG_GPU_PANEL Panel;
     TG_GPU_BRIGHTNESS Brightness;
+    TG_GPU_DOCK Dock;
     TG_NVDEC_ADAPTER Video;
     volatile LONG64 StartupDiagnostic;
     enum tg_gpu_adapter_state State;

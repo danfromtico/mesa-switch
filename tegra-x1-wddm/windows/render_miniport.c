@@ -192,6 +192,10 @@ static NTSTATUS start_device(PVOID context,DXGK_START_INFO *start,
     *sources=*children=1;
     a->Panel.ChildReported=TRUE;
     record_status(L"AulaBrightnessStatus",TgGpuBrightnessStart(a));
+    NTSTATUS dock_status=TgGpuDockStart(a);
+    record_status(L"DockStatus",dock_status);
+    if(dock_status==STATUS_SUCCESS)*children=2;
+    else a->Dock.Reported=FALSE;
 #endif
     if(status==STATUS_SUCCESS)TgNvdecAdapterInitialize(a);
     if (NT_SUCCESS(status)) {
@@ -210,6 +214,8 @@ static NTSTATUS set_power(PVOID context,ULONG uid,DEVICE_POWER_STATE state,POWER
     PAGED_CODE();
 #ifdef TG_GPU_PANEL_WDDM
     TG_GPU_ADAPTER *a=context;
+    if(a&&TgGpuDockTarget(a,uid))
+        return TgGpuDockSetTarget(a,uid,a->Dock.DesiredMode,state==PowerDeviceD0);
     if(a && a->Resources.AulaBrightness && a->Panel.ChildReported && uid==a->Panel.Boot.TargetId)
         return TgGpuPanelSetTargetActive(a,state==PowerDeviceD0);
 #endif

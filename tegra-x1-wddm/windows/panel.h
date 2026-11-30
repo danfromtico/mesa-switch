@@ -35,6 +35,9 @@ _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgGpuPanelSetVisibility(struct _TG_GPU_ADAPTER *adapter, BOOLEAN visible);
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgGpuPanelSetTargetActive(struct _TG_GPU_ADAPTER *adapter, BOOLEAN active);
+/* Replace the internal fetch with hidden reserved POST before another output
+ * takes source 0. A modeset must not leave the previous VidMm primary live. */
+NTSTATUS TgGpuPanelPark(struct _TG_GPU_ADAPTER *adapter);
 _IRQL_requires_max_(DISPATCH_LEVEL)
 NTSTATUS TgGpuPanelSynchronize(struct _TG_GPU_ADAPTER *adapter, PKSYNCHRONIZE_ROUTINE routine,
     PVOID context);

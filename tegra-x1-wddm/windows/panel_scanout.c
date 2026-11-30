@@ -89,6 +89,12 @@ static BOOLEAN confirm_flip(PVOID context)
 
 static NTSTATUS flip(TG_GPU_ADAPTER *adapter, TG_GPU_PANEL_FLIP scanout, BOOLEAN mode_change)
 {
+    if(adapter->Dock.Selected) {
+        const struct tg_dp_mode *mode=tg_dp_mode(adapter->Dock.ActiveMode);
+        TG_DOCK_FLIP d={.Address=scanout.Address,.PresentId=scanout.PresentId,
+            .Pitch=mode?mode->width*4:0,.Visible=scanout.Visible};
+        return TgGpuDockFlip(adapter,&d,mode_change||scanout.Immediate);
+    }
     FLIP_ACTION action = {&adapter->Panel, scanout, STATUS_UNSUCCESSFUL};
     /* A modeset has no scheduled flip receipt to retire the previous primary.
      * Keep the PASSIVE-level call alive until its address and layout are active.
@@ -132,8 +138,13 @@ static NTSTATUS flip(TG_GPU_ADAPTER *adapter, TG_GPU_PANEL_FLIP scanout, BOOLEAN
     return mode_change ? STATUS_IO_TIMEOUT : STATUS_INVALID_PARAMETER;
 }
 
-static bool storage_matches(const TG_GPU_PRIMARY_ALLOCATION_REQUEST *allocation)
+static bool storage_matches(const TG_GPU_ADAPTER *adapter,const TG_GPU_PRIMARY_ALLOCATION_REQUEST *allocation)
 {
+    if(adapter->Dock.Selected) {
+        const struct tg_dp_mode *mode=tg_dp_mode(adapter->Dock.ActiveMode);
+        return mode&&allocation->Rotation==D3DDDI_ROTATION_IDENTITY&&allocation->Width==mode->width&&
+            allocation->Height==mode->height&&allocation->Pitch==mode->width*4;
+    }
     return allocation->Rotation == D3DDDI_ROTATION_IDENTITY &&
         allocation->Width == T214_DC_PANEL_WIDTH && allocation->Height == T214_DC_PANEL_HEIGHT &&
         allocation->Pitch == T214_DC_PANEL_PITCH;
@@ -147,6 +158,7 @@ static NTSTATUS APIENTRY set_primary(HANDLE context, const DXGKARG_SETVIDPNSOURC
     if (args->Flags.FlipImmediate || args->Flags.FlipStereo || args->ContextCount > 1)
         return STATUS_NOT_SUPPORTED;
     TG_GPU_PANEL_FLIP scanout = {.Address = T214_GPU_POST_FB_BASE, .Visible = TRUE};
+    if(adapter->Dock.Selected)scanout=(TG_GPU_PANEL_FLIP){0};
     if (args->hAllocation) {
         if (args->PrimarySegment != TG_GPU_SCANOUT_SEGMENT)
             return STATUS_NOT_SUPPORTED;
@@ -154,12 +166,13 @@ static NTSTATUS APIENTRY set_primary(HANDLE context, const DXGKARG_SETVIDPNSOURC
         NTSTATUS status = TgGpuGetScanoutSurface(&adapter->Engine, args->hAllocation, &allocation);
         if (!NT_SUCCESS(status))
             return status;
-        if (!storage_matches(&allocation))
+        if (!storage_matches(adapter,&allocation))
             return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE_MODE;
         status = TgGpuResolveScanoutAddress(&adapter->Tables,
-            (UINT64)args->PrimaryAddress.QuadPart, T214_GPU_POST_FB_SIZE, &scanout.Address);
+            (UINT64)args->PrimaryAddress.QuadPart, allocation.Buffer.bytes, &scanout.Address);
         if (!NT_SUCCESS(status))
             return status;
+        scanout.Visible=TRUE;
     } else if (!args->Flags.ModeChange) {
         return STATUS_INVALID_PARAMETER;
     }
@@ -172,15 +185,15 @@ static bool full_surface(const RECT *rect, UINT width, UINT height)
         rect->right == (LONG)width && rect->bottom == (LONG)height;
 }
 
-static bool native_plane(const DXGK_MULTIPLANE_OVERLAY_ATTRIBUTES3 *plane,
+static bool native_plane(const TG_GPU_ADAPTER *adapter,const DXGK_MULTIPLANE_OVERLAY_ATTRIBUTES3 *plane,
     const TG_GPU_PRIMARY_ALLOCATION_REQUEST *allocation)
 {
     /* The UMD has already rotated pixels into portrait storage. */
-    return plane->Rotation == D3DDDI_ROTATION_IDENTITY && storage_matches(allocation) &&
+    return plane->Rotation == D3DDDI_ROTATION_IDENTITY && storage_matches(adapter,allocation) &&
         !plane->Flags.Value &&
         full_surface(&plane->SrcRect, allocation->Width, allocation->Height) &&
-        full_surface(&plane->DstRect, T214_DC_PANEL_WIDTH, T214_DC_PANEL_HEIGHT) &&
-        (full_surface(&plane->ClipRect, T214_DC_PANEL_WIDTH, T214_DC_PANEL_HEIGHT) ||
+        full_surface(&plane->DstRect, allocation->Width, allocation->Height) &&
+        (full_surface(&plane->ClipRect, allocation->Width, allocation->Height) ||
             (!plane->ClipRect.left && !plane->ClipRect.top &&
              !plane->ClipRect.right && !plane->ClipRect.bottom)) &&
         !plane->Blend.Value &&
@@ -224,10 +237,10 @@ static NTSTATUS APIENTRY set_primary_mpo(HANDLE context,
         NTSTATUS status = TgGpuGetScanoutSurface(&adapter->Engine, primary->hAllocation, &allocation);
         if (!NT_SUCCESS(status))
             return status;
-        if (!native_plane(&plane->PlaneAttributes, &allocation))
+        if (!native_plane(adapter,&plane->PlaneAttributes, &allocation))
             return STATUS_INVALID_PARAMETER;
         status = TgGpuResolveScanoutAddress(&adapter->Tables,
-            (UINT64)primary->SegmentAddress.QuadPart, T214_GPU_POST_FB_SIZE, &scanout.Address);
+            (UINT64)primary->SegmentAddress.QuadPart, allocation.Buffer.bytes, &scanout.Address);
         if (!NT_SUCCESS(status))
             return status;
     }
@@ -253,13 +266,13 @@ static NTSTATUS APIENTRY check_mpo(HANDLE context, DXGKARG_CHECKMULTIPLANEOVERLA
         TG_GPU_ADAPTER *adapter = context;
         TG_GPU_PRIMARY_ALLOCATION_REQUEST allocation;
         if (NT_SUCCESS(TgGpuGetScanoutSurface(&adapter->Engine, plane->hAllocation, &allocation)))
-            args->Supported = native_plane(&plane->PlaneAttributes, &allocation);
+            args->Supported = native_plane(adapter,&plane->PlaneAttributes, &allocation);
     }
     return STATUS_SUCCESS;
 }
 
 typedef struct _VBLANK_ACTION {
-    TG_GPU_PANEL *Panel;
+    TG_GPU_ADAPTER *Adapter;
     DXGK_INTERRUPT_TYPE Type;
     BOOLEAN Enable;
 } VBLANK_ACTION;
@@ -267,13 +280,14 @@ typedef struct _VBLANK_ACTION {
 static BOOLEAN control_vblank(PVOID context)
 {
     const VBLANK_ACTION *action = context;
-    TG_GPU_PANEL *panel = action->Panel;
+    TG_GPU_PANEL *panel = &action->Adapter->Panel;
     if (action->Type == DXGK_INTERRUPT_CRTC_VSYNC)
         panel->NotifyVBlank = action->Enable;
     else
         panel->NotifyMpoVBlank = action->Enable;
-    tg_t214_dc_set_vblank(&panel->Dc, !panel->Stopping &&
+    tg_t214_dc_set_vblank(&panel->Dc, !panel->Stopping && !action->Adapter->Dock.Selected &&
         (panel->NotifyVBlank || panel->NotifyMpoVBlank));
+    TgGpuDockControlVblank(action->Adapter);
     return TRUE;
 }
 
@@ -288,7 +302,7 @@ static NTSTATUS APIENTRY control_interrupt(HANDLE context, DXGK_INTERRUPT_TYPE t
         return STATUS_NOT_SUPPORTED;
     if (!adapter->Panel.Dc.owned)
         return enable ? STATUS_DEVICE_NOT_READY : STATUS_SUCCESS;
-    VBLANK_ACTION action = {&adapter->Panel, type, enable};
+    VBLANK_ACTION action = {adapter, type, enable};
     return TgGpuPanelSynchronize(adapter, control_vblank, &action);
 }
 
@@ -305,6 +319,7 @@ static BOOLEAN panel_interrupt(PVOID context, ULONG message)
     if (vblank) {
         struct tg_t214_dc_scanout active;
         (VOID)TgGpuPanelReadLatched(panel, &active);
+        if(adapter->Dock.Selected)return TRUE;
 
         const DXGKRNL_INTERFACE *dxgk = &adapter->Engine.Dxgk;
         if (panel->NotifyMpoVBlank) {
@@ -343,6 +358,7 @@ static BOOLEAN panel_interrupt(PVOID context, ULONG message)
         return TRUE;
     }
 
+    if(TgGpuDockInterrupt(adapter))return TRUE;
     return TgGpuServiceFaultIsr(&adapter->Engine.FaultIsr, &adapter->Engine.Dxgk);
 }
 
@@ -352,7 +368,7 @@ static NTSTATUS APIENTRY get_scanline(HANDLE context, DXGKARG_GETSCANLINE *args)
     PAGED_CODE();
     if (!adapter || !args)
         return STATUS_INVALID_PARAMETER;
-    if (args->VidPnTargetId != adapter->Panel.Boot.TargetId)
+    if (args->VidPnTargetId != adapter->Panel.Boot.TargetId && !TgGpuDockTarget(adapter,args->VidPnTargetId))
         return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET;
     /* VBlank IRQs prove frame boundaries. They do not read a raster counter. */
     return STATUS_NOT_SUPPORTED;

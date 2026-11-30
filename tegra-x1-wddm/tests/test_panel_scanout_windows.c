@@ -19,6 +19,8 @@ void *memset(void *p,int value,size_t n)
 { UCHAR *d=p;while(n--)*d++=(UCHAR)value;return p; }
 void *memcpy(void *p,const void *s,size_t n)
 { UCHAR *d=p;const UCHAR *b=s;while(n--)*d++=*b++;return p; }
+int memcmp(const void *x,const void *y,size_t n)
+{const UCHAR*a=x,*b=y;while(n--){if(*a!=*b)return *a-*b;++a;++b;}return 0;}
 #define DC_CHECK CHECK
 #include "dc_model.h"
 
@@ -627,6 +629,11 @@ void start(void)
     const struct tg_t214_dc_scanout post={T214_GPU_POST_FB_BASE,true};
     CHECK(tg_t214_dc_queue_surface(&adapter.Panel.Dc,&post,false)==TG_T214_DC_OK);
     latch(&model,true);
+    CHECK(TgGpuPanelPark(&adapter)==STATUS_SUCCESS&&!adapter.Panel.TargetActive&&adapter.Panel.Dc.owned);
+    active_is(T214_GPU_POST_FB_BASE,FALSE);
+    CHECK(adapter.Panel.Displayed.Address==T214_GPU_POST_FB_BASE&&!adapter.Panel.Pending.Address&&!adapter.Panel.Displayed.PresentId);
+    CHECK(TgGpuPanelSetTargetActive(&adapter,TRUE)==STATUS_SUCCESS);
+    active_is(T214_GPU_POST_FB_BASE,TRUE);
     CHECK(TgGpuPanelStop(&adapter)==STATUS_SUCCESS && !adapter.Panel.Dc.owned);
     check_reported_child(&d); /* A released DC still identifies the same outlet. */
     CHECK(model.active[T214_DC_WIN_A_STRIDE]==2880 && !(model.active[T214_DC_WIN_A_OPTIONS]&0x15));

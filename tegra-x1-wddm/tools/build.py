@@ -315,7 +315,7 @@ objects = []
 for source in [*core, power, clock, *nvdec_core, root / "platform/t214_nvdec.c",
                root / "windows/nvdec_backend.c", root / "windows/nvdec_adapter.c",
                root / "platform/t214_dc.c", root / "platform/aula_dsi.c", root / "platform/t210_dpaux.c", root / "platform/t210_dp_link.c", root / "platform/t210_sor.c", root / "platform/t210_dock_clock.c", root / "platform/t210_dp_video.c", root / "windows/resources.c",
-               root / "windows/panel_brightness.c", root / "windows/dock_request.c",
+               root / "windows/panel_brightness.c", root / "windows/dock_request.c", root / "windows/dock.c", root / "windows/dock_modes.c",
                root / "windows/panel.c", root / "windows/panel_vidpn.c",
                root / "windows/panel_scanout.c",
                root / "windows/private_memory.c", root / "windows/nvdec_memory.c", root / "windows/paging.c",
@@ -383,6 +383,9 @@ if args.windows_tests:
     context_test = args.out / "test_context_windows.obj"
     inactive_video = args.out / "nvdec_inactive_fixture.obj"
     inactive_brightness = args.out / "brightness_inactive_fixture.obj"
+    inactive_dock = args.out / "dock_inactive_fixture.obj"
+    subprocess.run([args.clang_cl,*flags,"/clang:-funwind-tables",f"/Fo{inactive_dock}","--",
+                    str(root / "tests/dock_inactive_fixture.c")],check=True)
     subprocess.run([args.clang_cl, *flags, "/clang:-funwind-tables", f"/Fo{inactive_video}", "--",
                     str(root / "tests/nvdec_inactive_fixture.c")], check=True)
     subprocess.run([args.clang_cl,*flags,"/clang:-funwind-tables",f"/Fo{inactive_brightness}","--",
@@ -393,14 +396,15 @@ if args.windows_tests:
     subprocess.run([args.link, "/nologo", "/machine:arm64", "/subsystem:console,10.0",
                     "/entry:start", "/include:_load_config_used", "/nodefaultlib", "/release", "/opt:ref", "/timestamp:0",
                     f"/out:{args.out / 'test-context.exe'}", str(context_test),
-                    str(inactive_video), str(inactive_brightness), str(platform_io_model), str(library), str(sdk_lib)], check=True)
+                    str(inactive_video), str(inactive_brightness), str(inactive_dock), str(platform_io_model), str(library), str(sdk_lib)], check=True)
     timings_test = args.out / "test_panel_timings_windows.obj"
     subprocess.run([args.clang_cl, *flags, "/clang:-funwind-tables", f"/Fo{timings_test}", "--",
                     str(root / "tests/test_panel_timings_windows.c")], check=True)
     subprocess.run([args.link, "/nologo", "/machine:arm64", "/subsystem:console,10.0",
                     "/entry:start", "/include:_load_config_used", "/nodefaultlib", "/release", "/opt:ref", "/timestamp:0",
                     f"/out:{args.out / 'test-panel-timings.exe'}", str(timings_test),
-                    str(args.out / "panel_vidpn.obj"), str(sdk_lib)], check=True)
+                    str(args.out / "panel_vidpn.obj"), str(args.out / "dock_modes.obj"),
+                    str(args.out / "t210_dp_video.obj"), str(sdk_lib)], check=True)
     # Keep real WDK layouts/backend code, substituting only shared clock data
     # so synchronous latch waits can execute in a user-mode ARM64 fixture.
     scanout_models = []
@@ -415,7 +419,8 @@ if args.windows_tests:
     subprocess.run([args.link, "/nologo", "/machine:arm64", "/subsystem:console,10.0",
                     "/entry:start", "/include:_load_config_used", "/nodefaultlib", "/release", "/opt:ref", "/timestamp:0",
                     f"/out:{args.out / 'test-panel-scanout.exe'}", *map(str, scanout_models),
-                    str(args.out / "t214_dc.obj"), str(sdk_lib)], check=True)
+                    str(args.out / "t214_dc.obj"), str(inactive_dock), str(args.out / "dock_modes.obj"),
+                    str(args.out / "t210_dp_video.obj"), str(sdk_lib)], check=True)
     brightness_models=[]
     for source in [root / "tests/test_brightness_windows.c",root / "windows/panel_brightness.c"]:
         obj=args.out / (source.stem + "_model.obj")
@@ -514,6 +519,21 @@ if args.windows_tests:
                     "/include:_load_config_used","/nodefaultlib","/release","/opt:ref","/timestamp:0",
                     f"/out:{args.out / 'test-dock-resources.exe'}",str(dock_resource_test),
                     str(args.out / "resources.obj"),str(args.out / "t214_dc.obj"),str(sdk_lib)],check=True)
+    # Coordinator model substitutes hardware boundaries. Keep the production
+    # EDID/TU/mode parser; give the unused register entry points private names
+    # so the model's explicit hardware substitutes cannot shadow that parser.
+    dock_video_modes=args.out / "dock_video_modes_model.obj"
+    dock_video_entries=("start","stop","queue","latched","vblank","ack_vblank")
+    subprocess.run([args.clang_cl,*flags,"/clang:-funwind-tables",
+                    *[f"/Dtg_dp_video_{n}=tg_unused_video_{n}" for n in dock_video_entries],
+                    f"/Fo{dock_video_modes}","--",str(root / "platform/t210_dp_video.c")],check=True)
+    dock_test=args.out / "test_dock_windows.obj"
+    subprocess.run([args.clang_cl,*flags,"/DRELOCATABLE_USER_SHARED_DATA","/clang:-funwind-tables",
+                    f"/Fo{dock_test}","--",str(root / "tests/test_dock_windows.c")],check=True)
+    subprocess.run([args.link,"/nologo","/machine:arm64","/subsystem:console,10.0","/entry:start",
+                    "/include:_load_config_used","/nodefaultlib","/release","/opt:ref","/timestamp:0",
+                    f"/out:{args.out / 'test-dock.exe'}",str(dock_test),str(dock_video_modes),
+                    str(args.out / "dock_modes.obj"),str(sdk_lib)],check=True)
 
 def copy_firmware(dest):
     for filename in gr_names:

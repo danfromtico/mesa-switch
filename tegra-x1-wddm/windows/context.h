@@ -64,6 +64,7 @@ struct _TG_GPU_CONTEXT_ENGINE {
     DXGKRNL_INTERFACE Dxgk;
     /* Per-start state begins here. */
     TG_GPU_TABLE_SEGMENT *Tables;
+    BOOLEAN DockScanout; /* complete optional real-board resource bundle */
     TG_GPU_CONTEXT_WORK *Active;
     TG_GPU_CONTEXT_WORK *Notification;
     PVOID QueueOwner;

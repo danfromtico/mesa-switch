@@ -204,15 +204,42 @@ NTSTATUS TgGpuPanelSetTargetActive(TG_GPU_ADAPTER *adapter, BOOLEAN active)
     return NT_SUCCESS(status)?TgGpuBrightnessPower(adapter,active):status;
 }
 
+static BOOLEAN park_dc(PVOID context)
+{
+    PANEL_ACTION *action=context;TG_GPU_PANEL *panel=&action->Adapter->Panel;
+    struct tg_t214_dc_scanout active;
+    action->Result=TG_T214_DC_BUSY;
+    if(!TgGpuPanelReadLatched(panel,&active))return TRUE;
+    if(active.address==T214_GPU_POST_FB_BASE&&!active.visible) {
+        panel->Pending=(TG_GPU_PANEL_FLIP){0};
+        panel->Displayed=(TG_GPU_PANEL_FLIP){.Address=T214_GPU_POST_FB_BASE};
+        panel->TargetActive=FALSE;action->Result=TG_T214_DC_OK;return TRUE;
+    }
+    enum tg_t214_dc_result r=tg_t214_dc_queue_scanout(&panel->Dc,T214_GPU_POST_FB_BASE,false);
+    if(r!=TG_T214_DC_OK)action->Result=r;
+    return TRUE;
+}
+NTSTATUS TgGpuPanelPark(TG_GPU_ADAPTER *adapter)
+{
+    PAGED_CODE();
+    if(!adapter||!adapter->Panel.Dc.owned||adapter->Panel.Stopping)return STATUS_DEVICE_NOT_READY;
+    PANEL_ACTION action={.Adapter=adapter};NTSTATUS s=wait_for_panel(&action,park_dc);
+    return s==STATUS_SUCCESS?TgGpuBrightnessPower(adapter,FALSE):s;
+}
+
 static NTSTATUS APIENTRY stop_device(PVOID context)
 {
-    NTSTATUS status = TgGpuPanelStop(context);
+    NTSTATUS status = TgGpuDockStop(context);
+    if(status!=STATUS_SUCCESS)return status;
+    status = TgGpuPanelStop(context);
     return NT_SUCCESS(status) ? TgGpuDdiStopDevice(context) : status;
 }
 
 static NTSTATUS APIENTRY remove_device(PVOID context)
 {
-    NTSTATUS status = TgGpuPanelStop(context);
+    NTSTATUS status = TgGpuDockStop(context);
+    if(status!=STATUS_SUCCESS)return status;
+    status = TgGpuPanelStop(context);
     return NT_SUCCESS(status) ? TgGpuDdiRemoveDevice(context) : status;
 }
 
@@ -238,16 +265,26 @@ static NTSTATUS query_children(PVOID context, PDXGK_CHILD_DESCRIPTOR children, U
         return STATUS_INVALID_PARAMETER;
     if (!adapter->Panel.ChildReported)
         return STATUS_DEVICE_NOT_READY;
-    /* One reported child requires its descriptor and a zero terminator. */
-    if (bytes < 2 * sizeof(*children))
+    const ULONG count=adapter->Dock.Reported?2:1;
+    if (bytes < (count+1) * sizeof(*children))
         return STATUS_BUFFER_TOO_SMALL;
-    RtlZeroMemory(children, 2 * sizeof(*children));
+    RtlZeroMemory(children, (count+1) * sizeof(*children));
     children[0].ChildDeviceType = TypeVideoOutput;
     children[0].ChildCapabilities.HpdAwareness = HpdAwarenessAlwaysConnected;
     children[0].ChildCapabilities.Type.VideoOutput.InterfaceTechnology = D3DKMDT_VOT_INTERNAL;
     children[0].ChildCapabilities.Type.VideoOutput.MonitorOrientationAwareness = D3DKMDT_MOA_NONE;
     children[0].ChildUid = adapter->Panel.Boot.TargetId;
     children[0].AcpiUid = adapter->Panel.Boot.AcpiId;
+    if(count==2) {
+        children[1].ChildDeviceType=TypeVideoOutput;
+        /* Passive AUX polling generates real connection-change indications.
+         * This emulates interruptible HPD; no unassigned AUX IRQ is enabled. */
+        children[1].ChildCapabilities.HpdAwareness=HpdAwarenessInterruptible;
+        children[1].ChildCapabilities.Type.VideoOutput.InterfaceTechnology=D3DKMDT_VOT_DISPLAYPORT_EXTERNAL;
+        children[1].ChildCapabilities.Type.VideoOutput.MonitorOrientationAwareness=D3DKMDT_MOA_NONE;
+        children[1].ChildUid=adapter->Dock.Target;
+        InterlockedExchange(&adapter->Dock.NotifyReady,TRUE);
+    }
     return STATUS_SUCCESS;
 }
 
@@ -259,22 +296,23 @@ static NTSTATUS query_child_status(PVOID context, PDXGK_CHILD_STATUS status, BOO
         return STATUS_INVALID_PARAMETER;
     if (!adapter->Panel.ChildReported)
         return STATUS_DEVICE_NOT_READY;
-    if (status->ChildUid != adapter->Panel.Boot.TargetId)
+    if (status->ChildUid != adapter->Panel.Boot.TargetId && !TgGpuDockTarget(adapter,status->ChildUid))
         return STATUS_INVALID_PARAMETER;
     if (status->Type != StatusConnection)
         return STATUS_NOT_SUPPORTED;
-    status->HotPlug.Connected = TRUE;
+    status->HotPlug.Connected = TgGpuDockTarget(adapter,status->ChildUid)?TgGpuDockConnected(adapter):TRUE;
     return STATUS_SUCCESS;
 }
 
 static NTSTATUS query_device_descriptor(PVOID context, ULONG uid, PDXGK_DEVICE_DESCRIPTOR descriptor)
 {
-    const TG_GPU_ADAPTER *adapter = context;
+    TG_GPU_ADAPTER *adapter = context;
     PAGED_CODE();
     if (!adapter || !descriptor)
         return STATUS_INVALID_PARAMETER;
     if (!adapter->Panel.ChildReported)
         return STATUS_DEVICE_NOT_READY;
+    if(TgGpuDockTarget(adapter,uid))return TgGpuDockDescriptor(adapter,descriptor);
     if (uid != adapter->Panel.Boot.TargetId)
         return STATUS_INVALID_PARAMETER;
     /* The internal DSI panel supplies its mode through RecommendMonitorModes. */
@@ -287,9 +325,30 @@ static NTSTATUS APIENTRY recommend_monitor_modes(HANDLE context, const DXGKARG_R
     PAGED_CODE();
     if (!adapter || !args || !args->pMonitorSourceModeSetInterface)
         return STATUS_INVALID_PARAMETER;
-    if (!adapter->Panel.ChildReported || args->VideoPresentTargetId != adapter->Panel.Boot.TargetId)
+    if (!adapter->Panel.ChildReported || (args->VideoPresentTargetId != adapter->Panel.Boot.TargetId &&
+        !TgGpuDockTarget(adapter,args->VideoPresentTargetId)))
         return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET;
     const DXGK_MONITORSOURCEMODESET_INTERFACE *modes = args->pMonitorSourceModeSetInterface;
+    if(TgGpuDockTarget(adapter,args->VideoPresentTargetId)) {
+        ULONG mask=TgGpuDockModes(adapter);
+        if(!mask)return STATUS_DEVICE_NOT_READY;
+        for(ULONG id=2;id;--id)if(mask&id) {
+            D3DKMDT_MONITOR_SOURCE_MODE *mode;
+            NTSTATUS s=modes->pfnCreateNewModeInfo(args->hMonitorSourceModeSet,&mode);
+            if(!NT_SUCCESS(s))return s;
+            TgGpuDockSignal(id,&mode->VideoSignalInfo);
+            mode->ColorBasis=D3DKMDT_CB_SRGB;
+            mode->ColorCoeffDynamicRanges=(D3DKMDT_COLOR_COEFF_DYNAMIC_RANGES){8,8,8,0};
+            mode->Origin=D3DKMDT_MCO_DRIVER;
+            mode->Preference=id==(mask&2?2u:1u)?D3DKMDT_MP_PREFERRED:D3DKMDT_MP_NOTPREFERRED;
+            s=modes->pfnAddMode(args->hMonitorSourceModeSet,mode);
+            if(!NT_SUCCESS(s)) {
+                (VOID)modes->pfnReleaseModeInfo(args->hMonitorSourceModeSet,mode);
+                if(s!=STATUS_GRAPHICS_MODE_ALREADY_IN_MODESET)return s;
+            }
+        }
+        return STATUS_SUCCESS;
+    }
     D3DKMDT_MONITOR_SOURCE_MODE *mode;
     NTSTATUS status = modes->pfnCreateNewModeInfo(args->hMonitorSourceModeSet, &mode);
     if (!NT_SUCCESS(status))
@@ -311,10 +370,11 @@ static NTSTATUS APIENTRY update_monitor_link_info(HANDLE context, DXGKARG_UPDATE
     PAGED_CODE();
     if (!adapter || !args)
         return STATUS_INVALID_PARAMETER;
-    if (!adapter->Panel.ChildReported || args->VideoPresentTargetId != adapter->Panel.Boot.TargetId)
+    if (!adapter->Panel.ChildReported || (args->VideoPresentTargetId != adapter->Panel.Boot.TargetId &&
+        !TgGpuDockTarget(adapter,args->VideoPresentTargetId)))
         return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET;
 
-    /* The inherited DSI link runs fixed-rate SDR without link dithering. */
+    /* Both paths expose RGB8 SDR without link dithering. */
     args->MonitorLinkInfo.Capabilities.Value = 0;
     args->MonitorLinkInfo.DitheringSupport = (D3DKMDT_WIRE_FORMAT_AND_PREFERENCE){0};
     return STATUS_SUCCESS;

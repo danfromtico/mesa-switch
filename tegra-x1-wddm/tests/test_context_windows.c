@@ -1451,6 +1451,26 @@ __declspec(noinline) static void TestAllocations(TG_GPU_CONTEXT_ENGINE *e,TG_GPU
         CHECK(primary.ModeRotation==rotation && primary.Rotation==D3DDDI_ROTATION_IDENTITY &&
               primary.Width==720 && primary.Height==1280 && primary.Pitch==2880);
     }
+    /* Complete dock resources admit the two RGB8 external extents without
+     * changing the private ABI or the 16 MiB VidMm scanout reservation. */
+    for(UINT external=0;external<2;++external) {
+        shared.Width=external?1920:1280;shared.Height=external?1080:720;
+        CHECK(TgGpuDdiGetStandardAllocationDriverData(&surface_adapter,&standard)==STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE_MODE);
+        surface_adapter.Engine.DockScanout=TRUE;
+        CHECK(TgGpuDdiGetStandardAllocationDriverData(&surface_adapter,&standard)==STATUS_SUCCESS);
+        CHECK(primary.Width==shared.Width&&primary.Height==shared.Height&&primary.Pitch==shared.Width*4&&
+            primary.Buffer.bytes==(UINT64)shared.Width*shared.Height*4&&primary.ModeRotation==D3DDDI_ROTATION_IDENTITY);
+        CHECK(ddi->DxgkDdiCreateAllocation(e,&create)==STATUS_INVALID_PARAMETER);
+        e->DockScanout=TRUE;
+        CHECK(ddi->DxgkDdiCreateAllocation(e,&create)==STATUS_SUCCESS&&info[0].Size==primary.Buffer.bytes&&!e->AllocationBytes);
+        CHECK(TgGpuGetScanoutSurface(e,info[0].hAllocation,&scanout)==STATUS_SUCCESS&&scanout.Pitch==primary.Pitch);
+        CHECK(ddi->DxgkDdiDestroyAllocation(e,&destroy)==STATUS_SUCCESS);
+        primary.ModeRotation=D3DDDI_ROTATION_90;
+        CHECK(ddi->DxgkDdiCreateAllocation(e,&create)==STATUS_INVALID_PARAMETER);
+        primary.ModeRotation=D3DDDI_ROTATION_IDENTITY;primary.Buffer.bytes+=4;
+        CHECK(ddi->DxgkDdiCreateAllocation(e,&create)==STATUS_INVALID_PARAMETER);
+        e->DockScanout=surface_adapter.Engine.DockScanout=FALSE;
+    }
     info[0].pPrivateDriverData=&desc[0];
     info[0].PrivateDriverDataSize=sizeof(desc[0]);
     desc[0].flags=0;desc[0].bytes=TG_GPU_MEMORY_BUDGET_BYTES-TG_GPU_SCANOUT_SEGMENT_BYTES+1;
@@ -2633,6 +2653,14 @@ NTSTATUS TgGpuStopHardware(TG_GPU_HARDWARE *h)
 static __declspec(noinline) VOID TestAdapterTerminalShutdown(const DXGKRNL_INTERFACE *dxgk)
 {
     static TG_GPU_ADAPTER a;
+    extern NTSTATUS TgDockFixtureStopStatus;
+    memset(&a,0,sizeof(a));TgGpuInitializeContextLifetime(&a.Engine);
+    a.EngineReady=TRUE;a.State=TgGpuAdapterReady;
+    TgDockFixtureStopStatus=STATUS_IO_TIMEOUT;
+    CHECK(TgGpuSetAdapterPowerState(&a,DISPLAY_ADAPTER_HW_ID,PowerDeviceD3,PowerActionShutdownOff)==STATUS_IO_TIMEOUT);
+    CHECK(a.ShutdownFinal&&a.Engine.ShutdownFinal&&a.Engine.Resetting&&a.State==TgGpuAdapterSuspended);
+    CHECK(TgGpuSetAdapterPowerState(&a,DISPLAY_ADAPTER_HW_ID,PowerDeviceD0,PowerActionNone)==STATUS_INVALID_DEVICE_STATE);
+    TgDockFixtureStopStatus=STATUS_SUCCESS;
     static TG_GPU_TABLE_SEGMENT tables;
     static ULONG shutdown_gpu_regs[T214_GPU_REG_SIZE/4];
     static ULONG shutdown_lic_regs[T214_GPU_LIC_SIZE/4];

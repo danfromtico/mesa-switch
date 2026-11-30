@@ -32,6 +32,8 @@ NTSTATUS APIENTRY TgGpuDdiResetFromTimeout(HANDLE adapter)
         return STATUS_INVALID_DEVICE_STATE;
     trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,0,0);
     a->State=TgGpuAdapterResetting;
+    status=TgGpuDockStop(a);
+    if(status!=STATUS_SUCCESS)return status;
     status=TgGpuDisarmFaultIsr(&a->Engine.FaultIsr,&a->Engine.Dxgk,
         a->Hardware.Power.owned && a->Hardware.Power.ready);
     if(!NT_SUCCESS(status)) {
@@ -87,6 +89,7 @@ NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
     if(NT_SUCCESS(status)) {
         TgGpuDvfsAttach(&a->Hardware,&a->Platform,&a->Queue);
         a->State=TgGpuAdapterReady;
+        if(a->Panel.ChildReported&&a->Resources.DockAvailable)(VOID)TgGpuDockStart(a);
     } else if(!a->Hardware.Power.owned) {
         /* LastAbandonStatus and AbandonFailureCount are recorded on Platform
          * even when an earlier restart error already latched in status (A05). */
@@ -118,6 +121,7 @@ static NTSTATUS terminal_shutdown(TG_GPU_ADAPTER *a)
         a->Engine.Resetting=TRUE;a->Engine.ShutdownFinal=TRUE;
         KeReleaseSpinLock(&a->Engine.Lock,e_irql);
     }
+    status=TgGpuDockStop(a);if(status!=STATUS_SUCCESS)return status;
     status=TgGpuDisarmFaultIsrEx(&a->Engine.FaultIsr,&a->Engine.Dxgk,
         a->Hardware.Power.owned && a->Hardware.Power.ready,NULL,NULL);
     if(!NT_SUCCESS(status))return status;
@@ -254,11 +258,15 @@ NTSTATUS TgGpuSetAdapterPowerState(TG_GPU_ADAPTER *a,ULONG uid,
         return STATUS_DEVICE_BUSY;
     }
 
-    status=TgGpuSuspendBackend(&a->Engine,&a->Queue,&a->Hardware,&a->Worker);
+    status=TgGpuDockStop(a);
+    if(status==STATUS_SUCCESS)
+        status=TgGpuSuspendBackend(&a->Engine,&a->Queue,&a->Hardware,&a->Worker);
     if(a->Engine.Resetting) {
         a->State=TgGpuAdapterSuspended;
         a->QueueReady=a->Queue.Engine==&a->Engine;
     } else if(!NT_SUCCESS(status)) {
+        if(a->Panel.ChildReported&&a->Resources.DockAvailable&&!a->Dock.Thread)
+            (VOID)TgGpuDockStart(a);
         if(a->QueueReady && a->Queue.Engine==&a->Engine &&
            !TgGpuIsFaultLatched(&a->Engine.FaultIsr) && !a->Engine.RecoveryPending) {
             KIRQL q_irql;
