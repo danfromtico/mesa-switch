@@ -27,6 +27,7 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
    if (!args || !args->hDevice || !args->hSurfaceToPresent)
       return E_INVALIDARG;
    Device *dev = DD(args->hDevice);
+   if (FAILED(dev->lost)) return dev->lost;
    Resource *source = DR(args->hSurfaceToPresent);
    Resource *destination = args->hDstResource ? DR(args->hDstResource) : nullptr;
    if (source->dev != dev || (destination && destination->dev != dev))
@@ -51,6 +52,8 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
       hr = DXGI_ERROR_UNSUPPORTED;
    if (SUCCEEDED(hr) && (!runtime_allocation(src) || (dst && !runtime_allocation(dst))))
       hr = D3DDDIERR_DEVICEREMOVED;
+   if (SUCCEEDED(hr)) hr = dev->framePacer.prepare();
+   uint64_t pacing_ns = 0;
    uint64_t qpc[4] = {qpc_now(), 0, 0, 0};
    if (SUCCEEDED(hr)) {
       hr = flush(dev, false);
@@ -74,10 +77,14 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
       hr = dev->dxgi->pfnPresentCb(dev->hRTDevice.handle, &present);
       qpc[3] = qpc_now();
       present_result(dev, hr);
+      if (SUCCEEDED(hr)) {
+         const HRESULT paced = dev->framePacer.finish(&pacing_ns);
+         if (FAILED(paced)) hr = paced;
+      }
    }
    const uint64_t completed = dev->completed();
    const uint64_t value[6] = {args->Flags.Value, (uint64_t)args->FlipInterval,
-                              dev->submitted - completed, backpressure, 0, 0};
+                              dev->submitted - completed, backpressure, dev->framePacer.fps(), pacing_ns};
    trace_timing(TGD3D_TIMING_PRESENT, hr, dev->submitted, completed, qpc, value);
    return hr;
 }
@@ -201,7 +208,8 @@ static HRESULT APIENTRY PresentMultiplaneOverlay(DXGI_DDI_ARG_PRESENTMULTIPLANEO
    if (!mpo_flags(args->Flags, args->FlipInterval) || !mpo_plane(dev, plane) ||
        !dev->hContext || !dev->dxgi || !dev->dxgi->pfnPresentMultiplaneOverlayCb)
       return DXGI_ERROR_UNSUPPORTED;
-   HRESULT hr = flush(dev, true);
+   HRESULT hr = dev->framePacer.prepare();
+   if (SUCCEEDED(hr)) hr = flush(dev, true);
    /* Retirement reads the completion counter and can discover device loss
     * after QueueSubmit/gate succeeded. Never present after that failure. */
    if (FAILED(hr) || FAILED(dev->lost))
@@ -214,7 +222,12 @@ static HRESULT APIENTRY PresentMultiplaneOverlay(DXGI_DDI_ARG_PRESENTMULTIPLANEO
       present.AllocationInfo[0].PresentAllocation = runtime_allocation(DR(plane.hResource)->storage.runtime);
    /* The token carries rotation and the plane attributes unchanged. No blit,
     * CPU fence wait or synthetic completion belongs in this handoff. */
-   return present_result(dev, dev->dxgi->pfnPresentMultiplaneOverlayCb(dev->hRTDevice.handle, &present));
+   hr = present_result(dev, dev->dxgi->pfnPresentMultiplaneOverlayCb(dev->hRTDevice.handle, &present));
+   if (SUCCEEDED(hr) && plane.Enabled) {
+      const HRESULT paced = dev->framePacer.finish();
+      if (FAILED(paced)) return paced;
+   }
+   return hr;
 }
 
 static bool mpo_plane1(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 &plane)
@@ -255,7 +268,8 @@ static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANE
        !mpo_flags(args->Flags, args->FlipInterval) || !mpo_plane1(dev, plane) ||
        !dev->hContext || !dev->dxgi || !dev->dxgi->pfnPresentMultiplaneOverlay1Cb)
       return DXGI_ERROR_UNSUPPORTED;
-   HRESULT hr = flush(dev, true);
+   HRESULT hr = dev->framePacer.prepare();
+   if (SUCCEEDED(hr)) hr = flush(dev, true);
    if (FAILED(hr) || FAILED(dev->lost)) return FAILED(hr) ? hr : dev->lost;
 
    HANDLE context = dev->hContext;
@@ -278,7 +292,12 @@ static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANE
     * allocation nor its rendering fence is retired by accepting the Present.
     * Keep the context even for a disabled plane: runtime needs it to submit
     * the disable operation when no enabled allocation supplies a context. */
-   return present_result(dev, dev->dxgi->pfnPresentMultiplaneOverlay1Cb(dev->hRTDevice.handle, &present));
+   hr = present_result(dev, dev->dxgi->pfnPresentMultiplaneOverlay1Cb(dev->hRTDevice.handle, &present));
+   if (SUCCEEDED(hr) && plane.Enabled) {
+      const HRESULT paced = dev->framePacer.finish();
+      if (FAILED(paced)) return paced;
+   }
+   return hr;
 }
 
 static HRESULT APIENTRY CheckMultiplaneOverlayColorSpaceSupport(

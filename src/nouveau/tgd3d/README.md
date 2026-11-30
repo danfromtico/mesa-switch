@@ -229,6 +229,31 @@ ETW provider 为 `{5f0c4c6e-7a0b-4b52-9d3a-2f6d1e8b4a11}`，当前事件version 
 TIMING 事件含 QPC 频率和提交值；导出程序对事件丢失、无匹配事件或格式错误返回失败。
 物理帧节拍还需与 KMD 的 latched scanout/VBlank 证据对齐。
 
+## 可选启动限帧
+
+驱动不再把应用请求的立即呈现强制改成 interval 1。游戏的垂直同步设置与
+可选 FPS 上限相互独立；桌面、普通应用和游戏仍在各自设置层选择同步策略。
+尚不支持的 tearing/MPO 组合继续按原能力拒绝，不虚报新增面板能力。
+
+同目录保留 `tegra-x1-wddm/tools/tgd3d-run.cmd` 和 `Tgd3d-Run.ps1`，例如：
+
+```bat
+tgd3d-run.cmd -fps30 "C:\Games\FTEQW\fteqw64.exe" -window
+tgd3d-run.cmd -fps60 "C:\Games\FTEQW\fteqw64.exe" -window
+tgd3d-run.cmd -fps0  "C:\Games\FTEQW\fteqw64.exe" -window
+```
+
+`-fps0` 不限帧；`-fpsN` 支持 1–1000 的可选上限，不保证游戏能达到目标帧率。
+启动器以程序所在目录为工作目录，保留后续程序参数和退出码；只在子进程环境中
+写入 `TGD3D_MAX_FPS`，不改全局环境，也不把 `-fpsN` 透传给游戏。该设置只影响
+使用 tgd3d 的 D3D 设备，不能当成 DXVK/Zink/NVK 或其他驱动的通用限帧器。
+
+每个 tgd3d 设备首次呈现时读取该设置。未设置或值为 0 时，不创建限帧计时器。
+启用后，设备自己的呈现调用共用时序；多个交换链使用同一设备时共用该上限。
+成功呈现后才等待下一返回时点，因此游戏已发生的同步等待包含在帧周期内。
+长暂停会重新建立时序，不连续补发逾期帧。GPU 完成、资源引用和 WFI 不变。
+性能测试使用 `-fps0`，同时关闭游戏自身的限帧与垂直同步。
+
 ## 后续进入 main
 
 本轮没有修改或推送任何 main 分支，也没有把 main 的 Zink 修正留在本工作树。

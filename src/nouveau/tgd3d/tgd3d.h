@@ -17,6 +17,7 @@
 
 #include "tgd3d_vk.h"
 #include "tgd3d_trace.h"
+#include "tgd3d_frame_pacing.h"
 #include "nouveau/vulkan/nvkmd/windows/adapter_abi.h"
 #include "vulkan/util/vk_wsi_win32_runtime.h"
 
@@ -494,6 +495,7 @@ struct Device : DeviceSlot {
    HANDLE hContext = nullptr;           /* runtime-registered context: sync signals and Present */
    UINT interfaceVersion = 0;
    HRESULT lost = S_OK;
+   FramePacer framePacer;
    bool removalOnlyErrors = false; /* Draw and DestroyResource DDI error contract. */
    VideoSession *videoSessions = nullptr; /* includes failed closes retained for retry */
 

@@ -553,6 +553,7 @@ HRESULT APIENTRY present(HANDLE h, const D3DDDIARG_PRESENT *arg)
    };
    HRESULT hr = resolve(src, cb.hSrcAllocation);
    if (SUCCEEDED(hr)) hr = resolve(dst, cb.hDstAllocation);
+   if (SUCCEEDED(hr)) hr = device->framePacer.prepare();
    // Flush orders the callback on hContext behind all preceding NVK writes,
    // including clears still pending for this render target.
    if (SUCCEEDED(hr)) hr = flush(device, true);
@@ -562,6 +563,10 @@ HRESULT APIENTRY present(HANDLE h, const D3DDDIARG_PRESENT *arg)
       if (SUCCEEDED(hr) && dst) dst->shadowCurrent = false;
       if (hr == D3DDDIERR_DEVICEREMOVED || hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
          device->lost = hr;
+      if (SUCCEEDED(hr)) {
+         const HRESULT paced = device->framePacer.finish();
+         if (FAILED(paced)) hr = paced;
+      }
    }
    trace(TGD3D_TRACE_LEGACY9, hr, (UINT64_C(5) << 32) | arg->Flags.Value,
          (uint64_t(cb.hSrcAllocation) << 32) | cb.hDstAllocation);

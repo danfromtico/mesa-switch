@@ -2831,6 +2831,7 @@ void device_contracts();
 void overlap_contracts();
 void offer_contracts();
 void video_contracts();
+void frame_pacing_contracts();
 
 int main(int argc, char **argv)
 {
@@ -2845,6 +2846,7 @@ int main(int argc, char **argv)
       shader_cache_contracts(true);
       return 0;
    }
+   frame_pacing_contracts();
    submission_record_contract();
    recycle_failure_contract();
    residency_scan_contract();
