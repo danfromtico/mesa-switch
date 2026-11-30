@@ -17,7 +17,7 @@ struct tg_sor_io {
 enum tg_sor_result { TG_SOR_OK,TG_SOR_INVALID,TG_SOR_BUSY,TG_SOR_IO_ERROR,TG_SOR_TIMEOUT,TG_SOR_CANCELLED };
 struct tg_sor {
     struct tg_sor_io io;
-    uint32_t saved[17];
+    uint32_t saved[18];
     unsigned board,lanes,rate;
     enum tg_sor_result error;
     bool owned,ready,dirty,powered,lanes_dirty,pad_dirty;

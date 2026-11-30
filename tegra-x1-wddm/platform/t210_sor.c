@@ -29,7 +29,7 @@
 #define S_PAD2_B01 0x73u
 
 static const uint32_t regs[]={S_CLK,S_PLL0,S_PLL1,S_PLL2,S_PLL3,S_LVDS,S_XBAR,S_POLARITY,
-    S_LINK,S_CURRENT,S_PRE,S_POST,S_PAD,S_SPARE,S_PATTERN,S_PLL4_B01,S_PAD2_B01};
+    S_LINK,S_CURRENT,S_PRE,S_POST,S_PAD,S_SPARE,S_PATTERN,0x58,S_PLL4_B01,S_PAD2_B01};
 static bool rd(struct tg_sor *s,uint32_t r,uint32_t *v)
 {if(s->io.read32(s->io.context,r,v))return true;s->error=TG_SOR_IO_ERROR;return false;}
 static bool wr(struct tg_sor *s,uint32_t r,uint32_t v)
@@ -81,7 +81,8 @@ static bool prods(struct tg_sor *s)
            !update(s,S_PLL1,0x00f00100,0x00400100)||!update(s,S_PAD,0x2000,0x2000)||
            !update(s,S_PLL4_B01,0x00400000,0)||!update(s,S_PAD2_B01,0xff000000,0x34000000))return false;
     }
-    return update(s,S_CLK,3,3)&&wr(s,S_LVDS,0)&&update(s,S_SPARE,1,1);
+    return update(s,S_CLK,3,3)&&wr(s,S_LVDS,0)&&update(s,S_SPARE,7,5)&&
+        update(s,0x58,1u<<28,1u<<28); /* external panel, macro clock, idle until attach */
 }
 static bool calibrate(struct tg_sor *s)
 {
@@ -118,7 +119,7 @@ enum tg_sor_result tg_sor_open(struct tg_sor *s,const struct tg_sor_io *io,unsig
     uint32_t test,link,pll,padctl;
     if(!rd(s,S_TEST,&test)||!rd(s,S_LINK,&link)||!rd(s,S_PLL0,&pll)||!rd(s,S_PAD,&padctl))return s->error;
     if((test&(1u<<10))||(link&1)||(padctl&15)||(pll&5)!=5)return TG_SOR_BUSY;
-    unsigned count=board==TG_DP_ICOSA?15:17;
+    unsigned count=board==TG_DP_ICOSA?16:18;
     for(unsigned i=0;i<count;++i)if(!rd(s,regs[i],&s->saved[i]))return s->error;
     /* Calibration/pad power waits for configure's negotiated link clock.
      * This follows prepare_pad: rate, common PROD, calibration, power-up. */
@@ -184,7 +185,7 @@ enum tg_sor_result tg_sor_close(struct tg_sor *s)
     if(!update(s,S_PLL0,5,5)||!update(s,S_PLL2,(1u<<17)|(1u<<24),(1u<<17)|(1u<<24)))return s->error;
     delay(s,25);if(!update(s,S_PLL2,1u<<22,1u<<22)||!update(s,S_PAD,1u<<23,1u<<23))return s->error;
     delay(s,70);if(!pad(s,false))return s->error;delay(s,70);
-    unsigned count=s->board==TG_DP_ICOSA?15:17;
+    unsigned count=s->board==TG_DP_ICOSA?16:18;
     for(unsigned i=0;i<count;++i) {
         uint32_t mask=regs[i]==S_PLL1?~(1u<<15):UINT32_MAX;
         if(!update(s,regs[i],mask,s->saved[i]))return s->error;

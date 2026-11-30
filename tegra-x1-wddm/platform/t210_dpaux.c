@@ -43,7 +43,8 @@ enum tg_dpaux_result tg_dpaux_open(struct tg_dpaux *a,const struct tg_dpaux_io *
        !rd(a,TG_AUX_INTR_ENABLE,&intr))return TG_AUX_IO_ERROR;
     if((ctl&(TG_AUX_PENDING|0x80000000u))||(stat&0xf00000)||intr)return TG_AUX_BUSY;
     if(!rd(a,TG_AUX_PAD,&a->pad)||!rd(a,TG_AUX_SPARE,&a->spare)||
-       !rd(a,TG_AUX_ADDRESS,&a->address))return TG_AUX_IO_ERROR;
+       !rd(a,TG_AUX_ADDRESS,&a->address)||!rd(a,TG_AUX_HPD_CONFIG,&a->hpd_config)||
+       !rd(a,TG_AUX_HPD_IRQ_CONFIG,&a->hpd_irq_config))return TG_AUX_IO_ERROR;
     a->control=ctl;a->owned=true;a->ready=false;
     uint32_t pad=(a->pad&~(mask|0xc001u))|value;
     /* Change mode with the pad off, then power up. Preserve unrelated
@@ -51,6 +52,10 @@ enum tg_dpaux_result tg_dpaux_open(struct tg_dpaux *a,const struct tg_dpaux_io *
     if(!wr(a,TG_AUX_SPARE,a->spare|1u)||!wr(a,TG_AUX_PAD,pad)||!wr(a,TG_AUX_SPARE,a->spare&~1u)||
        !rd(a,TG_AUX_PAD,&stat)||stat!=pad||!rd(a,TG_AUX_SPARE,&stat)||stat!=(a->spare&~1u))
         return TG_AUX_IO_ERROR;
+    /* tegra_dp_hpd_config: 250us plug/IRQ, 2ms unplug debounce. */
+    if(!wr(a,TG_AUX_HPD_CONFIG,250u|(2000u<<16))||!wr(a,TG_AUX_HPD_IRQ_CONFIG,250)||
+       !rd(a,TG_AUX_HPD_CONFIG,&stat)||stat!=(250u|(2000u<<16))||
+       !rd(a,TG_AUX_HPD_IRQ_CONFIG,&stat)||stat!=250)return TG_AUX_IO_ERROR;
     a->ready=true;return TG_AUX_OK;
 }
 
@@ -175,8 +180,11 @@ enum tg_dpaux_result tg_dpaux_close(struct tg_dpaux *a)
     uint32_t v;
     if(!wr(a,TG_AUX_SPARE,a->spare|1u)||!wr(a,TG_AUX_PAD,a->pad)||!wr(a,TG_AUX_SPARE,a->spare)||
        !wr(a,TG_AUX_ADDRESS,a->address)||!wr(a,TG_AUX_CONTROL,a->control)||
+       !wr(a,TG_AUX_HPD_CONFIG,a->hpd_config)||!wr(a,TG_AUX_HPD_IRQ_CONFIG,a->hpd_irq_config)||
        !rd(a,TG_AUX_SPARE,&v)||v!=a->spare||!rd(a,TG_AUX_PAD,&v)||v!=a->pad||
-       !rd(a,TG_AUX_ADDRESS,&v)||v!=a->address||!rd(a,TG_AUX_CONTROL,&v)||v!=a->control)
+       !rd(a,TG_AUX_ADDRESS,&v)||v!=a->address||!rd(a,TG_AUX_CONTROL,&v)||v!=a->control||
+       !rd(a,TG_AUX_HPD_CONFIG,&v)||v!=a->hpd_config||
+       !rd(a,TG_AUX_HPD_IRQ_CONFIG,&v)||v!=a->hpd_irq_config)
         return TG_AUX_IO_ERROR;
     a->ready=a->owned=false;return TG_AUX_OK;
 }

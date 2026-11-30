@@ -57,11 +57,12 @@ static void reset(void)
 {
     memset(&a,0,sizeof(a));memset(&m,0,sizeof(m));m.regs[TG_AUX_STATUS]=TG_AUX_HPD;
     m.regs[TG_AUX_CONTROL]=0x200;m.regs[TG_AUX_ADDRESS]=0x45;m.regs[TG_AUX_PAD]=0xa500c001;m.regs[TG_AUX_SPARE]=0x53;
+    m.regs[TG_AUX_HPD_CONFIG]=0x12345678;m.regs[TG_AUX_HPD_IRQ_CONFIG]=0x55;
     for(unsigned i=0;i<sizeof(m.edid);++i)m.edid[i]=(uint8_t)(i*7+i/128);
     for(unsigned i=0;i<sizeof(m.dpcd);++i)m.dpcd[i]=(uint8_t)(i^0xa5);
 }
-static void open_aux(void){assert(tg_dpaux_open(&a,&io,false)==TG_AUX_OK);assert(a.owned&&a.ready);assert(m.regs[TG_AUX_PAD]==0xa50024c2&&m.regs[TG_AUX_SPARE]==0x52);}
-static void close_aux(void){assert(tg_dpaux_close(&a)==TG_AUX_OK);assert(!a.owned&&!a.ready);assert(m.regs[TG_AUX_PAD]==0xa500c001&&m.regs[TG_AUX_SPARE]==0x53&&m.regs[TG_AUX_CONTROL]==0x200&&m.regs[TG_AUX_ADDRESS]==0x45);}
+static void open_aux(void){assert(tg_dpaux_open(&a,&io,false)==TG_AUX_OK);assert(a.owned&&a.ready);assert(m.regs[TG_AUX_PAD]==0xa50024c2&&m.regs[TG_AUX_SPARE]==0x52);assert(m.regs[TG_AUX_HPD_CONFIG]==(250u|(2000u<<16))&&m.regs[TG_AUX_HPD_IRQ_CONFIG]==250);}
+static void close_aux(void){assert(tg_dpaux_close(&a)==TG_AUX_OK);assert(!a.owned&&!a.ready);assert(m.regs[TG_AUX_PAD]==0xa500c001&&m.regs[TG_AUX_SPARE]==0x53&&m.regs[TG_AUX_CONTROL]==0x200&&m.regs[TG_AUX_ADDRESS]==0x45);assert(m.regs[TG_AUX_HPD_CONFIG]==0x12345678&&m.regs[TG_AUX_HPD_IRQ_CONFIG]==0x55);}
 #ifndef TEST_DPAUX_MODEL_ONLY
 int main(void)
 {

@@ -35,8 +35,8 @@ static void init(unsigned threshold){
  m.regs[0x4c]=0;m.regs[0x5c]=(1u<<23);memcpy(m.before,m.regs,sizeof(m.regs));
 }
 static void restored(unsigned b){
- const unsigned list[]={0x13,0x17,0x18,0x19,0x1a,0x1c,0x4a,0x4b,0x4c,0x4e,0x52,0x56,0x5c,0x60,0x6d,0x72,0x73};
- for(unsigned i=0;i<(b==0?15:17);++i)assert(m.regs[list[i]]==m.before[list[i]]);
+ const unsigned list[]={0x13,0x17,0x18,0x19,0x1a,0x1c,0x4a,0x4b,0x4c,0x4e,0x52,0x56,0x5c,0x60,0x6d,0x58,0x72,0x73};
+ for(unsigned i=0;i<(b==0?16:18);++i)assert(m.regs[list[i]]==m.before[list[i]]);
  assert(!sor.owned&&!sor.ready&&!m.pad&&!m.macro);
 }
 int main(void){
@@ -44,6 +44,7 @@ int main(void){
  for(unsigned b=0;b<4;++b)if(b!=1)for(unsigned threshold=0;threshold<=16;++threshold){
   init(threshold);unsigned n=b==3?4:2;assert(tg_sor_open(&sor,&io,b)==TG_SOR_OK&&!m.writes);
   assert(tg_sor_configure(&sor,20,n,true,true));assert(sor.powered&&m.pad&&m.spread&&sor.lanes==n);
+  assert((m.regs[0x60]&7)==5&&(m.regs[0x58]&(1u<<28)));
   assert(((m.regs[0x18]>>9)&15)==(threshold?threshold-1:0));
   assert((m.regs[0x4a]&0x1ffff)==((2u<<2)|(1u<<5)|(3u<<11)|(4u<<14)));
   assert((m.regs[0x5c]&15)==(n==4?15:3));assert((m.regs[0x4c]&0x1f0000)==((1u<<n)-1)<<16);

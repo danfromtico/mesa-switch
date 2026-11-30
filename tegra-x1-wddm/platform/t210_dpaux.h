@@ -16,6 +16,8 @@
 #define TG_AUX_ADDRESS 0x29u
 #define TG_AUX_CONTROL 0x2du
 #define TG_AUX_STATUS 0x31u
+#define TG_AUX_HPD_CONFIG 0x3du
+#define TG_AUX_HPD_IRQ_CONFIG 0x41u
 #define TG_AUX_PAD 0x49u
 #define TG_AUX_SPARE 0x4du
 #define TG_AUX_PENDING (1u<<16)
@@ -33,7 +35,7 @@ struct tg_dpaux_io {
 };
 struct tg_dpaux {
     struct tg_dpaux_io io;
-    uint32_t pad,spare,control,address,status;
+    uint32_t pad,spare,control,address,status,hpd_config,hpd_irq_config;
     bool owned,ready,pending,mot,segment;
 };
 /* Caller serializes all entry points, owns enabled clock/reset and the
