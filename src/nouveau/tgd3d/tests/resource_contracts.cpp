@@ -159,7 +159,9 @@ static void msaa_resource_contract()
       if (invalid == 6) desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
       alignas(Resource) unsigned char memory[sizeof(Resource)];
       table.pfnCreateResource({&dev}, &desc, {memory}, {});
-      CHECK(notifications == 1 && reported == DXGI_ERROR_UNSUPPORTED && !calls && !dev.resources);
+      // Ordinary CreateResource preserves the internal unsupported reason
+      // in its trace, then reports removal through the allowed DDI status.
+      CHECK(notifications == 1 && reported == D3DDDIERR_DEVICEREMOVED && FAILED(dev.lost) && !calls && !dev.resources);
    }
    std::puts("PASS: ordinary2/4/8 MSAA resource and quality negotiation, standard/center/depth flags, allocation failure cleanup and invalid input rejection before allocation (CPU substitutes)");
 }
