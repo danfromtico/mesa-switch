@@ -3600,7 +3600,7 @@ static void NewerTimedOutSubmit(void)
 }
 static void TestSubmitGateFailure(const DXGKRNL_INTERFACE *dxgk)
 {
-    TG_GPU_CONTEXT_ENGINE e={0};TG_GPU_WORK_QUEUE q={0};
+    static TG_GPU_CONTEXT_ENGINE e;static TG_GPU_WORK_QUEUE q;
     for(UINT path=0;path<3;++path) {
         memset(&e,0,sizeof(e));memset(&q,0,sizeof(q));
         TgGpuInitializeContextLifetime(&e);e.Dxgk=*dxgk;e.Commands.Handle=(HANDLE)1;
@@ -3619,7 +3619,12 @@ static void TestSubmitGateFailure(const DXGKRNL_INTERFACE *dxgk)
         CHECK(recovery_interrupts==faults+(path!=1));
         if(path!=1)CHECK(e.RecoveryPending && e.RecoveryStatus==STATUS_IO_TIMEOUT &&
             recovery_record.Source==TgGpuRecoverySubmitGate && recovery_record.SubmissionFence==wait_test_fence);
-        else CHECK(!e.RecoveryPending);
+        else {
+            CHECK(!e.RecoveryPending);
+            struct tg_gpu_power power={.owned=true,.ready=true};
+            e.UserdBar1Ready=TRUE;
+            CHECK(TgGpuResumeWorkQueue(&q,&power)==STATUS_DEVICE_NOT_READY && q.Paused);
+        }
         CHECK(TgGpuServiceWorkQueue(&q,NULL,NULL)==(path==1?STATUS_CANCELLED:STATUS_IO_TIMEOUT));
         CHECK(!q.Servicing && q.DispatchGate.Header.SignalState==0 && PoolsInUse()==pools);
         q.DispatchGate.Header.SignalState=1;dispatch_wait_status=STATUS_SUCCESS;wait_test_engine=NULL;

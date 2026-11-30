@@ -609,7 +609,8 @@ NTSTATUS TgGpuResumeWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power *po
     KIRQL irql;NTSTATUS status=STATUS_SUCCESS;
     if(!q || !q->Engine || !power) return STATUS_INVALID_PARAMETER;
     KeAcquireSpinLock(&q->Lock,&irql);
-    if(q->Servicing || q->Current.Engine || q->Preemptions || !IsListEmpty(&q->Pending) || !NT_SUCCESS(q->Failure))
+    if(KeReadStateEvent(&q->Stop))status=STATUS_DEVICE_NOT_READY;
+    else if(q->Servicing || q->Current.Engine || q->Preemptions || !IsListEmpty(&q->Pending) || !NT_SUCCESS(q->Failure))
         status=STATUS_DEVICE_BUSY;
     else if(!power->owned || !power->ready || !q->Engine->UserdBar1Ready || q->Engine->RecoveryPending) status=STATUS_DEVICE_NOT_READY;
     else q->Paused=FALSE;
