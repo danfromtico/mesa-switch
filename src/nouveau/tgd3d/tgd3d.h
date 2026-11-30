@@ -57,7 +57,7 @@ struct Adapter {
    tg_gpu_adapter_info info = {};
    uint64_t luid = 0;
    bool videoEnabled = false;
-   bool desktopPlaneRotation = false;
+   bool desktopMpo3Ddi = false;
    std::vector<uint8_t> videoFirmware;
    VulkanAdapter vk;
 };

@@ -59,6 +59,7 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_RESOURCE_SLICE_CACHE = 40, /* teardown: arg0 1 allocations / 2 reuse / 3 peak idle bytes / 4 peak idle count; arg1 count */
    TGD3D_TRACE_DESKTOP_MPO_CAPS = 41, /* arg0 KMT overlay caps, arg1 MaxPlanes << 32 | MaxRGBPlanes */
    TGD3D_TRACE_PRIMARY_LAYOUT = 42,  /* arg0 flags << 32 | mode rotation, arg1 requested width << 32 | height */
+   TGD3D_TRACE_DESKTOP_MPO_DDI = 43, /* arg0 native adapter LUID, arg1 KMT MPO3DDI_SUPPORT */
 };
 
 enum tgd3d_timing_kind {

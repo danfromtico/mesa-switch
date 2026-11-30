@@ -188,6 +188,14 @@ typedef struct _TG_GPU_DISPLAY_EVENT {
 } TG_GPU_DISPLAY_EVENT;
 C_ASSERT(sizeof(TG_GPU_DISPLAY_EVENT)==52);
 
+/* Event 14/version 1 records the miniport's adapter capability reply. */
+typedef struct _TG_GPU_DISPLAY_CAPS_EVENT {
+    LUID AdapterLuid;
+    ULONG DisplayEntry, WddmVersion, OutputBytes;
+    ULONG DirectFlip, MultiPlaneOverlay, MaxOverlayPlanes;
+} TG_GPU_DISPLAY_CAPS_EVENT;
+C_ASSERT(sizeof(TG_GPU_DISPLAY_CAPS_EVENT)==32);
+
 /* Versioned payload returned to Windows for WDDM 2.6 startup diagnostics.
  * A missing adapter leaves Stage and StartStatus unavailable. */
 enum tg_gpu_startup_stage {
@@ -260,6 +268,8 @@ _IRQL_requires_(PASSIVE_LEVEL)
 VOID TgGpuTraceResetPacket(const TG_GPU_RESET_PACKET_EVENT *,const VOID *Commands);
 _IRQL_requires_(PASSIVE_LEVEL)
 VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *);
+_IRQL_requires_(PASSIVE_LEVEL)
+VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *);
 _IRQL_requires_(PASSIVE_LEVEL)
 VOID TgGpuTraceStartupDiagnostic(const TG_GPU_STARTUP_DIAGNOSTIC_EVENT *);
 #endif

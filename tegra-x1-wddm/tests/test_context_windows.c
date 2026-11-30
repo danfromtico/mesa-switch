@@ -287,6 +287,7 @@ VOID TgGpuTraceTdr(const TG_GPU_TDR_EVENT *record)
 }
 BOOLEAN TgGpuTraceResetPacketEnabled(VOID){return packet_trace_enabled;}
 VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *record){(VOID)record;}
+VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *record){(VOID)record;}
 VOID TgGpuTraceStartupDiagnostic(const TG_GPU_STARTUP_DIAGNOSTIC_EVENT *record){(VOID)record;}
 VOID TgGpuTraceResetPacket(const TG_GPU_RESET_PACKET_EVENT *record,const VOID *commands)
 {

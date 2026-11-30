@@ -35,8 +35,7 @@ static HRESULT APIENTRY CloseAdapter(D3D10DDI_HADAPTER hAdapter)
    return close_native_adapter(static_cast<Adapter *>(hAdapter.pDrvPrivate));
 }
 
-/* The DWM needs the DXGI 1.4 MPO1 callback to submit a rotated desktop plane.
- * Require a matching KMD with rotation enabled on its actual active source. */
+/* The system compositor can submit a rotated desktop plane through MPO1. */
 static bool is_system_dwm()
 {
    wchar_t expected[MAX_PATH] = {}, image[MAX_PATH] = {};
@@ -50,33 +49,34 @@ static bool is_system_dwm()
           CompareStringOrdinal(image, -1, expected, -1, TRUE) == CSTR_EQUAL;
 }
 
-static bool query_desktop_plane_rotation(uint64_t luid)
+static bool query_desktop_mpo3_ddi(uint64_t luid)
 {
    HMODULE gdi = GetModuleHandleW(L"gdi32.dll");
    if (!gdi) return false;
    const auto open = reinterpret_cast<PFND3DKMT_OPENADAPTERFROMLUID>(
       reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTOpenAdapterFromLuid")));
-   const auto query = reinterpret_cast<PFND3DKMT_GETMULTIPLANEOVERLAYCAPS>(
-      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTGetMultiPlaneOverlayCaps")));
+   const auto query = reinterpret_cast<PFND3DKMT_QUERYADAPTERINFO>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTQueryAdapterInfo")));
    const auto close = reinterpret_cast<PFND3DKMT_CLOSEADAPTER>(
       reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTCloseAdapter")));
    if (!open || !query || !close) return false;
    D3DKMT_OPENADAPTERFROMLUID adapter{};
    adapter.AdapterLuid = {static_cast<DWORD>(luid), static_cast<LONG>(luid >> 32)};
    NTSTATUS status = open(&adapter);
-   D3DKMT_GET_MULTIPLANE_OVERLAY_CAPS caps{};
+   D3DKMT_MPO3DDI_SUPPORT caps{};
    if (status >= 0) {
-      caps.hAdapter = adapter.hAdapter;
-      status = query(&caps);
+      const D3DKMT_QUERYADAPTERINFO info = {
+         adapter.hAdapter, KMTQAITYPE_MPO3DDI_SUPPORT, &caps, sizeof(caps)};
+      status = query(&info);
       D3DKMT_CLOSEADAPTER done{adapter.hAdapter};
       const NTSTATUS closed = close(&done);
       if (status >= 0 && closed < 0) status = closed;
    }
-   const bool supported = status >= 0 && caps.MaxPlanes == 1 && caps.MaxRGBPlanes == 1 &&
-      caps.MaxYUVPlanes == 0 && caps.OverlayCaps.Version3DDISupport &&
-      caps.OverlayCaps.RotationWithoutIndependentFlip;
-   trace(TGD3D_TRACE_DESKTOP_MPO_CAPS, status < 0 ? HRESULT_FROM_NT(status) : supported ? S_OK : S_FALSE,
-         caps.OverlayCaps.Value, (uint64_t(caps.MaxPlanes) << 32) | caps.MaxRGBPlanes);
+   /* Match the runtime's adapter-level DDI check. Per-source capabilities can
+    * change after OpenAdapter, and the runtime and KMD still check each plane. */
+   const bool supported = status >= 0 && caps.Supported;
+   trace(TGD3D_TRACE_DESKTOP_MPO_DDI, status < 0 ? HRESULT_FROM_NT(status) : supported ? S_OK : S_FALSE,
+         luid, caps.Supported != FALSE);
    return supported;
 }
 
@@ -95,7 +95,7 @@ static HRESULT APIENTRY GetSupportedVersions(D3D10DDI_HADAPTER h, UINT32 *count,
    const bool applicationOptIn =
       GetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", application, std::size(application)) == 1 &&
       application[0] == L'1';
-   const bool modern = adapter->vk.nvk && (adapter->desktopPlaneRotation || applicationOptIn);
+   const bool modern = adapter->vk.nvk && (adapter->desktopMpo3Ddi || applicationOptIn);
    const UINT32 legacy = std::size(supported_versions);
    const UINT32 available = legacy + (modern ? 1 : 0);
    const UINT32 capacity = *count;
@@ -247,7 +247,7 @@ HRESULT tgd3d::open_native_adapter(HANDLE runtime_handle, const D3DDDI_ADAPTERCA
       return hr;
    }
    if (adapter->vk.nvk && is_system_dwm())
-      adapter->desktopPlaneRotation = query_desktop_plane_rotation(luid);
+      adapter->desktopMpo3Ddi = query_desktop_mpo3_ddi(luid);
    /* A later failed final GPU wait can outlive the DDI device/adapter.
     * Acquire a counted module reference while failure can still unwind. */
    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,

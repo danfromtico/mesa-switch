@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
+#include "diagnostic_events.h"
 #include "work_queue.h"
 
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
@@ -80,6 +81,12 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
          * adapter-wide reset rather than discarding unrelated state. */
         caps.SupportPerEngineTDR=TRUE;
         RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        const TG_GPU_DISPLAY_CAPS_EVENT reply={
+            .AdapterLuid=e->AdapterLuid, .DisplayEntry=display,
+            .WddmVersion=caps.WDDMVersion, .OutputBytes=sizeof(caps),
+            .DirectFlip=caps.SupportDirectFlip, .MultiPlaneOverlay=caps.SupportMultiPlaneOverlay,
+            .MaxOverlayPlanes=caps.MaxOverlayPlanes};
+        TgGpuTraceDisplayCaps(&reply);
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION: {
