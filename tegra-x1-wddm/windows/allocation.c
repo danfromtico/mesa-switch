@@ -8,6 +8,8 @@
 #include "../platform/t214_dc.h"
 #include "../platform/t214_resources.h"
 
+C_ASSERT(TG_GPU_DIRECT_FLIP_SEGMENT_BYTES <= TG_GPU_MEMORY_BUDGET_BYTES);
+
 #define TAG 0x41674754u
 typedef struct _TG_GPU_RESOURCE {
     TG_GPU_CONTEXT_ENGINE *Engine;

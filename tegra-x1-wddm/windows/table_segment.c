@@ -78,12 +78,24 @@ NTSTATUS TgGpuCreateScanoutSegment(const DXGKRNL_INTERFACE *Dxgk,
     PAGED_CODE();
     if (!ValidSegment(Segment) || Segment->SegmentId == TG_GPU_SCANOUT_SEGMENT)
         return STATUS_INVALID_DEVICE_STATE;
-    NTSTATUS status = TgGpuAllocatePrivateMemory(Dxgk, TG_GPU_SCANOUT_SEGMENT_BYTES,
+    /* Windows VidMm applies a 200 MiB default to the total DirectFlip
+     * segment size. Reserve real DC-addressable backing for that contract.
+     * Keep the existing panel segment when contiguous memory is scarce. */
+    NTSTATUS status = TgGpuAllocatePrivateMemory(Dxgk, TG_GPU_DIRECT_FLIP_SEGMENT_BYTES,
         T214_TABLE_LOW, T214_TABLE_HIGH, &Segment->Scanout);
+    if (status == STATUS_INSUFFICIENT_RESOURCES || status == STATUS_NO_MEMORY)
+        status = TgGpuAllocatePrivateMemory(Dxgk, TG_GPU_SCANOUT_SEGMENT_BYTES,
+            T214_TABLE_LOW, T214_TABLE_HIGH, &Segment->Scanout);
     if (!NT_SUCCESS(status))
         return status;
     /* On failure StopDevice owns cleanup of the retained handle. */
     return ValidContiguousMemory(&Segment->Scanout) ? STATUS_SUCCESS : STATUS_INVALID_ADDRESS;
+}
+
+BOOLEAN TgGpuScanoutSupportsDirectFlip(const TG_GPU_TABLE_SEGMENT *Segment)
+{
+    return Segment && Segment->Scanout.Bytes >= TG_GPU_DIRECT_FLIP_SEGMENT_BYTES &&
+        ValidContiguousMemory(&Segment->Scanout);
 }
 
 NTSTATUS TgGpuDescribeScanoutSegment(const TG_GPU_TABLE_SEGMENT *Segment,
@@ -94,10 +106,10 @@ NTSTATUS TgGpuDescribeScanoutSegment(const TG_GPU_TABLE_SEGMENT *Segment,
     RtlZeroMemory(Description, sizeof(*Description));
     Description->BaseAddress = Segment->Scanout.SystemPhysicalAddress;
     Description->CpuTranslatedAddress = Segment->Scanout.SystemPhysicalAddress;
-    Description->Size = Segment->Scanout.Bytes;
+    Description->Size = Description->CommitLimit = Segment->Scanout.Bytes;
     Description->Flags.CpuVisible = 1;
     Description->Flags.PopulatedFromSystemMemory = 1;
-    Description->Flags.DirectFlip = 1;
+    Description->Flags.DirectFlip = TgGpuScanoutSupportsDirectFlip(Segment);
     Description->Flags.LocalBudgetGroup = 1;
     return STATUS_SUCCESS;
 }

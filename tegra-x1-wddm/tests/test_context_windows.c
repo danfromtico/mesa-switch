@@ -439,6 +439,12 @@ static VOID NTAPI Unlock(PKSPIN_LOCK lock,KIRQL previous)
 { CHECK(*lock==1 && level==DISPATCH_LEVEL);*lock=0;level=previous; }
 KIRQL (NTAPI * const __imp_KeAcquireSpinLockRaiseToDpc)(PKSPIN_LOCK)=Lock;
 VOID (NTAPI * const __imp_KeReleaseSpinLock)(PKSPIN_LOCK,KIRQL)=Unlock;
+static struct {
+    PVOID address;
+    NTSTATUS large_status;
+    UINT requests;
+} scanout_fixture;
+
 static PHYSICAL_ADDRESS NTAPI Physical(PVOID address)
 {
     ULONG_PTR offset=(ULONG_PTR)address-(ULONG_PTR)memory;
@@ -446,6 +452,10 @@ static PHYSICAL_ADDRESS NTAPI Physical(PVOID address)
     ULONG_PTR table_offset=(ULONG_PTR)address-(ULONG_PTR)adapter_table;
     ULONG_PTR graphics_offset=(ULONG_PTR)address-(ULONG_PTR)graphics_memory;
     ULONG_PTR paging_offset=(ULONG_PTR)address-(ULONG_PTR)paging_tables;
+    if(scanout_fixture.address && address==scanout_fixture.address) {
+        p.QuadPart=0x98000000;
+        return p;
+    }
     if(restart_fixture.active) {
         ULONG_PTR boot_off=(ULONG_PTR)address-(ULONG_PTR)restart_boot_mem;
         ULONG_PTR work_off=(ULONG_PTR)address-(ULONG_PTR)restart_work_mem;
@@ -1612,6 +1622,64 @@ static bool WritePmic(void *context,UINT8 address,UINT8 reg,UINT8 value)
 
 #include "resource_fixture.h"
 
+static NTSTATUS NTAPI ReserveScanout(HANDLE device, DXGKARGCB_ALLOCATECONTIGUOUSMEMORY *args)
+{
+    CHECK(device==(HANDLE)1 && level==PASSIVE_LEVEL && !scanout_fixture.address);
+    const SIZE_T expected=scanout_fixture.requests++ ? TG_GPU_SCANOUT_SEGMENT_BYTES :
+        TG_GPU_DIRECT_FLIP_SEGMENT_BYTES;
+    CHECK(args->NumberOfBytes==expected && args->CacheType==DXGK_MEMORY_CACHING_TYPE_NON_CACHED);
+    CHECK(args->LowestAcceptableAddress.QuadPart==0x80000000 &&
+          args->HighestAcceptableAddress.QuadPart==0xffffffff);
+    if(expected==TG_GPU_DIRECT_FLIP_SEGMENT_BYTES && !NT_SUCCESS(scanout_fixture.large_status))
+        return scanout_fixture.large_status;
+    scanout_fixture.address=VirtualAlloc(NULL,expected,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
+    CHECK(scanout_fixture.address);
+    args->hMemoryHandle=(HANDLE)8;
+    args->pMemory=scanout_fixture.address;
+    return STATUS_SUCCESS;
+}
+
+static NTSTATUS NTAPI ReleaseScanout(HANDLE device, const DXGKARGCB_FREECONTIGUOUSMEMORY *args)
+{
+    CHECK(device==(HANDLE)1 && args->hMemoryHandle==(HANDLE)8 &&
+          scanout_fixture.address && VirtualFree(scanout_fixture.address,0,MEM_RELEASE));
+    scanout_fixture.address=NULL;
+    return STATUS_SUCCESS;
+}
+
+static void TestScanoutReservation(TG_GPU_CONTEXT_ENGINE *engine)
+{
+    DXGKRNL_INTERFACE dxgk=engine->Dxgk;
+    dxgk.DxgkCbAllocateContiguousMemory=ReserveScanout;
+    dxgk.DxgkCbFreeContiguousMemory=ReleaseScanout;
+    TG_GPU_TABLE_SEGMENT *tables=engine->Tables;
+    const NTSTATUS large_statuses[]={STATUS_SUCCESS,STATUS_INSUFFICIENT_RESOURCES,
+        STATUS_NO_MEMORY,STATUS_INVALID_PARAMETER};
+
+    for(UINT i=0;i<ARRAYSIZE(large_statuses);++i) {
+        scanout_fixture.large_status=large_statuses[i];
+        scanout_fixture.requests=0;
+        NTSTATUS status=TgGpuCreateScanoutSegment(&dxgk,tables);
+        if(large_statuses[i]==STATUS_INVALID_PARAMETER) {
+            CHECK(status==STATUS_INVALID_PARAMETER && scanout_fixture.requests==1 &&
+                  !tables->Scanout.Handle && !TgGpuScanoutSupportsDirectFlip(tables));
+            continue;
+        }
+        CHECK(status==STATUS_SUCCESS);
+        const BOOLEAN direct=NT_SUCCESS(large_statuses[i]);
+        const SIZE_T bytes=direct ? TG_GPU_DIRECT_FLIP_SEGMENT_BYTES : TG_GPU_SCANOUT_SEGMENT_BYTES;
+        CHECK(scanout_fixture.requests==(direct ? 1u : 2u) && tables->Scanout.Bytes==bytes);
+        CHECK(TgGpuScanoutSupportsDirectFlip(tables)==direct);
+        DXGK_SEGMENTDESCRIPTOR4 desc;
+        CHECK(TgGpuDescribeScanoutSegment(tables,&desc)==STATUS_SUCCESS);
+        CHECK(desc.Size==bytes && desc.CommitLimit==bytes && desc.Flags.DirectFlip==direct);
+        CHECK(TgGpuCreateScanoutSegment(&dxgk,tables)==STATUS_INVALID_DEVICE_STATE);
+        CHECK(scanout_fixture.requests==(direct ? 1u : 2u));
+        CHECK(TgGpuFreePrivateMemory(&dxgk,&tables->Scanout)==STATUS_SUCCESS);
+        CHECK(!scanout_fixture.address && !TgGpuScanoutSupportsDirectFlip(tables));
+    }
+}
+
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)
 {
     DXGKARG_QUERYADAPTERINFO a={0};
@@ -1671,7 +1739,8 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(output[2].desc.BaseAddress.QuadPart==0x98000000 &&
           output[2].desc.CpuTranslatedAddress.QuadPart==0x98000000 &&
           output[2].desc.Size==TG_GPU_SCANOUT_SEGMENT_BYTES &&
-          output[2].desc.Flags.CpuVisible && output[2].desc.Flags.DirectFlip &&
+          output[2].desc.CommitLimit==output[2].desc.Size &&
+          output[2].desc.Flags.CpuVisible && !output[2].desc.Flags.DirectFlip &&
           !output[2].desc.Flags.Aperture && !output[1].desc.Flags.DirectFlip);
     for(i=0;i<sizeof(output[2].extension);++i) CHECK(output[2].extension[i]==0xa5);
     CHECK(NT_SUCCESS(TgGpuResolveVidMmPage(e->Tables,TG_GPU_SCANOUT_SEGMENT,PAGE_SIZE,PAGE_SIZE,&address)));
@@ -1744,6 +1813,14 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(NT_SUCCESS(d->DxgkDdiQueryAdapterInfo(e,&a)) && driver.MiscCaps.ComputeOnly);
     CHECK(NT_SUCCESS(TgGpuDdiQueryDisplayAdapterInfo(e,&a)));
     CHECK(driver.SupportNonVGA && driver.FlipCaps.FlipOnVSyncMmIo && !driver.MiscCaps.ComputeOnly);
+    CHECK(driver.SupportSmoothRotation && !driver.SupportDirectFlip &&
+          !driver.SupportMultiPlaneOverlay && !driver.MaxOverlayPlanes &&
+          !driver.MaxQueuedMultiPlaneOverlayFlipVSync);
+    e->Tables->Scanout.Bytes=TG_GPU_DIRECT_FLIP_SEGMENT_BYTES-PAGE_SIZE;
+    CHECK(NT_SUCCESS(TgGpuDdiQueryDisplayAdapterInfo(e,&a)) && !driver.SupportDirectFlip &&
+          !driver.SupportMultiPlaneOverlay);
+    e->Tables->Scanout.Bytes=TG_GPU_DIRECT_FLIP_SEGMENT_BYTES;
+    CHECK(NT_SUCCESS(TgGpuDdiQueryDisplayAdapterInfo(e,&a)));
     CHECK(driver.SupportSmoothRotation && driver.SupportDirectFlip &&
           driver.SupportMultiPlaneOverlay && driver.MaxOverlayPlanes==1);
     CHECK(driver.MaxQueuedMultiPlaneOverlayFlipVSync==1 && !driver.SupportMultiPlaneOverlayImmediateFlip);
@@ -4666,6 +4743,7 @@ void start(void)
     TestGraphicsTemplate(&e);
     TestRotatedGdiPresent(&dxgk);
     TgGpuRegisterContextDdis(&ddi);
+    TestScanoutReservation(&e);
     TestAdapterQueries(&e,&ddi);
     fail_pool=TRUE;CHECK(ddi.DxgkDdiCreateProcess(&e,&failed)==STATUS_NO_MEMORY && !failed.hKmdProcess);fail_pool=FALSE;
     fail_reserve=TRUE;CHECK(ddi.DxgkDdiCreateProcess(&e,&process)==STATUS_INSUFFICIENT_RESOURCES);fail_reserve=FALSE;

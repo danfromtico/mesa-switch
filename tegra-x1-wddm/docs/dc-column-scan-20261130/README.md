@@ -15,3 +15,7 @@
 后续差异补齐WDDM2.2+的DxgkDdiGetMultiPlaneOverlayCaps：只声明包含DWM主平面的一个RGB输入、四向旋转且不支持IndependentFlip；公开驱动caps与现有UMD单平面caps一致。该入口按微软WDDM2.2规则由KMD提供（https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_getmultiplaneoverlaycaps）。布局、精确矩形、allocation所有权和活动锁存检查仍由原有check/address路径执行。它是基于缺失协商入口的下一项候选，不代表DWM已选择横向存储，须另存新实机回执。
 
 a11e58b/362929的下一次一次性启动未通过：boot127335持续Code43，没有原生DWM加载证明；门控、硬件和面板启动记录均为0。该现象尚无可归因的Windows后续初始化返回证据，不从PNP安装事件或网络超时推断原因。已登记DC-CAPS-CODE43-127335，停止方向/绘图验收，关闭候选许可后按最新权威基线恢复；详见attempt-a11-code43.json。两个候选均未上传或晋升，历史方向重启故障也未销案。
+
+后续候选412c在boot127987进入Code 0。d4a4在boot128079进入Code 0，启动跟踪确认同一适配器的驱动返回DirectFlip和MPO，DWM实际创建WDDM 2.0设备。Session 1公开查询的两项能力随后都为0。稳定桌面的活动DC仍为720×1280、pitch 2880、逐行扫描，两个候选均未通过列扫描验收。日用恢复至boot128168，Windows记录了计划重启。
+
+匹配现场的Windows 10.0.22621.2792内核和VidMm映像显示，VidMm比较标记为DirectFlip的显存段总大小与200 MiB默认门槛，现场无注册表覆盖。此前分配的是16 MiB连续扫描段。当前代码尝试预留完整的、实际可扫描的200 MiB，内存预留失败时保留16 MiB逐行路径，并让显存段和适配器一致报告能力。完整段继续纳入现有512 MiB总预算，普通分配可用312 MiB。此候选仍需观察Windows实际选用的主平面、显存压力和四向扫描，再判定是否适合日用。

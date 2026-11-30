@@ -53,13 +53,13 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;
-        /* Windows requires DirectFlip when MPO is advertised. Only the
-         * contiguous scanout segment accepts managed primaries. The shared
-         * primary transition validates the active allocation's layout. */
-        caps.SupportDirectFlip=display;
-        caps.SupportMultiPlaneOverlay=display;
-        caps.MaxOverlayPlanes=display?1:0;
-        caps.MaxQueuedMultiPlaneOverlayFlipVSync=display?1:0;
+        /* Windows requires DirectFlip when MPO is advertised. The compact
+         * panel segment still supports regular primary flips and GDI copies. */
+        const BOOLEAN direct_flip=display && TgGpuScanoutSupportsDirectFlip(e->Tables);
+        caps.SupportDirectFlip=direct_flip;
+        caps.SupportMultiPlaneOverlay=direct_flip;
+        caps.MaxOverlayPlanes=direct_flip?1:0;
+        caps.MaxQueuedMultiPlaneOverlayFlipVSync=direct_flip?1:0;
         /* QUERYSEGMENT4 exposes only a noncoherent paging aperture. */
         caps.PresentationCaps.NoCacheCoherentApertureMemory=display;
         /* The fixed-panel Present path copies between shadow and primary;
