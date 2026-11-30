@@ -31,6 +31,9 @@ static BOOLEAN corrupt_active_size_on_latch=FALSE;
 static BOOLEAN drop_target_active_on_latch=FALSE;
 static UINT stalls, notifications, sync_calls;
 static ULONGLONG reported_present;
+static UINT64 reported_address;
+static DXGK_INTERRUPT_TYPE reported_type;
+static BOOLEAN full_scanout_segment;
 static BOOLEAN debug_privilege = TRUE;
 static void (*on_advance)(void);
 static BOOLEAN NTAPI privilege(LUID value, KPROCESSOR_MODE mode)
@@ -73,14 +76,22 @@ static NTSTATUS APIENTRY synchronize(HANDLE handle,PKSYNCHRONIZE_ROUTINE routine
 }
 static VOID APIENTRY interrupt(HANDLE handle,DXGKARGCB_NOTIFY_INTERRUPT_DATA *data)
 {
-    CHECK(handle==&adapter && level==3 && data->InterruptType==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2);
+    CHECK(handle==&adapter && level==3);
+    ++notifications;
+    reported_type=data->InterruptType;
+    if (reported_type==DXGK_INTERRUPT_CRTC_VSYNC) {
+        CHECK(data->CrtcVsync.VidPnTargetId==7);
+        reported_address=(UINT64)data->CrtcVsync.PhysicalAddress.QuadPart;
+        reported_present=0;
+        return;
+    }
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2);
     CHECK(data->CrtcVsyncWithMultiPlaneOverlay2.VidPnTargetId==7);
     CHECK(data->CrtcVsyncWithMultiPlaneOverlay2.PhysicalAdapterMask==1);
     CHECK(data->Flags.Value==1); /* Valid mask; ordinary VBlank, not HSync. */
     const UINT count=data->CrtcVsyncWithMultiPlaneOverlay2.MultiPlaneOverlayVsyncInfoCount;
     CHECK(count<=1);
     reported_present=count?data->CrtcVsyncWithMultiPlaneOverlay2.pMultiPlaneOverlayVsyncInfo[0].PresentId:0;
-    ++notifications;
 }
 static BOOLEAN APIENTRY queue_dpc(HANDLE handle)
 { CHECK(handle==&adapter && level==3);return TRUE; }
@@ -88,6 +99,8 @@ static BOOLEAN APIENTRY queue_dpc(HANDLE handle)
 /* Child and scanout DDIs are exercised through the display registration. */
 NTSTATUS TgGpuCreateScanoutSegment(const DXGKRNL_INTERFACE *dxgk,TG_GPU_TABLE_SEGMENT *tables)
 { (void)dxgk;(void)tables;CHECK(FALSE);return STATUS_NOT_IMPLEMENTED; }
+BOOLEAN TgGpuScanoutSupportsDirectFlip(const TG_GPU_TABLE_SEGMENT *tables)
+{ CHECK(tables==&adapter.Tables);return full_scanout_segment; }
 NTSTATUS APIENTRY TgGpuDdiGetStandardAllocationDriverData(HANDLE context,DXGKARG_GETSTANDARDALLOCATIONDRIVERDATA *args)
 { (void)context;(void)args;CHECK(FALSE);return STATUS_NOT_IMPLEMENTED; }
 void TgGpuRegisterPanelVidPn(DRIVER_INITIALIZATION_DATA *ddis)
@@ -377,6 +390,52 @@ static __declspec(noinline) void direct_flip_transition(DRIVER_INITIALIZATION_DA
     CHECK(adapter.Panel.Displayed.Format==D3DDDIFMT_A8R8G8B8 && !adapter.Panel.Pending.Address);
 }
 
+static __declspec(noinline) void crtc_vblank_mpo_completion(const DRIVER_INITIALIZATION_DATA *d)
+{
+    DXGKARG_SETVIDPNSOURCEADDRESS legacy={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
+        .PrimaryAddress.QuadPart=0x98000000,.hAllocation=&allocations[0],.ContextCount=1,
+        .Flags.FlipOnNextVSync=1};
+    DXGK_PRIMARYCONTEXTDATA primary={.SegmentId=TG_GPU_SCANOUT_SEGMENT,
+        .SegmentAddress.QuadPart=0x98400000,.hAllocation=&allocations[1]};
+    DXGK_PRIMARYCONTEXTDATA *contexts[]={&primary};
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 plane={.ContextCount=1,.ppContextData=contexts,
+        .PresentId=UINT64_C(0x100000007),.InputFlags.Enabled=1,.PlaneAttributes={
+            .Rotation=D3DDDI_ROTATION_IDENTITY,.SrcRect={0,0,720,1280},.DstRect={0,0,720,1280},
+            .ColorSpaceType=D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709}};
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 *planes[]={&plane};
+    DXGKARG_SETVIDPNSOURCEADDRESSWITHMULTIPLANEOVERLAY3 args={.PlaneCount=1,.ppPlanes=planes};
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    full_scanout_segment=TRUE;
+    signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC && reported_address==0x98000000);
+    CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+    signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2 && !reported_present);
+    latch(&model,true);signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2 && reported_present==plane.PresentId);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
+    const UINT before=notifications;
+    signal_vblank(d);
+    CHECK(notifications==before+1 && reported_present==plane.PresentId);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&legacy)==STATUS_SUCCESS);
+    signal_vblank(d);CHECK(reported_present==plane.PresentId);
+    latch(&model,true);signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC && reported_address==0x98000000);
+
+    /* The compact segment still receives compatibility MPO3 calls. */
+    full_scanout_segment=FALSE;
+    ++plane.PresentId;
+    CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+    latch(&model,true);signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC && reported_address==0x98400000);
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&legacy)==STATUS_SUCCESS);
+    latch(&model,true);signal_vblank(d);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
+}
+
 void start(void)
 {
     DRIVER_INITIALIZATION_DATA d={0};TgGpuRegisterPanelLifecycle(&d);
@@ -418,6 +477,7 @@ void start(void)
 
     snapshot_controls(&d);
     direct_flip_transition(&d);
+    crtc_vblank_mpo_completion(&d);
 
     /* Public capabilities must expose the same single rotating RGB primary
      * that the address/check DDIs accept, without leaking extra-plane caps. */

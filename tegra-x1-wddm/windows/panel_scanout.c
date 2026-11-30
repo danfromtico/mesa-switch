@@ -439,7 +439,14 @@ static BOOLEAN panel_interrupt(PVOID context, ULONG message)
         (VOID)TgGpuPanelReadLatched(panel, &active);
 
         const DXGKRNL_INTERFACE *dxgk = &adapter->Engine.Dxgk;
-        if (panel->NotifyMpoVBlank) {
+        /* Windows arms the CRTC VBlank even for an MPO3 flip. Report the
+         * last latched plane PresentId while that queue is in use. A pending
+         * first plane still has no completion to report. The compact
+         * scanout segment keeps its address-based, single-primary path. */
+        const BOOLEAN mpo_vsync = panel->NotifyMpoVBlank ||
+            (panel->NotifyVBlank && (panel->Pending.PresentId || panel->Displayed.PresentId) &&
+             TgGpuScanoutSupportsDirectFlip(&adapter->Tables));
+        if (mpo_vsync) {
             DXGK_MULTIPLANE_OVERLAY_VSYNC_INFO2 plane = {.PresentId = panel->Displayed.PresentId};
             DXGKARGCB_NOTIFY_INTERRUPT_DATA data = {
                 .InterruptType = DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,
@@ -454,8 +461,7 @@ static BOOLEAN panel_interrupt(PVOID context, ULONG message)
                 .Flags = {.ValidPhysicalAdapterMask = 1},
             };
             dxgk->DxgkCbNotifyInterrupt(dxgk->DeviceHandle, &data);
-        }
-        if (panel->NotifyVBlank) {
+        } else if (panel->NotifyVBlank) {
             const UINT64 displayed = panel->Displayed.Address;
             DXGKARGCB_NOTIFY_INTERRUPT_DATA data = {
                 .InterruptType = DXGK_INTERRUPT_CRTC_VSYNC,
