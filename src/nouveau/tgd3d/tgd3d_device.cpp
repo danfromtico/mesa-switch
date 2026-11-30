@@ -303,7 +303,10 @@ HRESULT APIENTRY CreateDevice(D3D10DDI_HADAPTER hAdapter, D3D10DDIARG_CREATEDEVI
    dev->nvk = adapter->vk.nvk;
 
    const bool legacy_flip = dev->nvk && args->Interface == D3D10_0_7_DDI_INTERFACE_VERSION;
-   HRESULT hr = initialize_graphics_device(dev, (modern && dev->nvk) || video_window || legacy_flip, legacy_flip);
+   // DDI 11.1 uses the device-context callback route already implemented by
+   // runtime_queue_prepare; native NVK needs that same runtime ownership.
+   const bool runtime_transport = (dev->nvk && (modern || ddi11)) || video_window || legacy_flip;
+   HRESULT hr = initialize_graphics_device(dev, runtime_transport, legacy_flip);
    if (FAILED(hr)) {
       release_device(slot);
       return hr;

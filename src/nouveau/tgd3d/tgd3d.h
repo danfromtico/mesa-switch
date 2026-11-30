@@ -299,11 +299,13 @@ struct RasterizerState {
    {
       return {
          NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_raster_state), NVK_TGD3D_STATE_RASTER_BIT,
-         d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
-            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE,
+         static_cast<uint32_t>(d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
+            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE),
          // The viewport is flipped; retain D3D's winding interpretation.
-         d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE,
-         d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL,
+         static_cast<uint32_t>(d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE :
+            VK_FRONT_FACE_CLOCKWISE),
+         static_cast<uint32_t>(d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE :
+            VK_POLYGON_MODE_FILL),
          d.DepthBias != 0 || d.SlopeScaledDepthBias != 0.0f,
          !d.DepthClipEnable, d.DepthClipEnable != 0,
          (float)d.DepthBias, d.DepthBiasClamp, d.SlopeScaledDepthBias,
