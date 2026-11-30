@@ -1,0 +1,132 @@
+{
+  "source_commit": "5c5842f20745e3995d96ca5180b9fbe4e08e5178",
+  "selection_commit": "843d976b6bc5eb9040c0073b64249e4f06a8c169",
+  "previous_source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "qualified_one_time_boot": 125161,
+  "permanent_boot": 125246,
+  "gpu_code": 0,
+  "permanent": true,
+  "one_time": false,
+  "loaded_kmd": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3"
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+  },
+  "private_x86": {
+    "umd": "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6",
+    "icd": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+  },
+  "accepted_receipt_sha256": "bc1a7b42dd79cd73f55a5761ad6a9f378caa714651a6c3843d6321889e402242",
+  "selected_core_files": 82,
+  "restored_predecessor_boot": 124892,
+  "controlled_restarts": [
+    {
+      "label": "litekmd5c5842f20745-close",
+      "boot": 124613,
+      "request": 124596
+    },
+    {
+      "label": "litekmd5c5842f20745-arm",
+      "boot": 124705,
+      "request": 124688
+    },
+    {
+      "label": "litekmd5c5842f20745-rollback-close",
+      "boot": 124796,
+      "request": 124779
+    },
+    {
+      "label": "litekmd5c5842f20745-rollback-restore",
+      "boot": 124892,
+      "request": 124875
+    },
+    {
+      "label": "litekmd5c5842f20745-promote-close",
+      "boot": 124982,
+      "request": 124965
+    },
+    {
+      "label": "litekmd5c5842f20745-promote-arm",
+      "boot": 125161,
+      "request": 125144
+    },
+    {
+      "label": "litekmd5c5842f20745-permanent",
+      "boot": 125246,
+      "request": 125230
+    }
+  ],
+  "operator_restarts": [
+    {
+      "label": "operator Windows restart",
+      "request": 125049,
+      "boot": 125065,
+      "request_process": "RuntimeBroker.exe",
+      "operator_confirmed": true
+    }
+  ],
+  "power": {
+    "Version": 2,
+    "IsLite": 1,
+    "CpuConfigured": 1,
+    "PowerMode": 7,
+    "CpuTargetKhz": 1497600,
+    "CpuActualKhz": 1497600,
+    "CpuBootKhz": 998400,
+    "CpuMv": 1120,
+    "RamActualKhz": 1600000,
+    "GpuPolicyMode": 0,
+    "GpuPolicyMinKhz": 460800,
+    "GpuPolicyMaxKhz": 460800,
+    "GpuReportedKhz": 460800,
+    "GpuReportedUv": 800000,
+    "GpuStatusWord": 15739156,
+    "TempC": 42,
+    "TempValid": 1,
+    "FanDuty": 77,
+    "Flags": 21,
+    "CpuPolicyMinKhz": 102000,
+    "CpuPolicyMaxKhz": 1581000,
+    "CpuRequestedMaxKhz": 1581000,
+    "GpuRequestedMaxKhz": 460800,
+    "CpuSpeedo": 1630,
+    "CpuProcessId": 0,
+    "CpuDfllAvailable": 1,
+    "CpuDfllActive": 0,
+    "CpuLastError": 0,
+    "CpuLoadPermille": 285,
+    "GpuSampleAgeMs": 265,
+    "SocTempC": 42,
+    "BoardTempC": 39,
+    "TempSampleAgeMs": 1235
+  },
+  "cleanup": {
+    "boot": 125246,
+    "archive_present": false,
+    "removed_tasks": 2,
+    "permanent": true,
+    "owned_tasks_remaining": 0,
+    "one_time": false,
+    "stage_present": false,
+    "account_cache_present": true,
+    "gpu": 0,
+    "selected_core_present": true
+  },
+  "archive_files": 197,
+  "evidence": {
+    "qualification.json": "8018258f32a5d41b2524648310fa13d191307db87e4d8fe57ee1dbf99935c0dc",
+    "permanent-identity.json": "6aae75c439ab35781d92af1af22bc46a923f09daee522277780ec27ae660ce64",
+    "final-system-window.json": "e505dbb9cb149efd02344501581a07595e1d32ff8f3951e53d44858995dd44b8",
+    "cleanup.json": "f42002d47b0e7fa1dbbe12cd3a5e62b430d0b8529855740f414b07bf4a045fdf"
+  }
+}
