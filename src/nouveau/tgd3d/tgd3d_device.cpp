@@ -10,6 +10,12 @@ namespace tgd3d {
 
 static inline Adapter *A(D3D10DDI_HADAPTER h) { return static_cast<Adapter *>(h.pDrvPrivate); }
 
+static bool depth_target_format(DXGI_FORMAT format)
+{
+   return format == DXGI_FORMAT_D16_UNORM || format == DXGI_FORMAT_D32_FLOAT ||
+      format == DXGI_FORMAT_D24_UNORM_S8_UINT || format == DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+}
+
 static void APIENTRY Flush(D3D10DDI_HDEVICE hDevice)
 {
    Device *dev = D(hDevice);
@@ -56,8 +62,7 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
    const auto samples = resource_sample_counts(dev, format,
       depth ? D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET);
    if (samples & ~VK_SAMPLE_COUNT_1_BIT) {
-      const bool depthTarget = format == DXGI_FORMAT_D16_UNORM || format == DXGI_FORMAT_D32_FLOAT ||
-         format == DXGI_FORMAT_D24_UNORM_S8_UINT || format == DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+      const bool depthTarget = depth_target_format(format);
       const bool typed = !(info->flags & FMT_TYPELESS);
       /* Vulkan depth storage is sampled through a different D3D SRV format.
        * DSV formats support multisample targets, but never multisample Load.
@@ -86,8 +91,12 @@ static void APIENTRY CheckMultisampleQualityLevels(D3D10DDI_HDEVICE h, DXGI_FORM
    *levels = samples == 1 ? 1 : 0;
    if (samples != 2 && samples != 4 && samples != 8) return;
    const auto *info = format_info(format);
-   if (!info || (info->flags & (FMT_TYPELESS | FMT_NO_VIEW))) return;
-   const UINT bind = info->flags & (FMT_DEPTH | FMT_STENCIL) ?
+   if (!info || (info->flags & FMT_NO_VIEW)) return;
+   /* Quality levels describe resource storage. Pure typeless resources can
+    * be multisampled; the depth/stencil aspect-only SRV formats cannot. */
+   if ((info->flags & (FMT_DEPTH | FMT_STENCIL)) && !depth_target_format(format)) return;
+   const UINT bind = depth_target_format(format) ||
+      (info->vk == VK_FORMAT_UNDEFINED && info->depth != VK_FORMAT_UNDEFINED) ?
       D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET;
    *levels = (resource_sample_counts(D(h), format, bind) & samples) != 0;
 }

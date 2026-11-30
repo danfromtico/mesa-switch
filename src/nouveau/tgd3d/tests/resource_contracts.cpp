@@ -118,21 +118,22 @@ static void msaa_format_contract()
    D3D10DDI_DEVICEFUNCS table = {}; device_fill_table(&table);
    const UINT target = D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_RENDERTARGET;
    const UINT load = D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_LOAD;
-   struct { DXGI_FORMAT format; UINT flags; } cases[] = {
-      {DXGI_FORMAT_R8G8B8A8_UNORM, target | load}, {DXGI_FORMAT_B8G8R8A8_UNORM, target | load},
-      {DXGI_FORMAT_D16_UNORM, target}, {DXGI_FORMAT_D32_FLOAT, target},
-      {DXGI_FORMAT_D24_UNORM_S8_UINT, target}, {DXGI_FORMAT_D32_FLOAT_S8X24_UINT, target},
-      {DXGI_FORMAT_R24_UNORM_X8_TYPELESS, load}, {DXGI_FORMAT_X24_TYPELESS_G8_UINT, load},
-      {DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS, load}, {DXGI_FORMAT_X32_TYPELESS_G8X24_UINT, load},
-      {DXGI_FORMAT_R32_TYPELESS, 0}, {DXGI_FORMAT_R24G8_TYPELESS, 0}, {DXGI_FORMAT_R8G8B8A8_TYPELESS, 0},
+   struct { DXGI_FORMAT format; UINT flags, quality; } cases[] = {
+      {DXGI_FORMAT_R8G8B8A8_UNORM, target | load, 1}, {DXGI_FORMAT_B8G8R8A8_UNORM, target | load, 1},
+      {DXGI_FORMAT_D16_UNORM, target, 1}, {DXGI_FORMAT_D32_FLOAT, target, 1},
+      {DXGI_FORMAT_D24_UNORM_S8_UINT, target, 1}, {DXGI_FORMAT_D32_FLOAT_S8X24_UINT, target, 1},
+      {DXGI_FORMAT_R24_UNORM_X8_TYPELESS, load, 0}, {DXGI_FORMAT_X24_TYPELESS_G8_UINT, load, 0},
+      {DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS, load, 0}, {DXGI_FORMAT_X32_TYPELESS_G8X24_UINT, load, 0},
+      {DXGI_FORMAT_R32_TYPELESS, 0, 1}, {DXGI_FORMAT_R24G8_TYPELESS, 0, 1}, {DXGI_FORMAT_R8G8B8A8_TYPELESS, 0, 1},
    };
    for (const auto &c : cases) {
       UINT flags = ~0u; table.pfnCheckFormatSupport({&dev}, c.format, &flags);
       CHECK((flags & (target | load)) == c.flags);
-      if (c.flags == target) {
-         UINT quality = 0; table.pfnCheckMultisampleQualityLevels({&dev}, c.format, 4, &quality);
-         CHECK(quality == 1 && !(flags & D3D10_DDI_FORMAT_SUPPORT_RENDERTARGET));
+      for (UINT samples : {2u, 4u, 8u}) {
+         UINT quality = ~0u; table.pfnCheckMultisampleQualityLevels({&dev}, c.format, samples, &quality);
+         CHECK(quality == c.quality);
       }
+      if (c.flags == target) CHECK(!(flags & D3D10_DDI_FORMAT_SUPPORT_RENDERTARGET));
    }
    supported = VK_SAMPLE_COUNT_1_BIT;
    for (const auto &c : cases) {
@@ -140,7 +141,7 @@ static void msaa_format_contract()
       CHECK(!(flags & (target | load)));
    }
    CHECK(!calls && !notifications && !dev.resources);
-   std::puts("PASS: MSAA format caps distinguish depth targets, aspect SRVs, color views and typeless storage; unsupported hardware samples stay disabled (CPU control)");
+   std::puts("PASS: MSAA format/quality caps distinguish depth targets, aspect SRVs, color views and typeless storage; unsupported hardware samples stay disabled (CPU control)");
 }
 
 static void msaa_resource_contract()
