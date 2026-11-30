@@ -2302,6 +2302,28 @@
       ],
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
+    },
+    {
+      "id": "DC-CAPS-CODE43-127335",
+      "status": "open",
+      "kind": "startup-code43",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation"
+      ],
+      "trigger": "One-use activation of a11e58bfd6ef582dd337a70191debbd8a76ab7e0 KMD362929 on boot127335 after adding the WDDM2.2 single-primary MPO rotation caps.",
+      "cause": "Unknown. Native permit, hardware and panel startup status are zero, but device remains Code43 and no native DWM modules are observed. No new direction operation or unexpected reboot observed.",
+      "daily_workaround": "Restore the latest authoritative selected daily component combination. Do not replay a11e58b/362929 unchanged.",
+      "close_when": "Locate the post-start activation failure using attributable Windows/KMD evidence, correct it, and qualify a revised candidate under one-use permission with native DWM, full component hashes, true column layout, direction transitions and recovery.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-a11-code43.json",
+          "sha256": "04059e8a6cbe3ce20c90dc44d61a8cf664c75495261f8b0ed1b45920426cfa2a"
+        }
+      ],
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
     }
   ],
   "independent_qualifications": [

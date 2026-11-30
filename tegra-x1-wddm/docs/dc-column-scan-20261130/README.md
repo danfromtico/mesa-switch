@@ -13,3 +13,5 @@
 首个候选698dc26e4c01已在一次性许可boot127152运行。普通桌面逻辑90/270/0/180及返回90均成功，读回仍为720×1280、pitch2880、identity MPO主平面；这不是列扫描验收，不能晋升。原始逐次寄存器/同址绑定、模式调用日志及启动ETL保存在独立证据目录switch-dc-column-evidence-20261130/trial；尾部只有计划1074和新boot，无新增异常重启记录。
 
 后续差异补齐WDDM2.2+的DxgkDdiGetMultiPlaneOverlayCaps：只声明包含DWM主平面的一个RGB输入、四向旋转且不支持IndependentFlip；公开驱动caps与现有UMD单平面caps一致。该入口按微软WDDM2.2规则由KMD提供（https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_getmultiplaneoverlaycaps）。布局、精确矩形、allocation所有权和活动锁存检查仍由原有check/address路径执行。它是基于缺失协商入口的下一项候选，不代表DWM已选择横向存储，须另存新实机回执。
+
+a11e58b/362929的下一次一次性启动未通过：boot127335持续Code43，没有原生DWM加载证明；门控、硬件和面板启动记录均为0。该现象尚无可归因的Windows后续初始化返回证据，不从PNP安装事件或网络超时推断原因。已登记DC-CAPS-CODE43-127335，停止方向/绘图验收，关闭候选许可后按最新权威基线恢复；详见attempt-a11-code43.json。两个候选均未上传或晋升，历史方向重启故障也未销案。
