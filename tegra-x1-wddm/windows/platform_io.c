@@ -2367,6 +2367,7 @@ NTSTATUS TgGpuPlatformPreflight(TG_GPU_PLATFORM *p,UCHAR *address)
      * timed-out CLAIM_RAIL even when the caller's out-parameter is still 0. */
     {
         KIRQL irql,state_irql;
+        BOOLEAN supported_owner=candidate!=0x1cu;
         TG_PLATFORM_RAIL_STATE *state=NULL;
         KeAcquireSpinLock(&p->HandleLock,&irql);
         state=(TG_PLATFORM_RAIL_STATE *)p->RailState;
@@ -2375,19 +2376,25 @@ NTSTATUS TgGpuPlatformPreflight(TG_GPU_PLATFORM *p,UCHAR *address)
         if(state) {
             KeAcquireSpinLock(&state->Lock,&state_irql);
             if(!state->Closed) {
+                if(candidate==0x1cu) supported_owner=state->RailAbi==TgRailAbiToken;
                 state->LastPmicAddress=candidate;
                 mirror_rail_state_locked(state);
             }
             KeReleaseSpinLock(&state->Lock,state_irql);
             release_rail_state(state);
         }
+        if(!supported_owner)return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
     }
     status=preflight_query_ready(p,TG_GPU_PMIC_QUERY_TEMP,&value,deadline,&remaining_retries);
     if(!NT_SUCCESS(status))return status;
     if(value>=80)return failure(p,STATUS_DEVICE_NOT_READY);
     request=(struct tg_gpu_pmic_request){0,TG_GPU_PMIC_CLAIM_RAIL,1,TG_GPU_EMC_VOTE_ABI};
     status=platform_request_deadline(p,&request,TRUE,NULL,TRUE,deadline);
-    if (candidate == 0x1cu && !NT_SUCCESS(status)) return failure(p,status);
+    if (candidate == 0x1cu) {
+        if (!NT_SUCCESS(status)) return failure(p,status);
+        if (!(request.address & TG_GPU_RAIL_STATE_ACK) || !(request.address & 0xffffu))
+            return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
+    }
     if(!NT_SUCCESS(status) && status!=STATUS_INVALID_PARAMETER && status!=STATUS_NOT_SUPPORTED &&
             status!=STATUS_INVALID_DEVICE_REQUEST)return failure(p,status);
     if(KeQueryInterruptTime()>=deadline)return failure(p,STATUS_IO_TIMEOUT);

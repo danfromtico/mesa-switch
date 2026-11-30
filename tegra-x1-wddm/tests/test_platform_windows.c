@@ -725,14 +725,15 @@ static void TestT210Platform(void)
 {
     ULONG spare[3]={1,1,0};
     UCHAR address=0;
-    for(UINT fault=0;fault<3;++fault) {
+    for(UINT fault=0;fault<4;++fault) {
         Setup();model.address=0x1c;model.token_aware_provider=TRUE;
         registers[TgGpuHidrev][0]=0x2110;
         resources.SpeedoRevisionMapping=fault==1?NULL:spare;
         if(fault==2) model.claim=STATUS_NOT_SUPPORTED;
+        if(fault==3) model.token_aware_provider=FALSE;
         CHECK(TgGpuOpenPlatform(&platform,&resources)==STATUS_SUCCESS);
         CHECK(TgGpuPlatformPreflight(&platform,&address)==
-            (fault==1?STATUS_DEVICE_PROTOCOL_ERROR:fault==2?STATUS_NOT_SUPPORTED:STATUS_SUCCESS));
+            ((fault==1 || fault==3)?STATUS_DEVICE_PROTOCOL_ERROR:fault==2?STATUS_NOT_SUPPORTED:STATUS_SUCCESS));
         if(!fault) {
             CHECK(address==0x1c && platform.RailClaimed && model.provider_claimed);
             struct tg_gpu_power_io io=TgGpuPlatformIo(&platform);
