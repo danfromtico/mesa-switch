@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef TG_GPU_DISPATCH_WAIT_H
 #define TG_GPU_DISPATCH_WAIT_H
-#include <ntifs.h>
+#include <wdm.h>
 
 /* Reuse the established one-second teardown budget. This bounds the wait,
  * not the operation protected by the mutex. A failure never owns the mutex

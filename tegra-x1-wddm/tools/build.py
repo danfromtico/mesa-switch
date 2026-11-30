@@ -108,7 +108,7 @@ subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
 subprocess.run([str(power_test.resolve())], check=True)
 host_nt_shim = args.out / "host-nt-shim"
 host_nt_shim.mkdir(parents=True, exist_ok=True)
-for hdr in ("ntifs.h", "initguid.h", "wdmguid.h"):
+for hdr in ("ntifs.h", "wdm.h", "initguid.h", "wdmguid.h"):
     (host_nt_shim / hdr).write_text("/* host pthread shim */\n")
 platform_threads_test = args.out / "test-platform-threads"
 subprocess.run([args.cc, "-std=c11", "-O2", "-fshort-wchar", "-Wall", "-Wextra",
