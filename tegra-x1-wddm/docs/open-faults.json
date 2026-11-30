@@ -2301,11 +2301,29 @@
       ],
       "trigger": "Once-only6a candidateboot127712 first ARM64 UNORM4x sample reader left all128payload words atdecafbad. Exit4 stopped remainingcases; no accepted fixturemoduleidentity because it exitedbefore finalmodulelist. DWM/Explorer exactcandidatehashes held, Code0 and0newSystemfault/restart events.",
       "evidence": [
-        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json"
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json",
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot128357.json"
       ],
-      "cause": "srv_matches rejected DXBC resource kinds7/8 (MS2D/MS2DArray); both graphics and compute descriptor writers therefore emitted null. Array-view selection also omittedkind8. This deterministically explains an empty sample-count query path; corrected hardware pixels still require a new trial.",
+      "cause": "srv_matches rejected DXBC resource kinds7/8 (MS2D/MS2DArray); both graphics and compute descriptor writers therefore emitted null. Array-view selection also omittedkind8. This deterministically explains an empty sample-count query path; corrected hardware pixels still require a new trial. b560identifiedARM64client nowpasses6tiles/576referencewords acrossordinaryUNORM4x andtypelessSRGB4x, confirmingtheSRVrepair there. OtherABIs/currentfullsuite remainpending dueindependentForced1coveragefailure.",
       "daily_workaround": "Keep selected5c/31a0 KMD with07 user-mode; restoredboot127896, permanentpermission, pretrialmode1 verified. CurrentMSAA candidate remainslocal.",
       "close_when": "Qualify corrected sampled-image descriptors and four-entry MSAA pixels, then currentTIR/MRT/NVK/nativegame regressions with actualloadedhashes and normalexit.",
+      "resolution": null
+    },
+    {
+      "id": "GM20B-FORCED1-COVERAGE-128357",
+      "status": "open",
+      "kind": "incorrect-rendering",
+      "affected_scopes": [
+        "tgd3d-native-fl11_1",
+        "tgd3d-msaa"
+      ],
+      "trigger": "b560once-onlyboot128357: identifiedARM64client passed ordinaryUNORM4x andtypelessSRGB4x color/depth/resolve, thenForced1coverage outputred15 instead ofreference1. Remainingcases stopped;0newSystemfault/restart events.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot128357.json"
+      ],
+      "cause": "GM20Bcenter-raster coverage isbroadcast to4storage samples. D3DForced1 inputcoverage must represent its singlepoint, while outputsamplemask andstorage count remain4. PSinputlowering andfull64bitvariantidentity arebeingfixed; noacceptednewhardware resultyet.",
+      "daily_workaround": "Selected5c/31a0 KMD plus07user-mode restoredboot128541, permanentpermission andoriginalmode1 checked. KeepQ27candidates local.",
+      "close_when": "Verify Forced1 inputcoverage versusoutputmasks on4x/8x includingzero/non-LSB masks, preserveordinaryMSAA/TIR/MRT andcompleteallABI/gamechecks beforepromotion.",
       "resolution": null
     }
   ],

@@ -310,6 +310,32 @@ static bool link_tess_io(Shader *shader, ir::Builder &ir, ir::LowerIoPass &pass,
    return pass.resolvePatchConstantLocations(producer);
 }
 
+static void lower_forced_single_coverage(ir::Builder &builder)
+{
+   std::vector<ir::SsaDef> uses;
+   auto [first, last] = builder.getDeclarations();
+   for (auto it = first; it != last; ++it) {
+      if (it->getOpCode() == ir::OpCode::eDclInputBuiltIn &&
+          ir::BuiltIn(it->getOperand(it->getFirstLiteralOperandIndex())) == ir::BuiltIn::eSampleMask)
+         builder.getUses(it->getDef(), uses);
+   }
+   for (auto use : uses) {
+      const ir::Op load = builder.getOp(use);
+      if (load.getOpCode() != ir::OpCode::eInputLoad)
+         continue;
+      // GM20B center rasterization broadcasts coverage to the storage
+      // samples. D3D Forced1 exposes one coverage bit even when, for example,
+      // only output sample 1 is enabled. Preserve zero for helper pixels and
+      // leave the output coverage declaration and sample mask untouched.
+      const auto raw = builder.addBefore(use, load);
+      const auto zero = builder.makeConstant(0u);
+      const auto covered = builder.addBefore(use, ir::Op::INe(ir::ScalarType::eBool, raw, zero));
+      const auto single = builder.addBefore(use, ir::Op::Select(load.getType(), covered,
+                                                              builder.makeConstant(1u), zero));
+      builder.rewriteDef(use, single);
+   }
+}
+
 void reflect(Shader *shader, const ir::Builder &builder)
 {
    auto [begin, end] = builder.getDeclarations();
@@ -570,6 +596,8 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       return VK_NULL_HANDLE;
    }
    ir::legalizeIr(*ir, options);
+   if (shader->stage == STAGE_PS && (key & PS_FORCED_SINGLE_COVERAGE_BIT))
+      lower_forced_single_coverage(*ir);
    {
       ir::LowerIoPass pass(*ir);
       pass.lowerSampleCountToSpecConstant(0u);

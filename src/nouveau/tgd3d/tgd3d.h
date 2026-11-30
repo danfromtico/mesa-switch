@@ -381,6 +381,10 @@ struct ShaderVariant {
    ShaderProgram *program = nullptr;
 };
 
+/* PS key bits32..35 encode storage samples. Forced1 on an MSRT also needs
+ * single-point input coverage, independently of its output sample mask. */
+constexpr uint64_t PS_FORCED_SINGLE_COVERAGE_BIT = UINT64_C(1) << 36;
+
 struct ShaderBinding {
    uint32_t binding, slot;
    VkDescriptorType type;

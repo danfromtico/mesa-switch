@@ -10,6 +10,7 @@
 #include <limits>
 #include <type_traits>
 #include <d3dcompiler.h>
+#include "submodules/spirv_headers/include/spirv/unified1/spirv.h"
 #include "gallium/targets/d3d10umd/tests/tri_vs_4_0.h"
 #include "gallium/targets/d3d10umd/tests/tri_ps_4_0.h"
 
@@ -1984,6 +1985,18 @@ static void msaa_draw_resolve_contract()
    auto &caps = adapter.vk.caps;
    caps.sampleLocations = true; caps.tirMsrtSamples = 14; caps.typedResolve = true;
    D3D11_1DDI_DEVICEFUNCS t; device_fill_table11(&t);
+   Shader ps; ps.dev = &dev; ps.stage = STAGE_PS;
+   const uint64_t fourKey = UINT64_C(3) << 32;
+   ps.variants.push_back({fourKey, handle<VkShaderEXT>(910)});
+   ps.variants.push_back({fourKey | PS_FORCED_SINGLE_COVERAGE_BIT, handle<VkShaderEXT>(911)});
+   dev.stage[STAGE_PS].shader = &ps;
+   static VkShaderEXT expectedPs;
+   expectedPs = handle<VkShaderEXT>(910);
+   dev.vk.CmdBindShadersEXT = [](VkCommandBuffer, UINT n, const VkShaderStageFlagBits *stages,
+                               const VkShaderEXT *shaders) VKAPI_CALL {
+      for (UINT i = 0; i < n; ++i)
+         if (stages[i] == VK_SHADER_STAGE_FRAGMENT_BIT) CHECK(shaders[i] == expectedPs);
+   };
    static UINT rasterSamples, outputMask, forced, locationCount, resolves, destroyed;
    static bool locationEnable, typed;
    rasterSamples = outputMask = forced = locationCount = resolves = destroyed = 0;
@@ -2006,9 +2019,13 @@ static void msaa_draw_resolve_contract()
    RasterizerState rs; rs.forceSampleCount = true;
    t.pfnSetRasterizerState({&dev}, {&rs});
    FLOAT factors[4]{};t.pfnSetBlendState({&dev}, {}, factors, 2);
+   expectedPs = handle<VkShaderEXT>(911);
    t.pfnDraw({&dev}, 3, 0); CHECK(!setErrorCalls && rasterSamples == 4 && forced == 1 && outputMask == 2);
+   CHECK(dev.stage[STAGE_PS].bound == expectedPs);
    t.pfnSetRasterizerState({&dev}, {});
+   expectedPs = handle<VkShaderEXT>(910);
    t.pfnDraw({&dev}, 3, 0); CHECK(!forced && rasterSamples == 4);
+   CHECK(dev.stage[STAGE_PS].bound == expectedPs);
    dev.vk.CmdResolveImage2 = [](VkCommandBuffer, const VkResolveImageInfo2 *r) VKAPI_CALL {
       ++resolves;CHECK(r->srcImage == handle<VkImage>(800) && r->dstImage == handle<VkImage>(801));
       CHECK(r->regionCount == 1 && r->pRegions[0].srcSubresource.baseArrayLayer == 1 &&
@@ -2911,8 +2928,111 @@ static void msaa_shader_contract()
       if(samples==4){if(four)CHECK(handle==four);else four=handle;}
    }
    CHECK(calls == 3 && shader->variants.size() == 3 && !setErrorCalls);
+   expected = 4;
+   CHECK(shader_variant(shader, (UINT64_C(3) << 32) | PS_FORCED_SINGLE_COVERAGE_BIT));
+   CHECK(calls == 4 && shader->variants.size() == 4 && !setErrorCalls);
    t.pfnDestroyShader({&dev},{memory});retire(&dev,true);code->Release();FreeLibrary(module);
    std::puts("PASS: PS storage sample-count1/4/8 specialization, full high-bit variant reuse and independent MRT output decoration (CPU translation)");
+}
+
+/* Check the emitted shader's data flow, not just the presence of an opcode:
+ * output color is either the raw input mask or (mask != 0 ? 1 : 0), while
+ * output SV_Coverage remains the explicitly requested mask2 in both modes. */
+static void check_coverage_spirv(const UINT *p, size_t words, bool single)
+{
+   CHECK(words >= 5 && p[0] == SpvMagicNumber && p[3] && p[3] < 65536);
+   const UINT bound = p[3];
+   std::vector<UINT> literal(bound), base(bound), storage(bound, UINT_MAX);
+   std::vector<bool> constant(bound), maskBuiltin(bound), location0(bound);
+   for (size_t i = 5; i < words;) {
+      const UINT n = p[i] >> 16, op = p[i] & 0xffff; CHECK(n && i + n <= words);
+      if (op == SpvOpConstant && n == 4) { constant[p[i+2]] = true; literal[p[i+2]] = p[i+3]; }
+      if (op == SpvOpVariable && n >= 4) { base[p[i+2]] = p[i+2]; storage[p[i+2]] = p[i+3]; }
+      if (op == SpvOpDecorate && n == 4) {
+         if (p[i+2] == SpvDecorationBuiltIn && p[i+3] == SpvBuiltInSampleMask) maskBuiltin[p[i+1]] = true;
+         if (p[i+2] == SpvDecorationLocation && p[i+3] == 0) location0[p[i+1]] = true;
+      }
+      i += n;
+   }
+   UINT input = 0, output = 0, target = 0;
+   for (UINT i = 1; i < bound; ++i) {
+      if (maskBuiltin[i] && storage[i] == SpvStorageClassInput) input = i;
+      if (maskBuiltin[i] && storage[i] == SpvStorageClassOutput) output = i;
+      if (location0[i] && storage[i] == SpvStorageClassOutput) target = i;
+   }
+   CHECK(input && output && target);
+   std::vector<bool> raw(bound), nonzero(bound), normalized(bound);
+   bool targetStored = false, maskStored = false;
+   auto isConstant = [&](UINT id, UINT value) { return id < bound && constant[id] && literal[id] == value; };
+   for (size_t i = 5; i < words;) {
+      const UINT n = p[i] >> 16, op = p[i] & 0xffff;
+      if ((op == SpvOpAccessChain || op == SpvOpInBoundsAccessChain) && n >= 5)
+         base[p[i+2]] = base[p[i+3]];
+      if (op == SpvOpLoad && n >= 4 && base[p[i+3]] == input) raw[p[i+2]] = true;
+      if (op == SpvOpINotEqual && n == 5)
+         nonzero[p[i+2]] = (raw[p[i+3]] && isConstant(p[i+4], 0)) ||
+                           (raw[p[i+4]] && isConstant(p[i+3], 0));
+      if (op == SpvOpSelect && n == 6)
+         normalized[p[i+2]] = nonzero[p[i+3]] && isConstant(p[i+4], 1) && isConstant(p[i+5], 0);
+      if ((op == SpvOpBitcast || op == SpvOpCopyObject || op == SpvOpCompositeConstruct) && n >= 4) {
+         raw[p[i+2]] = raw[p[i+3]]; normalized[p[i+2]] = normalized[p[i+3]];
+         if (op != SpvOpCompositeConstruct) {
+            constant[p[i+2]] = constant[p[i+3]]; literal[p[i+2]] = literal[p[i+3]];
+            base[p[i+2]] = base[p[i+3]];
+         }
+      }
+      if (op == SpvOpStore && n >= 3) {
+         if (base[p[i+1]] == output) { CHECK(isConstant(p[i+2], 2)); maskStored = true; }
+         if (base[p[i+1]] == target) {
+            CHECK(single ? normalized[p[i+2]] : raw[p[i+2]]); targetStored = true;
+         }
+      }
+      i += n;
+   }
+   CHECK(targetStored && maskStored);
+}
+
+static void forced1_coverage_shader_contract()
+{
+   reset(); Adapter adapter; Device dev; init_device(dev, &adapter);
+   adapter.vk.shaderProgramInterning = true; adapter.vk.graphicsShaderShortcut = false;
+   static bool single;
+   static UINT calls;
+   single = false; calls = 0;
+   dev.vk.CreateShadersEXT = [](VkDevice, UINT n, const VkShaderCreateInfoEXT *info,
+                               const VkAllocationCallbacks *, VkShaderEXT *out) VKAPI_CALL {
+      CHECK(n == 1 && info->stage == VK_SHADER_STAGE_FRAGMENT_BIT && info->codeType == VK_SHADER_CODE_TYPE_SPIRV_EXT);
+      check_coverage_spirv(static_cast<const UINT *>(info->pCode), info->codeSize / 4, single);
+      *out = handle<VkShaderEXT>(1500 + ++calls); return VK_SUCCESS;
+   };
+   HMODULE module = LoadLibraryW(L"d3dcompiler_47.dll"); CHECK(module);
+   auto compile = reinterpret_cast<pD3DCompile>(reinterpret_cast<void *>(GetProcAddress(module, "D3DCompile"))); CHECK(compile);
+   const char *source = "struct O{uint value:SV_Target0;uint mask:SV_Coverage;};"
+      "O main(uint coverage:SV_Coverage){O o;o.value=coverage;o.mask=2;return o;}";
+   ID3DBlob *code = nullptr, *errors = nullptr;
+   HRESULT hr = compile(source, strlen(source), nullptr, nullptr, nullptr, "main", "ps_5_0",
+                        D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &errors);
+   if (errors) { std::fwrite(errors->GetBufferPointer(), 1, errors->GetBufferSize(), stderr); errors->Release(); }
+   CHECK(SUCCEEDED(hr) && code);
+   Signature sig(static_cast<const UINT *>(code->GetBufferPointer()), code->GetBufferSize() / 4);
+   D3D11_1DDI_DEVICEFUNCS t; device_fill_table11(&t);
+   alignas(Shader) BYTE a[sizeof(Shader)], b[sizeof(Shader)];
+   t.pfnCreatePixelShader({&dev}, sig.code, {a}, {}, &sig.io);
+   t.pfnCreatePixelShader({&dev}, sig.code, {b}, {}, &sig.io);
+   CHECK(!setErrorCalls && calls == 1);
+   auto *first = reinterpret_cast<Shader *>(a), *second = reinterpret_cast<Shader *>(b);
+   const uint64_t ordinaryKey = (UINT64_C(3) << 32) | 1;
+   VkShaderEXT ordinary = shader_variant(first, ordinaryKey); CHECK(ordinary && calls == 2);
+   CHECK(shader_variant(second, ordinaryKey) == ordinary && calls == 2);
+   single = true;
+   VkShaderEXT forced = shader_variant(first, ordinaryKey | PS_FORCED_SINGLE_COVERAGE_BIT);
+   CHECK(forced && forced != ordinary && calls == 3);
+   CHECK(shader_variant(second, ordinaryKey | PS_FORCED_SINGLE_COVERAGE_BIT) == forced && calls == 3);
+   CHECK(shader_variant(first, ordinaryKey) == ordinary && calls == 3);
+   t.pfnDestroyShader({&dev}, {a}); t.pfnDestroyShader({&dev}, {b}); retire(&dev, true);
+   code->Release(); FreeLibrary(module);
+   CHECK(!setErrorCalls);
+   std::puts("PASS: Forced1 input coverage nonzero normalization/helper zero, unchanged output mask2, distinct full-key programs and duplicate reuse (CPU translation)");
 }
 
 static void presentation_rotation_contract()
@@ -3244,6 +3364,7 @@ int main(int argc, char **argv)
    msaa_resolve_write_batches();
    msaa_srv_binding_contract();
    msaa_shader_contract();
+   forced1_coverage_shader_contract();
    query_contract();
    query_failure_contract();
    stream_output_contract();

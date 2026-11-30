@@ -847,6 +847,9 @@ static bool bind_shaders(Device *dev, VkCommandBuffer cmd)
    // Low16 encode output numeric classes, bit31 encodes dual-source. The
    // previously unused high bits distinguish the actual storage sample count.
    uint64_t ps_key = uint64_t(dev->renderSamples - 1) << 32;
+   if (dev->renderSamples > VK_SAMPLE_COUNT_1_BIT && dev->rasterizer &&
+       dev->rasterizer->forceSampleCount && dev->rasterizer->samples == VK_SAMPLE_COUNT_1_BIT)
+      ps_key |= PS_FORCED_SINGLE_COVERAGE_BIT;
    if (dev->inputLayout) {
       for (uint32_t mask = vs->inputRegisters; mask; mask &= mask - 1) {
          const uint32_t reg = __builtin_ctz(mask);
