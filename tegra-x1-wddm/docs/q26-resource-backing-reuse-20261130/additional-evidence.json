@@ -1,0 +1,43 @@
+{
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "files": {
+    "raw-repeat-1.json": {
+      "file": "raw-repeat-1.json",
+      "sha256": "27c6883aed3b0812ece347343e7bb8acdbe48e3750cb833e9471d86a55986b7f"
+    },
+    "raw-repeat-2.json": {
+      "file": "raw-repeat-2.json",
+      "sha256": "fef6577547eecb48afe8b21d2f87b2474c73f97afae957807fa488f31759515d"
+    },
+    "raw-cpu-controls.json": {
+      "file": "raw-cpu-controls.json",
+      "sha256": "76ccd008ad665f56de7d85053d4d1459ca7408760dd863a6cd430653a86ef77a"
+    },
+    "counter-preflight-qualified.json": {
+      "file": "counter-preflight-qualified.json",
+      "sha256": "c79896efbe457ada0a996a1f3f490a060a74bc5c978fcb4e2cb14f73ef0e2a6b"
+    },
+    "image-review.json": {
+      "file": "image-review.json",
+      "sha256": "da4c99db290bb4d6e86f60d4133105bd5f4f0512985ef84984d822032dd517ad"
+    },
+    "first-ab-inconclusive.json": {
+      "file": "first-ab-inconclusive.json",
+      "sha256": "39b77f6450cbc1d20e786d2bff9e34b1920194ba400b29a07ac01a98920bdac6"
+    },
+    "game-repeat-off-scene.png": {
+      "file": "game-repeat-off-scene.png",
+      "sha256": "759c27329de787074697419031b3a58e96a081548563146e2fafbfad15090ef7"
+    },
+    "repeat-1-clock.tsv": {
+      "file": "repeat-1-clock.tsv",
+      "sha256": "b5aba4fcee274e49e50b409d07529c34e183bbf6212ecf89614338f560ed3fb4"
+    },
+    "repeat-2-clock.tsv": {
+      "file": "repeat-2-clock.tsv",
+      "sha256": "0f20bc718ebd3c0305272ef2bb238ed53bacbd6ce896dcb473abc30832191064"
+    }
+  },
+  "threading_basis": "Existing tgd3d_entry.cpp GetCaps(D3D11DDICAPS_THREADING) returns zero-initialized D3D11DDI_THREADING_CAPS; nofree-threadedcreation/deferredcontexts advertised. Pool staysinexistingserializedDeviceDDI ownership; noasynchronousworker orcrossDevicecache introduced.",
+  "scope": "Additionalrawcopies preserveactual3ABI CPU results, bothrepeatmodules/clocks andfirstoutlier. Qualification/source/code remainunchanged."
+}
