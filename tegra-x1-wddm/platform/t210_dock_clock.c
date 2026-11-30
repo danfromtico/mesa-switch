@@ -103,7 +103,7 @@ static bool pclk_ceiling(struct tg_dock_clock *s,uint32_t *hz)
     if(!readr(s,TG_DOCK_CAR,0x28,&policy)||!readr(s,TG_DOCK_CAR,0x30,&rate)||
        !readr(s,TG_DOCK_CAR,0x400,&divider)||!readr(s,TG_DOCK_CAR,0x55c,&spare)||
        !readr(s,TG_DOCK_CAR,0xa0,&pllp))return false;
-    /* Hekate/WinX clk_m, PLLP and its fixed /2 output; read both idle/run
+    /* Hekate/WinX clk_m, PLLC_OUT1, PLLP and its fixed /2 output; read both idle/run
      * choices. The skipper can only lower this bound. No SCLK writes. */
     if((rate&0x88)||(pllp&(BIT(31)|ENABLE|LOCK))!=(ENABLE|LOCK)||
        (pllp&255)!=8||((pllp>>10)&255)!=85)goto configuration;
@@ -111,6 +111,15 @@ static bool pclk_ceiling(struct tg_dock_clock *s,uint32_t *hz)
     for(unsigned state=0;state<2;++state) {
         uint64_t parent;unsigned mux=(policy>>(state*4))&15;
         switch(mux){case 0:parent=38400000/(((spare>>2)&3)+1);break;
+        case 1:{
+            static const unsigned pdiv[]={1,2,3,4,5,6,8,9,10,12,15,16,18,20,24,30,32};
+            uint32_t pllc,out;
+            if(!readr(s,TG_DOCK_CAR,0x80,&pllc)||!readr(s,TG_DOCK_CAR,0x84,&out))return false;
+            unsigned m=pllc&255,n=(pllc>>10)&255,p=(pllc>>20)&31;
+            if(!m||!n||p>=sizeof(pdiv)/sizeof(pdiv[0])||
+               (pllc&(BIT(31)|ENABLE|LOCK))!=(ENABLE|LOCK)||(out&3)!=3)goto configuration;
+            uint64_t numerator=38400000ull*n*2,denominator=(uint64_t)m*pdiv[p]*(((out>>8)&255)+2);
+            parent=(numerator+denominator-1)/denominator;break;}
         case 3:parent=408000000;break;case 4:parent=204000000;break;
         case 6:parent=32768;break;default:goto configuration;}
         if(parent>highest)highest=parent;

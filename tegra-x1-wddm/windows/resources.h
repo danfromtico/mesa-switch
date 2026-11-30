@@ -28,6 +28,12 @@ enum tg_gpu_aperture {
     TgGpuCalibration,
     TgGpuApertureCount
 };
+enum tg_dock_aperture {
+#define DOCK_APERTURE(name,base,size,writable) TgDock##name,
+    T210_DOCK_RESOURCES(DOCK_APERTURE)
+#undef DOCK_APERTURE
+    TgDockApertureCount
+};
 
 typedef struct _TG_GPU_RESOURCES {
     CM_PARTIAL_RESOURCE_DESCRIPTOR Memory[TgGpuApertureCount];
@@ -47,6 +53,10 @@ typedef struct _TG_GPU_RESOURCES {
     PVOID DsiRegisters, BoardIdentity;
     BOOLEAN AulaBrightness;
     BOOLEAN PanelAvailable; /* POST range, writable registers and display IRQ. */
+    CM_PARTIAL_RESOURCE_DESCRIPTOR DockMemory[TgDockApertureCount];
+    PVOID DockMapping[TgDockApertureCount];
+    ULONG DockMask,DockOwnedMaps,DockBoard;
+    BOOLEAN DockAvailable;
     CM_PARTIAL_RESOURCE_DESCRIPTOR NvdecMemory[TgNvdecApertureCount];
     PVOID NvdecMapping[TgNvdecApertureCount];
     struct tg_nvdec_resource_info NvdecInfo;
@@ -65,5 +75,7 @@ NTSTATUS TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgGpuReleaseResources(const DXGKRNL_INTERFACE *Dxgk,
                               TG_GPU_RESOURCES *Resources);
+/* No physical mapping fallback: returns only a validated assigned slice. */
+PULONG TgGpuDockRegister(const TG_GPU_RESOURCES *,ULONG Physical,BOOLEAN Write);
 
 #endif

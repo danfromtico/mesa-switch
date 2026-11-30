@@ -16,6 +16,7 @@ static BOOLEAN mapped(const TG_GPU_ADAPTER *a)
        a->Resources.DsiRegisters || a->Resources.BoardIdentity)return TRUE;
     for(UINT i=0;i<TgGpuApertureCount;++i)if(a->Resources.Mapping[i])return TRUE;
     for(UINT i=0;i<TgNvdecApertureCount;++i)if(a->Resources.NvdecMapping[i])return TRUE;
+    for(UINT i=0;i<TgDockApertureCount;++i)if(a->Resources.DockMapping[i])return TRUE;
     return FALSE;
 }
 NTSTATUS APIENTRY TgGpuDdiAddDevice(PDEVICE_OBJECT physical,PVOID *out)
