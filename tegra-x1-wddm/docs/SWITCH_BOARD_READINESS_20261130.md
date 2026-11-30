@@ -1,5 +1,7 @@
 # 初代、续航版、Lite 与 OLED 的 Windows GPU 准备状态
 
+本文保存第一轮离线准备结果。后续新增 KMD、SwBatt/Swhid 与 Iowa 接入及最新结论见[第二轮驱动复核](SWITCH_BOARD_DRIVER_REVIEW_20261130.md)。
+
 截至 2026-11-30，GPU 发布点为 `3bd9dcba12c28d1b3a113367525bcea20e2c2c91`，Lite 选定的运行时源码为 `5c5842f20745e3995d96ca5180b9fbe4e08e5178`。启动 125246 的实机回执记录了 GPU Code 0、永久许可和 KMD 加载路径。ARM64、ARM64EC、x64、私有 x86 客户端的硬件读回和退出记录来自 Lite 的前次验收。本轮在主机上完成固件构建和回归。[Lite 验收与加载证据](lite-kmd-context-callbacks-20261130/README.md) · [开放故障](open-faults.json)
 
 本地 WinX 候选从 `hdh001-hekate-sd` 的 `9afef0ea4c342cbfa9834199a62af9903df9c08e` 起步。它复用四个板型配置、Hekate 启动菜单、SMBIOS 发布器、GPU 移交检查和 Windows ACPI 扩展点。下面的“已完成”限定于同一栏列出的离线工作。每个固件候选的启动和恢复均缺少该版固件的实机验证。[WinX 基点](https://github.com/ruje0504-2/winx/tree/9afef0ea4c342cbfa9834199a62af9903df9c08e/Platforms/Switch)
