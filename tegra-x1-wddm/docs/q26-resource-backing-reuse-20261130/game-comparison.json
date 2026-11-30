@@ -1,0 +1,1637 @@
+{
+  "valid_measurement": true,
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "same_boot_same_binary": true,
+  "fixed_khz": {
+    "cpu": 1497600,
+    "gpu": 460800,
+    "ram": 1600000
+  },
+  "fps": {
+    "0": [
+      26.5,
+      25.5,
+      25.9,
+      27.6
+    ],
+    "1": [
+      46.4,
+      51.8,
+      52.3,
+      52.3
+    ]
+  },
+  "median_fps": {
+    "0": 26.2,
+    "1": 52.05
+  },
+  "median_gain_percent": 98.66412213740456,
+  "pairs": [
+    {
+      "block": "reuse-r1",
+      "off": "reuse-r1-off-1",
+      "on": "reuse-r1-on-1",
+      "off_fps": 26.5,
+      "on_fps": 46.4,
+      "gain_percent": 75.09433962264151
+    },
+    {
+      "block": "reuse-r1",
+      "off": "reuse-r1-off-2",
+      "on": "reuse-r1-on-2",
+      "off_fps": 25.5,
+      "on_fps": 51.8,
+      "gain_percent": 103.13725490196077
+    },
+    {
+      "block": "reuse-r2",
+      "off": "reuse-r2-off-1",
+      "on": "reuse-r2-on-1",
+      "off_fps": 25.9,
+      "on_fps": 52.3,
+      "gain_percent": 101.93050193050195
+    },
+    {
+      "block": "reuse-r2",
+      "off": "reuse-r2-off-2",
+      "on": "reuse-r2-on-2",
+      "off_fps": 27.6,
+      "on_fps": 52.3,
+      "gain_percent": 89.49275362318838
+    }
+  ],
+  "consistent_gain_at_least_5_percent": true,
+  "trace_complete": true,
+  "records": [
+    {
+      "attempt": "reuse-r1",
+      "boot": 124428,
+      "etw": {
+        "events_lost": 0,
+        "buffers_lost": 0,
+        "invalid": 0
+      },
+      "rows": [
+        {
+          "label": "reuse-r1-warmup",
+          "enabled": 1,
+          "measurement": false,
+          "engine": {
+            "seconds": 12.9,
+            "frames": 508,
+            "fps": 39.4
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 25.28889511846405,
+            "p50": 15.876354166666667,
+            "p95": 28.147552083333334,
+            "p99": 31.253802083333333,
+            "max": 1528.3780208333333
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 8.12823681099152,
+            "p50": 7.574166666666667,
+            "p95": 10.905104166666666,
+            "p99": 12.5159375,
+            "max": 66.27052083333334
+          },
+          "disk_bytes": {
+            "read": 38564352,
+            "write": 60723200
+          },
+          "disk_time100ns": {
+            "read_time100ns": 238971019,
+            "write_time100ns": 542030302
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 49172,
+              "write": 0,
+              "cpu100ns": 5468750
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 13990228,
+            "write": 79495,
+            "other": 117494
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 44,
+            "total_phys": 3971502080,
+            "avail_phys": 2193428480,
+            "total_commit": 4508372992,
+            "avail_commit": 3050315776
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 50,
+            "total_phys": 3971502080,
+            "avail_phys": 1974505472,
+            "total_commit": 4508372992,
+            "avail_commit": 2874773504
+          },
+          "temp": [
+            42,
+            42
+          ]
+        },
+        {
+          "label": "reuse-r1-off-1",
+          "enabled": 0,
+          "measurement": true,
+          "engine": {
+            "seconds": 19.2,
+            "frames": 508,
+            "fps": 26.5
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 37.719080678104575,
+            "p50": 36.802578125,
+            "p95": 47.17520833333333,
+            "p99": 65.0990625,
+            "max": 838.2953125
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 12.932488686399218,
+            "p50": 12.360520833333334,
+            "p95": 19.187864583333333,
+            "p99": 33.309947916666665,
+            "max": 145.45765625
+          },
+          "disk_bytes": {
+            "read": 42771968,
+            "write": 205955072
+          },
+          "disk_time100ns": {
+            "read_time100ns": 1299480355,
+            "write_time100ns": 209317210
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 51224,
+              "write": 0,
+              "cpu100ns": 4687500
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 5429,
+              "write": 0,
+              "cpu100ns": 4531250
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 128230
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 45,
+            "total_phys": 3971502080,
+            "avail_phys": 2156261376,
+            "total_commit": 4508372992,
+            "avail_commit": 3035709440
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 61,
+            "total_phys": 3971502080,
+            "avail_phys": 1521209344,
+            "total_commit": 4508372992,
+            "avail_commit": 2392756224
+          },
+          "temp": [
+            43,
+            43
+          ]
+        },
+        {
+          "label": "reuse-r1-on-1",
+          "enabled": 1,
+          "measurement": true,
+          "engine": {
+            "seconds": 10.9,
+            "frames": 508,
+            "fps": 46.4
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 21.69031280637255,
+            "p50": 16.614010416666666,
+            "p95": 30.86203125,
+            "p99": 116.69255208333334,
+            "max": 864.8130208333333
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 9.010130259295499,
+            "p50": 7.678177083333333,
+            "p95": 13.776875,
+            "p99": 23.455364583333335,
+            "max": 112.61682291666666
+          },
+          "disk_bytes": {
+            "read": 29491712,
+            "write": 132636672
+          },
+          "disk_time100ns": {
+            "read_time100ns": 177474328,
+            "write_time100ns": 448606770
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 44804,
+              "write": 0,
+              "cpu100ns": 5156250
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 2874,
+              "write": 0,
+              "cpu100ns": 2031250
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 35594,
+              "write": 28928,
+              "cpu100ns": 3281250
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 130738
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 50,
+            "total_phys": 3971502080,
+            "avail_phys": 1972342784,
+            "total_commit": 4508372992,
+            "avail_commit": 2872049664
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 57,
+            "total_phys": 3971502080,
+            "avail_phys": 1695236096,
+            "total_commit": 4508372992,
+            "avail_commit": 2547044352
+          },
+          "temp": [
+            44,
+            45
+          ]
+        },
+        {
+          "label": "reuse-r1-on-2",
+          "enabled": 1,
+          "measurement": true,
+          "engine": {
+            "seconds": 9.8,
+            "frames": 508,
+            "fps": 51.8
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 19.344250714869283,
+            "p50": 15.832552083333333,
+            "p95": 28.547916666666666,
+            "p99": 36.73776041666667,
+            "max": 913.5102604166667
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 8.200941576973255,
+            "p50": 7.5940625,
+            "p95": 11.3490625,
+            "p99": 14.22609375,
+            "max": 65.48932291666667
+          },
+          "disk_bytes": {
+            "read": 15690752,
+            "write": 65577984
+          },
+          "disk_time100ns": {
+            "read_time100ns": 48439792,
+            "write_time100ns": 319075859
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 44540,
+              "write": 0,
+              "cpu100ns": 4531250
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 1093750
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 30688,
+              "write": 39032,
+              "cpu100ns": 1406250
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 133306
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 54,
+            "total_phys": 3971502080,
+            "avail_phys": 1811705856,
+            "total_commit": 4508372992,
+            "avail_commit": 2646962176
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 54,
+            "total_phys": 3971502080,
+            "avail_phys": 1809219584,
+            "total_commit": 4508372992,
+            "avail_commit": 2695282688
+          },
+          "temp": [
+            45,
+            45
+          ]
+        },
+        {
+          "label": "reuse-r1-off-2",
+          "enabled": 0,
+          "measurement": true,
+          "engine": {
+            "seconds": 19.9,
+            "frames": 508,
+            "fps": 25.5
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 39.10772467320261,
+            "p50": 36.54359375,
+            "p95": 50.71401041666667,
+            "p99": 141.75614583333333,
+            "max": 831.1920833333334
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 12.706606633235486,
+            "p50": 9.584427083333333,
+            "p95": 19.448958333333334,
+            "p99": 26.175052083333334,
+            "max": 121.09875
+          },
+          "disk_bytes": {
+            "read": 552960,
+            "write": 278831104
+          },
+          "disk_time100ns": {
+            "read_time100ns": 2334719,
+            "write_time100ns": 508865784
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 50720,
+              "write": 0,
+              "cpu100ns": 5312500
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 136038
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 54,
+            "total_phys": 3971502080,
+            "avail_phys": 1812434944,
+            "total_commit": 4508372992,
+            "avail_commit": 2697330688
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 49,
+            "total_phys": 3971502080,
+            "avail_phys": 1989066752,
+            "total_commit": 4508372992,
+            "avail_commit": 2705141760
+          },
+          "temp": [
+            45,
+            45
+          ]
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-r1/result.json",
+        "sha256": "27c6883aed3b0812ece347343e7bb8acdbe48e3750cb833e9471d86a55986b7f"
+      },
+      "trace": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-r1/shaders.jsonl",
+        "sha256": "5ae64c7dbb20661fce785a8aada4d5155429fa9fbf1d5640160608b0ceffdef9"
+      }
+    },
+    {
+      "attempt": "reuse-r2",
+      "boot": 124428,
+      "etw": {
+        "events_lost": 0,
+        "buffers_lost": 0,
+        "invalid": 0
+      },
+      "rows": [
+        {
+          "label": "reuse-r2-warmup",
+          "enabled": 0,
+          "measurement": false,
+          "engine": {
+            "seconds": 18.5,
+            "frames": 508,
+            "fps": 27.5
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 36.38520445261438,
+            "p50": 36.51783854166666,
+            "p95": 45.06,
+            "p99": 52.102291666666666,
+            "max": 860.0868229166666
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 12.115646607958253,
+            "p50": 10.7803125,
+            "p95": 18.729010416666668,
+            "p99": 25.590572916666666,
+            "max": 74.8703125
+          },
+          "disk_bytes": {
+            "read": 76288,
+            "write": 232534016
+          },
+          "disk_time100ns": {
+            "read_time100ns": 946501,
+            "write_time100ns": 187870935
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 49400,
+              "write": 0,
+              "cpu100ns": 3906250
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 138842
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 45,
+            "total_phys": 3971502080,
+            "avail_phys": 2150158336,
+            "total_commit": 4508372992,
+            "avail_commit": 2729496576
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 50,
+            "total_phys": 3971502080,
+            "avail_phys": 1955635200,
+            "total_commit": 4508372992,
+            "avail_commit": 2571345920
+          },
+          "temp": [
+            44,
+            44
+          ]
+        },
+        {
+          "label": "reuse-r2-on-1",
+          "enabled": 1,
+          "measurement": true,
+          "engine": {
+            "seconds": 9.7,
+            "frames": 508,
+            "fps": 52.3
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 19.150050857843137,
+            "p50": 15.780755208333334,
+            "p95": 28.595572916666665,
+            "p99": 34.350208333333335,
+            "max": 848.2561458333333
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 8.244567840834964,
+            "p50": 7.64015625,
+            "p95": 11.488385416666667,
+            "p99": 14.238333333333333,
+            "max": 62.73588541666667
+          },
+          "disk_bytes": {
+            "read": 28672,
+            "write": 69976064
+          },
+          "disk_time100ns": {
+            "read_time100ns": 15807,
+            "write_time100ns": 48441232
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 42956,
+              "write": 0,
+              "cpu100ns": 4218750
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 312500
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 141298
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 46,
+            "total_phys": 3971502080,
+            "avail_phys": 2137767936,
+            "total_commit": 4508372992,
+            "avail_commit": 2739367936
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 46,
+            "total_phys": 3971502080,
+            "avail_phys": 2142629888,
+            "total_commit": 4508372992,
+            "avail_commit": 2738360320
+          },
+          "temp": [
+            44,
+            45
+          ]
+        },
+        {
+          "label": "reuse-r2-off-1",
+          "enabled": 0,
+          "measurement": true,
+          "engine": {
+            "seconds": 19.6,
+            "frames": 508,
+            "fps": 25.9
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 38.492657679738564,
+            "p50": 37.89830729166667,
+            "p95": 47.341458333333335,
+            "p99": 54.157239583333336,
+            "max": 1009.7249479166667
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 12.38655067677756,
+            "p50": 10.384114583333334,
+            "p95": 19.7965625,
+            "p99": 24.100572916666668,
+            "max": 60.90765625
+          },
+          "disk_bytes": {
+            "read": 151552,
+            "write": 236544000
+          },
+          "disk_time100ns": {
+            "read_time100ns": 92635,
+            "write_time100ns": 182546666
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 57904,
+              "write": 0,
+              "cpu100ns": 7968750
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 224,
+              "cpu100ns": 156250
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 144038
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 46,
+            "total_phys": 3971502080,
+            "avail_phys": 2137956352,
+            "total_commit": 4508372992,
+            "avail_commit": 2736070656
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 50,
+            "total_phys": 3971502080,
+            "avail_phys": 1969717248,
+            "total_commit": 4508372992,
+            "avail_commit": 2562949120
+          },
+          "temp": [
+            45,
+            45
+          ]
+        },
+        {
+          "label": "reuse-r2-off-2",
+          "enabled": 0,
+          "measurement": true,
+          "engine": {
+            "seconds": 18.4,
+            "frames": 508,
+            "fps": 27.6
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 36.21342258986928,
+            "p50": 36.362734375,
+            "p95": 44.89479166666667,
+            "p99": 49.59338541666666,
+            "max": 820.8233333333334
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 12.073716772667971,
+            "p50": 10.284635416666667,
+            "p95": 19.113697916666666,
+            "p99": 23.551770833333332,
+            "max": 64.66755208333333
+          },
+          "disk_bytes": {
+            "read": 98304,
+            "write": 194195456
+          },
+          "disk_time100ns": {
+            "read_time100ns": 13173676,
+            "write_time100ns": 322656916
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 49604,
+              "write": 0,
+              "cpu100ns": 7031250
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 468750
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 146758
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 46,
+            "total_phys": 3971502080,
+            "avail_phys": 2109063168,
+            "total_commit": 4508372992,
+            "avail_commit": 2712936448
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 47,
+            "total_phys": 3971502080,
+            "avail_phys": 2104270848,
+            "total_commit": 4508372992,
+            "avail_commit": 2707460096
+          },
+          "temp": [
+            45,
+            45
+          ]
+        },
+        {
+          "label": "reuse-r2-on-2",
+          "enabled": 1,
+          "measurement": true,
+          "engine": {
+            "seconds": 9.7,
+            "frames": 508,
+            "fps": 52.3
+          },
+          "present_count": 511,
+          "trace_complete": true,
+          "frame_intervals_ms_including_startup": {
+            "count": 510,
+            "mean": 19.138268075980392,
+            "p50": 15.85078125,
+            "p95": 28.594375,
+            "p99": 34.38526041666667,
+            "max": 839.2047395833333
+          },
+          "present_call_ms": {
+            "count": 511,
+            "mean": 8.222723112361383,
+            "p50": 7.569375,
+            "p95": 11.19078125,
+            "p99": 14.371666666666666,
+            "max": 63.80838541666667
+          },
+          "disk_bytes": {
+            "read": 4096,
+            "write": 76869632
+          },
+          "disk_time100ns": {
+            "read_time100ns": 10719,
+            "write_time100ns": 222262576
+          },
+          "background_delta": [
+            {
+              "name": "SearchIndexer",
+              "pid": 7476,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "SearchHost",
+              "pid": 6236,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "explorer",
+              "pid": 5668,
+              "read": 43280,
+              "write": 0,
+              "cpu100ns": 3437500
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 7836,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6440,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "RuntimeBroker",
+              "pid": 6400,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            },
+            {
+              "name": "TextInputHost",
+              "pid": 7448,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 156250
+            },
+            {
+              "name": "Widgets",
+              "pid": 6172,
+              "read": 0,
+              "write": 0,
+              "cpu100ns": 0
+            }
+          ],
+          "client_io": {
+            "error": 0,
+            "read": 14067603,
+            "write": 2120,
+            "other": 149306
+          },
+          "memory_before": {
+            "error": 0,
+            "load": 46,
+            "total_phys": 3971502080,
+            "avail_phys": 2106716160,
+            "total_commit": 4508372992,
+            "avail_commit": 2709708800
+          },
+          "memory_after": {
+            "error": 0,
+            "load": 48,
+            "total_phys": 3971502080,
+            "avail_phys": 2064277504,
+            "total_commit": 4508372992,
+            "avail_commit": 2705838080
+          },
+          "temp": [
+            44,
+            45
+          ]
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-r2/result.json",
+        "sha256": "fef6577547eecb48afe8b21d2f87b2474c73f97afae957807fa488f31759515d"
+      },
+      "trace": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-r2/shaders.jsonl",
+        "sha256": "a6a78bc8495cfd6b8af740e6ae85d391680132036c6ad474f0a79e3c6fa580b0"
+      }
+    }
+  ],
+  "first_AB_not_discarded": {
+    "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "boot": 124068,
+    "functional_pass": true,
+    "FPS_gain_proven": false,
+    "retained": false,
+    "status": "inconclusive first A/B; restore before measurement followup",
+    "fps": {
+      "0": [
+        26.5,
+        26.2,
+        25.8,
+        26.4
+      ],
+      "1": [
+        51.9,
+        52,
+        51,
+        21.8
+      ]
+    },
+    "median": {
+      "0": 26.299999999999997,
+      "1": 51.45
+    },
+    "all_four_pairs_preserved": true,
+    "rows": [
+      {
+        "label": "reuse-ab-warmup",
+        "enabled": 1,
+        "measurement": false,
+        "engine": {
+          "seconds": 10.1,
+          "frames": 508,
+          "fps": 50.3
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 49024512,
+          "write": 77045760
+        },
+        "temp": [
+          40,
+          41
+        ]
+      },
+      {
+        "label": "reuse-ab-off-1",
+        "enabled": 0,
+        "measurement": true,
+        "engine": {
+          "seconds": 19.1,
+          "frames": 508,
+          "fps": 26.5
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 1933824,
+          "write": 237912064
+        },
+        "temp": [
+          41,
+          41
+        ]
+      },
+      {
+        "label": "reuse-ab-on-1",
+        "enabled": 1,
+        "measurement": true,
+        "engine": {
+          "seconds": 9.8,
+          "frames": 508,
+          "fps": 51.9
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 183808,
+          "write": 72146944
+        },
+        "temp": [
+          41,
+          41
+        ]
+      },
+      {
+        "label": "reuse-ab-on-2",
+        "enabled": 1,
+        "measurement": true,
+        "engine": {
+          "seconds": 9.8,
+          "frames": 508,
+          "fps": 52
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 152576,
+          "write": 70877184
+        },
+        "temp": [
+          41,
+          41
+        ]
+      },
+      {
+        "label": "reuse-ab-off-2",
+        "enabled": 0,
+        "measurement": true,
+        "engine": {
+          "seconds": 19.4,
+          "frames": 508,
+          "fps": 26.2
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 2797568,
+          "write": 206794752
+        },
+        "temp": [
+          42,
+          42
+        ]
+      },
+      {
+        "label": "reuse-ab-on-3",
+        "enabled": 1,
+        "measurement": true,
+        "engine": {
+          "seconds": 10,
+          "frames": 508,
+          "fps": 51
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 94208,
+          "write": 77062144
+        },
+        "temp": [
+          42,
+          42
+        ]
+      },
+      {
+        "label": "reuse-ab-off-3",
+        "enabled": 0,
+        "measurement": true,
+        "engine": {
+          "seconds": 19.7,
+          "frames": 508,
+          "fps": 25.8
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 791552,
+          "write": 253879808
+        },
+        "temp": [
+          42,
+          42
+        ]
+      },
+      {
+        "label": "reuse-ab-off-4",
+        "enabled": 0,
+        "measurement": true,
+        "engine": {
+          "seconds": 19.2,
+          "frames": 508,
+          "fps": 26.4
+        },
+        "present_events": 462,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 297472,
+          "write": 155590656
+        },
+        "temp": [
+          42,
+          42
+        ]
+      },
+      {
+        "label": "reuse-ab-on-4",
+        "enabled": 1,
+        "measurement": true,
+        "engine": {
+          "seconds": 23.3,
+          "frames": 508,
+          "fps": 21.8
+        },
+        "present_events": 511,
+        "device_destroy_events": 0,
+        "cache_counter_events": 0,
+        "process_trace_errors": [],
+        "disk_bytes": {
+          "read": 243920896,
+          "write": 79495168
+        },
+        "temp": [
+          42,
+          42
+        ]
+      }
+    ],
+    "trace": {
+      "events_lost": 332,
+      "buffers_lost": 0,
+      "invalid": 0,
+      "complete_frame_distribution": false
+    },
+    "issues": [
+      "First3pairedonruns51–52FPS vs26FPSoff, finalon21.8FPS has243920896physicalreadbytes; do notdiscard it ordeclarestablegain.",
+      "SearchIndexer read/write countersunchanged duringfinalon; noattribution toindexer.",
+      "FTEprocesses didnotemitDestroyDevice norcachecounters; normalExit0 andrenderresults retained. Counterdecoder assumptionwaswrong; these totals areunavailable, notzero.",
+      "44Explorer errors887b0001 areexisting nonblocking stagingMap WASSTILLDRAWING atresource.cpp1335; noFTEerror, noSystemfault, DWM/Explorer identitycontinuous."
+    ],
+    "next": "Keep source07unchanged. Scope ETW toclientexenames, add boundary memory/processIO accounting, two boundedrepeatblocks afterverified52bfrollback; cachecounts fromproperlytearingdown existingGPUfixture, notinferredfromFTE."
+  },
+  "actual_cache_work_fixture": {
+    "valid": true,
+    "boot": 124428,
+    "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/repeat-counter.zip",
+      "sha256": "a0b9ef92b651cb154d128f56c883ed7b111a2ce141973bd7bb2c292b926f1625"
+    },
+    "rows": [
+      {
+        "enabled": 0,
+        "allocations": 568,
+        "reuses": 0,
+        "peak_idle_bytes": 0,
+        "peak_idle_chunks": 0,
+        "readback_words": 36864,
+        "pid": 1028,
+        "birth": 134405140004477469
+      },
+      {
+        "enabled": 1,
+        "allocations": 312,
+        "reuses": 256,
+        "peak_idle_bytes": 4194304,
+        "peak_idle_chunks": 64,
+        "readback_words": 36864,
+        "pid": 6024,
+        "birth": 134405140017551609
+      }
+    ],
+    "full_trace_zero_loss": true,
+    "scope": "Data fixture only, not FTE counts. Scopefilter andcacheactualbehavior verified."
+  },
+  "limits": [
+    "FTE noDestroyDevice finalcachecounts, use properlytearingdown datafixture forallocation/reusecounts; do notprojectcountsontogame.",
+    "DiskphysicalI/O may include paging; processIO iscorrelation, notproof oforigin.",
+    "Present intervals include processstartup; separatefromengine508frameFPS.",
+    "All firstABscores retained incl21.8FPS/244MBreadoutlier; newblocks arepredeclared reruns aftercollector correction, notselectivebestscore.",
+    "Gameperformance applies onlythis scene/nativeD3D11 x64/EC path."
+  ],
+  "functional_pass": true,
+  "same_conditions": true,
+  "no_material_regression": true,
+  "fps_improvement_proven": true,
+  "all_first_and_repeat_fps": {
+    "0": [
+      26.5,
+      26.2,
+      25.8,
+      26.4,
+      26.5,
+      25.5,
+      25.9,
+      27.6
+    ],
+    "1": [
+      51.9,
+      52,
+      51,
+      21.8,
+      46.4,
+      51.8,
+      52.3,
+      52.3
+    ]
+  },
+  "all_run_median_fps": {
+    "0": 26.299999999999997,
+    "1": 51.849999999999994
+  },
+  "all_run_mean_fps": {
+    "0": 26.3,
+    "1": 47.4375
+  },
+  "p95_ms": {
+    "0": [
+      47.17520833333333,
+      50.71401041666667,
+      47.341458333333335,
+      44.89479166666667
+    ],
+    "1": [
+      30.86203125,
+      28.547916666666666,
+      28.595572916666665,
+      28.594375
+    ]
+  },
+  "p99_ms": {
+    "0": [
+      65.0990625,
+      141.75614583333333,
+      54.157239583333336,
+      49.59338541666666
+    ],
+    "1": [
+      116.69255208333334,
+      36.73776041666667,
+      34.350208333333335,
+      34.38526041666667
+    ]
+  },
+  "visual_review": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/image-review.json",
+    "sha256": "da4c99db290bb4d6e86f60d4133105bd5f4f0512985ef84984d822032dd517ad"
+  }
+}

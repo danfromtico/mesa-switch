@@ -5639,6 +5639,261 @@
           "test_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965"
         }
       ]
+    },
+    {
+      "evidence_sha256": "ca43454bef2663bb69d4e06c477e503d0b9a7aeae5342dd28af2829a108fb5eb",
+      "before_commit": "272d7cf0fbc50ba9e75ee48893283465a0f81b25",
+      "previous_qualification_sha256": "83f4f6a2d3d0e9c4cbc6da758dd6453a39a62bf9c8b5ba42af0f2008777e7380",
+      "previous_control_sha256": "495870b06181ddd681fedad2bc40a2db40db68c3f65e779edeadf7ce56aaf965",
+      "inherited_faults": [
+        "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+        "GM20B-POST-QUALIFICATION-RESTART-92154",
+        "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+        "GM20B-LEGACY-SEQUENTIAL-RESTART",
+        "GM20B-WDDM20-PRESENT1-REMOVAL",
+        "GM20B-WDDM20-FLIP-RESTART",
+        "SWITCH-LOAD-TRANSITION-RESTART",
+        "SWITCH-WIFI-STARTUP",
+        "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+        "SWITCH-COMMIT-PRESSURE-RESTART",
+        "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+        "GM20B-POST-SELECTION-CONTROL-RESTART",
+        "SWITCH-BASELINE-HANDOFF-RESTARTS",
+        "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+        "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+        "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+        "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+        "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+        "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+        "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+        "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+        "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+        "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+        "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+        "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+        "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+        "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+        "GM20B-PAL4-PDE-KIND-20261127",
+        "GM20B-PRIOR-BASELINE-RESTART-107334",
+        "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327"
+      ],
+      "fault_assessments": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "relation": "covered",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "relation": "covered",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "relation": "covered",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "relation": "covered",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "relation": "covered",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "relation": "covered",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "relation": "disjoint",
+          "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
+          "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        }
+      ]
     }
   ],
   "dxgkrnl_contracts": {

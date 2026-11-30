@@ -1,0 +1,81 @@
+{
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "base_publication": "272d7cf0fbc50ba9e75ee48893283465a0f81b25",
+  "reviewer": "same Codex session; no external agent per user goal",
+  "utc": "2026-11-30T11:33:30.771215+00:00",
+  "files": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tests/offer_contracts.cpp",
+      "sha256": "13cf81afaa1d9a242a3321f1caa6ce558696043f68875c0665ac241fe3f3f031"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d.h",
+      "sha256": "12caf14ba997d22b641a8a6ce71234008d324484262e7c7a84fe17d2920ef2e1"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+      "sha256": "f823535f81406bb1d934ef67dfddd2112908ab431d12667711385e8e923943be"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_offer.cpp",
+      "sha256": "1a8d8b4616dd1fa3d70dbc7a5500ee6eeefa38d86488dd0521bcf36bbe685d79"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_resource.cpp",
+      "sha256": "392f58d4f0045ae0b39e55897ec6fb3094f8192c74d71aecd951614d5d45bd25"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_trace.h",
+      "sha256": "c71771b60f34579b0c098f08e061b4f51bbb2e8f6780f326cffa7d76b5302ad9"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_upload.cpp",
+      "sha256": "85c1fcb803b83252a16781796b3593e783e2431654bda03fdb3c91e67abd9f9e"
+    }
+  ],
+  "scope": [
+    "Dynamic nonshared/nonopened/nonprimary buffer allocation only on existing private-allocation path. Otherresource kinds andlegacyallocation pathunchanged.",
+    "Reuse only per Resource/hRT owner, notcrossresource/globalBOsharing. Eligiblecachedbacking retains originalWDDM allocation andVkMemory.",
+    "Existing sequence_done andretire completiongates unchanged; active/pending slices cannot enteridlecache.",
+    "Destroy/fail/Offer/priority detach allrecordedowner generations, includingpending ones. Do notreevaluateeligibilityduringteardown.",
+    "Bounded64idle chunks and8MiBchargedsizeperDevice/32perResource; Trim destroysidlebacking.",
+    "Allocation/remap errors preserveoriginalerrorreporting; failedoptionalentry destroyedonce; currentactivebacking retained.",
+    "Perprocess A/B flag readonceperDevice; no globalsystemconfig.",
+    "KMD/NVK/callerVSync/optionalFPS/decode/snapshot/WFI/residencycompletion unchanged.",
+    "DDI ownership remains on existing serializedDevice callbacks; no cross-device cache or asynchronous worker."
+  ],
+  "host_validation": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-qualified.json",
+    "sha256": "faeb6e401604007a45367715bc00ac104822b737526de598e2febe0006f8677f"
+  },
+  "prior_failures": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-reuse1-failure.json",
+      "sha256": "ca07907f7ee96078732fe3a2242534e9f9418499b67407f8a1fea3d755e50d4c"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-first-failure.json",
+      "sha256": "1996f93c5a8159d9265f83c12d9d721fc37e1c66879213e2e8ff52019b9b1a84"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-second-failure.json",
+      "sha256": "fc5e6b49bec809a4cb9c313e3144817461db1969d28d9032d9c0802a1cda282f"
+    }
+  ],
+  "target_builds": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-umd-arm64-reuse4.json",
+      "sha256": "55dc2edeee14c692ef86540f6eada47a3c000cb6cf4ab98125e7473963e9a998"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-umd-arm64ec-reuse4.json",
+      "sha256": "7d97ed0fdaced0c265117d8a25b2f2eff43f575a9b939157ec1d762d5ed5bdc5"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-umd-x86-reuse4.json",
+      "sha256": "267fca65616e66ce975f18cc4e0a35ee02eadedd0268fdbca7a8ca2e0c593308"
+    }
+  ],
+  "hardware_pending": true,
+  "FPS_gain_pending": true
+}

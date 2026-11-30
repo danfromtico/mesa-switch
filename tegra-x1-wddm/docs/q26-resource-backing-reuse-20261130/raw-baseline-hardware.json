@@ -1,0 +1,440 @@
+{
+    "start":  {
+                  "utc":  "2026-11-30T09:48:47.9629196Z",
+                  "boot":  123428,
+                  "code":  0,
+                  "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                  "inf":  "oem1.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T09:47:20.5384211Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T09:47:20.5384211Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+                                  },
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T09:47:20.5384211Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T09:47:20.5384211Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  },
+                                  {
+                                      "pid":  5568,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T09:47:51.1782180Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5568,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T09:47:51.1782180Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+                                  },
+                                  {
+                                      "pid":  5568,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T09:47:51.1782180Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5568,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T09:47:51.1782180Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  }
+                              ],
+                  "latest_system":  123496
+              },
+    "power_line_before":  "Online",
+    "system_interval":  [
+                            {
+                                "record":  123428,
+                                "provider":  "Microsoft-Windows-Kernel-General",
+                                "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T09:46:28.864564700Z 启动。",
+                                "id":  12
+                            },
+                            {
+                                "record":  123411,
+                                "provider":  "User32",
+                                "message":  "进程 C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) 由于以下原因已代表用户 DESKTOP-5RCUK3G\\ruje 启动计算机 DESKTOP-5RCUK3G 的 重启: 没有找到这个原因的标题\r\n 原因代码: 0x800000ff\r\n 关机类型: 重启\r\n 注释: SwitchWOA GM20B Q26PACING1 q26pacing1-promote-arm",
+                                "id":  1074
+                            }
+                        ],
+    "before_power":  {
+                         "Utc":  "2026-11-30T09:48:51.7172490Z",
+                         "Power":  {
+                                       "Version":  2,
+                                       "IsLite":  1,
+                                       "CpuConfigured":  1,
+                                       "PowerMode":  1,
+                                       "CpuTargetKhz":  1224000,
+                                       "CpuActualKhz":  1211250,
+                                       "CpuBootKhz":  998400,
+                                       "CpuMv":  720,
+                                       "RamActualKhz":  1600000,
+                                       "GpuPolicyMode":  1,
+                                       "GpuPolicyMinKhz":  76800,
+                                       "GpuPolicyMaxKhz":  537600,
+                                       "GpuReportedKhz":  460800,
+                                       "GpuReportedUv":  590000,
+                                       "GpuStatusWord":  14624021,
+                                       "TempC":  37,
+                                       "TempValid":  1,
+                                       "FanDuty":  51,
+                                       "Flags":  20,
+                                       "CpuPolicyMinKhz":  102000,
+                                       "CpuPolicyMaxKhz":  1581000,
+                                       "CpuRequestedMaxKhz":  1581000,
+                                       "GpuRequestedMaxKhz":  537600,
+                                       "CpuSpeedo":  1630,
+                                       "CpuProcessId":  0,
+                                       "CpuDfllAvailable":  1,
+                                       "CpuDfllActive":  1,
+                                       "CpuLastError":  0,
+                                       "CpuLoadPermille":  714,
+                                       "GpuSampleAgeMs":  94,
+                                       "SocTempC":  37,
+                                       "BoardTempC":  35,
+                                       "TempSampleAgeMs":  750
+                                   }
+                     },
+    "trial_bookmark":  {
+                           "schema":  1,
+                           "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43",
+                           "components":  {
+                                              "tegragpurender.sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                                              "TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                              "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                              "tg_d3d_arm64.dll":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a",
+                                              "tg_d3d_x64.dll":  "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+                                              "tg_nvk_arm64.dll":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                              "tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                              "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+                                          },
+                           "first_record":  123410,
+                           "prior_boot":  123339
+                       },
+    "after_power":  {
+                        "Utc":  "2026-11-30T09:49:15.7167124Z",
+                        "Power":  {
+                                      "Version":  2,
+                                      "IsLite":  1,
+                                      "CpuConfigured":  1,
+                                      "PowerMode":  1,
+                                      "CpuTargetKhz":  1581000,
+                                      "CpuActualKhz":  1593750,
+                                      "CpuBootKhz":  998400,
+                                      "CpuMv":  895,
+                                      "RamActualKhz":  1600000,
+                                      "GpuPolicyMode":  1,
+                                      "GpuPolicyMinKhz":  76800,
+                                      "GpuPolicyMaxKhz":  537600,
+                                      "GpuReportedKhz":  307200,
+                                      "GpuReportedUv":  590000,
+                                      "GpuStatusWord":  24454157,
+                                      "TempC":  36,
+                                      "TempValid":  1,
+                                      "FanDuty":  51,
+                                      "Flags":  20,
+                                      "CpuPolicyMinKhz":  102000,
+                                      "CpuPolicyMaxKhz":  1581000,
+                                      "CpuRequestedMaxKhz":  1581000,
+                                      "GpuRequestedMaxKhz":  537600,
+                                      "CpuSpeedo":  1630,
+                                      "CpuProcessId":  0,
+                                      "CpuDfllAvailable":  1,
+                                      "CpuDfllActive":  1,
+                                      "CpuLastError":  0,
+                                      "CpuLoadPermille":  857,
+                                      "GpuSampleAgeMs":  125,
+                                      "SocTempC":  36,
+                                      "BoardTempC":  35,
+                                      "TempSampleAgeMs":  812
+                                  }
+                    },
+    "desktop":  {
+                    "dwm":  [
+                                1472
+                            ],
+                    "explorer":  [
+                                     5568
+                                 ]
+                },
+    "last":  123496,
+    "cases":  [
+                  {
+                      "name":  "cache-init-arm64",
+                      "abi":  "arm64",
+                      "pid":  3264,
+                      "birth":  134405057331569050,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  123428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1472
+                                              ],
+                                      "explorer":  [
+                                                       5568
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_arm64.dll":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_arm64.dll":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_arm64.DLL":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_arm64.DLL":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Pacing1-20261130\\interop\\system-fl110-arm64.exe",
+                      "exe_sha":  "5fc42b4cdef82259e461758437c5de6891949ec6829c58af38a7d15fc463ee52",
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ]
+                  },
+                  {
+                      "name":  "cache-init-x64",
+                      "abi":  "x64",
+                      "pid":  3672,
+                      "birth":  134405057390602097,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  123428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1472
+                                              ],
+                                      "explorer":  [
+                                                       5568
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.dll":  "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL":  "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Pacing1-20261130\\interop\\system-fl110-x64.exe",
+                      "exe_sha":  "9301d0d4d7b54f2c4d765d604fbee0cba1c5eb6aa4c391ddd77742b21e8bfd9f",
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ]
+                  },
+                  {
+                      "name":  "cache-init-arm64ec",
+                      "abi":  "arm64ec",
+                      "pid":  2188,
+                      "birth":  134405057426116500,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  123428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1472
+                                              ],
+                                      "explorer":  [
+                                                       5568
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.dll":  "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL":  "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Pacing1-20261130\\interop\\system-fl110-arm64ec.exe",
+                      "exe_sha":  "7b2e12a8a3d9d5611f60f9b7406cc409fe6db0541a248b57d121e29c1eda1973",
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ]
+                  },
+                  {
+                      "name":  "cache-init-x86",
+                      "abi":  "x86",
+                      "pid":  1552,
+                      "birth":  134405057487584400,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  123428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1472
+                                              ],
+                                      "explorer":  [
+                                                       5568
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\replacement\\x86\\TegraGpuD3DVk.dll":  "3d7775c6cb1b48d40ebbac0d54942d5e31d512a967626d5524d1497c37a010dd",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\replacement\\x86\\libvulkan_nouveau.dll":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\replacement\\x86\\TegraGpuD3DVk.dll":  "3d7775c6cb1b48d40ebbac0d54942d5e31d512a967626d5524d1497c37a010dd",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\replacement\\x86\\libvulkan_nouveau.dll":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Pacing1-20261130\\interop\\state-template-private-x86.exe",
+                      "exe_sha":  "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+                      "checks":  [
+                                     "x86 immutable depth/blend objects, live reference and rebound",
+                                     "verified pixels 16/16",
+                                     "umd-adapter-close 00000000",
+                                     "kernel-adapter-close 00000000"
+                                 ]
+                  }
+              ],
+    "end":  {
+                "utc":  "2026-11-30T09:49:11.8699761Z",
+                "boot":  123428,
+                "code":  0,
+                "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                "inf":  "oem1.inf",
+                "uptime":  0,
+                "startGate":  0,
+                "persistent":  false,
+                "oneTime":  true,
+                "token":  0,
+                "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43",
+                "slots":  [
+                              "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                              "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                              "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                              "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                          ],
+                "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\nvk_windows_icd.json",
+                "modules":  [
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T09:47:20.5384211Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                },
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T09:47:20.5384211Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_arm64.DLL",
+                                    "sha":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+                                },
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T09:47:20.5384211Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                },
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T09:47:20.5384211Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_arm64.DLL",
+                                    "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                },
+                                {
+                                    "pid":  5568,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T09:47:51.1782180Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+                                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                },
+                                {
+                                    "pid":  5568,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T09:47:51.1782180Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_arm64.DLL",
+                                    "sha":  "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+                                },
+                                {
+                                    "pid":  5568,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T09:47:51.1782180Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                },
+                                {
+                                    "pid":  5568,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T09:47:51.1782180Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_arm64.DLL",
+                                    "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                }
+                            ],
+                "latest_system":  123496
+            },
+    "first":  123496,
+    "events":  [
+
+               ],
+    "power_line_after":  "Online",
+    "failure":  ""
+}
