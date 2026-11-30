@@ -34,7 +34,7 @@ parser.add_argument("--acr-firmware", type=Path, help="external NVIDIA 32.7.6 AC
 parser.add_argument("--keep-fan", action="store_true", help="with --probe, preserve the existing signed SwitchFan package")
 parser.add_argument("--windows-tests", action="store_true", help="build the real-WDK paging test executable for ARM64 Windows")
 parser.add_argument("--native-test-version", type=int, metavar="N",
-                    help="with --display, build gated native submission as package 0.1.0.N")
+                    help="with --display or --render, build gated native submission as package 0.1.0.N")
 parser.add_argument("--paging-stop-probe", action="store_true",
                     help="capture one unsupported paging return on the stop screen in a native trial")
 parser.add_argument("--render-gpu-khz", type=int, choices=(460800, 729600), default=729600,
@@ -44,8 +44,8 @@ parser.add_argument("--nvdec-firmware", type=Path,
 parser.add_argument("--nvdec-sample", type=Path,
                     help="720p H.264 Annex B sample for NVDEC parser/command tests")
 args = parser.parse_args()
-if args.native_test_version is not None and (not args.display or not 1 <= args.native_test_version <= 65535):
-    parser.error("--native-test-version requires --display and a version from 1 to 65535")
+if args.native_test_version is not None and (not (args.display or args.render) or not 1 <= args.native_test_version <= 65535):
+    parser.error("--native-test-version requires --display or --render and a version from 1 to 65535")
 if args.paging_stop_probe and args.native_test_version is None:
     parser.error("--paging-stop-probe requires --native-test-version")
 if args.keep_fan and not args.probe:
@@ -515,6 +515,15 @@ if build_miniport:
             display_inf = display_inf.replace('Disk="T214 render driver"',
                                               'Disk="T214 render driver - ACR f948c259ca1c"')
         (dest / inf.name).write_text(display_inf)
+    elif args.native_test_version is not None:
+        render_inf = inf.read_text()
+        version = f"{datetime.datetime.now(datetime.timezone.utc):%m/%d/%Y},0.1.0.{args.native_test_version}"
+        render_inf = re.sub(r"^DriverVer=.*$", f"DriverVer={version}", render_inf, flags=re.MULTILINE)
+        build_id = hashlib.sha256((dest / "tegragpurender.sys").read_bytes()).hexdigest()[:12]
+        render_inf = re.sub(r"^Device=.*$",
+            f'Device="Tegra X1 (GM20B) Render .{args.native_test_version} {build_id}"',
+            render_inf, flags=re.MULTILINE)
+        (dest / inf.name).write_text(render_inf)
     else:
         shutil.copyfile(inf, dest / inf.name)
     copy_firmware(dest)
