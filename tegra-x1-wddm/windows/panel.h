@@ -5,6 +5,7 @@
 #include <ntddk.h>
 #include <dispmprt.h>
 #include "../platform/t214_dc.h"
+#include "panel_brightness.h"
 
 typedef struct _TG_GPU_PANEL_FLIP {
     UINT64 Address;

@@ -56,26 +56,51 @@ static ULONG boot_display[T214_GPU_DC_SIZE / sizeof(ULONG)] = {
     [0xb8a] = 0x05a00b40,
     [0xbc0] = 0xf5a00000
 };
+static ULONG aula_hid=0x2121,aula_odm=0x40000,aula_dsi[T214_GPU_DSIA_SIZE/4];
+static BOOLEAN aula_resources;
+static UINT display_map_index,odm_map_index,dsi_map_index;
 
 static NTSTATUS APIENTRY MapDisplayResource(HANDLE device, PHYSICAL_ADDRESS address,
     ULONG bytes, BOOLEAN io, BOOLEAN user, MEMORY_CACHING_TYPE cache, PVOID *out)
 {
+    if(aula_resources && address.QuadPart==T214_GPU_ODM4_BASE){
+        CHECK(bytes==4);odm_map_index=++resource_maps;
+        if(resource_maps==resource_fail_map)return STATUS_INSUFFICIENT_RESOURCES;
+        resource_live|=1u<<(odm_map_index-1);*out=&aula_odm;return STATUS_SUCCESS;
+    }
+    if(aula_resources && address.QuadPart==T214_GPU_DSIA_BASE){
+        CHECK(bytes==sizeof(aula_dsi));dsi_map_index=++resource_maps;
+        if(resource_maps==resource_fail_map)return STATUS_INSUFFICIENT_RESOURCES;
+        resource_live|=1u<<(dsi_map_index-1);*out=aula_dsi;return STATUS_SUCCESS;
+    }
+    if(aula_resources && address.QuadPart==resource_profile[TgGpuHidrev][0]){
+        NTSTATUS s=ResourceMap(device,address,bytes,io,user,cache,out);
+        if(NT_SUCCESS(s))*out=&aula_hid;
+        return s;
+    }
     if (address.QuadPart != T214_GPU_DC_BASE)
         return ResourceMap(device, address, bytes, io, user, cache, out);
     CHECK(device == (HANDLE)1 && !io && !user && cache == MmNonCached);
-    CHECK(bytes == sizeof(boot_display) && resource_maps == T214_GPU_RESOURCE_COUNT + 1);
-    ++resource_maps;
-    resource_live |= 1u << (T214_GPU_RESOURCE_COUNT + 1);
+    CHECK(bytes == sizeof(boot_display));
+    display_map_index=++resource_maps;
+    resource_live |= 1u << (display_map_index-1);
     *out = boot_display;
     return STATUS_SUCCESS;
 }
 
 static NTSTATUS APIENTRY UnmapDisplayResource(HANDLE device, PVOID mapping)
 {
+    if(mapping==&aula_hid)return ResourceUnmap(device,(PVOID)(ULONG_PTR)(0x10000+(TgGpuHidrev+1)*PAGE_SIZE));
+    if(mapping==&aula_odm || mapping==aula_dsi){
+        UINT index=mapping==&aula_odm?odm_map_index:dsi_map_index;
+        CHECK(resource_live&(1u<<(index-1)));++resource_unmaps;
+        if(index==resource_fail_unmap)return STATUS_UNSUCCESSFUL;
+        resource_live&=~(1u<<(index-1));return STATUS_SUCCESS;
+    }
     if (mapping != boot_display)
         return ResourceUnmap(device, mapping);
-    CHECK(device == (HANDLE)1 && (resource_live & (1u << (T214_GPU_RESOURCE_COUNT + 1))));
-    resource_live &= ~(1u << (T214_GPU_RESOURCE_COUNT + 1));
+    CHECK(device == (HANDLE)1 && (resource_live & (1u << (display_map_index-1))));
+    resource_live &= ~(1u << (display_map_index-1));
     ++resource_unmaps;
     return STATUS_SUCCESS;
 }
@@ -135,6 +160,34 @@ static void TestDisplayResources(void)
     CHECK(resources.Interrupt[0].u.Interrupt.Vector == 0x200 &&
           resources.Interrupt[1].u.Interrupt.Vector == 0x201);
     CHECK(TgGpuReleaseResources(&dxgk, &resources) == STATUS_SUCCESS && !resource_live);
+
+    // The optional DSI pair is accepted only for actual Aula and a complete
+    // display profile. The other three boards keep their existing resources.
+    CM_PARTIAL_RESOURCE_DESCRIPTOR dsi=display,odm=display;
+    dsi.u.Memory.Start.QuadPart=T214_GPU_DSIA_BASE;dsi.u.Memory.Length=T214_GPU_DSIA_SIZE;
+    odm.u.Memory.Start.QuadPart=T214_GPU_ODM4_BASE;odm.u.Memory.Length=4;odm.Flags=CM_RESOURCE_MEMORY_READ_ONLY;
+    aula_resources=TRUE;
+    for(UINT variant=0;variant<9;++variant){
+        list=ResourceList(TRUE);list->PartialDescriptors[list->Count++]=post;
+        list->PartialDescriptors[list->Count++]=display;list->PartialDescriptors[list->Count++]=irq;
+        list->PartialDescriptors[list->Count++]=dsi;
+        if(variant!=1)list->PartialDescriptors[list->Count++]=odm;
+        aula_hid=variant==2?0x2110:0x2121;aula_odm=variant==3?0x10000:variant==4?0x40004:0x40000;
+        if(variant==5)list->PartialDescriptors[list->Count-1].Flags=CM_RESOURCE_MEMORY_READ_WRITE;
+        if(variant==6)resource_fail_map=T214_GPU_RESOURCE_COUNT+3;
+        if(variant==7)resource_fail_map=T214_GPU_RESOURCE_COUNT+4;
+        NTSTATUS s=TgGpuAcquireResources(&dxgk,&resources);
+        if(!variant || variant==8){CHECK(s==STATUS_SUCCESS&&resources.AulaBrightness&&resources.DsiRegisters==aula_dsi);}
+        else CHECK(!NT_SUCCESS(s));
+        if(variant==8){
+            resource_fail_unmap=dsi_map_index;
+            CHECK(TgGpuReleaseResources(&dxgk,&resources)==STATUS_UNSUCCESSFUL&&resources.DsiRegisters==aula_dsi);
+            CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_INVALID_DEVICE_STATE);
+            resource_fail_unmap=0;
+        }
+        CHECK(TgGpuReleaseResources(&dxgk,&resources)==STATUS_SUCCESS&&!resource_live&&!resources.AulaBrightness);
+    }
+    aula_resources=FALSE;
 }
 
 #include "nvdec_resource_fixture.h"

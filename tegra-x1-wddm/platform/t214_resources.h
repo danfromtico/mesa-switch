@@ -29,6 +29,12 @@
 #define T214_GPU_DC_BASE          0x54200000
 #define T214_GPU_DC_SIZE          0x00004000
 #define T214_GPU_DC_GSI           105
+/* Optional Aula DCS owner. DSIA span: Linux v6.12 tegra210.dtsi.
+ * A read-only ODM4 resource is paired with it to verify the actual board. */
+#define T214_GPU_DSIA_BASE        0x54300000
+#define T214_GPU_DSIA_SIZE        0x00040000
+#define T214_GPU_ODM4_BASE        0x7000F9D8
+#define T214_GPU_ODM4_SIZE        4
 
 /* Narrow GPU power/clock registers, excluding the fan owner's CPU CAR
  * block. PLLP is read through that owner; PMIC access uses its SPB target.

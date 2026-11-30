@@ -12,7 +12,8 @@
 
 static BOOLEAN mapped(const TG_GPU_ADAPTER *a)
 {
-    if(a->Resources.LicMapping || a->Resources.DisplayRegisters || a->Resources.SpeedoRevisionMapping)return TRUE;
+    if(a->Resources.LicMapping || a->Resources.DisplayRegisters || a->Resources.SpeedoRevisionMapping ||
+       a->Resources.DsiRegisters || a->Resources.BoardIdentity)return TRUE;
     for(UINT i=0;i<TgGpuApertureCount;++i)if(a->Resources.Mapping[i])return TRUE;
     for(UINT i=0;i<TgNvdecApertureCount;++i)if(a->Resources.NvdecMapping[i])return TRUE;
     return FALSE;
@@ -27,6 +28,8 @@ NTSTATUS APIENTRY TgGpuDdiAddDevice(PDEVICE_OBJECT physical,PVOID *out)
     if(!a)return STATUS_NO_MEMORY;
     a->PhysicalDevice=physical;
     TgGpuInitializeContextLifetime(&a->Engine);
+    KeInitializeMutex(&a->Brightness.Gate,0);
+    a->Brightness.Stopping=TRUE;
     TgGpuRecordStartup(a,TgGpuStartupAdded,STATUS_SUCCESS);
     *out=a;
     return STATUS_SUCCESS;
@@ -36,6 +39,8 @@ NTSTATUS APIENTRY TgGpuDdiStopDevice(PVOID context)
     TG_GPU_ADAPTER *a=context;NTSTATUS status;
     PAGED_CODE();
     if(!a)return STATUS_INVALID_PARAMETER;
+    status=TgGpuBrightnessStop(a);
+    if(!NT_SUCCESS(status))return status;
     if(a->State==TgGpuAdapterAdded)return STATUS_SUCCESS;
     a->State=TgGpuAdapterStopping;
     status=TgGpuDisarmFaultIsr(&a->Engine.FaultIsr,&a->Engine.Dxgk,
@@ -130,7 +135,8 @@ NTSTATUS APIENTRY TgGpuDdiRemoveDevice(PVOID context)
     if(!a)return STATUS_INVALID_PARAMETER;
     if(a->State!=TgGpuAdapterAdded || a->EngineReady || a->QueueReady ||
        a->Worker.Thread || a->Platform.Bridge || a->Platform.Resources ||
-       a->Hardware.Engine || a->Tables.Memory.Handle || mapped(a))return STATUS_DEVICE_BUSY;
+       a->Hardware.Engine || a->Tables.Memory.Handle || mapped(a) || a->Brightness.References)
+        return STATUS_DEVICE_BUSY;
     /* Hand off any unresolved PMIC rail claim using only real hardware-verified
      * clamp/reset isolation proof captured prior to resource unmap (A05 / T7). */
     TgGpuHandOffUnresolvedRail(&a->Platform,a->Platform.PreservedGpuIsolated);

@@ -177,6 +177,8 @@ NTSTATUS TgGpuPanelStop(TG_GPU_ADAPTER *adapter)
     PAGED_CODE();
     if (!adapter)
         return STATUS_INVALID_PARAMETER;
+    NTSTATUS brightness=TgGpuBrightnessStop(adapter);
+    if(!NT_SUCCESS(brightness))return brightness;
     if (!adapter->Panel.Dc.owned)
         return STATUS_SUCCESS;
     PANEL_ACTION action = {.Adapter = adapter};
@@ -198,7 +200,8 @@ NTSTATUS TgGpuPanelSetTargetActive(TG_GPU_ADAPTER *adapter, BOOLEAN active)
     if (!adapter->Panel.Dc.owned)
         return STATUS_DEVICE_NOT_READY;
     PANEL_ACTION action = {.Adapter = adapter, .Visible = active, .TargetGate = TRUE};
-    return wait_for_panel(&action, set_visibility);
+    NTSTATUS status=wait_for_panel(&action, set_visibility);
+    return NT_SUCCESS(status)?TgGpuBrightnessPower(adapter,active):status;
 }
 
 static NTSTATUS APIENTRY stop_device(PVOID context)

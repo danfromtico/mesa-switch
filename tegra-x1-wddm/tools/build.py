@@ -132,6 +132,11 @@ subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 str(root / "platform/t214_dc.c"), str(root / "tests/test_dc_portrait.c"),
                 "-o", str(dc_test)], check=True)
 subprocess.run([str(dc_test.resolve())], check=True)
+dsi_test=args.out / "test-aula-dsi"
+subprocess.run([args.cc,"-std=c11","-O2","-Wall","-Wextra","-Werror",
+                str(root / "platform/aula_dsi.c"),str(root / "tests/test_aula_dsi.c"),
+                "-o",str(dsi_test)],check=True)
+subprocess.run([str(dsi_test.resolve())],check=True)
 frontend_test = args.out / "test-t214-frontend"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 str(root / "platform/t214_frontend.c"), str(root / "tests/test_frontend.c"),
@@ -283,7 +288,8 @@ flags = ["--target=aarch64-pc-windows-msvc", "/nologo", "/c", "/kernel",
 objects = []
 for source in [*core, power, clock, *nvdec_core, root / "platform/t214_nvdec.c",
                root / "windows/nvdec_backend.c", root / "windows/nvdec_adapter.c",
-               root / "platform/t214_dc.c", root / "windows/resources.c",
+               root / "platform/t214_dc.c", root / "platform/aula_dsi.c", root / "windows/resources.c",
+               root / "windows/panel_brightness.c",
                root / "windows/panel.c", root / "windows/panel_vidpn.c",
                root / "windows/panel_scanout.c",
                root / "windows/private_memory.c", root / "windows/nvdec_memory.c", root / "windows/paging.c",
@@ -370,6 +376,7 @@ if args.windows_tests:
     # so synchronous latch waits can execute in a user-mode ARM64 fixture.
     scanout_models = []
     for source in [root / "tests/test_panel_scanout_windows.c",
+                   root / "tests/brightness_inactive_fixture.c",
                    root / "windows/panel.c", root / "windows/panel_scanout.c",
                    root / "windows/fault_isr.c"]:
         obj = args.out / (source.stem + "_model.obj")
@@ -380,6 +387,16 @@ if args.windows_tests:
                     "/entry:start", "/include:_load_config_used", "/nodefaultlib", "/release", "/opt:ref", "/timestamp:0",
                     f"/out:{args.out / 'test-panel-scanout.exe'}", *map(str, scanout_models),
                     str(args.out / "t214_dc.obj"), str(sdk_lib)], check=True)
+    brightness_models=[]
+    for source in [root / "tests/test_brightness_windows.c",root / "windows/panel_brightness.c"]:
+        obj=args.out / (source.stem + "_model.obj")
+        subprocess.run([args.clang_cl,*flags,"/DRELOCATABLE_USER_SHARED_DATA",
+                        "/clang:-funwind-tables",f"/Fo{obj}","--",str(source)],check=True)
+        brightness_models.append(obj)
+    subprocess.run([args.link,"/nologo","/machine:arm64","/subsystem:console,10.0",
+                    "/entry:start","/include:_load_config_used","/nodefaultlib","/release","/opt:ref","/timestamp:0",
+                    f"/out:{args.out / 'test-brightness.exe'}",*map(str,brightness_models),
+                    str(args.out / "aula_dsi.obj"),str(sdk_lib)],check=True)
     hardware_test=args.out / "test_hardware_windows.obj"
     subprocess.run([args.clang_cl,*flags,"/clang:-funwind-tables",f"/Fo{hardware_test}","--",
                     str(root / "tests/test_hardware_windows.c")],check=True)

@@ -31,6 +31,7 @@ typedef struct _TG_GPU_ADAPTER {
     TG_GPU_PLATFORM Platform;
     TG_GPU_WORKER Worker;
     TG_GPU_PANEL Panel;
+    TG_GPU_BRIGHTNESS Brightness;
     TG_NVDEC_ADAPTER Video;
     volatile LONG64 StartupDiagnostic;
     enum tg_gpu_adapter_state State;
