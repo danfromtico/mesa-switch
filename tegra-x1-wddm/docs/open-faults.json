@@ -2287,19 +2287,15 @@
       "close_when": "Establish a supported cause or exclusion for each relevant direction-transition episode from attributable evidence, implement any necessary correction, and qualify corresponding entry/exit and backing retirement on the actual Switch with explicit one-use permission and component hashes. CPU models, screenshots or Code0 alone do not close this fault.",
       "resolution": null,
       "evidence": [
-        {
-          "file": "tegra-x1-wddm/docs/COLUMN_SCAN_HISTORY_AUDIT_20261116.md",
-          "sha256": "633c1401ceca04ded14ce3d5942f7722e03eea24d34c89bb0dfa9cb43c577297"
-        },
-        {
-          "file": "tegra-x1-wddm/docs/ROW_SCAN_ROTATION_EVIDENCE_20261116.md",
-          "sha256": "d26ef876db52ad8d27474aca283130185e14b5ac541e9cc7dbee0e1b32f16e85"
-        },
-        {
-          "file": "tegra-x1-wddm/docs/ROW_SCAN_BASELINE_20261116.json",
-          "sha256": "e6da70e66652eea487fcf78011d1b326379cf72ed6258e96fc6ad2b982ce9817"
-        }
+        "tegra-x1-wddm/docs/COLUMN_SCAN_HISTORY_AUDIT_20261116.md",
+        "tegra-x1-wddm/docs/ROW_SCAN_ROTATION_EVIDENCE_20261116.md",
+        "tegra-x1-wddm/docs/ROW_SCAN_BASELINE_20261116.json"
       ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/COLUMN_SCAN_HISTORY_AUDIT_20261116.md": "633c1401ceca04ded14ce3d5942f7722e03eea24d34c89bb0dfa9cb43c577297",
+        "tegra-x1-wddm/docs/ROW_SCAN_ROTATION_EVIDENCE_20261116.md": "d26ef876db52ad8d27474aca283130185e14b5ac541e9cc7dbee0e1b32f16e85",
+        "tegra-x1-wddm/docs/ROW_SCAN_BASELINE_20261116.json": "e6da70e66652eea487fcf78011d1b326379cf72ed6258e96fc6ad2b982ce9817"
+      },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
     },
@@ -2312,16 +2308,17 @@
         "presentation"
       ],
       "trigger": "One-use activation of a11e58bfd6ef582dd337a70191debbd8a76ab7e0 KMD362929 on boot127335 after adding the WDDM2.2 single-primary MPO rotation caps.",
-      "cause": "Unknown. Native permit, hardware and panel startup status are zero, but device remains Code43 and no native DWM modules are observed. No new direction operation or unexpected reboot observed.",
+      "cause": "The matched Windows kernel has a static initialization check that rejects SupportMultiPlaneOverlay=1 with SupportDirectFlip=0. The failed candidate advertised those values. Its native permit, hardware and panel startup succeeded, followed by Code43 without native DWM. The live return from the capability check was not recorded. No direction operation or unexpected restart was observed.",
       "daily_workaround": "Restore the latest authoritative selected daily component combination. Do not replay a11e58b/362929 unchanged.",
       "close_when": "Locate the post-start activation failure using attributable Windows/KMD evidence, correct it, and qualify a revised candidate under one-use permission with native DWM, full component hashes, true column layout, direction transitions and recovery.",
       "resolution": null,
       "evidence": [
-        {
-          "file": "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-a11-code43.json",
-          "sha256": "04059e8a6cbe3ce20c90dc44d61a8cf664c75495261f8b0ed1b45920426cfa2a"
-        }
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-a11-code43.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/code43-static-gate.json"
       ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-a11-code43.json": "04059e8a6cbe3ce20c90dc44d61a8cf664c75495261f8b0ed1b45920426cfa2a"
+      },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
     }
