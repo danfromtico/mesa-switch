@@ -1,0 +1,21 @@
+{
+  "valid": true,
+  "state": {
+    "archive_present": false,
+    "code": 0,
+    "boot": 122878,
+    "stage_present": false,
+    "removed_tasks": 6,
+    "remaining_processes": 0,
+    "remaining_tasks": 0
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/device-native-final.zip",
+    "sha256": "8c08964e33cfcd80bbd1a0a7e2348168276c0a415cac233315933940c9b16c2b"
+  },
+  "files": 284,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/clean-old-native-stage.stdout",
+    "sha256": "5fac25b512e59d8fdd6ed4f1cf5a69a6c408e50293184ba9b977115323f947e6"
+  }
+}

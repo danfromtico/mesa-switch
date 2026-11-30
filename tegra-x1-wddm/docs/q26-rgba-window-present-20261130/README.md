@@ -4,4 +4,4 @@
 
 [格式对照](format-qualified.json)及[12张截图的相同圆角范围](format-corner-mask-qualified.json)、[原生游戏输入及窗口验收](game-interaction-qualified.json)、[完整构建和CPU/四入口](source-build-validation.json)、[实际回退](restored-daily.json)、[收益范围](work-and-limits.json)。这是正确性修复，未证明FPS提升；原空白画面的FPS不能作性能基线。
 
-按用户最新明确要求允许电池供电，回执保留实际供电状态；其余GPU许可、故障及组件检查未取消。旧呈现故障仍开放。正式选择/永久启动/清理/发布完成后另补对应回执。Q26性能及后续队列继续。
+按用户最新明确要求允许电池供电，回执保留实际供电状态；其余GPU许可、故障及组件检查未取消。旧呈现故障仍开放。正式选择和永久启动、两阶段临时任务/文件归档清理已完成：[日用选择](daily-selection.json)、[启用回执](activation.json)。GitHub/CI以当前外部队列发布回执为准。Q26性能及后续队列继续。
