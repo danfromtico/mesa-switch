@@ -311,7 +311,7 @@ if args.windows_tests:
     # The SDK header NuGet does not ship import libraries. Use the same LLVM
     # import-library construction as the existing performance tool.
     exports = args.out / "paging-kernel32.def"
-    exports.write_text("LIBRARY kernel32.dll\nEXPORTS\nExitProcess\nGetStdHandle\nWriteFile\nGetProcessHeap\nHeapAlloc\nHeapFree\n")
+    exports.write_text("LIBRARY kernel32.dll\nEXPORTS\nExitProcess\nGetStdHandle\nWriteFile\nGetProcessHeap\nHeapAlloc\nHeapFree\nVirtualAlloc\nVirtualFree\n")
     sdk_lib = args.out / "paging-kernel32.lib"
     subprocess.run([args.dlltool, "-m", "arm64", "-d", str(exports), "-l", str(sdk_lib)], check=True)
     subprocess.run([args.link, "/nologo", "/machine:arm64", "/subsystem:console,10.0",

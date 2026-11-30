@@ -25,6 +25,8 @@ const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used={
 __declspec(dllimport) void __stdcall ExitProcess(ULONG);
 __declspec(dllimport) HANDLE __stdcall GetStdHandle(ULONG);
 __declspec(dllimport) BOOL __stdcall WriteFile(HANDLE,const void *,ULONG,ULONG *,void *);
+__declspec(dllimport) PVOID __stdcall VirtualAlloc(PVOID,SIZE_T,ULONG,ULONG);
+__declspec(dllimport) BOOL __stdcall VirtualFree(PVOID,SIZE_T,ULONG);
 #define CHECK(x) do { if (!(x)) ExitProcess(__LINE__); } while (0)
 void *memset(void *p,int value,size_t n)
 { UCHAR *d=p; while(n--) *d++=(UCHAR)value; return p; }
@@ -2958,6 +2960,65 @@ static void TestStoppedContextLists(TG_GPU_ADAPTER *a,DRIVER_INITIALIZATION_DATA
     CHECK(d->DxgkDdiCreateProcess(a,&process)==STATUS_DEVICE_NOT_READY && !process.hKmdProcess);
 }
 
+static void TestAdapterCallbackSizes(const DXGKRNL_INTERFACE *callbacks)
+{
+    const ULONG v24=DXGKDDI_INTERFACE_VERSION_WDDM2_4,v25=DXGKDDI_INTERFACE_VERSION_WDDM2_5;
+    const ULONG v26=DXGKDDI_INTERFACE_VERSION_WDDM2_6,full=sizeof(*callbacks);
+    const ULONG required=RTL_SIZEOF_THROUGH_FIELD(DXGKRNL_INTERFACE,DxgkCbFreeContiguousMemory);
+    const ULONG v24bytes=RTL_SIZEOF_THROUGH_FIELD(DXGKRNL_INTERFACE,DxgkCbReportDiagnostic);
+    const ULONG v25bytes=RTL_SIZEOF_THROUGH_FIELD(DXGKRNL_INTERFACE,DxgkCbSignalEvent);
+    const struct { ULONG version,advertised,available,copied; } cases[]={
+        {v26,full,full,full},
+        {v24,required,required,required},
+        {v26,required+1,required+sizeof(PVOID),required},
+        {v24,full,full,v24bytes},
+        {v25,full,full,v25bytes},
+        {v26+1,full+sizeof(PVOID),full,full},
+        {v26,required-sizeof(PVOID),required-sizeof(PVOID),0},
+        {v26,sizeof(ULONG),sizeof(PVOID),0},
+        {DXGKDDI_INTERFACE_VERSION_WDDM2_3,full,full,0},
+    };
+    DXGK_START_INFO start={0};
+    TG_GPU_ADAPTER *a=NULL;
+    UCHAR *pages=VirtualAlloc(NULL,2*PAGE_SIZE,MEM_RESERVE,PAGE_NOACCESS);
+    CHECK(pages && VirtualAlloc(pages,PAGE_SIZE,MEM_COMMIT,PAGE_READWRITE)==pages);
+    CHECK(TgGpuDdiAddDevice((PDEVICE_OBJECT)1,(PVOID *)&a)==STATUS_SUCCESS);
+    for(UINT i=0;i<RTL_NUMBER_OF(cases);++i) {
+        DXGKRNL_INTERFACE supplied=*callbacks;
+        supplied.Version=cases[i].version;supplied.Size=cases[i].advertised;
+        supplied.DxgkCbAllocatePagesForMdl=(DXGKCB_ALLOCATEPAGESFORMDL)(ULONG_PTR)1;
+        supplied.DxgkCbReportDiagnostic=(DXGKCB_REPORT_DIAGNOSTIC)(ULONG_PTR)2;
+        supplied.DxgkCbSignalEvent=(DXGKCB_SIGNALEVENT)(ULONG_PTR)3;
+        supplied.DxgkCbSaveMemoryForHotUpdate=(DXGKCB_SAVEMEMORYFORHOTUPDATE)(ULONG_PTR)4;
+        /* A read beyond the actual OS prefix crosses into an uncommitted page. */
+        PVOID input=pages+PAGE_SIZE-cases[i].available;
+        memcpy(input,&supplied,cases[i].available);
+        ULONG sources=5,children=6;
+        ResourceList(TRUE);
+        NTSTATUS status=TgGpuDdiStartDevice(a,&start,input,&sources,&children);
+        if(cases[i].copied) {
+            CHECK(status==STATUS_SUCCESS && !sources && !children);
+            memset(input,0,cases[i].available);
+            supplied.Size=cases[i].copied;
+            CHECK(!memcmp(&a->Engine.Dxgk,&supplied,supplied.Size));
+            for(UINT j=supplied.Size;j<full;++j)CHECK(!((UCHAR *)&a->Engine.Dxgk)[j]);
+            CHECK(TgGpuDdiStopDevice(a)==STATUS_SUCCESS);
+        } else {
+            CHECK(status==STATUS_INVALID_PARAMETER && sources==5 && children==6);
+        }
+        CHECK(a->State==TgGpuAdapterAdded && !resource_live && !adapter_table_used);
+    }
+    DXGKRNL_INTERFACE missing=*callbacks;
+    ULONG sources=5,children=6;
+    missing.DxgkCbFreeContiguousMemory=NULL;
+    CHECK(TgGpuDdiStartDevice(a,&start,&missing,&sources,&children)==STATUS_INVALID_PARAMETER);
+    missing=*callbacks;missing.DxgkCbAcquireHandleData=NULL;
+    CHECK(TgGpuDdiStartDevice(a,&start,&missing,&sources,&children)==STATUS_INVALID_PARAMETER);
+    CHECK(sources==5 && children==6 && !resource_live && !adapter_table_used);
+    CHECK(TgGpuDdiRemoveDevice(a)==STATUS_SUCCESS);
+    CHECK(VirtualFree(pages,0,MEM_RELEASE));
+}
+
 static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *callbacks)
 {
     DXGKRNL_INTERFACE dxgk=*callbacks;DRIVER_INITIALIZATION_DATA d={0};
@@ -3049,9 +3110,9 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     physical_index=0;version_query.OutputDataSize=sizeof(gpu_version.info)-1;
     CHECK(d.DxgkDdiQueryAdapterInfo(a,&version_query)==STATUS_BUFFER_TOO_SMALL);
     CHECK(NT_SUCCESS(d.DxgkDdiStopDevice(a)));
-    --dxgk.Size;
+    dxgk.Size=FIELD_OFFSET(DXGKRNL_INTERFACE,DxgkCbFreeContiguousMemory);
     CHECK(d.DxgkDdiStartDevice(a,&start,&dxgk,&sources,&children)==STATUS_INVALID_PARAMETER);
-    ++dxgk.Size;
+    dxgk.Size=sizeof(dxgk);
     CHECK(sources==5 && children==6 && a->State==TgGpuAdapterAdded);
     ResourceList(FALSE); /* Native completion requires the declared LIC resource. */
     CHECK(d.DxgkDdiStartDevice(a,&start,&dxgk,&sources,&children)==STATUS_DEVICE_CONFIGURATION_ERROR);
@@ -3115,6 +3176,7 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     TestStoppedContextLists(a,&d);
     CHECK(NT_SUCCESS(d.DxgkDdiRemoveDevice(a)));
     published_context_lock=NULL;
+    TestAdapterCallbackSizes(&dxgk);
     CHECK(hw.reads+hw.writes==before); /* This module never touches hardware. */
     for(UINT i=0;i<64;++i)CHECK(!pool_used[i] && !memory_used[i]);
     CHECK(!adapter_table_used && !resource_live);
@@ -4598,7 +4660,7 @@ void start(void)
     CHECK(tg_gpu_channel_submit(&io,&power,0x90000000,0x91004000,0x91003000,0x13000,&e,&rejected)==TG_GPU_CHANNEL_FAULT);
     CHECK(!rejected.referenced && hw.writes==before && rejected.fifo_interrupt==0x100);
     hw.fifo_fault=0;
-    dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;dxgk.DeviceHandle=(HANDLE)1;
+    dxgk.Size=sizeof(dxgk);dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;dxgk.DeviceHandle=(HANDLE)1;
     dxgk.DxgkCbAllocateContiguousMemory=Allocate;dxgk.DxgkCbFreeContiguousMemory=Free;
     dxgk.DxgkCbSynchronizeExecution=Synchronize;dxgk.DxgkCbNotifyInterrupt=Interrupt;
     dxgk.DxgkCbQueueDpc=Queue;dxgk.DxgkCbNotifyDpc=Dpc;

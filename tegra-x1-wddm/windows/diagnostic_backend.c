@@ -443,7 +443,7 @@ NTSTATUS TgGpuRunDiagnosticBackend(TG_GPU_DIAGNOSTIC_BACKEND **state,
     TgGpuInitializeContextLifetime(&b->Engine);
     *state=b;b->Progress.requested=1;b->Progress.stage=1;
     KeInitializeSpinLock(&b->NotifyLock);KeInitializeEvent(&b->Completed,NotificationEvent,FALSE);
-    b->Dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;b->Dxgk.DeviceHandle=b;
+    b->Dxgk.Size=sizeof(b->Dxgk);b->Dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;b->Dxgk.DeviceHandle=b;
     b->Dxgk.DxgkCbAllocateContiguousMemory=allocate;b->Dxgk.DxgkCbFreeContiguousMemory=release;
     b->Dxgk.DxgkCbSynchronizeExecution=synchronize;b->Dxgk.DxgkCbNotifyInterrupt=notification;
     b->Dxgk.DxgkCbQueueDpc=queue_dpc;b->Dxgk.DxgkCbNotifyDpc=notify_dpc;

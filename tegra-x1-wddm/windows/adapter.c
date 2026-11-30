@@ -4,6 +4,7 @@
  * GPU MMIO; the explicit hardware hookup delegates GPU ownership to hardware.c.
  */
 #include "adapter.h"
+#include "dxgk_interface.h"
 #include "allocation.h"
 #include "query.h"
 #include "submit_ddi.h"
@@ -86,24 +87,21 @@ NTSTATUS APIENTRY TgGpuDdiStartDevice(PVOID context,DXGK_START_INFO *start,
 {
     TG_GPU_ADAPTER *a=context;NTSTATUS status,cleanup;
     PAGED_CODE();
-    if(!a || !start || !dxgk || !sources || !children || !dxgk->DeviceHandle ||
-       dxgk->Version<DXGKDDI_INTERFACE_VERSION_WDDM2_4 || dxgk->Size<sizeof(*dxgk) ||
+    ULONG bytes=TgGpuDxgkInterfaceBytes(dxgk);
+    if(!a || !start || !sources || !children || !bytes ||
        !dxgk->DxgkCbGetDeviceInformation || !dxgk->DxgkCbMapMemory || !dxgk->DxgkCbUnmapMemory ||
-       !dxgk->DxgkCbAllocateContiguousMemory || !dxgk->DxgkCbFreeContiguousMemory ||
-       !dxgk->DxgkCbSynchronizeExecution || !dxgk->DxgkCbNotifyInterrupt ||
-       !dxgk->DxgkCbQueueDpc || !dxgk->DxgkCbNotifyDpc ||
-       !dxgk->DxgkCbReserveGpuVirtualAddressRange ||
        !dxgk->DxgkCbAcquireHandleData || !dxgk->DxgkCbReleaseHandleData)
         return STATUS_INVALID_PARAMETER;
     if(a->State!=TgGpuAdapterAdded || a->EngineReady || a->QueueReady || a->Hardware.Engine ||
        a->Worker.Thread || a->Platform.Bridge || a->Platform.Resources ||
        a->Tables.Memory.Handle || mapped(a))return STATUS_INVALID_DEVICE_STATE;
     *sources=*children=0; /* Render only; retain the existing POST display. */
-    a->State=TgGpuAdapterStarting;a->Engine.Dxgk=*dxgk;
-    status=TgGpuAcquireResources(dxgk,&a->Resources);
+    a->State=TgGpuAdapterStarting;
+    TgGpuCopyDxgkInterface(&a->Engine.Dxgk,dxgk,bytes);
+    status=TgGpuAcquireResources(&a->Engine.Dxgk,&a->Resources);
     if(!NT_SUCCESS(status))goto fail;
     if(!a->Resources.LicMapping) {status=STATUS_DEVICE_CONFIGURATION_ERROR;goto fail;}
-    status=TgGpuCreateTableSegment(dxgk,TG_GPU_EXPLICIT_TABLE_SEGMENT,
+    status=TgGpuCreateTableSegment(&a->Engine.Dxgk,TG_GPU_EXPLICIT_TABLE_SEGMENT,
                                    TG_GPU_ADAPTER_TABLE_BYTES,&a->Tables);
     if(!NT_SUCCESS(status))goto fail;
     status=TgGpuInitializeContextEngine(&a->Engine,dxgk,&a->Tables);

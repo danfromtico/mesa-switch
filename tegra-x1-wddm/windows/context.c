@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "context.h"
+#include "dxgk_interface.h"
 #include "work_queue.h"
 #include "allocation.h"
 #include "query.h"
@@ -106,12 +107,8 @@ NTSTATUS TgGpuInitializeContextEngine(TG_GPU_CONTEXT_ENGINE *e,
 {
     KIRQL irql;
     NTSTATUS status;
-    if (!e || !dxgk || !tables || !tables->Memory.Handle || !tables->SegmentId ||
-        dxgk->Version<DXGKDDI_INTERFACE_VERSION_WDDM2_4 ||
-        !dxgk->DxgkCbAllocateContiguousMemory || !dxgk->DxgkCbFreeContiguousMemory ||
-        !dxgk->DxgkCbSynchronizeExecution || !dxgk->DxgkCbNotifyInterrupt ||
-        !dxgk->DxgkCbQueueDpc || !dxgk->DxgkCbNotifyDpc ||
-        !dxgk->DxgkCbReserveGpuVirtualAddressRange)
+    ULONG bytes=TgGpuDxgkInterfaceBytes(dxgk);
+    if (!e || !bytes || !tables || !tables->Memory.Handle || !tables->SegmentId)
         return STATUS_INVALID_PARAMETER;
     KeAcquireSpinLock(&e->Lock,&irql);
     if(!e->Stopping || e->Commands.Handle || e->Graphics.Memory.Handle) {
@@ -120,9 +117,10 @@ NTSTATUS TgGpuInitializeContextEngine(TG_GPU_CONTEXT_ENGINE *e,
     }
     TgGpuResetDebugCache(&e->DebugCache);
     RtlZeroMemory(&e->Tables,sizeof(*e)-FIELD_OFFSET(TG_GPU_CONTEXT_ENGINE,Tables));
-    e->Dxgk=*dxgk; e->Tables=tables;
+    TgGpuCopyDxgkInterface(&e->Dxgk,dxgk,bytes);
+    e->Tables=tables;
     KeReleaseSpinLock(&e->Lock,irql);
-    status=TgGpuAllocatePrivateMemory(dxgk,TG_GPU_COMMAND_BYTES,0x80000000,0xffffffff,&e->Commands);
+    status=TgGpuAllocatePrivateMemory(&e->Dxgk,TG_GPU_COMMAND_BYTES,0x80000000,0xffffffff,&e->Commands);
     if(NT_SUCCESS(status)) {
         KeAcquireSpinLock(&e->Lock,&irql);
         e->Stopping=FALSE;
