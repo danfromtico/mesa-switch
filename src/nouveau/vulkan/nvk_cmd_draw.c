@@ -3839,6 +3839,13 @@ nvk_flush_ms_state(struct nvk_cmd_buffer *cmd)
             render->tir_samples == 8 ? NVB197_SET_ANTI_ALIAS_RASTER_SAMPLES_MODE_4X2_D3D :
                                        NVB197_SET_ANTI_ALIAS_RASTER_SAMPLES_MODE_4X4;
          struct nv_push *p = nvk_cmd_buffer_push(cmd, 6);
+         /* Windows does not compile the Horizon context defaults above.
+          * Establish the coverage-reduction controls for this private pass. */
+         P_IMMD(p, NVB197, SET_TIR_CONTROL, {
+            .z_pass_pixel_count_use_raster_samples = Z_PASS_PIXEL_COUNT_USE_RASTER_SAMPLES_ENABLE,
+            .alpha_to_coverage_use_raster_samples = ALPHA_TO_COVERAGE_USE_RASTER_SAMPLES_ENABLE,
+            .reduce_coverage = REDUCE_COVERAGE_ENABLE,
+         });
          P_IMMD(p, NVB197, SET_TIR, MODE_RASTER_N_TARGET_M);
          P_IMMD(p, NVB197, SET_ANTI_ALIAS_RASTER, mode);
          P_IMMD(p, NVB197, SET_TIR_MODULATION, COMPONENT_SELECT_NO_MODULATION);
