@@ -7,6 +7,7 @@
 #if defined(_WIN32) && defined(ENABLE_SHADER_CACHE)
 
 #include <windows.h>
+#include <evntprov.h>
 #include <shlobj.h>
 #include <limits.h>
 #include <malloc.h>
@@ -60,6 +61,49 @@ struct win_cache_entry {
    uint64_t bytes;
    uint64_t time;
 };
+
+/* Initialization-only diagnostics. No provider or checks remain on the read,
+ * write, or shader hot paths. Enable keyword 1, verbose, before cache creation.
+ * {a4e5c6d7-4df2-4e69-9e61-902a80336a32}
+ * Event IDs: 1 begin, 2 override, 3 profile, 4 normalized path, 5 directory,
+ * 6 index open, 7 mapping, 8 view, 9 ready. Status is HRESULT for event 3 and
+ * Win32 otherwise. Event 4's ERROR_GEN_FAILURE means normalization/allocation
+ * failed, not a specific filesystem failure. Every event carries the complete
+ * driver namespace and path, plus the cache instance and current readiness.
+ */
+struct cache_init_trace {
+   REGHANDLE provider;
+   struct disk_cache *cache;
+   const char *driver;
+};
+
+static void
+trace_cache_init(const struct cache_init_trace *trace, USHORT stage,
+                 DWORD status, const wchar_t *path)
+{
+   const EVENT_DESCRIPTOR event = {
+      .Id = stage, .Version = 1, .Level = 5, .Keyword = 1,
+   };
+   if (!trace->provider || !EventEnabled(trace->provider, &event))
+      return;
+   const struct disk_cache *cache = trace->cache;
+   const struct {
+      uint64_t cache;
+      uint32_t status, flags;
+   } header = {
+      (uintptr_t)cache, status,
+      (cache->path ? 1u : 0u) |
+      (cache->index_file != INVALID_HANDLE_VALUE ? 2u : 0u) |
+      (cache->mapping ? 4u : 0u) | (cache->bytes ? 8u : 0u) |
+      (sizeof(void *) << 16),
+   };
+   const wchar_t *value = path ? path : L"";
+   EVENT_DATA_DESCRIPTOR data[3];
+   EventDataDescCreate(&data[0], &header, sizeof(header));
+   EventDataDescCreate(&data[1], trace->driver, strlen(trace->driver) + 1);
+   EventDataDescCreate(&data[2], value, (wcslen(value) + 1) * sizeof(wchar_t));
+   EventWrite(trace->provider, &event, ARRAY_SIZE(data), data);
+}
 
 static wchar_t *
 join_path(const wchar_t *dir, const wchar_t *name)
@@ -300,9 +344,10 @@ create_directory(const wchar_t *path)
 }
 
 static bool
-create_cache_directories(wchar_t *path)
+create_cache_directories(wchar_t *path, const struct cache_init_trace *trace)
 {
    DWORD error = create_directory(path);
+   trace_cache_init(trace, 5, error, path);
    if (error != ERROR_PATH_NOT_FOUND)
       return error == ERROR_SUCCESS;
 
@@ -320,6 +365,7 @@ create_cache_directories(wchar_t *path)
       if (separator)
          *separator = L'\0';
       error = create_directory(path);
+      trace_cache_init(trace, 5, error, path);
       if (separator)
          *separator = L'\\';
       if (error != ERROR_SUCCESS)
@@ -329,22 +375,30 @@ create_cache_directories(wchar_t *path)
 }
 
 static wchar_t *
-cache_directory(const char *custom)
+cache_directory(const char *custom, const struct cache_init_trace *trace)
 {
    DWORD n = GetEnvironmentVariableW(L"MESA_SHADER_CACHE_DIR", NULL, 0);
    wchar_t *base = calloc(n ? n : MAX_PATH, sizeof(*base));
-   if (!base)
+   if (!base) {
+      trace_cache_init(trace, 4, ERROR_NOT_ENOUGH_MEMORY, NULL);
       return NULL;
+   }
    if (n) {
       DWORD length = GetEnvironmentVariableW(L"MESA_SHADER_CACHE_DIR", base, n);
       if (!length || length >= n) {
+         trace_cache_init(trace, 2, length >= n ? ERROR_INSUFFICIENT_BUFFER : GetLastError(), NULL);
          free(base);
          return NULL;
       }
-   } else if (FAILED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE,
-                                    NULL, SHGFP_TYPE_CURRENT, base))) {
-      free(base);
-      return NULL;
+      trace_cache_init(trace, 2, ERROR_SUCCESS, base);
+   } else {
+      HRESULT hr = SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE,
+                                    NULL, SHGFP_TYPE_CURRENT, base);
+      trace_cache_init(trace, 3, hr, SUCCEEDED(hr) ? base : NULL);
+      if (FAILED(hr)) {
+         free(base);
+         return NULL;
+      }
    }
    wchar_t suffix[96] = L"mesa_shader_cache_win32";
    if (custom) {
@@ -360,7 +414,8 @@ cache_directory(const char *custom)
       return NULL;
    wchar_t *extended = extended_cache_path(path);
    free(path);
-   if (extended && !create_cache_directories(extended)) {
+   trace_cache_init(trace, 4, extended ? ERROR_SUCCESS : ERROR_GEN_FAILURE, extended);
+   if (extended && !create_cache_directories(extended, trace)) {
       free(extended);
       return NULL;
    }
@@ -418,27 +473,43 @@ create_cache(const char *gpu_name, const char *driver_id, uint64_t flags,
       free(cache);
       return NULL;
    }
-   cache->path = cache_directory(custom);
+   static const GUID provider = {
+      0xa4e5c6d7, 0x4df2, 0x4e69, {0x9e, 0x61, 0x90, 0x2a, 0x80, 0x33, 0x6a, 0x32},
+   };
+   struct cache_init_trace trace = {.cache = cache, .driver = driver_id};
+   EventRegister(&provider, NULL, NULL, &trace.provider);
+   trace_cache_init(&trace, 1, ERROR_SUCCESS, NULL);
+   cache->path = cache_directory(custom, &trace);
    if (!cache->path)
-      return cache; /* Application blob callbacks can still be installed. */
+      goto done; /* Application blob callbacks can still be installed. */
    wchar_t *index = join_path(cache->path, L"index");
-   if (!index)
-      return cache;
+   if (!index) {
+      trace_cache_init(&trace, 6, ERROR_NOT_ENOUGH_MEMORY, cache->path);
+      goto done;
+   }
    cache->index_file = CreateFileW(index, GENERIC_READ | GENERIC_WRITE,
       FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+   trace_cache_init(&trace, 6, cache->index_file != INVALID_HANDLE_VALUE ? ERROR_SUCCESS : GetLastError(), index);
    free(index);
    if (cache->index_file == INVALID_HANDLE_VALUE)
-      return cache; /* Existing entries may still be readable. */
+      goto done; /* Existing entries may still be readable. */
    cache->mapping = CreateFileMappingW(cache->index_file, NULL, PAGE_READWRITE,
                                        0, WIN_CACHE_INDEX_SIZE, NULL);
-   if (cache->mapping)
+   trace_cache_init(&trace, 7, cache->mapping ? ERROR_SUCCESS : GetLastError(), cache->path);
+   if (cache->mapping) {
       cache->bytes = MapViewOfFile(cache->mapping, FILE_MAP_ALL_ACCESS, 0, 0, WIN_CACHE_INDEX_SIZE);
+      trace_cache_init(&trace, 8, cache->bytes ? ERROR_SUCCESS : GetLastError(), cache->path);
+   }
    if (cache->bytes)
       cache->keys = (uint8_t *)(cache->bytes + 1);
    if (cache_lock(cache)) {
       cache_trim(cache, cache->max_size, NULL);
       cache_unlock(cache);
    }
+done:
+   trace_cache_init(&trace, 9, ERROR_SUCCESS, cache->path);
+   if (trace.provider)
+      EventUnregister(trace.provider);
    return cache;
 }
 
