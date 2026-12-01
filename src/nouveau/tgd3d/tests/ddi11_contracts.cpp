@@ -32,16 +32,16 @@ static void adapter_caps_contracts()
             versions[2] == D3D10_0_7_DDI_SUPPORTED && versions[3] == D3D11_1_DDI_SUPPORTED &&
             versions[4] == 0xbeef);
    }
-   /* The offer is process-scoped and exact: neither another value nor a
-    * non-NVK adapter may enable the unselected modern presentation path. */
+   /* The software control backend cannot expose the native device contract. */
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", L"1"));
    count = 0;
    CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
    adapter.vk.nvk = true;
-   for (const wchar_t *value : {L"0", L"10", L"", L"true"}) {
+   const wchar_t *defaults[] = {nullptr, L"", L"1", L"10", L"true", L"00"};
+   for (const wchar_t *value : defaults) {
       CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", value));
       count = 0;
-      CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
+      CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
    }
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", L"1"));
    UINT64 modern[6] = {0xfeed, 0, 0, 0, 0, 0xbeef}; count = 4;
@@ -51,13 +51,23 @@ static void adapter_caps_contracts()
          modern[3] == D3D11_1_DDI_SUPPORTED && modern[4] == D3DWDDM2_0_DDI_SUPPORTED && modern[5] == 0xbeef);
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
    count = 0;
-   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
-   /* The desktop offer depends on native adapter-level MPO3 DDI support. */
-   adapter.desktopMpo3Ddi = true;
    CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
+   /* Renderer/DDI negotiation does not depend on having an active display,
+    * a linear full-panel surface, or the system DWM process. */
+   for (bool mpo : {false, true}) {
+      adapter.desktopMpo3Ddi = mpo;
+      CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
+      CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
+      CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", L"0"));
+      UINT64 legacyControl[5] = {0, 0, 0, 0, 0xbeef}; count = 4;
+      CHECK(functions.pfnGetSupportedVersions(h, &count, legacyControl) == S_OK && count == 4 &&
+            legacyControl[3] == D3D11_1_DDI_SUPPORTED && legacyControl[4] == 0xbeef);
+   }
+   CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
    adapter.vk.nvk = false;
-   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
    adapter.desktopMpo3Ddi = false;
+   count = 0;
+   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
    adapter.videoEnabled = false;
    struct { UINT before, caps, after; } out = {0xdeadbeef, 0xffffffff, 0xbeefdead};
    D3D10_2DDIARG_GETCAPS query = {D3D11DDICAPS_3DPIPELINESUPPORT, nullptr, &out.caps, sizeof(out.caps)};

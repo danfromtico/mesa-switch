@@ -6,6 +6,7 @@
 
 static_assert(sizeof(tgd3d_trace_data) == 96, "ETW numeric payload layout");
 static_assert(sizeof(tgd3d_trace_timing) == 184, "ETW timing payload layout");
+static_assert(sizeof(tgd3d_trace_shader_source) == 120, "ETW shader source header layout");
 
 namespace tgd3d {
 
@@ -45,6 +46,12 @@ Provider &provider()
 bool enabled(Provider &p, USHORT id, EVENT_DESCRIPTOR *descriptor)
 {
    *descriptor = {id, 2, 0, 4, 0, 0, 1};
+   // Retain the first removal stack in an error-only boot capture without
+   // resource-creation and per-frame informational traffic.
+   if (id == TGD3D_TRACE_ERROR || id == TGD3D_TRACE_COMPLETION_QUERY ||
+       id == TGD3D_TRACE_COMPLETION_DEVICE ||
+       (id >= TGD3D_TRACE_RESIDENCY_ERROR && id <= TGD3D_TRACE_SHADER_REJECT))
+      descriptor->Level = 2;
    return EventEnabled(p.handle, descriptor);
 }
 
@@ -96,6 +103,34 @@ void trace_message(const char *message)
    data.process_start_time = p.process_start_time;
    std::wmemcpy(data.image, p.image, ARRAYSIZE(data.image));
    write(p, descriptor, &data, sizeof(data));
+}
+
+void trace_shader_source(HRESULT result, uint32_t format, uint32_t stage, uint64_t shader,
+                         uint64_t variant_key, const void *bytes, size_t size)
+{
+   if (!bytes || !size) return;
+   auto &p = provider();
+   const EVENT_DESCRIPTOR descriptor = {TGD3D_TRACE_SHADER_SOURCE, 3, 0, 2, 0, 0, 1};
+   if (!EventEnabled(p.handle, &descriptor)) return;
+   // Failure-only, allocation-free chunks fit the error collector. A bounded
+   // prefix is explicitly marked; it must never be treated as a complete input.
+   constexpr size_t limit = 4 * 1024 * 1024;
+   const uint32_t captured = uint32_t(size < limit ? size : limit);
+   tgd3d_trace_shader_source header = {};
+   header.result = result; header.format = format; header.stage = stage;
+   header.flags = size > limit ? 1u : 0u;
+   header.shader = shader; header.variant_key = variant_key; header.total_bytes = size;
+   header.process_start_time = p.process_start_time;
+   std::wmemcpy(header.image, p.image, ARRAYSIZE(header.image));
+   for (uint32_t offset = 0; offset < captured;) {
+      const uint32_t length = captured - offset < 4096 ? captured - offset : 4096;
+      header.offset = offset; header.byte_count = length;
+      EVENT_DATA_DESCRIPTOR payload[2];
+      EventDataDescCreate(&payload[0], &header, sizeof(header));
+      EventDataDescCreate(&payload[1], static_cast<const uint8_t *>(bytes) + offset, length);
+      EventWrite(p.handle, &descriptor, 2, payload);
+      offset += length;
+   }
 }
 
 void trace_error(HRESULT result, const char *file, unsigned line)

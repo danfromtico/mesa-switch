@@ -1,0 +1,591 @@
+{
+  "source_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "base_commit": "0621a4f46a264d098b1c4cf324e4eeacd114d881",
+  "candidate_only": true,
+  "signed": false,
+  "uploaded": false,
+  "windows_pe_executed": false,
+  "hardware_accepted": false,
+  "full_arm64x_implementations": [
+    "tgd3d-arm64x-v2"
+  ],
+  "arm64x_forwarders": [],
+  "artifacts": [
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/tg_nvk_arm64.dll",
+      "sha256": "a7d8fb2e85493edb79056597cab0ea7cda904ab71d7efe7c4ca196ca34cd43c1",
+      "bytes": 17672704,
+      "role": "Local candidate DLL"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/build/src/util/test-win32-disk-cache.exe",
+      "sha256": "876d51d571301129498dbfd31405f0cd8f7ee672b463906507763ff36697846b",
+      "bytes": 558592,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/build/src/util/test-win32-aligned-cache.exe",
+      "sha256": "5b9cdf8c537b05b8bc4c39dabe296de2be1e57c2a472431ecb465ee0e8392219",
+      "bytes": 553472,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/build/src/util/test-win32-account-cache.exe",
+      "sha256": "59041a7c83f92017e8ad72d999eb59c6c9d8cb25f205213deb11193037ff660d",
+      "bytes": 555520,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/build/src/nouveau/vulkan/nvk-tgd3d-shader-check.exe",
+      "sha256": "802b324c2c446a35f46b2a11f03096f5904c40a0f08c2332a1c71a17ec747210",
+      "bytes": 15863296,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-nvk-win32-written.exe",
+      "sha256": "c1d332a446735644de0752b24c3a165d8c45652a3d1600596793b27f5370e321",
+      "bytes": 1002496,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-nvk-native-payload.exe",
+      "sha256": "4cb2135a85526e559b8f07d33e4dcbddcb4b83a39c75a371decb186ebded6df0",
+      "bytes": 194048,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-exec-transport.exe",
+      "sha256": "10a06ae80e991f2c504d4f30e8507b4360089ad6a16940abea18980e91e42631",
+      "bytes": 61952,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-win32-pacing.exe",
+      "sha256": "c6e0f6213797c478abf0c329462f5c8eabc7e0d37089853bc695d8e24941ee85",
+      "bytes": 69120,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-kmt-shared.exe",
+      "sha256": "b2c17e7f675d73646c4b3517ae3059e7050bb4b065cb45dfebe23aa04110c224",
+      "bytes": 76800,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-nvk-win32-owner.exe",
+      "sha256": "442234fe8053fe013e247c41442477c054b17f00e38c169d1ce5688b995b26c5",
+      "bytes": 993280,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-kmt-sync.exe",
+      "sha256": "5771bf2f72869c5fdaa2e75e459e1441bda8978188b97528a46a6f53cf55b416",
+      "bytes": 78848,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-nvk-mem-registry.exe",
+      "sha256": "a1186c4bf6afdf6d532c1a6ae0e0781c897d0e1c1e5dd89eb1072460a1936c37",
+      "bytes": 954880,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-nvk-win32-sync.exe",
+      "sha256": "fc3c1fc01a95468ee1b227a11394eb3f2877de23789b2634da34cafeae8c4736",
+      "bytes": 2066944,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-win32-image-flags.exe",
+      "sha256": "2190a2f06213f9a4ee5e13dc8004531a80565fcae5567b995281074c72e5fd9d",
+      "bytes": 58368,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-kmt.exe",
+      "sha256": "6000e9615b6e07e5b25308c95762cd6d581f6d950513f865e0d23799fdcc46f4",
+      "bytes": 62464,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-nvk-win-memory-index.exe",
+      "sha256": "f145ab4498d0de211e79c46496ae99de0e69097c0dd96c8dd590e700afc77805",
+      "bytes": 211968,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-kmt-displayable.exe",
+      "sha256": "5f7540d69a4af26fb9448fd6785e919fd2d5883d3857f588b903656b07749ad4",
+      "bytes": 86016,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64-v2",
+      "kind": "nvk",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/out/test-kmt-memory.exe",
+      "sha256": "7c661fa32686ec35713b58e844e0c5375732f74c4681c6b9c33569986c2127c0",
+      "bytes": 64000,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/tg_nvk_x64.dll",
+      "sha256": "df50bc28fab0c2e78755743cae09f68d5ceaa9571433586f3b8afe4068d00bee",
+      "bytes": 17089024,
+      "role": "Local candidate DLL"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/build/src/util/test-win32-disk-cache.exe",
+      "sha256": "3ddc871c28c21f8b618aea7e28866afd508aa64b79b44395a32b0b5a00df59b8",
+      "bytes": 656896,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/build/src/util/test-win32-aligned-cache.exe",
+      "sha256": "9bcd24d6f3f6f16a51d281e2c2fc1dedfce0478eb04f002a27a9ec197f1dc3f8",
+      "bytes": 647168,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/build/src/util/test-win32-account-cache.exe",
+      "sha256": "cc2626d12ee7d0480fde970b043b666bb04304b595d2f16f4b51a8769bd4ce15",
+      "bytes": 651776,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/build/src/nouveau/vulkan/nvk-tgd3d-shader-check.exe",
+      "sha256": "21fc31ac1e7942a8c8c7f02d9e2fec623209cbe5896148dfcd1109dce98c75f1",
+      "bytes": 15085056,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-nvk-win32-written.exe",
+      "sha256": "453794d8507c05f600efcd6754c1e20b5ee0e25684a609db599d201d581816dc",
+      "bytes": 549888,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-nvk-native-payload.exe",
+      "sha256": "65c6130c9e2c02c8efa77569ec2d063c97b82717620859c2a4cc04ab9bcc789e",
+      "bytes": 233984,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-exec-transport.exe",
+      "sha256": "1d54151b257b71d69320eb2c41252dcdaccd47e118c8512fd2e8900d922ef7c4",
+      "bytes": 89088,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-win32-pacing.exe",
+      "sha256": "5c44e9affea7e8dc07822e9a2ad04fdf025c7bc8f2f841837480cd0ed3d9314e",
+      "bytes": 95744,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-kmt-shared.exe",
+      "sha256": "09f8b59455c759cf309fb5d0fcd642529669085d07521b9ed7e6f0db17e3e65a",
+      "bytes": 98304,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-nvk-win32-owner.exe",
+      "sha256": "65c4178d05762962d22dfc71fc2f786fc2c1e18090fe9b7756bd404815430f0b",
+      "bytes": 535040,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-kmt-sync.exe",
+      "sha256": "b029e5c233616bac92bc9334b26cba22fe17ad44cd7f4199cabf0a0a8123f1de",
+      "bytes": 96256,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-nvk-mem-registry.exe",
+      "sha256": "757ab0e4fbf32d6807e5e0f3033a64ae8e6144154a785a7c83884d656a4b4d04",
+      "bytes": 499712,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-nvk-win32-sync.exe",
+      "sha256": "bf10d4b43e0f8edbccbd4522bdac3f9a93ce61c0cb657bb5dbc314a3d94414e7",
+      "bytes": 1539584,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-win32-image-flags.exe",
+      "sha256": "157aaf5f7fa753e15781e702aa577b0f16ac004074d01c0309b71951f5a0cbd4",
+      "bytes": 80896,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-kmt.exe",
+      "sha256": "69c04994604810ef86adfe5c105559cd948f2f17f301a6f48b05e2f70d77915d",
+      "bytes": 90112,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-nvk-win-memory-index.exe",
+      "sha256": "b8d1a77fa48d222fd8a7806a78ef515a3c651d62da6ed2e4c8a43d651b3758c6",
+      "bytes": 256512,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-kmt-displayable.exe",
+      "sha256": "0a6bd50a7156c20b51c0b8294cb7ada61cbf722006077a6af411d75c00590f70",
+      "bytes": 104960,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-arm64ec-v2",
+      "kind": "nvk",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/out/test-kmt-memory.exe",
+      "sha256": "e9e7d2e9690c4af40aaec18406db4b277c0bf5f1587d093ed9bac19a6b108d44",
+      "bytes": 84992,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/libvulkan_nouveau.dll",
+      "sha256": "8332a8d958acee94a9b7e026ed77877fb2359a7263dd16f6b84cdd35a7962530",
+      "bytes": 18600448,
+      "role": "Local candidate DLL"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/build/src/util/test-win32-disk-cache.exe",
+      "sha256": "31beca5a3c96eb692502dc938818484b5f5b7976a373d72cbf3fc8abe4d65588",
+      "bytes": 523264,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/build/src/util/test-win32-aligned-cache.exe",
+      "sha256": "8d510cbcb8bc31636b75149331ba3df0b5b30ff8651ac868bc260741a78f1c1e",
+      "bytes": 519168,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/build/src/util/test-win32-account-cache.exe",
+      "sha256": "7d2dd331b803b137a39808bd01af8dc317a78360e7114889103bb694a18b4572",
+      "bytes": 520704,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/build/src/nouveau/vulkan/nvk-tgd3d-shader-check.exe",
+      "sha256": "60f3e068c836e95985fadefd7519980e2ed299f6f071f02806a0ddadae19a3d8",
+      "bytes": 16689664,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-nvk-win32-written.exe",
+      "sha256": "c79f4b05b40760a96931503beaf81f4fb16e758e1ab59e96c5796b5b8de3f434",
+      "bytes": 1322496,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-nvk-native-payload.exe",
+      "sha256": "21353ef7e515e6ac03ec42f9aa1b11c70ec637ffbaa820c2b24104dfffe32c43",
+      "bytes": 176640,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-exec-transport.exe",
+      "sha256": "1a6778b49283dbb30b713ea096e4149ee543c436eb24b6ddd0df430a6a6c40fd",
+      "bytes": 59904,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-win32-pacing.exe",
+      "sha256": "5f5bb08f16616136578d4f8b1ac6e781fb0108d7fb5fb6122b1a125defe2460c",
+      "bytes": 69632,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-kmt-shared.exe",
+      "sha256": "6f937e62066ffb7b7bfdc9f4b7f9ce1590e0fd9e8861f60812f63264cba6bff3",
+      "bytes": 75264,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-nvk-win32-owner.exe",
+      "sha256": "e424079df0305c6704887729fad58f869407db3cb49277b77647c1b7ac469a7c",
+      "bytes": 1312768,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-kmt-sync.exe",
+      "sha256": "c66193f3f3a35777ae880f2ff2f6b2d43330d2089ee7d2afb7014bf24c1d6c0a",
+      "bytes": 75776,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-nvk-mem-registry.exe",
+      "sha256": "d4836a98bf18806978344a9a5123cbfb37cecebf4c1caf5916175a8f273284ef",
+      "bytes": 1275392,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-nvk-win32-sync.exe",
+      "sha256": "16bf5abcb90cd38102990dc3c5e911001a451dab2d91055e327ea3b695b8e3a4",
+      "bytes": 2785792,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-win32-image-flags.exe",
+      "sha256": "7a51eb71209d0beb3962cc013916a86f498d648c5882c7bf6e2c960b98b9ee01",
+      "bytes": 55808,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-kmt.exe",
+      "sha256": "63e4e126f9609e0cbc68b0e210f4a77719e45d36b307417d97c21fd48e713a7d",
+      "bytes": 60416,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-nvk-win-memory-index.exe",
+      "sha256": "4f8dc2b077a3b5ad663d353069aca4430c8a039a26c96d8607445d3343870e49",
+      "bytes": 193024,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-kmt-displayable.exe",
+      "sha256": "3ba5bc44d7e3336a70f7952713511cd184132fbb952f1d1cc902334e0906dad7",
+      "bytes": 83456,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "nvk-x86-v2",
+      "kind": "nvk",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/out/test-kmt-memory.exe",
+      "sha256": "7adf2decc96b77ad37b38f06082e1e4936c16ebd0e7775eaa3f97bb3e67e1fea",
+      "bytes": 62464,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "tgd3d-arm64-v2",
+      "kind": "tgd3d",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64-v2/tg_d3d_arm64.dll",
+      "sha256": "6a8e24569016616721b3782d42e35cee23589cbd5d2202c4b3d6d7db4172982b",
+      "bytes": 3513856,
+      "role": "ABI implementation build and link input for full ARM64X; not chosen for deployment"
+    },
+    {
+      "build": "tgd3d-arm64-v2",
+      "kind": "tgd3d",
+      "architecture": "arm64",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64-v2/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe",
+      "sha256": "092e364b96e036d47430eb78840c871da4c60f38d7e48a6bbfc3fc3f4ba1a099",
+      "bytes": 4558848,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "tgd3d-arm64ec-v2",
+      "kind": "tgd3d",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64ec-v2/tg_d3d_x64.dll",
+      "sha256": "3871d63502ddd4b19ad5fc9e9f4a5f3d46926f6b71f3b6e31d906bdd6694e0be",
+      "bytes": 3908096,
+      "role": "ABI implementation build and link input for full ARM64X; not chosen for deployment"
+    },
+    {
+      "build": "tgd3d-arm64ec-v2",
+      "kind": "tgd3d",
+      "architecture": "arm64ec",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64ec-v2/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe",
+      "sha256": "8ea62fb4276fba094b3fd8cf563f464eace7ddd86ee2e35c3441c95354990c37",
+      "bytes": 5056000,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "tgd3d-x86-v2",
+      "kind": "tgd3d",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-x86-v2/TegraGpuD3DVk.dll",
+      "sha256": "7fece91b61865d57fe2f8bdc09beaacbc2cfc02fa23c7b54fcc6256c64874d1d",
+      "bytes": 3829760,
+      "role": "Local candidate DLL"
+    },
+    {
+      "build": "tgd3d-x86-v2",
+      "kind": "tgd3d",
+      "architecture": "x86",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-x86-v2/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe",
+      "sha256": "e249786be96eeae3756017ee0a902a062b76d2f2ee0aea0f9a07a6b9934fbe78",
+      "bytes": 5099008,
+      "role": "Windows test/probe PE; built, not executed"
+    },
+    {
+      "build": "tgd3d-arm64x-v2",
+      "kind": "arm64x",
+      "architecture": "arm64x",
+      "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64x-v2/TegraGpuD3DVk.dll",
+      "sha256": "9c941a3c09da6a4cb3ace7dfc1f2512429632f537f46fcd22923f5dcf5f8daf9",
+      "bytes": 6968320,
+      "role": "Full ARM64X implementation containing native ARM64 and ARM64EC views; not a forwarding DLL"
+    }
+  ]
+}

@@ -92,10 +92,14 @@ static HRESULT APIENTRY GetSupportedVersions(D3D10DDI_HADAPTER h, UINT32 *count,
    if (!h.pDrvPrivate || !count) return E_INVALIDARG;
    wchar_t application[2] = {};
    const auto *adapter = static_cast<const Adapter *>(h.pDrvPrivate);
-   const bool applicationOptIn =
+   const bool legacyControl =
       GetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", application, std::size(application)) == 1 &&
-      application[0] == L'1';
-   const bool modern = adapter->vk.nvk && (adapter->desktopMpo3Ddi || applicationOptIn);
+      application[0] == L'0';
+   /* Native clients automatically get the modern device and DXGI 1.4 table.
+    * Scanout/MPO capabilities remain separate allocation/presentation checks.
+    * Exact process-local zero is retained only for explicit legacy controls;
+    * ordinary applications require no opt-in or process-name whitelist. */
+   const bool modern = adapter->vk.nvk && !legacyControl;
    const UINT32 legacy = std::size(supported_versions);
    const UINT32 available = legacy + (modern ? 1 : 0);
    const UINT32 capacity = *count;

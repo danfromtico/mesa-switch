@@ -1,0 +1,91 @@
+{
+  "name": "offscreen-x86",
+  "abi": "x86",
+  "pid": 3392,
+  "exe": "C:\\ProgramData\\SwitchWOA\\NvkPortability-87a1e88e32c\\clients\\state-template-private-x86.exe",
+  "exe_sha256": "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+  "arguments": "\"C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\replacement\\x86\\TegraGpuD3DVk.dll\"",
+  "expected": {
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\replacement\\x86\\TegraGpuD3DVk.dll": "5b19caf1320fb7d4a0accc5c845d290b5c2d16c3da3fe281e098f9062556b1f5",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\replacement\\x86\\libvulkan_nouveau.dll": "d9f47ec31f7948cb3a513255c85c7f05d5f270d93068f155cf967c6c169797cf"
+  },
+  "actual": {
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\replacement\\x86\\libvulkan_nouveau.dll": "d9f47ec31f7948cb3a513255c85c7f05d5f270d93068f155cf967c6c169797cf",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\replacement\\x86\\TegraGpuD3DVk.dll": "5b19caf1320fb7d4a0accc5c845d290b5c2d16c3da3fe281e098f9062556b1f5"
+  },
+  "finished": true,
+  "exit_code": 0,
+  "identity": true,
+  "pixel_checks": true,
+  "checks": [
+    "x86 immutable depth/blend objects, live reference and rebound",
+    "verified pixels 16/16",
+    "umd-adapter-close 00000000",
+    "kernel-adapter-close 00000000"
+  ],
+  "state": {
+    "utc": "2026-12-01T18:16:28.2220723Z",
+    "boot": 134966,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+    "permanent": false,
+    "one_time": true,
+    "token": 0,
+    "kmd": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "inf": "oem9.inf",
+    "hardware_status": 0,
+    "start_gate": 0,
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\nvk_windows_icd.json",
+    "modules": [
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+        "pid": 1484,
+        "sha256": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll",
+        "pid": 1484,
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.DLL",
+        "pid": 1484,
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+        "pid": 5708,
+        "sha256": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+        "process": "explorer"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll",
+        "pid": 5708,
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "process": "explorer"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.DLL",
+        "pid": 5708,
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "process": "explorer"
+      }
+    ],
+    "dwm": [
+      1484
+    ],
+    "explorer": [
+      5708
+    ],
+    "last_system": 135040
+  }
+}

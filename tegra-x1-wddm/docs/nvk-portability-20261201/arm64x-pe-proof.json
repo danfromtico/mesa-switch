@@ -1,0 +1,17 @@
+{
+  "signed_hash": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+  "implementation": {
+    "native_exports": {
+      "OpenAdapter": 101488,
+      "OpenAdapter10": 101144,
+      "OpenAdapter10_2": 101332
+    },
+    "ec_exports": {
+      "OpenAdapter": 4509712,
+      "OpenAdapter10": 4509728,
+      "OpenAdapter10_2": 4509744
+    },
+    "forwarder": false
+  },
+  "signed_pe_report_sha256": "93c70296cc56b0c526ac3242670592670842fa1f9800f98809481e6c0ab1809d"
+}

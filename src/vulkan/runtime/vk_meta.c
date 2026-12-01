@@ -49,6 +49,8 @@ cache_key_create(VkObjectType obj_type, const void *key_data, size_t key_size)
    assert(key_size <= UINT32_MAX);
 
    struct cache_key *key = malloc(sizeof(*key) + key_size);
+   if (key == NULL)
+      return NULL;
    *key = (struct cache_key) {
       .obj_type = obj_type,
       .key_size = key_size,
@@ -87,6 +89,8 @@ vk_meta_device_init(struct vk_device *device,
 
    meta->cache = _mesa_hash_table_create(NULL, cache_key_hash,
                                                cache_key_equal);
+   if (meta->cache == NULL)
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
    simple_mtx_init(&meta->cache_mtx, mtx_plain);
 
    meta->cmd_draw_rects = vk_meta_draw_rects;
@@ -127,12 +131,12 @@ vk_meta_lookup_object(struct vk_meta_device *meta,
    simple_mtx_lock(&meta->cache_mtx);
    struct hash_entry *entry =
       _mesa_hash_table_search_pre_hashed(meta->cache, hash, &key);
+   struct vk_object_base *obj = entry ? entry->data : NULL;
    simple_mtx_unlock(&meta->cache_mtx);
 
-   if (entry == NULL)
+   if (obj == NULL)
       return 0;
 
-   struct vk_object_base *obj = entry->data;
    assert(obj->type == obj_type);
 
    return (uint64_t)(uintptr_t)obj;
@@ -152,21 +156,28 @@ vk_meta_cache_object(struct vk_device *device,
    struct cache_key *key = cache_key_create(obj_type, key_data, key_size);
    struct vk_object_base *obj =
       vk_object_base_from_u64_handle(handle, obj_type);
+   if (key == NULL) {
+      vk_meta_destroy_object(device, obj);
+      return 0;
+   }
 
    uint32_t hash = cache_key_hash(key);
 
    simple_mtx_lock(&meta->cache_mtx);
    struct hash_entry *entry =
       _mesa_hash_table_search_pre_hashed(meta->cache, hash, key);
-   if (entry == NULL)
-      _mesa_hash_table_insert_pre_hashed(meta->cache, hash, key, obj);
+   const bool found = entry != NULL;
+   if (!found)
+      entry = _mesa_hash_table_insert_pre_hashed(meta->cache, hash, key, obj);
+   struct vk_object_base *cached = entry ? entry->data : NULL;
    simple_mtx_unlock(&meta->cache_mtx);
 
-   if (entry != NULL) {
-      /* We raced and found that object already in the cache */
+   if (found || cached == NULL) {
+      /* Either a racing creator owns the cached object, or insertion failed.
+       * The new object has not been used by any command buffer yet. */
       free(key);
       vk_meta_destroy_object(device, obj);
-      return (uint64_t)(uintptr_t)entry->data;
+      return (uint64_t)(uintptr_t)cached;
    } else {
       /* Return the newly inserted object */
       return (uint64_t)(uintptr_t)obj;
@@ -192,7 +203,7 @@ vk_meta_create_sampler(struct vk_device *device,
       vk_meta_cache_object(device, meta, key_data, key_size,
                            VK_OBJECT_TYPE_SAMPLER,
                            (uint64_t)sampler);
-   return VK_SUCCESS;
+   return *sampler_out ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
 }
 
 VkResult
@@ -215,7 +226,7 @@ vk_meta_create_descriptor_set_layout(struct vk_device *device,
       vk_meta_cache_object(device, meta, key_data, key_size,
                            VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT,
                            (uint64_t)layout);
-   return VK_SUCCESS;
+   return *layout_out ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
 }
 
 static VkResult
@@ -256,7 +267,7 @@ vk_meta_create_pipeline_layout(struct vk_device *device,
       vk_meta_cache_object(device, meta, key_data, key_size,
                            VK_OBJECT_TYPE_PIPELINE_LAYOUT,
                            (uint64_t)layout);
-   return VK_SUCCESS;
+   return *layout_out ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
 }
 
 VkResult
@@ -477,7 +488,7 @@ vk_meta_create_graphics_pipeline(struct vk_device *device,
                                                     key_data, key_size,
                                                     VK_OBJECT_TYPE_PIPELINE,
                                                     (uint64_t)pipeline);
-   return VK_SUCCESS;
+   return *pipeline_out ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
 }
 
 VkResult
@@ -500,7 +511,7 @@ vk_meta_create_compute_pipeline(struct vk_device *device,
                                                     key_data, key_size,
                                                     VK_OBJECT_TYPE_PIPELINE,
                                                     (uint64_t)pipeline);
-   return VK_SUCCESS;
+   return *pipeline_out ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
 }
 
 VkResult
@@ -517,9 +528,15 @@ vk_meta_create_buffer(struct vk_command_buffer *cmd,
    if (unlikely(result != VK_SUCCESS))
       return result;
 
-   vk_meta_object_list_add_handle(&cmd->meta_objects,
-                                  VK_OBJECT_TYPE_BUFFER,
-                                  (uint64_t)*buffer_out);
+   if (unlikely(!vk_meta_object_list_add_handle(&cmd->meta_objects,
+                                                VK_OBJECT_TYPE_BUFFER,
+                                                (uint64_t)*buffer_out))) {
+      vk_meta_destroy_object(device,
+         vk_object_base_from_u64_handle((uint64_t)*buffer_out,
+                                        VK_OBJECT_TYPE_BUFFER));
+      *buffer_out = VK_NULL_HANDLE;
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
    return VK_SUCCESS;
 }
 
@@ -544,9 +561,15 @@ vk_meta_create_image_view(struct vk_command_buffer *cmd,
    if (unlikely(result != VK_SUCCESS))
       return result;
 
-   vk_meta_object_list_add_handle(&cmd->meta_objects,
-                                  VK_OBJECT_TYPE_IMAGE_VIEW,
-                                  (uint64_t)*image_view_out);
+   if (unlikely(!vk_meta_object_list_add_handle(&cmd->meta_objects,
+                                                VK_OBJECT_TYPE_IMAGE_VIEW,
+                                                (uint64_t)*image_view_out))) {
+      vk_meta_destroy_object(device,
+         vk_object_base_from_u64_handle((uint64_t)*image_view_out,
+                                        VK_OBJECT_TYPE_IMAGE_VIEW));
+      *image_view_out = VK_NULL_HANDLE;
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
    return VK_SUCCESS;
 }
 
@@ -564,9 +587,15 @@ vk_meta_create_buffer_view(struct vk_command_buffer *cmd,
    if (unlikely(result != VK_SUCCESS))
       return result;
 
-   vk_meta_object_list_add_handle(&cmd->meta_objects,
-                                  VK_OBJECT_TYPE_BUFFER_VIEW,
-                                  (uint64_t)*buffer_view_out);
+   if (unlikely(!vk_meta_object_list_add_handle(&cmd->meta_objects,
+                                                VK_OBJECT_TYPE_BUFFER_VIEW,
+                                                (uint64_t)*buffer_view_out))) {
+      vk_meta_destroy_object(device,
+         vk_object_base_from_u64_handle((uint64_t)*buffer_view_out,
+                                        VK_OBJECT_TYPE_BUFFER_VIEW));
+      *buffer_view_out = VK_NULL_HANDLE;
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
    return VK_SUCCESS;
 }
 

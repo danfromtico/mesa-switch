@@ -135,7 +135,8 @@ static bool
 cache_lock(struct disk_cache *cache)
 {
    OVERLAPPED overlapped = {0};
-   return cache->bytes && LockFileEx(cache->index_file, LOCKFILE_EXCLUSIVE_LOCK,
+   return cache->bytes && LockFileEx(cache->index_file,
+                                     LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
                                     0, 1, 0, &overlapped);
 }
 
@@ -301,7 +302,9 @@ queue_put(struct disk_cache *cache, const cache_key key, void *data,
    job->data = data;
    job->size = size;
    memcpy(job->key, key, sizeof(cache_key));
-   util_queue_add_job(&cache->queue, job, NULL, cache_write_job, cache_free_job, size);
+   if (!util_queue_try_add_job(&cache->queue, job, NULL,
+                               cache_write_job, cache_free_job, size))
+      cache_free_job(job, NULL, -1);
 }
 
 /* File APIs keep the extended-length spelling for every cache child,

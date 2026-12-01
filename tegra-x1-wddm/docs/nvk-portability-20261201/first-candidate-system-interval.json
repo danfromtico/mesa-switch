@@ -1,0 +1,836 @@
+{
+  "count": 92,
+  "last": 135040,
+  "events": [
+    {
+      "id": 1074,
+      "message": "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA NVK portability one-use candidate",
+      "provider": "User32",
+      "level": 4,
+      "record": 134949,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='User32' Guid='{b0aa8734-56f7-41cc-b2f4-de228e98b946}' EventSourceName='User32'/><EventID Qualifiers='32768'>1074</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:13.6544227Z'/><EventRecordID>134949</EventRecordID><Correlation/><Execution ProcessID='892' ThreadID='1600'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-21-1903522443-3621736922-2396057999-1001'/></System><EventData><Data Name='param1'>C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G)</Data><Data Name='param2'>DESKTOP-5RCUK3G</Data><Data Name='param3'>没有找到这个原因的标题</Data><Data Name='param4'>0x800000ff</Data><Data Name='param5'>重启</Data><Data Name='param6'>SwitchWOA NVK portability one-use candidate</Data><Data Name='param7'>DESKTOP-5RCUK3G\\ruje</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:13.6544227Z"
+    },
+    {
+      "id": 7002,
+      "message": "客户体验改善计划的用户注销通知",
+      "provider": "Microsoft-Windows-Winlogon",
+      "level": 4,
+      "record": 134950,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Winlogon' Guid='{dbe9b383-7cf3-4331-91cc-a3cb16a3b538}'/><EventID>7002</EventID><Version>0</Version><Level>4</Level><Task>1102</Task><Opcode>0</Opcode><Keywords>0x2000200000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.2860734Z'/><EventRecordID>134950</EventRecordID><Correlation/><Execution ProcessID='8' ThreadID='1408'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='TSId'>1</Data><Data Name='UserSid'>S-1-5-21-1903522443-3621736922-2396057999-1001</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.2860734Z"
+    },
+    {
+      "id": 6006,
+      "message": "事件日志服务已停止。",
+      "provider": "EventLog",
+      "level": 4,
+      "record": 134951,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6006</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.8691402Z'/><EventRecordID>134951</EventRecordID><Correlation/><Execution ProcessID='1960' ThreadID='2436'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Binary>0100000001000000</Binary></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.8691402Z"
+    },
+    {
+      "id": 7034,
+      "message": "服务 OpenSSH SSH Server 意外停止。这发生了 1 次。",
+      "provider": "Service Control Manager",
+      "level": 2,
+      "record": 134952,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Service Control Manager' Guid='{555908d1-a6d7-4695-8e1e-26931d2012f4}' EventSourceName='Service Control Manager'/><EventID Qualifiers='49152'>7034</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.7185414Z'/><EventRecordID>134952</EventRecordID><Correlation/><Execution ProcessID='644' ThreadID='1036'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data Name='param1'>OpenSSH SSH Server</Data><Data Name='param2'>1</Data><Binary>73007300680064000000</Binary></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.7185414Z"
+    },
+    {
+      "id": 50104,
+      "message": "DHCPv4 客户端收到关闭通知",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 134953,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50104</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>129</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.8416892Z'/><EventRecordID>134953</EventRecordID><Correlation/><Execution ProcessID='2252' ThreadID='2256'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.8416892Z"
+    },
+    {
+      "id": 50105,
+      "message": "DHCPv4 客户端 ProcessDHCPRequestForever 收到 TERMINATE_EVENT",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 134954,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50105</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>129</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.8418827Z'/><EventRecordID>134954</EventRecordID><Correlation/><Execution ProcessID='2252' ThreadID='2276'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.8418827Z"
+    },
+    {
+      "id": 51047,
+      "message": "DHCPv6 客户端服务已停止。关闭标记值为 1",
+      "provider": "Microsoft-Windows-DHCPv6-Client",
+      "level": 4,
+      "record": 134955,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-DHCPv6-Client' Guid='{6a1f2b00-6a90-4c38-95a5-5cab3b056778}'/><EventID>51047</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>63</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.8651648Z'/><EventRecordID>134955</EventRecordID><Correlation/><Execution ProcessID='2252' ThreadID='2404'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='DwordVal'>1</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.8651648Z"
+    },
+    {
+      "id": 51057,
+      "message": "DHCPv6 客户端服务停止操作即将完成。DHCP 上下文引用计数为 1",
+      "provider": "Microsoft-Windows-DHCPv6-Client",
+      "level": 4,
+      "record": 134956,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-DHCPv6-Client' Guid='{6a1f2b00-6a90-4c38-95a5-5cab3b056778}'/><EventID>51057</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>104</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.8651702Z'/><EventRecordID>134956</EventRecordID><Correlation/><Execution ProcessID='2252' ThreadID='2404'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='DwordVal'>1</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.8651702Z"
+    },
+    {
+      "id": 6009,
+      "message": "Microsoft (R) Windows (R) 10.00. 22631  Multiprocessor Free。",
+      "provider": "EventLog",
+      "level": 4,
+      "record": 134957,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6009</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:36.8119596Z'/><EventRecordID>134957</EventRecordID><Correlation/><Execution ProcessID='1992' ThreadID='2020'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>10.00.</Data><Data>22631</Data><Data></Data><Data>Multiprocessor Free</Data><Data>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:36.8119596Z"
+    },
+    {
+      "id": 6005,
+      "message": "事件日志服务已启动。",
+      "provider": "EventLog",
+      "level": 4,
+      "record": 134958,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6005</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:36.8373566Z'/><EventRecordID>134958</EventRecordID><Correlation/><Execution ProcessID='1992' ThreadID='2020'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Binary>EA070C00020001001200090024003E030000000000000000</Binary></EventData></Event>",
+      "utc": "2026-12-01T18:09:36.8373566Z"
+    },
+    {
+      "id": 6013,
+      "message": "系统启动时间为 35 秒。",
+      "provider": "EventLog",
+      "level": 4,
+      "record": 134959,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6013</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:36.8389363Z'/><EventRecordID>134959</EventRecordID><Correlation/><Execution ProcessID='1992' ThreadID='2020'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data></Data><Data></Data><Data></Data><Data></Data><Data>35</Data><Data>60</Data><Data></Data><Binary>31002E003100000030000000570069006E0064006F00770073002000310030002000500072006F000000310030002E0030002E003200320036003300310020004200750069006C0064002000320032003600330031002000200000004D0075006C0074006900700072006F0063006500730073006F007200200046007200650065000000320032003600320031002E006E0069005F00720065006C0065006100730065002E003200320030003500300036002D00310032003500300000003600610065006200630061003100310000004E006F007400200041007600610069006C00610062006C00650000004E006F007400200041007600610069006C00610062006C0065000000310032000000340000003300370038003800000038003000340000004400450053004B0054004F0050002D0035005200430055004B003300470000000000</Binary></EventData></Event>",
+      "utc": "2026-12-01T18:09:36.8389363Z"
+    },
+    {
+      "id": 50106,
+      "message": "DHCPv4 正在等待 DHCPv6 服务停止",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 134960,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50106</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>129</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.9114291Z'/><EventRecordID>134960</EventRecordID><Correlation/><Execution ProcessID='2252' ThreadID='2276'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.9114291Z"
+    },
+    {
+      "id": 50037,
+      "message": "DHCPv4 客户端服务已停止。关机标记值为 1",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 134961,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50037</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>69</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:27.9114405Z'/><EventRecordID>134961</EventRecordID><Correlation/><Execution ProcessID='2252' ThreadID='2276'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='DwordVal'>1</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:27.9114405Z"
+    },
+    {
+      "id": 4001,
+      "message": "已成功停止 WLAN 自动配置服务。\r\n",
+      "provider": "Microsoft-Windows-WLAN-AutoConfig",
+      "level": 4,
+      "record": 134962,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-WLAN-AutoConfig' Guid='{9580d7dd-0379-4658-9870-d5be7d52d6de}'/><EventID>4001</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>2</Opcode><Keywords>0x4000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:31.4468978Z'/><EventRecordID>134962</EventRecordID><Correlation/><Execution ProcessID='2864' ThreadID='1628'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:08:31.4468978Z"
+    },
+    {
+      "id": 109,
+      "message": "内核电源管理器已启动关闭转换。\r\n\r\nAction： Power Action Reboot \r\n事件代码： 0x0 \r\n原因： Kernel API",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "level": 4,
+      "record": 134963,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>109</EventID><Version>0</Version><Level>4</Level><Task>103</Task><Opcode>0</Opcode><Keywords>0x8000400000000404</Keywords><TimeCreated SystemTime='2026-12-01T18:08:31.4727435Z'/><EventRecordID>134963</EventRecordID><Correlation/><Execution ProcessID='960' ThreadID='964'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data Name='ShutdownActionType'>5</Data><Data Name='ShutdownEventCode'>0</Data><Data Name='ShutdownReason'>5</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:31.4727435Z"
+    },
+    {
+      "id": 577,
+      "message": "系统已准备好从 Active 启动的系统。 ",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "level": 4,
+      "record": 134964,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>577</EventID><Version>0</Version><Level>4</Level><Task>280</Task><Opcode>0</Opcode><Keywords>0x8000000000000004</Keywords><TimeCreated SystemTime='2026-12-01T18:08:32.3765325Z'/><EventRecordID>134964</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='312'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data Name='AdaptiveTargetState'>0</Data><Data Name='IsUnattended'>false</Data><Data Name='Status'>279</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:32.3765325Z"
+    },
+    {
+      "id": 13,
+      "message": "操作系统将在系统时间 ‎2026‎-‎12‎-‎01T18:08:32.789517100Z 关闭。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 134965,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>13</EventID><Version>0</Version><Level>4</Level><Task>2</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-01T18:08:32.7895207Z'/><EventRecordID>134965</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='312'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data Name='StopTime'>2026-12-01T18:08:32.7895171Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:32.7895207Z"
+    },
+    {
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎01T18:08:34.973854300Z 启动。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 134966,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1207259Z'/><EventRecordID>134966</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-01T18:08:34.9738543Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1207259Z"
+    },
+    {
+      "id": 153,
+      "message": "基于虚拟化的安全性(策略: 0)是 disabled。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134967,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>153</EventID><Version>0</Version><Level>4</Level><Task>62</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1215444Z'/><EventRecordID>134967</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Status'>0</Data><Data Name='EnableDisableReason'>0</Data><Data Name='VsmPolicy'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1215444Z"
+    },
+    {
+      "id": 20,
+      "message": "上一次关机的成功状态为“true”。上一次引导的成功状态为“true”。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134968,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>20</EventID><Version>1</Version><Level>4</Level><Task>31</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1218062Z'/><EventRecordID>134968</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='LastShutdownGood'>true</Data><Data Name='LastBootGood'>true</Data><Data Name='LastBootId'>2</Data><Data Name='BootStatusPolicy'>2</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1218062Z"
+    },
+    {
+      "id": 238,
+      "message": "EFI 时区偏移： 0。夏令时标志： 0。固件时间： ‎2026‎-‎11‎-‎14T00:00:10.000000000Z。 ",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134969,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>238</EventID><Version>1</Version><Level>4</Level><Task>101</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1222120Z'/><EventRecordID>134969</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='EfiTimeZoneBias'>0</Data><Data Name='EfiDaylightFlags'>0</Data><Data Name='EfiTime'>2026-11-14T00:00:10.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1222120Z"
+    },
+    {
+      "id": 25,
+      "message": "引导菜单策略为 0x1。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134970,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>25</EventID><Version>0</Version><Level>4</Level><Task>32</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1222148Z'/><EventRecordID>134970</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BootMenuPolicy'>1</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1222148Z"
+    },
+    {
+      "id": 27,
+      "message": "引导类型为 0x0。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134971,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>27</EventID><Version>1</Version><Level>4</Level><Task>33</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1222174Z'/><EventRecordID>134971</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BootType'>0</Data><Data Name='LoadOptions'> TESTSIGNING  NOEXECUTE=OPTIN  FVEBOOT=2149076992  NOVGA</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1222174Z"
+    },
+    {
+      "id": 18,
+      "message": "此系统有 0x1 个引导选项。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134972,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>18</EventID><Version>0</Version><Level>4</Level><Task>57</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1224434Z'/><EventRecordID>134972</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='EntryCount'>1</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1224434Z"
+    },
+    {
+      "id": 32,
+      "message": "bootmgr 花费了 0 毫秒等待用户输入。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "level": 4,
+      "record": 134973,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>32</EventID><Version>0</Version><Level>4</Level><Task>58</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1225406Z'/><EventRecordID>134973</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BitlockerUserInputTime'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1225406Z"
+    },
+    {
+      "id": 20,
+      "message": "闰秒配置已更新。\r\n原因: Leap second data initialized from registry during boot\r\n已启用闰秒: true\r\n新闰秒计数: 0\r\n旧闰秒计数: 0",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 134974,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>20</EventID><Version>0</Version><Level>4</Level><Task>6</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.1366287Z'/><EventRecordID>134974</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='UpdateReason'>0</Data><Data Name='EnabledNew'>true</Data><Data Name='CountNew'>0</Data><Data Name='CountOld'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.1366287Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“FileInfo”(10.0，‎2083‎-‎02‎-‎15T01:53:55.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 134975,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.6179510Z'/><EventRecordID>134975</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>8</Data><Data Name='DeviceName'>FileInfo</Data><Data Name='DeviceTime'>2083-02-15T01:53:55.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.6179510Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“Wof”(10.0，‎2088‎-‎09‎-‎29T22:22:16.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 134976,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:37.6197419Z'/><EventRecordID>134976</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>3</Data><Data Name='DeviceName'>Wof</Data><Data Name='DeviceTime'>2088-09-29T22:22:16.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:37.6197419Z"
+    },
+    {
+      "id": 98,
+      "message": "卷 C: (\\Device\\HarddiskVolume1) 运行状况良好。无需执行任何操作。",
+      "provider": "Microsoft-Windows-Ntfs",
+      "level": 4,
+      "record": 134977,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Ntfs' Guid='{3ff37a1c-a68d-4d6e-8c9b-f79e8b16c482}'/><EventID>98</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000002</Keywords><TimeCreated SystemTime='2026-12-01T18:08:38.9135027Z'/><EventRecordID>134977</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='224'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='DriveName'>C:</Data><Data Name='DeviceName'>\\Device\\HarddiskVolume1</Data><Data Name='CorruptionActionState'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:38.9135027Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“FileCrypt”(10.0，‎2037‎-‎09‎-‎08T23:43:09.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 134978,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:39.1750078Z'/><EventRecordID>134978</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>9</Data><Data Name='DeviceName'>FileCrypt</Data><Data Name='DeviceTime'>2037-09-08T23:43:09.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:39.1750078Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“npsvctrig”(10.0，‎2000‎-‎02‎-‎08T21:23:22.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 134979,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:40.7234682Z'/><EventRecordID>134979</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>9</Data><Data Name='DeviceName'>npsvctrig</Data><Data Name='DeviceTime'>2000-02-08T21:23:22.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:40.7234682Z"
+    },
+    {
+      "id": 55,
+      "message": "组 0 中的处理器 0 显示下列电源管理功能:\r\n\r\n空闲状态类型: 无 (0 状态)\r\n\r\n性能状态类型: 无\r\n标称频率(MHz): 998\r\n最佳性能百分比: 100\r\n最低性能百分比: 100\r\n最低限制百分比: 100",
+      "provider": "Microsoft-Windows-Kernel-Processor-Power",
+      "level": 4,
+      "record": 134980,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Processor-Power' Guid='{0f67e49f-fe51-4e9f-b490-6f2948cc6027}'/><EventID>55</EventID><Version>0</Version><Level>4</Level><Task>47</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:41.2656316Z'/><EventRecordID>134980</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Group'>0</Data><Data Name='Number'>0</Data><Data Name='IdleStateCount'>0</Data><Data Name='IdleImplementation'>0</Data><Data Name='NominalFrequency'>998</Data><Data Name='MaximumPerformancePercent'>100</Data><Data Name='MinimumPerformancePercent'>100</Data><Data Name='MinimumThrottlePercent'>100</Data><Data Name='PerformanceImplementation'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:41.2656316Z"
+    },
+    {
+      "id": 55,
+      "message": "组 0 中的处理器 1 显示下列电源管理功能:\r\n\r\n空闲状态类型: 无 (0 状态)\r\n\r\n性能状态类型: 无\r\n标称频率(MHz): 998\r\n最佳性能百分比: 100\r\n最低性能百分比: 100\r\n最低限制百分比: 100",
+      "provider": "Microsoft-Windows-Kernel-Processor-Power",
+      "level": 4,
+      "record": 134981,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Processor-Power' Guid='{0f67e49f-fe51-4e9f-b490-6f2948cc6027}'/><EventID>55</EventID><Version>0</Version><Level>4</Level><Task>47</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:41.2677952Z'/><EventRecordID>134981</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Group'>0</Data><Data Name='Number'>1</Data><Data Name='IdleStateCount'>0</Data><Data Name='IdleImplementation'>0</Data><Data Name='NominalFrequency'>998</Data><Data Name='MaximumPerformancePercent'>100</Data><Data Name='MinimumPerformancePercent'>100</Data><Data Name='MinimumThrottlePercent'>100</Data><Data Name='PerformanceImplementation'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:41.2677952Z"
+    },
+    {
+      "id": 55,
+      "message": "组 0 中的处理器 2 显示下列电源管理功能:\r\n\r\n空闲状态类型: 无 (0 状态)\r\n\r\n性能状态类型: 无\r\n标称频率(MHz): 998\r\n最佳性能百分比: 100\r\n最低性能百分比: 100\r\n最低限制百分比: 100",
+      "provider": "Microsoft-Windows-Kernel-Processor-Power",
+      "level": 4,
+      "record": 134982,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Processor-Power' Guid='{0f67e49f-fe51-4e9f-b490-6f2948cc6027}'/><EventID>55</EventID><Version>0</Version><Level>4</Level><Task>47</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:41.2697481Z'/><EventRecordID>134982</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Group'>0</Data><Data Name='Number'>2</Data><Data Name='IdleStateCount'>0</Data><Data Name='IdleImplementation'>0</Data><Data Name='NominalFrequency'>998</Data><Data Name='MaximumPerformancePercent'>100</Data><Data Name='MinimumPerformancePercent'>100</Data><Data Name='MinimumThrottlePercent'>100</Data><Data Name='PerformanceImplementation'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:41.2697481Z"
+    },
+    {
+      "id": 55,
+      "message": "组 0 中的处理器 3 显示下列电源管理功能:\r\n\r\n空闲状态类型: 无 (0 状态)\r\n\r\n性能状态类型: 无\r\n标称频率(MHz): 998\r\n最佳性能百分比: 100\r\n最低性能百分比: 100\r\n最低限制百分比: 100",
+      "provider": "Microsoft-Windows-Kernel-Processor-Power",
+      "level": 4,
+      "record": 134983,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Processor-Power' Guid='{0f67e49f-fe51-4e9f-b490-6f2948cc6027}'/><EventID>55</EventID><Version>0</Version><Level>4</Level><Task>47</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:08:41.2716430Z'/><EventRecordID>134983</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Group'>0</Data><Data Name='Number'>3</Data><Data Name='IdleStateCount'>0</Data><Data Name='IdleImplementation'>0</Data><Data Name='NominalFrequency'>998</Data><Data Name='MaximumPerformancePercent'>100</Data><Data Name='MinimumPerformancePercent'>100</Data><Data Name='MinimumThrottlePercent'>100</Data><Data Name='PerformanceImplementation'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:08:41.2716430Z"
+    },
+    {
+      "id": 521,
+      "message": "可用电池计数变化。",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "level": 4,
+      "record": 134984,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>521</EventID><Version>0</Version><Level>4</Level><Task>220</Task><Opcode>0</Opcode><Keywords>0x8000000000000404</Keywords><TimeCreated SystemTime='2026-12-01T18:09:29.8912059Z'/><EventRecordID>134984</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='312'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='ValidBatteryCount'>1</Data><Data Name='ErrorBatteryCount'>0</Data><Data Name='AbandonedBatteryCount'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:29.8912059Z"
+    },
+    {
+      "id": 24,
+      "message": "已刷新时区信息，退出原因为 0。当前时区偏差为 -480。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 134985,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>24</EventID><Version>0</Version><Level>4</Level><Task>11</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:09:29.8970048Z'/><EventRecordID>134985</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='384'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='ExitReason'>0</Data><Data Name='CurrentBias'>-480</Data><Data Name='CurrentTimeZoneID'>0</Data><Data Name='TimeZoneInfoCacheUpdated'>0</Data><Data Name='FirstRefresh'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:29.8970048Z"
+    },
+    {
+      "id": 24,
+      "message": "已刷新时区信息，退出原因为 0。当前时区偏差为 -480。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 134986,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>24</EventID><Version>0</Version><Level>4</Level><Task>11</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:09:29.8972114Z'/><EventRecordID>134986</EventRecordID><Correlation/><Execution ProcessID='112' ThreadID='480'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='ExitReason'>0</Data><Data Name='CurrentBias'>-480</Data><Data Name='CurrentTimeZoneID'>0</Data><Data Name='TimeZoneInfoCacheUpdated'>0</Data><Data Name='FirstRefresh'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:29.8972114Z"
+    },
+    {
+      "id": 14,
+      "message": "Credential Guard 配置：\r\n\r\n注册表配置： 0x0\r\n测试配置： 0\r\n自动启用： 0",
+      "provider": "Microsoft-Windows-Wininit",
+      "level": 4,
+      "record": 134987,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Wininit' Guid='{206f6dea-d3c5-4d10-bc72-989f03c8b84b}'/><EventID>14</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x4000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:32.5974476Z'/><EventRecordID>134987</EventRecordID><Correlation/><Execution ProcessID='992' ThreadID='996'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Config'>0</Data><Data Name='IsTestConfig'>0</Data><Data Name='IsAutoEnabled'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:32.5974476Z"
+    },
+    {
+      "id": 15,
+      "message": "已配置 Credential Guard 和/或 VBS 密钥隔离，但安全内核未运行;继续而不使用它们。",
+      "provider": "Microsoft-Windows-Wininit",
+      "level": 3,
+      "record": 134988,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Wininit' Guid='{206f6dea-d3c5-4d10-bc72-989f03c8b84b}'/><EventID>15</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x4000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:32.5975085Z'/><EventRecordID>134988</EventRecordID><Correlation/><Execution ProcessID='992' ThreadID='996'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:09:32.5975085Z"
+    },
+    {
+      "id": 6156,
+      "message": "Credential Guard 自动启用状态的基于虚拟化的安全性。\r\n\r\n硬件要求：\t0\r\n加入的域：\t0\r\nAzure AD 已加入：\t0",
+      "provider": "LsaSrv",
+      "level": 4,
+      "record": 134989,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6156</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:32.7852008Z'/><EventRecordID>134989</EventRecordID><Correlation/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='HardwareChecks'>0</Data><Data Name='ADDomainJoin'>0</Data><Data Name='AADDomainJoin'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:32.7852008Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： negoexts  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134990,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:32.8942112Z'/><EventRecordID>134990</EventRecordID><Correlation/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>negoexts</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:32.8942112Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： kerberos  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134991,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:32.9350491Z'/><EventRecordID>134991</EventRecordID><Correlation/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>kerberos</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:32.9350491Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： msv1_0  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134992,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.0245132Z'/><EventRecordID>134992</EventRecordID><Correlation/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>msv1_0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.0245132Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： tspkg  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134993,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.0777736Z'/><EventRecordID>134993</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>tspkg</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.0777736Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： pku2u  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134994,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.0928047Z'/><EventRecordID>134994</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>pku2u</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.0928047Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： cloudap  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134995,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.1092121Z'/><EventRecordID>134995</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>cloudap</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.1092121Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： wdigest  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134996,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.5170953Z'/><EventRecordID>134996</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>wdigest</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.5170953Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： schannel  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134997,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.5411576Z'/><EventRecordID>134997</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>schannel</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.5411576Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： sfapm  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134998,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.6159268Z'/><EventRecordID>134998</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>sfapm</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.6159268Z"
+    },
+    {
+      "id": 6155,
+      "message": "LSA 包未按预期签名。这可能会导致 Credential Guard.\r\n\r\nPackageName： msv1_0  出现意外行为",
+      "provider": "LsaSrv",
+      "level": 3,
+      "record": 134999,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='LsaSrv' Guid='{199fe037-2b82-40a9-82ac-e1d46c792b99}'/><EventID>6155</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.6298106Z'/><EventRecordID>134999</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='PackageName'>msv1_0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.6298106Z"
+    },
+    {
+      "id": 16962,
+      "message": "对 SAM 数据库进行远程调用时，受到默认安全描述符的限制: O:SYG:SYD:(A;;RC;;;BA)。\r\n有关详细信息，请参阅 http://go.microsoft.com/fwlink/?LinkId=787651。",
+      "provider": "Microsoft-Windows-Directory-Services-SAM",
+      "level": 4,
+      "record": 135000,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Directory-Services-SAM' Guid='{0d4fdc09-8c27-494a-bda0-505e4fd8adae}'/><EventID>16962</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.7073325Z'/><EventRecordID>135000</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData Name='SAMMSG_RESTRICT_REMOTE_SAM_DEFAULT_SD'><Data Name='Default SD String:'>O:SYG:SYD:(A;;RC;;;BA)</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.7073325Z"
+    },
+    {
+      "id": 16977,
+      "message": "使用以下最小密码长度的相关设置配置域。\r\n\r\nMinimumPasswordLength: 0\r\n\r\nRelaxMinimumPasswordLengthLimits: 0\r\n\r\nMinimumPasswordLengthAudit: -1\r\n\r\n有关详细信息，请访问 https://go.microsoft.com/fwlink/?LinkId=2097191。\r\n",
+      "provider": "Microsoft-Windows-Directory-Services-SAM",
+      "level": 4,
+      "record": 135001,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Directory-Services-SAM' Guid='{0d4fdc09-8c27-494a-bda0-505e4fd8adae}'/><EventID>16977</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.7478038Z'/><EventRecordID>135001</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData Name='SAMMSG_MINPWDLEN_SETTINGS_IN_EFFECT'><Data Name='MinimumPasswordLength'>0</Data><Data Name='RelaxMinimumPasswordLengthLimits'>0</Data><Data Name='MinimumPasswordLengthAudit'>-1</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.7478038Z"
+    },
+    {
+      "id": 16983,
+      "message": "安全帐户管理器现在将记录负责调用旧密码更改或设置 RPC 方法的远程客户端的定期摘要事件。\r\n\r\n有关详细信息，请参阅 https://go.microsoft.com/fwlink/?linkid=2150956。\r\n",
+      "provider": "Microsoft-Windows-Directory-Services-SAM",
+      "level": 4,
+      "record": 135002,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Directory-Services-SAM' Guid='{0d4fdc09-8c27-494a-bda0-505e4fd8adae}'/><EventID>16983</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:33.7478177Z'/><EventRecordID>135002</EventRecordID><Correlation ActivityID='{fc693aec-81be-0002-503b-69fcbe81dd01}'/><Execution ProcessID='1104' ThreadID='1108'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData Name='SAMMSG_AUDIT_LEGACY_PWD_RPC_METHODS_OFF'></EventData></Event>",
+      "utc": "2026-12-01T18:09:33.7478177Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“bfs”(10.0，‎2032‎-‎05‎-‎23T15:39:25.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 135003,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.3082673Z'/><EventRecordID>135003</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='312'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>3</Data><Data Name='DeviceName'>bfs</Data><Data Name='DeviceTime'>2032-05-23T15:39:25.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.3082673Z"
+    },
+    {
+      "id": 7000,
+      "message": "由于下列错误，luafv 服务启动失败: \r\nThis driver has been blocked from loading",
+      "provider": "Service Control Manager",
+      "level": 2,
+      "record": 135004,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Service Control Manager' Guid='{555908d1-a6d7-4695-8e1e-26931d2012f4}' EventSourceName='Service Control Manager'/><EventID Qualifiers='49152'>7000</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.3145511Z'/><EventRecordID>135004</EventRecordID><Correlation/><Execution ProcessID='1080' ThreadID='1884'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data Name='param1'>luafv</Data><Data Name='param2'>%%1275</Data><Binary>6C0075006100660076000000</Binary></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.3145511Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“wcifs”(10.0，‎1974‎-‎05‎-‎28T00:02:23.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 135005,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.3412270Z'/><EventRecordID>135005</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>5</Data><Data Name='DeviceName'>wcifs</Data><Data Name='DeviceTime'>1974-05-28T00:02:23.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.3412270Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“CldFlt”(10.0，‎2023‎-‎05‎-‎06T13:56:36.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 135006,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.5554329Z'/><EventRecordID>135006</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>6</Data><Data Name='DeviceName'>CldFlt</Data><Data Name='DeviceTime'>2023-05-06T13:56:36.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.5554329Z"
+    },
+    {
+      "id": 1,
+      "message": "文件系统筛选器“CldFlt”(版本 10.0，‎2023‎-‎05‎-‎06T13:56:36.000000000Z)已成功卸载。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 135007,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>1</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.5554862Z'/><EventRecordID>135007</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>6</Data><Data Name='DeviceName'>CldFlt</Data><Data Name='DeviceTime'>2023-05-06T13:56:36.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.5554862Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“CldFlt”(10.0，‎2023‎-‎05‎-‎06T13:56:36.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 135008,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.5557431Z'/><EventRecordID>135008</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>6</Data><Data Name='DeviceName'>CldFlt</Data><Data Name='DeviceTime'>2023-05-06T13:56:36.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.5557431Z"
+    },
+    {
+      "id": 6,
+      "message": "文件系统筛选器“bindflt”(10.0，‎2053‎-‎04‎-‎04T12:33:09.000000000Z)已成功加载并注册到筛选器管理器。",
+      "provider": "Microsoft-Windows-FilterManager",
+      "level": 4,
+      "record": 135009,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-FilterManager' Guid='{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}'/><EventID>6</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:35.5963770Z'/><EventRecordID>135009</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='220'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='FinalStatus'>0x0</Data><Data Name='DeviceVersionMajor'>10</Data><Data Name='DeviceVersionMinor'>0</Data><Data Name='DeviceNameLength'>7</Data><Data Name='DeviceName'>bindflt</Data><Data Name='DeviceTime'>2053-04-04T12:33:09.0000000Z</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:35.5963770Z"
+    },
+    {
+      "id": 50036,
+      "message": "DHCPv4 客户端服务已启动",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 135010,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50036</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>68</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:37.1241906Z'/><EventRecordID>135010</EventRecordID><Correlation/><Execution ProcessID='2356' ThreadID='2376'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:09:37.1241906Z"
+    },
+    {
+      "id": 50103,
+      "message": "已针对关闭通知注册 DHCPv4 客户端",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 135011,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50103</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>129</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:37.1244156Z'/><EventRecordID>135011</EventRecordID><Correlation/><Execution ProcessID='2356' ThreadID='2376'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:09:37.1244156Z"
+    },
+    {
+      "id": 50036,
+      "message": "DHCPv4 客户端服务已启动",
+      "provider": "Microsoft-Windows-Dhcp-Client",
+      "level": 4,
+      "record": 135012,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Dhcp-Client' Guid='{15a7a4f8-0072-4eab-abad-f98a4d666aed}'/><EventID>50036</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>68</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:37.1246118Z'/><EventRecordID>135012</EventRecordID><Correlation/><Execution ProcessID='2356' ThreadID='2376'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:09:37.1246118Z"
+    },
+    {
+      "id": 51046,
+      "message": "DHCPv6 客户端服务已启动",
+      "provider": "Microsoft-Windows-DHCPv6-Client",
+      "level": 4,
+      "record": 135013,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-DHCPv6-Client' Guid='{6a1f2b00-6a90-4c38-95a5-5cab3b056778}'/><EventID>51046</EventID><Version>0</Version><Level>4</Level><Task>4</Task><Opcode>62</Opcode><Keywords>0x2000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:37.4579975Z'/><EventRecordID>135013</EventRecordID><Correlation/><Execution ProcessID='2356' ThreadID='2524'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:09:37.4579975Z"
+    },
+    {
+      "id": 18,
+      "message": "Windows 无法在本地适配器上存储蓝牙身份验证代码(链接密钥)。启动时，蓝牙键盘可能无法在系统 BIOS 中工作。",
+      "provider": "BthMini",
+      "level": 4,
+      "record": 135014,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='BthMini'/><EventID Qualifiers='16389'>18</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.2364259Z'/><EventRecordID>135014</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='228'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data></Data><Binary>00000800010000000000000012000540000000000000000000000000000000000000000000000000E000000000000000</Binary></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.2364259Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://*:5357/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135015,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9224780Z'/><EventRecordID>135015</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://*:5357/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9224780Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://+:80/Temporary_Listen_Addresses/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135016,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9225145Z'/><EventRecordID>135016</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://+:80/Temporary_Listen_Addresses/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9225145Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL https://*:5358/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135017,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9225388Z'/><EventRecordID>135017</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>https://*:5358/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9225388Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://*:2869/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135018,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9225606Z'/><EventRecordID>135018</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://*:2869/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9225606Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL https://+:5986/wsman/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135019,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9225895Z'/><EventRecordID>135019</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>https://+:5986/wsman/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9225895Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://+:47001/wsman/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135020,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9226178Z'/><EventRecordID>135020</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://+:47001/wsman/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9226178Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://+:5985/wsman/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135021,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9226433Z'/><EventRecordID>135021</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://+:5985/wsman/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9226433Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://+:10246/MDEServer/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135022,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9226681Z'/><EventRecordID>135022</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://+:10246/MDEServer/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9226681Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL https://+:3392/rdp/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135023,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9226933Z'/><EventRecordID>135023</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>https://+:3392/rdp/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9226933Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://+:3387/rdp/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135024,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9227398Z'/><EventRecordID>135024</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://+:3387/rdp/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9227398Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL https://+:443/sra_{BA195980-CD49-458b-9E23-C84EE0ADCD75}/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135025,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9227797Z'/><EventRecordID>135025</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>https://+:443/sra_{BA195980-CD49-458b-9E23-C84EE0ADCD75}/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9227797Z"
+    },
+    {
+      "id": 112,
+      "message": "尝试保留 URL http://+:10247/apps/。状态0x0。用户 S-1-5-18 0x4可执行文件路径的进程 ID",
+      "provider": "Microsoft-Windows-HttpService",
+      "level": 4,
+      "record": 135026,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-HttpService' Guid='{dd5ef90a-6398-47a4-ad34-4dcecdef795f}'/><EventID>112</EventID><Version>0</Version><Level>4</Level><Task>3</Task><Opcode>121</Opcode><Keywords>0x4000000000000001</Keywords><TimeCreated SystemTime='2026-12-01T18:09:41.9228047Z'/><EventRecordID>135026</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='432'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='Url'>http://+:10247/apps/</Data><Data Name='ReserveStatus'>0</Data><Data Name='ProcessId'>4</Data><Data Name='ExecutablePath'></Data><Data Name='UserSid'>S-1-5-18</Data></EventData></Event>",
+      "utc": "2026-12-01T18:09:41.9228047Z"
+    },
+    {
+      "id": 4000,
+      "message": "已成功启动 WLAN 自动配置服务。\r\n",
+      "provider": "Microsoft-Windows-WLAN-AutoConfig",
+      "level": 4,
+      "record": 135027,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-WLAN-AutoConfig' Guid='{9580d7dd-0379-4658-9870-d5be7d52d6de}'/><EventID>4000</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>1</Opcode><Keywords>0x4000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:09:44.1647176Z'/><EventRecordID>135027</EventRecordID><Correlation/><Execution ProcessID='2804' ThreadID='2844'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData></EventData></Event>",
+      "utc": "2026-12-01T18:09:44.1647176Z"
+    },
+    {
+      "id": 7001,
+      "message": "客户体验改善计划的用户登录通知",
+      "provider": "Microsoft-Windows-Winlogon",
+      "level": 4,
+      "record": 135028,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Winlogon' Guid='{dbe9b383-7cf3-4331-91cc-a3cb16a3b538}'/><EventID>7001</EventID><Version>0</Version><Level>4</Level><Task>1101</Task><Opcode>0</Opcode><Keywords>0x2000200000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:10:03.1829456Z'/><EventRecordID>135028</EventRecordID><Correlation/><Execution ProcessID='448' ThreadID='1476'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='TSId'>1</Data><Data Name='UserSid'>S-1-5-21-1903522443-3621736922-2396057999-1001</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:03.1829456Z"
+    },
+    {
+      "id": 10016,
+      "message": "应用程序-特定 权限设置并未向在应用程序容器 不可用 SID (不可用)中运行的地址 LocalHost (使用 LRPC) 中的用户 NT AUTHORITY\\LOCAL SERVICE SID (S-1-5-19)授予针对 CLSID 为 \r\n{6B3B8D23-FA8D-40B9-8DBD-B950333E2C52}\r\n、APPID 为 \r\n{4839DDB7-58C2-48F5-8283-E1D1807D0D7D}\r\n 的 COM 服务器应用程序的 本地 激活 权限。此安全权限可以使用组件服务管理工具进行修改。",
+      "provider": "Microsoft-Windows-DistributedCOM",
+      "level": 3,
+      "record": 135029,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-DistributedCOM' Guid='{1B562E86-B7AA-4131-BADC-B6F3A001407E}' EventSourceName='DCOM'/><EventID Qualifiers='0'>10016</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:10:05.1877388Z'/><EventRecordID>135029</EventRecordID><Correlation/><Execution ProcessID='1368' ThreadID='1408'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='param1'>应用程序-特定</Data><Data Name='param2'>本地</Data><Data Name='param3'>激活</Data><Data Name='param4'>{6B3B8D23-FA8D-40B9-8DBD-B950333E2C52}</Data><Data Name='param5'>{4839DDB7-58C2-48F5-8283-E1D1807D0D7D}</Data><Data Name='param6'>NT AUTHORITY</Data><Data Name='param7'>LOCAL SERVICE</Data><Data Name='param8'>S-1-5-19</Data><Data Name='param9'>LocalHost (使用 LRPC)</Data><Data Name='param10'>不可用</Data><Data Name='param11'>不可用</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:05.1877388Z"
+    },
+    {
+      "id": 10016,
+      "message": "应用程序-特定 权限设置并未向在应用程序容器 不可用 SID (不可用)中运行的地址 LocalHost (使用 LRPC) 中的用户 NT AUTHORITY\\LOCAL SERVICE SID (S-1-5-19)授予针对 CLSID 为 \r\n{6B3B8D23-FA8D-40B9-8DBD-B950333E2C52}\r\n、APPID 为 \r\n{4839DDB7-58C2-48F5-8283-E1D1807D0D7D}\r\n 的 COM 服务器应用程序的 本地 激活 权限。此安全权限可以使用组件服务管理工具进行修改。",
+      "provider": "Microsoft-Windows-DistributedCOM",
+      "level": 3,
+      "record": 135030,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-DistributedCOM' Guid='{1B562E86-B7AA-4131-BADC-B6F3A001407E}' EventSourceName='DCOM'/><EventID Qualifiers='0'>10016</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:10:05.2084218Z'/><EventRecordID>135030</EventRecordID><Correlation/><Execution ProcessID='1368' ThreadID='1408'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='param1'>应用程序-特定</Data><Data Name='param2'>本地</Data><Data Name='param3'>激活</Data><Data Name='param4'>{6B3B8D23-FA8D-40B9-8DBD-B950333E2C52}</Data><Data Name='param5'>{4839DDB7-58C2-48F5-8283-E1D1807D0D7D}</Data><Data Name='param6'>NT AUTHORITY</Data><Data Name='param7'>LOCAL SERVICE</Data><Data Name='param8'>S-1-5-19</Data><Data Name='param9'>LocalHost (使用 LRPC)</Data><Data Name='param10'>不可用</Data><Data Name='param11'>不可用</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:05.2084218Z"
+    },
+    {
+      "id": 37,
+      "message": "The time provider NtpClient is currently receiving valid time data from time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->52.231.114.183:123).",
+      "provider": "Microsoft-Windows-Time-Service",
+      "level": 4,
+      "record": 135031,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Time-Service' Guid='{06edcfeb-0fd0-4e53-acca-a6f8bbf81bcb}'/><EventID>37</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:10:19.4110400Z'/><EventRecordID>135031</EventRecordID><Correlation/><Execution ProcessID='5448' ThreadID='5520'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData Name='TMP_EVENT_TIME_SOURCE_REACHABLE'><Data Name='TimeSource'>time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123-&gt;52.231.114.183:123)</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:19.4110400Z"
+    },
+    {
+      "id": 35,
+      "message": "The time service is now synchronizing the system time with the time source time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->52.231.114.183:123) with reference id 3077760820. Current local stratum number is 5.",
+      "provider": "Microsoft-Windows-Time-Service",
+      "level": 4,
+      "record": 135032,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Time-Service' Guid='{06edcfeb-0fd0-4e53-acca-a6f8bbf81bcb}'/><EventID>35</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:10:19.4151222Z'/><EventRecordID>135032</EventRecordID><Correlation/><Execution ProcessID='5448' ThreadID='6776'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData Name='TMP_EVENT_TIME_SOURCE_CHOSEN'><Data Name='TimeSource'>time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123-&gt;52.231.114.183:123)</Data><Data Name='TimeSourceRefId'>3077760820</Data><Data Name='CurrentStratumNumber'>5</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:19.4151222Z"
+    },
+    {
+      "id": 24,
+      "message": "已刷新时区信息，退出原因为 0。当前时区偏差为 -480。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 135033,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>24</EventID><Version>0</Version><Level>4</Level><Task>11</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:10:19.4189265Z'/><EventRecordID>135033</EventRecordID><Correlation/><Execution ProcessID='5448' ThreadID='5528'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='ExitReason'>0</Data><Data Name='CurrentBias'>-480</Data><Data Name='CurrentTimeZoneID'>0</Data><Data Name='TimeZoneInfoCacheUpdated'>0</Data><Data Name='FirstRefresh'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:19.4189265Z"
+    },
+    {
+      "id": 1,
+      "message": "系统时间已从 ‎2026‎-‎12‎-‎01T18:10:19.415053200Z.\r\n时间增量更改为 ‎2026‎-‎12‎-‎01T18:10:19.418511100Z： 3 ms\r\n\r\n更改原因： An application or system component changed the time.\r\n进程： '\\Device\\HarddiskVolume1\\Windows\\System32\\svchost.exe' (PID 5448).\r\n\r\nRTC 时间： ‎2026‎-‎12‎-‎02T02:10:19.418511100Z\r\n当前时区偏差 -480\r\nRTC 时间以 UTC： false\r\n系统时间基于 RTC 时间： false",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 135034,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>1</EventID><Version>4</Version><Level>4</Level><Task>5</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:10:19.4189339Z'/><EventRecordID>135034</EventRecordID><Correlation/><Execution ProcessID='5448' ThreadID='5528'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='NewTime'>2026-12-01T18:10:19.4185111Z</Data><Data Name='OldTime'>2026-12-01T18:10:19.4150532Z</Data><Data Name='TimeDeltaInMs'>3</Data><Data Name='Reason'>1</Data><Data Name='ProcessName'>\\Device\\HarddiskVolume1\\Windows\\System32\\svchost.exe</Data><Data Name='ProcessID'>5448</Data><Data Name='CmosTime'>2026-12-02T02:10:19.4185111Z</Data><Data Name='TimeZoneBias'>-480</Data><Data Name='RealTimeIsUniversal'>false</Data><Data Name='SystemInCmosMode'>false</Data></EventData></Event>",
+      "utc": "2026-12-01T18:10:19.4189339Z"
+    },
+    {
+      "id": 37,
+      "message": "The time provider NtpClient is currently receiving valid time data from time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->52.231.114.183:123).",
+      "provider": "Microsoft-Windows-Time-Service",
+      "level": 4,
+      "record": 135035,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Time-Service' Guid='{06edcfeb-0fd0-4e53-acca-a6f8bbf81bcb}'/><EventID>37</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:11:20.7107236Z'/><EventRecordID>135035</EventRecordID><Correlation/><Execution ProcessID='8180' ThreadID='3272'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData Name='TMP_EVENT_TIME_SOURCE_REACHABLE'><Data Name='TimeSource'>time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123-&gt;52.231.114.183:123)</Data></EventData></Event>",
+      "utc": "2026-12-01T18:11:20.7107236Z"
+    },
+    {
+      "id": 35,
+      "message": "The time service is now synchronizing the system time with the time source time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->52.231.114.183:123) with reference id 3077760820. Current local stratum number is 5.",
+      "provider": "Microsoft-Windows-Time-Service",
+      "level": 4,
+      "record": 135036,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Time-Service' Guid='{06edcfeb-0fd0-4e53-acca-a6f8bbf81bcb}'/><EventID>35</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:11:20.9068520Z'/><EventRecordID>135036</EventRecordID><Correlation/><Execution ProcessID='8180' ThreadID='1316'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData Name='TMP_EVENT_TIME_SOURCE_CHOSEN'><Data Name='TimeSource'>time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123-&gt;52.231.114.183:123)</Data><Data Name='TimeSourceRefId'>3077760820</Data><Data Name='CurrentStratumNumber'>5</Data></EventData></Event>",
+      "utc": "2026-12-01T18:11:20.9068520Z"
+    },
+    {
+      "id": 24,
+      "message": "已刷新时区信息，退出原因为 0。当前时区偏差为 -480。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 135037,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>24</EventID><Version>0</Version><Level>4</Level><Task>11</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:11:20.9132445Z'/><EventRecordID>135037</EventRecordID><Correlation/><Execution ProcessID='8180' ThreadID='3260'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='ExitReason'>0</Data><Data Name='CurrentBias'>-480</Data><Data Name='CurrentTimeZoneID'>0</Data><Data Name='TimeZoneInfoCacheUpdated'>0</Data><Data Name='FirstRefresh'>0</Data></EventData></Event>",
+      "utc": "2026-12-01T18:11:20.9132445Z"
+    },
+    {
+      "id": 1,
+      "message": "系统时间已从 ‎2026‎-‎12‎-‎01T18:11:20.908733900Z.\r\n时间增量更改为 ‎2026‎-‎12‎-‎01T18:11:20.912540300Z： 3 ms\r\n\r\n更改原因： An application or system component changed the time.\r\n进程： '\\Device\\HarddiskVolume1\\Windows\\System32\\svchost.exe' (PID 8180).\r\n\r\nRTC 时间： ‎2026‎-‎12‎-‎02T02:11:20.912540300Z\r\n当前时区偏差 -480\r\nRTC 时间以 UTC： false\r\n系统时间基于 RTC 时间： false",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "level": 4,
+      "record": 135038,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>1</EventID><Version>4</Version><Level>4</Level><Task>5</Task><Opcode>0</Opcode><Keywords>0x8000000000000010</Keywords><TimeCreated SystemTime='2026-12-01T18:11:20.9132515Z'/><EventRecordID>135038</EventRecordID><Correlation/><Execution ProcessID='8180' ThreadID='3260'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-19'/></System><EventData><Data Name='NewTime'>2026-12-01T18:11:20.9125403Z</Data><Data Name='OldTime'>2026-12-01T18:11:20.9087339Z</Data><Data Name='TimeDeltaInMs'>3</Data><Data Name='Reason'>1</Data><Data Name='ProcessName'>\\Device\\HarddiskVolume1\\Windows\\System32\\svchost.exe</Data><Data Name='ProcessID'>8180</Data><Data Name='CmosTime'>2026-12-02T02:11:20.9125403Z</Data><Data Name='TimeZoneBias'>-480</Data><Data Name='RealTimeIsUniversal'>false</Data><Data Name='SystemInCmosMode'>false</Data></EventData></Event>",
+      "utc": "2026-12-01T18:11:20.9132515Z"
+    },
+    {
+      "id": 7040,
+      "message": "Windows 更新 服务的启动类型从 已禁用 更改为 按需启动。",
+      "provider": "Service Control Manager",
+      "level": 4,
+      "record": 135039,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Service Control Manager' Guid='{555908d1-a6d7-4695-8e1e-26931d2012f4}' EventSourceName='Service Control Manager'/><EventID Qualifiers='16384'>7040</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:13:17.9456321Z'/><EventRecordID>135039</EventRecordID><Correlation/><Execution ProcessID='1080' ThreadID='3540'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='param1'>Windows 更新</Data><Data Name='param2'>已禁用</Data><Data Name='param3'>按需启动</Data><Data Name='param4'>wuauserv</Data></EventData></Event>",
+      "utc": "2026-12-01T18:13:17.9456321Z"
+    },
+    {
+      "id": 7040,
+      "message": "Windows 更新 服务的启动类型从 按需启动 更改为 已禁用。",
+      "provider": "Service Control Manager",
+      "level": 4,
+      "record": 135040,
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Service Control Manager' Guid='{555908d1-a6d7-4695-8e1e-26931d2012f4}' EventSourceName='Service Control Manager'/><EventID Qualifiers='16384'>7040</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8080000000000000</Keywords><TimeCreated SystemTime='2026-12-01T18:13:24.9677901Z'/><EventRecordID>135040</EventRecordID><Correlation/><Execution ProcessID='1080' ThreadID='3540'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='param1'>Windows 更新</Data><Data Name='param2'>按需启动</Data><Data Name='param3'>已禁用</Data><Data Name='param4'>wuauserv</Data></EventData></Event>",
+      "utc": "2026-12-01T18:13:24.9677901Z"
+    }
+  ],
+  "first": 134949,
+  "oldest_available": 86616
+}

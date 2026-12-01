@@ -1,0 +1,84 @@
+{
+  "source": "caf253f4951c2d0b99795aeb1106e360c5ec0cf9",
+  "candidate_boot": 132353,
+  "observed_next_boot": 132429,
+  "status": "unexplained",
+  "one_time_candidate": true,
+  "permanent": false,
+  "candidate_promoted": false,
+  "cause": "Unknown. A new boot with events 41/6008 was found after connectivity resumed. No controller restart was sent after boot132353. No intervening 1074 record, bugcheck report or crash dump was found in the retained interval. Manual power-operation clarification is pending; do not attribute this to GPU hardware, column scan or Wi-Fi.",
+  "system_first": 132353,
+  "system_last": 132508,
+  "system_count": 156,
+  "critical_events": [
+    {
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>41</EventID><Version>9</Version><Level>1</Level><Task>63</Task><Opcode>0</Opcode><Keywords>0x8000400000000002</Keywords><TimeCreated SystemTime='2026-12-01T11:25:11.9402353Z'/><EventRecordID>132447</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BugcheckCode'>0</Data><Data Name='BugcheckParameter1'>0x0</Data><Data Name='BugcheckParameter2'>0x0</Data><Data Name='BugcheckParameter3'>0x0</Data><Data Name='BugcheckParameter4'>0x0</Data><Data Name='SleepInProgress'>0</Data><Data Name='PowerButtonTimestamp'>0</Data><Data Name='BootAppStatus'>0</Data><Data Name='Checkpoint'>0</Data><Data Name='ConnectedStandbyInProgress'>false</Data><Data Name='SystemSleepTransitionsToOn'>0</Data><Data Name='CsEntryScenarioInstanceId'>0</Data><Data Name='BugcheckInfoFromEFI'>false</Data><Data Name='CheckpointStatus'>0</Data><Data Name='CsEntryScenarioInstanceIdV2'>0</Data><Data Name='LongPowerButtonPressDetected'>false</Data><Data Name='LidReliability'>false</Data><Data Name='InputSuppressionState'>0</Data><Data Name='PowerButtonSuppressionState'>0</Data><Data Name='LidState'>3</Data></EventData></Event>",
+      "record": 132447,
+      "utc": "2026-12-01T11:25:11.9402353Z"
+    },
+    {
+      "id": 6008,
+      "message": "上一次系统的 19:19:38 在 ‎2026/‎12/‎1 上的关闭是意外的。",
+      "provider": "EventLog",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-01T12:52:39.8649673Z'/><EventRecordID>132438</EventRecordID><Correlation/><Execution ProcessID='1520' ThreadID='1632'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>19:19:38</Data><Data>‎2026/‎12/‎1</Data><Data></Data><Data></Data><Data>36</Data><Data></Data><Data></Data><Binary>EA070C00020001001300130026006302EA070C00020001000B00130026006302DC0500003C00000001000000DC050000000000001E0000000100000000000000</Binary></EventData></Event>",
+      "record": 132438,
+      "utc": "2026-12-01T12:52:39.8649673Z"
+    },
+    {
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎01T11:25:05.980838600Z 启动。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-01T11:25:08.1097912Z'/><EventRecordID>132429</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-01T11:25:05.9808386Z</Data></EventData></Event>",
+      "record": 132429,
+      "utc": "2026-12-01T11:25:08.1097912Z"
+    },
+    {
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎01T11:18:46.394412500Z 启动。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-01T11:18:48.5124068Z'/><EventRecordID>132353</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-01T11:18:46.3944125Z</Data></EventData></Event>",
+      "record": 132353,
+      "utc": "2026-12-01T11:18:48.5124068Z"
+    }
+  ],
+  "application_error_events": [],
+  "dumps": [],
+  "observed_state": {
+    "boot": 132429,
+    "gate": 3221225635,
+    "once": true,
+    "permanent": false,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-caf253f4951c",
+    "sys": "1e25c153750ee1afc2eb88a63533d63c9b30ff1a689f3b6e11559f7a97a66e3d",
+    "token": 0,
+    "code": 43,
+    "hardware": 4294967295
+  },
+  "originals": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/resume-132429.zip",
+      "sha256": "b22782a26c3d11ab2c4103ff804a69d402fbcfcf9cc2e5128bcf08a3e9b870bc"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/resume-132429/observation.json",
+      "sha256": "2bab0668edb32846213c4c509a9e48059537ea08b24cb5a0363d0d9dcd80926d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/preserve-resume132429.stdout",
+      "sha256": "20db8f09b424ade69e66aec2488090931742fe6bad3d3ba1b7835cae85672192"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/resumed-boot132429-inspect.stdout",
+      "sha256": "eab27b2c8ff1ee57a3859fff21b83d8f13dcf185531457a0336180d714e86405"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/disarm-resumed-closed.stdout",
+      "sha256": "0a218a76daa28f53fe3bb9865c2a863aa861f87ce13d7dfd9dd34512dc57545d"
+    }
+  ],
+  "recovery": "Permission revoked on already hardware-closed boot132429 without an additional close reboot; exact accepted Q27 restoration in progress.",
+  "qualification": "Associated global-modern/DC combination remains blocked. No fault closure, promotion or publication."
+}

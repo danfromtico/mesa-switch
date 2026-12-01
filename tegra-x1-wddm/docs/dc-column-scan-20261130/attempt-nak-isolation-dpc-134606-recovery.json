@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "failed_boot": 134606,
+  "resumed_closed_boot": 134679,
+  "restored_boot": 134778,
+  "selected_source": "dd119d8a267b34434838e56048ded70bec776c80",
+  "published_commit": "69360f7ba60c824edfa72a3f1532f6fb84e93ba6",
+  "candidate_promoted": false,
+  "restored_exact_accepted_Q27": true,
+  "gpu_code": 0,
+  "permanent": true,
+  "one_time": false,
+  "token": null,
+  "verified_core_files": 132,
+  "verified_selectors": 5,
+  "restore_marked_reboots": 1,
+  "restore_interval_kernel_faults": 0,
+  "owned_tasks_remaining": 0,
+  "owned_traces_remaining": 0,
+  "current_candidate_and_stage_removed": true,
+  "device_returned_to": "user",
+  "further_device_access_authorized": false,
+  "blue_screen_cause": "Unresolved; parameter1=1 differs from134176. Do not infer a responsible driver from the maximum completed DPC or tail samples.",
+  "new_readable_dump_found": false,
+  "trace_evidence": {
+    "kernel": {
+      "bytes": 82837504,
+      "header": {
+        "EndTime": "0",
+        "StartTime": "134406194752284806",
+        "BuffersWritten": "0",
+        "EventsLost": "0",
+        "BufferLost": "0",
+        "PerfFreq": "19200000"
+      },
+      "readable_records": 706224,
+      "readable_buffers": 1264,
+      "parse_errors": 0,
+      "complete": false
+    },
+    "user": {
+      "bytes": 11272192,
+      "header": {
+        "EndTime": "0",
+        "StartTime": "134406194752224344",
+        "BuffersWritten": "0",
+        "EventsLost": "0",
+        "BufferLost": "0",
+        "PerfFreq": "19200000"
+      },
+      "readable_records": 3710,
+      "readable_buffers": 172,
+      "parse_errors": 0,
+      "complete": false
+    }
+  },
+  "trace_metadata_correction": "Original FileInfo.Length fields were0, but copied contents were nonempty and matched the source SHA256. Retained sizes are82,837,504 kernel and11,272,192 user bytes. Both ETLs lack a sealed header; zero header loss is not a no-loss receipt. Host last kernel loss was1334 events.",
+  "observed_shader_scope": "Ordinary Edge PID5132 created device interface0xb000f and four shader compilations returnedS_OK. This establishes compilation progress only; there was no completed browser/pixel/exit acceptance before the watchdog.",
+  "evidence": {
+    "recovery": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/recovery-qualified134778.json",
+      "sha256": "9f5c056183e94f93b599a0360f2b1ac289e70bba55746c7b2f41222e5de2f7fd"
+    },
+    "return_to_user": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/device-return-to-user134778.json",
+      "sha256": "5e99ef39957eeeab197660e55bf9a58820ec4227b39de4b0e8e7a6fc6a60c93d"
+    },
+    "collected_failure": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/dpc-resume-134679-r2.zip",
+      "sha256": "2c29a343a7d2ddf58726257092d092811743d2a0ec11cb4af735007dcbf78f31"
+    },
+    "collection_verified": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/resume134679-collection-verified.json",
+      "sha256": "5a995829bf1e2b8ceb83f6b0e1d243231fc615d2dbc73f3b4f953667d1575a00"
+    },
+    "archive_verified": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/archive134778-verified.json",
+      "sha256": "0246c51e9c3fc63c9042f68ade72c5713de3745f9f982e63b302dace978c76f4"
+    },
+    "etl_analysis": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/observed-edge-default1/unsealed-etl-summary.json",
+      "sha256": "23450543f8d5d5bedc449f424f36395cce28918536eb2a7094d395cc9e2f1d6f"
+    },
+    "parser": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/decode-unsealed-etl.py",
+      "sha256": "6a5698dd5f08a8caf94959195386cb14eb9d027c309c107cc0c3b0c74ebf73fb"
+    }
+  },
+  "fault_closed": false
+}

@@ -829,13 +829,39 @@ static void presentation13_contracts()
    desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
    Resource surface; surface.dev = &dev; surface.width = 65; surface.height = 17;
    CHECK(runtime_shared_create(&dev, &desc, {rt_resource(0)}, &surface.storage.runtime, &surface.pitch) == S_OK);
+   /* A second owner with a distinct runtime/allocation handle makes selecting
+    * the wrong end of a composition batch observable at the callback. */
+   Resource released; released.dev = &dev; released.width = 65; released.height = 17;
+   const auto savedAllocate = dev.kt.pfnAllocateCb;
+   const auto savedResident = dev.kt.pfnMakeResidentCb;
+   const auto savedDeallocate = dev.kt.pfnDeallocateCb;
+   dev.kt.pfnAllocateCb = [](HANDLE h, D3DDDICB_ALLOCATE *a) APIENTRY -> HRESULT {
+      CHECK(h == rt_device(0) && a->hResource == (HANDLE)0x202 && a->NumAllocations == 1);
+      a->pAllocationInfo2->hAllocation = 0x62; ++allocations; return S_OK;
+   };
+   dev.kt.pfnMakeResidentCb = [](HANDLE h, D3DDDI_MAKERESIDENT *a) APIENTRY -> HRESULT {
+      CHECK(h == rt_device(0) && a->hPagingQueue == 0x40 && a->NumAllocations == 1 &&
+            *a->AllocationList == 0x62);
+      a->PagingFenceValue = 0; return S_OK;
+   };
+   dev.kt.pfnDeallocateCb = [](HANDLE h, const D3DDDICB_DEALLOCATE *a) APIENTRY -> HRESULT {
+      CHECK(h == rt_device(0) && a->hResource == (HANDLE)0x202 && !a->NumAllocations && !a->HandleList);
+      ++deallocations; return S_OK;
+   };
+   CHECK(runtime_shared_create(&dev, &desc, {(HANDLE)0x202}, &released.storage.runtime, &released.pitch) == S_OK);
+   dev.kt.pfnAllocateCb = savedAllocate;
+   dev.kt.pfnMakeResidentCb = savedResident;
+   dev.kt.pfnDeallocateCb = savedDeallocate;
+   static UINT expectedPresentAllocation = 0x60;
+   expectedPresentAllocation = 0x60;
+   presentStatus = DXGI_STATUS_OCCLUDED;
    DXGI_DDI_BASE_CALLBACKS callbacks = {};
    callbacks.pfnPresentCb = [](HANDLE device, DXGIDDICB_PRESENT *present) APIENTRY -> HRESULT {
       CHECK(GetCurrentThreadId() == presentThread && device == rt_device(0));
-      CHECK(present->hContext == (HANDLE)0x300 && present->hSrcAllocation == 0x60 && !present->hDstAllocation);
+      CHECK(present->hContext == (HANDLE)0x300 && present->hSrcAllocation == expectedPresentAllocation && !present->hDstAllocation);
       CHECK(present->pDXGIContext == (void *)0xbeef && !present->SyncIntervalOverrideValid &&
             present->SyncIntervalOverride == DXGI_DDI_FLIP_INTERVAL_IMMEDIATE);
-      presentOrder.push_back(4); return DXGI_STATUS_OCCLUDED;
+      presentOrder.push_back(4); return presentStatus;
    };
    dev.dxgi = &callbacks; presentThread = GetCurrentThreadId(); presentOrder.clear();
    DXGI1_3_DDI_BASE_FUNCTIONS dxgi = {}; dxgi_fill_presentation13(&dxgi);
@@ -870,14 +896,50 @@ static void presentation13_contracts()
    dev.nvk = savedNvk;
    dev.interfaceVersion = savedInterface;
    present.Reserved = 0;
-   presentOrder.clear(); dirty[1].right = 65; present.SurfacesToPresent = 2;
+   presentOrder.clear(); dirty[1].right = 65;
+   DXGI_DDI_ARG_PRESENTSURFACE batch[] = {{(DXGI_DDI_HRESOURCE)&released, 0}, source};
+   present.phSurfacesToPresent = batch; present.SurfacesToPresent = 2;
+   const unsigned releasedBefore = deallocations;
+   CHECK(dxgi.pfnPresent1(&present) == DXGI_STATUS_OCCLUDED && presentOrder == std::vector<unsigned>{4});
+   presentOrder.clear();
+   std::swap(batch[0], batch[1]); expectedPresentAllocation = 0x62;
+   CHECK(modern.pfnPresent1(&present) == DXGI_STATUS_OCCLUDED && presentOrder == std::vector<unsigned>{4});
+   presentOrder.clear(); presentStatus = DXGI_ERROR_WAS_STILL_DRAWING;
+   CHECK(modern.pfnPresent1(&present) == DXGI_ERROR_WAS_STILL_DRAWING && presentOrder == std::vector<unsigned>{4});
+   CHECK(deallocations == releasedBefore && runtime_allocation(surface.storage.runtime) == 0x60 &&
+         runtime_allocation(released.storage.runtime) == 0x62);
+   presentOrder.clear(); presentStatus = DXGI_STATUS_OCCLUDED;
+   present.hDstResource = (DXGI_DDI_HRESOURCE)&surface;
+   CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
+   present.hDstResource = 0;
+   for (UINT i : {0u, 1u}) {
+      const auto saved = batch[i];
+      batch[i].hSurface = 0;
+      CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
+      batch[i] = saved; batch[i].SubResourceIndex = 1;
+      CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
+      batch[i] = saved;
+      auto *resource = reinterpret_cast<Resource *>(batch[i].hSurface);
+      resource->dev = nullptr;
+      CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
+      resource->dev = &dev;
+      RuntimeResource *owner = resource->storage.runtime;
+      resource->storage.runtime = nullptr;
+      CHECK(dxgi.pfnPresent1(&present) == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
+      resource->storage.runtime = owner;
+   }
+   present.phSurfacesToPresent = nullptr;
+   CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
+   present.phSurfacesToPresent = &source; present.SurfacesToPresent = 0;
    CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
    present.SurfacesToPresent = 1; surface.dev = nullptr;
    CHECK(dxgi.pfnPresent1(&present) == E_INVALIDARG && presentOrder.empty());
    surface.dev = &dev;
+   CHECK(runtime_destroy(released.storage.runtime) == S_OK);
    CHECK(runtime_destroy(surface.storage.runtime) == S_OK);
    runtime_device_destroy(&dev);
    std::puts("PASS: DXGI 1.3/1.4 Present1 forwards dirty hints once with the original context and status, preserves source ownership checks (CPU control)");
+   std::puts("PASS: composition batches select only the last allocation with one same-thread callback; all owners validated before submission, status preserved and backing retained (CPU control)");
 }
 
 static std::vector<BYTE> tiledMetadata;
@@ -1411,6 +1473,73 @@ static void ordinary_backbuffer_contracts()
    std::puts("PASS: ordinary RGBA/BGRA backbuffers use typed pitched runtime allocations, acknowledged imports and owner teardown; old layout restrictions and allocation failure preserved (CPU control)");
 }
 
+static void shared_offer_contracts()
+{
+   Adapter adapter; Device producer, consumer;
+   init(&producer, &adapter, 0); init(&consumer, &adapter, 1);
+   D3D10DDI_MIPINFO mip = {}; mip.TexelWidth = 65; mip.TexelHeight = 17; mip.TexelDepth = 1;
+   D3D10DDIARG_CREATERESOURCE desc = {}; desc.pMipInfoList = &mip;
+   desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D; desc.Usage = D3D10_DDI_USAGE_DEFAULT;
+   desc.BindFlags = D3D10_DDI_BIND_RENDER_TARGET | D3D10_DDI_BIND_SHADER_RESOURCE | D3D10_DDI_BIND_PRESENT;
+   desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM; desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
+   desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
+   Resource source, opened;
+   source.dev = &producer; opened.dev = &consumer;
+   source.kind = opened.kind = ResKind::Image;
+   source.usage = opened.usage = desc.Usage;
+   source.misc = opened.misc = desc.MiscFlags; source.bind = opened.bind = desc.BindFlags;
+   CHECK(runtime_shared_create(&producer, &desc, {rt_resource(0)}, &source.storage.runtime, &source.pitch) == S_OK);
+   D3DDDI_OPENALLOCATIONINFO info = {}; info.hAllocation = 0x61;
+   info.pPrivateDriverData = &allocation; info.PrivateDriverDataSize = sizeof(allocation);
+   D3D10DDIARG_OPENRESOURCE open = {}; open.NumAllocations = 1; open.pOpenAllocationInfo = &info;
+   open.hKMResource.handle = 0x99; open.pPrivateDriverData = metadata; open.PrivateDriverDataSize = sizeof(metadata);
+   RuntimeSharedDescription description;
+   CHECK(runtime_shared_open(&consumer, &open, {rt_resource(1)}, &opened.storage.runtime, &description) == S_OK);
+   static unsigned offers, reclaims;
+   static HRESULT offerResult;
+   offers = reclaims = 0; offerResult = E_OUTOFMEMORY;
+   for (Device *dev : {&producer, &consumer}) {
+      dev->kt.pfnOfferAllocationsCb = [](HANDLE h, const D3DDDICB_OFFERALLOCATIONS *a) APIENTRY -> HRESULT {
+         CHECK(a->NumAllocations == 1 && a->HandleList[0] == 0x60 + index(h));
+         CHECK(a->Priority == D3DDDI_OFFER_PRIORITY_NORMAL); ++offers; return offerResult;
+      };
+      dev->kt.pfnReclaimAllocations2Cb = [](HANDLE h, D3DDDICB_RECLAIMALLOCATIONS2 *a) APIENTRY -> HRESULT {
+         CHECK(a->PagingQueue == 0x40 + index(h) && a->NumAllocations == 1);
+         CHECK(a->HandleList[0] == 0x60 + index(h)); ++reclaims;
+         a->pDiscarded[0] = FALSE; a->PagingFenceValue = 11; return E_PENDING;
+      };
+   }
+   View view; view.res = &source; producer.stage[STAGE_PS].srv[0] = &view;
+   DXGI1_3_DDI_BASE_FUNCTIONS dxgi = {}; dxgi_fill_residency13(&dxgi);
+   DXGI_DDI_HRESOURCE resource = (DXGI_DDI_HRESOURCE)&source;
+   DXGI_DDI_ARG_OFFERRESOURCES offer = {(DXGI_DDI_HDEVICE)&producer, &resource, 1, D3DDDI_OFFER_PRIORITY_NORMAL};
+   CHECK(dxgi.pfnOfferResources(&offer) == E_OUTOFMEMORY && offers == 1);
+   CHECK(!runtime_is_offered(source.storage.runtime) && producer.stage[STAGE_PS].srv[0] == &view);
+   offerResult = S_OK;
+   CHECK(dxgi.pfnOfferResources(&offer) == S_OK && offers == 2);
+   CHECK(runtime_is_offered(source.storage.runtime) && !runtime_is_offered(opened.storage.runtime));
+   CHECK(!producer.stage[STAGE_PS].srv[0]);
+   CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG && offers == 2);
+   offer.hDevice = (DXGI_DDI_HDEVICE)&consumer;
+   CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG && offers == 2);
+   BOOL discarded = TRUE;
+   DXGI_DDI_ARG_RECLAIMRESOURCES reclaim = {(DXGI_DDI_HDEVICE)&producer, &resource, &discarded, 1};
+   CHECK(dxgi.pfnReclaimResources(&reclaim) == S_OK && reclaims == 1 && !discarded);
+   CHECK(pagingValues[0] == 11 && !runtime_is_offered(source.storage.runtime));
+   resource = (DXGI_DDI_HRESOURCE)&opened;
+   CHECK(dxgi.pfnOfferResources(&offer) == S_OK && offers == 3);
+   reclaim.hDevice = (DXGI_DDI_HDEVICE)&consumer;
+   CHECK(dxgi.pfnReclaimResources(&reclaim) == S_OK && reclaims == 2 && !discarded);
+   CHECK(pagingValues[1] == 11 && !producer.submitted && !consumer.submitted);
+   const unsigned released = deallocations;
+   CHECK(runtime_destroy(source.storage.runtime) == S_OK);
+   CHECK(runtime_allocation(opened.storage.runtime) == 0x61 && deallocations == released + 1);
+   CHECK(runtime_destroy(opened.storage.runtime) == S_OK && deallocations == released + 2);
+   source.storage.runtime = opened.storage.runtime = nullptr;
+   runtime_device_destroy(&producer); runtime_device_destroy(&consumer);
+   std::puts("PASS: shared create/open owners reach Offer/Reclaim with their own allocation handles, preserve callback failures, reject repeats/foreign owners, and wait only for paging (CPU control)");
+}
+
 void runtime_contracts()
 {
    Adapter adapter; Device producer, consumer; init(&producer, &adapter, 0); init(&consumer, &adapter, 1);
@@ -1554,4 +1683,5 @@ void runtime_contracts()
    failed_cleanup_ownership_contract();
    pending_destroy_contract();
    ordinary_backbuffer_contracts();
+   shared_offer_contracts();
 }

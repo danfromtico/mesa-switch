@@ -546,9 +546,15 @@ void offer_contracts()
    CHECK(!s.errors && !std::memcmp(a->slice.cpu(), initial, 256) && !std::memcmp(b->slice.cpu(), initial, 256));
    s.offerResult = S_OK;
    const auto attempts = s.offers;
+   // A foreign owner may carry opaque storage for another device. Error
+   // diagnostics must not dereference it or submit an offer for this device.
+   auto savedSlice = a->slice;
+   a->dev = nullptr; a->slice.chunk = reinterpret_cast<Chunk *>(uintptr_t(1));
+   CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG && s.offers == attempts);
+   a->slice = savedSlice; a->dev = &dev;
    a->usage = D3D10_DDI_USAGE_IMMUTABLE;
    CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG);
-   a->usage = D3D10_DDI_USAGE_DYNAMIC; a->misc = D3D10_DDI_RESOURCE_MISC_SHARED;
+   a->usage = D3D10_DDI_USAGE_DYNAMIC; a->misc = D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE;
    CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG && s.offers == attempts);
    a->misc = 0;
    table.pfnDestroyResource({&dev}, {a}); table.pfnDestroyResource({&dev}, {b});

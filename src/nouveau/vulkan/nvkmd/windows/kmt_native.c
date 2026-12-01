@@ -13,6 +13,7 @@
 #include "allocation_abi.h"
 #include "submit_abi.h"
 #include "native_payload.h"
+#include "../../../../util/u_win32_error.h"
 
 /* Keep the failing API/NTSTATUS before cleanup, even when a desktop process
  * has no stderr or Vulkan debug messenger. One debugger message per failure. */
@@ -207,7 +208,7 @@ tg_kmt_wait_fences(const struct tg_kmt_device *dev, uint32_t count,
    const HANDLE event = timeout_ms == INFINITE ?
                         NULL : CreateEventW(NULL, FALSE, FALSE, NULL);
    if (timeout_ms != INFINITE && !event)
-      return TG_KMT_NO_MEMORY;
+      return util_win32_error_to_ntstatus(GetLastError());
    const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU args = {
       .hDevice = dev->handle, .ObjectCount = count,
       .ObjectHandleArray = handles, .FenceValueArray = values,
@@ -218,7 +219,8 @@ tg_kmt_wait_fences(const struct tg_kmt_device *dev, uint32_t count,
       if (status >= 0) {
          DWORD result = WaitForSingleObject(event, timeout_ms);
          status = result == WAIT_OBJECT_0 ? 0 :
-                  result == WAIT_TIMEOUT ? TG_KMT_TIMEOUT : TG_KMT_DEVICE_REMOVED;
+                   result == WAIT_TIMEOUT ? TG_KMT_TIMEOUT :
+                   util_win32_error_to_ntstatus(GetLastError());
       }
       CloseHandle(event);
    }

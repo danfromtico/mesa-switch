@@ -1,0 +1,179 @@
+{
+  "source": "caf253f4951c2d0b99795aeb1106e360c5ec0cf9",
+  "boot": 132353,
+  "one_time": true,
+  "permanent": false,
+  "candidate_promoted": false,
+  "logonui_modern_ddi_observed": "0xb0020",
+  "logonui_batch_results": [
+    {
+      "provider": "umd",
+      "id": 47,
+      "pid": 1432,
+      "tid": 1780,
+      "qpc": 1195314015,
+      "fields": {
+        "image": "LogonUI.exe",
+        "process_start": 134405975752598790,
+        "hr": "0x8000000a",
+        "surface_count": 2,
+        "reserved": 1,
+        "flags": 1,
+        "destination_present": false
+      },
+      "stacks": []
+    },
+    {
+      "provider": "umd",
+      "id": 47,
+      "pid": 1432,
+      "tid": 1780,
+      "qpc": 1195316696,
+      "fields": {
+        "image": "LogonUI.exe",
+        "process_start": 134405975752598790,
+        "hr": "0x00000000",
+        "surface_count": 2,
+        "reserved": 1,
+        "flags": 1,
+        "destination_present": false
+      },
+      "stacks": []
+    },
+    {
+      "provider": "umd",
+      "id": 47,
+      "pid": 1432,
+      "tid": 1780,
+      "qpc": 1198035909,
+      "fields": {
+        "image": "LogonUI.exe",
+        "process_start": 134405975752598790,
+        "hr": "0x8000000a",
+        "surface_count": 1,
+        "reserved": 1,
+        "flags": 1,
+        "destination_present": false
+      },
+      "stacks": []
+    },
+    {
+      "provider": "umd",
+      "id": 47,
+      "pid": 1432,
+      "tid": 1780,
+      "qpc": 1198093292,
+      "fields": {
+        "image": "LogonUI.exe",
+        "process_start": 134405975752598790,
+        "hr": "0x00000000",
+        "surface_count": 1,
+        "reserved": 1,
+        "flags": 1,
+        "destination_present": false
+      },
+      "stacks": []
+    },
+    {
+      "provider": "umd",
+      "id": 47,
+      "pid": 1432,
+      "tid": 1780,
+      "qpc": 1216998978,
+      "fields": {
+        "image": "LogonUI.exe",
+        "process_start": 134405975752598790,
+        "hr": "0x8000000a",
+        "surface_count": 2,
+        "reserved": 1,
+        "flags": 1,
+        "destination_present": false
+      },
+      "stacks": []
+    },
+    {
+      "provider": "umd",
+      "id": 47,
+      "pid": 1432,
+      "tid": 1780,
+      "qpc": 1217000727,
+      "fields": {
+        "image": "LogonUI.exe",
+        "process_start": 134405975752598790,
+        "hr": "0x00000000",
+        "surface_count": 2,
+        "reserved": 1,
+        "flags": 1,
+        "destination_present": false
+      },
+      "stacks": []
+    }
+  ],
+  "searchhost_errors": [
+    {
+      "provider": "umd",
+      "id": 45,
+      "pid": 6572,
+      "tid": 7372,
+      "qpc": 4133481978,
+      "fields": {
+        "image": "SearchHost.exe",
+        "process_start": 134405976141953182,
+        "vk_result": -4,
+        "raw_counter": 18446744073709551615,
+        "submitted": 2,
+        "query_failed": true,
+        "removal_sentinel": false
+      },
+      "stacks": []
+    },
+    {
+      "provider": "umd",
+      "id": 20,
+      "pid": 6572,
+      "tid": 7372,
+      "qpc": 4133482248,
+      "fields": {
+        "hr": "0x887a0005",
+        "line": 58,
+        "process_start": 134405976141953182,
+        "image": "SearchHost.exe",
+        "file": "tgd3d_cmd.cpp"
+      },
+      "stacks": []
+    }
+  ],
+  "cause": "Unresolved SearchHost device removal. It is distinct from the repaired non-single Present1 rejection; retained SearchHost Present1 calls returned S_OK. No hardware/KMD cause is inferred from VK_ERROR_DEVICE_LOST or later SSH loss.",
+  "trace_loss": {
+    "events": 1,
+    "buffers": 3
+  },
+  "network": "Later SSH became unreachable; current boot/power state unknown. No recovery/reboot command was sent for this loss. User asked to wake and confirm IP, not force restart.",
+  "originals": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/modern-startup-decoded.json",
+      "sha256": "8ecae08feac570549096e7e55dd58fe31e82544bd04885fcd812ba2e45bf4e63"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/column-startup.etl",
+      "sha256": "456026453920a886177ecde0b9e873551ef91218db49cf7def50c4f7d7f3be21"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/searchhost-error-context.json",
+      "sha256": "3074197955ae00ccb86f27bfda4429ecba4afb9a6f018b09d1b0ee44cae6ad84"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/verified-modern-login-start.stdout",
+      "sha256": "53b05a7465d8a2d0a05799122ad12760c889c776fc37d4075107017f266eb89f"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/modern-searchhost-observation-identity-tool.json",
+      "sha256": "76eb77ac6bfab2e24cb94775d3d0d0e11a3295aedf5bd31af255b8a6f63df5bc"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/v18/trial/searchhost-state-readonly.json",
+      "sha256": "39a6b5b953f87405e166a52af2f13a6cdb6393a939b28d2b88e63542b23faf21"
+    }
+  ],
+  "scope": "New global-modern/DC combination remains candidate. Preserve latest accepted Q27 restoration target; publish no unverified global setting or DC changes."
+}

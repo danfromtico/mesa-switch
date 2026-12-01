@@ -42,6 +42,8 @@ enum tgd3d_trace_event {
     * 1 create context, 2 destroy, 3 actual submit, 4 GPU wait, 5 GPU signal.
     * 6 runtime queue admission: low arg0 is the negotiated interface,
     * arg1 bits 0 and 1 report the public virtual-context and submit callbacks.
+    * 7 CreateEventW failure, 8 WaitForSingleObject failure: arg1 raw Win32 error.
+    * 9 CPU-wait DDI failure: result raw HRESULT, arg1 raw 32-bit HRESULT.
     * E_PENDING is entry; a successful return is admission, not GPU completion. */
    TGD3D_TRACE_RUNTIME_TRANSPORT = 22,
    TGD3D_TRACE_VIDEO = 23,         /* arg0 operation, arg1 real session or sync target/observed */
@@ -62,6 +64,26 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_DESKTOP_MPO_DDI = 43, /* arg0 native adapter LUID, arg1 KMT MPO3DDI_SUPPORT */
    TGD3D_TRACE_MPO1 = 44, /* stage << 32 | DDI flags, interval << 32 | callback allocation.
                            * Invalid top-level arguments report only the plane count in arg1. */
+   TGD3D_TRACE_COMPLETION_QUERY = 45, /* Error: raw VkResult, counter output, submitted value. */
+   TGD3D_TRACE_PRESENT1_BATCH = 47, /* Includes pre-validation rejection: arg0 surface count << 32 | Reserved,
+                                     * arg1 flags << 32 | destination-present. E_PENDING entry, HRESULT return. */
+   TGD3D_TRACE_COMPLETION_DEVICE = 48, /* Error: raw VkResult, Device address, private timeline handle. */
+   TGD3D_TRACE_RESIDENCY_ERROR = 49, /* Failure only: phase << 32 | count, Device address.
+                                      * Phase 1 reports invalid priority in arg1; reclaim phases add 0x100. */
+   TGD3D_TRACE_RESIDENCY_OWNER = 50, /* reason << 32 | index, Resource address. Reasons:
+                                      * 1 null/foreign, 2 immutable, 3 buffer mapped, 4 texture mapped,
+                                      * 5 shared/displayable, 6 no runtime owner, 7 offered state. */
+   TGD3D_TRACE_RESIDENCY_FLAGS = 51, /* misc << 32 | usage, bind << 32 | state bits:
+                                      * 1 owner, 2 offered, 4 buffer map, 8 texture map, 16 video write,
+                                      * 32 primary, 64 displayable. Only for a validated Resource owner. */
+   TGD3D_TRACE_RESIDENCY_RUNTIME = 52, /* rejected mask << 32 | index, RuntimeResource address.
+                                       * 1 null, 2 dead, 4 unassociated, 8 no allocation, 16 device,
+                                       * 32 paging queue, 64 offered state; 128 expects offered;
+                                       * 256 primary, 512 displayable. */
+   TGD3D_TRACE_SHADER_BACKEND_ERROR = 53, /* Raw VkResult; stage << 32 | binary-cache << 16 |
+                                           * returned-handle << 8 | VkShaderCodeTypeEXT; Shader address. */
+   TGD3D_TRACE_SHADER_SOURCE = 54, /* Version 3: tgd3d_trace_shader_source followed by byte_count bytes. */
+   TGD3D_TRACE_SHADER_REJECT = 55, /* Final HRESULT; stage << 32 | token count; Shader address. */
 };
 
 enum tgd3d_mpo1_stage {
@@ -135,10 +157,21 @@ struct tgd3d_trace_error {
    uint64_t process_start_time;
 };
 
+struct tgd3d_trace_shader_source {
+   int32_t result;
+   uint32_t format, stage, flags; /* 1 DXBC, 2 SPIR-V, 3 opaque binary, 4 DDI tokens; flags: 1 truncated. */
+   uint64_t shader, variant_key, total_bytes;
+   uint32_t offset, byte_count;
+   WCHAR image[32];
+   uint64_t process_start_time;
+};
+
 #ifdef __cplusplus
 namespace tgd3d {
 void trace(tgd3d_trace_event event, HRESULT result, uint64_t arg0, uint64_t arg1);
 void trace_message(const char *message);
+void trace_shader_source(HRESULT result, uint32_t format, uint32_t stage, uint64_t shader,
+                         uint64_t variant_key, const void *bytes, size_t size);
 void trace_error(HRESULT result, const char *file, unsigned line);
 bool trace_timing_enabled();
 void trace_timing(tgd3d_timing_kind kind, HRESULT result, uint64_t sequence, uint64_t completed,

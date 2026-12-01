@@ -5,6 +5,7 @@
 #include "tgd3d.h"
 #include "nouveau/vulkan/nvkmd/windows/submit_abi.h"
 #include <memory>
+#include "util/u_win32_error.h"
 
 namespace tgd3d {
 
@@ -307,6 +308,33 @@ static VkResult gpu_sync(void *opaque, void *token, bool signal, uint32_t count,
    return result(hr);
 }
 
+static VkResult wait_win32_error(DWORD error, uint32_t operation)
+{
+   /* Operation 7 is event creation; 8 is the OS wait. Preserve the raw error
+    * before closing the event or dropping the fence reference. */
+   trace(TGD3D_TRACE_RUNTIME_TRANSPORT, error ? HRESULT_FROM_WIN32(error) : E_FAIL,
+         uint64_t(operation) << 32, error);
+   return util_win32_error_is_out_of_memory(error) ?
+      VK_ERROR_OUT_OF_HOST_MEMORY : VK_ERROR_UNKNOWN;
+}
+
+static VkResult wait_cpu_result(HRESULT hr)
+{
+   /* Operation 9 is the CPU-wait DDI result. The raw HRESULT stays in the trace
+    * so a permission or unknown failure mapped to VK_ERROR_UNKNOWN is not
+    * confused with an explicit device removal. */
+   trace(TGD3D_TRACE_RUNTIME_TRANSPORT, hr, UINT64_C(9) << 32,
+         static_cast<uint64_t>(static_cast<uint32_t>(hr)));
+   if (hr == E_OUTOFMEMORY)
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   if (hr == D3DDDIERR_OUTOFVIDEOMEMORY)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   if (hr == D3DDDIERR_DEVICEREMOVED || hr == DXGI_ERROR_DEVICE_REMOVED ||
+       hr == DXGI_ERROR_DEVICE_RESET)
+      return VK_ERROR_DEVICE_LOST;
+   return VK_ERROR_UNKNOWN;
+}
+
 static VkResult wait_cpu(void *opaque, void *token, uint64_t value, uint32_t timeout_ms)
 {
    if (value == UINT64_MAX) return VK_ERROR_DEVICE_LOST;
@@ -318,17 +346,19 @@ static VkResult wait_cpu(void *opaque, void *token, uint64_t value, uint32_t tim
                      current >= value ? VK_SUCCESS : VK_TIMEOUT;
    if (status == VK_TIMEOUT && timeout_ms) {
       HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-      if (!event) status = VK_ERROR_OUT_OF_HOST_MEMORY;
+      if (!event) status = wait_win32_error(GetLastError(), 7);
       else {
          D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMCPU args = {};
          args.ObjectCount = 1; args.ObjectHandleArray = &f->handle;
          args.FenceValueArray = &value; args.hAsyncEvent = event;
          HRESULT hr = state->device->kt.pfnWaitForSynchronizationObjectFromCpuCb(state->device->hRTDevice.handle, &args);
-         if (FAILED(hr)) status = result(hr);
+         if (FAILED(hr)) status = wait_cpu_result(hr);
          else {
             DWORD waited = WaitForSingleObject(event, timeout_ms);
+            const DWORD wait_error = waited == WAIT_FAILED ? GetLastError() : ERROR_SUCCESS;
             MemoryBarrier(); const UINT64 completed = *f->value;
             status = completed == UINT64_MAX ? VK_ERROR_DEVICE_LOST :
+                     waited == WAIT_FAILED ? wait_win32_error(wait_error, 8) :
                      waited == WAIT_TIMEOUT ? VK_TIMEOUT :
                      waited == WAIT_OBJECT_0 && completed >= value ? VK_SUCCESS : VK_ERROR_DEVICE_LOST;
          }

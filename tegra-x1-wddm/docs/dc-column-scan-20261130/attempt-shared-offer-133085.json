@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "source": "61f1803ee1eb764573c024f2091319d4f44a7806",
+  "boot": 133085,
+  "gpu_code": 0,
+  "one_use_permission": true,
+  "hardware_acceptance": false,
+  "promotion_blocked": true,
+  "finding": "SearchHost PID6200 TID6296 offered one ordinary shared resource. owners() rejected SHARED at index0 with E_INVALIDARG, then D3D11 removed that device on the same thread.",
+  "first_error": {
+    "qpc": 1681338304,
+    "resource": "0x25fb83f3330",
+    "device": "0x25fb8257370",
+    "hr": "0x80070057",
+    "misc": 2,
+    "usage": 0,
+    "bind": 168,
+    "state_bits": 1
+  },
+  "following_runtime_removal": {
+    "qpc": 1681339742,
+    "hr": "0x887a0020"
+  },
+  "contract": "D3D10_DDI_RESOURCE_MISC_FLAG reserves the API SHARED_KEYEDMUTEX bit; a SHARED DDI flag alone cannot prove missing keyed-mutex ownership. Keep allocation ownership, flush, offer callback result and reclaim/paging validation.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3d10umddi/ne-d3d10umddi-d3d10_ddi_resource_misc_flag",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgidevice2-offerresources",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_offerallocationscb"
+  ],
+  "evidence": {
+    "verified-offer-start.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/verified-offer-start.stdout",
+      "sha256": "b1dd2293721e03c45528bf3752c8e007425cd210f1b46917d5c47653d21fddc3"
+    },
+    "column-errors.etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/column-errors.etl",
+      "sha256": "1ec1508f7311578ddac72345c63c1d8c9c0e60eba71d9c591563a4c344872303"
+    },
+    "column-errors.etl.receipt.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/column-errors.etl.receipt.json",
+      "sha256": "7f2d6a867e6ad7acea4a006ef425a53c07245a651751ea4723695e61033f3153"
+    },
+    "errors-decoded.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/errors-decoded.json",
+      "sha256": "faf3d07f9eb33ba1755f951398a98890e299644ab0663411265bf9ea25ecd207"
+    },
+    "column-startup.etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/column-startup.etl",
+      "sha256": "14712e01669d763ff3453b5f213b4a0923b1c436a5af076b8032cbd706fe1861"
+    },
+    "column-startup.etl.receipt.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/column-startup.etl.receipt.json",
+      "sha256": "7722434d985ba59528ece69d4f5889ed5ffd35fdf5c194217df8b2244e66e5d2"
+    },
+    "startup-decoded.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/startup-decoded.json",
+      "sha256": "0da53461ff90f1c71910c2629330341985ee76ef52710b58428eb3d5f64c5690"
+    },
+    "offer-failure-context.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/offer-failure-context.stdout",
+      "sha256": "2321c1adf796818608d9c6e5216ed88b8df197a3b84efeff12b4f2169d3134e2"
+    },
+    "failure-System.evtx": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/offer-diagnostic/trial/failure-System.evtx",
+      "sha256": "8e11caf61307900feb8c95c8698fd3323232b8f4b07184413f03960fb8ce30b5"
+    }
+  },
+  "error_trace_loss": {
+    "events": 0,
+    "buffers": 0
+  },
+  "general_startup_trace_loss": {
+    "events": 2,
+    "buffers": 0
+  },
+  "kernel_faults_observed": 0,
+  "desktop_pids": {
+    "dwm": 1456,
+    "explorer": 5748
+  },
+  "note": "This diagnoses the earlier SearchHost fault. It does not close the fault or qualify global modern DDI/column scan. Existing WebView shader fault remains open. Restoration is underway."
+}

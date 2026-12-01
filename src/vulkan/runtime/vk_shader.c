@@ -243,12 +243,14 @@ cmp_stage_idx(const void *_a, const void *_b)
    return vk_shader_cmp_graphics_stages(a->stage, b->stage);
 }
 
-static nir_shader *
+static VkResult
 vk_shader_to_nir(struct vk_device *device,
                  const VkShaderCreateInfoEXT *info,
                  const struct vk_pipeline_robustness_state *rs,
-                 struct vk_sampler_state_array *embedded_samplers_out)
+                 struct vk_sampler_state_array *embedded_samplers_out,
+                 nir_shader **nir_out)
 {
+   *nir_out = NULL;
    const struct vk_device_shader_ops *ops = device->shader_ops;
    const struct vk_properties *properties = &device->physical->properties;
 
@@ -258,14 +260,15 @@ vk_shader_to_nir(struct vk_device *device,
    struct spirv_to_nir_options spirv_options =
       ops->get_spirv_options(device->physical, stage, rs);
 
-   nir_shader *nir = vk_spirv_to_nir(device,
+   nir_shader *nir = NULL;
+   VkResult result = vk_spirv_to_nir_with_result(device,
                                      info->pCode, info->codeSize,
                                      stage, info->pName,
                                      info->pSpecializationInfo,
                                      &spirv_options, nir_options,
-                                     false /* internal */, NULL);
-   if (nir == NULL)
-      return NULL;
+                                      false /* internal */, NULL, &nir);
+   if (result != VK_SUCCESS)
+      return result;
 
    vk_set_subgroup_size(
       nir, properties->subgroupSize, properties->minSubgroupSize,
@@ -290,7 +293,8 @@ vk_shader_to_nir(struct vk_device *device,
       NIR_PASS(_, nir, nir_opt_dce);
    }
 
-   return nir;
+   *nir_out = nir;
+   return VK_SUCCESS;
 }
 
 struct set_layouts {
@@ -620,11 +624,12 @@ vk_common_CreateShadersEXT(VkDevice _device,
             };
          } else {
             struct vk_sampler_state_array embedded_samplers = {0};
-            nir_shader *nir = vk_shader_to_nir(device, vk_info,
+            nir_shader *nir = NULL;
+            result = vk_shader_to_nir(device, vk_info,
                                                &vk_robustness_disabled,
-                                               &embedded_samplers);
-            if (nir == NULL) {
-               result = vk_errorf(device, VK_ERROR_UNKNOWN,
+                                               &embedded_samplers, &nir);
+            if (result != VK_SUCCESS) {
+               result = vk_errorf(device, result,
                                   "Failed to compile shader to NIR");
                break;
             }
@@ -674,11 +679,12 @@ vk_common_CreateShadersEXT(VkDevice _device,
       for (uint32_t l = 0; l < linked_count; l++) {
          const VkShaderCreateInfoEXT *vk_info = &pCreateInfos[linked[l].idx];
 
-         nir_shader *nir = vk_shader_to_nir(device, vk_info,
+         nir_shader *nir = NULL;
+         result = vk_shader_to_nir(device, vk_info,
                                             &vk_robustness_disabled,
-                                            &embedded_samplers[l]);
-         if (nir == NULL) {
-            result = vk_errorf(device, VK_ERROR_UNKNOWN,
+                                            &embedded_samplers[l], &nir);
+         if (result != VK_SUCCESS) {
+            result = vk_errorf(device, result,
                                "Failed to compile shader to NIR");
             break;
          }

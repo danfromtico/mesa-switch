@@ -545,6 +545,11 @@ wsi_dxgi_configure_image(const struct wsi_swapchain *chain,
    return VK_SUCCESS;
 }
 
+static void
+wsi_win32_image_finish(struct wsi_win32_swapchain *chain,
+                       const VkAllocationCallbacks *allocator,
+                       struct wsi_win32_image *image);
+
 static VkResult
 wsi_win32_image_init(VkDevice device_h,
                      struct wsi_win32_swapchain *chain,
@@ -557,6 +562,13 @@ wsi_win32_image_init(VkDevice device_h,
    if (result != VK_SUCCESS)
       return result;
 
+   /* The caller counts only complete images. This image is ours to unwind
+    * until initialization succeeds; wsi_create_image unwinds its own errors. */
+   const auto fail = [&](VkResult error) {
+      wsi_win32_image_finish(chain, allocator, image);
+      return error;
+   };
+
    VkIcdSurfaceWin32 *win32_surface = (VkIcdSurfaceWin32 *)create_info->surface;
    chain->wnd = win32_surface->hwnd;
    image->chain = chain;
@@ -566,11 +578,11 @@ wsi_win32_image_init(VkDevice device_h,
 
    HDC window_dc = GetDC(chain->wnd);
    if (!window_dc)
-      return VK_ERROR_SURFACE_LOST_KHR;
+      return fail(VK_ERROR_SURFACE_LOST_KHR);
    image->sw.dc = CreateCompatibleDC(window_dc);
    ReleaseDC(chain->wnd, window_dc);
    if (!image->sw.dc)
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
+      return fail(VK_ERROR_OUT_OF_HOST_MEMORY);
 
    BITMAPINFO info = {};
    info.bmiHeader.biSize = sizeof(info.bmiHeader);
@@ -583,15 +595,15 @@ wsi_win32_image_init(VkDevice device_h,
    image->sw.bmp = CreateDIBSection(image->sw.dc, &info, DIB_RGB_COLORS,
                                     &image->sw.ppvBits, NULL, 0);
    if (!image->sw.bmp || !image->sw.ppvBits)
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
+      return fail(VK_ERROR_OUT_OF_HOST_MEMORY);
 
    HGDIOBJ previous = SelectObject(image->sw.dc, image->sw.bmp);
    if (!previous || previous == HGDI_ERROR)
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
+      return fail(VK_ERROR_OUT_OF_HOST_MEMORY);
 
    BITMAP header;
    if (GetObject(image->sw.bmp, sizeof(BITMAP), &header) != sizeof(BITMAP))
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
+      return fail(VK_ERROR_OUT_OF_HOST_MEMORY);
    image->sw.bmp_row_pitch = header.bmWidthBytes;
 
    return VK_SUCCESS;

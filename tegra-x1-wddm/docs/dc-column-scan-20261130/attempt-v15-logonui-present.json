@@ -1,0 +1,258 @@
+{
+  "source": "de4c544fb2256f2ed44997e76cae22128be6b140",
+  "built_code": "42989e34a0e2a8da6410ba15b391693c2d3201e6",
+  "accepted_parent": "dd119d8a267b34434838e56048ded70bec776c80",
+  "boot": 131810,
+  "code": 0,
+  "one_use": true,
+  "token": 0,
+  "permanent": false,
+  "kernel_sha256": "1e25c153750ee1afc2eb88a63533d63c9b30ff1a689f3b6e11559f7a97a66e3d",
+  "loaded_processes": [
+    {
+      "modules": [
+        {
+          "path": "C:\\Windows\\system32\\dxgi.dll",
+          "sha256": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+          "bytes": 1810432,
+          "base": "00007ff9063a0000"
+        },
+        {
+          "path": "C:\\Windows\\system32\\dwmcore.dll",
+          "sha256": "72e4a0545913eed25cc75d59894b6963a44ece1338c9d89658caaf5e433ae301",
+          "bytes": 4071424,
+          "base": "00007ff905a50000"
+        },
+        {
+          "path": "C:\\Windows\\system32\\d3d11.dll",
+          "sha256": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+          "bytes": 4927488,
+          "base": "00007ff904490000"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-de4c544fb225\\app\\TegraGpuD3DVk.dll",
+          "sha256": "10142a3ca8c831054bcbe809f829ad9003e14ed5f4a8669d4e1bd6f0a79cac15",
+          "bytes": 6119424,
+          "base": "00007ff8f0c80000"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-de4c544fb225\\app\\libvulkan_nouveau.dll",
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "bytes": 28672,
+          "base": "00007ff8f17f0000"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-de4c544fb225\\app\\tg_nvk_arm64.DLL",
+          "sha256": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+          "bytes": 15675392,
+          "base": "00007ff8ef690000"
+        }
+      ],
+      "pid": 1388,
+      "name": "dwm",
+      "session": 1,
+      "start": "2026-12-01T09:19:01.6975104Z"
+    },
+    {
+      "modules": [
+        {
+          "path": "C:\\Windows\\System32\\dxgi.dll",
+          "sha256": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+          "bytes": 1810432,
+          "base": "00007ff9063a0000"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "sha256": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+          "bytes": 4927488,
+          "base": "00007ff904490000"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-de4c544fb225\\app\\TegraGpuD3DVk.dll",
+          "sha256": "10142a3ca8c831054bcbe809f829ad9003e14ed5f4a8669d4e1bd6f0a79cac15",
+          "bytes": 6119424,
+          "base": "00007ff8f0c80000"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-de4c544fb225\\app\\libvulkan_nouveau.dll",
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "bytes": 28672,
+          "base": "00007ff8f17f0000"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-de4c544fb225\\app\\tg_nvk_arm64.DLL",
+          "sha256": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+          "bytes": 15675392,
+          "base": "00007ff8ef690000"
+        }
+      ],
+      "pid": 1380,
+      "name": "LogonUI",
+      "session": 1,
+      "start": "2026-12-01T09:19:01.6963035Z"
+    }
+  ],
+  "physical_screen_observation": "No new physical-screen acceptance in this attempt; LogonUI remained, Explorer absent, four sampled active-surface pixels black.",
+  "active_dc": {
+    "utc": "2026-12-01T09:21:17.215Z",
+    "status": "00000000",
+    "requested_luid": "00000000000063aa",
+    "flags": 7,
+    "path_rotation": 2,
+    "source_visible": 1,
+    "target_active": 1,
+    "state_before": 0,
+    "state_after": 0,
+    "interrupt_status": 0,
+    "underflow": 6,
+    "options": 1073741824,
+    "pitch": 2880,
+    "h_offset": 0,
+    "v_offset": 0,
+    "surface_kind": 0,
+    "output_size": 83886800,
+    "prescaled_size": 83888960,
+    "dda": 268439552,
+    "panel_active": 83886800,
+    "address": "00000000e9908000",
+    "pending_address": "0000000000000000",
+    "displayed_address": "00000000e9908000",
+    "pending_present": 0,
+    "displayed_present": 17,
+    "rotation": 0,
+    "width": 720,
+    "height": 1280,
+    "pixels": [
+      {
+        "x": 180,
+        "y": 320,
+        "bgra": "ff000000"
+      },
+      {
+        "x": 540,
+        "y": 320,
+        "bgra": "ff000000"
+      },
+      {
+        "x": 180,
+        "y": 960,
+        "bgra": "ff000000"
+      },
+      {
+        "x": 540,
+        "y": 960,
+        "bgra": "ff000000"
+      }
+    ],
+    "pending_binding": {
+      "address": "0000000000000000",
+      "present": 0,
+      "submission": 0,
+      "width": 0,
+      "height": 0,
+      "pitch": 0,
+      "storage_rotation": 0,
+      "mode_rotation": 0,
+      "plane_rotation": 0,
+      "origin": 0,
+      "physical_rotation": 0,
+      "visible": 0
+    },
+    "displayed_binding": {
+      "address": "00000000e9908000",
+      "present": 17,
+      "submission": 18,
+      "width": 720,
+      "height": 1280,
+      "pitch": 2880,
+      "storage_rotation": 1,
+      "mode_rotation": 2,
+      "plane_rotation": 1,
+      "origin": 2,
+      "physical_rotation": 0,
+      "visible": 1
+    },
+    "next_submission": 18,
+    "completed_submission": 18
+  },
+  "physical_column_proved": false,
+  "rotation_tests_run": false,
+  "acceptance_qualified": false,
+  "candidate_promotion_blocked": true,
+  "startup_loss": {
+    "events": 995,
+    "buffers": 17
+  },
+  "focused_trace_loss": {
+    "events": 756,
+    "buffers": 0
+  },
+  "retained_error_counts": {
+    "d3d11:1820": 210,
+    "dxg:467": 69,
+    "umd:45": 102,
+    "umd:20": 102
+  },
+  "retained_stack_events": 210,
+  "first_retained_stack": "D3D11 PresentCompositionBuffers -> PresentImpl -> DriverInternalError -> RemoveContext -> RemoveDevice, before subsequent Vulkan VK_ERROR_DEVICE_LOST. ETL loss means this is not proof of the globally first error.",
+  "cause": "Still unresolved for this boot. The captured stack narrows the investigation to composition Present. Local Present1 rejects batches with SurfacesToPresent != 1, contrary to the documented multi-resource contract; the actual rejected argument is not yet captured. No claim that DC column hardware caused the failure.",
+  "global_policy_revert": "7bb4618f42234fb5aac44b95561e33580788ef5e",
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/restored-daily-qualified.json",
+    "sha256": "67481442d1afb4133bf1612dcf861449c4d4f898bcde00f6e6516cc089e18516"
+  },
+  "rollback_builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/global-default-reverted-qualified.json",
+    "sha256": "57016b611865f50d3cefcde155feee34ac847e1e003c7909283729d2765ac090"
+  },
+  "originals": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/startup-diagnostics.stdout",
+      "sha256": "2cdc7db89dfe693477c6f6353cb8793c87ffb24a5bb283fab1d2374244d40b56"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/startup-diagnostics.etl",
+      "sha256": "98e19ed102a47b8eb74c2d5c5d9b1589d7e16e5e4602940eac5bd7d29aa9371c"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/startup-diagnostics-decoded.json",
+      "sha256": "272c8aa3fc2cc928e5e4d50e214c952b0371ad159682a359130ee2a167956894"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/mapped-error-stacks.json",
+      "sha256": "dc826a4b120dd088b917f942e8f10437420600c72857982d9718caf3700c3c65"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/logonui-present-events.json",
+      "sha256": "fd053461e36efab753941cb543e26b08151005da48a6cf8e30ecc8b211ed921c"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/column-startup.etl",
+      "sha256": "7bb761f9b3d5c67e1d4e2a46d0c791dd16fd65fa47fed62af5fa47bcf112dbd2"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/column-startup.etl.receipt.json",
+      "sha256": "b2baf87a314a700fad53b198a9ced2bbff4db468aa651eff6228c38c3a91b0ba"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/startup-negotiation.json",
+      "sha256": "1239e36a2ddb3b9bec59db7aa01f21991042d11124b19b117878257c6d5e47e3"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/owned-evidence-qualified.json",
+      "sha256": "5639cafb4c96bb8f09025397176f961584dc0fba12eaa7456afe65b84ca87b66"
+    }
+  ],
+  "next": "Keep global-default modern DDI reverted. Repair and locally reproduce the composition-present contract before a scoped, explicitly selected application test; do not replay global login activation.",
+  "unexpected_restart_observed": false,
+  "transition_audit": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/trial-v15/transition-audit-readonly.stdout",
+    "sha256": "f0b79290a5ccbf72af98ad333d9e46185baf025d84cb1ad678d4f803b73e53a0"
+  },
+  "intentional_transition_boots": [
+    131723,
+    131810,
+    131902,
+    131990
+  ]
+}
