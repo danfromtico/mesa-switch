@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
+#include "display_abi.h"
 #include "work_queue.h"
 
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
@@ -152,6 +153,13 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
             clients.version=TG_NVDEC_CLIENT_QUERY_ABI;clients.size=sizeof(clients);
             RtlCopyMemory((UCHAR *)a->pOutputData+sizeof(struct tg_gpu_adapter_nvdec_info),
                           &clients,sizeof(clients));
+        }
+        if(a->OutputDataSize>=sizeof(struct tg_gpu_adapter_display_info)) {
+            const struct tg_gpu_display_info output={TG_DISPLAY_QUERY_ABI,sizeof(output),
+                e->DockScanout?TG_DISPLAY_QUERY_DP_SST:0,
+                e->DockScanout?TG_DISPLAY_MODE_720P60|TG_DISPLAY_MODE_1080P60:0};
+            RtlCopyMemory((UCHAR *)a->pOutputData+sizeof(struct tg_gpu_adapter_nvdec_clients_info),
+                &output,sizeof(output));
         }
         return STATUS_SUCCESS;
     }

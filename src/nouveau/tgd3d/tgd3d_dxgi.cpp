@@ -110,7 +110,8 @@ static bool scanout_resource(Device *dev, const Resource *res)
           runtime_is_primary(res->storage.runtime) && runtime_allocation(res->storage.runtime) &&
           (res->format == DXGI_FORMAT_B8G8R8A8_UNORM || res->format == DXGI_FORMAT_B8G8R8X8_UNORM) &&
           ((res->width == 720 && res->height == 1280) ||
-           (res->width == 1280 && res->height == 720)) && res->pitch == res->width * 4;
+           (res->width == 1280 && res->height == 720) ||
+           (res->width == 1920 && res->height == 1080)) && res->pitch == res->width * 4;
 }
 
 bool direct_flip_compatible(Device *dev, const Resource *source, const Resource *target)
@@ -168,12 +169,17 @@ static bool mpo_plane(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY &pl
    const auto &a = plane.PlaneAttributes;
    const bool quarter = a.Rotation == DXGI_DDI_MODE_ROTATION_ROTATE90 ||
                         a.Rotation == DXGI_DDI_MODE_ROTATION_ROTATE270;
+   const bool external = runtime_primary_external(res->storage.runtime);
+   const UINT target_width = external ? res->width : 720;
+   const UINT target_height = external ? res->height : 1280;
    if (a.Rotation < DXGI_DDI_MODE_ROTATION_IDENTITY ||
        a.Rotation > DXGI_DDI_MODE_ROTATION_ROTATE270 ||
-       res->width != (quarter ? 1280u : 720u) || res->height != (quarter ? 720u : 1280u) ||
+       (external && a.Rotation != DXGI_DDI_MODE_ROTATION_IDENTITY) ||
+       res->width != (quarter ? target_height : target_width) ||
+       res->height != (quarter ? target_width : target_height) ||
        a.Flags || !full_rect(a.SrcRect, res->width, res->height) ||
-       !full_rect(a.DstRect, 720, 1280) ||
-       !(full_rect(a.ClipRect, 720, 1280) ||
+       !full_rect(a.DstRect, target_width, target_height) ||
+       !(full_rect(a.ClipRect, target_width, target_height) ||
          (!a.ClipRect.left && !a.ClipRect.top && !a.ClipRect.right && !a.ClipRect.bottom)) ||
        a.Blend != DXGI_DDI_MULTIPLANE_OVERLAY_BLEND_OPAQUE ||
        a.VideoFrameFormat != DXGI_DDI_MULIIPLANE_OVERLAY_VIDEO_FRAME_FORMAT_PROGRESSIVE ||

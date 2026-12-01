@@ -3,6 +3,7 @@
 #include "../windows/work_queue.h"
 #include "../windows/allocation.h"
 #include "../windows/query.h"
+#include "display_abi.h"
 #include "../windows/adapter.h"
 #include "../windows/paging_dispatch.h"
 #include "../windows/submit_ddi.h"
@@ -1877,7 +1878,7 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
         .smmu_translation_enable0=1u<<22,.mc_flush=0x100};
     for(UINT form=0;form<3;++form) {
         memset(&clients,0xa5,sizeof(clients));clients.info.resource.base=request;
-        a.pOutputData=&clients;a.OutputDataSize=sizeof(clients);
+        a.pOutputData=&clients;a.OutputDataSize=sizeof(clients.info);
         a.pInputData=form==0?&request:(form==1?&clients.info.resource.base:NULL);
         a.InputDataSize=form==2?0:sizeof(request);
         CHECK(NT_SUCCESS(d->DxgkDdiQueryAdapterInfo(e,&a)));
@@ -1889,6 +1890,26 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(NT_SUCCESS(d->DxgkDdiQueryAdapterInfo(e,&a)));
     for(i=sizeof(clients.info.resource);i<sizeof(clients);++i)CHECK(((UCHAR *)&clients)[i]==0xa5);
     e->NvdecClients=saved_clients;
+    struct {struct tg_gpu_adapter_display_info info;UCHAR guard[16];} display_info;
+    const BOOLEAN saved_dock=e->DockScanout;
+    for(UINT supported=0;supported<2;++supported)for(UINT form=0;form<3;++form) {
+        e->DockScanout=(BOOLEAN)supported;memset(&display_info,0xa5,sizeof(display_info));
+        display_info.info.engines.resource.base=request;
+        a.pOutputData=&display_info;a.OutputDataSize=sizeof(display_info.info);
+        a.pInputData=form==0?&request:form==1?&display_info.info:NULL;
+        a.InputDataSize=form==2?0:sizeof(request);
+        CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
+        CHECK(display_info.info.engines.resource.base.size==48&&
+            !(display_info.info.engines.resource.base.flags&~3u));
+        CHECK(display_info.info.display.version==TG_DISPLAY_QUERY_ABI&&display_info.info.display.size==16&&
+            display_info.info.display.flags==(supported?TG_DISPLAY_QUERY_DP_SST:0)&&
+            display_info.info.display.modes==(supported?3u:0u));
+        for(i=0;i<sizeof(display_info.guard);++i)CHECK(display_info.guard[i]==0xa5);
+    }
+    memset(&display_info,0xa5,sizeof(display_info));a.OutputDataSize=sizeof(display_info.info)-1;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
+    for(i=152;i<sizeof(display_info);++i)CHECK(((UCHAR*)&display_info)[i]==0xa5);
+    e->DockScanout=saved_dock;
     a.pInputData=&request;a.InputDataSize=sizeof(request);
     a.pOutputData=&abi;a.OutputDataSize=sizeof(abi);
     const BOOLEAN saved_paging=e->PagingOnly,saved_identity=e->AdapterIdentityReady;

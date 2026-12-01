@@ -13,6 +13,7 @@
  */
 #include "tgd3d.h"
 #include "nouveau/vulkan/nvkmd/windows/allocation_abi.h"
+#include "nouveau/vulkan/nvkmd/windows/display_abi.h"
 #include "vulkan/util/vk_internal_exts.h"
 #include "vulkan/util/vk_wsi_win32_memory.h"
 
@@ -1110,6 +1111,33 @@ HRESULT runtime_shared_create(Device *dev, const D3D10DDIARG_CREATERESOURCE *des
    return S_OK;
 }
 
+static bool external_primary_extent(UINT width, UINT height)
+{
+   return (width == 1280 && height == 720) || (width == 1920 && height == 1080);
+}
+static bool external_primary_supported(Device *dev, UINT width, UINT height)
+{
+   Adapter *adapter=dev->adapter;
+   if(!adapter || !adapter->callbacks || !adapter->callbacks->pfnQueryAdapterInfoCb)
+      return false;
+   tg_gpu_adapter_display_info info={};
+   info.engines.resource.base.version=TG_GPU_ADAPTER_ABI;
+   info.engines.resource.base.size=sizeof(tg_gpu_adapter_info);
+   D3DDDICB_QUERYADAPTERINFO query={};
+   query.pPrivateDriverData=&info;query.PrivateDriverDataSize=sizeof(info);
+   if(FAILED(adapter->callbacks->pfnQueryAdapterInfoCb(adapter->hRTAdapter,&query)))return false;
+   const auto &base=info.engines.resource.base;
+   const uint64_t luid=(uint64_t)(uint32_t)base.luid_high<<32|base.luid_low;
+   const UINT mode=width==1280&&height==720?TG_DISPLAY_MODE_720P60:
+      width==1920&&height==1080?TG_DISPLAY_MODE_1080P60:0;
+   return mode && base.version==TG_GPU_ADAPTER_ABI && base.size==sizeof(base) && !base.reserved &&
+      base.vendor==0x10de && (base.chipset==0x12b||base.chipset==0x12e) &&
+      (base.flags&(TG_GPU_ADAPTER_LUID_VALID|TG_GPU_ADAPTER_NATIVE_SUBMIT))==
+         (TG_GPU_ADAPTER_LUID_VALID|TG_GPU_ADAPTER_NATIVE_SUBMIT) && luid && luid==adapter->luid &&
+      info.display.version==TG_DISPLAY_QUERY_ABI && info.display.size==sizeof(info.display) &&
+      info.display.flags==TG_DISPLAY_QUERY_DP_SST && !(info.display.modes&~3u) && (info.display.modes&mode);
+}
+
 HRESULT runtime_shared_open(Device *dev, const D3D10DDIARG_OPENRESOURCE *args,
                             D3D10DDI_HRTRESOURCE runtime, RuntimeResource **out,
                             RuntimeSharedDescription *description)
@@ -1134,9 +1162,11 @@ HRESULT runtime_shared_open(Device *dev, const D3D10DDIARG_OPENRESOURCE *args,
        * primaries remain panel-oriented; a direct DXGI primary may use DC
        * column scan. ModeRotation is display-mode metadata, not a second copy. */
       const bool quarter_turn = a.Rotation == D3DDDI_ROTATION_90 || a.Rotation == D3DDDI_ROTATION_270;
+      const bool external = external_primary_extent(a.Width, a.Height) &&
+         a.Rotation == D3DDDI_ROTATION_IDENTITY && a.ModeRotation <= D3DDDI_ROTATION_IDENTITY;
       const bool valid_extent = primary ?
-         (a.Width == (quarter_turn ? 1280u : 720u) && a.Height == (quarter_turn ? 720u : 1280u)) :
-         ((a.Width == 720 && a.Height == 1280) || (a.Width == 1280 && a.Height == 720));
+         ((a.Width == (quarter_turn ? 1280u : 720u) && a.Height == (quarter_turn ? 720u : 1280u)) || external) :
+         ((a.Width == 720 && a.Height == 1280) || external);
       if (a.Buffer.version != TG_GPU_ALLOCATION_ABI ||
           a.Buffer.flags != (TG_GPU_ALLOCATION_CPU_VISIBLE |
                              (primary ? TG_GPU_ALLOCATION_DISPLAY_PRIMARY : 0)) ||
@@ -1145,7 +1175,9 @@ HRESULT runtime_shared_open(Device *dev, const D3D10DDIARG_OPENRESOURCE *args,
           (!primary && a.Rotation != D3DDDI_ROTATION_IDENTITY) ||
           a.ModeRotation > D3DDDI_ROTATION_270 || (!primary && a.ModeRotation) ||
           !valid_extent || a.Pitch != a.Width * 4 ||
-          a.Buffer.bytes != UINT64_C(720) * 1280 * 4)
+          a.Buffer.bytes != uint64_t(a.Width) * a.Height * 4)
+         return DXGI_ERROR_UNSUPPORTED;
+      if(external && (primary || a.Width==1920) && !external_primary_supported(dev,a.Width,a.Height))
          return DXGI_ERROR_UNSUPPORTED;
       RuntimeResource *p = nullptr;
       HRESULT hr = create_owner(dev, runtime, &p);
@@ -1252,7 +1284,15 @@ HRESULT runtime_primary_create(Device *dev, const D3D10DDIARG_CREATERESOURCE *de
       DXGI_DDI_MODE_ROTATION_IDENTITY : mode_rotation;
    const bool quarter_turn = storage_rotation == DXGI_DDI_MODE_ROTATION_ROTATE90 ||
       storage_rotation == DXGI_DDI_MODE_ROTATION_ROTATE270;
-   const UINT width = quarter_turn ? 1280 : 720, height = quarter_turn ? 720 : 1280;
+   /* External identity modes use the same allocation ABI. The KMD still
+    * admits them only with real board resources and a compatible VidPN;
+    * dimensions alone do not grant a new hardware path on Lite. */
+   const bool external = mode_rotation == DXGI_DDI_MODE_ROTATION_IDENTITY &&
+      external_primary_extent(primary.ModeDesc.Width, primary.ModeDesc.Height);
+   if(external && !external_primary_supported(dev,primary.ModeDesc.Width,primary.ModeDesc.Height))
+      return DXGI_ERROR_UNSUPPORTED;
+   const UINT width = external ? primary.ModeDesc.Width : quarter_turn ? 1280 : 720;
+   const UINT height = external ? primary.ModeDesc.Height : quarter_turn ? 720 : 1280;
    if (desc->ResourceDimension != D3D10DDIRESOURCE_TEXTURE2D ||
        (desc->Format != DXGI_FORMAT_B8G8R8A8_UNORM &&
         desc->Format != DXGI_FORMAT_B8G8R8X8_UNORM) || desc->MipLevels != 1 ||
@@ -1343,6 +1383,13 @@ HRESULT runtime_set_display_mode(RuntimeResource *p, Device *dev, UINT subresour
 }
 
 bool runtime_is_primary(const RuntimeResource *p) { return p && p->primary; }
+bool runtime_primary_external(const RuntimeResource *p)
+{
+   if (!runtime_is_primary(p)) return false;
+   const auto &a = p->primary_layout;
+   return external_primary_extent(a.Width, a.Height) &&
+          a.Rotation == D3DDDI_ROTATION_IDENTITY && a.ModeRotation <= D3DDDI_ROTATION_IDENTITY;
+}
 bool runtime_is_displayable(const RuntimeResource *p)
 {
    return p && (p->memory.version == WSI_WIN32_MEMORY_DISPLAYABLE_VERSION ||

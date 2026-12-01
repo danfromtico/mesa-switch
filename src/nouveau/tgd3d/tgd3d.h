@@ -830,6 +830,9 @@ HRESULT runtime_queue_quiesce(Device *dev);
 HRESULT runtime_queue_finish(Device *dev);
 HRESULT runtime_set_display_mode(RuntimeResource *resource, Device *dev, UINT subresource);
 bool runtime_is_primary(const RuntimeResource *resource);
+/* Immutable allocation geometry distinguishes DP identity from the panel's
+ * 1280x720 column scan. No board-name inference in the common user-mode DLL. */
+bool runtime_primary_external(const RuntimeResource *resource);
 bool runtime_is_displayable(const RuntimeResource *resource);
 bool runtime_primary_compatible(const RuntimeResource *source, const RuntimeResource *target);
 D3DKMT_HANDLE runtime_allocation(const RuntimeResource *resource);
