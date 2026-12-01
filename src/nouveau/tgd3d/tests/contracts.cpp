@@ -3325,6 +3325,8 @@ static void export_dxbc(const char *inputPath, const char *outputPath)
 
 void ddi11_contracts();
 void device_contracts();
+void legacy9_blend_contracts();
+void legacy9_blend_ddi_contracts();
 void overlap_contracts();
 void offer_contracts();
 void video_contracts();
@@ -3333,6 +3335,8 @@ void frame_pacing_contracts();
 int main(int argc, char **argv)
 {
    device_contracts();
+   legacy9_blend_contracts();
+   legacy9_blend_ddi_contracts();
    video_contracts();
    clear_view_dimensions_contract();
    if (argc == 4 && !strcmp(argv[1], "--export-dxbc")) {

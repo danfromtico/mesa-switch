@@ -2,6 +2,7 @@
  * Fixed-function D3D9 color drawing from a transformed stream zero.
  */
 #include "tgd3d_legacy9.h"
+#include "tgd3d_legacy9_blend.h"
 #include "shaders/legacy9_color.h"
 #include <algorithm>
 #include <array>
@@ -45,6 +46,9 @@ struct DrawState {
    RECT scissor{};
    RasterizerState raster{};
    DepthStencilState depth{};
+   BlendParameters blendParameters{};
+   BlendState blend{};
+   float blendConstant[4]{1, 1, 1, 1};
    ElementLayout layout{}, textureLayout{};
    TextureStage stage{};
    UINT addressU = D3DTADDRESS_WRAP, addressV = D3DTADDRESS_WRAP;
@@ -61,8 +65,14 @@ struct DrawState {
    UINT capacity = 0;
 };
 
+static void encode_blend(const LegacyDevice *dev, DrawState &s);
+
 void draw_target_changed(LegacyDevice *dev)
 {
+   if (dev->draw) {
+      encode_blend(dev, *dev->draw);
+      dev->slot.state->dirty |= DIRTY_BLEND;
+   }
    if (dev->draw && dev->target) {
       dev->draw->viewport = {0, 0, dev->target->width, dev->target->height};
       dev->draw->scissor = dev->target->bounds();
@@ -83,6 +93,18 @@ RECT clear_bounds(const LegacyDevice *dev)
       return clipped;
    }
    return bounds;
+}
+
+static void encode_blend(const LegacyDevice *dev, DrawState &s)
+{
+   const FormatInfo *format = dev->target ? format_info(dev->target->format) : nullptr;
+   s.blend.desc.BlendEnable[0] = s.blendParameters.enabled;
+   s.blend.desc.RenderTargetWriteMask[0] = s.blendParameters.writeMask;
+   s.blend.equations[0] = s.blendParameters.equation(format && (format->flags & FMT_ALPHA_ONE));
+   s.blend.usesBlendFactor = s.blendParameters.uses_constant();
+   s.blend.dualSource = false;
+   s.blend.dualSourceEncoded = true;
+   s.blendParameters.constants(s.blendConstant);
 }
 
 static DrawState *draw_state(LegacyDevice *dev)
@@ -310,14 +332,8 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_POINTSCALEENABLE: case D3DDDIRS_INDEXEDVERTEXBLENDENABLE:
    case D3DDDIRS_ENABLEADAPTIVETESSELLATION: case D3DDDIRS_TWOSIDEDSTENCILMODE:
    case D3DDDIRS_ANTIALIASEDLINEENABLE: case D3DDDIRS_SRGBWRITEENABLE:
-   case D3DDDIRS_SEPARATEALPHABLENDENABLE: case D3DDDIRS_DEPTHBIAS: case D3DDDIRS_SLOPESCALEDEPTHBIAS:
+   case D3DDDIRS_DEPTHBIAS: case D3DDDIRS_SLOPESCALEDEPTHBIAS:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDIRS_SRCBLEND: case D3DDDIRS_SRCBLENDALPHA:
-      return value == D3DBLEND_ONE ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDIRS_DESTBLEND: case D3DDDIRS_DESTBLENDALPHA:
-      return value == D3DBLEND_ZERO ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDIRS_BLENDOP: case D3DDDIRS_BLENDOPALPHA:
-      return value == D3DBLENDOP_ADD ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDIRS_MULTISAMPLEMASK: case D3DDDIRS_TEXTUREFACTOR:
       return value == UINT32_MAX ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDIRS_CLIPPING:
@@ -338,7 +354,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_POINTSIZE: case D3DDDIRS_POINTSIZE_MIN: case D3DDDIRS_POINTSIZE_MAX:
    case D3DDDIRS_POINTSCALE_A: case D3DDDIRS_POINTSCALE_B: case D3DDDIRS_POINTSCALE_C:
    case D3DDDIRS_MULTISAMPLEANTIALIAS: case D3DDDIRS_COLORWRITEENABLE1:
-   case D3DDDIRS_COLORWRITEENABLE2: case D3DDDIRS_COLORWRITEENABLE3: case D3DDDIRS_BLENDFACTOR:
+   case D3DDDIRS_COLORWRITEENABLE2: case D3DDDIRS_COLORWRITEENABLE3:
    case D3DDDIRS_PATCHEDGESTYLE: case D3DDDIRS_PATCHSEGMENTS: case D3DDDIRS_TWEENFACTOR:
    case D3DDDIRS_POSITIONDEGREE: case D3DDDIRS_NORMALDEGREE: case D3DDDIRS_MINTESSELLATIONLEVEL:
    case D3DDDIRS_MAXTESSELLATIONLEVEL: case D3DDDIRS_ADAPTIVETESS_X: case D3DDDIRS_ADAPTIVETESS_Y:
@@ -356,6 +372,18 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
+   switch (s->blendParameters.update(UINT(args->State), args->Value)) {
+   case BlendUpdate::Invalid: return E_INVALIDARG;
+   case BlendUpdate::Unsupported: return D3DERR_NOTAVAILABLE;
+   case BlendUpdate::Unchanged: return S_OK;
+   case BlendUpdate::Changed:
+      encode_blend(dev, *s);
+      // The object is mutable. Rebinding the same pointer must not hide a
+      // changed equation or mask, and must not clear any already pending work.
+      dev->slot.state->dirty |= DIRTY_BLEND;
+      return S_OK;
+   case BlendUpdate::Unhandled: break;
+   }
    switch (static_cast<D3DRENDERSTATETYPE>(args->State)) {
    case D3DRS_CULLMODE:
       switch (args->Value) {
@@ -379,8 +407,7 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       return S_OK;
    case D3DRS_FILLMODE: return args->Value == D3DFILL_SOLID ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SHADEMODE: return args->Value == D3DSHADE_GOURAUD ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DRS_COLORWRITEENABLE: return args->Value == 15 ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DRS_ZENABLE: case D3DRS_ALPHABLENDENABLE: case D3DRS_ALPHATESTENABLE:
+   case D3DRS_ZENABLE: case D3DRS_ALPHATESTENABLE:
    case D3DRS_FOGENABLE: case D3DRS_STENCILENABLE:
       return args->Value == FALSE ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SCISSORTESTENABLE:
@@ -713,6 +740,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    table.pfnSetScissorRects(h, 1, 0, &scissor);
    table.pfnSetRasterizerState(h, {&s->raster});
    table.pfnSetDepthStencilState(h, {&s->depth}, 0);
+   table.pfnSetBlendState(h, {&s->blend}, s->blendConstant, UINT_MAX);
    table.pfnDraw(h, count, 0);
    dev->target->shadowCurrent = false;
    return dev->error;
@@ -765,6 +793,8 @@ void destroy_draw_state(LegacyDevice *dev)
    auto &table = dev->graphics;
    const auto h = dev->handle();
    table.pfnIaSetInputLayout(h, {});
+   const FLOAT defaultBlend[4]{1, 1, 1, 1};
+   table.pfnSetBlendState(h, {}, defaultBlend, UINT_MAX);
    table.pfnSetDepthStencilState(h, {}, 0);
    table.pfnSetRasterizerState(h, {});
    if (s->capacity)
