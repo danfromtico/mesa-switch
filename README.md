@@ -14,24 +14,24 @@ also remains unresolved. [Game results and remaining work](tegra-x1-wddm/docs/ga
 
 ### Switch Lite (HDH-001): selected daily GPU baseline
 
-The December 1 qualification selects the integrated source `b8bda034c02e`
-(driver production code identical to the tested `287fed4d6edc`). On one-use
-boot **131085**, the GPU reported **Code 0** and ARM64, x64, ARM64EC and the
-private x86 clients all rendered verified hardware pixels and exited normally.
-LibreQuake displayed a 960×540 level on the panel and a recorded repeat exited
-with code zero. DWM retained the same process throughout these accepted runs.
-The game was capped at 60 FPS; this qualification does not measure its frame rate.
-[Qualification and full hashes](tegra-x1-wddm/docs/four-board-lite-20261130/qualification.json) ·
+The December 1 Q27 qualification selects integrated source `dd119d8a267b`
+(the complete tracked tree matches actual build `ddf4e1c19570`). On one-use
+boot **131625**, all four ABI clients passed MSAA, color TIR and independent
+render-target blending. Native **FL11_1 is enabled by default** when the backend
+provides the full required contract. Four matched predecessor drawing cases,
+five NVK entry points and native LibreQuake scene/menu/resize/normal exit also
+passed. The game ran uncapped with VSync off; no FPS improvement is claimed.
+[Qualification and full hashes](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/qualification.json) ·
 [Selected baseline](tegra-x1-wddm/docs/graphics-baseline.json)
 
 | Component | Implementation / entry | SHA-256 prefix |
 | --- | --- | --- |
 | WDDM kernel driver 0.1.0.158 | `tegragpurender.sys` | `60b362f8c04f` |
-| tgd3d | Complete ARM64X `TegraGpuD3DVk.dll`, with native ARM64 and ARM64EC implementations | `2f64c6564ea0` |
-| NVK native ARM64 | `tg_nvk_arm64.dll` | `668032b42043` |
-| NVK x64 / ARM64EC clients | ARM64EC implementation in the retained `tg_nvk_x64.dll` slot | `4183d182f2c4` |
+| tgd3d | Complete ARM64X `TegraGpuD3DVk.dll`, with native ARM64 and ARM64EC implementations | `5edaa5824c3c` |
+| NVK native ARM64 | `tg_nvk_arm64.dll` | `324b65536856` |
+| NVK x64 / ARM64EC clients | ARM64EC implementation in the retained `tg_nvk_x64.dll` slot | `39e6c9222b5f` |
 | NVK system entry | Existing ARM64X routing `libvulkan_nouveau.dll` | `3ca2d9eb0fdf` |
-| Private x86 tgd3d / NVK | Existing private ICD entry | `b59d1b9436aa` / `4c5a3dafd73f` |
+| Private x86 tgd3d / NVK | Existing private ICD entry | `20e5bc5f2ff6` / `f9b27346cf78` |
 
 The integrated changes retain the previously accepted Lite optimizations and
 system entries, add bounded submission/lifecycle waits and allocation retries,
@@ -45,11 +45,11 @@ fault is fixed. [Incident ledger and workarounds](tegra-x1-wddm/docs/open-faults
 This trial used the existing Lite firmware, audio and Wi-Fi drivers. The accepted
 display path remains fixed landscape with GPU prerotation and DC row scan.
 DC column scan, orientation transitions, dock/DP output and replacement board
-firmware are outside this acceptance. The previous `5c5842f20745` GPU package
+firmware are outside this acceptance. The previous accepted `b8bda034c02e` / `287fed4d6edc` GPU package
 is retained for rollback. Permanent boot permission was restored through the repository's qualified
 promotion procedure after this acceptance, with no additional restart.
-[Permanent permission receipt](tegra-x1-wddm/docs/four-board-lite-20261130/permanent-permission.json).
-[Acceptance details](tegra-x1-wddm/docs/four-board-lite-20261130/README.md)
+[Permanent permission receipt](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/permanent-permission.json).
+[Acceptance details](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/README.md)
 
 ### Initial Switch, revised Switch and OLED
 
