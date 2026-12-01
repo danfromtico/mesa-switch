@@ -2271,6 +2271,216 @@
       "daily_workaround": "Use the selected B0 daily driver. Do not arm the native nonstall count candidate or trial a worker wake on this evidence.",
       "close_when": "Obtain independently durable, source-qualified arm/pending/ack/disarm and boot or dump evidence, explain the unresponsive interval and verify fault, reset and power teardown before any repeat of the trigger.",
       "resolution": null
+    },
+    {
+      "id": "SWITCH-ROTATION-TRANSITION-RESTART-20261116",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "rotation-transition",
+        "dc-column-scan",
+        "presentation"
+      ],
+      "trigger": "Historical Windows direction changes on 2026-11-16: ordinary 90-degree mode application on one candidate, restore after a short 90-degree picture on another, and the final 180-to90 return on the fixed row-scan stack. These are distinct episodes, not one attributed hardware failure.",
+      "cause": "Unknown. Preserved evidence does not identify the failing DDI, GPU operation or resource retirement. The short 90-degree picture was 720x1280/pitch2880 with ColumnScanObserved=false; it does not prove a column-scan failure or pass. Some native tails were zero-filled or unsealed.",
+      "daily_workaround": "Retain the currently selected fixed 90-degree row-scan baseline. Resolve current device identity from the authoritative current-baseline pointer before any restoration. Do not replay the old failed combinations.",
+      "close_when": "Establish a supported cause or exclusion for each relevant direction-transition episode from attributable evidence, implement any necessary correction, and qualify corresponding entry/exit and backing retirement on the actual Switch with explicit one-use permission and component hashes. CPU models, screenshots or Code0 alone do not close this fault.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/COLUMN_SCAN_HISTORY_AUDIT_20261116.md",
+        "tegra-x1-wddm/docs/ROW_SCAN_ROTATION_EVIDENCE_20261116.md",
+        "tegra-x1-wddm/docs/ROW_SCAN_BASELINE_20261116.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/COLUMN_SCAN_HISTORY_AUDIT_20261116.md": "633c1401ceca04ded14ce3d5942f7722e03eea24d34c89bb0dfa9cb43c577297",
+        "tegra-x1-wddm/docs/ROW_SCAN_ROTATION_EVIDENCE_20261116.md": "d26ef876db52ad8d27474aca283130185e14b5ac541e9cc7dbee0e1b32f16e85",
+        "tegra-x1-wddm/docs/ROW_SCAN_BASELINE_20261116.json": "e6da70e66652eea487fcf78011d1b326379cf72ed6258e96fc6ad2b982ce9817"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
+    },
+    {
+      "id": "DC-CAPS-CODE43-127335",
+      "status": "open",
+      "kind": "startup-code43",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation"
+      ],
+      "trigger": "One-use activation of a11e58bfd6ef582dd337a70191debbd8a76ab7e0 KMD362929 on boot127335 after adding the WDDM2.2 single-primary MPO rotation caps.",
+      "cause": "The matched Windows kernel has a static initialization check that rejects SupportMultiPlaneOverlay=1 with SupportDirectFlip=0. The failed candidate advertised those values. Its native permit, hardware and panel startup succeeded, followed by Code43 without native DWM. The live return from the capability check was not recorded. No direction operation or unexpected restart was observed.",
+      "daily_workaround": "Restore the latest authoritative selected daily component combination. Do not replay a11e58b/362929 unchanged.",
+      "close_when": "Locate the post-start activation failure using attributable Windows/KMD evidence, correct it, and qualify a revised candidate under one-use permission with native DWM, full component hashes, true column layout, direction transitions and recovery.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-a11-code43.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/code43-static-gate.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-a11-code43.json": "04059e8a6cbe3ce20c90dc44d61a8cf664c75495261f8b0ed1b45920426cfa2a"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
+    },
+    {
+      "id": "DC-SCANOUT-STARTUP-RESTART-128633",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation",
+        "scanout-segment-startup"
+      ],
+      "trigger": "One-use activation of 59cda041a6cc with the size-negotiated scanout segment. One marked shutdown on boot 128541 was followed by kernel boots 128633 and 128647 and System 41/6008.",
+      "cause": "The interrupted boot reached native DWM and a real 200 MiB scanout segment. Windows queued six MPO3 PresentIds and received address-based VSync reports instead of those IDs. Five adapter resets followed with the render fences complete. The OS shutdown cause remains open. The follow-up candidate encountered a separate device-recreation loop.",
+      "daily_workaround": "Use the current accepted daily selection and its verified recovery material. Keep this candidate disabled.",
+      "close_when": "Locate or independently exclude the cause of the interrupted startup and validate a corrected startup under one-use permission. Verify native DWM, the intended segment, matched active DC and primary layout, direction transitions and restoration.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/boot-128633-system-trace.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-59cda-restart.json": "fc1f19b238837325c25f04518a69df684ef8673d23f5f433897306fd1c8b76a0",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/boot-128633-system-trace.json": "0019e4f11ec59c3cea098bc71727e26d304f389ac94f78c012eee7c460661a70"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
+    },
+    {
+      "id": "DC-MPO-DWM-RECREATE-129206",
+      "status": "open",
+      "kind": "presentation-device-removal",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation",
+        "mpo-completion"
+      ],
+      "trigger": "One-use startup of 73f3feb45c68 with the full scanout segment and corrected VBlank dispatch. DWM repeatedly recreated its native device while Window A remained hidden.",
+      "cause": "DWM marked each sampled graphics device in error before the UMD observed removal. The triggering user-mode call and its underlying error remain unresolved. Windows requested the source be hidden; the display window enable bit was clear.",
+      "daily_workaround": "Use the latest accepted daily profile. Keep this candidate disabled.",
+      "close_when": "Identify the first failing user-mode operation, verify stable DWM, successful distinct MPO3 flip completions and a visible matched DC layout on a materially corrected candidate, then qualify direction changes and recovery.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-73f3-device-removal.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-73f3-device-removal.json": "02afa501d003103501b5cd043230c5f40b439139c6caf1dc45d706b12a4dc1d0"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
+    },
+    {
+      "id": "FOURBOARD-DDI11-PRIVATE-QUEUE-130244",
+      "status": "closed",
+      "kind": "device-creation",
+      "affected_scopes": [
+        "tgd3d",
+        "private-x86",
+        "ddi11-runtime-queue"
+      ],
+      "trigger": "On one-use Lite boot130244, previously accepted state-template-private-x86 creates the UMD adapter but CreateDevice returns887a0004. All three 64-bit hardware clients pass; GPU remainsCode0 andDWM pid1464 unchanged.",
+      "evidence": [
+        "tegra-x1-wddm/docs/four-board-lite-20261130/x86-private-130244.json"
+      ],
+      "cause": "DDI11 now always requests runtime_queue_prepare, but the accepted private client lacks optional SubmitCommand/sync callbacks. Admission returns DXGI_ERROR_UNSUPPORTED before queue state allocation. Restore the prior ICD-owned path only for this unsupported optional callback table; preserve mandatory callback and real operation errors.",
+      "daily_workaround": "Restored the exact previously accepted5c5842 baseline. Keep the four-board candidate unselected until the repaired private entry and affected ABI implementations pass.",
+      "close_when": "Retest the identical x86 private client with correct16/16 pixels, exact loaded component hashes and normal cleanup; recheck affected64-bit implementations after the shared UMD change.",
+      "resolution": {
+        "root_cause": "The private DDI11 client lacks optional queue-submit/fence callbacks; rejecting the entire device was a compatibility regression.",
+        "root_cause_confirmed": true,
+        "commit": "679f68807ad7658c99fb458c9af97c0e82e8698e",
+        "components": {
+          "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+          "TegraGpuD3DVk.dll": "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+          "libvulkan_nouveau.dll": "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+        },
+        "causal_evidence_file": "tegra-x1-wddm/docs/four-board-lite-20261130/x86-private-queue-cause.json",
+        "causal_evidence_sha256": "0e217f5a3272b8989cc0902e692a919ff137b1633d3f13b7eb1e944bc88ffbfb",
+        "original_scenario_runs": [
+          {
+            "name": "x86",
+            "passed": true,
+            "before_boot": 131085,
+            "after_boot": 131085,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x86-131085.json",
+            "evidence_sha256": "7f99fc31e886dbcab59fd6988a4eaa7fe2192fd37dc7be1a7ad08a7d248ad4f8"
+          },
+          {
+            "name": "x86-2",
+            "passed": true,
+            "before_boot": 131085,
+            "after_boot": 131085,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x86-2-131085.json",
+            "evidence_sha256": "a12ec2099fce973fcbeef04237f24c4e7b06d797d456dfefc7cba8bf3ff64720"
+          },
+          {
+            "name": "x86-3",
+            "passed": true,
+            "before_boot": 131085,
+            "after_boot": 131085,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x86-3-131085.json",
+            "evidence_sha256": "5f267c6b4be4c1bb36095e40d7e0e8cb4a2b0fa8b4c97245af3289b510be6655"
+          }
+        ]
+      }
+    },
+    {
+      "id": "LITE-BASELINE-PNP-STOP-BLACK-130334",
+      "status": "open",
+      "kind": "stop-hang",
+      "affected_scopes": [
+        "boot-recovery",
+        "device-lifecycle",
+        "presentation"
+      ],
+      "trigger": "During candidate2 preparation on restored accepted baseline boot130334, after revoking its permanent grant, Disable-PnpDevice did not return within150s. User observed black screen. The journal ended at pnp-stop-enter; SSH stayed reachable. Candidate2 was not installed or armed.",
+      "evidence": [
+        "tegra-x1-wddm/docs/four-board-lite-20261130/baseline-pnp-stop-130334.json"
+      ],
+      "cause": "Not yet determined. The selected/live file was accepted KMD31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3, directorylite-kmd-5c5842f20745. The exact controller was terminated; closed-gate recovery reboot requested and user elected to restart manually. Do not attribute this stop hang to the uninstalled repaired candidate.",
+      "daily_workaround": "Use the exact accepted package. Avoid live PnP disable/re-enable transitions; change packages only after a controlled closed-grant boot. Confirm recovery before further trials.",
+      "close_when": "Identify the blocked PnP/driver boundary and validate ordinary stop, display recovery and resource cleanup with exact loaded component evidence. User-observed black screen alone is not a root cause.",
+      "resolution": null,
+      "owner_disposition": {
+        "disposition": "closed_by_explicit_owner_instruction",
+        "user_instruction": "黑屏停用问题直接销案",
+        "utc": "2026-12-01T04:37:48.359327+00:00",
+        "root_cause_determined": false,
+        "meaning": "Administrative closure at owner request, not a claim that the PnP stop hang was diagnosed or repaired. Retain the evidence and use cold closed-grant transitions.",
+        "investigation_status": "closed_at_owner_request",
+        "technical_status": "Undiagnosed observation retained for baseline comparison; no repair or root-cause claim."
+      }
+    },
+    {
+      "id": "FOURBOARD-DWM-DESCRIPTOR-POOL-130884",
+      "status": "open",
+      "kind": "user-mode-crash",
+      "affected_scopes": [
+        "presentation",
+        "tgd3d",
+        "descriptor-pool-lifetime"
+      ],
+      "trigger": "On one-use candidate679f boot130884, during the persistent foreground LibreQuake attempt, DWM1448 crashed in tg_nvk_arm64.dll+0xcf840. DWM restarted as7464; user later confirmed the current screen was not stuck. No OS reboot observed in the same interval.",
+      "evidence": [
+        "tegra-x1-wddm/docs/four-board-lite-20261130/dwm-descriptor-pool-130884.json"
+      ],
+      "cause": "Dump5635a179 confirms a buffer-descriptor write through an invalid pool-derived address. The pool referenced by active framePools has zero backing refcount and an invalid VMA hole. Use after pool destruction is the leading hypothesis; exact owner/free interleaving is not yet proved.",
+      "daily_workaround": "Keep this package as a one-use candidate. Exact accepted rollback is lite-kmd-5c5842f20745. Do not treat the earlier short ABI/game cases as evidence that this later DWM crash did not happen.",
+      "close_when": "Identify and repair pool ownership/lifetime; reproduce the original trigger with the fixed components, actual loaded hashes, normal exit and stable DWM, and satisfy the repository closure checks.",
+      "resolution": null
     }
   ],
   "independent_qualifications": [

@@ -1,0 +1,47 @@
+{
+  "boot": 130334,
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745",
+  "sys": "31A0A7CA842D3B28F6FBBB1726B7027D58FEEAD6047DBC5228EF11AAA95645A3",
+  "controller": [
+    {
+      "ProcessId": 1004,
+      "ParentProcessId": 2704,
+      "CreationDate": "/Date(1796097520122)/",
+      "CommandLine": "powershell.exe  -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:/ProgramData/SwitchWOA/FourBoardLite-20261130/candidate2-activate.ps1"
+    }
+  ],
+  "utc": "2026-12-01T04:04:51.091982+00:00",
+  "user_observation": "Black screen during candidate2 transition, asked whether reboot and whether restored",
+  "phase": "Restore accepted baseline first; pause further candidate tests until recovery confirmed",
+  "candidate2_not_installed": true,
+  "pnp_journal_last_step": "pnp-stop-enter",
+  "controller_pid": 1004,
+  "controller_termination_requested": true,
+  "new_candidate_umd_fix": "679f68807ad7658c99fb458c9af97c0e82e8698e",
+  "candidate2_not_tested": true,
+  "manual_reboot": {
+    "user_instruction": "我来重启吧",
+    "utc": "2026-12-01T04:06:06.733024+00:00",
+    "state": "user handles this restart; assistant read-only until new boot observed",
+    "previous_recovery_restart_request_accepted": true,
+    "previous_controller_exit_observed": true
+  },
+  "evidence_refs": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/candidate2-close-observed.jsonl",
+      "sha256": "0c6acede789e0bc0ae61f980ab17bad05e55900ed7b2fe8bc900458e43df9931"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/candidate2-activate.json",
+      "sha256": "133dc349f3b8c25900b0bdc21ee6aa63bd65a940fa0d8709e4adb628e9bdc23e"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/black-screen-controller-state.stdout",
+      "sha256": "250078ceee4c991e7e8f0d0704b2c6b2fc407d2baf79d9dcd9bcb9e9dbdfd050"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/black-screen-recovery-reboot-2.stdout",
+      "sha256": "c895f69eefcce9c01c67fdc4b5ebb241be5034792cc2074556fafd1e1b360a84"
+    }
+  ]
+}

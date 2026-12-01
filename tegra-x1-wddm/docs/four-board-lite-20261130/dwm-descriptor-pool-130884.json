@@ -1,0 +1,52 @@
+{
+  "utc": "2026-12-01T05:04:51.047097+00:00",
+  "source": "679f68807ad7658c99fb458c9af97c0e82e8698e",
+  "boot": 130884,
+  "process_id": 1448,
+  "thread_id": 2352,
+  "exception": "0xc0000005",
+  "module": "tg_nvk_arm64.DLL",
+  "rva": "0xcf840",
+  "instruction": "stp x11, x12, [x14]",
+  "write_target": "0x3f08161ab85a1900",
+  "caller": "TegraGpuD3DVk.dll +0x113b0, tgd3d::bind_constant_buffers",
+  "descriptor_set": "0x20d57aebd60",
+  "pool": "0x20d579c5840",
+  "pool_map": "0x20d58bef000",
+  "set_offset": "0x3f08140d5f9b2900",
+  "set_size": 1280,
+  "pool_bytes": 950272,
+  "findings": [
+    "The descriptor set is linked to a pool referenced by current Device.framePools.",
+    "Its offset exceeds the entire pool, and base_map+offset exactly reproduces the exception target.",
+    "The pool backing nvkmd_mem refcount is zero.",
+    "The VMA hole node points into data resembling a reused DWM allocation, not a valid c0ffee descriptor heap range.",
+    "Worker2840 stack remnants include the same pool/backing pointers and runtime_evict; these are stale stack remnants, not a live unwound trimming call."
+  ],
+  "conclusion": "Confirmed invalid descriptor pool allocation state and resulting write AV; pool reuse after destruction is the leading hypothesis. Exact destruction/ownership race not yet proven.",
+  "not_claimed": [
+    "Root cause fully identified",
+    "NVK independently caused the corruption",
+    "Physical screen frozen at user observation",
+    "Fix or stable baseline qualification"
+  ],
+  "publication": false,
+  "permanent_grant": false,
+  "dump": {
+    "path": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/dwm-crash-130884/dwm.exe.1448.dmp",
+    "bytes": 389673061,
+    "sha256": "5635a179b422751f369e9d9054403d5d143bc3250897ed98ba7d5b6d9fbce0f2"
+  },
+  "loaded": {
+    "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "TegraGpuD3DVk.dll": "d09f1de1b0db4ef70344d51e48caab02a367315c05666e8c807cb44c0bbf1717",
+    "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+  },
+  "user_observation": "没有卡住",
+  "application_records": [
+    67199,
+    67203,
+    67211,
+    67212
+  ]
+}

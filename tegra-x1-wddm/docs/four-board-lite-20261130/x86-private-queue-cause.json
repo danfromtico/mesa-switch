@@ -1,0 +1,11 @@
+{
+  "root_cause": "The DDI11 path requested optional submit/fence callbacks even when the accepted private client does not provide them.",
+  "fix_commit": "679f68807ad7658c99fb458c9af97c0e82e8698e",
+  "fix": "Reject the incomplete optional queue contract before allocation and retain the existing ICD-owned path. Real errors still propagate.",
+  "original_failure": "x86-private-130244.json",
+  "fixed_cases": [
+    "hardware-x86-131085.json",
+    "hardware-x86-2-131085.json",
+    "hardware-x86-3-131085.json"
+  ]
+}
