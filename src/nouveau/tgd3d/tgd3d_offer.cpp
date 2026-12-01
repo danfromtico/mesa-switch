@@ -55,11 +55,11 @@ static HRESULT owners(Device *dev, const DXGI_DDI_HRESOURCE *resources, UINT cou
          return owner_error(res, i, 3, E_INVALIDARG);
       for (const auto &map : res->maps)
          if (map.mapped) return owner_error(res, i, 4, E_INVALIDARG);
-      /* Offering shared resources requires keyed-mutex ownership. The current
-       * device cannot create keyed-mutex resources and must not offer an
-       * ordinary shared surface that another process may still be accessing. */
-      if (res->misc & (D3D10_DDI_RESOURCE_MISC_SHARED |
-                       D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE))
+      /* The runtime validates the API's keyed-mutex requirement. That API
+       * flag is reserved in D3D10_DDI_RESOURCE_MISC_FLAG: SHARED alone does
+       * not imply missing synchronization. Offer the actual runtime-owned
+       * allocation below; retain the scanout restriction. */
+      if (res->misc & D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE)
          return owner_error(res, i, 5, E_INVALIDARG);
       out[i] = resource_runtime(res);
       if (!out[i]) return owner_error(res, i, 6, DXGI_ERROR_UNSUPPORTED);

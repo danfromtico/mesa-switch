@@ -554,7 +554,7 @@ void offer_contracts()
    a->slice = savedSlice; a->dev = &dev;
    a->usage = D3D10_DDI_USAGE_IMMUTABLE;
    CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG);
-   a->usage = D3D10_DDI_USAGE_DYNAMIC; a->misc = D3D10_DDI_RESOURCE_MISC_SHARED;
+   a->usage = D3D10_DDI_USAGE_DYNAMIC; a->misc = D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE;
    CHECK(dxgi.pfnOfferResources(&offer) == E_INVALIDARG && s.offers == attempts);
    a->misc = 0;
    table.pfnDestroyResource({&dev}, {a}); table.pfnDestroyResource({&dev}, {b});
