@@ -78,6 +78,19 @@ def exercise(shell, work):
     original = commit("Previously accepted baseline")
     run("git", "push", "-q", "origin", "HEAD:refs/heads/tgd3d-vulkan")
     run(sys.executable, hook, "--install")
+    # Retained DC history also contains content-addressed reference objects.
+    # A well-formed hash must be checked against the actual repository bytes.
+    ledger["faults"][0]["evidence"] = [{"file": (docs / "case.json").as_posix(), "sha256": case_hash}]
+    write(ledger_path, ledger)
+    run(shell, "-NoProfile", "-File", gate, "-Action", "CheckLedger")
+    ledger["faults"][0]["evidence"][0]["sha256"] = "f" * 64
+    write(ledger_path, ledger)
+    run(shell, "-NoProfile", "-File", gate, "-Action", "CheckLedger",
+        succeeds=False, contains="Mismatched structured fault evidence")
+    ledger["faults"][0]["evidence"][0]["sha256"] = case_hash
+    write(ledger_path, ledger)
+    commit("Retain structured fault evidence")
+    print("PASS structured fault references require the actual file hash")
     (repo / "shader.cpp").write_text("// candidate\n")
     src = commit("Independent shader change")
     names = run("git", "diff", "--name-only", base_source, src).splitlines()

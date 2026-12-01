@@ -153,8 +153,19 @@ function Assert-SwitchFaultLedger($Ledger) {
         foreach ($field in @('kind','trigger','cause','daily_workaround','close_when')) {
             if ([string]::IsNullOrWhiteSpace($fault.$field)) { throw "Fault $($fault.id) lacks $field" }
         }
-        foreach ($v in @($fault.affected_scopes)+@($fault.evidence)) {
+        foreach ($v in @($fault.affected_scopes)) {
             if ($v -isnot [string] -or [string]::IsNullOrWhiteSpace($v)) { throw "Empty fault reference or scope: $($fault.id)" }
+        }
+        foreach ($reference in $fault.evidence) {
+            if ($reference -is [string]) {
+                if ([string]::IsNullOrWhiteSpace($reference)) { throw "Empty fault reference or scope: $($fault.id)" }
+            } elseif ($reference -is [pscustomobject] -and $reference.file -is [string] -and
+                      $reference.file -match '^tegra-x1-wddm/docs/[a-z0-9_./-]+$' -and
+                      $reference.file.Split('/') -notcontains '..') {
+                # Early DC receipts used a path plus a full content hash. Keep
+                # that stronger binding when validating the retained history.
+                Assert-SwitchHash $reference.sha256
+            } else { throw "Invalid structured fault reference: $($fault.id)" }
         }
         if ($fault.PSObject.Properties['verified_fix']) { Assert-SwitchScopedFix $fault.verified_fix }
         if ($fault.status -ceq 'open') {

@@ -18,6 +18,14 @@ $empty=[pscustomobject]@{schema=1;faults=@();independent_qualifications=@()}
 $sampleFault=[pscustomobject]@{id='TEST-FIRST-PRESENT';kind='restart';status='open';affected_scopes=@('presentation');trigger='first Present';
     cause='Unknown';evidence=@('qualified-case.json');daily_workaround='Use the verified path';close_when='Three original runs';resolution=$null}
 $open=[pscustomobject]@{schema=1;faults=@($sampleFault);independent_qualifications=@()}
+$structured=Clone $open
+$structured.faults[0].evidence=@([pscustomobject]@{file='tegra-x1-wddm/docs/DC-RECEIPT.json';sha256='a'*64})
+Assert-SwitchFaultLedger $structured
+Write-Output 'PASS retained structured fault reference with a full content hash'
+$bad=Clone $structured;$bad.faults[0].evidence[0].sha256='bad'
+Block 'structured fault reference needs a full hash' {Assert-SwitchFaultLedger $bad} 'SHA-256'
+$bad=Clone $structured;$bad.faults[0].evidence[0].file='tegra-x1-wddm/docs/../outside.json'
+Block 'structured fault reference cannot escape docs' {Assert-SwitchFaultLedger $bad} 'Invalid structured'
 $candidate=Clone $base.components
 $candidate.'tg_d3d_arm64.dll'='a'*64
 if(Test-SwitchSameProfile $candidate $base.components){throw 'A changed leaf matched the accepted dispatcher'}

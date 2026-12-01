@@ -46,8 +46,9 @@ This trial used the existing Lite firmware, audio and Wi-Fi drivers. The accepte
 display path remains fixed landscape with GPU prerotation and DC row scan.
 DC column scan, orientation transitions, dock/DP output and replacement board
 firmware are outside this acceptance. The previous `5c5842f20745` GPU package
-is retained for rollback. Permanent boot permission is restored only through
-the repository's qualified promotion procedure.
+is retained for rollback. Permanent boot permission was restored through the repository's qualified
+promotion procedure after this acceptance, with no additional restart.
+[Permanent permission receipt](tegra-x1-wddm/docs/four-board-lite-20261130/permanent-permission.json).
 [Acceptance details](tegra-x1-wddm/docs/four-board-lite-20261130/README.md)
 
 ### Initial Switch, revised Switch and OLED
