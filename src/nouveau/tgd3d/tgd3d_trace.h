@@ -78,6 +78,10 @@ enum tgd3d_trace_event {
                                        * 1 null, 2 dead, 4 unassociated, 8 no allocation, 16 device,
                                        * 32 paging queue, 64 offered state; 128 expects offered;
                                        * 256 primary, 512 displayable. */
+   TGD3D_TRACE_SHADER_BACKEND_ERROR = 53, /* Raw VkResult; stage << 32 | binary-cache << 16 |
+                                           * returned-handle << 8 | VkShaderCodeTypeEXT; Shader address. */
+   TGD3D_TRACE_SHADER_SOURCE = 54, /* Version 3: tgd3d_trace_shader_source followed by byte_count bytes. */
+   TGD3D_TRACE_SHADER_REJECT = 55, /* Final HRESULT; stage << 32 | token count; Shader address. */
 };
 
 enum tgd3d_mpo1_stage {
@@ -151,10 +155,21 @@ struct tgd3d_trace_error {
    uint64_t process_start_time;
 };
 
+struct tgd3d_trace_shader_source {
+   int32_t result;
+   uint32_t format, stage, flags; /* 1 DXBC, 2 SPIR-V, 3 opaque binary, 4 DDI tokens; flags: 1 truncated. */
+   uint64_t shader, variant_key, total_bytes;
+   uint32_t offset, byte_count;
+   WCHAR image[32];
+   uint64_t process_start_time;
+};
+
 #ifdef __cplusplus
 namespace tgd3d {
 void trace(tgd3d_trace_event event, HRESULT result, uint64_t arg0, uint64_t arg1);
 void trace_message(const char *message);
+void trace_shader_source(HRESULT result, uint32_t format, uint32_t stage, uint64_t shader,
+                         uint64_t variant_key, const void *bytes, size_t size);
 void trace_error(HRESULT result, const char *file, unsigned line);
 bool trace_timing_enabled();
 void trace_timing(tgd3d_timing_kind kind, HRESULT result, uint64_t sequence, uint64_t completed,

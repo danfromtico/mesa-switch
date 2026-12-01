@@ -539,7 +539,7 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
    const bool compute = shader->stage == STAGE_CS;
    info.setLayoutCount = compute ? 1u : caps.graphicsSetCount();
    info.pSetLayouts = compute ? &shader->computeSet : dev->setLayouts;
-   auto finish = [&](VkResult result, VkShaderEXT handle) -> VkShaderEXT {
+   auto finish = [&](VkResult result, VkShaderEXT handle, bool binaryCache = false) -> VkShaderEXT {
       const HRESULT hr = result == VK_SUCCESS ? S_OK :
          result == VK_ERROR_DEVICE_LOST ? D3DDDIERR_DEVICEREMOVED :
          result == VK_ERROR_OUT_OF_HOST_MEMORY || result == VK_ERROR_OUT_OF_DEVICE_MEMORY ?
@@ -551,6 +551,15 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       trace(TGD3D_TRACE_SHADER, hr,
             (uint64_t)shader->stage << 32 | (uint32_t)shader->tokens.size(),
             (end - begin) * 1000000 / (uint64_t)frequency.QuadPart);
+      if (result != VK_SUCCESS || !handle) {
+         trace(TGD3D_TRACE_SHADER_BACKEND_ERROR, result,
+               (uint64_t(shader->stage) << 32) | (uint32_t(binaryCache) << 16) |
+               (uint32_t(handle != VK_NULL_HANDLE) << 8) | uint32_t(info.codeType), identity);
+         trace_shader_source(hr, 1, shader->stage, identity, key, container.data(), container.size());
+         if (!binaryCache)
+            trace_shader_source(hr, info.codeType == VK_SHADER_CODE_TYPE_SPIRV_EXT ? 2 : 3,
+                                shader->stage, identity, key, info.pCode, info.codeSize);
+      }
       if (result != VK_SUCCESS) {
          shader->error = hr;
          return VK_NULL_HANDLE;
@@ -568,7 +577,7 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       VkShaderEXT handle = VK_NULL_HANDLE;
       const VkResult cached = import_graphics_shader(shortcut, info, &handle, &request);
       if (cached != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
-         return finish(cached, handle);
+         return finish(cached, handle, true);
       /* An evicted or incompatible opaque binary falls through with pristine
        * reflection and the original DXBC. No SPIR-V is read from disk. */
       trace(TGD3D_TRACE_SHADER_PHASE, S_FALSE, backend, identity);
@@ -665,6 +674,10 @@ SIZE_T APIENTRY CalcPrivateShaderSize(D3D10DDI_HDEVICE, const UINT *, const D3D1
 void shader_create_failed(Shader *shader, HRESULT hr)
 {
    Device *dev = shader->dev;
+   trace(TGD3D_TRACE_SHADER_REJECT, hr,
+         (uint64_t(shader->stage) << 32) | uint32_t(shader->tokens.size()), (uintptr_t)shader);
+   trace_shader_source(hr, 4, shader->stage, (uintptr_t)shader, 0,
+                       shader->tokens.data(), shader->tokens.size() * sizeof(uint32_t));
    /* A failed Create*Shader invalidates the private handle. The runtime
     * never calls DestroyShader for it, and may reclaim the handle when we
     * report the error. Release the token/signature arrays first. */

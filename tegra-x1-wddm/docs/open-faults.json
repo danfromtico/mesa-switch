@@ -2787,26 +2787,29 @@
         "presentation"
       ],
       "trigger": "SearchHost initialization on the one-use repaired global-modern candidate boot132353. Desktop and LogonUI initialized successfully; SearchHost retained one device-removal sequence.",
-      "cause": "Boot133085 first-error diagnostics identify E_INVALIDARG from rejecting DDI SHARED at owners() index0 (misc2, usage0, bind168), immediately followed by D3D11 device removal on the same SearchHost thread. The DDI does not expose the API keyed-mutex flag; rejecting SHARED cannot enforce that API rule. A fix and affected-path revalidation remain required. Accepted legacy-app boot132528 also retained an OfferResources callback failure.",
+      "cause": "Boot133085 first-error diagnostics identify E_INVALIDARG from rejecting DDI SHARED at owners() index0 (misc2, usage0, bind168), immediately followed by D3D11 device removal on the same SearchHost thread. The DDI does not expose the API keyed-mutex flag; rejecting SHARED cannot enforce that API rule. A fix and affected-path revalidation remain required. Accepted legacy-app boot132528 also retained an OfferResources callback failure. Boot133445 with the shared predicate removed now has positive runtime Offer/Reclaim events and two SearchHost cycles without device errors, plus three ABI shared-resource hardware readbacks. Broader global-DDI promotion remains blocked by the separate WebView shader failure.",
       "daily_workaround": "Restore the latest accepted Q27 profile and original ordinary-application interface selection; keep the global-modern candidate unselected until this removal is explained or corrected.",
       "close_when": "Identify the first operation causing the removal or document a justified OS-driven transition; validate the affected SearchHost path, stable desktop, exact loaded components and normal lifecycle under one-use permission.",
       "resolution": null,
       "evidence": [
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json",
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json",
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-offer-133085.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-offer-133085.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json"
       ],
       "evidence_hashes": {
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json": "0f4db658e2000a30b6e101774c18f24c35fac3e98db750341fb5619eda79b6ed",
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json": "10c9b8620977237ec8a3c3e50b0497fe9286ae59bcd70f2aa2a62759f802d188",
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-offer-133085.json": "f754135aafc07eb4374711d23d2d010cf9b7a84200b3d0b2b5016dfe0fb227e0"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-offer-133085.json": "f754135aafc07eb4374711d23d2d010cf9b7a84200b3d0b2b5016dfe0fb227e0",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json": "e9452ddfd32683f6d13825f8ee0e29542c637e5b61ae7803656bc56d62334848"
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true,
       "related_boots": [
         132353,
         132713,
-        133085
+        133085,
+        133445
       ]
     },
     {
@@ -2848,18 +2851,24 @@
         "shader-creation"
       ],
       "trigger": "msedgewebview2.exe startup on one-use global-modern boot132713.",
-      "cause": "E_FAIL reported by shader creation at tgd3d_shader.cpp:676, then runtime device removal; exact shader rejection not yet established.",
+      "cause": "Reproduced on boot133445 after SearchHost repair: three msedgewebview2 GPU processes report E_FAIL at shader creation, then D3D11 removes those devices. The subsequent observed WebView GPU process loads D3D10Warp without tgd3d. Dedicated error trace is complete; general startup trace hit capacity before these errors, so the failing shader input is still missing.",
       "daily_workaround": "Use the latest accepted Q27 stack until global-modern shader creation is repaired and qualified.",
       "close_when": "Preserve and diagnose the failing shader, validate correct HRESULT and hardware rendering for the affected app under once permission.",
       "resolution": null,
       "evidence": [
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json"
       ],
       "evidence_hashes": {
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json": "10c9b8620977237ec8a3c3e50b0497fe9286ae59bcd70f2aa2a62759f802d188"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json": "10c9b8620977237ec8a3c3e50b0497fe9286ae59bcd70f2aa2a62759f802d188",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json": "e9452ddfd32683f6d13825f8ee0e29542c637e5b61ae7803656bc56d62334848"
       },
       "acceptance_qualified": false,
-      "candidate_promotion_blocked": true
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        132713,
+        133445
+      ]
     }
   ],
   "independent_qualifications": [

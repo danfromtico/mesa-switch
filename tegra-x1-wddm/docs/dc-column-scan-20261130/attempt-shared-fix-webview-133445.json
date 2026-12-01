@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "source": "969615df441a56c07643a0a904ee266295767640",
+  "boot": 133445,
+  "gpu_code": 0,
+  "one_time": true,
+  "permanent": false,
+  "hardware_acceptance": false,
+  "published": false,
+  "promotion_blocked": true,
+  "passed": {
+    "shared_resource_clients": [
+      "arm64",
+      "x64",
+      "arm64ec"
+    ],
+    "shared_pixels_per_client": 4420,
+    "x86_private_hardware_entry": true,
+    "searchhost_open_close_cycles": 2,
+    "searchhost_pid": 6572,
+    "searchhost_device_errors": 0,
+    "positive_searchhost_offer_allocation_events_in_captured_prefix": 947,
+    "multi_source_present1_clients": [
+      "arm64",
+      "x64",
+      "arm64ec"
+    ],
+    "modern_interface": "0xb0020"
+  },
+  "remaining_failure": {
+    "process": "msedgewebview2.exe",
+    "failed_pids": [
+      7688,
+      6648,
+      5052
+    ],
+    "first_qpc": 7518123473,
+    "first_hr": "0x80004005",
+    "first_site": "tgd3d_shader.cpp:676",
+    "consequence": "D3D11 device removal, then later GPU-process retries and software fallback",
+    "observed_software_pid": 3700,
+    "shader_input_captured": false
+  },
+  "trace_limits": {
+    "complete_error_trace": {
+      "events_lost": 0,
+      "buffers_lost": 0
+    },
+    "general_startup_trace": {
+      "bytes": 67108864,
+      "events_lost": 35,
+      "buffers_lost": 2,
+      "last_decoded_qpc": 6706718441,
+      "reached_capacity_before_webview_failure": true
+    },
+    "widgets_case": {
+      "client_result_missing": true,
+      "trace_events_lost": 0,
+      "trace_buffers_lost": 0,
+      "note": "By this later observation WebView had fallen back. No UMD WebView events in this trace, so it is not a passing hardware case."
+    }
+  },
+  "system_faults_observed": [],
+  "recovery_at_capture": "Close-and-restore to exact accepted Q27 in progress; new fix remains a candidate.",
+  "evidence": {
+    "verified-shared-fix-start.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/verified-shared-fix-start.stdout",
+      "sha256": "2446d9469f17632326d8a5746142e8dbd94ba688ee626a81b833292add8363d9"
+    },
+    "shared-arm64-observed.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/shared-arm64-observed.json",
+      "sha256": "1c243466494d361067471b30a0f489ef58fe1a515c0a4cdfae78a5c0607a817b"
+    },
+    "shared-x64-observed.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/shared-x64-observed.json",
+      "sha256": "25e1ba78e2113206b9d598418030e1942f97de2b0efe1732dc2bf7514d115cb1"
+    },
+    "shared-arm64ec-observed.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/shared-arm64ec-observed.json",
+      "sha256": "5f1e03f34e306d08a33148b0800daa64f8f7bdf39100bed4def5a5db61a0d0ae"
+    },
+    "x86-abi.case.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/x86-abi.case.json",
+      "sha256": "4bd3c44fc98ab7b3eee2ac12a6b8c2dff26cd4c6463afd863b7a65d7d4530a4e"
+    },
+    "searchhost-lifecycle-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/searchhost-lifecycle-qualified.json",
+      "sha256": "882de4caeccbe20e6209444470406edb3d09cb14b3a7636700b1ae899c3cda29"
+    },
+    "searchhost-positive-residency.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/searchhost-positive-residency.json",
+      "sha256": "170a4f8a548e666dd8cb364ba1184a1f01687de5daaace1b77af46a0c81c87af"
+    },
+    "present1-batch-arm64-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/present1-batch-arm64-qualified.json",
+      "sha256": "3bc271e432e6c5102bf86cb0c0509a8fb74542f444c892c3af315e1d07c27434"
+    },
+    "present1-batch-x64-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/present1-batch-x64-qualified.json",
+      "sha256": "462c22c15d063efbddc44c13dc5ffd200a76a157f3232968cf22d8f7f06f8fc6"
+    },
+    "present1-batch-arm64ec-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/present1-batch-arm64ec-qualified.json",
+      "sha256": "ed70d8b251cbb93324326549d37ac2d4b41640a66899ebcfaa1e29a53f573e1f"
+    },
+    "column-errors.etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/column-errors.etl",
+      "sha256": "a504ee5db3759cb3f3566c24b7864a974c945b2f2ebd359a703a20c0fb77ce6f"
+    },
+    "boot-errors-decoded.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/boot-errors-decoded.json",
+      "sha256": "1c200424eb20edc4d7a92df8a45d3d93b6bc039b141bbc4e3ae710a2ba44eec8"
+    },
+    "column-startup.etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/column-startup.etl",
+      "sha256": "4a4e5c3226613a2819aad9e70211f9bdbc896d5390bc1478feb70e91e8e426de"
+    },
+    "startup-decoded.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/startup-decoded.json",
+      "sha256": "52b8dccf233cde7d6a9b305a871a1c85dfda6af873dfca0c78ef3c1628e3965c"
+    },
+    "seal-fix-startup-with-webview.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/seal-fix-startup-with-webview.stdout",
+      "sha256": "54a23d096933a4e9c58aac0d80296ec280f5312c14bd2c8eea000a5d0edb53c7"
+    },
+    "webview-first-inspection.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/webview-first-inspection.stdout",
+      "sha256": "c80cf706e5c850df5e3c304a14da382cef213a798ac483d4f95b021611bfe8a8"
+    },
+    "webview-widgets.etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/webview-widgets.etl",
+      "sha256": "5ef445c7213791b8da6f4b2b5f5442c87dbd4722ede254863080e868e2bffc14"
+    },
+    "webview-first-decoded.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/webview-first-decoded.json",
+      "sha256": "621b1dfe25658b97f53a7b1d932d011c9291fc0caaa277568eac242388142f60"
+    },
+    "webview-failure-system.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/webview-failure-system.stdout",
+      "sha256": "5ec5ed00708d19649f19f3bbf5f27e6c6d5c4554ce4b60f3a7eba9d5df1a764a"
+    },
+    "failure-133445-System.evtx": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/shared-offer/trial/failure-133445-System.evtx",
+      "sha256": "5e97e4b63c1381bdb54e4c31188435a0f67a1eb08fa0429c78084b955e5b0fec"
+    }
+  }
+}
