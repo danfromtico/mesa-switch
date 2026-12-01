@@ -53,7 +53,7 @@ uint64_t Device::completed()
    const VkResult status = vk.GetSemaphoreCounterValue(vkdev, fence, &value);
    if (status != VK_SUCCESS || value == UINT64_MAX) {
       trace(TGD3D_TRACE_COMPLETION_DEVICE, static_cast<HRESULT>(status),
-            reinterpret_cast<uintptr_t>(this), static_cast<uint64_t>(fence));
+            reinterpret_cast<uintptr_t>(this), (uint64_t)fence);
       trace(TGD3D_TRACE_COMPLETION_QUERY, static_cast<HRESULT>(status), value, submitted);
       TG_ERROR(this, DXGI_ERROR_DEVICE_REMOVED);
       return 0;
