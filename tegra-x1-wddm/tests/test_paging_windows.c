@@ -428,11 +428,15 @@ static NTSTATUS NTAPI Allocate(HANDLE Device, DXGKARGCB_ALLOCATECONTIGUOUSMEMORY
 {
     ++allocate_calls;
     CHECK(Device == (HANDLE)1 && (Args->NumberOfBytes == sizeof(segment_bytes) ||
-        Args->NumberOfBytes == sizeof(scanout_bytes)));
+        Args->NumberOfBytes == sizeof(scanout_bytes) ||
+        Args->NumberOfBytes == TG_GPU_DIRECT_FLIP_SEGMENT_BYTES));
     CHECK(Args->LowestAcceptableAddress.QuadPart == 0x80000000 &&
           Args->HighestAcceptableAddress.QuadPart == 0xffffffff);
     CHECK(Args->CacheType == DXGK_MEMORY_CACHING_TYPE_NON_CACHED &&
           Args->BoundaryAddressMultiple.QuadPart == 0);
+    /* This paging fixture owns the 16MiB fallback. The context fixture tests
+     * the full 200MiB reservation and its DirectFlip/budget descriptors. */
+    if(Args->NumberOfBytes == TG_GPU_DIRECT_FLIP_SEGMENT_BYTES)return STATUS_NO_MEMORY;
     if (fail_allocate) return STATUS_INSUFFICIENT_RESOURCES;
     if(transient_left){--transient_left;return transient_status;}
     Args->hMemoryHandle = Args->NumberOfBytes==sizeof(scanout_bytes)?(HANDLE)3:(HANDLE)2;
@@ -539,7 +543,7 @@ static void TestSegmentRetries(void)
     DXGKRNL_INTERFACE dxgk={0};TG_GPU_TABLE_SEGMENT segment={0};
     dxgk.DeviceHandle=(HANDLE)1;dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;
     dxgk.DxgkCbAllocateContiguousMemory=Allocate;dxgk.DxgkCbFreeContiguousMemory=Free;
-    /* Exercise both the page-table and unchanged full-size scanout requests. */
+    /* Page-table retries and scanout retries after the full pool is exhausted. */
     for(UINT scanout=0;scanout<2;++scanout)for(UINT error=0;error<2;++error) {
         for(UINT failures=0;failures<=4;++failures) {
             if(scanout)CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_SUCCESS);
@@ -548,7 +552,8 @@ static void TestSegmentRetries(void)
             NTSTATUS status=scanout?TgGpuCreateScanoutSegment(&dxgk,&segment):
                 TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment);
             CHECK(status==(failures==4?transient_status:STATUS_SUCCESS));
-            CHECK(allocate_calls==(failures==4?4:failures+1) && delay_calls==(failures==4?3:failures));
+            CHECK(allocate_calls==(scanout?4:0)+(failures==4?4:failures+1) &&
+                delay_calls==(scanout?3:0)+(failures==4?3:failures));
             TG_GPU_PRIVATE_MEMORY *memory=scanout?&segment.Scanout:&segment.Memory;
             if(failures==4)CHECK(!memory->Handle && !memory->Bytes && !memory->CpuAddress);
             else {
