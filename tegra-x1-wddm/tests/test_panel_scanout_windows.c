@@ -29,6 +29,7 @@ static struct display_model model;
 static TG_GPU_ADAPTER adapter;
 static KIRQL level;
 static BOOLEAN auto_latch=TRUE;
+static BOOLEAN select_dock_during_sync;
 static BOOLEAN corrupt_active_size_on_latch=FALSE;
 static BOOLEAN drop_target_active_on_latch=FALSE;
 static UINT stalls, notifications, sync_calls;
@@ -64,6 +65,7 @@ static NTSTATUS APIENTRY synchronize(HANDLE handle,PKSYNCHRONIZE_ROUTINE routine
     PVOID context,ULONG message,PBOOLEAN result)
 {
     CHECK(handle==&adapter && !message && level<=DISPATCH_LEVEL);
+    if(select_dock_during_sync){adapter.Dock.Selected=TRUE;select_dock_during_sync=FALSE;}
     KIRQL old=level;level=3;++sync_calls;*result=routine(context);level=old;
     return STATUS_SUCCESS;
 }
@@ -629,6 +631,11 @@ void start(void)
     const struct tg_t214_dc_scanout post={T214_GPU_POST_FB_BASE,true};
     CHECK(tg_t214_dc_queue_surface(&adapter.Panel.Dc,&post,false)==TG_T214_DC_OK);
     latch(&model,true);
+    static DXGKARG_SETVIDPNSOURCEADDRESS racing_flip={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
+        .PrimaryAddress={.QuadPart=0x98000000},.hAllocation=&allocations[0],.ContextCount=1};
+    select_dock_during_sync=TRUE;
+    CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&racing_flip)==STATUS_DEVICE_NOT_READY);
+    adapter.Dock.Selected=FALSE;active_is(T214_GPU_POST_FB_BASE,TRUE);
     CHECK(TgGpuPanelPark(&adapter)==STATUS_SUCCESS&&!adapter.Panel.TargetActive&&adapter.Panel.Dc.owned);
     active_is(T214_GPU_POST_FB_BASE,FALSE);
     CHECK(adapter.Panel.Displayed.Address==T214_GPU_POST_FB_BASE&&!adapter.Panel.Pending.Address&&!adapter.Panel.Displayed.PresentId);

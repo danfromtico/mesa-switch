@@ -71,10 +71,19 @@ int main(void){
  m.freeze=true;assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_TIMEOUT&&v.owned&&!v.ready);m.freeze=false;latch();assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_OK);retired();
  init();assert(tg_dp_video_start(&v,&io,2,20,2,true)==TG_DP_VIDEO_OK);m.detach_stuck=true;m.cancel=true;assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_TIMEOUT&&v.owned);m.detach_stuck=false;assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_OK);retired();
  init();assert(exercise(2));unsigned count=m.ops;
+ for(unsigned off=0;off<2;++off)for(unsigned effect=0;effect<2;++effect)for(unsigned fail=1;fail<=3;++fail) {
+  init();assert(tg_dp_video_start(&v,&io,1,20,2,true)==TG_DP_VIDEO_OK);
+  if(off)assert(tg_dp_video_vblank(&v,true));
+  m.ops=0;m.fail=fail;m.effect=effect;
+  assert(!tg_dp_video_vblank(&v,!off)&&v.irq&&v.owned);
+  m.fail=0;m.status|=B(2);assert(tg_dp_video_ack_vblank(&v));
+  assert(tg_dp_video_vblank(&v,false)&&!v.irq);
+  assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_OK);retired();
+ }
  for(unsigned effect=0;effect<2;++effect)for(unsigned fail=1;fail<=count;++fail){
   init();m.fail=fail;m.effect=effect;assert(!exercise(2));m.fail=0;
   if(v.owned){assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_OK);retired();}else assert(!m.writes);++faults;
  }
- printf("DP video: EDID/CTA/DTD validation, %u exact TU combinations, real active/assembly banks, flip/IRQ, detach/timeout retirement and %u before/after I/O faults PASS (model)\n",tu_cases,faults);
+ printf("DP video: EDID/CTA/DTD validation, %u exact TU combinations, real active/assembly banks, flip/IRQ, 12 partial IRQ controls, detach/timeout retirement and %u before/after I/O faults PASS (model)\n",tu_cases,faults);
  return 0;
 }

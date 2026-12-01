@@ -21,5 +21,5 @@ NTSTATUS TgGpuDockSetVisibility(TG_GPU_ADAPTER *a,BOOLEAN visible)
 {(VOID)visible;inactive(a);CHECK(FALSE);return STATUS_NOT_SUPPORTED;}
 NTSTATUS TgGpuDockFlip(TG_GPU_ADAPTER *a,const TG_DOCK_FLIP *flip,BOOLEAN wait)
 {(VOID)flip;(VOID)wait;inactive(a);CHECK(FALSE);return STATUS_NOT_SUPPORTED;}
-VOID TgGpuDockControlVblank(TG_GPU_ADAPTER *a){inactive(a);}
+NTSTATUS TgGpuDockControlVblank(TG_GPU_ADAPTER *a){inactive(a);return STATUS_SUCCESS;}
 BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a){inactive(a);return FALSE;}

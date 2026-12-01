@@ -65,6 +65,6 @@ NTSTATUS TgGpuDockSetTarget(struct _TG_GPU_ADAPTER *,ULONG Target,ULONG Mode,BOO
 NTSTATUS TgGpuDockSetVisibility(struct _TG_GPU_ADAPTER *,BOOLEAN);
 NTSTATUS TgGpuDockFlip(struct _TG_GPU_ADAPTER *,const TG_DOCK_FLIP *,BOOLEAN Wait);
 /* These two run in the existing display interrupt synchronization class. */
-VOID TgGpuDockControlVblank(struct _TG_GPU_ADAPTER *);
+NTSTATUS TgGpuDockControlVblank(struct _TG_GPU_ADAPTER *);
 BOOLEAN TgGpuDockInterrupt(struct _TG_GPU_ADAPTER *);
 #endif

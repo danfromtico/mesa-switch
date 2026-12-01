@@ -23,6 +23,8 @@ static LONG provider_refs,battery_refs,owner_refs;
 static TG_DOCK_STATUS battery_status;
 static ULONG rail_seq,rail_token,claims,releases,stage_fail,stages[128],stage_count;
 static BOOLEAN stage_partial,rail_enabled,hpd,auto_latch,irq,thread_done,wake_stop;
+static BOOLEAN irq_enable_fail,irq_disable_fail,select_panel_on_gate;
+static unsigned panel_visibility_calls;
 static ULONG defer_op,fail_op,bad_claim,park_calls,notifications;
 static NTSTATUS terminal_status,join_status,close_status,create_status,park_status;
 static ULONG dma_config,dma_asid,reported_target;
@@ -40,6 +42,7 @@ static NTSTATUS NTAPI wait_one(PVOID p,KWAIT_REASON reason,KPROCESSOR_MODE mode,
     CHECK(reason==Executive&&mode==KernelMode&&!alert&&due&&due->QuadPart<=0);
     if(p==&a.Dock.Wake){CHECK(wake_stop);a.Dock.Stopping=TRUE;return STATUS_SUCCESS;}
     CHECK(p==&a.Dock.Gate||p==&a.Dock.LifeGate||p==&a.Queue.DispatchGate);
+    if(p==&a.Dock.Gate&&select_panel_on_gate){a.Dock.Selected=FALSE;select_panel_on_gate=FALSE;}
     if(p==busy_gate){tick((ULONGLONG)-due->QuadPart);return STATUS_TIMEOUT;}
     PKMUTEX m=p;CHECK(m->Header.SignalState==1);m->Header.SignalState=0;return STATUS_SUCCESS;
 }
@@ -100,7 +103,7 @@ NTSTATUS TgGpuPanelPark(TG_GPU_ADAPTER *adapter)
 NTSTATUS TgGpuPanelSetTargetActive(TG_GPU_ADAPTER *adapter,BOOLEAN on)
 {CHECK(adapter==&a&&(!on||!a.Dock.Video.owned));a.Panel.TargetActive=on;return STATUS_SUCCESS;}
 NTSTATUS TgGpuPanelSetVisibility(TG_GPU_ADAPTER *adapter,BOOLEAN on)
-{CHECK(adapter==&a);a.Panel.SourceVisible=on;return STATUS_SUCCESS;}
+{CHECK(adapter==&a);++panel_visibility_calls;a.Panel.SourceVisible=on;return STATUS_SUCCESS;}
 void tg_t214_dc_set_vblank(struct tg_t214_dc *dc,bool on)
 {CHECK(dc==&a.Panel.Dc);(void)on;}
 static NTSTATUS APIENTRY indicate(HANDLE h,PDXGK_CHILD_STATUS child)
@@ -209,7 +212,8 @@ enum tg_dp_video_result tg_dp_video_queue(struct tg_dp_video *p,uint64_t address
 {CHECK(p->ready&&level==3&&address&&pitch==p->mode->width*4);if(queued.Address)return TG_DP_VIDEO_BUSY;queued=(TG_DOCK_FLIP){.Address=address,.Pitch=pitch,.Visible=visible};return TG_DP_VIDEO_OK;}
 bool tg_dp_video_latched(struct tg_dp_video *p,uint64_t *address,unsigned *pitch,bool *visible)
 {CHECK(level==3);if(!p->ready||queued.Address)return false;*address=active.Address;*pitch=active.Pitch;*visible=active.Visible!=FALSE;return true;}
-bool tg_dp_video_vblank(struct tg_dp_video *p,bool enable){CHECK(level==3);p->irq=enable;return true;}
+bool tg_dp_video_vblank(struct tg_dp_video *p,bool enable){CHECK(level==3);if(enable)p->irq=true;
+ if(enable?irq_enable_fail:irq_disable_fail)return false;p->irq=enable;return true;}
 bool tg_dp_video_ack_vblank(struct tg_dp_video *p){CHECK(level==3);bool v=irq&&p->irq;irq=FALSE;return v;}
 
 /* Access static scheduling/receipt boundaries, leaving production code intact. */
@@ -219,6 +223,7 @@ static void setup(unsigned board)
     memset(&a,0,sizeof(a));memset(&ki_user_shared_data,0,sizeof(ki_user_shared_data));
     provider_refs=battery_refs=owner_refs=0;rail_seq=rail_token=claims=releases=0;rail_enabled=FALSE;
     stage_fail=stage_count=defer_op=fail_op=bad_claim=park_calls=notifications=0;stage_partial=FALSE;
+    irq_enable_fail=irq_disable_fail=select_panel_on_gate=FALSE;panel_visibility_calls=0;
     terminal_status=STATUS_IO_DEVICE_ERROR;join_status=close_status=create_status=park_status=STATUS_SUCCESS;
     busy_gate=NULL;hpd=auto_latch=TRUE;irq=thread_done=request_live=wake_stop=FALSE;level=0;dma_config=dma_asid=0;sink_power=2;
     active=queued=(TG_DOCK_FLIP){0};a.Panel.Dc.owned=true;a.Panel.TargetActive=a.Panel.SourceVisible=TRUE;a.Panel.Boot.TargetId=7;
@@ -306,6 +311,18 @@ void start(void)
     CHECK(TgGpuDockStart(&a)==STATUS_SUCCESS);thread_routine(thread_context);
     CHECK(thread_done&&notifications==2&&!owned(&a.Dock)&&!provider_refs);
     CHECK(TgGpuDockStop(&a)==STATUS_SUCCESS&&!a.Dock.Thread);
+    setup(2);a.Dock.Selected=TRUE;select_panel_on_gate=TRUE;
+    CHECK(TgGpuDockSetVisibility(&a,FALSE)==STATUS_SUCCESS&&panel_visibility_calls==1&&!a.Panel.SourceVisible);clean();
+    setup(2);poll_port(&a.Dock);a.Panel.NotifyMpoVBlank=TRUE;
+    CHECK(TgGpuDockSetTarget(&a,0,2,TRUE)==STATUS_SUCCESS&&a.Dock.Video.irq);
+    irq_disable_fail=TRUE;cache_disconnected(&a.Dock);unsigned before=stage_count;
+    CHECK(retire(&a.Dock)==STATUS_IO_DEVICE_ERROR&&a.Dock.Published&&a.Dock.Video.ready&&TgGpuDockConnected(&a)&&stage_count==before);
+    level=3;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;
+    irq_disable_fail=FALSE;clean();
+    setup(2);poll_port(&a.Dock);a.Panel.NotifyMpoVBlank=TRUE;irq_enable_fail=irq_disable_fail=TRUE;
+    CHECK(TgGpuDockSetTarget(&a,0,2,TRUE)==STATUS_IO_DEVICE_ERROR&&a.Dock.Published&&owned(&a.Dock)&&!a.Dock.Selected);
+    level=3;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;
+    irq_enable_fail=irq_disable_fail=FALSE;clean();
     const char text[]="PASS: real WDK dock coordinator; board/PD/HPD/EDID/DMA gates, modes/latched flip receipts, hidden source, reverse retirement, 20 stage failures, late and uncertain tokens, callback/thread/handle lifetime (CPU only)\r\n";
     ULONG n;WriteFile(GetStdHandle((ULONG)-11),text,sizeof(text)-1,&n,NULL);ExitProcess(0);
 }

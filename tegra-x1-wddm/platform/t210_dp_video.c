@@ -145,6 +145,9 @@ bool tg_dp_video_latched(struct tg_dp_video *v,uint64_t *address,unsigned *pitch
 bool tg_dp_video_vblank(struct tg_dp_video *v,bool on)
 {
     if(!v||!v->owned||(on&&!v->ready))return false;
+    /* An interrupted enable may already have armed the level IRQ. Keep the
+     * handler admissible until a complete disable/ack proves it is retired. */
+    if(on)v->irq=true;
     if(on&&!wr(v,false,0x37,B(2)))return false;
     if(!wr(v,false,0x38,on?B(2):0)||!wr(v,false,0x39,on?B(2):0))return false;
     if(!on&&!wr(v,false,0x37,B(2)))return false;v->irq=on;return true;

@@ -156,17 +156,22 @@ static VOID cache_disconnected(TG_GPU_DOCK *d)
     d->Connected=FALSE;d->ModeMask=d->EdidBytes=0;
     KeReleaseSpinLock(&d->CacheLock,irql);
 }
+typedef struct {TG_GPU_DOCK *Dock;NTSTATUS Status;} DOCK_INTERRUPT_ACTION;
 static BOOLEAN unpublish(PVOID context)
 {
-    TG_GPU_DOCK *d=context;
+    DOCK_INTERRUPT_ACTION *x=context;TG_GPU_DOCK *d=x->Dock;
+    x->Status=STATUS_IO_DEVICE_ERROR;
+    if(d->Video.owned&&!tg_dp_video_vblank(&d->Video,false))return TRUE;
     InterlockedExchange(&d->Published,FALSE);
-    if(d->Video.ready)(VOID)tg_dp_video_vblank(&d->Video,false);
+    x->Status=STATUS_SUCCESS;
     return TRUE;
 }
 static NTSTATUS stop_video(TG_GPU_DOCK *d)
 {
-    NTSTATUS s=TgGpuPanelSynchronize(d->Adapter,unpublish,d);
+    DOCK_INTERRUPT_ACTION x={d,STATUS_UNSUCCESSFUL};
+    NTSTATUS s=TgGpuPanelSynchronize(d->Adapter,unpublish,&x);
     if(s!=STATUS_SUCCESS)return s;
+    if(x.Status!=STATUS_SUCCESS)return x.Status;
     if(d->Video.owned&&tg_dp_video_stop(&d->Video)!=TG_DP_VIDEO_OK)return STATUS_IO_TIMEOUT;
     d->Pending=(TG_DOCK_FLIP){0};d->Displayed=(TG_DOCK_FLIP){0};d->ActiveMode=0;
     if(d->Link.owned&&tg_dp_link_stop(&d->Link)!=TG_DP_OK)return STATUS_IO_DEVICE_ERROR;
@@ -430,10 +435,15 @@ NTSTATUS TgGpuDockDescriptor(TG_GPU_ADAPTER *a,PDXGK_DEVICE_DESCRIPTOR descripto
 
 static BOOLEAN publish(PVOID context)
 {
-    TG_GPU_DOCK *d=context;d->Pending=(TG_DOCK_FLIP){0};d->Displayed=(TG_DOCK_FLIP){0};
+    DOCK_INTERRUPT_ACTION *x=context;TG_GPU_DOCK *d=x->Dock;
+    d->Pending=(TG_DOCK_FLIP){0};d->Displayed=(TG_DOCK_FLIP){0};
+    /* Retain ISR access even if a partial enable cannot yet be undone. */
+    InterlockedExchange(&d->Published,TRUE);
+    x->Status=STATUS_IO_DEVICE_ERROR;
+    if(!tg_dp_video_vblank(&d->Video,!d->Stopping&&
+        (d->Adapter->Panel.NotifyVBlank||d->Adapter->Panel.NotifyMpoVBlank)))return TRUE;
     tg_t214_dc_set_vblank(&d->Adapter->Panel.Dc,false);
-    InterlockedExchange(&d->Selected,TRUE);InterlockedExchange(&d->Published,TRUE);
-    TgGpuDockControlVblank(d->Adapter);return TRUE;
+    InterlockedExchange(&d->Selected,TRUE);x->Status=STATUS_SUCCESS;return TRUE;
 }
 static BOOLEAN select_panel(PVOID context)
 {
@@ -484,7 +494,10 @@ NTSTATUS TgGpuDockSetTarget(TG_GPU_ADAPTER *a,ULONG target,ULONG mode,BOOLEAN ac
     if(tg_dp_video_start(&d->Video,&video,mode,d->Link.rate,d->Link.lanes,d->Link.enhanced)!=TG_DP_VIDEO_OK) {
         s=STATUS_IO_DEVICE_ERROR;goto failed;
     }
-    d->ActiveMode=mode;s=TgGpuPanelSynchronize(a,publish,d);if(s!=STATUS_SUCCESS)goto failed;
+    d->ActiveMode=mode;DOCK_INTERRUPT_ACTION publication={d,STATUS_UNSUCCESSFUL};
+    s=TgGpuPanelSynchronize(a,publish,&publication);
+    if(s==STATUS_SUCCESS)s=publication.Status;
+    if(s!=STATUS_SUCCESS)goto failed;
     d->DesiredMode=mode;
     goto done;
 failed:
@@ -555,8 +568,9 @@ static BOOLEAN visibility(PVOID p)
 }
 NTSTATUS TgGpuDockSetVisibility(TG_GPU_ADAPTER *a,BOOLEAN visible)
 {
-    TG_GPU_DOCK *d=&a->Dock;if(!d->Selected)return TgGpuPanelSetVisibility(a,visible);
+    TG_GPU_DOCK *d=&a->Dock;if(!d->Reported)return TgGpuPanelSetVisibility(a,visible);
     NTSTATUS s=lock(&d->Gate);if(s!=STATUS_SUCCESS)return s;
+    if(!d->Selected){s=TgGpuPanelSetVisibility(a,visible);unlock(&d->Gate);return s;}
     DOCK_VISIBILITY x={.Dock=d,.Visible=visible};
     const ULONGLONG deadline=KeQueryInterruptTime()+500000;
     do {
@@ -568,11 +582,12 @@ NTSTATUS TgGpuDockSetVisibility(TG_GPU_ADAPTER *a,BOOLEAN visible)
     else if(s==STATUS_SUCCESS&&d->Pending.Address)s=STATUS_IO_TIMEOUT;
     unlock(&d->Gate);return s;
 }
-VOID TgGpuDockControlVblank(TG_GPU_ADAPTER *a)
+NTSTATUS TgGpuDockControlVblank(TG_GPU_ADAPTER *a)
 {
     TG_GPU_DOCK *d=&a->Dock;
-    if(d->Published)(VOID)tg_dp_video_vblank(&d->Video,!d->Stopping&&d->Selected&&
-        (a->Panel.NotifyVBlank||a->Panel.NotifyMpoVBlank));
+    if(d->Published&&!tg_dp_video_vblank(&d->Video,!d->Stopping&&d->Selected&&
+        (a->Panel.NotifyVBlank||a->Panel.NotifyMpoVBlank)))return STATUS_IO_DEVICE_ERROR;
+    return STATUS_SUCCESS;
 }
 BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a)
 {

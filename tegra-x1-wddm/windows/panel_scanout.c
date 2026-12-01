@@ -5,6 +5,7 @@
 #include "../platform/t214_resources.h"
 
 typedef struct _FLIP_ACTION {
+    TG_GPU_ADAPTER *Adapter;
     TG_GPU_PANEL *Panel;
     TG_GPU_PANEL_FLIP Flip;
     NTSTATUS Status;
@@ -35,7 +36,7 @@ static BOOLEAN program_flip(PVOID context)
 {
     FLIP_ACTION *action = context;
     TG_GPU_PANEL *panel = action->Panel;
-    if (!panel->Dc.owned || panel->Stopping) {
+    if (!panel->Dc.owned || panel->Stopping || action->Adapter->Dock.Selected) {
         action->Status = STATUS_DEVICE_NOT_READY;
         return TRUE;
     }
@@ -95,7 +96,7 @@ static NTSTATUS flip(TG_GPU_ADAPTER *adapter, TG_GPU_PANEL_FLIP scanout, BOOLEAN
             .Pitch=mode?mode->width*4:0,.Visible=scanout.Visible};
         return TgGpuDockFlip(adapter,&d,mode_change||scanout.Immediate);
     }
-    FLIP_ACTION action = {&adapter->Panel, scanout, STATUS_UNSUCCESSFUL};
+    FLIP_ACTION action = {adapter,&adapter->Panel, scanout, STATUS_UNSUCCESSFUL};
     /* A modeset has no scheduled flip receipt to retire the previous primary.
      * Keep the PASSIVE-level call alive until its address and layout are active.
      * Ordinary MMIO flips retain their asynchronous VSync notification path. */
@@ -275,11 +276,12 @@ typedef struct _VBLANK_ACTION {
     TG_GPU_ADAPTER *Adapter;
     DXGK_INTERRUPT_TYPE Type;
     BOOLEAN Enable;
+    NTSTATUS Status;
 } VBLANK_ACTION;
 
 static BOOLEAN control_vblank(PVOID context)
 {
-    const VBLANK_ACTION *action = context;
+    VBLANK_ACTION *action = context;
     TG_GPU_PANEL *panel = &action->Adapter->Panel;
     if (action->Type == DXGK_INTERRUPT_CRTC_VSYNC)
         panel->NotifyVBlank = action->Enable;
@@ -287,7 +289,7 @@ static BOOLEAN control_vblank(PVOID context)
         panel->NotifyMpoVBlank = action->Enable;
     tg_t214_dc_set_vblank(&panel->Dc, !panel->Stopping && !action->Adapter->Dock.Selected &&
         (panel->NotifyVBlank || panel->NotifyMpoVBlank));
-    TgGpuDockControlVblank(action->Adapter);
+    action->Status=TgGpuDockControlVblank(action->Adapter);
     return TRUE;
 }
 
@@ -302,8 +304,9 @@ static NTSTATUS APIENTRY control_interrupt(HANDLE context, DXGK_INTERRUPT_TYPE t
         return STATUS_NOT_SUPPORTED;
     if (!adapter->Panel.Dc.owned)
         return enable ? STATUS_DEVICE_NOT_READY : STATUS_SUCCESS;
-    VBLANK_ACTION action = {adapter, type, enable};
-    return TgGpuPanelSynchronize(adapter, control_vblank, &action);
+    VBLANK_ACTION action = {adapter, type, enable,STATUS_UNSUCCESSFUL};
+    NTSTATUS status=TgGpuPanelSynchronize(adapter, control_vblank, &action);
+    return NT_SUCCESS(status)?action.Status:status;
 }
 
 static BOOLEAN panel_interrupt(PVOID context, ULONG message)
