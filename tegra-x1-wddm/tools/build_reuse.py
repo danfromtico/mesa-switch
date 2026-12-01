@@ -6,6 +6,7 @@ The stable work directory owns the incremental build. --out owns one run's
 exports and receipts. No signature or device acceptance is inferred here.
 """
 import ast
+import argparse
 import configparser
 import datetime
 import fcntl
@@ -52,7 +53,7 @@ def add_arguments(parser):
                         help='stable incremental directory, separate from each --out')
     parser.add_argument('--force-rebuild', metavar='REASON',
                         help='clean the incremental build and record why')
-    parser.add_argument('--reuse-worker', action='store_true', help=__import__('argparse').SUPPRESS)
+    parser.add_argument('--reuse-worker', action='store_true', help=argparse.SUPPRESS)
 
 
 def tree_files(root):
@@ -90,11 +91,16 @@ def source_inputs(source):
     paths = subprocess.check_output([
         'git', '-C', str(source), 'ls-files', '-co', '--exclude-standard', '-z',
         '--', 'src', 'include', 'bin', 'meson.build', 'meson.options', 'VERSION',
-        'subprojects',
+        'subprojects', 'tegra-x1-wddm/windows', 'tegra-x1-wddm/tools',
     ]).decode().split('\0')
     files = {}
     for name in sorted(set(paths)):
         path = source / name
+        # Runtime probes include the Windows NVDEC ABI header and compile the
+        # process-dump tool directly. They are outside Mesa's src/include tree.
+        if name.startswith('tegra-x1-wddm/') and path.suffix not in (
+                '.c', '.cc', '.cpp', '.h', '.hpp', '.inc', '.hlsl', '.glsl', '.rc'):
+            continue
         if name and path.is_file() and path.suffix not in ('.md', '.rst'):
             files[name] = path
     # Meson's extracted wrap dependencies are ignored by git. Their actual
@@ -197,7 +203,11 @@ def run_cached(args, source, component, abi, dependencies):
     source = Path(source).resolve()
     out = args.out.resolve()
     default_root = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'mesa-switch-build'
-    work = (args.work_dir or default_root / digest(str(source))[:16] / f'{component}-{abi}').resolve()
+    source_stat = source.stat()
+    # A checkout rename keeps its directory identity. Explicit --work-dir is
+    # also available for callers with an established cache location.
+    checkout = digest([source_stat.st_dev, source_stat.st_ino])[:16]
+    work = (args.work_dir or default_root / checkout / f'{component}-{abi}').resolve()
     if out == work or work in out.parents or out in work.parents:
         raise SystemExit('--out and --work-dir must be separate, non-nested directories')
     if args.force_rebuild is not None and not args.force_rebuild.strip():
@@ -234,13 +244,11 @@ def run_cached(args, source, component, abi, dependencies):
             'CC', 'CXX', 'CFLAGS', 'CXXFLAGS', 'LDFLAGS', 'RUSTFLAGS', 'LIB',
             'LIBCLANG_PATH', 'BINDGEN_EXTRA_CLANG_ARGS', 'PKG_CONFIG_PATH',
             'PKG_CONFIG_LIBDIR', 'SOURCE_DATE_EPOCH')}
-        input_options = []
-        option_iter = iter(options)
-        for item in option_iter:
-            if item in ('--jobs', '--package-cache-dir'):
-                next(option_iter)
-            elif not any(item.startswith(key + '=') for key in ('--jobs', '--package-cache-dir')):
-                input_options.append(item)
+        # Argument order, explicit defaults and scheduling are not build inputs.
+        input_options = {key: str(value) if isinstance(value, Path) else value
+                         for key, value in vars(args).items()
+                         if key not in ('out', 'work_dir', 'force_rebuild', 'reuse_worker',
+                                        'jobs', 'package_cache_dir', 'mesa')}
         configuration = {'component': component, 'abi': abi, 'options': input_options,
                          'tools_and_dependencies': tool_identity, 'environment': environment}
         sources = source_inputs(source)
@@ -268,6 +276,7 @@ def run_cached(args, source, component, abi, dependencies):
                                                if k not in ('entry-recipe', 'reuse-recipe')}
             incompatible = previous and (
                 compiler_inputs(previous_tools) != compiler_inputs(tool_identity)
+                or previous.get('configuration', {}).get('environment') != environment
                 or previous.get('configuration', {}).get('abi') != abi
                 or previous.get('configuration', {}).get('component') != component)
             if args.force_rebuild or incompatible:
