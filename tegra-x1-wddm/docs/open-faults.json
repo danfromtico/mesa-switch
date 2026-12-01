@@ -2481,6 +2481,83 @@
       "daily_workaround": "Keep this package as a one-use candidate. Exact accepted rollback is lite-kmd-5c5842f20745. Do not treat the earlier short ABI/game cases as evidence that this later DWM crash did not happen.",
       "close_when": "Identify and repair pool ownership/lifetime; reproduce the original trigger with the fixed components, actual loaded hashes, normal exit and stable DWM, and satisfy the repository closure checks.",
       "resolution": null
+    },
+    {
+      "id": "GM20B-MSAA-DWM-FALLBACK-126712",
+      "status": "open",
+      "kind": "desktop-compositor-restart",
+      "affected_scopes": [
+        "tgd3d-native-fl11_1",
+        "tgd3d-msaa",
+        "desktop-composition"
+      ],
+      "trigger": "One-time c857 MSAA candidate boot126712 kept GPUCode0 but DWM repeatedly exited0x8898008d and DWM/Explorer loaded WARP. Mandatory postboot identity check stopped all fixture/game tests.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot126712.json",
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json"
+      ],
+      "cause": "Pending. A21second loss-free UMD trace shows9 successful device initializations followed by teardown, with no resource or submission events. Incorrect new DSV/MSAA capability bits are established in source, but causality to runtime rejection is not yet verified. Later6a boot127712 with both format-capability corrections loaded the expectedhardwareDWM/Explorer modules withoutcompositorrestart during the firstfixture. That fixture failedMSAAreadback separately; globalacceptance criteria remain unmet.",
+      "daily_workaround": "Retain the accepted5c KMD31a0 plus07c0a6a user-mode combination, restored and checked at boot126965; keep c857 and subsequent unqualified corrections local and under one-time trials.",
+      "close_when": "Explain the desktop fallback and qualify corrected DDI format answers, hardware DWM/Explorer loading without compositor restarts,4ABI MSAA/TIR/MRT, affectedNVK entries and native game before baseline promotion.",
+      "resolution": null
+    },
+    {
+      "id": "GM20B-MSAA-READBACK-127712",
+      "status": "open",
+      "kind": "incorrect-rendering",
+      "affected_scopes": [
+        "tgd3d-native-fl11_1",
+        "tgd3d-msaa"
+      ],
+      "trigger": "Once-only6a candidateboot127712 first ARM64 UNORM4x sample reader left all128payload words atdecafbad. Exit4 stopped remainingcases; no accepted fixturemoduleidentity because it exitedbefore finalmodulelist. DWM/Explorer exactcandidatehashes held, Code0 and0newSystemfault/restart events.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json",
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot128357.json"
+      ],
+      "cause": "srv_matches rejected DXBC resource kinds7/8 (MS2D/MS2DArray); both graphics and compute descriptor writers therefore emitted null. Array-view selection also omittedkind8. This deterministically explains an empty sample-count query path; corrected hardware pixels still require a new trial. b560identifiedARM64client nowpasses6tiles/576referencewords acrossordinaryUNORM4x andtypelessSRGB4x, confirmingtheSRVrepair there. OtherABIs/currentfullsuite remainpending dueindependentForced1coveragefailure.",
+      "daily_workaround": "Keep selected5c/31a0 KMD with07 user-mode; restoredboot127896, permanentpermission, pretrialmode1 verified. CurrentMSAA candidate remainslocal.",
+      "close_when": "Qualify corrected sampled-image descriptors and four-entry MSAA pixels, then currentTIR/MRT/NVK/nativegame regressions with actualloadedhashes and normalexit.",
+      "resolution": null
+    },
+    {
+      "id": "GM20B-FORCED1-COVERAGE-128357",
+      "status": "open",
+      "kind": "incorrect-rendering",
+      "affected_scopes": [
+        "tgd3d-native-fl11_1",
+        "tgd3d-msaa"
+      ],
+      "trigger": "b560once-onlyboot128357: identifiedARM64client passed ordinaryUNORM4x andtypelessSRGB4x color/depth/resolve, thenForced1coverage outputred15 instead ofreference1. Remainingcases stopped;0newSystemfault/restart events.",
+      "evidence": [
+        "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot128357.json"
+      ],
+      "cause": "GM20Bcenter-raster coverage isbroadcast to4storage samples. D3DForced1 inputcoverage must represent its singlepoint, while outputsamplemask andstorage count remain4. PSinputlowering andfull64bitvariantidentity arebeingfixed; noacceptednewhardware resultyet.",
+      "daily_workaround": "Selected5c/31a0 KMD plus07user-mode restoredboot128541, permanentpermission andoriginalmode1 checked. KeepQ27candidates local.",
+      "close_when": "Verify Forced1 inputcoverage versusoutputmasks on4x/8x includingzero/non-LSB masks, preserveordinaryMSAA/TIR/MRT andcompleteallABI/gamechecks beforepromotion.",
+      "resolution": null
+    },
+    {
+      "id": "DC-LOGONUI-BLACK-131261",
+      "status": "open",
+      "kind": "presentation-device-removal",
+      "affected_scopes": [
+        "dc-column-scan",
+        "presentation",
+        "tgd3d-interface-negotiation"
+      ],
+      "trigger": "First one-use boot of 68e0a6708fc8 on accepted four-board parent. User observed black screen with cursor; LogonUI remained active and Explorer did not start.",
+      "cause": "Unresolved. The candidate automatically offers WDDM2.0 when linear-scanout capability is present; LogonUI selected that interface. The retained trace alone does not establish the first failing API or causal relation. DC remained visible row-scan with black pixel content.",
+      "daily_workaround": "Restore the latest accepted four-board b8bda/287fed combination with its exact full hashes; keep this candidate disabled.",
+      "close_when": "Identify and correct the first failing operation/interface selection; verify stable login, full hashes and affected present paths under one-use permission, then validate actual column layout and required rotation/recovery.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json": "396eebbd66ad50d30fbc41a6b16be5a517993138bcdff5698e5e262cec21061d"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
     }
   ],
   "independent_qualifications": [

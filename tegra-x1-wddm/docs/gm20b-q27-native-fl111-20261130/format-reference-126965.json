@@ -1,0 +1,121 @@
+{
+  "software_only": true,
+  "hardware_driver_unchanged": true,
+  "boot": 126965,
+  "source_client": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-formats/format-reference.cpp",
+    "sha256": "ed783f308565d293d3dc8d6c4f88755c82ed125e815eafee204ad94a23e84612"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-formats/format-reference.stdout",
+    "sha256": "9a8040ec79e43a3f913535fb59abff8b4d8e2d7e416e664016bb8836494d95a9"
+  },
+  "rows": [
+    {
+      "format": 28,
+      "format_hr": "00000000",
+      "support": "03fef3f3",
+      "expected_ms_roles": "00600000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 87,
+      "format_hr": "00000000",
+      "support": "03fef3f3",
+      "expected_ms_roles": "00600000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 55,
+      "format_hr": "00000000",
+      "support": "003310b0",
+      "expected_ms_roles": "00200000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 40,
+      "format_hr": "00000000",
+      "support": "003310b0",
+      "expected_ms_roles": "00200000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 45,
+      "format_hr": "00000000",
+      "support": "003310b0",
+      "expected_ms_roles": "00200000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 20,
+      "format_hr": "00000000",
+      "support": "003310b0",
+      "expected_ms_roles": "00200000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 46,
+      "format_hr": "00000000",
+      "support": "04d217b0",
+      "expected_ms_roles": "00400000",
+      "quality_hr": "00000000",
+      "sample4_quality": 0
+    },
+    {
+      "format": 47,
+      "format_hr": "00000000",
+      "support": "005211b0",
+      "expected_ms_roles": "00400000",
+      "quality_hr": "00000000",
+      "sample4_quality": 0
+    },
+    {
+      "format": 21,
+      "format_hr": "00000000",
+      "support": "04d217b0",
+      "expected_ms_roles": "00400000",
+      "quality_hr": "00000000",
+      "sample4_quality": 0
+    },
+    {
+      "format": 22,
+      "format_hr": "00000000",
+      "support": "005211b0",
+      "expected_ms_roles": "00400000",
+      "quality_hr": "00000000",
+      "sample4_quality": 0
+    },
+    {
+      "format": 39,
+      "format_hr": "00000000",
+      "support": "001210f0",
+      "expected_ms_roles": "00000000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 44,
+      "format_hr": "00000000",
+      "support": "001210b0",
+      "expected_ms_roles": "00000000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    },
+    {
+      "format": 27,
+      "format_hr": "00000000",
+      "support": "001210f0",
+      "expected_ms_roles": "00000000",
+      "quality_hr": "00000000",
+      "sample4_quality": 1
+    }
+  ],
+  "finding": "WARP returns quality1 for storage typeless formats39,44,27 and quality0 for depth aspectSRV formats46,47,21,22. c857 and698 initially answered inversely. The new correction preserves counts1/invalid-count semantics and queries the corresponding color or depth storage format.",
+  "superseded_candidate": "698e0e8f5cb was staged but neverselected/deployed. No newGPU restart after accepted126965."
+}
