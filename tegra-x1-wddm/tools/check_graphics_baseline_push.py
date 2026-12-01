@@ -113,6 +113,11 @@ def check_tree(commit, actions, trusted):
         if shallow.is_file():
             shutil.copyfile(shallow, metadata / "shallow")
         git("config", "core.autocrlf", "false", cwd=view, env=clean)
+        # Historical evidence hashes bind Git blob bytes, including Markdown
+        # receipts. A tracked `text` attribute can still select native CRLF
+        # on Windows even with autocrlf disabled. This disposable verification
+        # checkout must not transform any retained evidence bytes.
+        (metadata / "info/attributes").write_text("tegra-x1-wddm/docs/** -text\n")
         git("sparse-checkout", "set", "--no-cone", "/tegra-x1-wddm/docs/", cwd=view, env=clean)
         git("checkout", "--quiet", "--detach", commit, cwd=view, env=clean)
         verifier = Path(temporary) / "verifier"

@@ -91,6 +91,27 @@ def exercise(shell, work):
     write(ledger_path, ledger)
     commit("Retain structured fault evidence")
     print("PASS structured fault references require the actual file hash")
+    # Exercise the real push snapshot with a host that requests CRLF. The
+    # Markdown proof is LF in Git and its bound hash must remain exact.
+    markdown = docs / "historical-proof.md"
+    (repo / markdown).write_bytes(b"# Recorded observation\n\nExact historical bytes.\n")
+    with (repo / docs / ".gitattributes").open("a") as attributes:
+        attributes.write("*.md text\n")
+    ledger["faults"][0]["evidence"].append({"file": markdown.as_posix(), "sha256": sha(repo / markdown)})
+    write(ledger_path, ledger)
+    original = commit("Retain hashed Markdown evidence")
+    run("git", "config", "--file", str(work / "host-config"), "core.eol", "crlf")
+    import os
+    prior_config = os.environ.get("GIT_CONFIG_GLOBAL")
+    os.environ["GIT_CONFIG_GLOBAL"] = str(work / "host-config")
+    try:
+        run("git", "push", "origin", "HEAD:refs/heads/tgd3d-vulkan")
+    finally:
+        if prior_config is None:
+            os.environ.pop("GIT_CONFIG_GLOBAL", None)
+        else:
+            os.environ["GIT_CONFIG_GLOBAL"] = prior_config
+    print("PASS historical Markdown hashes survive a CRLF host checkout")
     (repo / "shader.cpp").write_text("// candidate\n")
     src = commit("Independent shader change")
     names = run("git", "diff", "--name-only", base_source, src).splitlines()
