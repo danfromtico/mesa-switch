@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #define B(n) (1u<<(n))
-struct model {uint32_t a[0xe00],b[0xe00],armed[0xe00],s[256],access,pending,status;unsigned ops,fail,effect,writes;uint64_t time;bool freeze,detach_stuck,cancel;};
+struct model {uint32_t a[0xe00],b[0xe00],armed[0xe00],s[256],access,pending,status,sor_state;unsigned ops,fail,effect,writes,normal_updates;uint64_t time;bool freeze,detach_stuck,cancel;};
 static struct model m;static struct tg_dp_video v;
 static bool banked(uint32_t r){return r==0x32||r==0x36||r==0x43||r>=0x400;}
 static void latch(void){
@@ -17,7 +17,13 @@ static bool rd(void *c,bool sor,uint32_t r,uint32_t *out){
 }
 static bool wr(void *c,bool sor,uint32_t r,uint32_t value){
  assert(c==&m&&r<(sor?256:0xe00));bool fail=++m.ops==m.fail;++m.writes;if(fail&&!m.effect)return false;
- if(sor){m.s[r]=value;if(r==0&&value==1){unsigned state=m.s[1];
+ /* Independent register map: fixed NVIDIA sor_regs.h word 1/2 is the
+  * super-state strobe/payload, word 3/4 the normal-state strobe/payload.
+  * Attach only sees latched STATE1, never its assembly value. */
+ if(sor){assert(r!=0);m.s[r]=value;
+  if(r==3&&value==1){m.sor_state=m.s[4];++m.normal_updates;}
+  if(r==1&&value==1){unsigned state=m.s[2];
+   if((state&8)&&m.sor_state!=((5u<<17)|(8u<<8)|B(6)|2))return !fail;
    if(!m.detach_stuck||state&8)m.s[0x16]=(m.s[0x16]&~(B(10)|(3u<<8)))|((state&8)?B(10):0)|((state&3)<<8);
    m.s[0x15]=(state&4)?0:B(28);
   }return !fail;}
@@ -41,7 +47,8 @@ static bool exercise(unsigned mode){
  const struct tg_dp_mode *spec=tg_dp_mode(mode);uint64_t addr=0;unsigned pitch=0;bool visible=false;
  if(tg_dp_video_start(&v,&io,mode,20,2,true)!=TG_DP_VIDEO_OK)return false;
  assert(m.a[0x42e]==(mode==1?14:6));assert(m.a[0x409]==(spec->width|(spec->height<<16)));
- assert(m.a[0x402]==B(26)&&m.a[0x32]==0x20&&m.s[3]==((5u<<17)|(8u<<8)|B(6)|2));
+ assert(m.a[0x402]==B(26)&&m.a[0x32]==0x20&&m.sor_state==((5u<<17)|(8u<<8)|B(6)|2));
+ assert(m.s[4]==m.sor_state&&m.s[3]==0&&m.normal_updates==1&&m.s[2]==14&&m.s[1]==0);
  if(!tg_dp_video_vblank(&v,true)||tg_dp_video_queue(&v,0x90000000,spec->width*4,true)!=TG_DP_VIDEO_OK)return false;
  assert(m.pending&2);latch();
  if(!tg_dp_video_latched(&v,&addr,&pitch,&visible))return false;

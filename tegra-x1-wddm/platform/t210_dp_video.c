@@ -9,6 +9,9 @@
 #include <string.h>
 #define B(n) (1u<<(n))
 #define PACK(h,v) ((uint32_t)(h)|((uint32_t)(v)<<16))
+/* Word offsets, NVIDIA sor_regs.h at 76e6d489. SUPER_STATE and normal
+ * STATE have separate assembly registers and update strobes. */
+enum { SOR_SUPER_STATE0=1, SOR_SUPER_STATE1=2, SOR_STATE0=3, SOR_STATE1=4 };
 static const struct tg_dp_mode modes[]={
     {TG_DP_720P60,4,1280,720,74250,40,220,110,5,20,5},
     {TG_DP_1080P60,16,1920,1080,148500,44,148,88,5,36,4}
@@ -75,7 +78,10 @@ static bool poll(struct tg_dp_video *v,bool sor,uint32_t r,uint32_t mask,uint32_
     v->error=TG_DP_VIDEO_TIMEOUT;return false;
 }
 static bool super(struct tg_dp_video *v,unsigned state)
-{return wr(v,true,1,state)&&wr(v,true,0,0)&&wr(v,true,0,1)&&wr(v,true,0,0);}
+{return wr(v,true,SOR_SUPER_STATE1,state)&&wr(v,true,SOR_SUPER_STATE0,0)&&
+    wr(v,true,SOR_SUPER_STATE0,1)&&wr(v,true,SOR_SUPER_STATE0,0);}
+static bool sor_update(struct tg_dp_video *v)
+{return wr(v,true,SOR_STATE0,0)&&wr(v,true,SOR_STATE0,1)&&wr(v,true,SOR_STATE0,0);}
 static bool activate(struct tg_dp_video *v,unsigned group)
 {return wr(v,false,0x41,group<<8)&&wr(v,false,0x41,group);}
 enum tg_dp_video_result tg_dp_video_start(struct tg_dp_video *v,const struct tg_dp_video_io *io,
@@ -102,13 +108,13 @@ enum tg_dp_video_result tg_dp_video_start(struct tg_dp_video *v,const struct tg_
     if(!update(v,true,0x4c,127u<<2,tu.size<<2)||
        !wr(v,true,0x58,B(31)|B(28)|B(26)|(tu.fraction<<16)|(tu.count<<8)|tu.watermark)||
        !wr(v,true,0x63,tu.hblank)||!wr(v,true,0x64,tu.vblank)||
-       !wr(v,true,3,(5u<<17)|(8u<<8)|B(6)|2)||!wr(v,true,6,0)||
+       !wr(v,true,SOR_STATE1,(5u<<17)|(8u<<8)|B(6)|2)||!wr(v,true,6,0)||
        !wr(v,true,8,PACK(m->width+m->h_sync+m->h_back+m->h_front,m->height+m->v_sync+m->v_back+m->v_front))||
        !wr(v,true,10,PACK(m->h_sync-1,m->v_sync-1))||
        !wr(v,true,12,PACK(m->h_sync-1+m->h_back,m->v_sync-1+m->v_back))||
        !wr(v,true,14,PACK(m->h_sync-1+m->h_back+m->width,m->v_sync-1+m->v_back+m->height))||
        !wr(v,true,16,1)||!update(v,true,0x1b,0x0f010000,2u<<24)||
-       !wr(v,true,2,0)||!wr(v,true,2,1)||!wr(v,true,2,0))return v->error;
+       !sor_update(v))return v->error;
     if(!super(v,8)||!poll(v,true,0x16,B(10),B(10),false)||!super(v,12)||
        !wr(v,false,0x32,0x20)||!wr(v,false,0x402,B(26))||!super(v,14)||
        !poll(v,true,0x16,3u<<8,2u<<8,false)||!wr(v,false,0x40,0))return v->error;
@@ -175,8 +181,8 @@ enum tg_dp_video_result tg_dp_video_stop(struct tg_dp_video *v)
     }
     /* Fixed 60Hz raster remains running during detach; two frames fit the
      * source's 50ms detach timeout. Fetch is off before requesting detach. */
-    if(!super(v,0)||!poll(v,true,0x16,B(10),0,true)||!wr(v,true,3,0)||
-       !wr(v,true,2,0)||!wr(v,true,2,1)||!wr(v,true,2,0)||
+    if(!super(v,0)||!poll(v,true,0x16,B(10),0,true)||!wr(v,true,SOR_STATE1,0)||
+       !sor_update(v)||
        !wr(v,false,0x402,0)||!wr(v,false,0x32,0)||!poll(v,false,0x32,0x60,0,true)||
        !wr(v,false,0x40,0))return v->error;
     v->ready=v->owned=false;v->error=TG_DP_VIDEO_OK;return TG_DP_VIDEO_OK;
