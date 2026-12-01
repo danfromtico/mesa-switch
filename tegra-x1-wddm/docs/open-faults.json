@@ -2759,18 +2759,76 @@
         "tgd3d-interface-negotiation"
       ],
       "trigger": "First one-use boot of 68e0a6708fc8 on accepted four-board parent. User observed black screen with cursor; LogonUI remained active and Explorer did not start.",
-      "cause": "Unresolved. The candidate automatically offers WDDM2.0 when linear-scanout capability is present; LogonUI selected that interface. The retained trace alone does not establish the first failing API or causal relation. DC remained visible row-scan with black pixel content.",
-      "daily_workaround": "Restore the latest accepted four-board b8bda/287fed combination with its exact full hashes; keep this candidate disabled.",
+      "cause": "Still unresolved for this boot. The captured stack narrows the investigation to composition Present. Local Present1 rejects batches with SurfacesToPresent != 1, contrary to the documented multi-resource contract; the actual rejected argument is not yet captured. No claim that DC column hardware caused the failure.",
+      "daily_workaround": "Keep global ordinary-application WDDM2.0 exposure disabled; use the latest qualified Q27 dd119/ddf4 stack with verified exact hashes and permanent permission. Accepted DWM modern negotiation remains available.",
       "close_when": "Identify and correct the first failing operation/interface selection; verify stable login, full hashes and affected present paths under one-use permission, then validate actual column layout and required rotation/recovery.",
       "resolution": null,
       "evidence": [
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v15-logonui-present.json"
       ],
       "evidence_hashes": {
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json": "396eebbd66ad50d30fbc41a6b16be5a517993138bcdff5698e5e262cec21061d"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json": "396eebbd66ad50d30fbc41a6b16be5a517993138bcdff5698e5e262cec21061d",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v15-logonui-present.json": "966b1c2efff460fa8132bc7a13d8a8999b7d597f9c01fc2967190cf44ad94ac4"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        131261,
+        131810
+      ]
+    },
+    {
+      "id": "MODERN-DDI-SEARCHHOST-REMOVAL-132353",
+      "status": "open",
+      "kind": "presentation-device-removal",
+      "affected_scopes": [
+        "tgd3d-interface-negotiation",
+        "presentation"
+      ],
+      "trigger": "SearchHost initialization on the one-use repaired global-modern candidate boot132353. Desktop and LogonUI initialized successfully; SearchHost retained one device-removal sequence.",
+      "cause": "Unresolved SearchHost device removal. It is distinct from the repaired non-single Present1 rejection; retained SearchHost Present1 calls returned S_OK. No hardware/KMD cause is inferred from VK_ERROR_DEVICE_LOST or later SSH loss.",
+      "daily_workaround": "Restore the latest accepted Q27 profile and original ordinary-application interface selection; keep the global-modern candidate unselected until this removal is explained or corrected.",
+      "close_when": "Identify the first operation causing the removal or document a justified OS-driven transition; validate the affected SearchHost path, stable desktop, exact loaded components and normal lifecycle under one-use permission.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json": "0f4db658e2000a30b6e101774c18f24c35fac3e98db750341fb5619eda79b6ed"
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
+    },
+    {
+      "id": "MODERN-DDI-UNEXPLAINED-RESTART-132353",
+      "status": "open",
+      "kind": "presentation-associated-restart",
+      "affected_scopes": [
+        "tgd3d-interface-negotiation",
+        "dc-column-scan",
+        "presentation"
+      ],
+      "trigger": "Candidate boot132353 was followed by boot132429 with Kernel-Power41 and EventLog6008 after connectivity returned. No recovery restart was sent by this chat in between.",
+      "cause": "User confirms a manual long-power or power-interruption operation in this offline interval. Events41/6008 cannot therefore establish a spontaneous driver/GPU restart. Exact operation/timing and the reason for the original connectivity loss are not established; keep the distinct SearchHost removal open. No autonomous reboot was sent by this chat.",
+      "daily_workaround": "Restore exact latest accepted Q27 stack; leave caf global-modern/DC candidate unselected and do not replay it unchanged.",
+      "close_when": "Explain the restart using original System records and corroborating evidence, resolve any related defect, then verify the affected path and recovery under one-use permission.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-unexpected-boot132429.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-power-operation-reported.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-unexpected-boot132429.json": "b5420f34c2f939d0c0185fea6336b5ab2315a3ab05b459631f576fb14f2b7530",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-power-operation-reported.json": "c77194344dee5fc05b4e47baf986b749674d47abe956ad364ba8b12bcecae96d"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        132353,
+        132429
+      ],
+      "manual_power_operation_reported": true
     }
   ],
   "independent_qualifications": [
