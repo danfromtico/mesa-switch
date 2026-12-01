@@ -235,7 +235,7 @@ def exercise(shell, work):
     run("git", "reset", "--hard", scoped_selected)
     (repo / "shader.cpp").write_text("// Later independent shader revision\n")
     later_source = commit("Later independent source")
-    later_components = dict(repaired, **{"tg_d3d_arm64.dll": "7" * 64})
+    later_components = dict(repaired, **{"TegraGpuD3DVk.dll": "7" * 64})
     later = json.loads(json.dumps(scoped))
     later.update(change_kind="independent", source_commit=later_source, base_commit=repair_source,
                  components=later_components,
@@ -249,6 +249,27 @@ def exercise(shell, work):
         evidence_file="later-boot.json", evidence_sha256=sha(repo / docs / "later-boot.json"))
     later["cases"][0].update(before_boot=310, after_boot=310, loaded_components=later_components,
         evidence_file="later-case.json", evidence_sha256=sha(repo / docs / "later-case.json"))
+    # A complete ARM64X entry needs its own retained PE proof and three ABI
+    # receipts. These are synthetic policy fixtures in the isolated repository.
+    dual_pe = {"sha256": later_components["TegraGpuD3DVk.dll"],
+               "native_machine": "0xaa64", "ec_machine": "0x8664",
+               "native_exports": {"OpenAdapter": 4096, "OpenAdapter10": 4128, "OpenAdapter10_2": 4160},
+               "ec_exports": {"OpenAdapter": 8192, "OpenAdapter10": 8224, "OpenAdapter10_2": 8256}}
+    write(repo / docs / "dual-pe.json", dual_pe)
+    later["trial"]["arm64x_implementation"] = dict(dual_pe, evidence_file="dual-pe.json",
+        evidence_sha256=sha(repo / docs / "dual-pe.json"))
+    later["trial"]["loaded"] = {name: digest for name, digest in later_components.items()
+                                if name not in ("tg_d3d_arm64.dll", "tg_d3d_x64.dll")}
+    abi_cases = []
+    for i, abi in enumerate(("arm64", "x64", "arm64ec")):
+        abi_file = repo / docs / f"later-{abi}.json"
+        write(abi_file, {"client": abi, "boot": 310, "result": "synthetic passing pixels"})
+        abi_case = dict(later["cases"][0], client_abi=abi, client_sha256=str(i + 1) * 64,
+            hardware_draw=True, output_verified=True, evidence_file=abi_file.name,
+            evidence_sha256=sha(abi_file), loaded_components=later["trial"]["loaded"],
+            loaded_component_paths={"TegraGpuD3DVk.dll": later["directory"] + r"\app\TegraGpuD3DVk.dll"})
+        abi_cases.append(abi_case)
+    later["cases"] = abi_cases
     later_file = (docs / "later-qualification.json").as_posix()
     write(repo / later_file, later)
     ledger["independent_qualifications"].append({"evidence_sha256": sha(repo / later_file), "independence": [
@@ -265,6 +286,13 @@ def exercise(shell, work):
     run("git", "push", "origin", "HEAD:refs/heads/tgd3d-vulkan", succeeds=False, contains="mismatched scoped repair evidence")
     assert remote_head() == later_selected
     print("PASS supporting repair evidence retained across a later baseline")
+    run("git", "reset", "--hard", later_selected)
+    write(repo / docs / "dual-pe.json", {"changed_after_qualification": True})
+    commit("Replace the retained full ARM64X PE proof")
+    run("git", "push", "origin", "HEAD:refs/heads/tgd3d-vulkan", succeeds=False,
+        contains="mismatched hardware evidence")
+    assert remote_head() == later_selected
+    print("PASS full ARM64X PE proof retained by the plain Git push gate")
 
 
 if __name__ == "__main__":
