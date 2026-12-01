@@ -190,6 +190,7 @@ uint64_t vk_meta_lookup_object(struct vk_meta_device *meta,
                                 VkObjectType obj_type,
                                 const void *key_data, size_t key_size);
 
+/* Consumes handle, including on OOM (returns 0). A racing cached object wins. */
 uint64_t vk_meta_cache_object(struct vk_device *device,
                               struct vk_meta_device *meta,
                               const void *key_data, size_t key_size,

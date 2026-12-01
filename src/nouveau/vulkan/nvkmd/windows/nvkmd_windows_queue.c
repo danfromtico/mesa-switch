@@ -124,8 +124,11 @@ win_sync_export(struct vk_device *device, struct vk_sync *sync, void **handle)
    if (win->export_handle) {
       if (!DuplicateHandle(GetCurrentProcess(), win->export_handle,
                            GetCurrentProcess(), handle, 0, win->export_inherit,
-                           DUPLICATE_SAME_ACCESS))
-         return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
+                            DUPLICATE_SAME_ACCESS)) {
+         const DWORD error = GetLastError();
+         return nvkmd_windows_status(&device->base, "duplicate monitored fence handle",
+                                      util_win32_error_to_ntstatus(error), VK_ERROR_UNKNOWN);
+      }
       return VK_SUCCESS;
    }
    LONG status = tg_kmt_export_fence_win32(&win->fence, NULL, GENERIC_ALL,

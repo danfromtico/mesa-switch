@@ -49,6 +49,7 @@ struct u_memstream
 #ifdef _WIN32
    char **bufp;
    size_t *sizep;
+   int error; /* Sticky stdio/allocator error; close must still release the file. */
    char temp[PATH_MAX];
 #endif
 };
@@ -56,7 +57,7 @@ struct u_memstream
 extern bool
 u_memstream_open(struct u_memstream *mem, char **bufp, size_t *sizep);
 
-extern void
+extern int
 u_memstream_close(struct u_memstream *mem);
 
 static inline FILE *

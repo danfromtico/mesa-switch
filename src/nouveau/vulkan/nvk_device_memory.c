@@ -551,8 +551,11 @@ nvk_GetMemoryWin32HandleKHR(VkDevice device,
 
    if (!DuplicateHandle(GetCurrentProcess(), mem->export_handle,
                         GetCurrentProcess(), pHandle, 0, mem->export_inherit,
-                        DUPLICATE_SAME_ACCESS))
-      return vk_error(dev, VK_ERROR_OUT_OF_HOST_MEMORY);
+                         DUPLICATE_SAME_ACCESS)) {
+      const DWORD error = GetLastError();
+      return nvkmd_windows_status(&dev->vk.base, "duplicate shared memory handle",
+                                   util_win32_error_to_ntstatus(error), VK_ERROR_UNKNOWN);
+   }
    return VK_SUCCESS;
 }
 

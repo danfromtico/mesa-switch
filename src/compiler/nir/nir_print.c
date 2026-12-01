@@ -3189,12 +3189,16 @@ _nir_shader_as_str_annotated(nir_shader *nir, struct hash_table *annotations, vo
    if (u_memstream_open(&mem, &stream_data, &stream_size)) {
       FILE *const stream = u_memstream_get(&mem);
       _nir_print_shader_annotated(nir, stream, annotations, gather_debug_info);
-      u_memstream_close(&mem);
+      if (u_memstream_close(&mem) != 0)
+         stream_size = 0;
    }
 
    char *str = ralloc_size(mem_ctx, stream_size + 1);
-   memcpy(str, stream_data, stream_size);
-   str[stream_size] = '\0';
+   if (str) {
+      if (stream_size)
+         memcpy(str, stream_data, stream_size);
+      str[stream_size] = '\0';
+   }
 
    free(stream_data);
 
@@ -3238,12 +3242,16 @@ nir_instr_as_str(const nir_instr *instr, void *mem_ctx)
    if (u_memstream_open(&mem, &stream_data, &stream_size)) {
       FILE *const stream = u_memstream_get(&mem);
       nir_print_instr(instr, stream);
-      u_memstream_close(&mem);
+      if (u_memstream_close(&mem) != 0)
+         stream_size = 0;
    }
 
    char *str = ralloc_size(mem_ctx, stream_size + 1);
-   memcpy(str, stream_data, stream_size);
-   str[stream_size] = '\0';
+   if (str) {
+      if (stream_size)
+         memcpy(str, stream_data, stream_size);
+      str[stream_size] = '\0';
+   }
 
    free(stream_data);
 
@@ -3265,7 +3273,8 @@ nir_log_shader_annotated_tagged(enum mesa_log_level level, const char *tag,
                                 nir_shader *shader, struct hash_table *annotations)
 {
    char *str = nir_shader_as_str_annotated(shader, annotations, NULL);
-   _mesa_log_multiline(level, tag, str);
+   if (str)
+      _mesa_log_multiline(level, tag, str);
    ralloc_free(str);
 }
 
@@ -3274,7 +3283,7 @@ nir_shader_gather_debug_info(nir_shader *shader, const char *filename, uint32_t 
 {
    char *str = _nir_shader_as_str_annotated(shader, NULL, NULL, shader->has_debug_info);
 
-   if (!shader->has_debug_info)
+   if (!str || !str[0] || !shader->has_debug_info)
       return str;
 
    uint32_t line = first_line;

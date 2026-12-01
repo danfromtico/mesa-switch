@@ -5,6 +5,7 @@
 #include "nvkmd/nvkmd.h"
 #include "kmt_native.h"
 #include "win_memory_index.h"
+#include "util/u_win32_error.h"
 #include <vulkan/vulkan_win32.h>
 #include "vk_wsi_win32_runtime.h"
 
