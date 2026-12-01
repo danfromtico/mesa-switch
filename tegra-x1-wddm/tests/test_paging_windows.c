@@ -56,26 +56,51 @@ static ULONG boot_display[T214_GPU_DC_SIZE / sizeof(ULONG)] = {
     [0xb8a] = 0x05a00b40,
     [0xbc0] = 0xf5a00000
 };
+static ULONG aula_hid=0x2121,aula_odm=0x40000,aula_dsi[T214_GPU_DSIA_SIZE/4];
+static BOOLEAN aula_resources;
+static UINT display_map_index,odm_map_index,dsi_map_index;
 
 static NTSTATUS APIENTRY MapDisplayResource(HANDLE device, PHYSICAL_ADDRESS address,
     ULONG bytes, BOOLEAN io, BOOLEAN user, MEMORY_CACHING_TYPE cache, PVOID *out)
 {
+    if(aula_resources && address.QuadPart==T214_GPU_ODM4_BASE){
+        CHECK(bytes==4);odm_map_index=++resource_maps;
+        if(resource_maps==resource_fail_map)return STATUS_INSUFFICIENT_RESOURCES;
+        resource_live|=1u<<(odm_map_index-1);*out=&aula_odm;return STATUS_SUCCESS;
+    }
+    if(aula_resources && address.QuadPart==T214_GPU_DSIA_BASE){
+        CHECK(bytes==sizeof(aula_dsi));dsi_map_index=++resource_maps;
+        if(resource_maps==resource_fail_map)return STATUS_INSUFFICIENT_RESOURCES;
+        resource_live|=1u<<(dsi_map_index-1);*out=aula_dsi;return STATUS_SUCCESS;
+    }
+    if(aula_resources && address.QuadPart==resource_profile[TgGpuHidrev][0]){
+        NTSTATUS s=ResourceMap(device,address,bytes,io,user,cache,out);
+        if(NT_SUCCESS(s))*out=&aula_hid;
+        return s;
+    }
     if (address.QuadPart != T214_GPU_DC_BASE)
         return ResourceMap(device, address, bytes, io, user, cache, out);
     CHECK(device == (HANDLE)1 && !io && !user && cache == MmNonCached);
-    CHECK(bytes == sizeof(boot_display) && resource_maps == T214_GPU_RESOURCE_COUNT + 1);
-    ++resource_maps;
-    resource_live |= 1u << (T214_GPU_RESOURCE_COUNT + 1);
+    CHECK(bytes == sizeof(boot_display));
+    display_map_index=++resource_maps;
+    resource_live |= 1u << (display_map_index-1);
     *out = boot_display;
     return STATUS_SUCCESS;
 }
 
 static NTSTATUS APIENTRY UnmapDisplayResource(HANDLE device, PVOID mapping)
 {
+    if(mapping==&aula_hid)return ResourceUnmap(device,(PVOID)(ULONG_PTR)(0x10000+(TgGpuHidrev+1)*PAGE_SIZE));
+    if(mapping==&aula_odm || mapping==aula_dsi){
+        UINT index=mapping==&aula_odm?odm_map_index:dsi_map_index;
+        CHECK(resource_live&(1u<<(index-1)));++resource_unmaps;
+        if(index==resource_fail_unmap)return STATUS_UNSUCCESSFUL;
+        resource_live&=~(1u<<(index-1));return STATUS_SUCCESS;
+    }
     if (mapping != boot_display)
         return ResourceUnmap(device, mapping);
-    CHECK(device == (HANDLE)1 && (resource_live & (1u << (T214_GPU_RESOURCE_COUNT + 1))));
-    resource_live &= ~(1u << (T214_GPU_RESOURCE_COUNT + 1));
+    CHECK(device == (HANDLE)1 && (resource_live & (1u << (display_map_index-1))));
+    resource_live &= ~(1u << (display_map_index-1));
     ++resource_unmaps;
     return STATUS_SUCCESS;
 }
@@ -135,6 +160,34 @@ static void TestDisplayResources(void)
     CHECK(resources.Interrupt[0].u.Interrupt.Vector == 0x200 &&
           resources.Interrupt[1].u.Interrupt.Vector == 0x201);
     CHECK(TgGpuReleaseResources(&dxgk, &resources) == STATUS_SUCCESS && !resource_live);
+
+    // The optional DSI pair is accepted only for actual Aula and a complete
+    // display profile. The other three boards keep their existing resources.
+    CM_PARTIAL_RESOURCE_DESCRIPTOR dsi=display,odm=display;
+    dsi.u.Memory.Start.QuadPart=T214_GPU_DSIA_BASE;dsi.u.Memory.Length=T214_GPU_DSIA_SIZE;
+    odm.u.Memory.Start.QuadPart=T214_GPU_ODM4_BASE;odm.u.Memory.Length=4;odm.Flags=CM_RESOURCE_MEMORY_READ_ONLY;
+    aula_resources=TRUE;
+    for(UINT variant=0;variant<9;++variant){
+        list=ResourceList(TRUE);list->PartialDescriptors[list->Count++]=post;
+        list->PartialDescriptors[list->Count++]=display;list->PartialDescriptors[list->Count++]=irq;
+        list->PartialDescriptors[list->Count++]=dsi;
+        if(variant!=1)list->PartialDescriptors[list->Count++]=odm;
+        aula_hid=variant==2?0x2110:0x2121;aula_odm=variant==3?0x10000:variant==4?0x40004:0x40000;
+        if(variant==5)list->PartialDescriptors[list->Count-1].Flags=CM_RESOURCE_MEMORY_READ_WRITE;
+        if(variant==6)resource_fail_map=T214_GPU_RESOURCE_COUNT+3;
+        if(variant==7)resource_fail_map=T214_GPU_RESOURCE_COUNT+4;
+        NTSTATUS s=TgGpuAcquireResources(&dxgk,&resources);
+        if(!variant || variant==8){CHECK(s==STATUS_SUCCESS&&resources.AulaBrightness&&resources.DsiRegisters==aula_dsi);}
+        else CHECK(!NT_SUCCESS(s));
+        if(variant==8){
+            resource_fail_unmap=dsi_map_index;
+            CHECK(TgGpuReleaseResources(&dxgk,&resources)==STATUS_UNSUCCESSFUL&&resources.DsiRegisters==aula_dsi);
+            CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_INVALID_DEVICE_STATE);
+            resource_fail_unmap=0;
+        }
+        CHECK(TgGpuReleaseResources(&dxgk,&resources)==STATUS_SUCCESS&&!resource_live&&!resources.AulaBrightness);
+    }
+    aula_resources=FALSE;
 }
 
 #include "nvdec_resource_fixture.h"
@@ -343,13 +396,25 @@ void *memcpy(void *destination, const void *source, size_t bytes)
  */
 static _Alignas(PAGE_SIZE) UCHAR segment_bytes[TG_GPU_TABLE_BYTES * 2];
 static _Alignas(PAGE_SIZE) UCHAR alias_bytes[TG_GPU_TABLE_BYTES * 2];
+static _Alignas(PAGE_SIZE) UCHAR scanout_bytes[TG_GPU_SCANOUT_SEGMENT_BYTES];
 static BOOLEAN bad_alias_page;
 static BOOLEAN fail_allocate, fail_free;
 static UINT allocate_calls, free_calls;
+static UINT transient_left,delay_calls;
+static NTSTATUS transient_status=STATUS_NO_MEMORY,delay_status=STATUS_SUCCESS;
+static NTSTATUS NTAPI AllocationDelay(KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER delay)
+{
+    CHECK(mode==KernelMode && !alertable && delay && delay->QuadPart==-1000000LL);
+    ++delay_calls;return delay_status;
+}
+NTSTATUS (NTAPI *const __imp_KeDelayExecutionThread)(KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER)=AllocationDelay;
 static PHYSICAL_ADDRESS NTAPI TestPhysical(PVOID Address)
 {
     PHYSICAL_ADDRESS result;
     ULONG_PTR p = (ULONG_PTR)Address, base;
+    if(p>=(ULONG_PTR)scanout_bytes && p<(ULONG_PTR)scanout_bytes+sizeof(scanout_bytes)) {
+        result.QuadPart=0x98000000+p-(ULONG_PTR)scanout_bytes;return result;
+    }
     BOOLEAN alias = p >= (ULONG_PTR)alias_bytes && p < (ULONG_PTR)alias_bytes + sizeof(alias_bytes);
     base = alias ? (ULONG_PTR)alias_bytes : (ULONG_PTR)segment_bytes;
     CHECK(p >= base && p < base + sizeof(segment_bytes));
@@ -362,20 +427,26 @@ PHYSICAL_ADDRESS (NTAPI * const __imp_MmGetPhysicalAddress)(PVOID) = TestPhysica
 static NTSTATUS NTAPI Allocate(HANDLE Device, DXGKARGCB_ALLOCATECONTIGUOUSMEMORY *Args)
 {
     ++allocate_calls;
-    CHECK(Device == (HANDLE)1 && Args->NumberOfBytes == sizeof(segment_bytes));
+    CHECK(Device == (HANDLE)1 && (Args->NumberOfBytes == sizeof(segment_bytes) ||
+        Args->NumberOfBytes == sizeof(scanout_bytes) ||
+        Args->NumberOfBytes == TG_GPU_DIRECT_FLIP_SEGMENT_BYTES));
     CHECK(Args->LowestAcceptableAddress.QuadPart == 0x80000000 &&
           Args->HighestAcceptableAddress.QuadPart == 0xffffffff);
     CHECK(Args->CacheType == DXGK_MEMORY_CACHING_TYPE_NON_CACHED &&
           Args->BoundaryAddressMultiple.QuadPart == 0);
+    /* This paging fixture owns the 16MiB fallback. The context fixture tests
+     * the full 200MiB reservation and its DirectFlip/budget descriptors. */
+    if(Args->NumberOfBytes == TG_GPU_DIRECT_FLIP_SEGMENT_BYTES)return STATUS_NO_MEMORY;
     if (fail_allocate) return STATUS_INSUFFICIENT_RESOURCES;
-    Args->hMemoryHandle = (HANDLE)2;
-    Args->pMemory = segment_bytes;
+    if(transient_left){--transient_left;return transient_status;}
+    Args->hMemoryHandle = Args->NumberOfBytes==sizeof(scanout_bytes)?(HANDLE)3:(HANDLE)2;
+    Args->pMemory = Args->NumberOfBytes==sizeof(scanout_bytes)?scanout_bytes:segment_bytes;
     return STATUS_SUCCESS;
 }
 static NTSTATUS NTAPI Free(HANDLE Device, const DXGKARGCB_FREECONTIGUOUSMEMORY *Args)
 {
     ++free_calls;
-    CHECK(Device == (HANDLE)1 && Args->hMemoryHandle == (HANDLE)2);
+    CHECK(Device == (HANDLE)1 && (Args->hMemoryHandle == (HANDLE)2 || Args->hMemoryHandle == (HANDLE)3));
     return fail_free ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS;
 }
 
@@ -465,6 +536,44 @@ static void TestSegment(void)
     CHECK(NT_SUCCESS(TgGpuDestroyTableSegment(&dxgk,&segment)));
     CHECK(!segment.SegmentId && !segment.Memory.Handle && !segment.Memory.CpuAddress && !segment.Memory.Bytes);
     CHECK(NT_SUCCESS(TgGpuDestroyTableSegment(&dxgk,&segment)) && free_calls == 2);
+}
+
+static void TestSegmentRetries(void)
+{
+    DXGKRNL_INTERFACE dxgk={0};TG_GPU_TABLE_SEGMENT segment={0};
+    dxgk.DeviceHandle=(HANDLE)1;dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;
+    dxgk.DxgkCbAllocateContiguousMemory=Allocate;dxgk.DxgkCbFreeContiguousMemory=Free;
+    /* Page-table retries and scanout retries after the full pool is exhausted. */
+    for(UINT scanout=0;scanout<2;++scanout)for(UINT error=0;error<2;++error) {
+        for(UINT failures=0;failures<=4;++failures) {
+            if(scanout)CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_SUCCESS);
+            transient_status=error?STATUS_INSUFFICIENT_RESOURCES:STATUS_NO_MEMORY;
+            transient_left=failures;allocate_calls=delay_calls=0;
+            NTSTATUS status=scanout?TgGpuCreateScanoutSegment(&dxgk,&segment):
+                TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment);
+            CHECK(status==(failures==4?transient_status:STATUS_SUCCESS));
+            CHECK(allocate_calls==(scanout?4:0)+(failures==4?4:failures+1) &&
+                delay_calls==(scanout?3:0)+(failures==4?3:failures));
+            TG_GPU_PRIVATE_MEMORY *memory=scanout?&segment.Scanout:&segment.Memory;
+            if(failures==4)CHECK(!memory->Handle && !memory->Bytes && !memory->CpuAddress);
+            else {
+                CHECK(memory->Handle && memory->Bytes==(scanout?sizeof(scanout_bytes):sizeof(segment_bytes)));
+                const UINT calls=allocate_calls,delays=delay_calls;
+                CHECK((scanout?TgGpuCreateScanoutSegment(&dxgk,&segment):
+                    TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment))==STATUS_INVALID_DEVICE_STATE);
+                CHECK(allocate_calls==calls && delay_calls==delays);
+            }
+            CHECK(TgGpuDestroyTableSegment(&dxgk,&segment)==STATUS_SUCCESS && !segment.Memory.Handle && !segment.Scanout.Handle);
+        }
+    }
+    /* Permanent errors and failed waits must not spin or lose ownership. */
+    transient_status=STATUS_NOT_SUPPORTED;transient_left=4;allocate_calls=delay_calls=0;
+    CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_NOT_SUPPORTED);
+    CHECK(allocate_calls==1 && !delay_calls && !segment.Memory.Handle);
+    transient_status=STATUS_NO_MEMORY;transient_left=4;allocate_calls=delay_calls=0;delay_status=STATUS_UNSUCCESSFUL;
+    CHECK(TgGpuCreateTableSegment(&dxgk,1,sizeof(segment_bytes),&segment)==STATUS_UNSUCCESSFUL);
+    CHECK(allocate_calls==1 && delay_calls==1 && !segment.Memory.Handle);
+    transient_left=0;delay_status=STATUS_SUCCESS;
 }
 
 struct tlb_model {
@@ -843,6 +952,7 @@ void start(void)
     TestNvdecResources();
     TestDisplayFlip();
     TestSegment();
+    TestSegmentRetries();
     TestRoot();
     TestPitchMappings();
     TestPagingBuffer();

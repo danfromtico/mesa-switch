@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "status": "local candidate; goal active",
+  "base": "3bd9dcba12c28d1b3a113367525bcea20e2c2c91",
+  "source_manifest": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/build-v4/source-before.json",
+    "sha256": "b3d26aaeee4c1d597a761a41e8494b012b8a2245dfe22edbf93a6dc384dfa24e"
+  },
+  "models": {
+    "test-context": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/build-v4/test-context.cpu.json",
+      "sha256": "88ad714002806d7e1f04fdcf59c23ac08e1c1177a7282ab2459364d6306928dc"
+    },
+    "test-panel-scanout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/build-v4/test-panel-scanout.cpu.json",
+      "sha256": "6b87b32d9d689ece09f695f211e442916fbe123ab023b6ab8017c9821967c74f"
+    },
+    "test-panel-timings": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/build-v4/test-panel-timings.cpu.json",
+      "sha256": "92dbb3462700e005fd8de685c49c6dc3a578fe6c9cfe80677bf1cb8bac6a4e79"
+    }
+  },
+  "hardware_run": false,
+  "device_window": "not yet requested; local candidate preparation",
+  "changed_components": [
+    "ARM64 display KMD"
+  ],
+  "unchanged_runtime_scope": "No NVK/tgd3d source or allocation ABI change. Existing runtime explicit-primary creation/import and Rotate copies retained. Hardware selection is still unproven.",
+  "external_review": "Not invoked: current task explicitly requires this chat to work independently without subagents or external agents. No independent review pass claimed.",
+  "remaining": [
+    "Prepare latest baseline-bound rollback/runtime package and native catalog/signature control. Hardware and Windows kernel lifetime observations remain unproven.",
+    "Review bounded recovery failure: when controller or synchronization is unavailable, Pending is retained, not a retirement receipt; no proof of OS residency under a completely stuck display controller is claimed.",
+    "Prepare signed package, fresh baseline/rollback manifest and bounded exclusive window request.",
+    "Obtain explicit handoff before any Switch connection or operation.",
+    "Actual column layout + horizontal storage + screen direction, affected transitions and recovery, full loaded hashes and performance.",
+    "Resolve relevant open faults and pass repository promotion checks; then integrate/publish/select, verify permanent permission and return window."
+  ],
+  "build": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/build-v4/result.json",
+    "sha256": "92bb33e0280e67c9e76b52986328ec2a9792ef7a29a977e1dd2dccb8d1be6499"
+  },
+  "snapshot_tool": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/snapshot-tool-build.json",
+    "sha256": "a16643ab7fb07c958913b7554c75dfdd9baed7ae1b982529686ee98ce1330e8a"
+  }
+}

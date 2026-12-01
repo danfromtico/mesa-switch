@@ -26,4 +26,25 @@ struct tg_gpu_panel_snapshot {
     uint32_t rotation, width, height, reserved;
     struct { uint32_t x, y, bgra; } pixels[4];
 };
+
+/* v2 adds scalar copies of the exact OS binding descriptions. No allocation
+ * pointer is retained or dereferenced by the reader. v1 remains supported. */
+#define TG_GPU_PANEL_SNAPSHOT_VERSION2 2u
+enum tg_gpu_panel_binding_origin {
+    TG_GPU_PANEL_BINDING_UNKNOWN, TG_GPU_PANEL_BINDING_LEGACY,
+    TG_GPU_PANEL_BINDING_MPO, TG_GPU_PANEL_BINDING_POST
+};
+struct tg_gpu_panel_storage {
+    uint32_t width, height, pitch, rotation, mode_rotation, plane_rotation, origin;
+};
+struct tg_gpu_panel_binding_snapshot {
+    uint64_t address, present, submission;
+    struct tg_gpu_panel_storage storage;
+    uint32_t physical_rotation, visible, reserved;
+};
+struct tg_gpu_panel_snapshot_v2 {
+    struct tg_gpu_panel_snapshot base;
+    struct tg_gpu_panel_binding_snapshot pending, displayed;
+    uint64_t next_submission, completed_submission;
+};
 #endif

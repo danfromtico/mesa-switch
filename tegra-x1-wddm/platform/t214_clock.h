@@ -40,6 +40,7 @@ enum tg_gpu_clock_result {
 struct tg_gpu_clock {
     bool owned;
     bool running;
+    bool legacy; /* T210 fixed-frequency B1 PLL; C1 keeps NA/DVFS. */
     uint32_t saved[TG_GPU_CLOCK_SAVED_REGS];
     uint32_t measured_khz;
     uint32_t target_khz;
@@ -76,6 +77,7 @@ enum tg_gpu_clock_result tg_gpu_clock_stop(const struct tg_gpu_power_io *io,
 /* Conservative non-SLT 460.8/768/1228.8 MHz CVB envelopes, covering -40..105 C,
  * rounded to the MAX77812 5 mV step. Non-default profiles are opt-in.
  */
+uint32_t tg_gpu_clock_t210_required_uv(uint32_t raw_speedo, uint32_t revision, uint32_t target_khz);
 uint32_t tg_gpu_clock_required_uv(uint32_t gpu_speedo, uint32_t target_khz);
 
 /* Captured T210B01 NAPLL En - p4v2-AggressiveHighOPT (gspd_id=3) helpers:

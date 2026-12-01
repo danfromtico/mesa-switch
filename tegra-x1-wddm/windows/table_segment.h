@@ -8,6 +8,7 @@
 #define TG_GPU_PAGING_APERTURE_BYTES (1024u * 1024u)
 #define TG_GPU_SCANOUT_SEGMENT 3u
 #define TG_GPU_SCANOUT_SEGMENT_BYTES (16u * 1024u * 1024u)
+#define TG_GPU_DIRECT_FLIP_SEGMENT_BYTES (200u * 1024u * 1024u)
 /* Direct physical GM20B DMA must leave Tegra SMMU translation bit 34 clear. */
 #define T214_SYSTEM_LIMIT (UINT64_C(1) << 34)
 
@@ -43,6 +44,7 @@ NTSTATUS TgGpuDescribeTableSegment(const TG_GPU_TABLE_SEGMENT *Segment,
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgGpuCreateScanoutSegment(const DXGKRNL_INTERFACE *Dxgk,
     TG_GPU_TABLE_SEGMENT *Segment);
+BOOLEAN TgGpuScanoutSupportsDirectFlip(const TG_GPU_TABLE_SEGMENT *Segment);
 NTSTATUS TgGpuDescribeScanoutSegment(const TG_GPU_TABLE_SEGMENT *Segment,
     DXGK_SEGMENTDESCRIPTOR4 *Description);
 NTSTATUS TgGpuResolveScanoutSegment(const TG_GPU_TABLE_SEGMENT *Segment,

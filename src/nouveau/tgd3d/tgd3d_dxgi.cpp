@@ -110,7 +110,8 @@ static bool scanout_resource(Device *dev, const Resource *res)
           runtime_is_primary(res->storage.runtime) && runtime_allocation(res->storage.runtime) &&
           (res->format == DXGI_FORMAT_B8G8R8A8_UNORM || res->format == DXGI_FORMAT_B8G8R8X8_UNORM) &&
           ((res->width == 720 && res->height == 1280) ||
-           (res->width == 1280 && res->height == 720)) && res->pitch == res->width * 4;
+           (res->width == 1280 && res->height == 720) ||
+           (res->width == 1920 && res->height == 1080)) && res->pitch == res->width * 4;
 }
 
 bool direct_flip_compatible(Device *dev, const Resource *source, const Resource *target)
@@ -168,12 +169,17 @@ static bool mpo_plane(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY &pl
    const auto &a = plane.PlaneAttributes;
    const bool quarter = a.Rotation == DXGI_DDI_MODE_ROTATION_ROTATE90 ||
                         a.Rotation == DXGI_DDI_MODE_ROTATION_ROTATE270;
+   const bool external = runtime_primary_external(res->storage.runtime);
+   const UINT target_width = external ? res->width : 720;
+   const UINT target_height = external ? res->height : 1280;
    if (a.Rotation < DXGI_DDI_MODE_ROTATION_IDENTITY ||
        a.Rotation > DXGI_DDI_MODE_ROTATION_ROTATE270 ||
-       res->width != (quarter ? 1280u : 720u) || res->height != (quarter ? 720u : 1280u) ||
+       (external && a.Rotation != DXGI_DDI_MODE_ROTATION_IDENTITY) ||
+       res->width != (quarter ? target_height : target_width) ||
+       res->height != (quarter ? target_width : target_height) ||
        a.Flags || !full_rect(a.SrcRect, res->width, res->height) ||
-       !full_rect(a.DstRect, 720, 1280) ||
-       !(full_rect(a.ClipRect, 720, 1280) ||
+       !full_rect(a.DstRect, target_width, target_height) ||
+       !(full_rect(a.ClipRect, target_width, target_height) ||
          (!a.ClipRect.left && !a.ClipRect.top && !a.ClipRect.right && !a.ClipRect.bottom)) ||
        a.Blend != DXGI_DDI_MULTIPLANE_OVERLAY_BLEND_OPAQUE ||
        a.VideoFrameFormat != DXGI_DDI_MULIIPLANE_OVERLAY_VIDEO_FRAME_FORMAT_PROGRESSIVE ||
@@ -232,10 +238,10 @@ static HRESULT APIENTRY PresentMultiplaneOverlay(DXGI_DDI_ARG_PRESENTMULTIPLANEO
 
 static bool mpo_plane1(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 &plane)
 {
-   /* The 1.4 attributes replaced YCbCrFlags with ColorSpace and added tails.
-    * Convert named fields; the two structure layouts are not interchangeable. */
-   if (plane.Enabled && (plane.PlaneAttributes.ColorSpace != D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 ||
-                         plane.PlaneAttributes.ColorKey))
+   /* DXGI 1.4 supplies ColorSpace. The WDDM 2.0 runtime leaves ColorKey
+    * unwritten when converting an opaque plane. Blend and Flags below
+    * determine whether the plane actually requests a supported operation. */
+   if (plane.Enabled && plane.PlaneAttributes.ColorSpace != D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709)
       return false;
    DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY old = {};
    old.LayerIndex = plane.LayerIndex;
@@ -259,22 +265,38 @@ static bool mpo_plane1(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 &
 static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANEOVERLAY1 *args)
 {
    if (!args || !args->hDevice || args->VidPnSourceId ||
-       args->PresentPlaneCount != 1 || !args->pPresentPlanes)
+       args->PresentPlaneCount != 1 || !args->pPresentPlanes) {
+      trace(TGD3D_TRACE_MPO1, E_INVALIDARG, uint64_t(TGD3D_MPO1_ARGUMENTS) << 32,
+            args ? args->PresentPlaneCount : 0);
       return E_INVALIDARG;
+   }
    Device *dev = DD(args->hDevice);
-   if (FAILED(dev->lost)) return dev->lost;
+   D3DKMT_HANDLE allocation = 0;
+   const UINT flags = args->Flags.Value, interval = args->FlipInterval;
+   const auto result = [&](tgd3d_mpo1_stage stage, HRESULT hr) {
+      trace(TGD3D_TRACE_MPO1, hr, uint64_t(stage) << 32 | flags,
+            uint64_t(interval) << 32 | allocation);
+      return hr;
+   };
+   if (FAILED(dev->lost)) return result(TGD3D_MPO1_DEVICE, dev->lost);
    const auto &plane = args->pPresentPlanes[0];
-   if (dev->interfaceVersion < D3DWDDM2_0_DDI_INTERFACE_VERSION ||
-       !mpo_flags(args->Flags, args->FlipInterval) || !mpo_plane1(dev, plane) ||
-       !dev->hContext || !dev->dxgi || !dev->dxgi->pfnPresentMultiplaneOverlay1Cb)
-      return DXGI_ERROR_UNSUPPORTED;
+   if (dev->interfaceVersion != D3DWDDM2_0_DDI_INTERFACE_VERSION || !dev->hContext ||
+       !dev->dxgi || !dev->dxgi->pfnPresentMultiplaneOverlay1Cb)
+      return result(TGD3D_MPO1_DEVICE, DXGI_ERROR_UNSUPPORTED);
+   if (!mpo_flags(args->Flags, args->FlipInterval))
+      return result(TGD3D_MPO1_FLAGS, DXGI_ERROR_UNSUPPORTED);
+   if (!mpo_plane1(dev, plane))
+      return result(TGD3D_MPO1_PLANE, DXGI_ERROR_UNSUPPORTED);
    HRESULT hr = dev->framePacer.prepare();
-   if (SUCCEEDED(hr)) hr = flush(dev, true);
-   if (FAILED(hr) || FAILED(dev->lost)) return FAILED(hr) ? hr : dev->lost;
+   if (FAILED(hr)) return result(TGD3D_MPO1_PACING, hr);
+   hr = flush(dev, true);
+   if (FAILED(hr) || FAILED(dev->lost)) return result(TGD3D_MPO1_RENDER, FAILED(hr) ? hr : dev->lost);
 
    HANDLE context = dev->hContext;
-   D3DKMT_HANDLE allocation = plane.Enabled ?
+   allocation = plane.Enabled ?
       runtime_allocation(DR(plane.hResource)->storage.runtime) : 0;
+   if (plane.Enabled && !allocation)
+      return result(TGD3D_MPO1_RENDER, D3DDDIERR_DEVICEREMOVED);
    DXGIDDI_MULTIPLANE_OVERLAY_PLANE_INFO info = {};
    info.ContextCount = 1;
    info.pContextList = &context;
@@ -295,9 +317,9 @@ static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANE
    hr = present_result(dev, dev->dxgi->pfnPresentMultiplaneOverlay1Cb(dev->hRTDevice.handle, &present));
    if (SUCCEEDED(hr) && plane.Enabled) {
       const HRESULT paced = dev->framePacer.finish();
-      if (FAILED(paced)) return paced;
+      if (FAILED(paced)) return result(TGD3D_MPO1_PACING, paced);
    }
-   return hr;
+   return result(TGD3D_MPO1_CALLBACK, hr);
 }
 
 static HRESULT APIENTRY CheckMultiplaneOverlayColorSpaceSupport(
@@ -357,7 +379,7 @@ void dxgi_fill_presentation12(DXGI1_2_DDI_BASE_FUNCTIONS *table, bool has_mpo)
    table->pfnRotateResourceIdentities = old.pfnRotateResourceIdentities;
    table->pfnBlt = old.pfnBlt;
    table->pfnResolveSharedResource = old.pfnResolveSharedResource;
-   table->pfnBlt1 = Blt1;
+   TGD3D_DEVICE_ENTRY(table, pfnBlt1, Blt1);
    dxgi_fill_residency12(table);
    /* Older Win8 revisions can lack the MPO tail. Follow the negotiated
     * macro, not the build number alone. Video opt-in claims no overlays. */
@@ -384,12 +406,12 @@ void dxgi_fill_presentation13(DXGI1_3_DDI_BASE_FUNCTIONS *table)
    table->pfnBlt = old.pfnBlt;
    table->pfnResolveSharedResource = old.pfnResolveSharedResource;
    dxgi_fill_residency13(table);
-   table->pfnBlt1 = Blt1;
-   table->pfnPresent1 = Present1;
-   table->pfnPresentMultiplaneOverlay = PresentMultiplaneOverlay;
-   table->pfnGetMultiplaneOverlayCaps = GetMultiplaneOverlayCaps;
-   table->pfnGetMultiplaneOverlayGroupCaps = GetMultiplaneOverlayGroupCaps;
-   table->pfnCheckPresentDurationSupport = CheckPresentDurationSupport;
+   TGD3D_DEVICE_ENTRY(table, pfnBlt1, Blt1);
+   TGD3D_DEVICE_ENTRY(table, pfnPresent1, Present1);
+   TGD3D_DEVICE_ENTRY(table, pfnPresentMultiplaneOverlay, PresentMultiplaneOverlay);
+   TGD3D_DEVICE_ENTRY(table, pfnGetMultiplaneOverlayCaps, GetMultiplaneOverlayCaps);
+   TGD3D_DEVICE_ENTRY(table, pfnGetMultiplaneOverlayGroupCaps, GetMultiplaneOverlayGroupCaps);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckPresentDurationSupport, CheckPresentDurationSupport);
    table->pfnReserved1 = table->pfnReserved2 = nullptr;
 }
 
@@ -406,9 +428,9 @@ void dxgi_fill_presentation14(DXGI1_4_DDI_BASE_FUNCTIONS *table)
    SAME(pfnGetMultiplaneOverlayCaps); SAME(pfnGetMultiplaneOverlayGroupCaps);
    SAME(pfnPresentMultiplaneOverlay); SAME(pfnPresent1); SAME(pfnCheckPresentDurationSupport);
 #undef SAME
-   table->pfnPresentMultiplaneOverlay1 = PresentMultiplaneOverlay1;
-   table->pfnCheckMultiplaneOverlayColorSpaceSupport = CheckMultiplaneOverlayColorSpaceSupport;
-   table->pfnTrimResidencySet = TrimResidencySet;
+   TGD3D_DEVICE_ENTRY(table, pfnPresentMultiplaneOverlay1, PresentMultiplaneOverlay1);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckMultiplaneOverlayColorSpaceSupport, CheckMultiplaneOverlayColorSpaceSupport);
+   TGD3D_DEVICE_ENTRY(table, pfnTrimResidencySet, TrimResidencySet);
    /* Paired with typed WDDM2 device/context and residency negotiation.
     * A 1.3 table cannot supply the 1.4 MPO1 slot
     * tested by DWM's D3D11 runtime for single-plane MPO3 conversion. */
@@ -831,15 +853,15 @@ static HRESULT APIENTRY ResolveSharedResource(DXGI_DDI_ARG_RESOLVESHAREDRESOURCE
 
 void dxgi_fill_table(DXGI1_1_DDI_BASE_FUNCTIONS *t, bool has_resolve)
 {
-   t->pfnPresent = Present;
-   t->pfnGetGammaCaps = GetGammaCaps;
-   t->pfnSetDisplayMode = SetDisplayMode;
-   t->pfnSetResourcePriority = SetResourcePriority;
-   t->pfnQueryResourceResidency = QueryResourceResidency;
-   t->pfnRotateResourceIdentities = RotateResourceIdentities;
-   t->pfnBlt = Blt;
+   TGD3D_DEVICE_ENTRY(t, pfnPresent, Present);
+   TGD3D_DEVICE_ENTRY(t, pfnGetGammaCaps, GetGammaCaps);
+   TGD3D_DEVICE_ENTRY(t, pfnSetDisplayMode, SetDisplayMode);
+   TGD3D_DEVICE_ENTRY(t, pfnSetResourcePriority, SetResourcePriority);
+   TGD3D_DEVICE_ENTRY(t, pfnQueryResourceResidency, QueryResourceResidency);
+   TGD3D_DEVICE_ENTRY(t, pfnRotateResourceIdentities, RotateResourceIdentities);
+   TGD3D_DEVICE_ENTRY(t, pfnBlt, Blt);
    if (has_resolve)
-      t->pfnResolveSharedResource = ResolveSharedResource;
+      TGD3D_DEVICE_ENTRY(t, pfnResolveSharedResource, ResolveSharedResource);
 }
 
 }

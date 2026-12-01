@@ -240,11 +240,12 @@ VOID TgGpuDvfsAttach(TG_GPU_HARDWARE *h, TG_GPU_PLATFORM *p, TG_GPU_WORK_QUEUE *
     ULONGLONG now;
     BOOLEAN locked = FALSE;
     PAGED_CODE();
-    if (!h || !p || !h->Ready || !h->Clock.owned || !h->Clock.running)
+    if (!h || !p || !h->Ready || !h->Clock.owned || !h->Clock.running || h->Clock.legacy)
         return;
     if (q && q->Engine) {
-        if (KeWaitForSingleObject(&q->DispatchGate, Executive, KernelMode, FALSE, NULL) == STATUS_SUCCESS)
-            locked = TRUE;
+        if (TgGpuWaitForGate(&q->DispatchGate,&q->Stop) != STATUS_SUCCESS)
+            return;
+        locked = TRUE;
     }
     d = &h->Dvfs;
     RtlZeroMemory(d, sizeof(*d));
@@ -405,7 +406,7 @@ NTSTATUS TgGpuDvfsStep(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN woke_fo
     if (!unchanged && !emc_pending && now < d->CooldownUntilUs && !d->ThermalThrottled && d->Mode == TgGpuDvfsHighOpt)
         return STATUS_SUCCESS;
 
-    wait = KeWaitForSingleObject(&q->DispatchGate, Executive, KernelMode, FALSE, NULL);
+    wait = TgGpuWaitForGate(&q->DispatchGate,&q->Stop);
     if (wait != STATUS_SUCCESS)
         return NT_SUCCESS(wait) ? STATUS_SUCCESS : wait;
     if (!InterlockedCompareExchange(&d->Configured, 0, 0)) {

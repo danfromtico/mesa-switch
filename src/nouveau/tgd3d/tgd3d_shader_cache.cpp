@@ -192,7 +192,7 @@ public:
       bytes(shader_build_id(), 20);
       bytes(caps.deviceUUID, VK_UUID_SIZE); bytes(caps.driverUUID, VK_UUID_SIZE);
       bytes(vk.shaderBinaryUUID, VK_UUID_SIZE); value(vk.shaderBinaryVersion);
-      const uint32_t options[] = {info.flags, info.stage, info.nextStage, info.setLayoutCount,
+      const uint32_t options[] = {uint32_t(info.flags), uint32_t(info.stage), uint32_t(info.nextStage), info.setLayoutCount,
          uint32_t(s.stage), caps.apiVersion, caps.driverVersion, caps.cbSlots, caps.graphicsSetCount(),
          caps.graphicsUavSlots, caps.graphicsUavStages, caps.geometryShader, caps.tessellationShader,
          caps.roundRTE, caps.roundRTZ, caps.denormPreserve, caps.denormFlush, caps.zeroInfNanPreserve,

@@ -35,6 +35,9 @@
 #define PMIC_ENABLE     0x06u
 #define PMIC_M1_VOLTAGE 0x23u
 #define PMIC_M1_ENABLE 0x01u
+#define MAX77621_ADDRESS 0x1cu
+#define MAX77621_ENABLE  0x80u
+#define MAX77621_1000MV  63u /* (1000000 - 606250) / 6250; Icosa DT boot voltage */
 #define M1_800MV        110u /* 250 mV + 110 * 5 mV; B01 DT init voltage */
 
 static void update32(const struct tg_gpu_power_io *io, uint32_t address,
@@ -53,14 +56,17 @@ static bool write_pmic_checked(const struct tg_gpu_power_io *io, uint8_t address
            io->read_pmic(io->context, address, reg, &readback) && readback == value;
 }
 
-static bool set_m1_enable(const struct tg_gpu_power_io *io,
+static bool set_gpu_enable(const struct tg_gpu_power_io *io,
                           struct tg_gpu_power *state, bool enable)
 {
+    const bool t210 = state->pmic_address == MAX77621_ADDRESS;
+    const uint8_t reg = t210 ? 0 : PMIC_ENABLE;
+    const uint8_t mask = t210 ? MAX77621_ENABLE : PMIC_M1_ENABLE;
     uint8_t value;
-    if (!io->read_pmic(io->context, state->pmic_address, PMIC_ENABLE, &value))
+    if (!io->read_pmic(io->context, state->pmic_address, reg, &value))
         return false;
-    value = (uint8_t)((value & ~PMIC_M1_ENABLE) | (enable ? PMIC_M1_ENABLE : 0));
-    return write_pmic_checked(io, state->pmic_address, PMIC_ENABLE, value);
+    value = (uint8_t)((value & ~mask) | (enable ? mask : 0));
+    return write_pmic_checked(io, state->pmic_address, reg, value);
 }
 
 static bool drain_mc(const struct tg_gpu_power_io *io)
@@ -92,12 +98,14 @@ tg_gpu_power_up(const struct tg_gpu_power_io *io, uint8_t pmic_address,
 {
     uint32_t pllp;
     if (!io || !state || !io->read32 || !io->write32 || !io->read_pmic ||
-        !io->write_pmic || !io->delay_us || (pmic_address != 0x31 && pmic_address != 0x33))
+        !io->write_pmic || !io->delay_us || (pmic_address != 0x31 && pmic_address != 0x33 && pmic_address != MAX77621_ADDRESS))
         return TG_GPU_POWER_BAD_ARGUMENT;
     if (state->owned)
         return TG_GPU_POWER_BUSY;
     state->stage = TG_GPU_STAGE_SNAPSHOT;
-    if ((io->read32(io->context, 0x70000804u) & 0xfff0u) != 0x2120u)
+    const bool t210 = pmic_address == MAX77621_ADDRESS;
+    const uint32_t hidrev = io->read32(io->context, 0x70000804u) & 0xfff0u;
+    if (hidrev != (t210 ? 0x2110u : 0x2120u))
         return TG_GPU_POWER_UNSUPPORTED_BOARD;
     /* Do not reset or borrow an adapter already running somebody's channel. */
     if (!(io->read32(io->context, CAR_RESET_X) & GPU_GATE) ||
@@ -107,8 +115,8 @@ tg_gpu_power_up(const struct tg_gpu_power_io *io, uint8_t pmic_address,
     if ((pllp & ((1u << 31) | (1u << 30) | (1u << 27))) != ((1u << 30) | (1u << 27)))
         return TG_GPU_POWER_CLOCK_ERROR;
     state->pmic_address = pmic_address;
-    if (!io->read_pmic(io->context, pmic_address, PMIC_ENABLE, &state->original_enable) ||
-        !io->read_pmic(io->context, pmic_address, PMIC_M1_VOLTAGE, &state->original_voltage))
+    if (!io->read_pmic(io->context, pmic_address, t210 ? 0 : PMIC_ENABLE, &state->original_enable) ||
+        !io->read_pmic(io->context, pmic_address, t210 ? 1 : PMIC_M1_VOLTAGE, &state->original_voltage))
         return TG_GPU_POWER_PMIC_ERROR;
     state->original_clocks = io->read32(io->context, CAR_CLOCK_X);
     state->original_pllp_out5 = io->read32(io->context, CAR_PLLP_OUT5);
@@ -121,9 +129,17 @@ tg_gpu_power_up(const struct tg_gpu_power_io *io, uint8_t pmic_address,
     state->owned = true;
     state->ready = false;
     state->stage = TG_GPU_STAGE_RAIL;
-    if (!write_pmic_checked(io, pmic_address, PMIC_M1_VOLTAGE, M1_800MV) ||
-        !set_m1_enable(io, state, true))
+    if (t210) {
+        /* Icosa selects VOUT_DVS; disable VOUT before setting both voltage slots. The Windows board owner prepares GPIO6/control. */
+        if (!write_pmic_checked(io, pmic_address, 0,
+                MAX77621_1000MV) ||
+            !write_pmic_checked(io, pmic_address, 1,
+                (state->original_voltage & MAX77621_ENABLE) | MAX77621_1000MV))
+            return TG_GPU_POWER_PMIC_ERROR;
+    } else if (!write_pmic_checked(io, pmic_address, PMIC_M1_VOLTAGE, M1_800MV)) {
         return TG_GPU_POWER_PMIC_ERROR;
+    }
+    if (!set_gpu_enable(io, state, true)) return TG_GPU_POWER_PMIC_ERROR;
     io->delay_us(io->context, 5000);
 
     state->stage = TG_GPU_STAGE_CLOCKS;
@@ -193,9 +209,14 @@ tg_gpu_power_down(const struct tg_gpu_power_io *io, struct tg_gpu_power *state)
     if (io->release_pmic) {
         ok = io->release_pmic(io->context, state->pmic_address,
                               state->original_enable, state->original_voltage);
+    } else if (state->pmic_address == MAX77621_ADDRESS) {
+        /* Restore the two complete Icosa slots after isolation. */
+        ok = set_gpu_enable(io, state, false);
+        if (ok) ok = write_pmic_checked(io, state->pmic_address, 1, state->original_voltage);
+        if (ok) ok = write_pmic_checked(io, state->pmic_address, 0, state->original_enable);
     } else {
         /* Read-modify-write EN_CTRL so M3 (DDR), M4 (CPU), and other bits survive. */
-        ok = set_m1_enable(io, state, (state->original_enable & PMIC_M1_ENABLE) != 0);
+        ok = set_gpu_enable(io, state, (state->original_enable & PMIC_M1_ENABLE) != 0);
         ok = write_pmic_checked(io, state->pmic_address, PMIC_M1_VOLTAGE,
                                 state->original_voltage) && ok;
     }

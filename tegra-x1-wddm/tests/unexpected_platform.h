@@ -41,7 +41,7 @@ static BOOLEAN UnexpectedTimerDelete(PEX_TIMER timer,BOOLEAN cancel,BOOLEAN wait
 {CHECK(FALSE);return FALSE;}
 static NTSTATUS NTAPI UnexpectedWait(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REASON reason,
     KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER timeout,PKWAIT_BLOCK blocks)
-{CHECK(FALSE);return STATUS_UNSUCCESSFUL;}
+{return WaitDispatch(count,objects,type,reason,mode,alertable,timeout,blocks);}
 static NTSTATUS NTAPI UnexpectedOpen(PHANDLE h,ACCESS_MASK access,POBJECT_ATTRIBUTES a,PIO_STATUS_BLOCK iosb,
     PLARGE_INTEGER size,ULONG attr,ULONG share,ULONG disposition,ULONG options,PVOID ea,ULONG ea_size)
 {
@@ -56,7 +56,7 @@ static NTSTATUS NTAPI UnexpectedIo(HANDLE h,HANDLE event,PIO_APC_ROUTINE apc,PVO
 {CHECK(FALSE);return STATUS_UNSUCCESSFUL;}
 static VOID NTAPI UnexpectedStall(ULONG us){CHECK(restart_fixture.active && us>0);}
 static NTSTATUS NTAPI UnexpectedDelay(KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER interval)
-{CHECK(restart_fixture.active && mode==KernelMode && !alertable && interval && interval->QuadPart<0);return STATUS_SUCCESS;}
+{CHECK(mode==KernelMode && !alertable && interval && (interval->QuadPart==-1000000LL || (restart_fixture.active && interval->QuadPart<0)));return STATUS_SUCCESS;}
 static NTSTATUS NTAPI UnexpectedOpenKey(PHANDLE k,ACCESS_MASK a,POBJECT_ATTRIBUTES o)
 {CHECK(restart_fixture.active && k && o);return STATUS_OBJECT_NAME_NOT_FOUND;}
 static NTSTATUS NTAPI UnexpectedQueryValueKey(HANDLE k,PUNICODE_STRING n,KEY_VALUE_INFORMATION_CLASS c,

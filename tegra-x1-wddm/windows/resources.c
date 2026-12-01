@@ -27,6 +27,26 @@ static const struct { ULONG Base, Bytes; BOOLEAN Writable; } NvdecRanges[] = {
 };
 _Static_assert(TgNvdecApertureCount == T214_NVDEC_RESOURCE_COUNT, "NVDEC resources");
 #define NVDEC_ALL_RESOURCES ((1u << TgNvdecApertureCount) - 1u)
+static const struct { ULONG Base,Bytes;BOOLEAN Writable; } DockRanges[]={
+#define DOCK_RANGE(name,base,size,writable) {base,size,writable},
+    T210_DOCK_RESOURCES(DOCK_RANGE)
+#undef DOCK_RANGE
+};
+_Static_assert(TgDockApertureCount==T210_DOCK_RESOURCE_COUNT,"dock resource count");
+#define DOCK_ALL_RESOURCES ((1u<<TgDockApertureCount)-1u)
+PULONG TgGpuDockRegister(const TG_GPU_RESOURCES *r,ULONG physical,BOOLEAN write)
+{
+    if(!r||!r->DockAvailable||(physical&3))return NULL;
+    for(ULONG i=0;i<TgDockApertureCount;++i){
+        if(physical>=DockRanges[i].Base&&physical-DockRanges[i].Base<=DockRanges[i].Bytes-4&&
+           (!write||DockRanges[i].Writable)&&r->DockMapping[i])
+            return (PULONG)((PUCHAR)r->DockMapping[i]+physical-DockRanges[i].Base);
+    }
+    /* Shared GPU CAR-X slice already belongs to this adapter. */
+    if(physical>=0x60006280&&physical<=0x60006294&&r->Mapping[TgGpuCarX])
+        return (PULONG)((PUCHAR)r->Mapping[TgGpuCarX]+physical-0x60006280);
+    return NULL;
+}
 
 static VOID map_nvdec_resources(const DXGKRNL_INTERFACE *Dxgk,
                                 TG_GPU_RESOURCES *r)
@@ -122,6 +142,15 @@ TgGpuReleaseResources(const DXGKRNL_INTERFACE *Dxgk,
     PAGED_CODE();
     Resources->NvdecInfo.flags = 0;
     Resources->NvdecClients.flags = 0;
+    Resources->DockAvailable=FALSE;
+    for(i=TgDockApertureCount;i;--i)if(Resources->DockMapping[i-1]){
+        NTSTATUS status=STATUS_SUCCESS;
+        if(Resources->DockOwnedMaps&(1u<<(i-1)))
+            status=Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle,Resources->DockMapping[i-1]);
+        if(NT_SUCCESS(status)){Resources->DockMapping[i-1]=NULL;Resources->DockOwnedMaps&=~(1u<<(i-1));}
+        else if(NT_SUCCESS(result))result=status;
+    }
+    if(!Resources->DockOwnedMaps)Resources->DockAvailable=FALSE;
     for (i = TgNvdecApertureCount; i != 0; --i) {
         if (Resources->NvdecMapping[i - 1]) {
             NTSTATUS status = Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle,
@@ -132,12 +161,23 @@ TgGpuReleaseResources(const DXGKRNL_INTERFACE *Dxgk,
                 result = status;
         }
     }
+    PVOID *optional[]={&Resources->DsiRegisters,&Resources->BoardIdentity};
+    for(i=0;i<RTL_NUMBER_OF(optional);++i)if(*optional[i]){
+        NTSTATUS status=Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle,*optional[i]);
+        if(NT_SUCCESS(status))*optional[i]=NULL;
+        else if(NT_SUCCESS(result))result=status;
+    }
     if (Resources->DisplayRegisters) {
         NTSTATUS status = Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle, Resources->DisplayRegisters);
         if (NT_SUCCESS(status))
             Resources->DisplayRegisters = NULL;
         else if (NT_SUCCESS(result))
             result = status;
+    }
+    if (Resources->SpeedoRevisionMapping) {
+        NTSTATUS status = Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle, Resources->SpeedoRevisionMapping);
+        if (NT_SUCCESS(status)) Resources->SpeedoRevisionMapping = NULL;
+        else if (NT_SUCCESS(result)) result = status;
     }
     if(Resources->LicMapping) {
         NTSTATUS status=Dxgk->DxgkCbUnmapMemory(Dxgk->DeviceHandle,Resources->LicMapping);
@@ -154,6 +194,7 @@ TgGpuReleaseResources(const DXGKRNL_INTERFACE *Dxgk,
                 result = status;
         }
     }
+    if(!Resources->DsiRegisters && !Resources->BoardIdentity)Resources->AulaBrightness=FALSE;
     return result;
 }
 
@@ -163,19 +204,21 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
 {
     DXGK_DEVICE_INFO info = {0};
     PCM_PARTIAL_RESOURCE_LIST list;
-    const CM_PARTIAL_RESOURCE_DESCRIPTOR *display = NULL;
+    const CM_PARTIAL_RESOURCE_DESCRIPTOR *display = NULL,*dsi=NULL,*odm4=NULL;
     ULONG i, memoryMask = 0, interruptCount = 0;
-    BOOLEAN hasPostFramebuffer = FALSE;
+    BOOLEAN hasPostFramebuffer = FALSE,hasDock=FALSE,dockInvalid=FALSE;
     NTSTATUS status;
     PAGED_CODE();
 
-    if(Resources->LicMapping || Resources->DisplayRegisters) return STATUS_INVALID_DEVICE_STATE;
+    if(Resources->LicMapping || Resources->SpeedoRevisionMapping || Resources->DisplayRegisters ||
+       Resources->DsiRegisters || Resources->BoardIdentity) return STATUS_INVALID_DEVICE_STATE;
     for (i = 0; i < TgGpuApertureCount; ++i)
         if (Resources->Mapping[i])
             return STATUS_INVALID_DEVICE_STATE;
     for (i = 0; i < TgNvdecApertureCount; ++i)
         if (Resources->NvdecMapping[i])
             return STATUS_INVALID_DEVICE_STATE;
+    for(i=0;i<TgDockApertureCount;++i)if(Resources->DockMapping[i])return STATUS_INVALID_DEVICE_STATE;
     RtlZeroMemory(Resources, sizeof(*Resources));
     Resources->NvdecInfo.version = TG_NVDEC_QUERY_ABI;
     Resources->NvdecInfo.size = sizeof(Resources->NvdecInfo);
@@ -193,6 +236,35 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
     for (i = 0; i < list->Count; ++i) {
         const CM_PARTIAL_RESOURCE_DESCRIPTOR *resource = &list->PartialDescriptors[i];
         if (resource->Type == CmResourceTypeMemory) {
+            ULONG dock;
+            for(dock=0;dock<TgDockApertureCount;++dock)
+                if(resource->u.Memory.Start.QuadPart==DockRanges[dock].Base)break;
+            if(dock<TgDockApertureCount){
+                BOOLEAN valid=!(resource->u.Memory.Length!=DockRanges[dock].Bytes ||
+                   resource->ShareDisposition!=CmResourceShareDeviceExclusive ||
+                   (Resources->DockMask&(1u<<dock)) ||
+                   (resource->Flags&(CM_RESOURCE_MEMORY_READ_ONLY|CM_RESOURCE_MEMORY_WRITE_ONLY))!=
+                    (DockRanges[dock].Writable?0:CM_RESOURCE_MEMORY_READ_ONLY));
+                if(!valid){
+                    dockInvalid=TRUE;
+                    if(dock<TgDockCarY)return STATUS_DEVICE_CONFIGURATION_ERROR;
+                }else{
+                    Resources->DockMemory[dock]=*resource;Resources->DockMask|=1u<<dock;
+                }
+                if(dock<TgDockCarY){hasDock=TRUE;continue;}
+                /* CAR-Y/PMC/SMMU also describe the existing optional decoder.
+                 * Classify the same descriptor there, without mapping twice. */
+            }
+            if(resource->u.Memory.Start.QuadPart==T214_GPU_DSIA_BASE ||
+               resource->u.Memory.Start.QuadPart==T214_GPU_ODM4_BASE){
+                BOOLEAN identity=resource->u.Memory.Start.QuadPart==T214_GPU_ODM4_BASE;
+                if((identity?odm4:dsi) || resource->ShareDisposition!=CmResourceShareDeviceExclusive ||
+                   resource->u.Memory.Length!=(identity?T214_GPU_ODM4_SIZE:T214_GPU_DSIA_SIZE) ||
+                   (resource->Flags&(CM_RESOURCE_MEMORY_READ_ONLY|CM_RESOURCE_MEMORY_WRITE_ONLY))!=
+                        (identity?CM_RESOURCE_MEMORY_READ_ONLY:0))return STATUS_DEVICE_CONFIGURATION_ERROR;
+                if(identity)odm4=resource;else dsi=resource;
+                continue;
+            }
             ULONG n;
             for (n = 0; n < TgNvdecApertureCount; n++)
                 if (resource->u.Memory.Start.QuadPart == NvdecRanges[n].Base)
@@ -210,6 +282,15 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
                     Resources->NvdecMemory[n] = *resource;
                     Resources->NvdecInfo.resource_mask |= bit;
                 }
+                continue;
+            }
+            if (resource->u.Memory.Start.QuadPart == T210_GPU_SPEEDO_REV_BASE) {
+                if (Resources->SpeedoRevision.Type ||
+                    resource->u.Memory.Length != T210_GPU_SPEEDO_REV_SIZE ||
+                    resource->ShareDisposition != CmResourceShareDeviceExclusive ||
+                    (resource->Flags & (CM_RESOURCE_MEMORY_READ_ONLY | CM_RESOURCE_MEMORY_WRITE_ONLY)) != CM_RESOURCE_MEMORY_READ_ONLY)
+                    return STATUS_DEVICE_CONFIGURATION_ERROR;
+                Resources->SpeedoRevision = *resource;
                 continue;
             }
             if (resource->u.Memory.Start.QuadPart == T214_GPU_DC_BASE) {
@@ -249,7 +330,7 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
             Resources->Memory[aperture] = *resource;
             memoryMask |= 1u << aperture;
         } else if (resource->Type == CmResourceTypeInterrupt) {
-            if (interruptCount == 3 ||
+            if (interruptCount == 4 ||
                 (resource->Flags & (CM_RESOURCE_INTERRUPT_LATCHED |
                                     CM_RESOURCE_INTERRUPT_MESSAGE)) != 0)
                 return STATUS_DEVICE_CONFIGURATION_ERROR;
@@ -264,15 +345,32 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
         }
     }
     if (memoryMask != (1u << TgGpuApertureCount) - 1u || interruptCount < 2 ||
-        (interruptCount == 3 && (!hasPostFramebuffer || !display ||
+        (interruptCount >= 3 && (!hasPostFramebuffer || !display ||
                                (display->Flags & CM_RESOURCE_MEMORY_READ_ONLY))))
         return STATUS_DEVICE_CONFIGURATION_ERROR;
-    Resources->PanelAvailable = interruptCount == 3;
+    Resources->PanelAvailable = interruptCount >= 3;
+    if((hasDock&&(dockInvalid||Resources->DockMask!=DOCK_ALL_RESOURCES||interruptCount!=4||!odm4))||
+       (!hasDock&&interruptCount==4))return STATUS_DEVICE_CONFIGURATION_ERROR;
+    if((dsi&&!odm4) || (odm4&&!dsi&&!hasDock) || ((dsi||hasDock) && !Resources->PanelAvailable))
+        return STATUS_DEVICE_CONFIGURATION_ERROR;
 
     for (i = 0; i < TgGpuApertureCount; ++i) {
         status = Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle,
             Resources->Memory[i].u.Memory.Start, TgGpuSizes[i],
             FALSE, FALSE, MmNonCached, &Resources->Mapping[i]);
+        if (!NT_SUCCESS(status)) {
+            NTSTATUS cleanup = TgGpuReleaseResources(Dxgk, Resources);
+            return NT_SUCCESS(cleanup) ? status : cleanup;
+        }
+    }
+    if (Resources->SpeedoRevision.Type) {
+        PVOID mapping = NULL;
+        status = Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle, Resources->SpeedoRevision.u.Memory.Start,
+            T210_GPU_SPEEDO_REV_SIZE, FALSE, FALSE, MmNonCached, &mapping);
+        if (NT_SUCCESS(status)) {
+            if (mapping) Resources->SpeedoRevisionMapping = mapping;
+            else status = STATUS_DEVICE_CONFIGURATION_ERROR;
+        }
         if (!NT_SUCCESS(status)) {
             NTSTATUS cleanup = TgGpuReleaseResources(Dxgk, Resources);
             return NT_SUCCESS(cleanup) ? status : cleanup;
@@ -299,6 +397,49 @@ TgGpuAcquireResources(const DXGKRNL_INTERFACE *Dxgk,
             return NT_SUCCESS(cleanup) ? status : cleanup;
         }
     }
+    if(odm4){
+        status=Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle,odm4->u.Memory.Start,
+            T214_GPU_ODM4_SIZE,FALSE,FALSE,MmNonCached,&Resources->BoardIdentity);
+        if(NT_SUCCESS(status)&&!Resources->BoardIdentity)status=STATUS_DEVICE_CONFIGURATION_ERROR;
+        if(NT_SUCCESS(status)){
+            ULONG chip=READ_REGISTER_ULONG((PULONG)Resources->Mapping[TgGpuHidrev])&0xfff0;
+            ULONG board=READ_REGISTER_ULONG((PULONG)Resources->BoardIdentity)&0xf0104;
+            if(chip==0x2110&&board==4)Resources->DockBoard=0;
+            else if(chip==0x2120&&board==0x10000)Resources->DockBoard=2;
+            else if(chip==0x2120&&board==0x40000)Resources->DockBoard=3;
+            else status=STATUS_DEVICE_CONFIGURATION_ERROR;
+            if(dsi&&(chip!=0x2120||board!=0x40000))status=STATUS_DEVICE_CONFIGURATION_ERROR;
+        }
+        if(NT_SUCCESS(status)&&dsi)status=Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle,dsi->u.Memory.Start,
+            T214_GPU_DSIA_SIZE,FALSE,FALSE,MmNonCached,&Resources->DsiRegisters);
+        if(NT_SUCCESS(status)&&dsi&&!Resources->DsiRegisters)status=STATUS_DEVICE_CONFIGURATION_ERROR;
+        if(!NT_SUCCESS(status)){
+            NTSTATUS cleanup=TgGpuReleaseResources(Dxgk,Resources);
+            return NT_SUCCESS(cleanup)?status:cleanup;
+        }
+        Resources->AulaBrightness=dsi!=NULL;
+    }
     map_nvdec_resources(Dxgk, Resources);
+    if(hasDock){
+        for(i=0;i<TgDockApertureCount;++i){
+            ULONG shared=TgNvdecApertureCount;
+            if(i==TgDockCarY)shared=TgNvdecCarY;
+            if(i==TgDockPmc)shared=TgNvdecPmc;
+            if(i==TgDockSmmu)shared=TgNvdecSmmu;
+            if(shared<TgNvdecApertureCount&&Resources->NvdecMapping[shared]){
+                Resources->DockMapping[i]=Resources->NvdecMapping[shared];continue;
+            }
+            PVOID mapping=NULL;
+            status=Dxgk->DxgkCbMapMemory(Dxgk->DeviceHandle,Resources->DockMemory[i].u.Memory.Start,
+                DockRanges[i].Bytes,FALSE,FALSE,MmNonCached,&mapping);
+            if(NT_SUCCESS(status)&&!mapping)status=STATUS_DEVICE_CONFIGURATION_ERROR;
+            if(mapping){Resources->DockMapping[i]=mapping;Resources->DockOwnedMaps|=1u<<i;}
+            if(!NT_SUCCESS(status)){
+                NTSTATUS cleanup=TgGpuReleaseResources(Dxgk,Resources);
+                return NT_SUCCESS(cleanup)?status:cleanup;
+            }
+        }
+        Resources->DockAvailable=TRUE;
+    }
     return STATUS_SUCCESS;
 }

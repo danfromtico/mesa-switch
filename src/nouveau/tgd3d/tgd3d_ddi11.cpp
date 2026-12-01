@@ -667,79 +667,79 @@ static void common_table(Table *table)
 #undef SAME
    table->pfnCalcPrivateResourceSize = ResourceSize;
    table->pfnCalcPrivateDepthStencilViewSize = DsvSize;
-   table->pfnCreateDepthStencilView = CreateDsv;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateDepthStencilView, CreateDsv);
    table->pfnCalcPrivateBlendStateSize = BlendSize;
-   table->pfnCreateBlendState = CreateBlend;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateBlendState, CreateBlend);
    table->pfnCalcPrivateShaderSize = ShaderSize;
-   table->pfnCreateVertexShader = CreateGraphicsShader<STAGE_VS>;
-   table->pfnCreateGeometryShader = CreateGraphicsShader<STAGE_GS>;
-   table->pfnCreatePixelShader = CreateGraphicsShader<STAGE_PS>;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateVertexShader, CreateGraphicsShader<STAGE_VS>);
+   TGD3D_DEVICE_ENTRY(table, pfnCreateGeometryShader, CreateGraphicsShader<STAGE_GS>);
+   TGD3D_DEVICE_ENTRY(table, pfnCreatePixelShader, CreateGraphicsShader<STAGE_PS>);
    table->pfnCalcPrivateGeometryShaderWithStreamOutput = GeometrySoSize;
-   table->pfnCreateGeometryShaderWithStreamOutput = CreateGeometrySo;
-   table->pfnVsSetConstantBuffers = VsConstants;
-   table->pfnGsSetConstantBuffers = GsConstants;
-   table->pfnPsSetConstantBuffers = PsConstants;
-   table->pfnVsSetShaderWithIfaces = VsShaderInterfaces;
-   table->pfnGsSetShaderWithIfaces = GsShaderInterfaces;
-   table->pfnPsSetShaderWithIfaces = PsShaderInterfaces;
-   table->pfnSetRenderTargets = SetRenderTargets;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateGeometryShaderWithStreamOutput, CreateGeometrySo);
+   TGD3D_DEVICE_ENTRY(table, pfnVsSetConstantBuffers, VsConstants);
+   TGD3D_DEVICE_ENTRY(table, pfnGsSetConstantBuffers, GsConstants);
+   TGD3D_DEVICE_ENTRY(table, pfnPsSetConstantBuffers, PsConstants);
+   TGD3D_DEVICE_ENTRY(table, pfnVsSetShaderWithIfaces, VsShaderInterfaces);
+   TGD3D_DEVICE_ENTRY(table, pfnGsSetShaderWithIfaces, GsShaderInterfaces);
+   TGD3D_DEVICE_ENTRY(table, pfnPsSetShaderWithIfaces, PsShaderInterfaces);
+   TGD3D_DEVICE_ENTRY(table, pfnSetRenderTargets, SetRenderTargets);
    table->pfnCalcPrivateTessellationShaderSize = TessShaderSize;
-   table->pfnCreateHullShader = CreateTessShader<STAGE_HS>;
-   table->pfnCreateDomainShader = CreateTessShader<STAGE_DS>;
-   table->pfnHsSetShader = SetGraphicsShader<STAGE_HS>;
-   table->pfnDsSetShader = SetGraphicsShader<STAGE_DS>;
-   table->pfnHsSetConstantBuffers = HsConstants;
-   table->pfnDsSetConstantBuffers = DsConstants;
-   table->pfnHsSetShaderResources = SetGraphicsResources<STAGE_HS>;
-   table->pfnDsSetShaderResources = SetGraphicsResources<STAGE_DS>;
-   table->pfnHsSetSamplers = SetGraphicsSamplers<STAGE_HS>;
-   table->pfnDsSetSamplers = SetGraphicsSamplers<STAGE_DS>;
-   table->pfnHsSetShaderWithIfaces = HsShaderInterfaces;
-   table->pfnDsSetShaderWithIfaces = DsShaderInterfaces;
-   table->pfnCreateComputeShader = CreateComputeShader;
-   table->pfnCsSetShader = CsSetShader;
-   table->pfnCsSetShaderWithIfaces = CsInterfaces;
-   table->pfnCsSetSamplers = CsSetSamplers;
-   table->pfnCsSetShaderResources = CsSetShaderResources;
-   table->pfnCsSetConstantBuffers = CsConstants;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateHullShader, CreateTessShader<STAGE_HS>);
+   TGD3D_DEVICE_ENTRY(table, pfnCreateDomainShader, CreateTessShader<STAGE_DS>);
+   TGD3D_DEVICE_ENTRY(table, pfnHsSetShader, SetGraphicsShader<STAGE_HS>);
+   TGD3D_DEVICE_ENTRY(table, pfnDsSetShader, SetGraphicsShader<STAGE_DS>);
+   TGD3D_DEVICE_ENTRY(table, pfnHsSetConstantBuffers, HsConstants);
+   TGD3D_DEVICE_ENTRY(table, pfnDsSetConstantBuffers, DsConstants);
+   TGD3D_DEVICE_ENTRY(table, pfnHsSetShaderResources, SetGraphicsResources<STAGE_HS>);
+   TGD3D_DEVICE_ENTRY(table, pfnDsSetShaderResources, SetGraphicsResources<STAGE_DS>);
+   TGD3D_DEVICE_ENTRY(table, pfnHsSetSamplers, SetGraphicsSamplers<STAGE_HS>);
+   TGD3D_DEVICE_ENTRY(table, pfnDsSetSamplers, SetGraphicsSamplers<STAGE_DS>);
+   TGD3D_DEVICE_ENTRY(table, pfnHsSetShaderWithIfaces, HsShaderInterfaces);
+   TGD3D_DEVICE_ENTRY(table, pfnDsSetShaderWithIfaces, DsShaderInterfaces);
+   TGD3D_DEVICE_ENTRY(table, pfnCreateComputeShader, CreateComputeShader);
+   TGD3D_DEVICE_ENTRY(table, pfnCsSetShader, CsSetShader);
+   TGD3D_DEVICE_ENTRY(table, pfnCsSetShaderWithIfaces, CsInterfaces);
+   TGD3D_DEVICE_ENTRY(table, pfnCsSetSamplers, CsSetSamplers);
+   TGD3D_DEVICE_ENTRY(table, pfnCsSetShaderResources, CsSetShaderResources);
+   TGD3D_DEVICE_ENTRY(table, pfnCsSetConstantBuffers, CsConstants);
    table->pfnCalcPrivateUnorderedAccessViewSize = UavSize;
-   table->pfnDestroyUnorderedAccessView = DestroyUav11;
-   table->pfnCsSetUnorderedAccessViews = CsSetUavs;
-   table->pfnClearUnorderedAccessViewUint = ClearUavUint11;
-   table->pfnCopyStructureCount = CopyStructureCount11;
-   table->pfnDispatch = Dispatch11;
-   table->pfnDispatchIndirect = DispatchIndirect11;
-   table->pfnResourceCopyRegion = CopyRegion;
-   table->pfnResourceUpdateSubresourceUP = UpdateResource;
-   table->pfnDefaultConstantBufferUpdateSubresourceUP = UpdateResource;
-   table->pfnFlush = Flush;
-   table->pfnRelocateDeviceFuncs = Relocate;
-   table->pfnCheckDirectFlipSupport = CheckDirectFlip;
-   table->pfnClearView = ClearView11;
-   table->pfnDiscard = Discard;
+   TGD3D_DEVICE_ENTRY(table, pfnDestroyUnorderedAccessView, DestroyUav11);
+   TGD3D_DEVICE_ENTRY(table, pfnCsSetUnorderedAccessViews, CsSetUavs);
+   TGD3D_DEVICE_ENTRY(table, pfnClearUnorderedAccessViewUint, ClearUavUint11);
+   TGD3D_DEVICE_ENTRY(table, pfnCopyStructureCount, CopyStructureCount11);
+   TGD3D_DEVICE_ENTRY(table, pfnDispatch, Dispatch11);
+   TGD3D_DEVICE_ENTRY(table, pfnDispatchIndirect, DispatchIndirect11);
+   TGD3D_DEVICE_ENTRY(table, pfnResourceCopyRegion, CopyRegion);
+   TGD3D_DEVICE_ENTRY(table, pfnResourceUpdateSubresourceUP, UpdateResource);
+   TGD3D_DEVICE_ENTRY(table, pfnDefaultConstantBufferUpdateSubresourceUP, UpdateResource);
+   TGD3D_DEVICE_ENTRY(table, pfnFlush, Flush);
+   TGD3D_DEVICE_ENTRY(table, pfnRelocateDeviceFuncs, Relocate);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckDirectFlipSupport, CheckDirectFlip);
+   TGD3D_DEVICE_ENTRY(table, pfnClearView, ClearView11);
+   TGD3D_DEVICE_ENTRY(table, pfnDiscard, Discard);
    table->pfnDynamicConstantBufferMapNoOverwrite = old.pfnResourceMap;
-   table->pfnDrawInstancedIndirect = DrawIndirect11;
-   table->pfnDrawIndexedInstancedIndirect = DrawIndexedIndirect11;
+   TGD3D_DEVICE_ENTRY(table, pfnDrawInstancedIndirect, DrawIndirect11);
+   TGD3D_DEVICE_ENTRY(table, pfnDrawIndexedInstancedIndirect, DrawIndexedIndirect11);
    if constexpr (std::is_same_v<Table, D3DWDDM2_0DDI_DEVICEFUNCS>) {
-      table->pfnCreateUnorderedAccessView = CreateUav20;
-      table->pfnCreateResource = CreateResource20;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateUnorderedAccessView, CreateUav20);
+      TGD3D_DEVICE_ENTRY(table, pfnCreateResource, CreateResource20);
       table->pfnCalcPrivateShaderResourceViewSize = SrvSize20;
-      table->pfnCreateShaderResourceView = CreateSrv20;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateShaderResourceView, CreateSrv20);
       table->pfnCalcPrivateRenderTargetViewSize = RtvSize20;
-      table->pfnCreateRenderTargetView = CreateRtv20;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateRenderTargetView, CreateRtv20);
       table->pfnCalcPrivateRasterizerStateSize = RasterizerSize20;
-      table->pfnCreateRasterizerState = CreateRasterizer20;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateRasterizerState, CreateRasterizer20);
       table->pfnCalcPrivateQuerySize = QuerySize20;
-      table->pfnCreateQuery = CreateQuery20;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateQuery, CreateQuery20);
    } else {
-      table->pfnCreateUnorderedAccessView = CreateUav11;
-      table->pfnCreateResource = CreateResource;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateUnorderedAccessView, CreateUav11);
+      TGD3D_DEVICE_ENTRY(table, pfnCreateResource, CreateResource);
       table->pfnCalcPrivateShaderResourceViewSize = SrvSize;
-      table->pfnCreateShaderResourceView = CreateSrv;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateShaderResourceView, CreateSrv);
       table->pfnCalcPrivateRenderTargetViewSize = old.pfnCalcPrivateRenderTargetViewSize;
       table->pfnCreateRenderTargetView = old.pfnCreateRenderTargetView;
       table->pfnCalcPrivateRasterizerStateSize = RasterizerSize;
-      table->pfnCreateRasterizerState = CreateRasterizer;
+      TGD3D_DEVICE_ENTRY(table, pfnCreateRasterizerState, CreateRasterizer);
       table->pfnCalcPrivateQuerySize = old.pfnCalcPrivateQuerySize;
       table->pfnCreateQuery = old.pfnCreateQuery;
    }
@@ -757,13 +757,13 @@ void device_fill_table13(D3DWDDM1_3DDI_DEVICEFUNCS *table)
     * structure. Pair that ABI with its real device table, never a cast of
     * the shorter 11.1 table. Optional tiled/marker entries remain null. */
    common_table(table);
-   table->pfnCheckMultisampleQualityLevels = Multisample13;
+   TGD3D_DEVICE_ENTRY(table, pfnCheckMultisampleQualityLevels, Multisample13);
 }
 
 void device_fill_table20(D3DWDDM2_0DDI_DEVICEFUNCS *table)
 {
    common_table(table);
-   table->pfnCheckMultisampleQualityLevels = Multisample13;
+   TGD3D_DEVICE_ENTRY(table, pfnCheckMultisampleQualityLevels, Multisample13);
    /* Paired with DXGI1.4. Do not copy a 1.3 table:
     * Flush, query, view and rasterizer descriptors have changed signatures.
     * Optional hardware protection/default texture layouts remain unavailable. */

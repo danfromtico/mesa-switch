@@ -653,6 +653,10 @@ void create_resource_with_stride(D3D10DDI_HDEVICE hDevice, const D3D10DDIARG_CRE
    dev->resources = res;
    trace(TGD3D_TRACE_RESOURCE_PHASE, E_PENDING, 0, (uintptr_t)res);
    HRESULT hr = create_resource(dev, desc, res);
+   if (desc->pPrimaryDesc && desc->MipLevels && desc->pMipInfoList)
+      trace(TGD3D_TRACE_PRIMARY_LAYOUT, hr,
+            (uint64_t(desc->pPrimaryDesc->Flags) << 32) | desc->pPrimaryDesc->ModeDesc.Rotation,
+            (uint64_t(desc->pMipInfoList[0].TexelWidth) << 32) | desc->pMipInfoList[0].TexelHeight);
    if (FAILED(hr)) {
       trace(TGD3D_TRACE_RESOURCE_FAIL, hr,
             ((uint64_t)desc->Format << 32) | desc->MiscFlags,
@@ -1834,38 +1838,38 @@ void resource_fill_table(D3D10DDI_DEVICEFUNCS *t)
 {
    t->pfnCalcPrivateResourceSize = CalcPrivateResourceSize;
    t->pfnCalcPrivateOpenedResourceSize = CalcPrivateOpenedResourceSize;
-   t->pfnCreateResource = CreateResource;
-   t->pfnOpenResource = OpenResource;
-   t->pfnDestroyResource = DestroyResource;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateResource, CreateResource);
+   TGD3D_DEVICE_ENTRY(t, pfnOpenResource, OpenResource);
+   TGD3D_DEVICE_ENTRY(t, pfnDestroyResource, DestroyResource);
    t->pfnCalcPrivateShaderResourceViewSize = CalcPrivateShaderResourceViewSize;
-   t->pfnCreateShaderResourceView = CreateShaderResourceView;
-   t->pfnDestroyShaderResourceView = DestroyShaderResourceView;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateShaderResourceView, CreateShaderResourceView);
+   TGD3D_DEVICE_ENTRY(t, pfnDestroyShaderResourceView, DestroyShaderResourceView);
    t->pfnCalcPrivateRenderTargetViewSize = CalcPrivateRenderTargetViewSize;
-   t->pfnCreateRenderTargetView = CreateRenderTargetView;
-   t->pfnDestroyRenderTargetView = DestroyRenderTargetView;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateRenderTargetView, CreateRenderTargetView);
+   TGD3D_DEVICE_ENTRY(t, pfnDestroyRenderTargetView, DestroyRenderTargetView);
    t->pfnCalcPrivateDepthStencilViewSize = CalcPrivateDepthStencilViewSize;
-   t->pfnCreateDepthStencilView = CreateDepthStencilView;
-   t->pfnDestroyDepthStencilView = DestroyDepthStencilView;
-   t->pfnResourceMap = ResourceMap;
-   t->pfnResourceUnmap = ResourceUnmap;
-   t->pfnDynamicIABufferMapNoOverwrite = ResourceMap;
-   t->pfnDynamicIABufferMapDiscard = ResourceMap;
-   t->pfnDynamicIABufferUnmap = ResourceUnmap;
-   t->pfnDynamicConstantBufferMapDiscard = ResourceMap;
-   t->pfnDynamicConstantBufferUnmap = ResourceUnmap;
-   t->pfnDynamicResourceMapDiscard = ResourceMap;
-   t->pfnDynamicResourceUnmap = ResourceUnmap;
-   t->pfnStagingResourceMap = ResourceMap;
-   t->pfnStagingResourceUnmap = ResourceUnmap;
-   t->pfnResourceIsStagingBusy = ResourceIsStagingBusy;
-   t->pfnResourceUpdateSubresourceUP = ResourceUpdateSubresourceUP;
-   t->pfnDefaultConstantBufferUpdateSubresourceUP = ResourceUpdateSubresourceUP;
-   t->pfnResourceCopy = ResourceCopy;
-   t->pfnResourceCopyRegion = ResourceCopyRegion;
-   t->pfnResourceResolveSubresource = ResourceResolveSubresource;
-   t->pfnGenMips = GenMips;
-   t->pfnResourceReadAfterWriteHazard = ResourceReadAfterWriteHazard;
-   t->pfnShaderResourceViewReadAfterWriteHazard = ShaderResourceViewReadAfterWriteHazard;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateDepthStencilView, CreateDepthStencilView);
+   TGD3D_DEVICE_ENTRY(t, pfnDestroyDepthStencilView, DestroyDepthStencilView);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceMap, ResourceMap);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceUnmap, ResourceUnmap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicIABufferMapNoOverwrite, ResourceMap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicIABufferMapDiscard, ResourceMap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicIABufferUnmap, ResourceUnmap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicConstantBufferMapDiscard, ResourceMap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicConstantBufferUnmap, ResourceUnmap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicResourceMapDiscard, ResourceMap);
+   TGD3D_DEVICE_ENTRY(t, pfnDynamicResourceUnmap, ResourceUnmap);
+   TGD3D_DEVICE_ENTRY(t, pfnStagingResourceMap, ResourceMap);
+   TGD3D_DEVICE_ENTRY(t, pfnStagingResourceUnmap, ResourceUnmap);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceIsStagingBusy, ResourceIsStagingBusy);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceUpdateSubresourceUP, ResourceUpdateSubresourceUP);
+   TGD3D_DEVICE_ENTRY(t, pfnDefaultConstantBufferUpdateSubresourceUP, ResourceUpdateSubresourceUP);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceCopy, ResourceCopy);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceCopyRegion, ResourceCopyRegion);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceResolveSubresource, ResourceResolveSubresource);
+   TGD3D_DEVICE_ENTRY(t, pfnGenMips, GenMips);
+   TGD3D_DEVICE_ENTRY(t, pfnResourceReadAfterWriteHazard, ResourceReadAfterWriteHazard);
+   TGD3D_DEVICE_ENTRY(t, pfnShaderResourceViewReadAfterWriteHazard, ShaderResourceViewReadAfterWriteHazard);
 }
 
 }

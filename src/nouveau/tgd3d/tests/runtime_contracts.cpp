@@ -5,6 +5,7 @@
 #include "vulkan/util/vk_internal_exts.h"
 #include "vulkan/util/vk_wsi_win32_memory.h"
 #include "nouveau/vulkan/nvkmd/windows/allocation_abi.h"
+#include "nouveau/vulkan/nvkmd/windows/display_abi.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -20,6 +21,32 @@ static HRESULT presentStatus;
 static HRESULT primaryError;
 static D3DDDIFORMAT primaryFormat;
 static UINT primaryWidth, primaryHeight, primaryPitch, primaryRotation, primaryModeRotation;
+static uint64_t primaryBytes;
+static unsigned displayQueryFault;
+static HRESULT APIENTRY display_query(HANDLE h,const D3DDDICB_QUERYADAPTERINFO *query)
+{
+   CHECK(h&&query->PrivateDriverDataSize==sizeof(tg_gpu_adapter_display_info));
+   auto *adapter=static_cast<Adapter *>(h);
+   auto *out=static_cast<tg_gpu_adapter_display_info *>(query->pPrivateDriverData);
+   CHECK(out->engines.resource.base.version==1&&out->engines.resource.base.size==48);
+   if(displayQueryFault==1)return E_NOINTERFACE;
+   auto &base=out->engines.resource.base;
+   base.vendor=0x10de;base.chipset=0x12e;base.flags=3;
+   base.luid_low=(UINT)adapter->luid;base.luid_high=(INT)(adapter->luid>>32);
+   if(displayQueryFault==2)return S_OK; /* old KMD leaves trailer zero */
+   out->display={TG_DISPLAY_QUERY_ABI,16,TG_DISPLAY_QUERY_DP_SST,3};
+   if(displayQueryFault==3)out->display.flags=0; /* Lite / absent resources */
+   if(displayQueryFault==4)out->display.size=12;
+   if(displayQueryFault==5)++base.luid_low;
+   if(displayQueryFault==6)out->display.modes=0;
+   if(displayQueryFault==7)base.flags=1;
+   return S_OK;
+}
+static void display_capability(Adapter &adapter)
+{
+   static D3DDDI_ADAPTERCALLBACKS callbacks={};callbacks.pfnQueryAdapterInfoCb=display_query;
+   adapter.callbacks=&callbacks;adapter.hRTAdapter=&adapter;displayQueryFault=0;
+}
 static unsigned primaryImages, primaryModes;
 static unsigned primaryFailureStep, primaryAllocations, primaryResidents, expectedPrimaryDeallocations;
 static VkResult primaryFailure;
@@ -144,10 +171,13 @@ static void primary_creation_contract()
       {6, VK_SUCCESS, E_OUTOFMEMORY, D3DDDIERR_DEVICEREMOVED},
       {6, VK_SUCCESS, D3DDDIERR_OUTOFVIDEOMEMORY, D3DDDIERR_DEVICEREMOVED},
    };
+   for (UINT output : {0u, 1u, 2u})
    for (UINT rotation = D3DDDI_ROTATION_IDENTITY; rotation <= D3DDDI_ROTATION_270; rotation++)
    for (bool nonprerotated : {false, true})
    for (bool alpha : {false, true}) for (bool opened : {false, true})
    for (bool optional : {false, true}) for (const auto &failure : cases) {
+      if (output && rotation != D3DDDI_ROTATION_IDENTITY)
+         continue; /* External SST initially exposes identity only. */
       if (opened && optional)
          continue; /* OpenResource has no primary descriptor output. */
       if (opened && failure.step == 4)
@@ -155,14 +185,16 @@ static void primary_creation_contract()
       Adapter adapter; Device dev;
       pagingValues[0] = 0;
       init(&dev, &adapter, 0);
+      if(output)display_capability(adapter);
       primaryError = S_OK;
       primaryFormat = alpha ? D3DDDIFMT_A8R8G8B8 : D3DDDIFMT_X8R8G8B8;
       primaryRotation = nonprerotated ? D3DDDI_ROTATION_IDENTITY : rotation;
       primaryModeRotation = rotation;
       const bool quarter = primaryRotation == D3DDDI_ROTATION_90 || primaryRotation == D3DDDI_ROTATION_270;
-      primaryWidth = quarter ? 1280 : 720;
-      primaryHeight = quarter ? 720 : 1280;
+      primaryWidth = output ? (output == 1 ? 1280 : 1920) : quarter ? 1280 : 720;
+      primaryHeight = output ? (output == 1 ? 720 : 1080) : quarter ? 720 : 1280;
       primaryPitch = primaryWidth * 4;
+      primaryBytes = uint64_t(primaryPitch) * primaryHeight;
       primaryImages = primaryModes = 0;
       primaryAllocations = primaryResidents = 0;
       primaryFailureStep = failure.step; primaryFailure = failure.vulkan;
@@ -179,7 +211,7 @@ static void primary_creation_contract()
          const auto &r = *static_cast<const tg_gpu_primary_allocation_request *>(a->pAllocationInfo2->pPrivateDriverData);
          CHECK(r.Buffer.flags == (TG_GPU_ALLOCATION_CPU_VISIBLE | TG_GPU_ALLOCATION_DISPLAY_PRIMARY));
          CHECK(r.Format == primaryFormat && r.Width == primaryWidth && r.Height == primaryHeight);
-         CHECK(r.Pitch == primaryPitch && r.Buffer.bytes == 3686400 && r.Rotation == primaryRotation);
+         CHECK(r.Pitch == primaryPitch && r.Buffer.bytes == primaryBytes && r.Rotation == primaryRotation);
          CHECK(r.ModeRotation == primaryModeRotation);
          ++primaryAllocations;
          if (primaryFailureStep == 4)
@@ -197,12 +229,12 @@ static void primary_creation_contract()
          CHECK(h == rt_device(0) && a->hPrimaryAllocation == 0x60); ++primaryModes; return S_OK;
       };
       dev.kt.pfnMapGpuVirtualAddressCb = [](HANDLE h, D3DDDI_MAPGPUVIRTUALADDRESS *a) APIENTRY -> HRESULT {
-         CHECK(h == rt_device(0) && a->hAllocation == 0x60 && a->SizeInPages == 900);
+         CHECK(h == rt_device(0) && a->hAllocation == 0x60 && a->SizeInPages == primaryBytes / 4096);
          CHECK(a->BaseAddress == 0x100000 && !a->OffsetInPages);
          a->VirtualAddress = a->BaseAddress; return S_OK;
       };
       dev.kt.pfnFreeGpuVirtualAddressCb = [](HANDLE h, const D3DDDICB_FREEGPUVIRTUALADDRESS *a) APIENTRY -> HRESULT {
-         CHECK(h == rt_device(0) && a->BaseAddress == 0x100000 && a->Size == 3686400);
+         CHECK(h == rt_device(0) && a->BaseAddress == 0x100000 && a->Size == primaryBytes);
          return primaryFailureStep == 6 ? primaryRuntimeFailure : S_OK;
       };
       dev.vk.CreateImage = [](VkDevice, const VkImageCreateInfo *a, const VkAllocationCallbacks *, VkImage *image) VKAPI_CALL {
@@ -215,21 +247,21 @@ static void primary_creation_contract()
          *image = (VkImage)0x22; ++primaryImages; return VK_SUCCESS;
       };
       dev.vk.GetImageSubresourceLayout = [](VkDevice, VkImage, const VkImageSubresource *, VkSubresourceLayout *out) VKAPI_CALL {
-         *out = {0, 3686400, primaryPitch, 3686400, 3686400};
+         *out = {0, primaryBytes, primaryPitch, primaryBytes, primaryBytes};
       };
-      dev.vk.GetImageMemoryRequirements = [](VkDevice, VkImage, VkMemoryRequirements *out) VKAPI_CALL { *out = {3686400, 4096, 1}; };
+      dev.vk.GetImageMemoryRequirements = [](VkDevice, VkImage, VkMemoryRequirements *out) VKAPI_CALL { *out = {primaryBytes, 4096, 1}; };
       dev.vk.AllocateMemory = [](VkDevice, const VkMemoryAllocateInfo *a, const VkAllocationCallbacks *, VkDeviceMemory *out) VKAPI_CALL {
-         CHECK(a->allocationSize == 3686400 && a->memoryTypeIndex == 0);
+         CHECK(a->allocationSize == primaryBytes && a->memoryTypeIndex == 0);
          if (primaryFailureStep == 2)
             return primaryFailure;
          const auto *wsi = static_cast<const wsi_memory_allocate_info *>(a->pNext);
          const auto *owner = wsi->win32_memory;
-         CHECK(owner->allocation == 0x60 && owner->size == 3686400);
+         CHECK(owner->allocation == 0x60 && owner->size == primaryBytes);
          if (owner->version == WSI_WIN32_MEMORY_RUNTIME_VERSION) {
             CHECK(owner->runtime_device == rt_device(0) && !owner->kernel_resource);
             *wsi->win32_written_allocation = owner->allocation;
          }
-         CHECK(owner->map_gpu(owner->context, 0x100000, 0, 3686400, 0, false, 0x100000, 3686400) == VK_SUCCESS);
+         CHECK(owner->map_gpu(owner->context, 0x100000, 0, primaryBytes, 0, false, 0x100000, primaryBytes) == VK_SUCCESS);
          owner->retain(owner->context); owners[0] = owner;
          *wsi->win32_imported = true; *out = (VkDeviceMemory)1; return VK_SUCCESS;
       };
@@ -239,7 +271,7 @@ static void primary_creation_contract()
       dev.vk.FreeMemory = [](VkDevice, VkDeviceMemory, const VkAllocationCallbacks *) VKAPI_CALL {
          const auto *owner = owners[0];
          CHECK(owner);
-         const VkResult result = owner->free_gpu(owner->context, 0x100000, 3686400);
+         const VkResult result = owner->free_gpu(owner->context, 0x100000, primaryBytes);
          CHECK((result == VK_SUCCESS) == (primaryFailureStep != 6));
          owner->release(owner->context); owners[0] = nullptr;
       };
@@ -251,7 +283,7 @@ static void primary_creation_contract()
       /* DriverFlags is an output, including when the caller reuses a
        * descriptor that previously requested copy-style presentation. */
       primary.DriverFlags = DXGI_DDI_PRIMARY_DRIVER_FLAG_NO_SCANOUT;
-      primary.ModeDesc.Width = 720; primary.ModeDesc.Height = 1280;
+      primary.ModeDesc.Width = output ? primaryWidth : 720; primary.ModeDesc.Height = output ? primaryHeight : 1280;
       primary.ModeDesc.Format = alpha ? DXGI_FORMAT_B8G8R8A8_UNORM : DXGI_FORMAT_B8G8R8X8_UNORM;
       primary.ModeDesc.Rotation = static_cast<DXGI_DDI_MODE_ROTATION>(rotation);
       primary.ModeDesc.RefreshRate = {60, 1};
@@ -263,7 +295,7 @@ static void primary_creation_contract()
       alignas(Resource) unsigned char storage[sizeof(Resource)];
       D3D10DDI_DEVICEFUNCS table = {}; resource_fill_table(&table);
       tg_gpu_primary_allocation_request standard = {
-         {TG_GPU_ALLOCATION_ABI, TG_GPU_ALLOCATION_CPU_VISIBLE | TG_GPU_ALLOCATION_DISPLAY_PRIMARY, 3686400},
+         {TG_GPU_ALLOCATION_ABI, TG_GPU_ALLOCATION_CPU_VISIBLE | TG_GPU_ALLOCATION_DISPLAY_PRIMARY, primaryBytes},
          primaryFormat, {60, 1}, primaryRotation, primaryWidth, primaryHeight, primaryPitch, rotation};
       D3DDDI_OPENALLOCATIONINFO allocation = {};
       allocation.hAllocation = 0x60; allocation.pPrivateDriverData = &standard;
@@ -296,6 +328,15 @@ static void primary_creation_contract()
       CHECK(!primaryImages && !owners[0] && primaryError == (failure.step == 6 ? failure.expected : S_OK));
       CHECK(FAILED(dev.lost) == (failure.step == 6));
       CHECK(!dev.removalOnlyErrors);
+      if(output&&!failure.step&&!opened&&!optional&&alpha&&nonprerotated) {
+         const unsigned allocated=primaryAllocations;
+         for(displayQueryFault=1;displayQueryFault<=7;++displayQueryFault) {
+            RuntimeResource *bad=nullptr;UINT w=0,h=0,pitch=0;
+            CHECK(runtime_primary_create(&dev,&desc,{rt_resource(0)},&bad,&w,&h,&pitch)==DXGI_ERROR_UNSUPPORTED);
+            CHECK(!bad&&primaryAllocations==allocated&&!owners[0]&&!primaryImages);
+         }
+         displayQueryFault=0;
+      }
       if (!failure.step && !optional && alpha && nonprerotated && rotation == D3DDDI_ROTATION_90) {
          dev.interfaceVersion = D3D10_0_7_DDI_INTERFACE_VERSION;
          dev.runtimeQueueAccepted = true;
@@ -308,6 +349,7 @@ static void primary_creation_contract()
       runtime_device_destroy(&dev);
    }
    std::puts("PASS: ARGB/XRGB four-direction primary Create/OpenResource and NONPREROTATED modes, exact pitch/extent, imported GPU VA and teardown (CPU control)");
+   std::puts("PASS: external 720p/1080p identity primary Create/Open, full byte ranges, old-KMD/Lite/malformed capability opt-out before allocation (CPU control)");
    std::puts("PASS: accepted optional/mandatory primaries publish direct-scanout DriverFlags without stale NO_SCANOUT (CPU control)");
    std::puts("PASS: four display-mode angles use explicit DC orientation; NONPREROTATED retains identity storage (CPU control)");
    std::puts("PASS: primary Create/OpenResource propagate image/import/bind OOM and runtime removal after releasing partial ownership (CPU control)");
@@ -533,18 +575,22 @@ static HRESULT modernPresentStatus;
 
 static void presentation13_contracts()
 {
+   for (UINT output : {0u, 1u, 2u})
    for (UINT revision : {13u, 14u})
    for (UINT angle = D3DDDI_ROTATION_IDENTITY; angle <= D3DDDI_ROTATION_270; ++angle)
    for (UINT failure = 0; failure < 6; ++failure) {
+      if (output && angle != D3DDDI_ROTATION_IDENTITY) continue;
       Adapter adapter; Device dev;
       init(&dev, &adapter, 0);
+      if(output)display_capability(adapter);
       dev.interfaceVersion = revision == 14 ? D3DWDDM2_0_DDI_INTERFACE_VERSION :
                                             D3DWDDM1_3_DDI_INTERFACE_VERSION;
       const bool quarter = angle == D3DDDI_ROTATION_90 || angle == D3DDDI_ROTATION_270;
+      const UINT width = output ? (output == 1 ? 1280 : 1920) : quarter ? 1280 : 720;
+      const UINT height = output ? (output == 1 ? 720 : 1080) : quarter ? 720 : 1280;
       tg_gpu_primary_allocation_request primary = {
-         {TG_GPU_ALLOCATION_ABI, TG_GPU_ALLOCATION_CPU_VISIBLE | TG_GPU_ALLOCATION_DISPLAY_PRIMARY, 3686400},
-         D3DDDIFMT_A8R8G8B8, {60, 1}, angle, quarter ? 1280u : 720u,
-         quarter ? 720u : 1280u, quarter ? 5120u : 2880u, angle};
+         {TG_GPU_ALLOCATION_ABI, TG_GPU_ALLOCATION_CPU_VISIBLE | TG_GPU_ALLOCATION_DISPLAY_PRIMARY, uint64_t(width)*height*4},
+         D3DDDIFMT_A8R8G8B8, {60, 1}, angle, width, height, width*4, angle};
       D3DDDI_OPENALLOCATIONINFO allocation = {};
       allocation.hAllocation = 0x60; allocation.pPrivateDriverData = &primary;
       allocation.PrivateDriverDataSize = sizeof(primary);
@@ -557,13 +603,17 @@ static void presentation13_contracts()
       res.width = description.width; res.height = description.height; res.pitch = description.pitch;
       res.format = description.format; res.storage.image = (VkImage)5;
       CHECK(direct_flip_compatible(&dev, &res, &res));
+      CHECK(runtime_primary_external(res.storage.runtime) == bool(output));
       // Same extent with an opposite scan direction must not be accepted by
       // CheckDirectFlipSupport merely because its pitch and format match.
       Resource other = res;
       primary.Rotation = angle <= D3DDDI_ROTATION_90 ? angle + 2 : angle - 2;
-      CHECK(runtime_shared_open(&dev, &open, {rt_resource(0)}, &other.storage.runtime, &description) == S_OK);
-      CHECK(!direct_flip_compatible(&dev, &res, &other));
-      CHECK(runtime_destroy(other.storage.runtime) == S_OK);
+      const HRESULT opposite = runtime_shared_open(&dev, &open, {rt_resource(0)}, &other.storage.runtime, &description);
+      if (output) CHECK(opposite == DXGI_ERROR_UNSUPPORTED && !other.storage.runtime);
+      else {
+         CHECK(opposite == S_OK && !direct_flip_compatible(&dev, &res, &other));
+         CHECK(runtime_destroy(other.storage.runtime) == S_OK);
+      }
       other = res; other.pitch += 64; CHECK(!direct_flip_compatible(&dev, &res, &other));
       other = res; other.dev = nullptr; CHECK(!direct_flip_compatible(&dev, &res, &other));
       other = res; other.storage.runtime = nullptr; CHECK(!direct_flip_compatible(&dev, &res, &other));
@@ -667,14 +717,14 @@ static void presentation13_contracts()
       DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY plane = {};
       plane.Enabled = TRUE; plane.hResource = (DXGI_DDI_HRESOURCE)&res;
       plane.PlaneAttributes.SrcRect = {0, 0, (LONG)res.width, (LONG)res.height};
-      plane.PlaneAttributes.DstRect = plane.PlaneAttributes.ClipRect = {0, 0, 720, 1280};
+      plane.PlaneAttributes.DstRect = plane.PlaneAttributes.ClipRect =
+         {0, 0, output ? (LONG)width : 720, output ? (LONG)height : 1280};
       plane.PlaneAttributes.Rotation = (DXGI_DDI_MODE_ROTATION)angle;
       DXGI_DDI_ARG_PRESENTMULTIPLANEOVERLAY present = {};
       present.hDevice = (DXGI_DDI_HDEVICE)&dev; present.pDXGIContext = (void *)0xdeadbeef;
       present.Flags.Flip = 1; present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_ONE;
       present.PresentPlaneCount = 1; present.pPresentPlanes = &plane;
       D3DDDI_COLOR_SPACE_TYPE colorSpace = D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-      UINT colorKey = 0;
       auto doPresent = [&]() -> HRESULT {
          if (revision == 13) return dxgi.pfnPresentMultiplaneOverlay(&present);
          DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 plane1 = {};
@@ -686,7 +736,10 @@ static void presentation13_contracts()
          a.Rotation = in.Rotation; a.Blend = in.Blend; a.DirtyRectCount = in.DirtyRectCount;
          a.pDirtyRects = in.pDirtyRects; a.VideoFrameFormat = in.VideoFrameFormat;
          a.StereoFormat = in.StereoFormat; a.StereoFlipMode = in.StereoFlipMode;
-         a.ColorSpace = colorSpace; a.ColorKey = colorKey;
+         a.ColorSpace = colorSpace;
+         // The native DXGI 1.4 converter writes through StretchQuality.
+         // Reuse of its output buffer can leave either value in this slot.
+         a.ColorKey = (failure & 1) ? 0u : 0xa5a5a5a5u;
          const auto unchanged = plane1;
          DXGI_DDI_ARG_PRESENTMULTIPLANEOVERLAY1 arg = {};
          arg.hDevice = present.hDevice; arg.pDXGIContext = present.pDXGIContext;
@@ -712,6 +765,11 @@ static void presentation13_contracts()
          CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
       }
       plane = good;
+      if (output) {
+         plane.PlaneAttributes.Rotation = DXGI_DDI_MODE_ROTATION_ROTATE90;
+         CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
+         plane = good;
+      }
       present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_IMMEDIATE;
       CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
       present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_ONE;
@@ -722,9 +780,6 @@ static void presentation13_contracts()
          colorSpace = D3DDDI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
          CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
          colorSpace = D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-         colorKey = 1;
-         CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
-         colorKey = 0;
          dev.interfaceVersion = D3DWDDM1_3_DDI_INTERFACE_VERSION;
          CHECK(doPresent() == DXGI_ERROR_UNSUPPORTED && presentOrder.empty());
          dev.interfaceVersion = D3DWDDM2_0_DDI_INTERFACE_VERSION;
@@ -763,6 +818,7 @@ static void presentation13_contracts()
       runtime_device_destroy(&dev);
    }
    std::puts("PASS: DXGI1.3 MPO and 1.4 MPO1, four rotations, SDR/plane checks, disabled-plane context, opaque token and dirty hints; signal -> Vulkan submit -> GPU wait -> same-thread callback; six failure paths, no fake completion or early retirement (CPU control)");
+   std::puts("PASS: external 720p/1080p identity MPO and direct flip retain their allocation extent and reject panel rotation (CPU control)");
 
    Adapter adapter; Device dev;
    init(&dev, &adapter, 0);
@@ -1430,15 +1486,19 @@ void runtime_contracts()
             CHECK(rotated == DXGI_ERROR_UNSUPPORTED && !opened);
          }
          standard.Rotation = D3DDDI_ROTATION_IDENTITY;
+         adapter.callbacks=nullptr;
+         if(primary)CHECK(runtime_shared_open(&consumer,&so,{rt_resource(1)},&opened,&description)==DXGI_ERROR_UNSUPPORTED&&!opened);
+         display_capability(adapter);
          const HRESULT landscape = runtime_shared_open(&consumer, &so, {rt_resource(1)}, &opened, &description);
-         if (primary) {
-            CHECK(landscape == DXGI_ERROR_UNSUPPORTED && !opened);
-         } else {
-            CHECK(landscape == S_OK && opened && !runtime_is_primary(opened));
-            CHECK(description.width == 1280 && description.height == 720 && description.pitch == 5120);
-            CHECK(allocations == allocated_before_standard && runtime_allocation(opened) == 0x61);
-            CHECK(SUCCEEDED(runtime_destroy(opened)));
-         }
+         CHECK(landscape == S_OK && opened && runtime_is_primary(opened) == bool(primary));
+         CHECK(runtime_primary_external(opened) == bool(primary));
+         CHECK(description.width == 1280 && description.height == 720 && description.pitch == 5120);
+         CHECK(allocations == allocated_before_standard && runtime_allocation(opened) == 0x61);
+         CHECK(SUCCEEDED(runtime_destroy(opened)));
+         standard.Width=1920;standard.Height=1080;standard.Pitch=7680;standard.Buffer.bytes=UINT64_C(1920)*1080*4;
+         CHECK(runtime_shared_open(&consumer,&so,{rt_resource(1)},&opened,&description)==S_OK);
+         CHECK(description.width==1920&&description.height==1080&&description.pitch==7680);
+         CHECK(runtime_primary_external(opened)==bool(primary)&&SUCCEEDED(runtime_destroy(opened)));
          standard.Pitch += 4;
          CHECK(runtime_shared_open(&consumer, &so, {rt_resource(1)}, &opened, &description) == DXGI_ERROR_UNSUPPORTED && !opened);
          standard.Pitch -= 4;

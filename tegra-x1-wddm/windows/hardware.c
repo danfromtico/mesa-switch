@@ -53,6 +53,7 @@ NTSTATUS TgGpuStartHardware(TG_GPU_HARDWARE *h,TG_GPU_CONTEXT_ENGINE *e,
     KeAcquireSpinLock(&e->Lock,&irql);
     if(e->Stopping)status=STATUS_DEVICE_NOT_READY;
     else {
+        e->GpuChipset=h->Clock.legacy?0x12bu:0x12eu;
         e->UserdBar1Offset=TG_GPU_BOOT_USERD_BAR1_OFFSET;
         e->UserdBar1Ready=TRUE;h->Ready=TRUE;status=STATUS_SUCCESS;
     }

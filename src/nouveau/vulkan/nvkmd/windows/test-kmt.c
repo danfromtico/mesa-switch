@@ -44,6 +44,8 @@ static LONG WINAPI query(const struct tg_kmt_query *q)
    case 11: i->memory_budget_bytes *= 2; break;
    case 12: i->luid_low++; break;
    case 13: i->luid_high++; break;
+   case 14: i->chipset = 0x12b; break;
+   case 15: i->chipset = 0x12b; i->flags |= TG_GPU_ADAPTER_NATIVE_SUBMIT; break;
    }
    return 0;
 }
@@ -56,11 +58,11 @@ int main(void)
 {
    const struct tg_kmt_api api = {enumerate, query, close_adapter};
    struct tg_kmt_scan scan;
-   for (mode = 0; mode < 14; mode++) {
+   for (mode = 0; mode < 16; mode++) {
       calls = closes = queries = 0;
       assert(tg_gpu_kmt_scan(&api, &scan) == 0);
       assert(calls == 2 && closes == 3 && queries == 3 && scan.enumerated == 3 && scan.queried == 1);
-      assert(scan.matched == (mode < 2) && scan.native_ready == (mode == 1) && !scan.close_status);
+      assert(scan.matched == (mode < 2 || mode >= 14) && scan.native_ready == (mode == 1 || mode == 15) && !scan.close_status);
    }
    for (mode = 20; mode <= 23; mode++) {
       calls = closes = queries = 0;
@@ -70,6 +72,6 @@ int main(void)
       else assert(closes == 3 && queries == 3 && scan.close_status == r);
    }
    assert(tg_gpu_kmt_scan(NULL, &scan) < 0 && tg_gpu_kmt_scan(&api, NULL) < 0);
-   puts("KMT controlled transport: 20 cases passed; no real adapter/GPU model");
+   puts("KMT controlled transport: 22 cases passed (GM20B and GM20B_B); no real adapter/GPU model");
    return 0;
 }

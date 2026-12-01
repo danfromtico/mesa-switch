@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
+#include "display_abi.h"
+#include "diagnostic_events.h"
 #include "work_queue.h"
 
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
@@ -52,9 +54,13 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;
-        /* MPO3 also carries the ordinary primary on current Windows. That
-         * entry point does not imply support for extra overlay planes:
-         * SupportMultiPlaneOverlay and MaxOverlayPlanes remain zero. */
+        /* Windows requires DirectFlip when MPO is advertised. The compact
+         * panel segment still supports regular primary flips and GDI copies. */
+        const BOOLEAN direct_flip=display && TgGpuScanoutSupportsDirectFlip(e->Tables);
+        caps.SupportDirectFlip=direct_flip;
+        caps.SupportMultiPlaneOverlay=direct_flip;
+        caps.MaxOverlayPlanes=direct_flip?1:0;
+        caps.MaxQueuedMultiPlaneOverlayFlipVSync=direct_flip?1:0;
         /* QUERYSEGMENT4 exposes only a noncoherent paging aperture. */
         caps.PresentationCaps.NoCacheCoherentApertureMemory=display;
         /* The fixed-panel Present path copies between shadow and primary;
@@ -76,6 +82,12 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
          * adapter-wide reset rather than discarding unrelated state. */
         caps.SupportPerEngineTDR=TRUE;
         RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        const TG_GPU_DISPLAY_CAPS_EVENT reply={
+            .AdapterLuid=e->AdapterLuid, .DisplayEntry=display,
+            .WddmVersion=caps.WDDMVersion, .OutputBytes=sizeof(caps),
+            .DirectFlip=caps.SupportDirectFlip, .MultiPlaneOverlay=caps.SupportMultiPlaneOverlay,
+            .MaxOverlayPlanes=caps.MaxOverlayPlanes};
+        TgGpuTraceDisplayCaps(&reply);
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION: {
@@ -121,9 +133,10 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_UMDRIVERPRIVATE: {
+        if (e->GpuChipset!=0x12bu && e->GpuChipset!=0x12eu) return STATUS_DEVICE_NOT_READY;
         struct tg_gpu_adapter_info info={.version=TG_GPU_ADAPTER_ABI,.size=sizeof(info),
             .memory_budget_bytes=TG_GPU_MEMORY_BUDGET_BYTES,.vendor=0x10de,
-            .chipset=0x12e,.sm=53,.gr_class=0xb197};
+            .chipset=e->GpuChipset,.sm=53,.gr_class=0xb197};
         /* The public KMT call can reach the miniport with output only. */
         status=buffers(a,a->InputDataSize?sizeof(info):0,sizeof(info));
         if(!NT_SUCCESS(status))return status;
@@ -151,6 +164,13 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
             clients.version=TG_NVDEC_CLIENT_QUERY_ABI;clients.size=sizeof(clients);
             RtlCopyMemory((UCHAR *)a->pOutputData+sizeof(struct tg_gpu_adapter_nvdec_info),
                           &clients,sizeof(clients));
+        }
+        if(a->OutputDataSize>=sizeof(struct tg_gpu_adapter_display_info)) {
+            const struct tg_gpu_display_info output={TG_DISPLAY_QUERY_ABI,sizeof(output),
+                e->DockScanout?TG_DISPLAY_QUERY_DP_SST:0,
+                e->DockScanout?TG_DISPLAY_MODE_720P60|TG_DISPLAY_MODE_1080P60:0};
+            RtlCopyMemory((UCHAR *)a->pOutputData+sizeof(struct tg_gpu_adapter_nvdec_clients_info),
+                &output,sizeof(output));
         }
         return STATUS_SUCCESS;
     }

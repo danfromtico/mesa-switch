@@ -39,15 +39,71 @@ function Test-SwitchSameProfile($First, $Second) {
     return $true
 }
 
+function Get-SwitchDesktopComponents($Trial) {
+    @('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_nvk_arm64.dll')
+    if (!$Trial.arm64x_implementation) { 'tg_d3d_arm64.dll' }
+}
+
+function Assert-SwitchArm64xImplementation($Evidence,$Candidate,[string]$Directory) {
+    $proof=$Evidence.trial.arm64x_implementation
+    $component='TegraGpuD3DVk.dll'
+    $hash=$Candidate.PSObject.Properties[$component].Value
+    if ($proof -isnot [pscustomobject] -or $proof.sha256 -ne $hash -or
+        $proof.native_machine -cnotin @('0xaa64','0xa64e') -or
+        $proof.ec_machine -cnotin @('0x8664','0xa641') -or
+        $proof.native_exports -isnot [pscustomobject] -or $proof.ec_exports -isnot [pscustomobject]) {
+        throw 'The full ARM64X UMD needs a matching two-view PE inspection'
+    }
+    Assert-SwitchHash $proof.evidence_sha256
+    foreach($export in @('OpenAdapter','OpenAdapter10','OpenAdapter10_2')) {
+        $native=$proof.native_exports.PSObject.Properties[$export].Value
+        $ec=$proof.ec_exports.PSObject.Properties[$export].Value
+        if (!(Test-SwitchRecordId $native) -or !(Test-SwitchRecordId $ec) -or $native -eq $ec) {
+            throw "Both ARM64X views need a distinct implementation of $export"
+        }
+    }
+    $path=$Directory.TrimEnd([char]92,[char]47)+'\app\'+$component
+    $caseHashes=@()
+    $clientHashes=@()
+    foreach($abi in @('arm64','x64','arm64ec')) {
+        $matches=@($Evidence.cases|Where-Object {
+            $_.client_abi -ceq $abi -and $_.before_boot -eq $Evidence.trial.boot_record -and
+            $_.loaded_components.PSObject.Properties[$component].Value -eq $hash -and
+            $_.loaded_component_paths.PSObject.Properties[$component].Value -ieq $path -and
+            $_.hardware_draw -is [bool] -and $_.hardware_draw -and
+            $_.output_verified -is [bool] -and $_.output_verified -and
+            $_.normal_exit -is [bool] -and $_.normal_exit -and
+            $_.desktop_available -is [bool] -and $_.desktop_available
+        })
+        if (!$matches.Count) { throw "The full ARM64X UMD needs a loaded hardware receipt for $abi" }
+        Assert-SwitchPassingCase $matches[0]
+        Assert-SwitchHash $matches[0].client_sha256
+        $caseHashes+=$matches[0].evidence_sha256
+        $clientHashes+=$matches[0].client_sha256
+    }
+    if (@($caseHashes|Sort-Object -Unique).Count -ne 3 -or @($clientHashes|Sort-Object -Unique).Count -ne 3) {
+        throw 'Each ARM64X client ABI needs its own executable and hardware receipt'
+    }
+}
+
 function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
     if ($Accepted -and $Accepted.PSObject.Properties['nv_acr_ucode_prod.bin'] -and !$Candidate.PSObject.Properties['nv_acr_ucode_prod.bin']) {
         throw 'The candidate must identify the already tracked ACR firmware'
     }
-    $desktopNames=@('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_nvk_arm64.dll')
+    $desktopNames=@(Get-SwitchDesktopComponents $Evidence.trial)
     foreach ($entry in $Candidate.PSObject.Properties) {
         if ($entry.Name -in $desktopNames) { continue }
         $prior=if($Accepted){$Accepted.PSObject.Properties[$entry.Name]}
         if ($prior -and $prior.Value -eq $entry.Value) { continue }
+        # Full ARM64X packages retain these compatibility filenames as exact
+        # copies of the tested implementation. They are not separate leaves.
+        # Validate both views and all three clients before accepting identity.
+        if ($entry.Name -cin @('tg_d3d_arm64.dll','tg_d3d_x64.dll') -and
+            $Evidence.trial.arm64x_implementation -and
+            $entry.Value -eq $Candidate.'TegraGpuD3DVk.dll') {
+            Assert-SwitchArm64xImplementation $Evidence $Candidate $Evidence.directory
+            continue
+        }
         $measured=@($Evidence.cases|Where-Object {
             $_.before_boot -eq $Evidence.trial.boot_record -and $_.loaded_components -and
             $_.loaded_components.PSObject.Properties[$entry.Name].Value -eq $entry.Value
@@ -313,7 +369,10 @@ function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Ca
     # The owner permits battery-powered qualification. Preserve the actual
     # PowerLineStatus as evidence without making external power a prerequisite.
     if (!$trial -or $trial.one_time -isnot [bool] -or !$trial.one_time -or ($trial.gpu_code -isnot [int] -and $trial.gpu_code -isnot [long]) -or $trial.gpu_code -ne 0 -or $trial.power -cnotin @('Online','Offline','Unknown') -or !(Test-SwitchRecordId $trial.boot_record)) { throw 'The measured desktop must have Code 0 on a one-time boot with recorded power status' }
-    foreach ($name in @('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_nvk_arm64.dll')) {
+    if ($trial.PSObject.Properties['arm64x_implementation']) {
+        Assert-SwitchArm64xImplementation $Evidence $Candidate $Directory
+    }
+    foreach ($name in (Get-SwitchDesktopComponents $trial)) {
         if (!$trial.loaded -or $trial.loaded.PSObject.Properties[$name].Value -ne $Candidate.PSObject.Properties[$name].Value) { throw "Loaded graphics component not confirmed: $name" }
     }
     $sys = $Evidence.system_log
@@ -415,6 +474,7 @@ function Read-SwitchEvidence([string]$Path) {
 function Assert-SwitchCaseFiles($Evidence,[string]$Qualification) {
     $parent=[IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($Qualification))
     $records = @($Evidence.cases) + @($Evidence.system_log.restarts)
+    if ($Evidence.trial.arm64x_implementation) { $records += $Evidence.trial.arm64x_implementation }
     if ($Evidence.PSObject.Properties['baseline_cases']) { $records += @($Evidence.baseline_cases) }
     if ($Evidence.change_kind -ceq 'verified-fix' -and $Evidence.verified_fix.PSObject.Properties['scope']) {
         $records += @($Evidence.verified_fix.evidence)

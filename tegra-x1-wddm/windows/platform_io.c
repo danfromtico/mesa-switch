@@ -1211,7 +1211,7 @@ NTSTATUS TgGpuPlatformAbandonRail(TG_GPU_PLATFORM *p,UCHAR address)
         BOOLEAN val_valid=FALSE;
         UINT32 rel_val16=0;
         if(!(claim_still_in_flight && reclaim_in_flight)) {
-            if(read_pmic(p,address,0x06u,&enable) && read_pmic(p,address,0x23u,&voltage)) {
+            if(read_pmic(p,address,address==0x1cu?0u:0x06u,&enable) && read_pmic(p,address,address==0x1cu?1u:0x23u,&voltage)) {
                 rel_val16=(((UINT32)enable)<<8)|voltage;
                 val_valid=TRUE;
             }
@@ -1286,7 +1286,7 @@ NTSTATUS TgGpuPlatformAbandonRail(TG_GPU_PLATFORM *p,UCHAR address)
                 status=STATUS_DEVICE_BUSY;
             } else if(armed_defer) {
                 status=STATUS_IO_TIMEOUT;
-            } else if(!val_valid && (!read_pmic(p,address,0x06u,&enable) || !read_pmic(p,address,0x23u,&voltage))) {
+            } else if(!val_valid && (!read_pmic(p,address,address==0x1cu?0u:0x06u,&enable) || !read_pmic(p,address,address==0x1cu?1u:0x23u,&voltage))) {
                 status=STATUS_IO_DEVICE_ERROR;
             } else {
                 if(!val_valid)rel_val16=(((UINT32)enable)<<8)|voltage;
@@ -1532,8 +1532,8 @@ static VOID NTAPI platform_compensate_work(PDEVICE_OBJECT DeviceObject,PVOID Con
         if(cur_active && cur_ep==ep) {
             if(cur_iso) {
                 if(!val_valid && file && owner) {
-                    struct tg_gpu_pmic_request r_en={addr,0x06u,0,0};
-                    struct tg_gpu_pmic_request r_vo={addr,0x23u,0,0};
+                    struct tg_gpu_pmic_request r_en={addr,addr==0x1cu?0u:0x06u,0,0};
+                    struct tg_gpu_pmic_request r_vo={addr,addr==0x1cu?1u:0x23u,0,0};
                     if(NT_SUCCESS(send_pmic_irp(NULL,0,0,0,file,owner,&r_en,FALSE,0)) &&
                        NT_SUCCESS(send_pmic_irp(NULL,0,0,0,file,owner,&r_vo,FALSE,0))) {
                         val16=(USHORT)((((UINT32)(UINT8)r_en.value)<<8)|(UINT8)r_vo.value);
@@ -2352,12 +2352,22 @@ NTSTATUS TgGpuPlatformPreflight(TG_GPU_PLATFORM *p,UCHAR *address)
     deadline=KeQueryInterruptTime()+TG_PLATFORM_PREFLIGHT_BUDGET_100NS;
     status=preflight_query_ready(p,TG_GPU_PMIC_QUERY_ADDRESS,&value,deadline,&remaining_retries);
     if(!NT_SUCCESS(status))return status;
-    if(!value || value>0x7f)return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
+    /* A MAX77621 endpoint is usable only with the assigned T210 identity
+     * and revision resources. B01 retains the MAX77812 address contract. */
+    if (value == 0x1cu) {
+        const TG_GPU_RESOURCES *r = p->Resources;
+        if (!r || !r->Mapping[TgGpuHidrev] || !r->SpeedoRevisionMapping ||
+            (READ_REGISTER_ULONG((PULONG)r->Mapping[TgGpuHidrev]) & 0xfff0u) != 0x2110u)
+            return failure(p, STATUS_DEVICE_PROTOCOL_ERROR);
+    } else if (value != 0x31u && value != 0x33u) {
+        return failure(p, STATUS_DEVICE_PROTOCOL_ERROR);
+    }
     UCHAR candidate=(UCHAR)value;
     /* Record verified PMIC address immediately so AbandonRail can unwind a
      * timed-out CLAIM_RAIL even when the caller's out-parameter is still 0. */
     {
         KIRQL irql,state_irql;
+        BOOLEAN supported_owner=candidate!=0x1cu;
         TG_PLATFORM_RAIL_STATE *state=NULL;
         KeAcquireSpinLock(&p->HandleLock,&irql);
         state=(TG_PLATFORM_RAIL_STATE *)p->RailState;
@@ -2366,18 +2376,25 @@ NTSTATUS TgGpuPlatformPreflight(TG_GPU_PLATFORM *p,UCHAR *address)
         if(state) {
             KeAcquireSpinLock(&state->Lock,&state_irql);
             if(!state->Closed) {
+                if(candidate==0x1cu) supported_owner=state->RailAbi==TgRailAbiToken;
                 state->LastPmicAddress=candidate;
                 mirror_rail_state_locked(state);
             }
             KeReleaseSpinLock(&state->Lock,state_irql);
             release_rail_state(state);
         }
+        if(!supported_owner)return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
     }
     status=preflight_query_ready(p,TG_GPU_PMIC_QUERY_TEMP,&value,deadline,&remaining_retries);
     if(!NT_SUCCESS(status))return status;
     if(value>=80)return failure(p,STATUS_DEVICE_NOT_READY);
     request=(struct tg_gpu_pmic_request){0,TG_GPU_PMIC_CLAIM_RAIL,1,TG_GPU_EMC_VOTE_ABI};
     status=platform_request_deadline(p,&request,TRUE,NULL,TRUE,deadline);
+    if (candidate == 0x1cu) {
+        if (!NT_SUCCESS(status)) return failure(p,status);
+        if (!(request.address & TG_GPU_RAIL_STATE_ACK) || !(request.address & 0xffffu))
+            return failure(p,STATUS_DEVICE_PROTOCOL_ERROR);
+    }
     if(!NT_SUCCESS(status) && status!=STATUS_INVALID_PARAMETER && status!=STATUS_NOT_SUPPORTED &&
             status!=STATUS_INVALID_DEVICE_REQUEST)return failure(p,status);
     if(KeQueryInterruptTime()>=deadline)return failure(p,STATUS_IO_TIMEOUT);
@@ -2421,8 +2438,8 @@ NTSTATUS TgGpuRetryUnresolvedRailRelease(VOID)
         return status;
     }
     ObfReferenceObject(owner_dev);
-    struct tg_gpu_pmic_request r_en={address,0x06u,0,0};
-    struct tg_gpu_pmic_request r_vo={address,0x23u,0,0};
+    struct tg_gpu_pmic_request r_en={address,address==0x1cu?0u:0x06u,0,0};
+    struct tg_gpu_pmic_request r_vo={address,address==0x1cu?1u:0x23u,0,0};
     ULONG chk_epoch=0;BOOLEAN chk_iso=FALSE;
     if(InterlockedCompareExchange(&g_InFlightNewClaims,0,0)>0) {
         status=STATUS_DEVICE_BUSY;
@@ -2489,6 +2506,9 @@ static PULONG location(TG_GPU_PLATFORM *p,UINT32 address,BOOLEAN write)
     if(!r || (address&3))return NULL;
     if(r->LicMapping && address>=T214_GPU_LIC_BASE && address-T214_GPU_LIC_BASE<=T214_GPU_LIC_SIZE-4)
         return (PULONG)((PUCHAR)r->LicMapping+address-T214_GPU_LIC_BASE);
+    if (!write && r->SpeedoRevisionMapping && address >= T210_GPU_SPEEDO_REV_BASE &&
+        address - T210_GPU_SPEEDO_REV_BASE <= T210_GPU_SPEEDO_REV_SIZE - 4)
+        return (PULONG)((PUCHAR)r->SpeedoRevisionMapping + address - T210_GPU_SPEEDO_REV_BASE);
     for(UINT i=0;i<TgGpuApertureCount;++i) {
         UINT64 base=(UINT64)r->Memory[i].u.Memory.Start.QuadPart;
         UINT length=r->Memory[i].u.Memory.Length;
@@ -2561,6 +2581,7 @@ static bool release_pmic(void *context,UINT8 address,UINT8 enable,UINT8 voltage)
     }
     /* Legacy SwitchFan has no EMC owner. Never use this fallback after a
      * supported owner's release failed: its remaining rail vote is binding. */
+    if(address==0x1cu)return false; /* T210 release includes GPIO6 and both voltage slots. */
     if(!read_pmic(context,address,0x06u,&live))return false;
     live=(UINT8)((live&~1u)|(enable&1u));
     return write_pmic(context,address,0x06u,live) &&

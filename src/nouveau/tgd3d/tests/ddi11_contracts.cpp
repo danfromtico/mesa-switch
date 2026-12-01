@@ -52,7 +52,12 @@ static void adapter_caps_contracts()
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
    count = 0;
    CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
+   /* The desktop offer depends on native adapter-level MPO3 DDI support. */
+   adapter.desktopMpo3Ddi = true;
+   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
    adapter.vk.nvk = false;
+   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
+   adapter.desktopMpo3Ddi = false;
    adapter.videoEnabled = false;
    struct { UINT before, caps, after; } out = {0xdeadbeef, 0xffffffff, 0xbeefdead};
    D3D10_2DDIARG_GETCAPS query = {D3D11DDICAPS_3DPIPELINESUPPORT, nullptr, &out.caps, sizeof(out.caps)};

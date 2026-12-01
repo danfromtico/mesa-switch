@@ -6,6 +6,8 @@
 #include <ntimage.h>
 
 __declspec(dllimport) void __stdcall ExitProcess(ULONG code);
+__declspec(dllimport) HANDLE __stdcall GetStdHandle(ULONG);
+__declspec(dllimport) int __stdcall WriteFile(HANDLE,const void *,ULONG,ULONG *,void *);
 #define CHECK(x) do { if (!(x)) ExitProcess(__LINE__); } while (0)
 static ULONG_PTR cookie = 0x2b992ddfa232ULL;
 const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used = {
@@ -54,6 +56,24 @@ NTSTATUS TgGpuPanelSetTargetActive(TG_GPU_ADAPTER *adapter, BOOLEAN enabled)
     }
     return visibility_status;
 }
+BOOLEAN TgGpuDockTarget(const TG_GPU_ADAPTER *a,ULONG id)
+{return a->Dock.Reported&&id==a->Dock.Target;}
+ULONG TgGpuDockModes(TG_GPU_ADAPTER *a){return a->Dock.Connected?a->Dock.ModeMask:0;}
+NTSTATUS TgGpuDockSetTarget(TG_GPU_ADAPTER *a,ULONG target,ULONG mode,BOOLEAN active)
+{
+    if(TgGpuDockTarget(a,target)) {
+        ++visibility_calls;
+        if(visibility_status==STATUS_SUCCESS) {
+            CHECK(!active||(TgGpuDockModes(a)&mode));
+            a->Dock.Selected=TRUE;a->Dock.ActiveMode=active?mode:0;
+        }
+        return visibility_status;
+    }
+    CHECK(target==a->Panel.Boot.TargetId&&!mode);
+    return TgGpuPanelSetTargetActive(a,active);
+}
+NTSTATUS TgGpuDockSetVisibility(TG_GPU_ADAPTER *a,BOOLEAN visible)
+{return TgGpuPanelSetVisibility(a,visible);}
 
 static KIRQL current_irql(VOID) { return PASSIVE_LEVEL; }
 KIRQL (*__imp_KeGetCurrentIrql)(VOID) = current_irql;
@@ -72,6 +92,8 @@ void *memcpy(void *dest, const void *source, size_t bytes)
     for (size_t i = 0; i < bytes; ++i) d[i] = s[i];
     return dest;
 }
+int memcmp(const void *x,const void *y,size_t n)
+{const UCHAR*a=x,*b=y;while(n--){if(*a!=*b)return *a-*b;++a;++b;}return 0;}
 
 static ULONGLONG check_result(const DXGK_SET_TIMING_PATH_INFO *path,
     ULONGLONG previous, UINT target, UINT input)
@@ -90,14 +112,17 @@ static D3DKMDT_VIDPN_PRESENT_PATH test_path,updated_path;
 static D3DKMDT_VIDPN_SOURCE_MODE source_mode;
 static D3DKMDT_VIDPN_TARGET_MODE target_mode;
 static UINT path_refs,source_refs,target_refs,source_sets,target_sets;
-static BOOLEAN source_pinned=TRUE;
-static D3DKMDT_VIDPN_SOURCE_MODE new_source_mode,enumerated[2];
+static BOOLEAN source_pinned=TRUE,target_pinned=TRUE;
+static D3DKMDT_VIDPN_SOURCE_MODE new_source_mode,enumerated[4];
+static D3DKMDT_VIDPN_TARGET_MODE new_target_mode,enumerated_targets[2];
+static UINT new_target_refs,new_target_info_refs,target_count;
 static UINT new_set_refs,new_mode_refs,enumerated_count,assigned_sets,fail_add=UINT32_MAX;
 #define VIDPN ((D3DKMDT_HVIDPN)1)
 #define TOPOLOGY ((D3DKMDT_HVIDPNTOPOLOGY)2)
 #define SOURCE_SET ((D3DKMDT_HVIDPNSOURCEMODESET)3)
 #define TARGET_SET ((D3DKMDT_HVIDPNTARGETMODESET)4)
 #define NEW_SOURCE_SET ((D3DKMDT_HVIDPNSOURCEMODESET)5)
+#define NEW_TARGET_SET ((D3DKMDT_HVIDPNTARGETMODESET)6)
 static NTSTATUS APIENTRY get_count(D3DKMDT_HVIDPNTOPOLOGY topology,SIZE_T *count)
 { CHECK(topology==TOPOLOGY);*count=1;return STATUS_SUCCESS; }
 static NTSTATUS APIENTRY get_path(D3DKMDT_HVIDPNTOPOLOGY topology,const D3DKMDT_VIDPN_PRESENT_PATH **path)
@@ -124,7 +149,7 @@ static NTSTATUS APIENTRY release_source_info(D3DKMDT_HVIDPNSOURCEMODESET set,con
 }
 static NTSTATUS APIENTRY create_source_info(D3DKMDT_HVIDPNSOURCEMODESET set,D3DKMDT_VIDPN_SOURCE_MODE **mode)
 {
-    CHECK(set==NEW_SOURCE_SET && new_set_refs==1 && !new_mode_refs++ && enumerated_count<2);
+    CHECK(set==NEW_SOURCE_SET && new_set_refs==1 && !new_mode_refs++ && enumerated_count<4);
     new_source_mode=(D3DKMDT_VIDPN_SOURCE_MODE){.Id=100+enumerated_count};
     *mode=&new_source_mode;return STATUS_SUCCESS;
 }
@@ -136,20 +161,27 @@ static NTSTATUS APIENTRY add_source_info(D3DKMDT_HVIDPNSOURCEMODESET set,D3DKMDT
     return STATUS_SUCCESS;
 }
 static NTSTATUS APIENTRY target_info(D3DKMDT_HVIDPNTARGETMODESET set,const D3DKMDT_VIDPN_TARGET_MODE **mode)
-{ CHECK(set==TARGET_SET && target_sets==1 && !target_refs++);*mode=&target_mode;return STATUS_SUCCESS; }
+{ CHECK(set==TARGET_SET && target_sets==1);if(!target_pinned){*mode=NULL;return STATUS_GRAPHICS_MODE_NOT_PINNED;}
+  CHECK(!target_refs++);*mode=&target_mode;return STATUS_SUCCESS; }
 static NTSTATUS APIENTRY release_target_info(D3DKMDT_HVIDPNTARGETMODESET set,const D3DKMDT_VIDPN_TARGET_MODE *mode)
-{ CHECK(set==TARGET_SET && mode==&target_mode && target_refs--==1);return STATUS_SUCCESS; }
+{ if(set==NEW_TARGET_SET){CHECK(mode==&new_target_mode&&new_target_info_refs--==1);return STATUS_SUCCESS;}
+  CHECK(set==TARGET_SET && mode==&target_mode && target_refs--==1);return STATUS_SUCCESS; }
+static NTSTATUS APIENTRY create_target_info(D3DKMDT_HVIDPNTARGETMODESET set,D3DKMDT_VIDPN_TARGET_MODE **mode)
+{CHECK(set==NEW_TARGET_SET&&new_target_refs==1&&!new_target_info_refs++&&target_count<2);*mode=&new_target_mode;return STATUS_SUCCESS;}
+static NTSTATUS APIENTRY add_target_info(D3DKMDT_HVIDPNTARGETMODESET set,D3DKMDT_VIDPN_TARGET_MODE *mode)
+{CHECK(set==NEW_TARGET_SET&&new_target_refs==1&&new_target_info_refs--==1);enumerated_targets[target_count++]=*mode;return STATUS_SUCCESS;}
 static const DXGK_VIDPNSOURCEMODESET_INTERFACE source_api={
     .pfnAcquirePinnedModeInfo=source_info,.pfnReleaseModeInfo=release_source_info,
     .pfnCreateNewModeInfo=create_source_info,.pfnAddMode=add_source_info};
 static const DXGK_VIDPNTARGETMODESET_INTERFACE target_api={
-    .pfnAcquirePinnedModeInfo=target_info,.pfnReleaseModeInfo=release_target_info};
+    .pfnAcquirePinnedModeInfo=target_info,.pfnReleaseModeInfo=release_target_info,
+    .pfnCreateNewModeInfo=create_target_info,.pfnAddMode=add_target_info};
 static NTSTATUS APIENTRY get_source(D3DKMDT_HVIDPN vidpn,D3DDDI_VIDEO_PRESENT_SOURCE_ID id,
     D3DKMDT_HVIDPNSOURCEMODESET *set,const DXGK_VIDPNSOURCEMODESET_INTERFACE **api)
 { CHECK(vidpn==VIDPN && !id && !source_sets++);*set=SOURCE_SET;*api=&source_api;return STATUS_SUCCESS; }
 static NTSTATUS APIENTRY get_target(D3DKMDT_HVIDPN vidpn,D3DDDI_VIDEO_PRESENT_TARGET_ID id,
     D3DKMDT_HVIDPNTARGETMODESET *set,const DXGK_VIDPNTARGETMODESET_INTERFACE **api)
-{ CHECK(vidpn==VIDPN && id==7 && !target_sets++);*set=TARGET_SET;*api=&target_api;return STATUS_SUCCESS; }
+{ CHECK(vidpn==VIDPN && id==test_path.VidPnTargetId && !target_sets++);*set=TARGET_SET;*api=&target_api;return STATUS_SUCCESS; }
 static NTSTATUS APIENTRY release_source(D3DKMDT_HVIDPN vidpn,D3DKMDT_HVIDPNSOURCEMODESET set)
 {
     CHECK(vidpn==VIDPN);
@@ -169,11 +201,18 @@ static NTSTATUS APIENTRY assign_source_set(D3DKMDT_HVIDPN vidpn,D3DDDI_VIDEO_PRE
     ++assigned_sets;return STATUS_SUCCESS;
 }
 static NTSTATUS APIENTRY release_target(D3DKMDT_HVIDPN vidpn,D3DKMDT_HVIDPNTARGETMODESET set)
-{ CHECK(vidpn==VIDPN && set==TARGET_SET && !target_refs && target_sets--==1);return STATUS_SUCCESS; }
+{CHECK(vidpn==VIDPN);if(set==NEW_TARGET_SET){CHECK(!new_target_info_refs&&new_target_refs--==1);return STATUS_SUCCESS;}
+ CHECK(set==TARGET_SET && !target_refs && target_sets--==1);return STATUS_SUCCESS; }
+static NTSTATUS APIENTRY create_target_set(D3DKMDT_HVIDPN vidpn,D3DDDI_VIDEO_PRESENT_TARGET_ID id,
+    D3DKMDT_HVIDPNTARGETMODESET *set,const DXGK_VIDPNTARGETMODESET_INTERFACE **api)
+{CHECK(vidpn==VIDPN&&id==test_path.VidPnTargetId&&!new_target_refs++);target_count=0;*set=NEW_TARGET_SET;*api=&target_api;return STATUS_SUCCESS;}
+static NTSTATUS APIENTRY assign_target_set(D3DKMDT_HVIDPN vidpn,D3DDDI_VIDEO_PRESENT_TARGET_ID id,D3DKMDT_HVIDPNTARGETMODESET set)
+{CHECK(vidpn==VIDPN&&id==test_path.VidPnTargetId&&set==NEW_TARGET_SET&&new_target_refs--==1&&!new_target_info_refs&&target_count);return STATUS_SUCCESS;}
 static const DXGK_VIDPN_INTERFACE vidpn_api={.Version=DXGK_VIDPN_INTERFACE_VERSION_V1,
     .pfnGetTopology=get_topology,.pfnAcquireSourceModeSet=get_source,.pfnReleaseSourceModeSet=release_source,
     .pfnCreateNewSourceModeSet=create_source_set,.pfnAssignSourceModeSet=assign_source_set,
-    .pfnAcquireTargetModeSet=get_target,.pfnReleaseTargetModeSet=release_target};
+    .pfnAcquireTargetModeSet=get_target,.pfnReleaseTargetModeSet=release_target,
+    .pfnCreateNewTargetModeSet=create_target_set,.pfnAssignTargetModeSet=assign_target_set};
 static NTSTATUS APIENTRY query_vidpn(D3DKMDT_HVIDPN vidpn,DXGK_VIDPN_INTERFACE_VERSION version,
     const DXGK_VIDPN_INTERFACE **api)
 { CHECK(vidpn==VIDPN && version==DXGK_VIDPN_INTERFACE_VERSION_V1);*api=&vidpn_api;return STATUS_SUCCESS; }
@@ -208,7 +247,7 @@ static void test_rotation(TG_GPU_ADAPTER *adapter,const DRIVER_INITIALIZATION_DA
     support=updated_path.ContentTransformation.RotationSupport;
     CHECK(support.Rotate90 && !support.Identity && !support.Rotate180 && !support.Rotate270 && !support.Offset0);
     DXGKARG_QUERYVIDPNHWCAPABILITY caps={.hFunctionalVidPn=VIDPN,.TargetId=7};
-    CHECK(d->DxgkDdiQueryVidPnHWCapability(adapter,&caps)==STATUS_SUCCESS && caps.VidPnHWCaps.DriverRotation);
+    CHECK(d->DxgkDdiQueryVidPnHWCapability(adapter,&caps)==STATUS_SUCCESS && !caps.VidPnHWCaps.DriverRotation);
     enumerate.EnumPivotType=0;
     for(UINT r=1;r<=4;++r) {
         D3DKMDT_GRAPHICS_RENDERING_FORMAT *g=&source_mode.Format.Graphics;
@@ -396,5 +435,45 @@ void start(void)
     CHECK(adapter.Panel.SourceVisible && !adapter.Panel.TargetActive && !visible);
     commit.Flags.PathPoweredOff = 0;
     CHECK(d.DxgkDdiCommitVidPn(&adapter, &commit) == STATUS_SUCCESS && visible);
+    adapter.Dock.Reported=adapter.Dock.Connected=TRUE;adapter.Dock.Target=0;adapter.Dock.ModeMask=3;
+    test_path.VidPnTargetId=0;test_path.ContentTransformation.Rotation=D3DKMDT_VPPR_IDENTITY;
+    DXGKARG_ISSUPPORTEDVIDPN supported={.hDesiredVidPn=VIDPN};
+    for(ULONG mode=1;mode<=2;++mode) {
+        D3DKMDT_VIDEO_SIGNAL_INFO signal;CHECK(TgGpuDockSignal(mode,&signal));
+        source_mode.Format.Graphics.PrimSurfSize=signal.ActiveSize;
+        source_mode.Format.Graphics.VisibleRegionSize=signal.ActiveSize;
+        source_mode.Format.Graphics.Stride=signal.ActiveSize.cx*4;target_mode.VideoSignalInfo=signal;
+        CHECK(d.DxgkDdiIsSupportedVidPn(&adapter,&supported)==STATUS_SUCCESS&&supported.IsVidPnSupported);
+        CHECK(d.DxgkDdiCommitVidPn(&adapter,&commit)==STATUS_SUCCESS&&adapter.Dock.ActiveMode==mode);
+        path.VidPnTargetId=0;path.Input.PreserveInherited=0;path.SelectedWireFormat.Rgb=D3DKMDT_BITS_PER_COMPONENT_08;
+        path.OutputWireColorSpace=D3DDDI_OUTPUT_WIRE_COLOR_SPACE_G22_P709;args.hFunctionalVidPn=VIDPN;
+        CHECK(d.DxgkDdiSetTimingsFromVidPn(&adapter,&args)==STATUS_SUCCESS);
+        ULONGLONG before=path.TargetState.ConnectionChangeId;
+        visibility_status=STATUS_IO_TIMEOUT;
+        CHECK(d.DxgkDdiSetTimingsFromVidPn(&adapter,&args)==STATUS_IO_TIMEOUT&&path.TargetState.ConnectionChangeId==before);
+        visibility_status=STATUS_SUCCESS;
+        TgGpuDockSignal(mode==1?2:1,&target_mode.VideoSignalInfo);
+        CHECK(d.DxgkDdiIsSupportedVidPn(&adapter,&supported)==STATUS_SUCCESS&&!supported.IsVidPnSupported);
+        CHECK(d.DxgkDdiCommitVidPn(&adapter,&commit)==STATUS_GRAPHICS_INVALID_VIDPN_TOPOLOGY);
+        target_mode.VideoSignalInfo=signal;adapter.Dock.ModeMask=mode==1?2:1;
+        CHECK(d.DxgkDdiIsSupportedVidPn(&adapter,&supported)==STATUS_SUCCESS&&!supported.IsVidPnSupported);
+        adapter.Dock.ModeMask=3;
+        test_path.ContentTransformation.Rotation=D3DKMDT_VPPR_ROTATE90;
+        CHECK(d.DxgkDdiIsSupportedVidPn(&adapter,&supported)==STATUS_SUCCESS&&!supported.IsVidPnSupported);
+        test_path.ContentTransformation.Rotation=D3DKMDT_VPPR_IDENTITY;
+    }
+    source_pinned=target_pinned=FALSE;test_path.ContentTransformation.Rotation=D3DKMDT_VPPR_UNPINNED;
+    DXGKARG_ENUMVIDPNCOFUNCMODALITY enumerate={.hConstrainingVidPn=VIDPN};
+    CHECK(d.DxgkDdiEnumVidPnCofuncModality(&adapter,&enumerate)==STATUS_SUCCESS&&enumerated_count==2&&target_count==2);
+    CHECK(enumerated[0].Format.Graphics.PrimSurfSize.cx==1280&&enumerated[1].Format.Graphics.PrimSurfSize.cx==1920);
+    CHECK(enumerated_targets[1].VideoSignalInfo.ActiveSize.cx==1920&&enumerated_targets[1].Preference==D3DKMDT_MP_PREFERRED);
+    CHECK(updated_path.ContentTransformation.RotationSupport.Identity&&!updated_path.ContentTransformation.RotationSupport.Rotate90);
+    target_pinned=TRUE;TgGpuDockSignal(2,&target_mode.VideoSignalInfo);
+    CHECK(d.DxgkDdiEnumVidPnCofuncModality(&adapter,&enumerate)==STATUS_SUCCESS&&enumerated_count==1&&enumerated[0].Format.Graphics.Stride==7680);
+    adapter.Dock.Connected=FALSE;
+    CHECK(d.DxgkDdiEnumVidPnCofuncModality(&adapter,&enumerate)==STATUS_GRAPHICS_INVALID_VIDPN_TOPOLOGY);
+    CHECK(!path_refs&&!source_refs&&!target_refs&&!source_sets&&!target_sets&&!new_set_refs&&!new_target_refs);
+    const char text[]="PASS: real WDK internal rotation and exclusive external VidPN modes, pinned intersections, EDID filtering, failed timing receipts and reference retirement (CPU model)\r\n";
+    ULONG written;WriteFile(GetStdHandle((ULONG)-11),text,sizeof(text)-1,&written,NULL);
     ExitProcess(0);
 }

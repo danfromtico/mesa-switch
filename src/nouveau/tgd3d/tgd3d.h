@@ -57,6 +57,7 @@ struct Adapter {
    tg_gpu_adapter_info info = {};
    uint64_t luid = 0;
    bool videoEnabled = false;
+   bool desktopMpo3Ddi = false;
    std::vector<uint8_t> videoFirmware;
    VulkanAdapter vk;
 };
@@ -299,11 +300,13 @@ struct RasterizerState {
    {
       return {
          NVK_TGD3D_STATE_VERSION, sizeof(nvk_tgd3d_raster_state), NVK_TGD3D_STATE_RASTER_BIT,
-         d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
-            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE,
+         static_cast<uint32_t>(d.CullMode == D3D10_DDI_CULL_FRONT ? VK_CULL_MODE_FRONT_BIT :
+            d.CullMode == D3D10_DDI_CULL_BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE),
          // The viewport is flipped; retain D3D's winding interpretation.
-         d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE,
-         d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL,
+         static_cast<uint32_t>(d.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE :
+            VK_FRONT_FACE_CLOCKWISE),
+         static_cast<uint32_t>(d.FillMode == D3D10_DDI_FILL_WIREFRAME ? VK_POLYGON_MODE_LINE :
+            VK_POLYGON_MODE_FILL),
          d.DepthBias != 0 || d.SlopeScaledDepthBias != 0.0f,
          !d.DepthClipEnable, d.DepthClipEnable != 0,
          (float)d.DepthBias, d.DepthBiasClamp, d.SlopeScaledDepthBias,
@@ -478,6 +481,18 @@ struct SubmittedCommands {
    std::vector<VkDescriptorPool> pools;
 };
 
+/* Trim notifications can enter from a runtime worker even for a device
+ * created with SINGLETHREADED. Keep its cache/resource walk in the same
+ * ownership domain as recording. Recursive entry is needed by the DDI11
+ * shims, which call the existing DDI10 table on the calling thread. */
+struct DeviceDdiMutex {
+   CRITICAL_SECTION section;
+   DeviceDdiMutex() { InitializeCriticalSection(&section); }
+   ~DeviceDdiMutex() { DeleteCriticalSection(&section); }
+   DeviceDdiMutex(const DeviceDdiMutex &) = delete;
+   DeviceDdiMutex &operator=(const DeviceDdiMutex &) = delete;
+};
+
 struct FrameStats {
    uint32_t draws = 0, renderPasses = 0, submits = 0;
    uint64_t uploadBytes = 0, copyBytes = 0, readbackBytes = 0;
@@ -488,6 +503,7 @@ struct Device : DeviceSlot {
    Device() : DeviceSlot{this} {}
    Device(const Device &) = delete;
    Device &operator=(const Device &) = delete;
+   DeviceDdiMutex ddiMutex;
    Device *nextUndrained = nullptr;
    RuntimeResource *parkedImages = nullptr;
    SRWLOCK runtimeOwnersLock = SRWLOCK_INIT;
@@ -627,6 +643,44 @@ struct RemovalOnlyErrorScope {
 
 static inline Device *D(D3D10DDI_HDEVICE h) { return static_cast<DeviceSlot *>(h.pDrvPrivate)->state; }
 static inline Device *DD(DXGI_DDI_HDEVICE h) { return reinterpret_cast<DeviceSlot *>(h)->state; }
+
+struct DeviceDdiScope {
+   Device *dev;
+   explicit DeviceDdiScope(Device *value) : dev(value) {
+      if (dev) EnterCriticalSection(&dev->ddiMutex.section);
+   }
+   ~DeviceDdiScope() {
+      if (dev) LeaveCriticalSection(&dev->ddiMutex.section);
+   }
+   DeviceDdiScope(const DeviceDdiScope &) = delete;
+   DeviceDdiScope &operator=(const DeviceDdiScope &) = delete;
+};
+
+static inline Device *ddi_scope_device(D3D10DDI_HDEVICE h)
+{
+   return h.pDrvPrivate ? D(h) : nullptr;
+}
+
+template<typename Args> static Device *ddi_scope_device(Args *args)
+{
+   return args && args->hDevice ? DD(args->hDevice) : nullptr;
+}
+
+template<typename Signature, Signature function> struct DeviceDdiEntry;
+template<typename Result, typename First, typename... Rest,
+         Result (APIENTRY *function)(First, Rest...)>
+struct DeviceDdiEntry<Result (APIENTRY *)(First, Rest...), function> {
+   static Result APIENTRY call(First first, Rest... rest) {
+      DeviceDdiScope scope(ddi_scope_device(first));
+      return function(first, rest...);
+   }
+};
+
+/* Leave CalcPrivate* free-threaded. Device destruction owns its lock inside
+ * release_device so the scope ends before the mutex itself is destroyed. */
+#define TGD3D_DEVICE_ENTRY(table, member, function) \
+   (table)->member = DeviceDdiEntry<decltype((table)->member), \
+      static_cast<decltype((table)->member)>(function)>::call
 static inline Resource *R(D3D10DDI_HRESOURCE h) { return static_cast<Resource *>(h.pDrvPrivate); }
 static inline bool runtime_private_allocations(const Device *dev)
 {
@@ -828,6 +882,9 @@ HRESULT runtime_queue_quiesce(Device *dev);
 HRESULT runtime_queue_finish(Device *dev);
 HRESULT runtime_set_display_mode(RuntimeResource *resource, Device *dev, UINT subresource);
 bool runtime_is_primary(const RuntimeResource *resource);
+/* Immutable allocation geometry distinguishes DP identity from the panel's
+ * 1280x720 column scan. No board-name inference in the common user-mode DLL. */
+bool runtime_primary_external(const RuntimeResource *resource);
 bool runtime_is_displayable(const RuntimeResource *resource);
 bool runtime_primary_compatible(const RuntimeResource *source, const RuntimeResource *target);
 D3DKMT_HANDLE runtime_allocation(const RuntimeResource *resource);

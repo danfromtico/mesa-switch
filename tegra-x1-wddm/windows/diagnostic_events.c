@@ -49,6 +49,8 @@ VOID TgGpuTraceContext(const TG_GPU_CONTEXT_EVENT *record)
 {write_event(9,4,record,sizeof(*record));}
 VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *record)
 {write_event(4,4,record,sizeof(*record));}
+VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *record)
+{write_event(14,4,record,sizeof(*record));}
 VOID TgGpuTraceStartupDiagnostic(const TG_GPU_STARTUP_DIAGNOSTIC_EVENT *record)
 {write_event(6,4,record,sizeof(*record));}
 static const EVENT_DESCRIPTOR reset_packet_event={.Id=3,.Version=1,.Level=4,.Keyword=1};

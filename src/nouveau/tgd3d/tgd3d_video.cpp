@@ -746,28 +746,28 @@ void video_fill_table(D3D11_1DDI_VIDEODEVICEFUNCS *table)
     if (!table)
         return;
     memset(table, 0, sizeof(*table));
-    table->pfnGetVideoDecoderProfileCount = GetVideoDecoderProfileCount;
-    table->pfnGetVideoDecoderProfile = GetVideoDecoderProfile;
-    table->pfnCheckVideoDecoderFormat = CheckVideoDecoderFormat;
-    table->pfnGetVideoDecoderConfigCount = GetVideoDecoderConfigCount;
-    table->pfnGetVideoDecoderConfig = GetVideoDecoderConfig;
-    table->pfnGetVideoDecoderBufferTypeCount = GetVideoDecoderBufferTypeCount;
-    table->pfnGetVideoDecoderBufferInfo = GetVideoDecoderBufferInfo;
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoDecoderProfileCount, GetVideoDecoderProfileCount);
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoDecoderProfile, GetVideoDecoderProfile);
+    TGD3D_DEVICE_ENTRY(table, pfnCheckVideoDecoderFormat, CheckVideoDecoderFormat);
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoDecoderConfigCount, GetVideoDecoderConfigCount);
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoDecoderConfig, GetVideoDecoderConfig);
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoDecoderBufferTypeCount, GetVideoDecoderBufferTypeCount);
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoDecoderBufferInfo, GetVideoDecoderBufferInfo);
     table->pfnCalcPrivateVideoDecoderSize = CalcPrivateVideoDecoderSize;
-    table->pfnCreateVideoDecoder = CreateVideoDecoder;
-    table->pfnDestroyVideoDecoder = DestroyVideoDecoder;
-    table->pfnVideoDecoderExtension = VideoDecoderExtension;
-    table->pfnVideoDecoderBeginFrame = VideoDecoderBeginFrame;
-    table->pfnVideoDecoderSubmitBuffers = VideoDecoderSubmitBuffers;
-    table->pfnVideoDecoderEndFrame = VideoDecoderEndFrame;
+    TGD3D_DEVICE_ENTRY(table, pfnCreateVideoDecoder, CreateVideoDecoder);
+    TGD3D_DEVICE_ENTRY(table, pfnDestroyVideoDecoder, DestroyVideoDecoder);
+    TGD3D_DEVICE_ENTRY(table, pfnVideoDecoderExtension, VideoDecoderExtension);
+    TGD3D_DEVICE_ENTRY(table, pfnVideoDecoderBeginFrame, VideoDecoderBeginFrame);
+    TGD3D_DEVICE_ENTRY(table, pfnVideoDecoderSubmitBuffers, VideoDecoderSubmitBuffers);
+    TGD3D_DEVICE_ENTRY(table, pfnVideoDecoderEndFrame, VideoDecoderEndFrame);
     table->pfnCalcPrivateVideoDecoderOutputViewSize = CalcPrivateVideoDecoderOutputViewSize;
-    table->pfnCreateVideoDecoderOutputView = CreateVideoDecoderOutputView;
-    table->pfnDestroyVideoDecoderOutputView = DestroyVideoDecoderOutputView;
+    TGD3D_DEVICE_ENTRY(table, pfnCreateVideoDecoderOutputView, CreateVideoDecoderOutputView);
+    TGD3D_DEVICE_ENTRY(table, pfnDestroyVideoDecoderOutputView, DestroyVideoDecoderOutputView);
     table->pfnCalcPrivateVideoProcessorEnumSize = CalcPrivateVideoProcessorEnumSize;
-    table->pfnCreateVideoProcessorEnum = CreateVideoProcessorEnum;
-    table->pfnDestroyVideoProcessorEnum = DestroyVideoProcessorEnum;
-    table->pfnGetVideoProcessorCaps = GetVideoProcessorCaps;
-    table->pfnCheckVideoProcessorFormat = CheckVideoProcessorFormat;
+    TGD3D_DEVICE_ENTRY(table, pfnCreateVideoProcessorEnum, CreateVideoProcessorEnum);
+    TGD3D_DEVICE_ENTRY(table, pfnDestroyVideoProcessorEnum, DestroyVideoProcessorEnum);
+    TGD3D_DEVICE_ENTRY(table, pfnGetVideoProcessorCaps, GetVideoProcessorCaps);
+    TGD3D_DEVICE_ENTRY(table, pfnCheckVideoProcessorFormat, CheckVideoProcessorFormat);
 }
 
 } // namespace tgd3d

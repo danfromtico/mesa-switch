@@ -23,7 +23,7 @@ struct Gm20bAdapter {
       const LONG status = tg_gpu_kmt_scan_system(&scan);
       if (status < 0) return HRESULT_FROM_NT(status);
       gpu = scan.first_ready;
-      if (scan.native_ready != 1 || gpu.vendor != 0x10de || gpu.chipset != 0x12e || gpu.sm != 53) return DXGI_ERROR_NOT_FOUND;
+      if (scan.native_ready != 1 || gpu.vendor != 0x10de || (gpu.chipset != 0x12b && gpu.chipset != 0x12e) || gpu.sm != 53) return DXGI_ERROR_NOT_FOUND;
       HRESULT hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
       if (FAILED(hr)) return hr;
       for (UINT i = 0; ; ++i) {

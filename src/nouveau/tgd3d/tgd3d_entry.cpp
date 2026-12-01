@@ -4,6 +4,7 @@
  */
 #include "tgd3d.h"
 
+#include <d3dkmthk.h>
 #include <string.h>
 
 using namespace tgd3d;
@@ -34,9 +35,51 @@ static HRESULT APIENTRY CloseAdapter(D3D10DDI_HADAPTER hAdapter)
    return close_native_adapter(static_cast<Adapter *>(hAdapter.pDrvPrivate));
 }
 
-/* Ordinary processes retain the accepted negotiation. WDDM 2.0 is offered
- * only to an explicitly opted-in NVK application, never to the desktop by
- * installing this UMD alone. */
+/* The system compositor can submit a rotated desktop plane through MPO1. */
+static bool is_system_dwm()
+{
+   wchar_t expected[MAX_PATH] = {}, image[MAX_PATH] = {};
+   constexpr wchar_t suffix[] = L"\\dwm.exe";
+   const UINT dirLen = GetSystemDirectoryW(expected, std::size(expected));
+   if (!dirLen || dirLen + std::size(suffix) > std::size(expected))
+      return false;
+   memcpy(expected + dirLen, suffix, sizeof(suffix));
+   const DWORD imageLen = GetModuleFileNameW(nullptr, image, std::size(image));
+   return imageLen && imageLen < std::size(image) &&
+          CompareStringOrdinal(image, -1, expected, -1, TRUE) == CSTR_EQUAL;
+}
+
+static bool query_desktop_mpo3_ddi(uint64_t luid)
+{
+   HMODULE gdi = GetModuleHandleW(L"gdi32.dll");
+   if (!gdi) return false;
+   const auto open = reinterpret_cast<PFND3DKMT_OPENADAPTERFROMLUID>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTOpenAdapterFromLuid")));
+   const auto query = reinterpret_cast<PFND3DKMT_QUERYADAPTERINFO>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTQueryAdapterInfo")));
+   const auto close = reinterpret_cast<PFND3DKMT_CLOSEADAPTER>(
+      reinterpret_cast<void *>(GetProcAddress(gdi, "D3DKMTCloseAdapter")));
+   if (!open || !query || !close) return false;
+   D3DKMT_OPENADAPTERFROMLUID adapter{};
+   adapter.AdapterLuid = {static_cast<DWORD>(luid), static_cast<LONG>(luid >> 32)};
+   NTSTATUS status = open(&adapter);
+   D3DKMT_MPO3DDI_SUPPORT caps{};
+   if (status >= 0) {
+      const D3DKMT_QUERYADAPTERINFO info = {
+         adapter.hAdapter, KMTQAITYPE_MPO3DDI_SUPPORT, &caps, sizeof(caps)};
+      status = query(&info);
+      D3DKMT_CLOSEADAPTER done{adapter.hAdapter};
+      const NTSTATUS closed = close(&done);
+      if (status >= 0 && closed < 0) status = closed;
+   }
+   /* Match the runtime's adapter-level DDI check. Per-source capabilities can
+    * change after OpenAdapter, and the runtime and KMD still check each plane. */
+   const bool supported = status >= 0 && caps.Supported;
+   trace(TGD3D_TRACE_DESKTOP_MPO_DDI, status < 0 ? HRESULT_FROM_NT(status) : supported ? S_OK : S_FALSE,
+         luid, caps.Supported != FALSE);
+   return supported;
+}
+
 static const UINT64 supported_versions[] = {
    D3D10_0_DDI_SUPPORTED,
    D3D10_0_x_DDI_SUPPORTED,
@@ -48,9 +91,11 @@ static HRESULT APIENTRY GetSupportedVersions(D3D10DDI_HADAPTER h, UINT32 *count,
 {
    if (!h.pDrvPrivate || !count) return E_INVALIDARG;
    wchar_t application[2] = {};
-   const bool modern = static_cast<const Adapter *>(h.pDrvPrivate)->vk.nvk &&
+   const auto *adapter = static_cast<const Adapter *>(h.pDrvPrivate);
+   const bool applicationOptIn =
       GetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", application, std::size(application)) == 1 &&
       application[0] == L'1';
+   const bool modern = adapter->vk.nvk && (adapter->desktopMpo3Ddi || applicationOptIn);
    const UINT32 legacy = std::size(supported_versions);
    const UINT32 available = legacy + (modern ? 1 : 0);
    const UINT32 capacity = *count;
@@ -180,7 +225,8 @@ HRESULT tgd3d::open_native_adapter(HANDLE runtime_handle, const D3DDDI_ADAPTERCA
    const uint32_t required = TG_GPU_ADAPTER_LUID_VALID | TG_GPU_ADAPTER_NATIVE_SUBMIT;
    const uint64_t luid = (uint64_t)(uint32_t)info.luid_high << 32 | info.luid_low;
    if (info.version != TG_GPU_ADAPTER_ABI || info.size != sizeof(info) || info.reserved ||
-       (info.flags & required) != required || info.vendor != 0x10de || info.chipset != 0x12e ||
+       (info.flags & required) != required || info.vendor != 0x10de ||
+       (info.chipset != 0x12b && info.chipset != 0x12e) ||
        !info.memory_budget_bytes || info.memory_budget_bytes > TG_GPU_MEMORY_BUDGET_BYTES || !luid)
       return DXGI_ERROR_UNSUPPORTED;
 
@@ -201,6 +247,8 @@ HRESULT tgd3d::open_native_adapter(HANDLE runtime_handle, const D3DDDI_ADAPTERCA
       delete adapter;
       return hr;
    }
+   if (adapter->vk.nvk && is_system_dwm())
+      adapter->desktopMpo3Ddi = query_desktop_mpo3_ddi(luid);
    /* A later failed final GPU wait can outlive the DDI device/adapter.
     * Acquire a counted module reference while failure can still unwind. */
    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,

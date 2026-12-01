@@ -13,7 +13,7 @@ matches(const struct tg_gpu_adapter_info *i, const struct tg_kmt_luid *luid)
    return i->version == TG_GPU_ADAPTER_ABI && i->size == sizeof(*i) &&
           !i->reserved && (i->flags & TG_GPU_ADAPTER_LUID_VALID) &&
           !(i->flags & ~(TG_GPU_ADAPTER_LUID_VALID | TG_GPU_ADAPTER_NATIVE_SUBMIT)) &&
-          i->vendor == 0x10de && i->chipset == 0x12e &&
+          i->vendor == 0x10de && (i->chipset == 0x12b || i->chipset == 0x12e) &&
           i->sm == 53 && i->gr_class == 0xb197 &&
           i->memory_budget_bytes == TG_GPU_MEMORY_BUDGET_BYTES &&
           (luid->low || luid->high) &&

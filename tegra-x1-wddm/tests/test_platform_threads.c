@@ -172,6 +172,7 @@ typedef struct _TG_GPU_RESOURCES {
     CM_PARTIAL_RESOURCE_DESCRIPTOR Memory[TgGpuApertureCount];
     PVOID Mapping[TgGpuApertureCount];
     PVOID LicMapping;
+    PVOID SpeedoRevisionMapping;
 } TG_GPU_RESOURCES;
 
 #define TEGRA_GPU_WINDOWS_RESOURCES_H

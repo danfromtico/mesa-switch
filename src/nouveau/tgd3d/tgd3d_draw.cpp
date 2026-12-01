@@ -1123,13 +1123,13 @@ static void APIENTRY ClearDepthStencilView(D3D10DDI_HDEVICE hDevice, D3D10DDI_HD
 
 void draw_fill_table(D3D10DDI_DEVICEFUNCS *t)
 {
-   t->pfnDraw = Draw;
-   t->pfnDrawIndexed = DrawIndexed;
-   t->pfnDrawInstanced = DrawInstanced;
-   t->pfnDrawIndexedInstanced = DrawIndexedInstanced;
-   t->pfnDrawAuto = DrawAuto;
-   t->pfnClearRenderTargetView = ClearRenderTargetView;
-   t->pfnClearDepthStencilView = ClearDepthStencilView;
+   TGD3D_DEVICE_ENTRY(t, pfnDraw, Draw);
+   TGD3D_DEVICE_ENTRY(t, pfnDrawIndexed, DrawIndexed);
+   TGD3D_DEVICE_ENTRY(t, pfnDrawInstanced, DrawInstanced);
+   TGD3D_DEVICE_ENTRY(t, pfnDrawIndexedInstanced, DrawIndexedInstanced);
+   TGD3D_DEVICE_ENTRY(t, pfnDrawAuto, DrawAuto);
+   TGD3D_DEVICE_ENTRY(t, pfnClearRenderTargetView, ClearRenderTargetView);
+   TGD3D_DEVICE_ENTRY(t, pfnClearDepthStencilView, ClearDepthStencilView);
 }
 
 }

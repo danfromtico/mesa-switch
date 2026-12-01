@@ -34,7 +34,8 @@ static bool pmic_fail_after_write, out_restore_stuck, trace_out;
 static uint32_t pmic_read_failures;
 static uint32_t fail_counter_for_khz;
 static uint32_t gpu_speedo_fuse;
-static uint32_t adc_fuse;
+static uint32_t adc_fuse, speedo_revision;
+static bool erista;
 static uint32_t writes;
 static uint8_t rail;
 static uint32_t target_khz;
@@ -59,7 +60,9 @@ static uint32_t read_reg(void *ctx, uint32_t address)
 {
     (void)ctx;
     if (address == 0x7000f930) return gpu_speedo_fuse;
-    if (address == 0x7000fb04) return adc_fuse;
+    if (address == 0x7000fb04) { assert(!erista); return adc_fuse; }
+    if (address >= 0x7000fb88 && address <= 0x7000fb90)
+        return speedo_revision == UINT32_MAX ? UINT32_MAX : (speedo_revision >> ((address-0x7000fb88)/4)) & 1u;
     assert(address >= 0x57000000 && address < 0x57140000);
     if (address == 0x57137250)
         push_out_trace(TR_OUT_READ, registers[0x137250 / 4]);
@@ -92,6 +95,7 @@ static void write_reg(void *ctx, uint32_t address, uint32_t value)
     }
     registers[(address - 0x57000000) / 4] = value;
     if (address == 0x57137000 && (value & 1) && !calibration_timeout) {
+        if (erista) registers[0x137000 / 4] |= 1u << 17;
         registers[0x137014 / 4] |= 1u << 31;
         registers[0x137018 / 4] |= 20u << 24;
     }
@@ -108,10 +112,12 @@ static void write_reg(void *ctx, uint32_t address, uint32_t value)
         assert(vco >= 1300000 && vco <= 2600000);
         if (!live_mode) {
             assert(gpc_khz == target_khz);
-            assert((registers[0x132820 / 4] & 0x7f) == 20);
+            if (!erista) assert((registers[0x132820 / 4] & 0x7f) == 20);
         }
-        assert((registers[0x13700c / 4] & 0xff) == 0xf0);
-        assert((registers[0x137014 / 4] & 0x2fff0000) == 0x2e010000);
+        if (!erista) {
+            assert((registers[0x13700c / 4] & 0xff) == 0xf0);
+            assert((registers[0x137014 / 4] & 0x2fff0000) == 0x2e010000);
+        } else assert(!(registers[0x137014 / 4] & (1u << 29)));
         if (live_mode) push_event(EV_COUNTER, gpc_khz);
         registers[0x134128 / 4] = (counter_bad || gpc_khz == fail_counter_for_khz) ?
             100 : gpc_khz / 48;
@@ -121,6 +127,7 @@ static void write_reg(void *ctx, uint32_t address, uint32_t value)
 static bool read_pmic(void *ctx, uint8_t address, uint8_t reg, uint8_t *value)
 {
     (void)ctx;
+    if (erista) { assert(address == 0x1c && reg < 2); *value = reg ? rail : 0xbf; return !pmic_fail; }
     assert(address == 0x33);
     if (reg == 0x23 && pmic_read_failures) {
         --pmic_read_failures;
@@ -157,6 +164,7 @@ static void reset(void)
     registers[0x137000 / 4] = 2;
     registers[0x20798 / 4] = 0x105;
     registers[0x20160 / 4] = 0x00220000;
+    erista = false; speedo_revision = 3;
     gpu_speedo_fuse = 1400;
     adc_fuse = 0;
     rail = 110;
@@ -548,8 +556,42 @@ static void test_vcodiv_pl1_transitions(void)
     }
 }
 
+static void test_t210_clock(void)
+{
+    struct tg_gpu_power p = {.owned=true, .ready=true, .pmic_address=0x1c};
+    struct tg_gpu_power_io io = {NULL, read_reg, write_reg, read_pmic, write_pmic, delay, NULL};
+    /* Independent pinned fixed-CVB row results, including revision correction. */
+    assert(tg_gpu_clock_t210_required_uv(2000, 3, 460800) == 950000);
+    assert(tg_gpu_clock_t210_required_uv(2000, 3, 729600) == 1062500);
+    assert(tg_gpu_clock_t210_required_uv(2100, 2, 460800) == 950000);
+    assert(tg_gpu_clock_t210_required_uv(0, 3, 460800) == UINT32_MAX);
+    assert(tg_gpu_clock_t210_required_uv(2200, 3, 1228800) == UINT32_MAX);
+    for (unsigned fault = 0; fault < 6; ++fault) {
+        struct tg_gpu_clock c = {0};
+        reset(); erista=true; registers[0]=0x12b000a1; gpu_speedo_fuse=2200;
+        rail=63; target_khz=fault == 0 ? TG_GPU_FIXED_KHZ : TG_GPU_LOW_POWER_KHZ;
+        if (fault == 1) calibration_timeout=true;
+        if (fault == 2) counter_bad=true;
+        if (fault == 3) speedo_revision=UINT32_MAX;
+        if (fault == 4) gpu_speedo_fuse=1000;
+        if (fault == 5) rail=62;
+        enum tg_gpu_clock_result result=tg_gpu_clock_start(&io,&p,target_khz,&c);
+        if (!fault) {
+            assert(result==TG_GPU_CLOCK_OK && c.legacy && c.rail_uv==1000000 && c.measured_khz==target_khz);
+            assert(tg_gpu_clock_set_rate(&io,&p,460800,1000000,&c)==TG_GPU_CLOCK_BAD_STATE);
+        } else if (fault == 1) assert(result==TG_GPU_CLOCK_READBACK_ERROR && c.owned);
+        else if (fault == 2) assert(result==TG_GPU_CLOCK_COUNTER_ERROR && c.owned);
+        else if (fault == 3) assert(result==TG_GPU_CLOCK_CALIBRATION_ERROR && !writes);
+        else assert(result==TG_GPU_CLOCK_RAIL_ERROR && !writes);
+        assert(tg_gpu_clock_stop(&io,&c)==TG_GPU_CLOCK_OK && !c.owned);
+        if (fault < 3) assert((registers[0x137000/4]&0x17)==2 && !(registers[0x137100/4]&1));
+    }
+    reset();
+}
+
 int main(void)
 {
+    test_t210_clock();
     struct tg_gpu_power p = {.owned = true, .ready = true, .pmic_address = 0x33};
     struct tg_gpu_power_io io = {NULL, read_reg, write_reg, read_pmic, write_pmic, delay, NULL};
     struct tg_gpu_clock c = {0};
@@ -614,6 +656,6 @@ int main(void)
     test_live_dvfs_ordering_and_rollback();
     test_partial_pmic_failure();
     test_vcodiv_pl1_transitions();
-    puts("T214 C1 NA clock ordering, HighOPT CVB, live DVFS, VCODIV split and unwind tests passed (host model).");
+    puts("T210 fixed PLL/CVB and T214 C1 NA/HighOPT/DVFS/VCODIV/unwind tests passed (host model).");
     return 0;
 }

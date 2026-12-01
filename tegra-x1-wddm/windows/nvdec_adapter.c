@@ -12,16 +12,12 @@
 #define VIDEO_SYNCPOINT 191u
 #define CHANNEL_BASE (VIDEO_CHANNEL * 0x4000u)
 #define SYNCPOINT_OFFSET (0x2100u + 0xf80u + 4u * VIDEO_SYNCPOINT)
-#define TG_NVDEC_SHUTDOWN_WAIT_100NS (-10000000LL) /* one second, relative */
 static DXGKDDI_ESCAPE *previous_escape;
 
-static void lock(KMUTEX *gate)
-{ (VOID)KeWaitForSingleObject(gate,Executive,KernelMode,FALSE,NULL); }
-static NTSTATUS lock_gate(KMUTEX *gate,BOOLEAN bounded)
+static NTSTATUS lock_gate(KMUTEX *gate)
 {
-    LARGE_INTEGER timeout={.QuadPart=TG_NVDEC_SHUTDOWN_WAIT_100NS};
-    NTSTATUS status=KeWaitForSingleObject(gate,Executive,KernelMode,FALSE,bounded?&timeout:NULL);
-    return status==STATUS_SUCCESS?STATUS_SUCCESS:(NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status);
+    NTSTATUS status=TgGpuWaitForGate(gate,NULL);
+    return status==STATUS_IO_TIMEOUT?STATUS_DEVICE_BUSY:status;
 }
 static void unlock(KMUTEX *gate) { (VOID)KeReleaseMutex(gate,FALSE); }
 
@@ -118,9 +114,8 @@ static NTSTATUS clock_quiesce(PVOID ctx)
     TG_GPU_ADAPTER *a=ctx;
     InterlockedExchange(&a->Video.Closing,1);
     /* No Video.Gate here: release may hold it while waiting for this callback.
-     * Terminal shutdown bounds every DispatchGate acquisition to avoid hanging
-     * behind a wedged GPU worker. */
-    NTSTATUS gate=lock_gate(&a->Queue.DispatchGate,a->Video.ShutdownBounded || a->ShutdownFinal);
+     * All lifecycle paths bound acquisition, including StopDevice/TDR. */
+    NTSTATUS gate=lock_gate(&a->Queue.DispatchGate);
     if (gate!=STATUS_SUCCESS) return gate;
     NTSTATUS status=TgNvdecQuiesce(a->Video.Backend);
     unlock(&a->Queue.DispatchGate);
@@ -134,7 +129,7 @@ static bool clock_release(void *ctx)
     a->Video.DispatchGateHeld=FALSE;
     unlock(&a->Queue.DispatchGate);
     NTSTATUS status=TgHost1xClockRelease(&a->Video.Clock);
-    NTSTATUS relock=lock_gate(&a->Queue.DispatchGate,a->Video.ShutdownBounded);
+    NTSTATUS relock=lock_gate(&a->Queue.DispatchGate);
     if (relock!=STATUS_SUCCESS) return false;
     a->Video.DispatchGateHeld=TRUE;
     return status==STATUS_SUCCESS;
@@ -155,8 +150,11 @@ static NTSTATUS close_device(PVOID owner, TG_GPU_DEVICE *device)
 {
     TG_GPU_ADAPTER *a=owner;
     NTSTATUS status=STATUS_SUCCESS;
-    lock(&a->Video.Gate); lock(&a->Queue.DispatchGate);
-    a->Video.ShutdownBounded=FALSE; a->Video.DispatchGateHeld=TRUE;
+    status=lock_gate(&a->Video.Gate);
+    if(status!=STATUS_SUCCESS)return status;
+    status=lock_gate(&a->Queue.DispatchGate);
+    if(status!=STATUS_SUCCESS){unlock(&a->Video.Gate);return status;}
+    a->Video.DispatchGateHeld=TRUE;
     if (a->Video.Device==device) status=close_locked(a);
     if (a->Video.DispatchGateHeld) { a->Video.DispatchGateHeld=FALSE; unlock(&a->Queue.DispatchGate); }
     unlock(&a->Video.Gate);
@@ -171,22 +169,20 @@ void TgNvdecAdapterInitialize(TG_GPU_ADAPTER *a)
     a->Engine.VideoOwner=a;
     a->Engine.VideoCloseDevice=close_device;
 }
-static NTSTATUS adapter_stop(TG_GPU_ADAPTER *a,BOOLEAN shutdown)
+static NTSTATUS adapter_stop(TG_GPU_ADAPTER *a)
 {
     NTSTATUS status;
     PAGED_CODE();
     if (!a || !a->Video.Initialized) return STATUS_SUCCESS;
-    status=lock_gate(&a->Video.Gate,shutdown);
+    status=lock_gate(&a->Video.Gate);
     if (status!=STATUS_SUCCESS) return status;
-    status=lock_gate(&a->Queue.DispatchGate,shutdown);
+    status=lock_gate(&a->Queue.DispatchGate);
     if (status!=STATUS_SUCCESS) {
         unlock(&a->Video.Gate);
         return status;
     }
-    a->Video.ShutdownBounded=shutdown;
     a->Video.DispatchGateHeld=TRUE;
     status=close_locked(a);
-    a->Video.ShutdownBounded=FALSE;
     if (a->Video.DispatchGateHeld) {
         a->Video.DispatchGateHeld=FALSE;
         unlock(&a->Queue.DispatchGate);
@@ -196,11 +192,11 @@ static NTSTATUS adapter_stop(TG_GPU_ADAPTER *a,BOOLEAN shutdown)
 }
 NTSTATUS TgNvdecAdapterStop(TG_GPU_ADAPTER *a)
 {
-    return adapter_stop(a,FALSE);
+    return adapter_stop(a);
 }
 NTSTATUS TgNvdecAdapterShutdown(TG_GPU_ADAPTER *a)
 {
-    return adapter_stop(a,TRUE);
+    return adapter_stop(a);
 }
 
 /* This miniport owns the assigned Host1x aperture and exposes one decoder.
@@ -466,15 +462,24 @@ static NTSTATUS APIENTRY escape(HANDLE adapter, const DXGKARG_ESCAPE *args)
     if ((h.input_bytes && !input) || (h.output_bytes && !output)) status=STATUS_NO_MEMORY;
     else {
         if (input) RtlCopyMemory(input,(const UCHAR *)args->pPrivateDriverData+sizeof(h),h.input_bytes);
-        lock(&a->Video.Gate); lock(&a->Queue.DispatchGate);
-        a->Video.ShutdownBounded=FALSE; a->Video.DispatchGateHeld=TRUE;
-        if (h.command!=TG_NVDEC_ESCAPE_CLOSE && h.command!=TG_NVDEC_ESCAPE_STATUS &&
-            (a->State!=TgGpuAdapterReady || a->Engine.Stopping || a->Engine.Resetting ||
-             a->Engine.RecoveryPending || a->ShutdownFinal))
-            h.result=STATUS_DEVICE_NOT_READY;
-        else h.result=execute(a,device,&h,input,output);
-        if (h.result==STATUS_SUCCESS && a->Video.IoStatus!=STATUS_SUCCESS && h.command!=TG_NVDEC_ESCAPE_CLOSE)
-            h.result=a->Video.IoStatus;
+        h.result=lock_gate(&a->Video.Gate);
+        if(h.result==STATUS_SUCCESS) {
+            h.result=TgGpuWaitForGate(&a->Queue.DispatchGate,&a->Queue.Stop);
+            if(h.result==STATUS_SUCCESS) {
+                a->Video.DispatchGateHeld=TRUE;
+                if (h.command!=TG_NVDEC_ESCAPE_CLOSE && h.command!=TG_NVDEC_ESCAPE_STATUS &&
+                    (a->State!=TgGpuAdapterReady || a->Engine.Stopping || a->Engine.Resetting ||
+                     a->Engine.RecoveryPending || a->ShutdownFinal))
+                    h.result=STATUS_DEVICE_NOT_READY;
+                else h.result=execute(a,device,&h,input,output);
+                if (h.result==STATUS_SUCCESS && a->Video.IoStatus!=STATUS_SUCCESS && h.command!=TG_NVDEC_ESCAPE_CLOSE)
+                    h.result=a->Video.IoStatus;
+                if (a->Video.DispatchGateHeld) {
+                    a->Video.DispatchGateHeld=FALSE; unlock(&a->Queue.DispatchGate);
+                }
+            }
+            unlock(&a->Video.Gate);
+        }
         if (h.command==TG_NVDEC_ESCAPE_DECODE && output && h.output_bytes>=sizeof(struct tg_nvdec_decode_result)) {
             struct tg_nvdec_decode_result *r=output;
             r->result=(UINT32)h.result;
@@ -483,8 +488,6 @@ static NTSTATUS APIENTRY escape(HANDLE adapter, const DXGKARG_ESCAPE *args)
                 RtlZeroMemory(r+1,h.output_bytes-sizeof(*r));
             }
         }
-        if (a->Video.DispatchGateHeld) { a->Video.DispatchGateHeld=FALSE; unlock(&a->Queue.DispatchGate); }
-        unlock(&a->Video.Gate);
         RtlCopyMemory(args->pPrivateDriverData,&h,sizeof(h));
         if (output) RtlCopyMemory((UCHAR *)args->pPrivateDriverData+sizeof(h),output,h.output_bytes);
         status=STATUS_SUCCESS; /* delivery only; caller must inspect h.result */

@@ -54,11 +54,14 @@ VOID TgGpuTraceExecutionState(TG_GPU_CONTEXT_ENGINE *e,enum tg_gpu_execution_sou
     else {CHECK(source==TgGpuExecutionResetEnd && reset_trace_open);reset_trace_open=FALSE;reset_trace_status=status;}
     ++reset_trace_records;
 }
+static LONG NTAPI SignalQueueStop(PRKEVENT e,KPRIORITY priority,BOOLEAN wait)
+{CHECK(e==&queue.Stop && !priority && !wait);e->Header.SignalState=1;return 0;}
+LONG (NTAPI *const __imp_KeSetEvent)(PRKEVENT,KPRIORITY,BOOLEAN)=SignalQueueStop;
 static BOOLEAN fail_gate,fail_pmic_release;
 static NTSTATUS NTAPI Wait(PVOID object,KWAIT_REASON reason,KPROCESSOR_MODE mode,BOOLEAN alertable,PLARGE_INTEGER timeout)
 {
     CHECK(object==&queue.DispatchGate && reason==Executive && mode==KernelMode && !alertable &&
-        (!timeout || timeout->QuadPart==-10000000LL) && level==PASSIVE_LEVEL);
+        (timeout && timeout->QuadPart==-10000000LL) && level==PASSIVE_LEVEL);
     if(timeout && fail_gate)return STATUS_TIMEOUT;
     ++gate_depth;return STATUS_SUCCESS;
 }
@@ -211,7 +214,7 @@ static void Finish(void)
 static void TestReset(void)
 {
     struct tg_gpu_gr_payload firmware={0};TG_GPU_CONTEXT lost={0};UINT before;
-    for(UINT failure=0;failure<7;++failure) {
+    for(UINT failure=0;failure<8;++failure) {
         Setup();CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_SUCCESS);
         CHECK(TgGpuInitializeWorkQueue(&queue,&engine)==STATUS_SUCCESS);
         CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);
@@ -220,13 +223,16 @@ static void TestReset(void)
         if(failure==1)fail_join=TRUE;
         if(failure==2)fail_queue=TRUE;
         if(failure==3)model.fail_drain=TRUE;
+        if(failure==7)fail_gate=TRUE;
         UINT trace_before=reset_trace_records,packets_before=packet_trace_calls;
         NTSTATUS status=TgGpuResetBackend(&engine,&queue,&hardware,&worker);
         CHECK(reset_trace_records==trace_before+2 && !reset_trace_open && reset_trace_status==status);
-        CHECK(packet_trace_calls==packets_before+(failure==1?0:1));
-        if(failure>=1 && failure<=3) {
+        CHECK(packet_trace_calls==packets_before+((failure==1 || failure==7)?0:1));
+        if((failure>=1 && failure<=3) || failure==7) {
             CHECK(!NT_SUCCESS(status) && !model.frees && engine.Resetting && engine.RecoveryPending);
-            fail_join=fail_queue=FALSE;model.fail_drain=FALSE;
+            if(failure==7)CHECK(status==STATUS_DEVICE_BUSY && !gate_depth && queue.Engine==&engine &&
+                lost.Root.Valid && engine.LastCompletedFence==7 && !hardware.Isolated && queue.Stop.Header.SignalState);
+            fail_join=fail_queue=fail_gate=FALSE;model.fail_drain=FALSE;
             CHECK(TgGpuResetBackend(&engine,&queue,&hardware,&worker)==STATUS_SUCCESS);
         } else CHECK(status==STATUS_SUCCESS);
         CHECK(hardware.Isolated && hardware.Engine==&engine && !hardware.Power.owned && !worker.Thread);
@@ -240,7 +246,7 @@ static void TestReset(void)
         if(failure==5)model.fail_free=(HANDLE)3;
         if(failure==6)fail_thread=TRUE;
         status=TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&hardware.Io,0x33,&firmware);
-        if(failure>=4) {
+        if(failure>=4 && failure<=6) {
             CHECK(!NT_SUCCESS(status) && engine.Resetting && engine.RecoveryPending && !worker.Thread);
             model.fail_free=NULL;fail_thread=FALSE;
             CHECK(TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&io,0x33,&firmware)==STATUS_SUCCESS);

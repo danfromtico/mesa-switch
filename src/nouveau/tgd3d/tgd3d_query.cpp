@@ -449,13 +449,13 @@ static void APIENTRY CheckCounter(D3D10DDI_HDEVICE hDevice, D3D10DDI_QUERY, D3D1
 void query_fill_table(D3D10DDI_DEVICEFUNCS *t)
 {
    t->pfnCalcPrivateQuerySize = CalcPrivateQuerySize;
-   t->pfnCreateQuery = CreateQuery;
-   t->pfnDestroyQuery = DestroyQuery;
-   t->pfnQueryBegin = QueryBegin;
-   t->pfnQueryEnd = QueryEnd;
-   t->pfnQueryGetData = QueryGetData;
-   t->pfnCheckCounterInfo = CheckCounterInfo;
-   t->pfnCheckCounter = CheckCounter;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateQuery, CreateQuery);
+   TGD3D_DEVICE_ENTRY(t, pfnDestroyQuery, DestroyQuery);
+   TGD3D_DEVICE_ENTRY(t, pfnQueryBegin, QueryBegin);
+   TGD3D_DEVICE_ENTRY(t, pfnQueryEnd, QueryEnd);
+   TGD3D_DEVICE_ENTRY(t, pfnQueryGetData, QueryGetData);
+   TGD3D_DEVICE_ENTRY(t, pfnCheckCounterInfo, CheckCounterInfo);
+   TGD3D_DEVICE_ENTRY(t, pfnCheckCounter, CheckCounter);
 }
 
 }
