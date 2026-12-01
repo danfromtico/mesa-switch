@@ -125,19 +125,39 @@ bool direct_flip_compatible(Device *dev, const Resource *source, const Resource 
 
 static HRESULT APIENTRY Present1(DXGI_DDI_ARG_PRESENT1 *args)
 {
-   if (!args || !args->hDevice || args->SurfacesToPresent != 1 ||
-       !args->phSurfacesToPresent || !args->phSurfacesToPresent[0].hSurface)
+   if (!args || !args->hDevice)
       return E_INVALIDARG;
+   const uint64_t request = (uint64_t(args->SurfacesToPresent) << 32) | args->Reserved;
+   const uint64_t flags = (uint64_t(args->Flags.Value) << 32) | !!args->hDstResource;
+   trace(TGD3D_TRACE_PRESENT1_BATCH, E_PENDING, request, flags);
+   const auto result = [request, flags](HRESULT hr) {
+      trace(TGD3D_TRACE_PRESENT1_BATCH, hr, request, flags);
+      return hr;
+   };
+   if (!args->SurfacesToPresent || !args->phSurfacesToPresent ||
+       (args->SurfacesToPresent > 1 && args->hDstResource))
+      return result(E_INVALIDARG);
    /* The GM20B Windows runtime sets this input word to one on the
     * negotiated WDDM 2.0 path. It is independent of the present flags. */
    const Device *dev = DD(args->hDevice);
    if (args->Reserved && (args->Reserved != 1 || !dev->nvk ||
                          dev->interfaceVersion != D3DWDDM2_0_DDI_INTERFACE_VERSION))
-      return E_INVALIDARG;
-   const auto &source = args->phSurfacesToPresent[0];
-   const Resource *res = DR(source.hSurface);
-   if (res->dev != DD(args->hDevice) || source.SubResourceIndex >= res->subresources())
-      return E_INVALIDARG;
+      return result(E_INVALIDARG);
+   for (UINT i = 0; i < args->SurfacesToPresent; ++i) {
+      const auto &surface = args->phSurfacesToPresent[i];
+      const Resource *res = DR(surface.hSurface);
+      if (!res || res->dev != dev || surface.SubResourceIndex >= res->subresources())
+         return result(E_INVALIDARG);
+      if (!res->storage.runtime)
+         return result(DXGI_ERROR_UNSUPPORTED);
+      if (!runtime_allocation(res->storage.runtime))
+         return result(D3DDDIERR_DEVICEREMOVED);
+   }
+   /* A composition batch also releases earlier surfaces. DXGI retains the
+    * complete batch in its opaque context; only the last source allocation
+    * belongs in the single PresentCb. Present flushes all recorded rendering
+    * before that callback, with the existing GPU dependency and owner checks. */
+   const auto &source = args->phSurfacesToPresent[args->SurfacesToPresent - 1];
    /* Dirty rectangles are optional optimization hints. Pass DXGI its original
     * context once so the runtime can apply the dirty region. */
    DXGI_DDI_ARG_PRESENT present = {};
@@ -153,7 +173,7 @@ static HRESULT APIENTRY Present1(DXGI_DDI_ARG_PRESENT1 *args)
    trace(TGD3D_TRACE_PRESENT1, E_PENDING, args->Reserved, dev->interfaceVersion);
    const HRESULT hr = Present(&present);
    trace(TGD3D_TRACE_PRESENT1, hr, args->Reserved, dev->interfaceVersion);
-   return hr;
+   return result(hr);
 }
 
 static bool mpo_plane(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY &plane)
