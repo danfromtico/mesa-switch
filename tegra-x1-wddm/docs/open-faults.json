@@ -2787,18 +2787,24 @@
         "presentation"
       ],
       "trigger": "SearchHost initialization on the one-use repaired global-modern candidate boot132353. Desktop and LogonUI initialized successfully; SearchHost retained one device-removal sequence.",
-      "cause": "Unresolved SearchHost device removal. It is distinct from the repaired non-single Present1 rejection; retained SearchHost Present1 calls returned S_OK. No hardware/KMD cause is inferred from VK_ERROR_DEVICE_LOST or later SSH loss.",
+      "cause": "Boot132713 first-error stacks identify OfferResourcesImpl returning a driver error before the monitored fence reports removal. Exact callback HRESULT/resource validation cause remains unresolved. Boot132528 also retained this callback failure on the accepted legacy-app policy, so it cannot be attributed solely to global modern negotiation.",
       "daily_workaround": "Restore the latest accepted Q27 profile and original ordinary-application interface selection; keep the global-modern candidate unselected until this removal is explained or corrected.",
       "close_when": "Identify the first operation causing the removal or document a justified OS-driven transition; validate the affected SearchHost path, stable desktop, exact loaded components and normal lifecycle under one-use permission.",
       "resolution": null,
       "evidence": [
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json"
       ],
       "evidence_hashes": {
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json": "0f4db658e2000a30b6e101774c18f24c35fac3e98db750341fb5619eda79b6ed"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-searchhost-removal.json": "0f4db658e2000a30b6e101774c18f24c35fac3e98db750341fb5619eda79b6ed",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json": "10c9b8620977237ec8a3c3e50b0497fe9286ae59bcd70f2aa2a62759f802d188"
       },
       "acceptance_qualified": false,
-      "candidate_promotion_blocked": true
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        132353,
+        132713
+      ]
     },
     {
       "id": "MODERN-DDI-UNEXPLAINED-RESTART-132353",
@@ -2829,6 +2835,28 @@
         132429
       ],
       "manual_power_operation_reported": true
+    },
+    {
+      "id": "MODERN-DDI-WEBVIEW-SHADER-132713",
+      "status": "open",
+      "kind": "shader-creation-device-removal",
+      "affected_scopes": [
+        "tgd3d-interface-negotiation",
+        "shader-creation"
+      ],
+      "trigger": "msedgewebview2.exe startup on one-use global-modern boot132713.",
+      "cause": "E_FAIL reported by shader creation at tgd3d_shader.cpp:676, then runtime device removal; exact shader rejection not yet established.",
+      "daily_workaround": "Use the latest accepted Q27 stack until global-modern shader creation is repaired and qualified.",
+      "close_when": "Preserve and diagnose the failing shader, validate correct HRESULT and hardware rendering for the affected app under once permission.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json": "10c9b8620977237ec8a3c3e50b0497fe9286ae59bcd70f2aa2a62759f802d188"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true
     }
   ],
   "independent_qualifications": [
