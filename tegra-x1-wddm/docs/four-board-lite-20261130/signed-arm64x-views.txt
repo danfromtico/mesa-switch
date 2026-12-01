@@ -1,0 +1,614 @@
+
+File: /Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/candidate-287fed4d6edc/umd.dll
+Format: COFF-ARM64X
+Arch: aarch64
+AddressSize: 64bit
+ImageFileHeader {
+  Machine: IMAGE_FILE_MACHINE_ARM64X (0xA64E)
+  SectionCount: 16
+  TimeDateStamp: 2026-12-01 05:30:24 (0x6B0E5B70)
+  PointerToSymbolTable: 0x5BB600
+  SymbolCount: 23436
+  StringTableSize: 512900
+  OptionalHeaderSize: 240
+  Characteristics [ (0x2022)
+    IMAGE_FILE_DLL (0x2000)
+    IMAGE_FILE_EXECUTABLE_IMAGE (0x2)
+    IMAGE_FILE_LARGE_ADDRESS_AWARE (0x20)
+  ]
+}
+ImageOptionalHeader {
+  Magic: 0x20B
+  MajorLinkerVersion: 14
+  MinorLinkerVersion: 0
+  SizeOfCode: 4489216
+  SizeOfInitializedData: 1519616
+  SizeOfUninitializedData: 0
+  AddressOfEntryPoint: 0x13B4
+  BaseOfCode: 0x1000
+  ImageBase: 0x180000000
+  SectionAlignment: 4096
+  FileAlignment: 512
+  MajorOperatingSystemVersion: 6
+  MinorOperatingSystemVersion: 0
+  MajorImageVersion: 0
+  MinorImageVersion: 0
+  MajorSubsystemVersion: 6
+  MinorSubsystemVersion: 0
+  SizeOfImage: 6098944
+  SizeOfHeaders: 1024
+  CheckSum: 0x6AA396
+  Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI (0x3)
+  Characteristics [ (0x160)
+    IMAGE_DLL_CHARACTERISTICS_DYNAMIC_BASE (0x40)
+    IMAGE_DLL_CHARACTERISTICS_HIGH_ENTROPY_VA (0x20)
+    IMAGE_DLL_CHARACTERISTICS_NX_COMPAT (0x100)
+  ]
+  SizeOfStackReserve: 1048576
+  SizeOfStackCommit: 4096
+  SizeOfHeapReserve: 1048576
+  SizeOfHeapCommit: 4096
+  NumberOfRvaAndSize: 16
+  DataDirectory {
+    ExportTableRVA: 0x497C28
+    ExportTableSize: 0x82
+    ImportTableRVA: 0x497D2C
+    ImportTableSize: 0x17C
+    ResourceTableRVA: 0x0
+    ResourceTableSize: 0x0
+    ExceptionTableRVA: 0x4F8000
+    ExceptionTableSize: 0x15B58
+    CertificateTableRVA: 0x69FA00
+    CertificateTableSize: 0x7C0
+    BaseRelocationTableRVA: 0x522000
+    BaseRelocationTableSize: 0x405C
+    DebugRVA: 0x4E9000
+    DebugSize: 0x1C
+    ArchitectureRVA: 0x0
+    ArchitectureSize: 0x0
+    GlobalPtrRVA: 0x0
+    GlobalPtrSize: 0x0
+    TLSTableRVA: 0x497B28
+    TLSTableSize: 0x28
+    LoadConfigTableRVA: 0x4977B0
+    LoadConfigTableSize: 0x138
+    BoundImportRVA: 0x0
+    BoundImportSize: 0x0
+    IATRVA: 0x44A000
+    IATSize: 0x1000
+    DelayImportDescriptorRVA: 0x0
+    DelayImportDescriptorSize: 0x0
+    CLRRuntimeHeaderRVA: 0x0
+    CLRRuntimeHeaderSize: 0x0
+    ReservedRVA: 0x0
+    ReservedSize: 0x0
+  }
+}
+DOSHeader {
+  Magic: MZ
+  UsedBytesInTheLastPage: 120
+  FileSizeInPages: 1
+  NumberOfRelocationItems: 0
+  HeaderSizeInParagraphs: 4
+  MinimumExtraParagraphs: 0
+  MaximumExtraParagraphs: 0
+  InitialRelativeSS: 0
+  InitialSP: 0
+  Checksum: 0
+  InitialIP: 0
+  InitialRelativeCS: 0
+  AddressOfRelocationTable: 64
+  OverlayNumber: 0
+  OEMid: 0
+  OEMinfo: 0
+  AddressOfNewExeHeader: 120
+}
+Export {
+  Ordinal: 1
+  Name: OpenAdapter
+  RVA: 0x18AB0
+}
+Export {
+  Ordinal: 2
+  Name: OpenAdapter10
+  RVA: 0x18958
+}
+Export {
+  Ordinal: 3
+  Name: OpenAdapter10_2
+  RVA: 0x18A14
+}
+LoadConfig [
+  Size: 0x138
+  TimeDateStamp: 1970-01-01 00:00:00 (0x0)
+  MajorVersion: 0x0
+  MinorVersion: 0x0
+  GlobalFlagsClear: 0x0
+  GlobalFlagsSet: 0x0
+  CriticalSectionDefaultTimeout: 0x0
+  DeCommitFreeBlockThreshold: 0x0
+  DeCommitTotalFreeThreshold: 0x0
+  LockPrefixTable: 0x0
+  MaximumAllocationSize: 0x0
+  VirtualMemoryThreshold: 0x0
+  ProcessHeapFlags: 0x0
+  ProcessAffinityMask: 0x0
+  CSDVersion: 0x0
+  DependentLoadFlags: 0x0
+  EditList: 0x0
+  SecurityCookie: 0x0
+  SEHandlerTable: 0x0
+  SEHandlerCount: 0
+  GuardCFCheckFunction: 0x180497AE0
+  GuardCFCheckDispatch: 0x0
+  GuardCFFunctionTable: 0x0
+  GuardCFFunctionCount: 0
+  GuardFlags [ (0x100)
+    CF_INSTRUMENTED (0x100)
+  ]
+  GuardAddressTakenIatEntryTable: 0x0
+  GuardAddressTakenIatEntryCount: 0
+  GuardLongJumpTargetTable: 0x0
+  GuardLongJumpTargetCount: 0
+  DynamicValueRelocTable: 0x0
+  CHPEMetadataPointer: 0x180489140
+  GuardRFFailureRoutine: 0x0
+  GuardRFFailureRoutineFunctionPointer: 0x0
+  DynamicValueRelocTableOffset: 0x405C
+  DynamicValueRelocTableSection: 9
+  GuardRFVerifyStackPointerFunctionPointer: 0x0
+  HotPatchTableOffset: 0x0
+  EnclaveConfigurationPointer: 0x0
+  VolatileMetadataPointer: 0x0
+  GuardEHContinuationTable: 0x0
+  GuardEHContinuationCount: 0
+]
+CHPEMetadata [
+  Version: 0x1
+  CodeMap [
+    0x1000 - 0x215FAC  ARM64
+    0x216000 - 0x447B30  ARM64EC
+    0x448000 - 0x449040  X64
+  ]
+  CodeRangesToEntryPoints [
+    0x449000 - 0x449010 -> 0x449000
+    0x449010 - 0x449020 -> 0x449010
+    0x449020 - 0x449030 -> 0x449020
+    0x449030 - 0x449040 -> 0x449030
+  ]
+  RedirectionMetadata [
+    0x449000 -> 0x21642C
+    0x449010 -> 0x22F64C
+    0x449020 -> 0x22F4EC
+    0x449030 -> 0x22F5AC
+  ]
+  __os_arm64x_dispatch_call_no_redirect: 0x497A70
+  __os_arm64x_dispatch_ret: 0x497A78
+  __os_arm64x_dispatch_call: 0x497A88
+  __os_arm64x_dispatch_icall: 0x497A80
+  __os_arm64x_dispatch_icall_cfg: 0x497A90
+  AlternateEntryPoint: 0x21642C
+  AuxiliaryIAT: 0x4E8000
+  GetX64InformationFunctionPointer: 0x497A98
+  SetX64InformationFunctionPointer: 0x497AA0
+  ExtraRFETable: 0x0
+  ExtraRFETableSize: 0x0
+  __os_arm64x_dispatch_fptr: 0x497AA8
+  AuxiliaryIATCopy: 0x4998E0
+]
+DynamicRelocations [
+  Version: 0x1
+  Arm64X [
+    Entry [
+      RVA: 0x7C
+      Type: VALUE
+      Size: 0x2
+      Value: 0x8664
+    ]
+    Entry [
+      RVA: 0xA0
+      Type: VALUE
+      Size: 0x4
+      Value: 0x449000
+    ]
+    Entry [
+      RVA: 0x100
+      Type: VALUE
+      Size: 0x4
+      Value: 0x497CAA
+    ]
+    Entry [
+      RVA: 0x104
+      Type: VALUE
+      Size: 0x4
+      Value: 0x82
+    ]
+    Entry [
+      RVA: 0x118
+      Type: VALUE
+      Size: 0x4
+      Value: 0x0
+    ]
+    Entry [
+      RVA: 0x11C
+      Type: VALUE
+      Size: 0x4
+      Value: 0x0
+    ]
+    Entry [
+      RVA: 0x148
+      Type: VALUE
+      Size: 0x4
+      Value: 0x497B80
+    ]
+    Entry [
+      RVA: 0x150
+      Type: VALUE
+      Size: 0x4
+      Value: 0x4978E8
+    ]
+    Entry [
+      RVA: 0x154
+      Type: VALUE
+      Size: 0x4
+      Value: 0x138
+    ]
+    Entry [
+      RVA: 0x44A7B8
+      Type: VALUE
+      Size: 0x8
+      Value: 0x4995F4
+    ]
+    Entry [
+      RVA: 0x44A7C8
+      Type: ZEROFILL
+      Size: 0x8
+    ]
+    Entry [
+      RVA: 0x489168
+      Type: VALUE
+      Size: 0x4
+      Value: 0x13B4
+    ]
+    Entry [
+      RVA: 0x489180
+      Type: VALUE
+      Size: 0x4
+      Value: 0x4F8000
+    ]
+    Entry [
+      RVA: 0x489184
+      Type: VALUE
+      Size: 0x4
+      Value: 0x15B58
+    ]
+    Entry [
+      RVA: 0x497E08
+      Type: DELTA
+      Value: 8
+    ]
+    Entry [
+      RVA: 0x497E18
+      Type: DELTA
+      Value: 8
+    ]
+    Entry [
+      RVA: 0x498660
+      Type: VALUE
+      Size: 0x8
+      Value: 0x4995F4
+    ]
+    Entry [
+      RVA: 0x498670
+      Type: ZEROFILL
+      Size: 0x8
+    ]
+  ]
+]
+HybridObject {
+  Format: COFF-ARM64EC
+  Arch: aarch64
+  AddressSize: 64bit
+  ImageFileHeader {
+    Machine: IMAGE_FILE_MACHINE_ARM64EC (0xA641)
+    SectionCount: 16
+    TimeDateStamp: 2026-12-01 05:30:24 (0x6B0E5B70)
+    PointerToSymbolTable: 0x5BB600
+    SymbolCount: 23436
+    StringTableSize: 512900
+    OptionalHeaderSize: 240
+    Characteristics [ (0x2022)
+      IMAGE_FILE_DLL (0x2000)
+      IMAGE_FILE_EXECUTABLE_IMAGE (0x2)
+      IMAGE_FILE_LARGE_ADDRESS_AWARE (0x20)
+    ]
+  }
+  ImageOptionalHeader {
+    Magic: 0x20B
+    MajorLinkerVersion: 14
+    MinorLinkerVersion: 0
+    SizeOfCode: 4489216
+    SizeOfInitializedData: 1519616
+    SizeOfUninitializedData: 0
+    AddressOfEntryPoint: 0x449000
+    BaseOfCode: 0x1000
+    ImageBase: 0x180000000
+    SectionAlignment: 4096
+    FileAlignment: 512
+    MajorOperatingSystemVersion: 6
+    MinorOperatingSystemVersion: 0
+    MajorImageVersion: 0
+    MinorImageVersion: 0
+    MajorSubsystemVersion: 6
+    MinorSubsystemVersion: 0
+    SizeOfImage: 6098944
+    SizeOfHeaders: 1024
+    CheckSum: 0x6AA396
+    Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI (0x3)
+    Characteristics [ (0x160)
+      IMAGE_DLL_CHARACTERISTICS_DYNAMIC_BASE (0x40)
+      IMAGE_DLL_CHARACTERISTICS_HIGH_ENTROPY_VA (0x20)
+      IMAGE_DLL_CHARACTERISTICS_NX_COMPAT (0x100)
+    ]
+    SizeOfStackReserve: 1048576
+    SizeOfStackCommit: 4096
+    SizeOfHeapReserve: 1048576
+    SizeOfHeapCommit: 4096
+    NumberOfRvaAndSize: 16
+    DataDirectory {
+      ExportTableRVA: 0x497CAA
+      ExportTableSize: 0x82
+      ImportTableRVA: 0x497D2C
+      ImportTableSize: 0x17C
+      ResourceTableRVA: 0x0
+      ResourceTableSize: 0x0
+      ExceptionTableRVA: 0x0
+      ExceptionTableSize: 0x0
+      CertificateTableRVA: 0x69FA00
+      CertificateTableSize: 0x7C0
+      BaseRelocationTableRVA: 0x522000
+      BaseRelocationTableSize: 0x405C
+      DebugRVA: 0x4E9000
+      DebugSize: 0x1C
+      ArchitectureRVA: 0x0
+      ArchitectureSize: 0x0
+      GlobalPtrRVA: 0x0
+      GlobalPtrSize: 0x0
+      TLSTableRVA: 0x497B80
+      TLSTableSize: 0x28
+      LoadConfigTableRVA: 0x4978E8
+      LoadConfigTableSize: 0x138
+      BoundImportRVA: 0x0
+      BoundImportSize: 0x0
+      IATRVA: 0x44A000
+      IATSize: 0x1000
+      DelayImportDescriptorRVA: 0x0
+      DelayImportDescriptorSize: 0x0
+      CLRRuntimeHeaderRVA: 0x0
+      CLRRuntimeHeaderSize: 0x0
+      ReservedRVA: 0x0
+      ReservedSize: 0x0
+    }
+  }
+  DOSHeader {
+    Magic: MZ
+    UsedBytesInTheLastPage: 120
+    FileSizeInPages: 1
+    NumberOfRelocationItems: 0
+    HeaderSizeInParagraphs: 4
+    MinimumExtraParagraphs: 0
+    MaximumExtraParagraphs: 0
+    InitialRelativeSS: 0
+    InitialSP: 0
+    Checksum: 0
+    InitialIP: 0
+    InitialRelativeCS: 0
+    AddressOfRelocationTable: 64
+    OverlayNumber: 0
+    OEMid: 0
+    OEMinfo: 0
+    AddressOfNewExeHeader: 120
+  }
+  Export {
+    Ordinal: 1
+    Name: OpenAdapter
+    RVA: 0x449010
+  }
+  Export {
+    Ordinal: 2
+    Name: OpenAdapter10
+    RVA: 0x449020
+  }
+  Export {
+    Ordinal: 3
+    Name: OpenAdapter10_2
+    RVA: 0x449030
+  }
+  LoadConfig [
+    Size: 0x138
+    TimeDateStamp: 1970-01-01 00:00:00 (0x0)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    GlobalFlagsClear: 0x0
+    GlobalFlagsSet: 0x0
+    CriticalSectionDefaultTimeout: 0x0
+    DeCommitFreeBlockThreshold: 0x0
+    DeCommitTotalFreeThreshold: 0x0
+    LockPrefixTable: 0x0
+    MaximumAllocationSize: 0x0
+    VirtualMemoryThreshold: 0x0
+    ProcessHeapFlags: 0x0
+    ProcessAffinityMask: 0x0
+    CSDVersion: 0x0
+    DependentLoadFlags: 0x0
+    EditList: 0x0
+    SecurityCookie: 0x0
+    SEHandlerTable: 0x0
+    SEHandlerCount: 0
+    GuardCFCheckFunction: 0x180497AE8
+    GuardCFCheckDispatch: 0x180497AF0
+    GuardCFFunctionTable: 0x0
+    GuardCFFunctionCount: 0
+    GuardFlags [ (0x100)
+      CF_INSTRUMENTED (0x100)
+    ]
+    GuardAddressTakenIatEntryTable: 0x0
+    GuardAddressTakenIatEntryCount: 0
+    GuardLongJumpTargetTable: 0x0
+    GuardLongJumpTargetCount: 0
+    DynamicValueRelocTable: 0x0
+    CHPEMetadataPointer: 0x180489140
+    GuardRFFailureRoutine: 0x0
+    GuardRFFailureRoutineFunctionPointer: 0x0
+    DynamicValueRelocTableOffset: 0x405C
+    DynamicValueRelocTableSection: 9
+    GuardRFVerifyStackPointerFunctionPointer: 0x0
+    HotPatchTableOffset: 0x0
+    EnclaveConfigurationPointer: 0x0
+    VolatileMetadataPointer: 0x0
+    GuardEHContinuationTable: 0x0
+    GuardEHContinuationCount: 0
+  ]
+  CHPEMetadata [
+    Version: 0x1
+    CodeMap [
+      0x1000 - 0x215FAC  ARM64
+      0x216000 - 0x447B30  ARM64EC
+      0x448000 - 0x449040  X64
+    ]
+    CodeRangesToEntryPoints [
+      0x449000 - 0x449010 -> 0x449000
+      0x449010 - 0x449020 -> 0x449010
+      0x449020 - 0x449030 -> 0x449020
+      0x449030 - 0x449040 -> 0x449030
+    ]
+    RedirectionMetadata [
+      0x449000 -> 0x21642C
+      0x449010 -> 0x22F64C
+      0x449020 -> 0x22F4EC
+      0x449030 -> 0x22F5AC
+    ]
+    __os_arm64x_dispatch_call_no_redirect: 0x497A70
+    __os_arm64x_dispatch_ret: 0x497A78
+    __os_arm64x_dispatch_call: 0x497A88
+    __os_arm64x_dispatch_icall: 0x497A80
+    __os_arm64x_dispatch_icall_cfg: 0x497A90
+    AlternateEntryPoint: 0x13B4
+    AuxiliaryIAT: 0x4E8000
+    GetX64InformationFunctionPointer: 0x497A98
+    SetX64InformationFunctionPointer: 0x497AA0
+    ExtraRFETable: 0x4F8000
+    ExtraRFETableSize: 0x15B58
+    __os_arm64x_dispatch_fptr: 0x497AA8
+    AuxiliaryIATCopy: 0x4998E0
+  ]
+  DynamicRelocations [
+    Version: 0x1
+    Arm64X [
+      Entry [
+        RVA: 0x7C
+        Type: VALUE
+        Size: 0x2
+        Value: 0x8664
+      ]
+      Entry [
+        RVA: 0xA0
+        Type: VALUE
+        Size: 0x4
+        Value: 0x449000
+      ]
+      Entry [
+        RVA: 0x100
+        Type: VALUE
+        Size: 0x4
+        Value: 0x497CAA
+      ]
+      Entry [
+        RVA: 0x104
+        Type: VALUE
+        Size: 0x4
+        Value: 0x82
+      ]
+      Entry [
+        RVA: 0x118
+        Type: VALUE
+        Size: 0x4
+        Value: 0x0
+      ]
+      Entry [
+        RVA: 0x11C
+        Type: VALUE
+        Size: 0x4
+        Value: 0x0
+      ]
+      Entry [
+        RVA: 0x148
+        Type: VALUE
+        Size: 0x4
+        Value: 0x497B80
+      ]
+      Entry [
+        RVA: 0x150
+        Type: VALUE
+        Size: 0x4
+        Value: 0x4978E8
+      ]
+      Entry [
+        RVA: 0x154
+        Type: VALUE
+        Size: 0x4
+        Value: 0x138
+      ]
+      Entry [
+        RVA: 0x44A7B8
+        Type: VALUE
+        Size: 0x8
+        Value: 0x4995F4
+      ]
+      Entry [
+        RVA: 0x44A7C8
+        Type: ZEROFILL
+        Size: 0x8
+      ]
+      Entry [
+        RVA: 0x489168
+        Type: VALUE
+        Size: 0x4
+        Value: 0x13B4
+      ]
+      Entry [
+        RVA: 0x489180
+        Type: VALUE
+        Size: 0x4
+        Value: 0x4F8000
+      ]
+      Entry [
+        RVA: 0x489184
+        Type: VALUE
+        Size: 0x4
+        Value: 0x15B58
+      ]
+      Entry [
+        RVA: 0x497E08
+        Type: DELTA
+        Value: 8
+      ]
+      Entry [
+        RVA: 0x497E18
+        Type: DELTA
+        Value: 8
+      ]
+      Entry [
+        RVA: 0x498660
+        Type: VALUE
+        Size: 0x8
+        Value: 0x4995F4
+      ]
+      Entry [
+        RVA: 0x498670
+        Type: ZEROFILL
+        Size: 0x8
+      ]
+    ]
+  ]
+}

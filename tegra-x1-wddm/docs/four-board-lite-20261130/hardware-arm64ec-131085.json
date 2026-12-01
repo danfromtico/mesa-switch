@@ -1,0 +1,43 @@
+{
+  "client": {
+    "exit": 0,
+    "checks": [
+      "requested-feature-level\tb000",
+      "runtime\thardware\tb000",
+      "triangle-readback\t280\t309",
+      "complete\t1"
+    ],
+    "stdout": "requested-feature-level\tb000\r\nhardware-adapter\t0000000000006334\t10de\t12e\t53\r\nruntime\thardware\tb000\t414f5753\t31304630\t0\t0000000000006334\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.DLL\r\ntriangle-readback\t280\t309\r\ncomplete\t1\r\n",
+    "loaded": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+    },
+    "done": true,
+    "stderr": "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+    "name": "arm64ec",
+    "elapsed_ms": 658,
+    "pid": 3252,
+    "expected": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b"
+    }
+  },
+  "client_exe": "C:\\ProgramData\\SwitchWOA\\FourBoardLite-20261130\\system-fl110-arm64ec.exe",
+  "client_sha256": "fc852d65610490c3dae529628f2e8f43a965e321457a069a08580fc2f5c397c2",
+  "before_boot": 131085,
+  "after_boot": 131085,
+  "dwm_before": [
+    1432
+  ],
+  "dwm_after": [
+    1432
+  ],
+  "loaded_kmd": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+  },
+  "tested_source": "287fed4d6edc69b06029f33dc6a35124fb3acf49"
+}

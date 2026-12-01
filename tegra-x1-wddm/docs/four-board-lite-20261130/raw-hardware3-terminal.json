@@ -1,0 +1,286 @@
+{
+    "success":  true,
+    "cases":  [
+                  {
+                      "exit":  0,
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ],
+                      "stdout":  "requested-feature-level\tb000\r\nhardware-adapter\t0000000000006334\t10de\t12e\t53\r\nruntime\thardware\tb000\t414f5753\t31304630\t0\t0000000000006334\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL\r\ntriangle-readback\t280\t309\r\ncomplete\t1\r\n",
+                      "loaded":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.dll":  "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                 },
+                      "done":  true,
+                      "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+                      "name":  "arm64",
+                      "elapsed_ms":  550,
+                      "pid":  3844,
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.dll":  "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+                                   }
+                  },
+                  {
+                      "exit":  0,
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ],
+                      "stdout":  "requested-feature-level\tb000\r\nhardware-adapter\t0000000000006334\t10de\t12e\t53\r\nruntime\thardware\tb000\t414f5753\t31304630\t0\t0000000000006334\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.DLL\r\ntriangle-readback\t280\t309\r\ncomplete\t1\r\n",
+                      "loaded":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll":  "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                 },
+                      "done":  true,
+                      "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+                      "name":  "x64",
+                      "elapsed_ms":  1461,
+                      "pid":  6264,
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll":  "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b"
+                                   }
+                  },
+                  {
+                      "exit":  0,
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ],
+                      "stdout":  "requested-feature-level\tb000\r\nhardware-adapter\t0000000000006334\t10de\t12e\t53\r\nruntime\thardware\tb000\t414f5753\t31304630\t0\t0000000000006334\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.DLL\r\ntriangle-readback\t280\t309\r\ncomplete\t1\r\n",
+                      "loaded":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll":  "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                 },
+                      "done":  true,
+                      "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+                      "name":  "arm64ec",
+                      "elapsed_ms":  658,
+                      "pid":  3252,
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll":  "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b"
+                                   }
+                  },
+                  {
+                      "exit":  0,
+                      "checks":  [
+                                     "x86 immutable depth/blend objects, live reference and rebound",
+                                     "verified pixels 16/16",
+                                     "umd-adapter-close 00000000",
+                                     "kernel-adapter-close 00000000"
+                                 ],
+                      "stdout":  "kmt LUID 0000000000006334 vendor 10de chipset 12e\r\nopen_adapter 00000000\r\ncreate_device 00000000\r\ndistinct private shader objects 2/2 first owners released\r\nx86 immutable depth/blend objects, live reference and rebound\r\npixel 0 0 0227c35a 0227c35a\r\npixel 1 0 0227c35a 0227c35a\r\npixel 2 0 0227c35a 0227c35a\r\npixel 3 0 0227c35a 0227c35a\r\npixel 0 1 0227c35a 0227c35a\r\npixel 1 1 0227c35a 0227c35a\r\npixel 2 1 0227c35a 0227c35a\r\npixel 3 1 0227c35a 0227c35a\r\npixel 0 2 0227c35a 0227c35a\r\npixel 1 2 0227c35a 0227c35a\r\npixel 2 2 0227c35a 0227c35a\r\npixel 3 2 0227c35a 0227c35a\r\npixel 0 3 0227c35a 0227c35a\r\npixel 1 3 0227c35a 0227c35a\r\npixel 2 3 0227c35a 0227c35a\r\npixel 3 3 0227c35a 0227c35a\r\nverified pixels 16/16\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll\r\numd-adapter-close 00000000\r\nkernel-device-close 00000000\r\nkernel-adapter-close 00000000\r\n",
+                      "loaded":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll":  "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll":  "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+                                 },
+                      "done":  true,
+                      "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+                      "name":  "x86",
+                      "elapsed_ms":  1383,
+                      "pid":  6836,
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll":  "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll":  "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+                                   }
+                  },
+                  {
+                      "exit":  0,
+                      "checks":  [
+                                     "x86 immutable depth/blend objects, live reference and rebound",
+                                     "verified pixels 16/16",
+                                     "umd-adapter-close 00000000",
+                                     "kernel-adapter-close 00000000"
+                                 ],
+                      "stdout":  "kmt LUID 0000000000006334 vendor 10de chipset 12e\r\nopen_adapter 00000000\r\ncreate_device 00000000\r\ndistinct private shader objects 2/2 first owners released\r\nx86 immutable depth/blend objects, live reference and rebound\r\npixel 0 0 0227c35a 0227c35a\r\npixel 1 0 0227c35a 0227c35a\r\npixel 2 0 0227c35a 0227c35a\r\npixel 3 0 0227c35a 0227c35a\r\npixel 0 1 0227c35a 0227c35a\r\npixel 1 1 0227c35a 0227c35a\r\npixel 2 1 0227c35a 0227c35a\r\npixel 3 1 0227c35a 0227c35a\r\npixel 0 2 0227c35a 0227c35a\r\npixel 1 2 0227c35a 0227c35a\r\npixel 2 2 0227c35a 0227c35a\r\npixel 3 2 0227c35a 0227c35a\r\npixel 0 3 0227c35a 0227c35a\r\npixel 1 3 0227c35a 0227c35a\r\npixel 2 3 0227c35a 0227c35a\r\npixel 3 3 0227c35a 0227c35a\r\nverified pixels 16/16\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll\r\numd-adapter-close 00000000\r\nkernel-device-close 00000000\r\nkernel-adapter-close 00000000\r\n",
+                      "loaded":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll":  "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll":  "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+                                 },
+                      "done":  true,
+                      "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+                      "name":  "x86-2",
+                      "elapsed_ms":  1151,
+                      "pid":  5456,
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll":  "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll":  "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+                                   }
+                  },
+                  {
+                      "exit":  0,
+                      "checks":  [
+                                     "x86 immutable depth/blend objects, live reference and rebound",
+                                     "verified pixels 16/16",
+                                     "umd-adapter-close 00000000",
+                                     "kernel-adapter-close 00000000"
+                                 ],
+                      "stdout":  "kmt LUID 0000000000006334 vendor 10de chipset 12e\r\nopen_adapter 00000000\r\ncreate_device 00000000\r\ndistinct private shader objects 2/2 first owners released\r\nx86 immutable depth/blend objects, live reference and rebound\r\npixel 0 0 0227c35a 0227c35a\r\npixel 1 0 0227c35a 0227c35a\r\npixel 2 0 0227c35a 0227c35a\r\npixel 3 0 0227c35a 0227c35a\r\npixel 0 1 0227c35a 0227c35a\r\npixel 1 1 0227c35a 0227c35a\r\npixel 2 1 0227c35a 0227c35a\r\npixel 3 1 0227c35a 0227c35a\r\npixel 0 2 0227c35a 0227c35a\r\npixel 1 2 0227c35a 0227c35a\r\npixel 2 2 0227c35a 0227c35a\r\npixel 3 2 0227c35a 0227c35a\r\npixel 0 3 0227c35a 0227c35a\r\npixel 1 3 0227c35a 0227c35a\r\npixel 2 3 0227c35a 0227c35a\r\npixel 3 3 0227c35a 0227c35a\r\nverified pixels 16/16\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll\r\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll\r\numd-adapter-close 00000000\r\nkernel-device-close 00000000\r\nkernel-adapter-close 00000000\r\n",
+                      "loaded":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll":  "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll":  "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+                                 },
+                      "done":  true,
+                      "stderr":  "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n",
+                      "name":  "x86-3",
+                      "elapsed_ms":  623,
+                      "pid":  5604,
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll":  "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll":  "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+                                   }
+                  }
+              ],
+    "failure":  "",
+    "dwm_after":  [
+                      1432
+                  ],
+    "after":  {
+                  "utc":  "2026-12-01T05:48:18.7049391Z",
+                  "boot":  131085,
+                  "code":  0,
+                  "sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                  "inf":  "oem9.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T05:44:06.6941707Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+                                  },
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T05:44:06.6941707Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T05:44:06.6941707Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+                                  },
+                                  {
+                                      "pid":  5780,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T05:44:38.8399338Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+                                  },
+                                  {
+                                      "pid":  5780,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T05:44:38.8399338Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5780,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T05:44:38.8399338Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+                                  }
+                              ],
+                  "latest_system":  131153
+              },
+    "before":  {
+                   "utc":  "2026-12-01T05:47:55.2311814Z",
+                   "boot":  131085,
+                   "code":  0,
+                   "sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                   "inf":  "oem9.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  false,
+                   "oneTime":  true,
+                   "token":  0,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-12-01T05:44:06.6941707Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+                                   },
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-12-01T05:44:06.6941707Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-12-01T05:44:06.6941707Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+                                   },
+                                   {
+                                       "pid":  5780,
+                                       "proc":  "explorer",
+                                       "start":  "2026-12-01T05:44:38.8399338Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+                                   },
+                                   {
+                                       "pid":  5780,
+                                       "proc":  "explorer",
+                                       "start":  "2026-12-01T05:44:38.8399338Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  5780,
+                                       "proc":  "explorer",
+                                       "start":  "2026-12-01T05:44:38.8399338Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+                                   }
+                               ],
+                   "latest_system":  131153
+               },
+    "dwm_before":  [
+                       1432
+                   ]
+}

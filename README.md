@@ -12,33 +12,68 @@ also remains unresolved. [Game results and remaining work](tegra-x1-wddm/docs/ga
 
 ## Hardware status
 
-### Switch OLED (HEG-001 / Aula)
+### Switch Lite (HDH-001): selected daily GPU baseline
 
-Tsunami714! reached an interactive Windows desktop on HEG-001. DXGI enumerated `Tegra X1 (GM20B)`, and the tester recorded `TegraGpuD3DVk.dll` loading and entering `open-native`. The paging-only kernel driver reported flags `0x1`. D3D11 device creation on Tegra returned `DXGI_ERROR_UNSUPPORTED` because tgd3d also requires the native submission bit (`0x2`). The tester staged a native `.201` candidate on the SD card.
+The December 1 qualification selects the integrated source `b8bda034c02e`
+(driver production code identical to the tested `287fed4d6edc`). On one-use
+boot **131085**, the GPU reported **Code 0** and ARM64, x64, ARM64EC and the
+private x86 clients all rendered verified hardware pixels and exited normally.
+LibreQuake displayed a 960×540 level on the panel and a recorded repeat exited
+with code zero. DWM retained the same process throughout these accepted runs.
+The game was capped at 60 FPS; this qualification does not measure its frame rate.
+[Qualification and full hashes](tegra-x1-wddm/docs/four-board-lite-20261130/qualification.json) ·
+[Selected baseline](tegra-x1-wddm/docs/graphics-baseline.json)
 
-On a follow-up OLED run, tgd3d loaded the NVK ICD, created a Vulkan instance and selected the Tegra physical device by LUID. `VulkanAdapter::open` returned `S_OK`. The logs recorded entry to D3D device creation and to the KMD allocation, paging and submission callbacks. Device Manager Code 0, successful D3D device creation and hardware-accelerated DWM still await confirmation. [OLED port and testing by Tsunami714!](https://github.com/Tsunami714a) · [Desktop and UMD test results](tegra-x1-wddm/docs/OLED_WDDM_QUERY_REVIEW_20261127.md#桌面与-umd-实测)
-
-The tester reported `VIDEO_MEMORY_MANAGEMENT_INTERNAL` (`0x10E`, parameter 1 `0x8`) in a separate run. Microsoft defines `0x8` as an invalid reference in a split DMA buffer. The root cause remains open. [Microsoft bugcheck reference](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10e---video-memory-management-internal)
-
-An earlier HEG-001 setup used the SwBatt power-management bridge and switched to the GPU after logon. It reached GPU Code 0 and displayed a portrait Windows desktop through tgd3d and NVK. Some runs later hung under desktop load. Independent OLED tests and SwBatt integration documented by [DanilKhmyrov](https://github.com/DanilKhmyrov). [Desktop bring-up](https://github.com/DanilKhmyrov/windows-switch/blob/ebff45d3038d1e321f3dc83dc7eea2dbe6cf79c1/README.md#L525-L540) · [Hardware test notes](https://github.com/DanilKhmyrov/windows-switch/blob/ebff45d3038d1e321f3dc83dc7eea2dbe6cf79c1/docs/notes-for-mesa-switch-woa.md#L32-L59)
-
-### Switch Lite (HDH-001)
-
-The selected PAL4 page-directory repair passed a one-use qualification on boot
-`106486` and a subsequent **permanent boot at Code 0 on `106579`**. DWM loaded
-the exact approved tgd3d and NVK components. The daily KMD retains bounded
-paging diagnostics (`PagingDiagnosticsVersion=1`) with the active stop probe
-**off** (`PagingStopProbeArmed=0`). Source: `d1c07b6a8c4c`.
-[Scoped qualification and GPU readback](tegra-x1-wddm/docs/pal4-pde-kind-daily-20261127/README.md) ·
-[Permanent boot and full hashes](tegra-x1-wddm/docs/pal4-pde-kind-daily-20261127/permanent-boot.json)
-
-| Component | Binary | SHA-256 prefix |
+| Component | Implementation / entry | SHA-256 prefix |
 | --- | --- | --- |
-| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys` | `1d88065b2e4a` |
-| tgd3d entry / native ARM64 implementation | `TegraGpuD3DVk.dll` / `tg_d3d_arm64.dll` | `9ff198aeabf1` / `0790651c6981` |
-| NVK entry / native ARM64 implementation | `libvulkan_nouveau.dll` / `tg_nvk_arm64.dll` | `3ca2d9eb0fdf` / `13ae4c9c5c34` |
+| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys` | `60b362f8c04f` |
+| tgd3d | Complete ARM64X `TegraGpuD3DVk.dll`, with native ARM64 and ARM64EC implementations | `2f64c6564ea0` |
+| NVK native ARM64 | `tg_nvk_arm64.dll` | `668032b42043` |
+| NVK x64 / ARM64EC clients | ARM64EC implementation in the retained `tg_nvk_x64.dll` slot | `4183d182f2c4` |
+| NVK system entry | Existing ARM64X routing `libvulkan_nouveau.dll` | `3ca2d9eb0fdf` |
+| Private x86 tgd3d / NVK | Existing private ICD entry | `b59d1b9436aa` / `4c5a3dafd73f` |
 
-The packaging manifest and the device's permanent permission now select the same `1d88065b2e4a` KMD. The user-mode binaries are unchanged. This is a scoped paging repair; game performance, PAL4 audio and the other open driver issues remain under investigation. [Package baseline manifest](tegra-x1-wddm/docs/graphics-baseline.json) · [Open driver issues](tegra-x1-wddm/docs/open-faults.json)
+The integrated changes retain the previously accepted Lite optimizations and
+system entries, add bounded submission/lifecycle waits and allocation retries,
+and retain the private DDI11 client's optional queue-callback compatibility.
+The final tgd3d repair serializes device state against asynchronous residency
+trimming and detaches reusable descriptor pools before destruction. The earlier
+candidate's DWM crash evidence remains recorded; the passing qualification is
+limited to the measured workloads, not a claim that every historical driver
+fault is fixed. [Incident ledger and workarounds](tegra-x1-wddm/docs/open-faults.json)
+
+This trial used the existing Lite firmware, audio and Wi-Fi drivers. The accepted
+display path remains fixed landscape with GPU prerotation and DC row scan.
+DC column scan, orientation transitions, dock/DP output and replacement board
+firmware are outside this acceptance. The previous `5c5842f20745` GPU package
+is retained for rollback. Permanent boot permission is restored only through
+the repository's qualified promotion procedure.
+[Acceptance details](tegra-x1-wddm/docs/four-board-lite-20261130/README.md)
+
+### Initial Switch, revised Switch and OLED
+
+The GPU source is shared across Icosa (T210), Iowa, Hoag and Aula (T210B01),
+with board and power differences kept at their corresponding interfaces.
+The companion WinX preparation prefers **SwitchFan + SPB** and retains the
+existing **SwBatt** route as an alternative. Conflicting owners of the same
+I2C/power endpoint must not run together. Local builds and source-based board
+integration do not establish hardware support for an untested model; the Lite
+qualification above does not qualify Icosa, Iowa or Aula or the new WinX
+peripheral packages.
+
+OLED contributors [Tsunami714!](https://github.com/Tsunami714a) and
+[DanilKhmyrov](https://github.com/DanilKhmyrov) supplied independent bring-up
+results. The November 30, 23:40 report, based on merging `3bd9dcba12c` at
+`55569987d88`, reports GPU DWM, successful hardware D3D11 creation at FL11_0
+and correct Clear pixel readback. It attributes the reported Code 43 to an
+unarmed one-use boot permission. That report also records one process-exit hang
+in three tests. The owner subsequently reported a smooth SwBatt desktop after
+the `step.log` fix; the earlier stutter should not be attributed to SwBatt itself.
+These are contributor/owner observations, not OLED acceptance performed with
+this Lite. Historical hangs and the separately reported `0x10E` bugcheck are
+retained in the port records.
+[Earlier OLED review](tegra-x1-wddm/docs/OLED_WDDM_QUERY_REVIEW_20261127.md) ·
+[Contributor repository](https://github.com/DanilKhmyrov/windows-switch)
 
 ### Switch Lite feature tests
 

@@ -1,0 +1,11 @@
+{
+  "publication_worktree": "/Users/rujian/Documents/Codex/switch-four-board-publication-20261201",
+  "before_commit": "85982f694ac4ece4cc42d259c182b7f5a5dc6bb1",
+  "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+  "tested_driver_source": "287fed4d6edc69b06029f33dc6a35124fb3acf49",
+  "merged_candidate_head": "3289648147954723d4f587303530b6e236d155bd",
+  "remote_before": "3bd9dcba12c28d1b3a113367525bcea20e2c2c91",
+  "production_source_identical_to_tested": true,
+  "rebuild_required_for_merge": false,
+  "fault_history": "Observed incidents committed on the published predecessor before merging the already tested implementation; faults are retained, not erased or treated as baseline causes."
+}

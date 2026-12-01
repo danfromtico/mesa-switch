@@ -2408,7 +2408,7 @@
             "normal_exit": true,
             "desktop_available": true,
             "evidence_file": "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x86-131085.json",
-            "evidence_sha256": "7f99fc31e886dbcab59fd6988a4eaa7fe2192fd37dc7be1a7ad08a7d248ad4f8"
+            "evidence_sha256": "6e9f1f195b7dfd0a978474110eaf79dbec5dab8e6d88df56a78c3ed0a8602c02"
           },
           {
             "name": "x86-2",
@@ -6283,6 +6283,303 @@
           "relation": "disjoint",
           "reason": "本项只复用原Resource/hRT已真实完成的动态buffer backing并设全局/owner上限，销毁/Offer/优先级改变清理缓存及pending owner。未改KMD/NVK、命令快照/引用、真实完成/WFI、呈现同步/限帧、格式转换或支持能力。三ABI各105CPU组及完整目标、四ABI实际加载/数据寿命/绘图退出、同频原生游戏配对和最新52bf实回退通过；仅支持本次有界分配路径的无回归和实测收益。历史触发与原因继续开放，普通DISCARD路径对照不能解释旧SEQUENTIAL/FLIP/WDDM2.0/其他未覆盖场景，也不作销案。",
           "test_sha256": "80c78ee03d45ab417f65d34687c8c632f073c85aac8349026a9d3d7c48974646"
+        }
+      ]
+    },
+    {
+      "evidence_sha256": "e4906d86439c0adb113508c7b98615b97694f9ece5c15379d8e2863194f1e363",
+      "before_commit": "85982f694ac4ece4cc42d259c182b7f5a5dc6bb1",
+      "previous_qualification_sha256": "8018258f32a5d41b2524648310fa13d191307db87e4d8fe57ee1dbf99935c0dc",
+      "previous_control_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd",
+      "inherited_faults": [
+        "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+        "GM20B-POST-QUALIFICATION-RESTART-92154",
+        "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+        "GM20B-LEGACY-SEQUENTIAL-RESTART",
+        "GM20B-WDDM20-PRESENT1-REMOVAL",
+        "GM20B-WDDM20-FLIP-RESTART",
+        "SWITCH-LOAD-TRANSITION-RESTART",
+        "SWITCH-WIFI-STARTUP",
+        "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+        "SWITCH-COMMIT-PRESSURE-RESTART",
+        "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+        "GM20B-POST-SELECTION-CONTROL-RESTART",
+        "SWITCH-BASELINE-HANDOFF-RESTARTS",
+        "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+        "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+        "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+        "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+        "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+        "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+        "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+        "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+        "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+        "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+        "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+        "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+        "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+        "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+        "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+        "GM20B-PAL4-PDE-KIND-20261127",
+        "GM20B-PRIOR-BASELINE-RESTART-107334",
+        "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+        "SWITCH-ROTATION-TRANSITION-RESTART-20261116",
+        "DC-CAPS-CODE43-127335",
+        "DC-SCANOUT-STARTUP-RESTART-128633",
+        "DC-MPO-DWM-RECREATE-129206",
+        "LITE-BASELINE-PNP-STOP-BLACK-130334",
+        "FOURBOARD-DWM-DESCRIPTOR-POOL-130884"
+      ],
+      "fault_assessments": [
+        {
+          "fault_id": "GM20B-TGD3D-FORCED16-COLOR-TILE-107694",
+          "relation": "disjoint",
+          "reason": "Forced-sample16/experimental FL11_1 is outside this accepted FL11_0 scope. Ordinary four-ABI drawing and exact readback passed; no new advanced-feature or TIR claim is made.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-POST-QUALIFICATION-RESTART-92154",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-LEGACY-SEQUENTIAL-RESTART",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-PRESENT1-REMOVAL",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-WDDM20-FLIP-RESTART",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-LOAD-TRANSITION-RESTART",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-WIFI-STARTUP",
+          "relation": "disjoint",
+          "reason": "Wi-Fi and audio versions, INF identity and full hashes match the selected predecessor. Connectivity returned after controlled boots. This GPU qualification does not close Wi-Fi startup reliability.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-COMMIT-PRESSURE-RESTART",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-POST-SELECTION-CONTROL-RESTART",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-BASELINE-HANDOFF-RESTARTS",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-PAL4-PDE-KIND-20261127",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-PRIOR-BASELINE-RESTART-107334",
+          "relation": "covered",
+          "reason": "The selected ordinary Lite scope passed matched hardware readback/exit cases, exact loaded identities, a continuous DWM desktop and visible LibreQuake with exit0. Shared startup, completion and ownership changes are covered only to that measured extent. The historical trigger, other applications, stress, diagnostic modes and its unresolved initiating cause remain outside this acceptance and are not closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+          "relation": "disjoint",
+          "reason": "The diagnostic/crash-injection or earlier candidate trigger is outside the selected normal Lite scope. Its records remain. The current one-use interval contains only the planned restart and no abnormal shutdown, display reset or resource-exhaustion event.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "SWITCH-ROTATION-TRANSITION-RESTART-20261116",
+          "relation": "disjoint",
+          "reason": "Only the existing fixed landscape desktop is selected. No orientation transition or physical column-scan acceptance is claimed; those operations remain diagnostics for the DC testing chat.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "DC-CAPS-CODE43-127335",
+          "relation": "covered",
+          "reason": "Current KMD and complete ARM64X UMD established a clean Code0 desktop and retained DWM1432 through hardware draws, a visible game and exit. This covers the selected fixed-mode startup/composition scope; physical column scan, rotation and the exact earlier candidate trigger remain unqualified and the historical record stays open.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "DC-SCANOUT-STARTUP-RESTART-128633",
+          "relation": "covered",
+          "reason": "Current KMD and complete ARM64X UMD established a clean Code0 desktop and retained DWM1432 through hardware draws, a visible game and exit. This covers the selected fixed-mode startup/composition scope; physical column scan, rotation and the exact earlier candidate trigger remain unqualified and the historical record stays open.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "DC-MPO-DWM-RECREATE-129206",
+          "relation": "covered",
+          "reason": "Current KMD and complete ARM64X UMD established a clean Code0 desktop and retained DWM1432 through hardware draws, a visible game and exit. This covers the selected fixed-mode startup/composition scope; physical column scan, rotation and the exact earlier candidate trigger remain unqualified and the historical record stays open.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "LITE-BASELINE-PNP-STOP-BLACK-130334",
+          "relation": "disjoint",
+          "reason": "The owner ended this investigation. Its unknown cause and evidence remain. This candidate used closed-grant cold transitions and never repeated live PnP disable; daily recovery keeps that workaround.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+        },
+        {
+          "fault_id": "FOURBOARD-DWM-DESCRIPTOR-POOL-130884",
+          "relation": "covered",
+          "reason": "The superseded679f candidate fault is retained. Matching dump state, runtime callback disassembly and the production negative control identify unsafe pool publication during trimming. Source287fed serializes device entries and detaches cache handles before destruction. All three ABI CPU suites, four hardware entries, visible LibreQuake and exit0 passed; DWM1432 stayed continuous. The owner accepted this scope. The original incident is not declared globally closed.",
+          "test_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
         }
       ]
     }

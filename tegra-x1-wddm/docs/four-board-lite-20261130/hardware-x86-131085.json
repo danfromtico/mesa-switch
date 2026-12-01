@@ -1,12 +1,4 @@
 {
-  "before_boot": 131085,
-  "after_boot": 131085,
-  "dwm_before": [
-    1432
-  ],
-  "dwm_after": [
-    1432
-  ],
   "client": {
     "exit": 0,
     "checks": [
@@ -30,5 +22,20 @@
       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll": "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
     }
   },
-  "source": "287fed4d6edc69b06029f33dc6a35124fb3acf49"
+  "client_exe": "C:\\ProgramData\\SwitchWOA\\FourBoardLite-20261130\\state-template-private-x86.exe",
+  "client_sha256": "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+  "before_boot": 131085,
+  "after_boot": 131085,
+  "dwm_before": [
+    1432
+  ],
+  "dwm_after": [
+    1432
+  ],
+  "loaded_kmd": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+  },
+  "tested_source": "287fed4d6edc69b06029f33dc6a35124fb3acf49"
 }
