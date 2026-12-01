@@ -62,8 +62,10 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_DESKTOP_MPO_DDI = 43, /* arg0 native adapter LUID, arg1 KMT MPO3DDI_SUPPORT */
    TGD3D_TRACE_MPO1 = 44, /* stage << 32 | DDI flags, interval << 32 | callback allocation.
                            * Invalid top-level arguments report only the plane count in arg1. */
+   TGD3D_TRACE_COMPLETION_QUERY = 45, /* Error: raw VkResult, counter output, submitted value. */
    TGD3D_TRACE_PRESENT1_BATCH = 47, /* Includes pre-validation rejection: arg0 surface count << 32 | Reserved,
                                      * arg1 flags << 32 | destination-present. E_PENDING entry, HRESULT return. */
+   TGD3D_TRACE_COMPLETION_DEVICE = 48, /* Error: raw VkResult, Device address, private timeline handle. */
 };
 
 enum tgd3d_mpo1_stage {

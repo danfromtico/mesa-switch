@@ -50,7 +50,11 @@ uint64_t Device::completed()
     * application semaphore. WDDM can unblock monitored fences with all bits
     * set on device removal. A successful counter query does not make that
     * value GPU completion: accepting it would retire every in-flight object. */
-   if (vk.GetSemaphoreCounterValue(vkdev, fence, &value) != VK_SUCCESS || value == UINT64_MAX) {
+   const VkResult status = vk.GetSemaphoreCounterValue(vkdev, fence, &value);
+   if (status != VK_SUCCESS || value == UINT64_MAX) {
+      trace(TGD3D_TRACE_COMPLETION_DEVICE, static_cast<HRESULT>(status),
+            reinterpret_cast<uintptr_t>(this), static_cast<uint64_t>(fence));
+      trace(TGD3D_TRACE_COMPLETION_QUERY, static_cast<HRESULT>(status), value, submitted);
       TG_ERROR(this, DXGI_ERROR_DEVICE_REMOVED);
       return 0;
    }
