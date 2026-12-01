@@ -1718,7 +1718,7 @@ static NTSTATUS NTAPI ReleaseScanout(HANDLE device, const DXGKARGCB_FREECONTIGUO
     return STATUS_SUCCESS;
 }
 
-static void TestScanoutReservation(TG_GPU_CONTEXT_ENGINE *engine)
+static __declspec(noinline) void TestScanoutReservation(TG_GPU_CONTEXT_ENGINE *engine)
 {
     DXGKRNL_INTERFACE dxgk=engine->Dxgk;
     dxgk.DxgkCbAllocateContiguousMemory=ReserveScanout;
