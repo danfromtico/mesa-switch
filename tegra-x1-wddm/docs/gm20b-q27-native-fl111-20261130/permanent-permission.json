@@ -1,0 +1,34 @@
+{
+  "source_commit": "dd119d8a267b34434838e56048ded70bec776c80",
+  "tested_driver_source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "boot": 131625,
+  "approval": "QualifiedPromotion",
+  "permanent_permission": true,
+  "one_time_permission": false,
+  "token_present": false,
+  "accepted": {
+    "schema": 1,
+    "source_commit": "dd119d8a267b34434838e56048ded70bec776c80",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+      "tg_nvk_x64.dll": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+      "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+      "tg_nvk_arm64.dll": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+      "tg_d3d_arm64.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+    },
+    "qualification": "e4b6638191cd549318da81a2a9eecff300e44f28d02497d382d2ee0f9114248f",
+    "qualification_sha256": "e4b6638191cd549318da81a2a9eecff300e44f28d02497d382d2ee0f9114248f",
+    "boot_record": 131625,
+    "qualification_boot_record": 131625
+  },
+  "accepted_receipt_sha256": "f1396db4a44748ddf65e3d4a264a0f1d388d20da622419ca7d15b51e9680ca84",
+  "actual_remote_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/accept-qualified-q27fl111-r2.stdout",
+    "sha256": "92bb45f48603b74b30d15aa108f874aa0b00ad44c6eabae1e8ca3e41a4da3f02"
+  },
+  "additional_boot_performed": false
+}

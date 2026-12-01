@@ -1,2 +1,2 @@
 # Keep original Windows evidence bytes, including CRLF, in publication snapshots.
-*.txt -text
+*.txt -text whitespace=cr-at-eol
