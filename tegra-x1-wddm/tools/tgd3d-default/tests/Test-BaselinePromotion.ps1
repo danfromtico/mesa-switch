@@ -79,6 +79,18 @@ $full.cases=@(for($i=0;$i -lt $abis.Count;$i++){
 Assert-SwitchPromotion $empty $full $proof $fullProfile $directory
 Assert-SwitchChangedComponentLoads $base.components $fullProfile $full
 Write-Output 'PASS a complete ARM64X entry with its own native and EC implementations and three distinct hardware clients'
+$aliases=Clone $full
+$aliases.trial.arm64x_implementation.native_machine='0xa64e'
+$aliases.trial.arm64x_implementation.ec_machine='0xa641'
+$aliases.components.'tg_d3d_arm64.dll'=$aliases.components.'TegraGpuD3DVk.dll'
+$aliases.components.'tg_d3d_x64.dll'=$aliases.components.'TegraGpuD3DVk.dll'
+Assert-SwitchPromotion $empty $aliases $proof $aliases.components $directory
+Assert-SwitchChangedComponentLoads $base.components $aliases.components $aliases
+Write-Output 'PASS exact compatibility copies of a measured full ARM64X implementation and its ARM64EC materialized view'
+$bad=Clone $aliases;$bad.trial.arm64x_implementation.ec_machine='0x14c'
+Block 'ARM64X proof cannot substitute an x86 view' {Assert-SwitchChangedComponentLoads $base.components $bad.components $bad} 'two-view'
+$bad=Clone $aliases;$bad.cases=$bad.cases[0..1]
+Block 'identical aliases still require the ARM64EC client' {Assert-SwitchChangedComponentLoads $base.components $bad.components $bad} 'receipt for arm64ec'
 $bad=Clone $full;$bad.trial.arm64x_implementation.ec_exports.OpenAdapter10_2=4160
 Block 'dual views pointing to the same implementation' {Assert-SwitchPromotion $empty $bad $proof $fullProfile $directory} 'distinct implementation'
 $bad=Clone $full;$bad.cases[2].loaded_component_paths.'TegraGpuD3DVk.dll'='C:\somewhere\TegraGpuD3DVk.dll'

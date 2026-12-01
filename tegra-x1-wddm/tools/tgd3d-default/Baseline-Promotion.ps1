@@ -49,7 +49,8 @@ function Assert-SwitchArm64xImplementation($Evidence,$Candidate,[string]$Directo
     $component='TegraGpuD3DVk.dll'
     $hash=$Candidate.PSObject.Properties[$component].Value
     if ($proof -isnot [pscustomobject] -or $proof.sha256 -ne $hash -or
-        $proof.native_machine -ne '0xaa64' -or $proof.ec_machine -ne '0x8664' -or
+        $proof.native_machine -cnotin @('0xaa64','0xa64e') -or
+        $proof.ec_machine -cnotin @('0x8664','0xa641') -or
         $proof.native_exports -isnot [pscustomobject] -or $proof.ec_exports -isnot [pscustomobject]) {
         throw 'The full ARM64X UMD needs a matching two-view PE inspection'
     }
@@ -94,6 +95,15 @@ function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
         if ($entry.Name -in $desktopNames) { continue }
         $prior=if($Accepted){$Accepted.PSObject.Properties[$entry.Name]}
         if ($prior -and $prior.Value -eq $entry.Value) { continue }
+        # Full ARM64X packages retain these compatibility filenames as exact
+        # copies of the tested implementation. They are not separate leaves.
+        # Validate both views and all three clients before accepting identity.
+        if ($entry.Name -cin @('tg_d3d_arm64.dll','tg_d3d_x64.dll') -and
+            $Evidence.trial.arm64x_implementation -and
+            $entry.Value -eq $Candidate.'TegraGpuD3DVk.dll') {
+            Assert-SwitchArm64xImplementation $Evidence $Candidate $Evidence.directory
+            continue
+        }
         $measured=@($Evidence.cases|Where-Object {
             $_.before_boot -eq $Evidence.trial.boot_record -and $_.loaded_components -and
             $_.loaded_components.PSObject.Properties[$entry.Name].Value -eq $entry.Value
