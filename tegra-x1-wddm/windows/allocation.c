@@ -8,6 +8,8 @@
 #include "../platform/t214_dc.h"
 #include "../platform/t214_resources.h"
 
+C_ASSERT(TG_GPU_DIRECT_FLIP_SEGMENT_BYTES <= TG_GPU_MEMORY_BUDGET_BYTES);
+
 #define TAG 0x41674754u
 typedef struct _TG_GPU_RESOURCE {
     TG_GPU_CONTEXT_ENGINE *Engine;
@@ -95,16 +97,20 @@ static NTSTATUS request(const DXGK_ALLOCATIONINFO *info,TG_GPU_ALLOCATION_DESC *
         primary->Height=T214_DC_PANEL_HEIGHT;
         primary->Pitch=T214_DC_PANEL_PITCH;
     }
-    const BOOLEAN external=dock&&dock_extent(primary->Width,primary->Height);
+    const BOOLEAN display=(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY)!=0;
+    const BOOLEAN quarter=primary->Rotation==D3DDDI_ROTATION_90 || primary->Rotation==D3DDDI_ROTATION_270;
+    const BOOLEAN portrait=primary->Width==T214_DC_PANEL_WIDTH && primary->Height==T214_DC_PANEL_HEIGHT;
+    const BOOLEAN landscape=primary->Width==T214_DC_PANEL_HEIGHT && primary->Height==T214_DC_PANEL_WIDTH;
+    const BOOLEAN internal=display ? (quarter ? landscape : portrait) : (portrait || landscape);
+    const BOOLEAN external=dock && dock_extent(primary->Width,primary->Height) &&
+        primary->Rotation==D3DDDI_ROTATION_IDENTITY && primary->ModeRotation<=D3DDDI_ROTATION_IDENTITY;
     if(!(r->flags&TG_GPU_ALLOCATION_CPU_VISIBLE) ||
         r->bytes!=(UINT64)primary->Width*primary->Height*4 ||
         primary->ModeRotation>D3DDDI_ROTATION_270 ||
         (primary->ModeRotation && !(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY)) ||
-        (external&&(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY)&&primary->ModeRotation>D3DDDI_ROTATION_IDENTITY) ||
-        primary->Rotation!=D3DDDI_ROTATION_IDENTITY ||
-        !((primary->Width==T214_DC_PANEL_WIDTH && primary->Height==T214_DC_PANEL_HEIGHT) ||
-          (!(r->flags&TG_GPU_ALLOCATION_DISPLAY_PRIMARY) &&
-           primary->Width==T214_DC_PANEL_HEIGHT && primary->Height==T214_DC_PANEL_WIDTH) || external) ||
+        primary->Rotation<D3DDDI_ROTATION_IDENTITY || primary->Rotation>D3DDDI_ROTATION_270 ||
+        (!display && primary->Rotation!=D3DDDI_ROTATION_IDENTITY) ||
+        !(internal || external) ||
         primary->Pitch!=primary->Width*4 ||
         (primary->Format!=D3DDDIFMT_X8R8G8B8 && primary->Format!=D3DDDIFMT_A8R8G8B8))
         return STATUS_INVALID_PARAMETER;

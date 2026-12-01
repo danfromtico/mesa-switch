@@ -114,11 +114,12 @@ enum tg_dp_video_result tg_dp_video_start(struct tg_dp_video *v,const struct tg_
        !poll(v,true,0x16,3u<<8,2u<<8,false)||!wr(v,false,0x40,0))return v->error;
     v->ready=true;return TG_DP_VIDEO_OK;
 }
-enum tg_dp_video_result tg_dp_video_queue(struct tg_dp_video *v,uint64_t address,unsigned pitch,bool visible)
+static enum tg_dp_video_result queue(struct tg_dp_video *v,uint64_t address,unsigned pitch,bool visible,bool restore)
 {
     if(!v||!v->ready||!v->mode||pitch<v->mode->width*4||pitch>65535||pitch%4||
        (address&4095)||address<0x80000000ull||address>0x100000000ull-(uint64_t)pitch*v->mode->height)return TG_DP_VIDEO_INVALID;
-    uint32_t pending;if(!rd(v,false,0x41,&pending))return v->error;if(pending&2)return TG_DP_VIDEO_BUSY;
+    uint32_t pending;if(!rd(v,false,0x41,&pending))return v->error;
+    if(!restore&&(pending&2))return TG_DP_VIDEO_BUSY;
     const struct tg_dp_mode *m=v->mode;
     if(!wr(v,false,0x40,0)||!wr(v,false,0xb80,visible?B(30):0)||!wr(v,false,0xb81,0)||
        !wr(v,false,0xb82,0)||!wr(v,false,0xb83,12)||!wr(v,false,0xb84,0)||
@@ -129,6 +130,10 @@ enum tg_dp_video_result tg_dp_video_queue(struct tg_dp_video *v,uint64_t address
        !wr(v,false,0xbc8,0)||!wr(v,false,0xbcb,0)||!activate(v,2))return v->error;
     return TG_DP_VIDEO_OK;
 }
+enum tg_dp_video_result tg_dp_video_queue(struct tg_dp_video *v,uint64_t address,unsigned pitch,bool visible)
+{return queue(v,address,pitch,visible,false);}
+enum tg_dp_video_result tg_dp_video_restore(struct tg_dp_video *v,uint64_t address,unsigned pitch,bool visible)
+{return queue(v,address,pitch,visible,true);}
 bool tg_dp_video_latched(struct tg_dp_video *v,uint64_t *address,unsigned *pitch,bool *visible)
 {
     if(!v||!v->ready||!address||!pitch||!visible)return false;

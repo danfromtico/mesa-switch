@@ -31,6 +31,8 @@ static ULONG dma_config,dma_asid,reported_target;
 static UINT64 reported_present;
 static UCHAR sink_power,edid[256];
 static TG_DOCK_FLIP queued,active;
+static BOOLEAN latch_on_restore;
+static UINT restore_calls;
 static PKSTART_ROUTINE thread_routine;static PVOID thread_context;
 static KMUTEX *busy_gate;
 static KIRQL level;
@@ -210,6 +212,10 @@ enum tg_dp_video_result tg_dp_video_stop(struct tg_dp_video *p)
 {if(!stage(6)){p->ready=false;return TG_DP_VIDEO_TIMEOUT;}p->owned=p->ready=false;active=queued=(TG_DOCK_FLIP){0};return TG_DP_VIDEO_OK;}
 enum tg_dp_video_result tg_dp_video_queue(struct tg_dp_video *p,uint64_t address,unsigned pitch,bool visible)
 {CHECK(p->ready&&level==3&&address&&pitch==p->mode->width*4);if(queued.Address)return TG_DP_VIDEO_BUSY;queued=(TG_DOCK_FLIP){.Address=address,.Pitch=pitch,.Visible=visible};return TG_DP_VIDEO_OK;}
+enum tg_dp_video_result tg_dp_video_restore(struct tg_dp_video *p,uint64_t address,unsigned pitch,bool visible)
+{CHECK(p->ready&&level==3&&address&&pitch==p->mode->width*4);queued=(TG_DOCK_FLIP){.Address=address,.Pitch=pitch,.Visible=visible};++restore_calls;if(latch_on_restore)auto_latch=TRUE;return TG_DP_VIDEO_OK;}
+BOOLEAN TgGpuScanoutSupportsDirectFlip(const TG_GPU_TABLE_SEGMENT *t)
+{CHECK(t==&a.Tables);return TRUE;}
 bool tg_dp_video_latched(struct tg_dp_video *p,uint64_t *address,unsigned *pitch,bool *visible)
 {CHECK(level==3);if(!p->ready||queued.Address)return false;*address=active.Address;*pitch=active.Pitch;*visible=active.Visible!=FALSE;return true;}
 bool tg_dp_video_vblank(struct tg_dp_video *p,bool enable){CHECK(level==3);if(enable)p->irq=true;
@@ -249,12 +255,23 @@ void start(void)
         setup(b);poll_port(&a.Dock);CHECK(TgGpuDockConnected(&a)&&a.Dock.ModeMask==3&&claims==1&&sink_power==1);
         a.Dock.NotifyReady=TRUE;notify(&a.Dock);CHECK(notifications==1);notify(&a.Dock);CHECK(notifications==1);
         CHECK(TgGpuDockSetTarget(&a,0,2,TRUE)==STATUS_SUCCESS&&a.Dock.Published&&a.Dock.Selected&&park_calls==1&&!a.Panel.TargetActive);
-        TG_DOCK_FLIP f={.Address=0x98000000,.Pitch=7680,.PresentId=77,.Visible=TRUE};
+        TG_DOCK_FLIP f={.Address=0x98000000,.Pitch=7680,.PresentId=77,.Visible=TRUE,.Format=D3DDDIFMT_X8R8G8B8};
         auto_latch=FALSE;CHECK(TgGpuDockFlip(&a,&f,FALSE)==STATUS_SUCCESS&&!a.Dock.Displayed.PresentId);
         a.Panel.NotifyMpoVBlank=TRUE;level=3;TgGpuDockControlVblank(&a);irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;
         CHECK(reported_target==0&&!reported_present&&a.Dock.Pending.PresentId==77);
         auto_latch=TRUE;tick(166667);level=3;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;
         CHECK(reported_present==77&&!a.Dock.Pending.Address);
+        a.Panel.NotifyMpoVBlank=FALSE;a.Panel.NotifyVBlank=TRUE;
+        level=3;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;
+        CHECK(reported_present==77); // Actual MPO IDs on the ordinary CRTC IRQ too.
+        TG_DOCK_FLIP incompatible=f;incompatible.SharedPrimaryTransition=TRUE;
+        incompatible.Format=D3DDDIFMT_A8R8G8B8;
+        CHECK(TgGpuDockFlip(&a,&incompatible,FALSE)==STATUS_INVALID_PARAMETER&&!a.Dock.Pending.Address);
+        f.Address+=0x800000;f.PresentId=78;f.SharedPrimaryTransition=TRUE;
+        auto_latch=FALSE;latch_on_restore=TRUE;restore_calls=0;
+        CHECK(TgGpuDockFlip(&a,&f,TRUE)==STATUS_IO_TIMEOUT&&restore_calls==1);
+        CHECK(a.Dock.Displayed.Address==0x98000000&&a.Dock.Displayed.PresentId==77&&!a.Dock.Pending.Address);
+        latch_on_restore=FALSE;
         CHECK(TgGpuDockSetVisibility(&a,FALSE)==STATUS_SUCCESS&&!a.Dock.Displayed.Visible);
         CHECK(TgGpuDockSetVisibility(&a,TRUE)==STATUS_SUCCESS&&a.Dock.Displayed.Visible);
         CHECK(TgGpuDockSetTarget(&a,7,0,FALSE)==STATUS_SUCCESS&&a.Dock.Published);
@@ -266,6 +283,15 @@ void start(void)
         desc.DescriptorOffset=256;CHECK(TgGpuDockDescriptor(&a,&desc)==STATUS_MONITOR_NO_MORE_DESCRIPTOR_DATA);
         clean();CHECK(sink_power==2);
     }
+    // A timed-out first primary is retired by a confirmed disabled Window A.
+    // It has UNKNOWN format, so visibility cannot re-enable the failed backing.
+    setup(2);poll_port(&a.Dock);CHECK(TgGpuDockSetTarget(&a,0,2,TRUE)==STATUS_SUCCESS);
+    TG_DOCK_FLIP first={.Address=0x98000000,.Pitch=7680,.PresentId=90,.Visible=TRUE,.Format=D3DDDIFMT_X8R8G8B8};
+    auto_latch=FALSE;latch_on_restore=TRUE;
+    CHECK(TgGpuDockFlip(&a,&first,TRUE)==STATUS_IO_TIMEOUT&&!a.Dock.Pending.Address);
+    CHECK(!a.Dock.Displayed.Visible&&a.Dock.Displayed.Format==D3DDDIFMT_UNKNOWN);
+    CHECK(TgGpuDockSetVisibility(&a,TRUE)==STATUS_SUCCESS&&!active.Visible&&!queued.Address);
+    latch_on_restore=FALSE;clean();
     setup(2);hpd=FALSE;poll_port(&a.Dock);CHECK(a.Dock.Aux.ready&&!TgGpuDockConnected(&a)&&claims==1);
     hpd=TRUE;poll_port(&a.Dock);CHECK(TgGpuDockConnected(&a)&&claims==1);clean();
     setup(2);edid[7]=1;poll_port(&a.Dock);CHECK(!TgGpuDockConnected(&a)&&claims==1&&releases==1);

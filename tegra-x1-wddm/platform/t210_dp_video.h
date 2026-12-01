@@ -41,6 +41,9 @@ enum tg_dp_video_result tg_dp_video_stop(struct tg_dp_video *);
 /* The following operations do not wait and can run under display interrupt
  * synchronization. Window A flips latch at VBlank. No synthetic completion. */
 enum tg_dp_video_result tg_dp_video_queue(struct tg_dp_video *,uint64_t address,unsigned pitch,bool visible);
+/* Recovery only: replace an armed request under the same interrupt lock.
+ * The caller must keep both bindings alive until the replacement latches. */
+enum tg_dp_video_result tg_dp_video_restore(struct tg_dp_video *,uint64_t address,unsigned pitch,bool visible);
 bool tg_dp_video_latched(struct tg_dp_video *,uint64_t *address,unsigned *pitch,bool *visible);
 bool tg_dp_video_vblank(struct tg_dp_video *,bool enable);
 bool tg_dp_video_ack_vblank(struct tg_dp_video *);

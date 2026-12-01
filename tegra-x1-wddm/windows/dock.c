@@ -511,33 +511,72 @@ static BOOLEAN latched(TG_GPU_DOCK *d)
     uint64_t address;unsigned pitch;bool visible;
     if(!tg_dp_video_latched(&d->Video,&address,&pitch,&visible))return FALSE;
     if(d->Pending.Address==address&&d->Pending.Pitch==pitch&&d->Pending.Visible==(BOOLEAN)visible) {
-        d->Displayed=d->Pending;d->Pending=(TG_DOCK_FLIP){0};
+        d->Displayed=d->Pending;
+        if(d->Pending.Submission>d->CompletedSubmission)d->CompletedSubmission=d->Pending.Submission;
+        d->Pending=(TG_DOCK_FLIP){0};
     } else if(d->Displayed.Address!=address||d->Displayed.Pitch!=pitch||d->Displayed.Visible!=(BOOLEAN)visible)
         d->Displayed=(TG_DOCK_FLIP){.Address=address,.Pitch=pitch,.Visible=visible};
     return TRUE;
 }
-typedef struct {TG_GPU_DOCK *Dock;TG_DOCK_FLIP Flip;NTSTATUS Status;BOOLEAN Confirm;} DOCK_FLIP_ACTION;
+typedef struct {
+    TG_GPU_DOCK *Dock;
+    TG_DOCK_FLIP Flip,Previous;
+    NTSTATUS Status;
+    BOOLEAN Confirm,Restoring,Completed;
+} DOCK_FLIP_ACTION;
 static BOOLEAN flip_action(PVOID context)
 {
     DOCK_FLIP_ACTION *x=context;TG_GPU_DOCK *d=x->Dock;
     if(!d->Published||!d->Selected||d->Stopping){x->Status=STATUS_DEVICE_NOT_READY;return TRUE;}
     BOOLEAN active=latched(d);
     if(x->Confirm) {
-        x->Status=active&&d->Displayed.Address==x->Flip.Address&&d->Displayed.Pitch==x->Flip.Pitch&&
-            d->Displayed.Visible==x->Flip.Visible&&d->Displayed.PresentId==x->Flip.PresentId?STATUS_SUCCESS:STATUS_PENDING;
+        x->Status=d->CompletedSubmission>=x->Flip.Submission?STATUS_SUCCESS:STATUS_PENDING;
         return TRUE;
     }
     if(d->Pending.Address){x->Status=STATUS_DEVICE_BUSY;return TRUE;}
+    if(x->Flip.SharedPrimaryTransition && (!active || !d->Displayed.Submission ||
+       !x->Flip.Address || x->Flip.Format==D3DDDIFMT_UNKNOWN || x->Flip.Format!=d->Displayed.Format ||
+       x->Flip.Pitch!=d->Displayed.Pitch)) {x->Status=STATUS_INVALID_PARAMETER;return TRUE;}
     if(!x->Flip.Address) {
         if(x->Flip.Visible){x->Status=STATUS_INVALID_PARAMETER;return TRUE;}
         if(!active||!d->Displayed.Address){x->Status=STATUS_SUCCESS;return TRUE;}
         x->Flip.Address=d->Displayed.Address;x->Flip.Pitch=d->Displayed.Pitch;
+        x->Flip.Format=d->Displayed.Format;
     }
     x->Flip.Visible=x->Flip.Visible&&d->Adapter->Panel.SourceVisible;
     enum tg_dp_video_result r=tg_dp_video_queue(&d->Video,x->Flip.Address,x->Flip.Pitch,x->Flip.Visible!=FALSE);
     x->Status=r==TG_DP_VIDEO_OK?STATUS_SUCCESS:r==TG_DP_VIDEO_BUSY?STATUS_DEVICE_BUSY:STATUS_IO_DEVICE_ERROR;
-    if(r==TG_DP_VIDEO_OK)d->Pending=x->Flip;
+    if(r==TG_DP_VIDEO_OK) {
+        x->Previous=active?d->Displayed:(TG_DOCK_FLIP){0};
+        x->Flip.Submission=++d->NextSubmission;
+        d->Pending=x->Flip;
+    }
     return TRUE;
+}
+static BOOLEAN restore_flip_action(PVOID context)
+{
+    DOCK_FLIP_ACTION *x=context;TG_GPU_DOCK *d=x->Dock;
+    if(!d->Published||!d->Selected||d->Stopping){x->Status=STATUS_DEVICE_NOT_READY;return TRUE;}
+    const BOOLEAN active=latched(d);x->Status=STATUS_PENDING;
+    if(x->Restoring) {
+        if(active&&!d->Pending.Address&&d->Displayed.Address==x->Previous.Address&&
+           d->Displayed.Pitch==x->Previous.Pitch&&d->Displayed.Visible==x->Previous.Visible)
+            x->Status=STATUS_SUCCESS;
+        return TRUE;
+    }
+    if(d->CompletedSubmission>=x->Flip.Submission){x->Completed=TRUE;x->Status=STATUS_SUCCESS;return TRUE;}
+    if(d->Pending.Submission!=x->Flip.Submission){x->Status=STATUS_DEVICE_NOT_READY;return TRUE;}
+    if(!x->Previous.Address) {
+        /* The first primary has no old allocation. Confirm Window A fetch
+         * disabled before returning failure. UNKNOWN format deliberately
+         * prevents a later visibility request from reviving this address. */
+        x->Previous=(TG_DOCK_FLIP){.Address=x->Flip.Address,.Pitch=x->Flip.Pitch};
+    }
+    x->Previous.Visible=x->Previous.Visible&&d->Adapter->Panel.SourceVisible;
+    if(tg_dp_video_restore(&d->Video,x->Previous.Address,x->Previous.Pitch,x->Previous.Visible!=FALSE)!=TG_DP_VIDEO_OK){
+        x->Status=STATUS_IO_DEVICE_ERROR;return TRUE;
+    }
+    d->Pending=x->Previous;x->Restoring=TRUE;return TRUE;
 }
 NTSTATUS TgGpuDockFlip(TG_GPU_ADAPTER *a,const TG_DOCK_FLIP *flip,BOOLEAN wait)
 {
@@ -553,16 +592,27 @@ NTSTATUS TgGpuDockFlip(TG_GPU_ADAPTER *a,const TG_DOCK_FLIP *flip,BOOLEAN wait)
             if(!x.Flip.Address)return STATUS_SUCCESS;
             x.Confirm=TRUE;
         } else if(x.Status!=STATUS_DEVICE_BUSY&&x.Status!=STATUS_PENDING)return x.Status;
-        if(KeQueryInterruptTime()>=deadline)return STATUS_IO_TIMEOUT;
+        if(KeQueryInterruptTime()>=deadline)break;
         delay_us(&a->Dock,1000);
     }
+    if(x.Confirm) {
+        const ULONGLONG recovery=KeQueryInterruptTime()+500000;
+        do {
+            NTSTATUS s=TgGpuPanelSynchronize(a,restore_flip_action,&x);if(s!=STATUS_SUCCESS)return s;
+            if(x.Status==STATUS_SUCCESS)return x.Completed?STATUS_SUCCESS:STATUS_IO_TIMEOUT;
+            if(x.Status!=STATUS_PENDING)return x.Status;
+            delay_us(&a->Dock,1000);
+        }while(KeQueryInterruptTime()<recovery);
+    }
+    return STATUS_IO_TIMEOUT;
 }
 typedef struct {TG_GPU_DOCK *Dock;BOOLEAN Visible;TG_DOCK_FLIP Flip;BOOLEAN Have;} DOCK_VISIBILITY;
 static BOOLEAN visibility(PVOID p)
 {
     DOCK_VISIBILITY *x=p;TG_GPU_DOCK *d=x->Dock;
     d->Adapter->Panel.SourceVisible=x->Visible;
-    x->Have=d->Published&&latched(d)&&!d->Pending.Address&&d->Displayed.Address;
+    x->Have=d->Published&&latched(d)&&!d->Pending.Address&&d->Displayed.Address&&
+        d->Displayed.Format!=D3DDDIFMT_UNKNOWN;
     if(x->Have){x->Flip=d->Displayed;x->Flip.Visible=x->Visible;}
     return TRUE;
 }
@@ -596,7 +646,10 @@ BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a)
     (VOID)latched(d);
     if(!d->Selected||d->Stopping)return TRUE;
     const DXGKRNL_INTERFACE *dxgk=&a->Engine.Dxgk;
-    if(a->Panel.NotifyMpoVBlank) {
+    const BOOLEAN mpo=a->Panel.NotifyMpoVBlank ||
+        (a->Panel.NotifyVBlank&&(d->Pending.PresentId||d->Displayed.PresentId)&&
+         TgGpuScanoutSupportsDirectFlip(&a->Tables));
+    if(mpo) {
         DXGK_MULTIPLANE_OVERLAY_VSYNC_INFO2 plane={.PresentId=d->Displayed.PresentId};
         DXGKARGCB_NOTIFY_INTERRUPT_DATA data={.InterruptType=DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,
             .CrtcVsyncWithMultiPlaneOverlay2={.VidPnTargetId=d->Target,.PhysicalAdapterMask=1,
@@ -604,7 +657,7 @@ BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a)
             .Flags={.ValidPhysicalAdapterMask=1}};
         dxgk->DxgkCbNotifyInterrupt(dxgk->DeviceHandle,&data);
     }
-    if(a->Panel.NotifyVBlank) {
+    else if(a->Panel.NotifyVBlank) {
         DXGKARGCB_NOTIFY_INTERRUPT_DATA data={.InterruptType=DXGK_INTERRUPT_CRTC_VSYNC,
             .CrtcVsync={.VidPnTargetId=d->Target,.PhysicalAddress={.QuadPart=(LONGLONG)d->Displayed.Address}}};
         dxgk->DxgkCbNotifyInterrupt(dxgk->DeviceHandle,&data);

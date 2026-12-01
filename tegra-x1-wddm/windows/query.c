@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
 #include "display_abi.h"
+#include "diagnostic_events.h"
 #include "work_queue.h"
 
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
@@ -53,9 +54,13 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;
-        /* MPO3 also carries the ordinary primary on current Windows. That
-         * entry point does not imply support for extra overlay planes:
-         * SupportMultiPlaneOverlay and MaxOverlayPlanes remain zero. */
+        /* Windows requires DirectFlip when MPO is advertised. The compact
+         * panel segment still supports regular primary flips and GDI copies. */
+        const BOOLEAN direct_flip=display && TgGpuScanoutSupportsDirectFlip(e->Tables);
+        caps.SupportDirectFlip=direct_flip;
+        caps.SupportMultiPlaneOverlay=direct_flip;
+        caps.MaxOverlayPlanes=direct_flip?1:0;
+        caps.MaxQueuedMultiPlaneOverlayFlipVSync=direct_flip?1:0;
         /* QUERYSEGMENT4 exposes only a noncoherent paging aperture. */
         caps.PresentationCaps.NoCacheCoherentApertureMemory=display;
         /* The fixed-panel Present path copies between shadow and primary;
@@ -77,6 +82,12 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
          * adapter-wide reset rather than discarding unrelated state. */
         caps.SupportPerEngineTDR=TRUE;
         RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        const TG_GPU_DISPLAY_CAPS_EVENT reply={
+            .AdapterLuid=e->AdapterLuid, .DisplayEntry=display,
+            .WddmVersion=caps.WDDMVersion, .OutputBytes=sizeof(caps),
+            .DirectFlip=caps.SupportDirectFlip, .MultiPlaneOverlay=caps.SupportMultiPlaneOverlay,
+            .MaxOverlayPlanes=caps.MaxOverlayPlanes};
+        TgGpuTraceDisplayCaps(&reply);
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION: {

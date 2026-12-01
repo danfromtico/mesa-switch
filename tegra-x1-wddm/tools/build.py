@@ -163,6 +163,11 @@ subprocess.run([args.cc,"-std=c11","-O2","-Wall","-Wextra","-Werror",
                 str(root / "platform/t210_dp_video.c"),str(root / "tests/test_dp_video.c"),
                 "-o",str(dp_video_test)],check=True)
 subprocess.run([str(dp_video_test.resolve())],check=True)
+rotation_test = args.out / "test-dc-rotation"
+subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                str(root / "platform/t214_dc.c"), str(root / "tests/test_dc_rotation.c"),
+                "-o", str(rotation_test)], check=True)
+subprocess.run([str(rotation_test.resolve())], check=True)
 frontend_test = args.out / "test-t214-frontend"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 str(root / "platform/t214_frontend.c"), str(root / "tests/test_frontend.c"),
@@ -523,7 +528,7 @@ if args.windows_tests:
     # EDID/TU/mode parser; give the unused register entry points private names
     # so the model's explicit hardware substitutes cannot shadow that parser.
     dock_video_modes=args.out / "dock_video_modes_model.obj"
-    dock_video_entries=("start","stop","queue","latched","vblank","ack_vblank")
+    dock_video_entries=("start","stop","queue","restore","latched","vblank","ack_vblank")
     subprocess.run([args.clang_cl,*flags,"/clang:-funwind-tables",
                     *[f"/Dtg_dp_video_{n}=tg_unused_video_{n}" for n in dock_video_entries],
                     f"/Fo{dock_video_modes}","--",str(root / "platform/t210_dp_video.c")],check=True)

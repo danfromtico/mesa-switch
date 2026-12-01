@@ -34,7 +34,11 @@ static BOOLEAN corrupt_active_size_on_latch=FALSE;
 static BOOLEAN drop_target_active_on_latch=FALSE;
 static UINT stalls, notifications, sync_calls;
 static ULONGLONG reported_present;
+static UINT64 reported_address;
+static DXGK_INTERRUPT_TYPE reported_type;
+static BOOLEAN full_scanout_segment;
 static BOOLEAN debug_privilege = TRUE;
+static void (*on_advance)(void);
 static BOOLEAN NTAPI privilege(LUID value, KPROCESSOR_MODE mode)
 { CHECK(value.LowPart==SE_DEBUG_PRIVILEGE && !value.HighPart && mode==UserMode);return debug_privilege; }
 static KPROCESSOR_MODE NTAPI previous_mode(VOID) { return UserMode; }
@@ -48,6 +52,11 @@ static void advance(ULONGLONG ticks)
     /* The test variants use the WDK's relocatable shared-time support. */
     *(volatile ULONGLONG *)&ki_user_shared_data.InterruptTime+=ticks;
     if(auto_latch)latch(&model,true);
+    if(on_advance) {
+        void (*callback)(void)=on_advance;
+        on_advance=NULL;
+        callback();
+    }
     if(corrupt_active_size_on_latch) {
         model.assembly[T214_DC_ACTIVE_SIZE]=0u;
         model.active[T214_DC_ACTIVE_SIZE]=0u;
@@ -71,14 +80,22 @@ static NTSTATUS APIENTRY synchronize(HANDLE handle,PKSYNCHRONIZE_ROUTINE routine
 }
 static VOID APIENTRY interrupt(HANDLE handle,DXGKARGCB_NOTIFY_INTERRUPT_DATA *data)
 {
-    CHECK(handle==&adapter && level==3 && data->InterruptType==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2);
+    CHECK(handle==&adapter && level==3);
+    ++notifications;
+    reported_type=data->InterruptType;
+    if (reported_type==DXGK_INTERRUPT_CRTC_VSYNC) {
+        CHECK(data->CrtcVsync.VidPnTargetId==7);
+        reported_address=(UINT64)data->CrtcVsync.PhysicalAddress.QuadPart;
+        reported_present=0;
+        return;
+    }
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2);
     CHECK(data->CrtcVsyncWithMultiPlaneOverlay2.VidPnTargetId==7);
     CHECK(data->CrtcVsyncWithMultiPlaneOverlay2.PhysicalAdapterMask==1);
     CHECK(data->Flags.Value==1); /* Valid mask; ordinary VBlank, not HSync. */
     const UINT count=data->CrtcVsyncWithMultiPlaneOverlay2.MultiPlaneOverlayVsyncInfoCount;
     CHECK(count<=1);
     reported_present=count?data->CrtcVsyncWithMultiPlaneOverlay2.pMultiPlaneOverlayVsyncInfo[0].PresentId:0;
-    ++notifications;
 }
 static BOOLEAN APIENTRY queue_dpc(HANDLE handle)
 { CHECK(handle==&adapter && level==3);return TRUE; }
@@ -86,6 +103,8 @@ static BOOLEAN APIENTRY queue_dpc(HANDLE handle)
 /* Child and scanout DDIs are exercised through the display registration. */
 NTSTATUS TgGpuCreateScanoutSegment(const DXGKRNL_INTERFACE *dxgk,TG_GPU_TABLE_SEGMENT *tables)
 { (void)dxgk;(void)tables;CHECK(FALSE);return STATUS_NOT_IMPLEMENTED; }
+BOOLEAN TgGpuScanoutSupportsDirectFlip(const TG_GPU_TABLE_SEGMENT *tables)
+{ CHECK(tables==&adapter.Tables);return full_scanout_segment; }
 NTSTATUS APIENTRY TgGpuDdiGetStandardAllocationDriverData(HANDLE context,DXGKARG_GETSTANDARDALLOCATIONDRIVERDATA *args)
 { (void)context;(void)args;CHECK(FALSE);return STATUS_NOT_IMPLEMENTED; }
 void TgGpuRegisterPanelVidPn(DRIVER_INITIALIZATION_DATA *ddis)
@@ -121,13 +140,115 @@ static void signal_vblank(const DRIVER_INITIALIZATION_DATA *d)
     CHECK(d->DxgkDdiInterruptRoutine(&adapter,0));
     level=old;
 }
-static void active_is(UINT64 address,BOOLEAN visible)
+static void active_layout_is(UINT64 address,BOOLEAN visible,enum tg_t214_dc_rotation rotation)
 {
     struct tg_t214_dc_scanout active;
     CHECK(tg_t214_dc_latched_surface(&adapter.Panel.Dc,&active));
-    CHECK(active.address==address && active.visible==(visible!=FALSE));
-    CHECK(!(model.active[T214_DC_WIN_A_OPTIONS]&0x15));
-    CHECK(model.active[T214_DC_WIN_A_STRIDE]==2880u);
+    CHECK(active.address==address && active.visible==(visible!=FALSE) && active.rotation==rotation);
+    struct tg_t214_dc_layout l;
+    CHECK(tg_t214_dc_get_layout(rotation,&l));
+    CHECK((model.active[T214_DC_WIN_A_OPTIONS]&0x15)==l.options);
+    CHECK(model.active[T214_DC_WIN_A_STRIDE]==l.pitch);
+    CHECK(model.active[T214_DC_WIN_A_H_OFFSET]==l.h_offset && model.active[T214_DC_WIN_A_V_OFFSET]==l.v_offset);
+}
+static void active_is(UINT64 address,BOOLEAN visible)
+{ active_layout_is(address,visible,TG_T214_DC_IDENTITY); }
+
+static const DRIVER_INITIALIZATION_DATA *race_ddis;
+static DXGKARG_SETVIDPNSOURCEADDRESSWITHMULTIPLANEOVERLAY3 *race_args;
+static void interleave_flip(void)
+{
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 *plane=race_args->ppPlanes[0];
+    plane->InputFlags.FlipImmediate=0;
+    plane->PresentId=399;
+    CHECK(race_ddis->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,race_args)==STATUS_SUCCESS);
+}
+
+__declspec(noinline) static void column_controls(const DRIVER_INITIALIZATION_DATA *d)
+{
+    DXGKARG_SETVIDPNSOURCEADDRESS mode={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
+        .Flags.ModeChange=1,.PrimaryAddress.QuadPart=0x98800000};
+    DXGK_PRIMARYCONTEXTDATA primary={.SegmentId=TG_GPU_SCANOUT_SEGMENT,
+        .SegmentAddress.QuadPart=0x98800000};
+    DXGK_PRIMARYCONTEXTDATA *contexts[]={&primary};
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 plane={.ContextCount=1,.ppContextData=contexts,
+        .InputFlags.Enabled=1,.PlaneAttributes={.SrcRect={0,0,1280,720},.DstRect={0,0,720,1280},
+        .ColorSpaceType=D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709}};
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 *planes[]={&plane};
+    DXGKARG_SETVIDPNSOURCEADDRESSWITHMULTIPLANEOVERLAY3 args={.PlaneCount=1,.ppPlanes=planes};
+    for(UINT i=0;i<2;++i) {
+        const enum tg_t214_dc_rotation rotation=i?TG_T214_DC_CCW270:TG_T214_DC_CCW90;
+        allocations[2+i]=(TG_GPU_PRIMARY_ALLOCATION_REQUEST){
+            .Buffer={TG_GPU_ALLOCATION_ABI,TG_GPU_ALLOCATION_CPU_VISIBLE|TG_GPU_ALLOCATION_DISPLAY_PRIMARY,T214_GPU_POST_FB_SIZE},
+            .Format=D3DDDIFMT_A8R8G8B8,.Rotation=i?D3DDDI_ROTATION_270:D3DDDI_ROTATION_90,
+            .Width=1280,.Height=720,.Pitch=5120,.ModeRotation=D3DDDI_ROTATION_180};
+        /* ModeRotation deliberately differs. Only immutable storage drives
+         * the legacy primary; same address across opposite scan directions. */
+        mode.hAllocation=primary.hAllocation=&allocations[2+i];
+        CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&mode)==STATUS_SUCCESS);
+        active_layout_is(0x98800000,TRUE,rotation);
+        struct tg_gpu_panel_snapshot_v2 snapshot={.base={.magic=TG_GPU_PANEL_SNAPSHOT_MAGIC,
+            .version=TG_GPU_PANEL_SNAPSHOT_VERSION2,.size=sizeof(snapshot)}};
+        CHECK(sizeof(snapshot)==336);
+        DXGKARG_ESCAPE query={.Flags.HardwareAccess=1,.pPrivateDriverData=&snapshot,
+            .PrivateDriverDataSize=sizeof(snapshot)};
+        const UINT snapshot_writes=model.writes;
+        const UINT64 next_submission=adapter.Panel.NextSubmission;
+        CHECK(d->DxgkDdiEscape(&adapter,&query)==STATUS_SUCCESS);
+        CHECK(model.writes==snapshot_writes+2 && adapter.Panel.NextSubmission==next_submission);
+        CHECK(snapshot.base.flags==3 && snapshot.base.address==0x98800000 && snapshot.base.rotation==(UINT)rotation);
+        CHECK(snapshot.displayed.address==snapshot.base.address && snapshot.displayed.storage.width==1280 &&
+            snapshot.displayed.storage.height==720 && snapshot.displayed.storage.pitch==5120 &&
+            snapshot.displayed.storage.mode_rotation==D3DDDI_ROTATION_180 &&
+            snapshot.displayed.storage.origin==TG_GPU_PANEL_BINDING_LEGACY &&
+            snapshot.displayed.physical_rotation==(UINT)rotation &&
+            snapshot.displayed.submission==snapshot.completed_submission);
+        CHECK(TgGpuPanelSetVisibility(&adapter,FALSE)==STATUS_SUCCESS);
+        active_layout_is(0x98800000,FALSE,rotation);
+        CHECK(TgGpuPanelSetTargetActive(&adapter,FALSE)==STATUS_SUCCESS);
+        CHECK(TgGpuPanelSetVisibility(&adapter,TRUE)==STATUS_SUCCESS);
+        active_layout_is(0x98800000,FALSE,rotation);
+        CHECK(TgGpuPanelSetTargetActive(&adapter,TRUE)==STATUS_SUCCESS);
+        active_layout_is(0x98800000,TRUE,rotation);
+
+        plane.PlaneAttributes.Rotation=D3DDDI_ROTATION_IDENTITY;
+        const UINT writes=model.writes;
+        CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_INVALID_PARAMETER);
+        CHECK(model.writes==writes); /* no identity fetch on landscape backing */
+        plane.PlaneAttributes.Rotation=i?D3DDDI_ROTATION_90:D3DDDI_ROTATION_270;
+        plane.PresentId=300+i;
+        CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+        signal_vblank(d);CHECK(reported_present!=plane.PresentId);
+        latch(&model,true);signal_vblank(d);CHECK(reported_present==plane.PresentId);
+        active_layout_is(0x98800000,TRUE,rotation);
+
+        plane.InputFlags.Enabled=0;plane.ContextCount=0;plane.ppContextData=NULL;
+        CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+        latch(&model,true);signal_vblank(d);
+        active_layout_is(0x98800000,FALSE,rotation);
+        CHECK(TgGpuPanelSetVisibility(&adapter,TRUE)==STATUS_SUCCESS);
+        active_layout_is(0x98800000,TRUE,rotation);
+        plane.InputFlags.Enabled=1;plane.ContextCount=1;plane.ppContextData=contexts;
+        plane.InputFlags.FlipImmediate=1;plane.PresentId=310+i;
+        CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+        CHECK(adapter.Panel.Displayed.PresentId==plane.PresentId && !adapter.Panel.Pending.Address);
+        /* A newer same-address request enters after the first real latch but
+         * before its synchronous waiter resumes. The old waiter must not
+         * erase Pending or overwrite its PresentId when returning success. */
+        if(i==1) {
+            plane.PresentId=398;
+            race_ddis=d;race_args=&args;on_advance=interleave_flip;
+            CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+            CHECK(adapter.Panel.Displayed.PresentId==398 && adapter.Panel.Pending.PresentId==399);
+            latch(&model,true);signal_vblank(d);
+            CHECK(reported_present==399 && !adapter.Panel.Pending.Address);
+        }
+        plane.InputFlags.FlipImmediate=0;
+    }
+    /* Return through a real portrait primary and leave fixtures usable. */
+    mode.hAllocation=&allocations[0];mode.PrimaryAddress.QuadPart=0x98000000;
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&mode)==STATUS_SUCCESS);
+    active_is(0x98000000,TRUE);
 }
 
 static void snapshot_controls(const DRIVER_INITIALIZATION_DATA *d)
@@ -245,6 +366,80 @@ static void check_reported_child(DRIVER_INITIALIZATION_DATA *d)
     CHECK(model.writes==writes);
 }
 
+static __declspec(noinline) void direct_flip_transition(DRIVER_INITIALIZATION_DATA *d)
+{
+    DXGKARG_SETVIDPNSOURCEADDRESS direct={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
+        .PrimaryAddress={.QuadPart=0x98000000},.hAllocation=&allocations[0],.ContextCount=1,
+        .Flags={.FlipOnNextVSync=1,.SharedPrimaryTransition=1}};
+    const UINT64 old_address=adapter.Panel.Displayed.Address;
+    const UINT64 old_submission=adapter.Panel.NextSubmission;
+    const UINT direct_writes=model.writes;
+    allocations[0].Format=D3DDDIFMT_X8R8G8B8;
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&direct)==STATUS_INVALID_PARAMETER);
+    CHECK(model.writes==direct_writes+2); /* Select and restore the active read bank. */
+    allocations[0].Format=D3DDDIFMT_A8R8G8B8;
+    allocations[0].Rotation=D3DDDI_ROTATION_180; /* Same dimensions, different addressing. */
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&direct)==STATUS_INVALID_PARAMETER);
+    CHECK(model.writes==direct_writes+4 && !model.assembly[T214_DC_STATE_CONTROL]);
+    CHECK(!adapter.Panel.Pending.Address && adapter.Panel.NextSubmission==old_submission);
+    active_is(old_address,TRUE);
+    allocations[0].Rotation=D3DDDI_ROTATION_IDENTITY;
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&direct)==STATUS_SUCCESS);
+    CHECK(adapter.Panel.Pending.Address==(UINT64)direct.PrimaryAddress.QuadPart && adapter.Panel.Displayed.Address==old_address);
+    latch(&model,false);signal_vblank(d);
+    CHECK(model.active[T214_DC_WIN_A_ADDR]==old_address);
+    CHECK(adapter.Panel.CompletedSubmission==old_submission && adapter.Panel.Pending.Address);
+    latch(&model,true);signal_vblank(d);
+    active_is((UINT64)direct.PrimaryAddress.QuadPart,TRUE);
+    CHECK(adapter.Panel.Displayed.Format==D3DDDIFMT_A8R8G8B8 && !adapter.Panel.Pending.Address);
+}
+
+static __declspec(noinline) void crtc_vblank_mpo_completion(const DRIVER_INITIALIZATION_DATA *d)
+{
+    DXGKARG_SETVIDPNSOURCEADDRESS legacy={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
+        .PrimaryAddress.QuadPart=0x98000000,.hAllocation=&allocations[0],.ContextCount=1,
+        .Flags.FlipOnNextVSync=1};
+    DXGK_PRIMARYCONTEXTDATA primary={.SegmentId=TG_GPU_SCANOUT_SEGMENT,
+        .SegmentAddress.QuadPart=0x98400000,.hAllocation=&allocations[1]};
+    DXGK_PRIMARYCONTEXTDATA *contexts[]={&primary};
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 plane={.ContextCount=1,.ppContextData=contexts,
+        .PresentId=UINT64_C(0x100000007),.InputFlags.Enabled=1,.PlaneAttributes={
+            .Rotation=D3DDDI_ROTATION_IDENTITY,.SrcRect={0,0,720,1280},.DstRect={0,0,720,1280},
+            .ColorSpaceType=D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709}};
+    DXGK_MULTIPLANE_OVERLAY_PLANE3 *planes[]={&plane};
+    DXGKARG_SETVIDPNSOURCEADDRESSWITHMULTIPLANEOVERLAY3 args={.PlaneCount=1,.ppPlanes=planes};
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    full_scanout_segment=TRUE;
+    signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC && reported_address==0x98000000);
+    CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+    signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2 && !reported_present);
+    latch(&model,true);signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2 && reported_present==plane.PresentId);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
+    const UINT before=notifications;
+    signal_vblank(d);
+    CHECK(notifications==before+1 && reported_present==plane.PresentId);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&legacy)==STATUS_SUCCESS);
+    signal_vblank(d);CHECK(reported_present==plane.PresentId);
+    latch(&model,true);signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC && reported_address==0x98000000);
+
+    /* The compact segment still receives compatibility MPO3 calls. */
+    full_scanout_segment=FALSE;
+    ++plane.PresentId;
+    CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+    latch(&model,true);signal_vblank(d);
+    CHECK(reported_type==DXGK_INTERRUPT_CRTC_VSYNC && reported_address==0x98400000);
+    CHECK(d->DxgkDdiSetVidPnSourceAddress(&adapter,&legacy)==STATUS_SUCCESS);
+    latch(&model,true);signal_vblank(d);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
+}
+
 void start(void)
 {
     DRIVER_INITIALIZATION_DATA d={0};TgGpuRegisterPanelLifecycle(&d);
@@ -285,6 +480,20 @@ void start(void)
     }
 
     snapshot_controls(&d);
+    direct_flip_transition(&d);
+    crtc_vblank_mpo_completion(&d);
+
+    /* Public capabilities must expose the same single rotating RGB primary
+     * that the address/check DDIs accept, without leaking extra-plane caps. */
+    DXGKARG_GETMULTIPLANEOVERLAYCAPS caps={.VidPnSourceId=1,.MaxPlanes=99};
+    const UINT caps_writes=model.writes;
+    CHECK(d.DxgkDdiGetMultiPlaneOverlayCaps(&adapter,&caps)==STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE);
+    CHECK(caps.MaxPlanes==99 && model.writes==caps_writes);
+    caps.VidPnSourceId=0;
+    CHECK(d.DxgkDdiGetMultiPlaneOverlayCaps(&adapter,&caps)==STATUS_SUCCESS);
+    CHECK(caps.MaxPlanes==1 && caps.MaxRGBPlanes==1 && !caps.MaxYUVPlanes);
+    CHECK(caps.OverlayCaps.Value==2 && caps.MaxStretchFactor==1.0f && caps.MaxShrinkFactor==1.0f);
+    CHECK(model.writes==caps_writes);
 
     DXGK_PRIMARYCONTEXTDATA primary={.hAllocation=&allocations[1],.SegmentId=TG_GPU_SCANOUT_SEGMENT,
         .SegmentAddress={.QuadPart=0x98000000}};
@@ -305,8 +514,8 @@ void start(void)
         DXGK_MULTIPLANE_OVERLAY_PLANE_WITH_SOURCE2 *check_planes[]={&check_plane};
         DXGKARG_CHECKMULTIPLANEOVERLAYSUPPORT3 check={.PlaneCount=1,.ppPlanes=check_planes};
         UINT writes=model.writes;
-        CHECK(d.DxgkDdiCheckMultiPlaneOverlaySupport3(&adapter,&check)==STATUS_SUCCESS && check.Supported==(r==0) && writes==model.writes);
-        if(r) {
+        CHECK(d.DxgkDdiCheckMultiPlaneOverlaySupport3(&adapter,&check)==STATUS_SUCCESS && check.Supported==!(r&1) && writes==model.writes);
+        if(r&1) {
             CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_INVALID_PARAMETER);
             CHECK(writes==model.writes);
             continue;
@@ -318,7 +527,7 @@ void start(void)
         signal_vblank(&d);CHECK(reported_present!=plane.PresentId && adapter.Panel.Pending.Address);
         model.active[T214_DC_WIN_A_STRIDE]^=64;
         signal_vblank(&d);CHECK(reported_present==plane.PresentId && !adapter.Panel.Pending.Address);
-        active_is(0x98000000,TRUE);
+        active_layout_is(0x98000000,TRUE,r==2?TG_T214_DC_CCW180:TG_T214_DC_IDENTITY);
         check_plane.PlaneAttributes.SrcRect.right--;
         CHECK(d.DxgkDdiCheckMultiPlaneOverlaySupport3(&adapter,&check)==STATUS_SUCCESS && !check.Supported);
     }
@@ -348,8 +557,9 @@ void start(void)
      * same address. A later retry can finish after the exact state is active. */
     auto_latch=FALSE;plane.PresentId=202;plane.PlaneAttributes.Rotation=D3DDDI_ROTATION_IDENTITY;
     CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_INVALID_PARAMETER);
-    CHECK(adapter.Panel.Displayed.PresentId==201 && adapter.Panel.Pending.PresentId==202);
+    CHECK(adapter.Panel.Displayed.PresentId==201 && adapter.Panel.Pending.PresentId==201);
     auto_latch=TRUE;latch(&model,true);
+    signal_vblank(&d);CHECK(reported_present==201);
     CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
     CHECK(adapter.Panel.Displayed.PresentId==202 && !adapter.Panel.Pending.Address);
 
@@ -452,11 +662,18 @@ void start(void)
     level=PASSIVE_LEVEL;auto_latch=FALSE;
     modeset.hAllocation=&allocations[1];modeset.PrimaryAddress.QuadPart=0x98400000;
     CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&modeset)==STATUS_IO_TIMEOUT);
-    CHECK(adapter.Panel.Pending.Address==0x98400000 && adapter.Panel.Displayed.Address==0x98000000);
+    CHECK(adapter.Panel.Pending.Address==0x98000000 && adapter.Panel.Displayed.Address==0x98000000);
+    /* Timeout replaced the armed failed binding with the old live one. A
+     * late VBlank cannot fetch the allocation whose modeset just failed. */
+    latch(&model,true);signal_vblank(&d);
+    active_is(0x98000000,TRUE);
+    CHECK(!adapter.Panel.Pending.Address);
     auto_latch=TRUE;modeset.hAllocation=&allocations[0];modeset.PrimaryAddress.QuadPart=0x98000000;
     CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&modeset)==STATUS_SUCCESS);
     CHECK(!adapter.Panel.Pending.Address);
     active_is(0x98000000,TRUE);
+
+    column_controls(&d);
 
     /* B03: Display A VBlank returns TRUE immediately without probing GPU PRI. */
     {
@@ -628,7 +845,7 @@ void start(void)
         level = PASSIVE_LEVEL;
     }
 
-    const struct tg_t214_dc_scanout post={T214_GPU_POST_FB_BASE,true};
+    const struct tg_t214_dc_scanout post={.address=T214_GPU_POST_FB_BASE,.visible=true};
     CHECK(tg_t214_dc_queue_surface(&adapter.Panel.Dc,&post,false)==TG_T214_DC_OK);
     latch(&model,true);
     static DXGKARG_SETVIDPNSOURCEADDRESS racing_flip={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
@@ -645,7 +862,7 @@ void start(void)
     check_reported_child(&d); /* A released DC still identifies the same outlet. */
     CHECK(model.active[T214_DC_WIN_A_STRIDE]==2880 && !(model.active[T214_DC_WIN_A_OPTIONS]&0x15));
     CHECK(notifications && level==PASSIVE_LEVEL);
-    const char text[]="PASS: WDDM portrait scanout/MPO transform rejection, source visibility and hidden rebinding, modeset retirement, full-layout latch and POST recovery (model only)\r\n";
+    const char text[]="PASS: WDDM four-direction storage/MPO rotation, source visibility and hidden rebinding, modeset retirement, full-layout latch and POST recovery (model only)\r\n";
     ULONG written;WriteFile(GetStdHandle((ULONG)-11),text,sizeof(text)-1,&written,NULL);
     ExitProcess(0);
 }

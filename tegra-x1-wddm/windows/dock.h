@@ -21,9 +21,10 @@ typedef struct _TG_DOCK_STATUS {
 } TG_DOCK_STATUS;
 _Static_assert(sizeof(TG_DOCK_STATUS)==48,"SwitchBattery dock ABI");
 typedef struct _TG_DOCK_FLIP {
-    UINT64 Address,PresentId;
+    UINT64 Address,PresentId,Submission;
     ULONG Pitch;
-    BOOLEAN Visible;
+    D3DDDIFORMAT Format;
+    BOOLEAN Visible,SharedPrimaryTransition;
 } TG_DOCK_FLIP;
 typedef struct _TG_GPU_DOCK {
     KMUTEX Gate,LifeGate;
@@ -45,6 +46,7 @@ typedef struct _TG_GPU_DOCK {
     ULONG Target,ModeMask,EdidBytes,ActiveMode,DesiredMode;
     UCHAR Edid[TG_DOCK_EDID_BYTES];
     TG_DOCK_FLIP Pending,Displayed;
+    UINT64 NextSubmission,CompletedSubmission;
     struct tg_dock_clock Clock;
     struct tg_dpaux Aux;
     struct tg_sor Sor;

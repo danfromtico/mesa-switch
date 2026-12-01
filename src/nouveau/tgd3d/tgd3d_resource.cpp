@@ -653,6 +653,10 @@ void create_resource_with_stride(D3D10DDI_HDEVICE hDevice, const D3D10DDIARG_CRE
    dev->resources = res;
    trace(TGD3D_TRACE_RESOURCE_PHASE, E_PENDING, 0, (uintptr_t)res);
    HRESULT hr = create_resource(dev, desc, res);
+   if (desc->pPrimaryDesc && desc->MipLevels && desc->pMipInfoList)
+      trace(TGD3D_TRACE_PRIMARY_LAYOUT, hr,
+            (uint64_t(desc->pPrimaryDesc->Flags) << 32) | desc->pPrimaryDesc->ModeDesc.Rotation,
+            (uint64_t(desc->pMipInfoList[0].TexelWidth) << 32) | desc->pMipInfoList[0].TexelHeight);
    if (FAILED(hr)) {
       trace(TGD3D_TRACE_RESOURCE_FAIL, hr,
             ((uint64_t)desc->Format << 32) | desc->MiscFlags,

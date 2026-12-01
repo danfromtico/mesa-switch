@@ -65,6 +65,19 @@ int main(void){
  }
  init();m.s[0x16]=B(10);assert(tg_dp_video_start(&v,&io,1,20,2,true)==TG_DP_VIDEO_BUSY&&!v.owned&&!m.writes);
  for(unsigned mode=1;mode<=2;++mode){init();assert(exercise(mode));retired();}
+ for(unsigned mode=1;mode<=2;++mode){
+  init();assert(tg_dp_video_start(&v,&io,mode,20,2,true)==TG_DP_VIDEO_OK);
+  unsigned p=tg_dp_mode(mode)->width*4;uint64_t a;unsigned row;bool shown;
+  assert(tg_dp_video_queue(&v,0x90000000,p,true)==TG_DP_VIDEO_OK);latch();
+  assert(tg_dp_video_queue(&v,0x92000000,p,true)==TG_DP_VIDEO_OK);
+  assert(tg_dp_video_queue(&v,0x90000000,p,true)==TG_DP_VIDEO_BUSY);
+  assert(tg_dp_video_restore(&v,0x90000000,p,true)==TG_DP_VIDEO_OK);
+  assert(!tg_dp_video_latched(&v,&a,&row,&shown));latch();
+  assert(tg_dp_video_latched(&v,&a,&row,&shown)&&a==0x90000000&&shown);
+  assert(tg_dp_video_restore(&v,0x92000000,p,false)==TG_DP_VIDEO_OK);latch();
+  assert(tg_dp_video_latched(&v,&a,&row,&shown)&&!shown);
+  assert(tg_dp_video_stop(&v)==TG_DP_VIDEO_OK);retired();
+ }
  init();assert(tg_dp_video_start(&v,&io,1,20,2,true)==TG_DP_VIDEO_OK);
  assert(tg_dp_video_queue(&v,0x90000000,5120,true)==TG_DP_VIDEO_OK);
  uint64_t addr;unsigned pitch;bool visible;assert(!tg_dp_video_latched(&v,&addr,&pitch,&visible));

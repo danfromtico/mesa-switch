@@ -6,17 +6,23 @@
 #include <dispmprt.h>
 #include "../platform/t214_dc.h"
 #include "panel_brightness.h"
+#include "panel_snapshot.h"
 
 typedef struct _TG_GPU_PANEL_FLIP {
     UINT64 Address;
     ULONGLONG PresentId;
     BOOLEAN Visible, Immediate;
+    enum tg_t214_dc_rotation Rotation;
+    UINT64 Submission;
+    struct tg_gpu_panel_storage Storage;
+    D3DDDIFORMAT Format;
 } TG_GPU_PANEL_FLIP;
 
 typedef struct _TG_GPU_PANEL {
     struct tg_t214_dc Dc;
     DXGK_DISPLAY_INFORMATION Boot;
     TG_GPU_PANEL_FLIP Pending, Displayed;
+    UINT64 NextSubmission, CompletedSubmission;
     D3DKMDT_VIDPN_PRESENT_PATH_ROTATION PathRotation;
     volatile PVOID PostCpuAddress;
     UINT SystemDisplayWidth, SystemDisplayHeight;

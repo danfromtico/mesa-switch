@@ -238,10 +238,10 @@ static HRESULT APIENTRY PresentMultiplaneOverlay(DXGI_DDI_ARG_PRESENTMULTIPLANEO
 
 static bool mpo_plane1(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 &plane)
 {
-   /* The 1.4 attributes replaced YCbCrFlags with ColorSpace and added tails.
-    * Convert named fields; the two structure layouts are not interchangeable. */
-   if (plane.Enabled && (plane.PlaneAttributes.ColorSpace != D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 ||
-                         plane.PlaneAttributes.ColorKey))
+   /* DXGI 1.4 supplies ColorSpace. The WDDM 2.0 runtime leaves ColorKey
+    * unwritten when converting an opaque plane. Blend and Flags below
+    * determine whether the plane actually requests a supported operation. */
+   if (plane.Enabled && plane.PlaneAttributes.ColorSpace != D3DDDI_COLOR_SPACE_RGB_FULL_G22_NONE_P709)
       return false;
    DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY old = {};
    old.LayerIndex = plane.LayerIndex;
@@ -265,22 +265,38 @@ static bool mpo_plane1(Device *dev, const DXGI_DDI_PRESENT_MULTIPLANE_OVERLAY1 &
 static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANEOVERLAY1 *args)
 {
    if (!args || !args->hDevice || args->VidPnSourceId ||
-       args->PresentPlaneCount != 1 || !args->pPresentPlanes)
+       args->PresentPlaneCount != 1 || !args->pPresentPlanes) {
+      trace(TGD3D_TRACE_MPO1, E_INVALIDARG, uint64_t(TGD3D_MPO1_ARGUMENTS) << 32,
+            args ? args->PresentPlaneCount : 0);
       return E_INVALIDARG;
+   }
    Device *dev = DD(args->hDevice);
-   if (FAILED(dev->lost)) return dev->lost;
+   D3DKMT_HANDLE allocation = 0;
+   const UINT flags = args->Flags.Value, interval = args->FlipInterval;
+   const auto result = [&](tgd3d_mpo1_stage stage, HRESULT hr) {
+      trace(TGD3D_TRACE_MPO1, hr, uint64_t(stage) << 32 | flags,
+            uint64_t(interval) << 32 | allocation);
+      return hr;
+   };
+   if (FAILED(dev->lost)) return result(TGD3D_MPO1_DEVICE, dev->lost);
    const auto &plane = args->pPresentPlanes[0];
-   if (dev->interfaceVersion < D3DWDDM2_0_DDI_INTERFACE_VERSION ||
-       !mpo_flags(args->Flags, args->FlipInterval) || !mpo_plane1(dev, plane) ||
-       !dev->hContext || !dev->dxgi || !dev->dxgi->pfnPresentMultiplaneOverlay1Cb)
-      return DXGI_ERROR_UNSUPPORTED;
+   if (dev->interfaceVersion != D3DWDDM2_0_DDI_INTERFACE_VERSION || !dev->hContext ||
+       !dev->dxgi || !dev->dxgi->pfnPresentMultiplaneOverlay1Cb)
+      return result(TGD3D_MPO1_DEVICE, DXGI_ERROR_UNSUPPORTED);
+   if (!mpo_flags(args->Flags, args->FlipInterval))
+      return result(TGD3D_MPO1_FLAGS, DXGI_ERROR_UNSUPPORTED);
+   if (!mpo_plane1(dev, plane))
+      return result(TGD3D_MPO1_PLANE, DXGI_ERROR_UNSUPPORTED);
    HRESULT hr = dev->framePacer.prepare();
-   if (SUCCEEDED(hr)) hr = flush(dev, true);
-   if (FAILED(hr) || FAILED(dev->lost)) return FAILED(hr) ? hr : dev->lost;
+   if (FAILED(hr)) return result(TGD3D_MPO1_PACING, hr);
+   hr = flush(dev, true);
+   if (FAILED(hr) || FAILED(dev->lost)) return result(TGD3D_MPO1_RENDER, FAILED(hr) ? hr : dev->lost);
 
    HANDLE context = dev->hContext;
-   D3DKMT_HANDLE allocation = plane.Enabled ?
+   allocation = plane.Enabled ?
       runtime_allocation(DR(plane.hResource)->storage.runtime) : 0;
+   if (plane.Enabled && !allocation)
+      return result(TGD3D_MPO1_RENDER, D3DDDIERR_DEVICEREMOVED);
    DXGIDDI_MULTIPLANE_OVERLAY_PLANE_INFO info = {};
    info.ContextCount = 1;
    info.pContextList = &context;
@@ -301,9 +317,9 @@ static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANE
    hr = present_result(dev, dev->dxgi->pfnPresentMultiplaneOverlay1Cb(dev->hRTDevice.handle, &present));
    if (SUCCEEDED(hr) && plane.Enabled) {
       const HRESULT paced = dev->framePacer.finish();
-      if (FAILED(paced)) return paced;
+      if (FAILED(paced)) return result(TGD3D_MPO1_PACING, paced);
    }
-   return hr;
+   return result(TGD3D_MPO1_CALLBACK, hr);
 }
 
 static HRESULT APIENTRY CheckMultiplaneOverlayColorSpaceSupport(

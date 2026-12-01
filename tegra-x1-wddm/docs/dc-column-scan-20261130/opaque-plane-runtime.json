@@ -1,0 +1,64 @@
+{
+  "observed_boot": 129206,
+  "open_fault": "DC-MPO-DWM-RECREATE-129206",
+  "retained_dxgi_calls": 13,
+  "scope": "The retained graphics ring is lossy. All 13 complete calls show a single enabled layer, flags 0 and sync interval 1. D3D11 reports a driver error, DxgKrnl marks the device from user mode, and DXGI returns device removed. The captured synchronization-object errors followed the marks.",
+  "input": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/system-boot-129206/graphics.etl.001",
+    "sha256": "60256a99a768236280171941fd6be886d8ab50ff875a49dfde0fc79fd69bc9ab"
+  },
+  "same_thread_calls": {
+    "local_evidence": "trial-73f3/offline-mpo/present-calls.json",
+    "sha256": "230f931b68dc12b8ad84593016df231bb84d1ade856d021324dbb2f528e5e1c5"
+  },
+  "matching_native_d3d11": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-73f3/windows-runtime/d3d11.dll",
+    "sha256": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880"
+  },
+  "converter_rva": "0xb1e0",
+  "consumer": "WDDM 2.0 PresentMultiplaneOverlay1",
+  "model": "The genuine native converter and compiled UMD DDI ran on a CPU model. The render submission, pacing, runtime callback and ETW sink were substituted. Filled output buffers represent a controlled input, not captured DWM stack contents.",
+  "result": {
+    "opaque_inputs": 12,
+    "previous_accepted": 4,
+    "fixed_accepted": 12,
+    "negative_inputs": 60,
+    "fixed_negative_accepted": 0,
+    "post_flush_handle_loss_controls": 4
+  },
+  "model_receipts": [
+    {
+      "local_evidence": "trial-73f3/offline-mpo/old-mpo-ddi-replay.json",
+      "sha256": "c6354d7ecb4f6852673fb677dc3de40bf9fe61454fd37690a86d545425ac3dd8"
+    },
+    {
+      "local_evidence": "trial-73f3/offline-mpo/fixed-mpo-ddi-replay.json",
+      "sha256": "8fe8a77fe5b0bfb54b1b206296a6953d73748dc928f00bd097f12fd4f03983ef"
+    }
+  ],
+  "model_program": {
+    "local_evidence": "replay-dc-mpo-attributes.py",
+    "sha256": "ec47e3d07c573c3a66452c682029c8281af7b77f64affe36dfa06e67a58642c7"
+  },
+  "builds": [
+    {
+      "local_evidence": "umd-v10-arm64/result.json",
+      "sha256": "e4f96f753178c5fa022b38fd62f98b61fc49870f7955e74964897c3d594599e5"
+    },
+    {
+      "local_evidence": "umd-v10-arm64ec/result.json",
+      "sha256": "af19ed3ef98f7594ed33bf18905a9d1c71eb42aff0dcd460e59c3f128e909302"
+    },
+    {
+      "local_evidence": "umd-v10-x86/result.json",
+      "sha256": "8b58abe4705cb453235c3cb2da5a0f1ef4f34b50b0ff148468f2042f40d4a34b"
+    },
+    {
+      "local_evidence": "umd-v10-arm64x-link/result.json",
+      "sha256": "2fdcb3fc17e7751ed541d676bbdd593439f69aec0c3b47aec686ded1d92cbf58"
+    }
+  ],
+  "causation": "The matched converter leaves the trailing word untouched. Boot 129206 did not record that word or the UMD return stage. The reproduced rejection is independent of final fault attribution.",
+  "physical_column_acceptance": false,
+  "promoted": false
+}

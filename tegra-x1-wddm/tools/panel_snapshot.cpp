@@ -27,9 +27,21 @@ static bool enable_debug()
    return ok;
 }
 
+static void print_binding(const char *name, const tg_gpu_panel_binding_snapshot &b)
+{
+   std::printf(",\"%s\":{\"address\":\"%016llx\",\"present\":%llu,\"submission\":%llu,"
+      "\"width\":%u,\"height\":%u,\"pitch\":%u,\"storage_rotation\":%u,\"mode_rotation\":%u,"
+      "\"plane_rotation\":%u,\"origin\":%u,\"physical_rotation\":%u,\"visible\":%u}",
+      name, static_cast<unsigned long long>(b.address), static_cast<unsigned long long>(b.present),
+      static_cast<unsigned long long>(b.submission), b.storage.width, b.storage.height, b.storage.pitch,
+      b.storage.rotation, b.storage.mode_rotation, b.storage.plane_rotation, b.storage.origin,
+      b.physical_rotation, b.visible);
+}
+
 int wmain(int argc, wchar_t **argv)
 {
    static_assert(sizeof(tg_gpu_panel_snapshot) == 192, "panel snapshot ABI");
+   static_assert(sizeof(tg_gpu_panel_snapshot_v2) == 336, "panel binding snapshot ABI");
    if (argc != 2 || std::wcslen(argv[1]) != 16) {
       std::fputs("usage: panel-snapshot.exe <16-hex-digit-native-LUID>\n", stderr);
       return 2;
@@ -55,17 +67,18 @@ int wmain(int argc, wchar_t **argv)
    D3DKMT_OPENADAPTERFROMLUID adapter = {};
    adapter.AdapterLuid = {static_cast<DWORD>(luid), static_cast<LONG>(luid >> 32)};
    NTSTATUS status = open(&adapter);
-   tg_gpu_panel_snapshot s = {};
+   tg_gpu_panel_snapshot_v2 result = {};
+   auto &s = result.base;
    s.magic = TG_GPU_PANEL_SNAPSHOT_MAGIC;
-   s.version = TG_GPU_PANEL_SNAPSHOT_VERSION;
-   s.size = sizeof(s);
+   s.version = TG_GPU_PANEL_SNAPSHOT_VERSION2;
+   s.size = sizeof(result);
    if (status >= 0) {
       D3DKMT_ESCAPE request = {};
       request.hAdapter = adapter.hAdapter;
       request.Type = D3DKMT_ESCAPE_DRIVERPRIVATE;
       request.Flags.HardwareAccess = 1;
-      request.pPrivateDriverData = &s;
-      request.PrivateDriverDataSize = sizeof(s);
+      request.pPrivateDriverData = &result;
+      request.PrivateDriverDataSize = sizeof(result);
       status = escape(&request);
       D3DKMT_CLOSEADAPTER done = {adapter.hAdapter};
       (void)close(&done);
@@ -78,8 +91,8 @@ int wmain(int argc, wchar_t **argv)
                utc.wHour, utc.wMinute, utc.wSecond, utc.wMilliseconds,
                static_cast<unsigned>(status), static_cast<unsigned long long>(luid));
    if (status < 0) { std::puts("}"); return 5; }
-   if (s.magic != TG_GPU_PANEL_SNAPSHOT_MAGIC || s.version != TG_GPU_PANEL_SNAPSHOT_VERSION ||
-       s.size != sizeof(s) || s.luid_low != static_cast<uint32_t>(luid) ||
+   if (s.magic != TG_GPU_PANEL_SNAPSHOT_MAGIC || s.version != TG_GPU_PANEL_SNAPSHOT_VERSION2 ||
+       s.size != sizeof(result) || s.luid_low != static_cast<uint32_t>(luid) ||
        static_cast<uint32_t>(s.luid_high) != static_cast<uint32_t>(luid >> 32)) {
       std::puts(",\"error\":\"snapshot identity mismatch\"}");
       return 6;
@@ -100,6 +113,11 @@ int wmain(int argc, wchar_t **argv)
    for (unsigned i = 0; i < 4; ++i)
       std::printf("%s{\"x\":%u,\"y\":%u,\"bgra\":\"%08x\"}", i ? "," : "",
                   s.pixels[i].x, s.pixels[i].y, s.pixels[i].bgra);
-   std::puts("]}");
+   std::putchar(']');
+   print_binding("pending_binding", result.pending);
+   print_binding("displayed_binding", result.displayed);
+   std::printf(",\"next_submission\":%llu,\"completed_submission\":%llu}\n",
+      static_cast<unsigned long long>(result.next_submission),
+      static_cast<unsigned long long>(result.completed_submission));
    return 0;
 }
