@@ -43,6 +43,7 @@ enum tgd3d_trace_event {
     * 6 runtime queue admission: low arg0 is the negotiated interface,
     * arg1 bits 0 and 1 report the public virtual-context and submit callbacks.
     * 7 CreateEventW failure, 8 WaitForSingleObject failure: arg1 raw Win32 error.
+    * 9 CPU-wait DDI failure: result raw HRESULT, arg1 raw 32-bit HRESULT.
     * E_PENDING is entry; a successful return is admission, not GPU completion. */
    TGD3D_TRACE_RUNTIME_TRANSPORT = 22,
    TGD3D_TRACE_VIDEO = 23,         /* arg0 operation, arg1 real session or sync target/observed */

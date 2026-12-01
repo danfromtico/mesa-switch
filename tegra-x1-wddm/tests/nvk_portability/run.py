@@ -49,14 +49,16 @@ def function(source, name):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
-    p.add_argument('--groups', nargs='+', default=['memstream', 'queue', 'specialization', 'meta', 'wsi', 'win32', 'cache'])
+    p.add_argument('--groups', nargs='+', default=['memstream', 'queue', 'specialization', 'meta', 'meta_race', 'thread', 'wsi', 'win32', 'cache'])
     p.add_argument('--sanitizer', choices=['none', 'address', 'thread'], default='none')
     p.add_argument('--cc', default='/usr/bin/clang')
     p.add_argument('--cxx', default='/usr/bin/clang++')
     a = p.parse_args()
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    manifest = {'host': platform.platform(), 'sanitizer': a.sanitizer,
+    manifest = {'host': platform.platform(), 'machine': platform.machine(),
+                'boundary': 'local macOS ARM64 CPU control; API substitutes or verbatim production functions; no Windows PE, WDDM, GPU or device execution',
+                'sanitizer': a.sanitizer,
                 'device_access': False, 'windows_pe_executed': False,
                 'source_head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                 'tracked_diff_sha256': digest(subprocess.check_output(['git', 'diff', '--binary', 'HEAD'], cwd=ROOT)),
@@ -114,7 +116,15 @@ def main():
                      '-Wno-unused-parameter', '-Wno-unused-function', '-Wno-missing-field-initializers',
                      '-I' + str(ROOT / 'src'), '-I' + str(ROOT / 'include')]
             support = []
-            if group != 'queue':
+            if group == 'thread':
+                flags += ['-pthread']
+            elif group == 'meta_race':
+                flags += ['-DHAVE_PTHREAD', '-DHAVE_STRUCT_TIMESPEC', '-DUSE_GCC_ATOMIC_BUILTINS',
+                          '-DHAVE_FUNC_ATTRIBUTE_UNUSED', '-D_GNU_SOURCE', '-pthread']
+                support = [ROOT / s for s in ['src/util/hash_table.c', 'src/util/ralloc.c']]
+                for file in support:
+                    record(file)
+            elif group != 'queue':
                 flags += ['-I' + str(HERE / 'stubs')]
             else:
                 flags += ['-DHAVE_PTHREAD', '-DHAVE_STRUCT_TIMESPEC', '-DUSE_GCC_ATOMIC_BUILTINS',
@@ -126,6 +136,12 @@ def main():
                     record(file)
                 record(ROOT / 'src/util/u_queue.c')
                 record(ROOT / 'src/util/u_queue.h')
+            if group == 'meta':
+                flags += ['-DHAVE_PTHREAD', '-DHAVE_STRUCT_TIMESPEC', '-DUSE_GCC_ATOMIC_BUILTINS',
+                          '-DHAVE_FUNC_ATTRIBUTE_UNUSED', '-D_GNU_SOURCE', '-pthread']
+                support = [ROOT / s for s in ['src/util/u_dynarray.c', 'src/util/ralloc.c']]
+                for file in support:
+                    record(file)
             if group == 'memstream':
                 record(ROOT / 'src/util/memstream.c')
                 record(ROOT / 'src/util/memstream.h')

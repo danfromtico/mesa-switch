@@ -103,6 +103,9 @@ int u_thread_create(thrd_t *thrd, int (*routine)(void *), void *param)
    ret = thrd_create(thrd, thread_routine, paramp);
 #endif
 
+   if (ret != thrd_success)
+      free(paramp);
+
    return ret;
 }
 

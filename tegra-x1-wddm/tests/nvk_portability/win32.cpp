@@ -53,7 +53,10 @@ using HRESULT = int32_t; using UINT64 = uint64_t;
 #define E_INVALIDARG ((HRESULT)0x80070057)
 #define E_FAIL ((HRESULT)0x80004005)
 #define D3DDDIERR_OUTOFVIDEOMEMORY ((HRESULT)0x8876017c)
+#define D3DDDIERR_DEVICEREMOVED ((HRESULT)0x88760870)
 #define DXGI_ERROR_UNSUPPORTED ((HRESULT)0x887a0004)
+#define DXGI_ERROR_DEVICE_REMOVED ((HRESULT)0x887a0005)
+#define DXGI_ERROR_DEVICE_RESET ((HRESULT)0x887a0007)
 #define HRESULT_FROM_WIN32(x) ((HRESULT)((x) ? 0x80070000u | ((x) & 0xffffu) : 0))
 #define MemoryBarrier() __atomic_thread_fence(__ATOMIC_SEQ_CST)
 enum { TGD3D_TRACE_RUNTIME_TRANSPORT = 22 };
@@ -77,6 +80,7 @@ static RuntimeSubmitFence *fence_ref(RuntimeQueueState *state,void *token) {
 static void release_fence(void *state,void *token) { CHECK(token==&fence && fence.refs==2); --fence.refs; }
 /* @source src/nouveau/tgd3d/tgd3d_runtime_queue.cpp:result */
 /* @source src/nouveau/tgd3d/tgd3d_runtime_queue.cpp:wait_win32_error */
+/* @source src/nouveau/tgd3d/tgd3d_runtime_queue.cpp:wait_cpu_result */
 /* @source src/nouveau/tgd3d/tgd3d_runtime_queue.cpp:wait_cpu */
 
 int main() {
@@ -105,6 +109,29 @@ int main() {
       CHECK(wait_cpu(&state,&fence,1,1)==expected && fence.refs==1 && !events);
       if (mode<3) CHECK(FAILED(trace_hr) && trace_error==(mode==2?wait_error:event_error) && trace_op==(uint64_t(mode==2?8:7)<<32));
    }
+   /* The CPU-wait DDI mapping is separate from the general submit/queue
+    * mapping: unknown and permission failures must not become device loss. */
+   CHECK(result(E_FAIL)==VK_ERROR_DEVICE_LOST);
+   CHECK(result(E_INVALIDARG)==VK_ERROR_FEATURE_NOT_PRESENT);
+   const struct { HRESULT hr; VkResult expected; } cpu_failures[] = {
+      {E_FAIL, VK_ERROR_UNKNOWN},
+      {E_OUTOFMEMORY, VK_ERROR_OUT_OF_HOST_MEMORY},
+      {D3DDDIERR_OUTOFVIDEOMEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY},
+      {D3DDDIERR_DEVICEREMOVED, VK_ERROR_DEVICE_LOST},
+      {DXGI_ERROR_DEVICE_REMOVED, VK_ERROR_DEVICE_LOST},
+      {DXGI_ERROR_DEVICE_RESET, VK_ERROR_DEVICE_LOST},
+      {E_INVALIDARG, VK_ERROR_UNKNOWN},
+      {HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED), VK_ERROR_UNKNOWN},
+   };
+   for (const auto &failure:cpu_failures) {
+      fence_value=0; event_error=0; runtime_result=failure.hr;
+      const int closed_before=closed;
+      CHECK(wait_cpu(&state,&fence,1,1)==failure.expected && fence.refs==1 && !events);
+      CHECK(closed==closed_before+1);
+      CHECK(trace_hr==failure.hr && trace_op==(uint64_t(9)<<32) &&
+            trace_error==(uint32_t)failure.hr);
+   }
+   runtime_result=0;
    fence_value=UINT64_MAX; CHECK(wait_cpu(&state,&fence,1,1)==VK_ERROR_DEVICE_LOST && fence.refs==1);
    std::puts("PASS Win32 errors: 9 Win32 + 7 NT OOM classes; permission/handle/removal/timeout, KMT and runtime cleanup");
 }

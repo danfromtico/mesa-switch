@@ -318,6 +318,23 @@ static VkResult wait_win32_error(DWORD error, uint32_t operation)
       VK_ERROR_OUT_OF_HOST_MEMORY : VK_ERROR_UNKNOWN;
 }
 
+static VkResult wait_cpu_result(HRESULT hr)
+{
+   /* Operation 9 is the CPU-wait DDI result. The raw HRESULT stays in the trace
+    * so a permission or unknown failure mapped to VK_ERROR_UNKNOWN is not
+    * confused with an explicit device removal. */
+   trace(TGD3D_TRACE_RUNTIME_TRANSPORT, hr, UINT64_C(9) << 32,
+         static_cast<uint64_t>(static_cast<uint32_t>(hr)));
+   if (hr == E_OUTOFMEMORY)
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   if (hr == D3DDDIERR_OUTOFVIDEOMEMORY)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   if (hr == D3DDDIERR_DEVICEREMOVED || hr == DXGI_ERROR_DEVICE_REMOVED ||
+       hr == DXGI_ERROR_DEVICE_RESET)
+      return VK_ERROR_DEVICE_LOST;
+   return VK_ERROR_UNKNOWN;
+}
+
 static VkResult wait_cpu(void *opaque, void *token, uint64_t value, uint32_t timeout_ms)
 {
    if (value == UINT64_MAX) return VK_ERROR_DEVICE_LOST;
@@ -335,7 +352,7 @@ static VkResult wait_cpu(void *opaque, void *token, uint64_t value, uint32_t tim
          args.ObjectCount = 1; args.ObjectHandleArray = &f->handle;
          args.FenceValueArray = &value; args.hAsyncEvent = event;
          HRESULT hr = state->device->kt.pfnWaitForSynchronizationObjectFromCpuCb(state->device->hRTDevice.handle, &args);
-         if (FAILED(hr)) status = result(hr);
+         if (FAILED(hr)) status = wait_cpu_result(hr);
          else {
             DWORD waited = WaitForSingleObject(event, timeout_ms);
             const DWORD wait_error = waited == WAIT_FAILED ? GetLastError() : ERROR_SUCCESS;

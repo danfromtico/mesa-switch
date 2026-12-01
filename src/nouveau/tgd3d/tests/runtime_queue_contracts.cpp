@@ -82,6 +82,14 @@ static void callbacks(Device *dev, uintptr_t number)
       ++cpuWaits; lastWaitEvent = a->hAsyncEvent;
       if (cpuWaitMode == 1) return D3DDDIERR_DEVICEREMOVED;
       if (cpuWaitMode == 2) return S_OK; // no completion: caller's bounded wait times out
+      switch (cpuWaitMode) {
+      case 4: return E_FAIL;
+      case 5: return E_OUTOFMEMORY;
+      case 6: return D3DDDIERR_OUTOFVIDEOMEMORY;
+      case 7: return E_INVALIDARG;
+      case 8: return DXGI_ERROR_DEVICE_REMOVED;
+      case 9: return HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED);
+      }
       values[a->ObjectHandleArray[0] - 0x100] = cpuWaitMode == 3 ? UINT64_MAX : *a->FenceValueArray;
       CHECK(SetEvent(a->hAsyncEvent)); return S_OK;
    };
@@ -184,12 +192,21 @@ void runtime_queue_contracts()
    CHECK(a.gpu_sync(a.context, graphics, false, 1, &fence.handle, &wait) == VK_ERROR_DEVICE_LOST);
    failGpu = false;
    CHECK(a.wait_cpu(a.context, fence.token, 9, 0) == VK_TIMEOUT && !cpuWaits);
-   for (cpuWaitMode = 0; cpuWaitMode < 4; ++cpuWaitMode) {
+   for (cpuWaitMode = 0; cpuWaitMode < 10; ++cpuWaitMode) {
       values[fence.handle - 0x100] = 3;
-      VkResult expected = cpuWaitMode == 0 ? VK_SUCCESS : cpuWaitMode == 2 ? VK_TIMEOUT : VK_ERROR_DEVICE_LOST;
+      VkResult expected = cpuWaitMode == 0 ? VK_SUCCESS :
+         cpuWaitMode == 2 ? VK_TIMEOUT :
+         cpuWaitMode == 5 ? VK_ERROR_OUT_OF_HOST_MEMORY :
+         cpuWaitMode == 6 ? VK_ERROR_OUT_OF_DEVICE_MEMORY :
+         cpuWaitMode == 1 || cpuWaitMode == 3 || cpuWaitMode == 8 ? VK_ERROR_DEVICE_LOST :
+         VK_ERROR_UNKNOWN;
+      const UINT live = liveFences;
       CHECK(a.wait_cpu(a.context, fence.token, 9, 1) == expected);
+      CHECK(liveFences == live);
       DWORD flags; CHECK(!GetHandleInformation(lastWaitEvent, &flags));
    }
+   cpuWaitMode = 0;
+   values[fence.handle - 0x100] = UINT64_MAX;
    CHECK(a.wait_cpu(a.context, fence.token, 1, 0) == VK_ERROR_DEVICE_LOST); // all-ones before wait
    values[fence.handle - 0x100] = 3;
    CHECK(a.signal_cpu(a.context, fence.token, 4) == VK_SUCCESS && cpuSignals == 1 && *fence.value == 4);
