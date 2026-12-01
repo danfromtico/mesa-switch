@@ -2848,26 +2848,31 @@
       "kind": "shader-creation-device-removal",
       "affected_scopes": [
         "tgd3d-interface-negotiation",
-        "shader-creation"
+        "shader-creation",
+        "nvk-nak-compiler"
       ],
       "trigger": "msedgewebview2.exe startup on one-use global-modern boot132713.",
-      "cause": "Reproduced on boot133445 after SearchHost repair: three msedgewebview2 GPU processes report E_FAIL at shader creation, then D3D11 removes those devices. The subsequent observed WebView GPU process loads D3D10Warp without tgd3d. Dedicated error trace is complete; general startup trace hit capacity before these errors, so the failing shader input is still missing.",
+      "cause": "Full failure inputs captured on boot133806. Same shaders compile through three CPU ABIs. Isolated Edge with per-process modern DDI on Q27 boot133989 reproduces NAK panic at NirInstrPrinter::new().unwrap(), from_nir.rs:432:55, before normal translation. Windows printer uses a filesystem-backed memstream even when annotations are disabled. Temporary-file access failure is the identified mechanism; no-temp regression and repaired browser hardware qualification pending.",
       "daily_workaround": "Use the latest accepted Q27 stack until global-modern shader creation is repaired and qualified.",
       "close_when": "Preserve and diagnose the failing shader, validate correct HRESULT and hardware rendering for the affected app under once permission.",
       "resolution": null,
       "evidence": [
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json",
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-nir-printer-133806.json"
       ],
       "evidence_hashes": {
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-global-modern-132713.json": "10c9b8620977237ec8a3c3e50b0497fe9286ae59bcd70f2aa2a62759f802d188",
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json": "e9452ddfd32683f6d13825f8ee0e29542c637e5b61ae7803656bc56d62334848"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-shared-fix-webview-133445.json": "e9452ddfd32683f6d13825f8ee0e29542c637e5b61ae7803656bc56d62334848",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-nir-printer-133806.json": "477a92643771fea5c2e085ad90681d6c9a944e8e566551317a58ca779aa26293"
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true,
       "related_boots": [
         132713,
-        133445
+        133445,
+        133806,
+        133989
       ]
     }
   ],

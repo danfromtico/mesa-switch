@@ -404,7 +404,7 @@ struct ShaderFromNir<'a> {
     end_block_id: u32,
     ssa_map: FxHashMap<u32, Vec<SSAValue>>,
     saturated: FxHashSet<*const nir_def>,
-    nir_instr_printer: NirInstrPrinter,
+    nir_instr_printer: Option<NirInstrPrinter>,
 }
 
 impl<'a> ShaderFromNir<'a> {
@@ -429,7 +429,12 @@ impl<'a> ShaderFromNir<'a> {
             end_block_id: 0,
             ssa_map: Default::default(),
             saturated: Default::default(),
-            nir_instr_printer: NirInstrPrinter::new().unwrap(),
+            // On Windows the printer's memstream creates a temporary file.
+            // Ordinary compilation must also work in sandboxes that forbid
+            // filesystem writes; only request the printer for annotations.
+            nir_instr_printer: DEBUG
+                .annotate()
+                .then(|| NirInstrPrinter::new().unwrap()),
         }
     }
 
@@ -4403,9 +4408,12 @@ impl<'a> ShaderFromNir<'a> {
 
         let mut goto = None;
         for ni in nb.iter_instr_list() {
-            if DEBUG.annotate() && ni.type_ != nir_instr_type_phi {
-                let annotation = self
-                    .nir_instr_printer
+            if let Some(printer) = self
+                .nir_instr_printer
+                .as_mut()
+                .filter(|_| ni.type_ != nir_instr_type_phi)
+            {
+                let annotation = printer
                     .instr_to_string(ni)
                     .unwrap()
                     .split_whitespace()
