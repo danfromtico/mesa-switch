@@ -1,0 +1,139 @@
+{
+    "installed":  {
+                      "entry":  "C:\\Program Files\\SwitchWOA-GpuBoot\\Native-Boot.ps1",
+                      "revision":  "39fc797e61f91f4f245efa76e26cd149b02ccc66b989a16171c20f6f0c0c7708",
+                      "open_faults":  42,
+                      "gpu_permission_modified":  false
+                  },
+    "before":  {
+                   "utc":  "2026-12-01T08:36:26.1205633Z",
+                   "boot":  131625,
+                   "code":  0,
+                   "sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                   "inf":  "oem9.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  false,
+                   "oneTime":  true,
+                   "token":  0,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  1424,
+                                       "proc":  "dwm",
+                                       "start":  "2026-12-01T08:03:43.9869609Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+                                   },
+                                   {
+                                       "pid":  1424,
+                                       "proc":  "dwm",
+                                       "start":  "2026-12-01T08:03:43.9869609Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1424,
+                                       "proc":  "dwm",
+                                       "start":  "2026-12-01T08:03:43.9869609Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+                                   },
+                                   {
+                                       "pid":  5800,
+                                       "proc":  "explorer",
+                                       "start":  "2026-12-01T08:04:17.9135817Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+                                   },
+                                   {
+                                       "pid":  5800,
+                                       "proc":  "explorer",
+                                       "start":  "2026-12-01T08:04:17.9135817Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  5800,
+                                       "proc":  "explorer",
+                                       "start":  "2026-12-01T08:04:17.9135817Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+                                   }
+                               ],
+                   "latest_system":  131705
+               },
+    "after":  {
+                  "utc":  "2026-12-01T08:36:32.9059949Z",
+                  "boot":  131625,
+                  "code":  0,
+                  "sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                  "inf":  "oem9.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1424,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T08:03:43.9869609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+                                  },
+                                  {
+                                      "pid":  1424,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T08:03:43.9869609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1424,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T08:03:43.9869609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+                                  },
+                                  {
+                                      "pid":  5800,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T08:04:17.9135817Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+                                  },
+                                  {
+                                      "pid":  5800,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T08:04:17.9135817Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5800,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T08:04:17.9135817Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+                                  }
+                              ],
+                  "latest_system":  131705
+              },
+    "data_check_passed":  true
+}

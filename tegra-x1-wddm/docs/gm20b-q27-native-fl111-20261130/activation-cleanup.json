@@ -1,0 +1,30 @@
+{
+  "state": {
+    "boot": 131625,
+    "archive_present": false,
+    "removed_tasks": 3,
+    "permanent": true,
+    "owned_tasks_remaining": 0,
+    "one_time": false,
+    "stage_present": false,
+    "account_cache_present": true,
+    "gpu": 0,
+    "selected_core_present": true
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/cleanup-selected-stage.stdout",
+    "sha256": "da9c5885c943778ecef8f8cf0da76f96f1c8f1d6a21aacac3d2fb327393369dd"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/device-final.zip",
+    "sha256": "2470d0d03488f7a297a443b0cc8815fada7dbc085a84b7be29f2fc0dd2893f10"
+  },
+  "archived_files": 710,
+  "final_state": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/device-final/final-selected.json",
+    "sha256": "e591662b20d6231acfe514c01d469d5fb15670f81f8883ee952a0198e15d8c9e"
+  },
+  "new_selected_core_and_account_cache_retained": true,
+  "previous_components_retained": true,
+  "previous_source": "b8bda034c02e6675d4529218a6a6f22f031576ff"
+}
