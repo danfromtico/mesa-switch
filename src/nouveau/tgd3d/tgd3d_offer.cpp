@@ -14,46 +14,83 @@ static HRESULT residency_result(Device *dev, HRESULT hr)
    return hr;
 }
 
+static HRESULT residency_error(Device *dev, UINT phase, UINT count, HRESULT hr)
+{
+   if (FAILED(hr))
+      trace(TGD3D_TRACE_RESIDENCY_ERROR, hr, (uint64_t(phase) << 32) | count,
+            reinterpret_cast<uintptr_t>(dev));
+   return hr;
+}
+
+static HRESULT owner_error(const Resource *res, UINT index, UINT reason, HRESULT hr, bool readable = true)
+{
+   trace(TGD3D_TRACE_RESIDENCY_OWNER, hr, (uint64_t(reason) << 32) | index,
+         reinterpret_cast<uintptr_t>(res));
+   // An invalid or foreign owner must never be dereferenced for diagnostics.
+   if (readable) {
+      const auto *owner = resource_runtime(res);
+      bool mapped = false;
+      for (const auto &map : res->maps) mapped |= map.mapped;
+      const UINT state = (owner ? 1u : 0u) | (runtime_is_offered(owner) ? 2u : 0u) |
+         (res->bufferMapped ? 4u : 0u) | (mapped ? 8u : 0u) |
+         ((res->slice && res->slice.chunk->videoWrites) ? 16u : 0u) |
+         (res->primary ? 32u : 0u) | (runtime_is_displayable(owner) ? 64u : 0u);
+      trace(TGD3D_TRACE_RESIDENCY_FLAGS, hr, (uint64_t(res->misc) << 32) | res->usage,
+            (uint64_t(res->bind) << 32) | state);
+   }
+   return hr;
+}
+
 static HRESULT owners(Device *dev, const DXGI_DDI_HRESOURCE *resources, UINT count,
                        bool offered, RuntimeResource **out)
 {
    if (count && !resources) return E_INVALIDARG;
    for (UINT i = 0; i < count; ++i) {
       const auto *res = reinterpret_cast<const Resource *>(resources[i]);
-      if (!res || res->dev != dev || res->usage == D3D10_DDI_USAGE_IMMUTABLE || res->bufferMapped ||
-          (res->slice && res->slice.chunk->videoWrites))
-         return E_INVALIDARG;
-      for (const auto &map : res->maps) if (map.mapped) return E_INVALIDARG;
+      if (!res || res->dev != dev)
+         return owner_error(res, i, 1, E_INVALIDARG, false);
+      if (res->usage == D3D10_DDI_USAGE_IMMUTABLE)
+         return owner_error(res, i, 2, E_INVALIDARG);
+      if (res->bufferMapped || (res->slice && res->slice.chunk->videoWrites))
+         return owner_error(res, i, 3, E_INVALIDARG);
+      for (const auto &map : res->maps)
+         if (map.mapped) return owner_error(res, i, 4, E_INVALIDARG);
       /* Offering shared resources requires keyed-mutex ownership. The current
        * device cannot create keyed-mutex resources and must not offer an
        * ordinary shared surface that another process may still be accessing. */
       if (res->misc & (D3D10_DDI_RESOURCE_MISC_SHARED |
-                       D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE)) return E_INVALIDARG;
+                       D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE))
+         return owner_error(res, i, 5, E_INVALIDARG);
       out[i] = resource_runtime(res);
-      if (!out[i]) return DXGI_ERROR_UNSUPPORTED;
-      if (runtime_is_offered(out[i]) != offered) return E_INVALIDARG;
+      if (!out[i]) return owner_error(res, i, 6, DXGI_ERROR_UNSUPPORTED);
+      if (runtime_is_offered(out[i]) != offered) return owner_error(res, i, 7, E_INVALIDARG);
    }
    return S_OK;
 }
 
 static HRESULT APIENTRY OfferResources(DXGI_DDI_ARG_OFFERRESOURCES *args)
 {
-   if (!args || !args->hDevice || args->Priority < D3DDDI_OFFER_PRIORITY_LOW ||
-       args->Priority > D3DDDI_OFFER_PRIORITY_HIGH) return E_INVALIDARG;
+   if (!args || !args->hDevice) return E_INVALIDARG;
+   if (args->Priority < D3DDDI_OFFER_PRIORITY_LOW || args->Priority > D3DDDI_OFFER_PRIORITY_HIGH) {
+      trace(TGD3D_TRACE_RESIDENCY_ERROR, E_INVALIDARG, (UINT64_C(1) << 32) | args->Resources, args->Priority);
+      return E_INVALIDARG;
+   }
    auto *dev = DD(args->hDevice);
-   if (FAILED(dev->lost)) return dev->lost;
+   if (FAILED(dev->lost)) return residency_error(dev, 2, args->Resources, dev->lost);
    if (!args->Resources) return S_OK;
-   if (!dev->nvk || !dev->kt.pfnOfferAllocationsCb) return DXGI_ERROR_UNSUPPORTED;
+   if (!dev->nvk || !dev->kt.pfnOfferAllocationsCb)
+      return residency_error(dev, 3, args->Resources, DXGI_ERROR_UNSUPPORTED);
    std::unique_ptr<RuntimeResource *[]> list(new (std::nothrow) RuntimeResource *[args->Resources]);
-   if (!list) return E_OUTOFMEMORY;
+   if (!list) return residency_error(dev, 4, args->Resources, E_OUTOFMEMORY);
    HRESULT hr = owners(dev, args->pResources, args->Resources, false, list.get());
-   if (FAILED(hr)) return hr;
+   if (FAILED(hr)) return residency_error(dev, 5, args->Resources, hr);
    hr = flush(dev, true); // real NVK submission -> runtime GPU wait; no CPU render-fence completion
-   if (FAILED(hr) || FAILED(dev->lost)) return FAILED(hr) ? hr : dev->lost;
+   if (FAILED(hr) || FAILED(dev->lost))
+      return residency_error(dev, 6, args->Resources, FAILED(hr) ? hr : dev->lost);
    for (UINT i = 0; i < args->Resources; ++i) {
       auto *res = reinterpret_cast<Resource *>(args->pResources[i]);
       resource_slice_detach(res);
-      if (FAILED(dev->lost)) return dev->lost;
+      if (FAILED(dev->lost)) return residency_error(dev, 7, args->Resources, dev->lost);
       if (res->slice) slice_unmap(dev, res->slice);
    }
    hr = runtime_offer(dev, list.get(), args->Resources, args->Priority);
@@ -62,23 +99,24 @@ static HRESULT APIENTRY OfferResources(DXGI_DDI_ARG_OFFERRESOURCES *args)
          resource_unbind(dev, reinterpret_cast<Resource *>(args->pResources[i]));
    /* On failure the resource remains usable. Its next CPU access remaps via
     * slice_map; no stale mapping survives a dropped Lock2 mapping. */
-   return residency_result(dev, hr);
+   return residency_error(dev, 8, args->Resources, residency_result(dev, hr));
 }
 
 static HRESULT APIENTRY ReclaimResources(DXGI_DDI_ARG_RECLAIMRESOURCES *args)
 {
    if (!args || !args->hDevice) return E_INVALIDARG;
    auto *dev = DD(args->hDevice);
-   if (FAILED(dev->lost)) return dev->lost;
+   if (FAILED(dev->lost)) return residency_error(dev, 0x102, args->Resources, dev->lost);
    if (!args->Resources) return S_OK;
-   if (!dev->nvk) return DXGI_ERROR_UNSUPPORTED;
+   if (!dev->nvk) return residency_error(dev, 0x103, args->Resources, DXGI_ERROR_UNSUPPORTED);
    std::unique_ptr<RuntimeResource *[]> list(new (std::nothrow) RuntimeResource *[args->Resources]);
-   if (!list) return E_OUTOFMEMORY;
+   if (!list) return residency_error(dev, 0x104, args->Resources, E_OUTOFMEMORY);
    HRESULT hr = owners(dev, args->pResources, args->Resources, true, list.get());
-   if (SUCCEEDED(hr)) hr = runtime_reclaim(dev, list.get(), args->Resources, args->pDiscarded);
+   if (FAILED(hr)) return residency_error(dev, 0x105, args->Resources, hr);
+   hr = runtime_reclaim(dev, list.get(), args->Resources, args->pDiscarded);
    /* Successful reclaim proves the paging fence, not render-fence completion.
     * Buffers/staging surfaces reacquire their CPU mapping only on CPU access. */
-   return residency_result(dev, hr);
+   return residency_error(dev, 0x108, args->Resources, residency_result(dev, hr));
 }
 
 void dxgi_fill_residency13(DXGI1_3_DDI_BASE_FUNCTIONS *table)

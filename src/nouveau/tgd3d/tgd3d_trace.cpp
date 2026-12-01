@@ -48,7 +48,8 @@ bool enabled(Provider &p, USHORT id, EVENT_DESCRIPTOR *descriptor)
    // Retain the first removal stack in an error-only boot capture without
    // resource-creation and per-frame informational traffic.
    if (id == TGD3D_TRACE_ERROR || id == TGD3D_TRACE_COMPLETION_QUERY ||
-       id == TGD3D_TRACE_COMPLETION_DEVICE)
+       id == TGD3D_TRACE_COMPLETION_DEVICE ||
+       (id >= TGD3D_TRACE_RESIDENCY_ERROR && id <= TGD3D_TRACE_RESIDENCY_RUNTIME))
       descriptor->Level = 2;
    return EventEnabled(p.handle, descriptor);
 }

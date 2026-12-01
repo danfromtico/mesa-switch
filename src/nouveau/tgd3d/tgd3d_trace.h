@@ -66,6 +66,18 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_PRESENT1_BATCH = 47, /* Includes pre-validation rejection: arg0 surface count << 32 | Reserved,
                                      * arg1 flags << 32 | destination-present. E_PENDING entry, HRESULT return. */
    TGD3D_TRACE_COMPLETION_DEVICE = 48, /* Error: raw VkResult, Device address, private timeline handle. */
+   TGD3D_TRACE_RESIDENCY_ERROR = 49, /* Failure only: phase << 32 | count, Device address.
+                                      * Phase 1 reports invalid priority in arg1; reclaim phases add 0x100. */
+   TGD3D_TRACE_RESIDENCY_OWNER = 50, /* reason << 32 | index, Resource address. Reasons:
+                                      * 1 null/foreign, 2 immutable, 3 buffer mapped, 4 texture mapped,
+                                      * 5 shared/displayable, 6 no runtime owner, 7 offered state. */
+   TGD3D_TRACE_RESIDENCY_FLAGS = 51, /* misc << 32 | usage, bind << 32 | state bits:
+                                      * 1 owner, 2 offered, 4 buffer map, 8 texture map, 16 video write,
+                                      * 32 primary, 64 displayable. Only for a validated Resource owner. */
+   TGD3D_TRACE_RESIDENCY_RUNTIME = 52, /* rejected mask << 32 | index, RuntimeResource address.
+                                       * 1 null, 2 dead, 4 unassociated, 8 no allocation, 16 device,
+                                       * 32 paging queue, 64 offered state; 128 expects offered;
+                                       * 256 primary, 512 displayable. */
 };
 
 enum tgd3d_mpo1_stage {

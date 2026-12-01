@@ -717,9 +717,15 @@ static HRESULT validate_residency_owners(Device *dev, RuntimeResource *const *re
    if (count && !resources) return E_INVALIDARG;
    for (UINT i = 0; i < count; ++i) {
       const RuntimeResource *p = resources[i];
-      if (!p || p->dead || !p->associated || !p->memory.allocation ||
-          p->device != dev->hRTDevice.handle || p->queue != dev->pagingQueue || p->offered != offered)
+      const UINT invalid = !p ? 1u : (p->dead ? 2u : 0u) | (!p->associated ? 4u : 0u) |
+         (!p->memory.allocation ? 8u : 0u) | (p->device != dev->hRTDevice.handle ? 16u : 0u) |
+         (p->queue != dev->pagingQueue ? 32u : 0u) | (p->offered != offered ? 64u : 0u);
+      if (invalid) {
+         trace(TGD3D_TRACE_RESIDENCY_RUNTIME, E_INVALIDARG,
+               (uint64_t(invalid | (offered ? 128u : 0u)) << 32) | i,
+               reinterpret_cast<uintptr_t>(p));
          return E_INVALIDARG;
+      }
    }
    return S_OK;
 }
@@ -732,8 +738,13 @@ HRESULT runtime_offer(Device *dev, RuntimeResource *const *resources, UINT count
    HRESULT hr = validate_residency_owners(dev, resources, count, false);
    if (FAILED(hr) || !count) return hr;
    for (UINT i = 0; i < count; ++i)
-      if (resources[i]->primary || runtime_is_displayable(resources[i]))
+      if (resources[i]->primary || runtime_is_displayable(resources[i])) {
+         const UINT flags = (resources[i]->primary ? 256u : 0u) |
+            (runtime_is_displayable(resources[i]) ? 512u : 0u);
+         trace(TGD3D_TRACE_RESIDENCY_RUNTIME, DXGI_ERROR_UNSUPPORTED,
+               (uint64_t(flags) << 32) | i, reinterpret_cast<uintptr_t>(resources[i]));
          return DXGI_ERROR_UNSUPPORTED;
+      }
    if (!dev->kt.pfnOfferAllocationsCb) return DXGI_ERROR_UNSUPPORTED;
    std::unique_ptr<D3DKMT_HANDLE[]> handles(new (std::nothrow) D3DKMT_HANDLE[count]);
    if (!handles) return E_OUTOFMEMORY;
