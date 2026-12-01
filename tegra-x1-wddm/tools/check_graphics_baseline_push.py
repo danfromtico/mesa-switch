@@ -188,7 +188,8 @@ def retained_reports(commit):
             raise RuntimeError("The earlier baseline must identify one working comparison control.")
         paths.add(str(PurePosixPath(previous).parent / controls[0]["evidence_file"]))
     for fault in ledger["faults"]:
-        paths.update(ref.split("#", 1)[0] for ref in fault["evidence"])
+        paths.update(ref.split("#", 1)[0] if isinstance(ref, str) else ref["file"]
+                     for ref in fault["evidence"])
         repair = fault.get("verified_fix")
         if repair:
             paths.update(repair[field] for field in ("causal_evidence_file", "code_review_file", "build_file"))
