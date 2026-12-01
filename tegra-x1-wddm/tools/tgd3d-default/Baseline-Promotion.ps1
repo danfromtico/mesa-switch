@@ -368,7 +368,41 @@ function Assert-SwitchPresentationComparison($Evidence, $Previous, $Comparison) 
     if ($assessed.Count -ne $Comparison.inherited_faults.Count) { throw 'Every inherited fault needs a scoped assessment' }
 }
 
-function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Candidate, [string]$Directory, $Previous, [string]$PreviousQualification) {
+function Assert-SwitchOwnerApproval($Ledger, $Evidence, [string]$EvidenceSha256, [string]$Qualification, $Previous) {
+    # The owner explicitly accepted this already published package. Pin the
+    # original documents; an owner-manual label on another candidate grants nothing.
+    $qualificationHash='8de331799e5715a4c176468e186ebc92c1e68aa04a84b8abae884e2bd328cc89'
+    $approvalHash='40d00235fcaa440c4b49a69bd6ab364d6d97d29c7907d58ab65a35df98d7bfe5'
+    $acceptance=$Evidence.acceptance
+    if ($EvidenceSha256 -cne $qualificationHash -or
+        $acceptance.mode -cne 'owner-manual' -or $acceptance.evidence_file -cne 'owner-acceptance.json' -or
+        $acceptance.evidence_sha256 -cne $approvalHash -or
+        $Evidence.source_commit -cne '87a1e88e32c09b8ea4fa76edf27b69c509b7b98e') {
+        throw 'No registered owner approval for this exact qualification'
+    }
+    $saved=Read-SwitchEvidence $Qualification
+    if ($saved.Sha256 -cne $qualificationHash) { throw 'Owner-approved qualification bytes changed' }
+    $path=Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($Qualification))) $acceptance.evidence_file
+    $approval=Read-SwitchEvidence $path
+    if ($approval.Sha256 -cne $approvalHash) { throw 'Owner approval receipt bytes changed' }
+    $decision=$approval.Data
+    if ($decision.schema -ne 1 -or $decision.decision -cne 'accept-baseline-and-publish' -or
+        $decision.source_commit -cne $Evidence.source_commit -or
+        $decision.previous_source_commit -cne $Evidence.base_commit -or
+        !$Previous -or $Previous.source_commit -cne $Evidence.base_commit -or
+        $decision.directory -cne $Evidence.directory -or
+        !(Test-SwitchSameProfile $decision.components $Evidence.components)) {
+        throw 'Owner approval differs from the selected source or components'
+    }
+    foreach ($fault in @($Ledger.faults | Where-Object status -ceq 'open')) {
+        if ($fault.id -cnotin $decision.open_faults_retained) {
+            throw "Owner approval does not cover new open fault: $($fault.id)"
+        }
+    }
+    Assert-SwitchCaseFiles $Evidence $Qualification
+}
+
+function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Candidate, [string]$Directory, $Previous, [string]$PreviousQualification, [string]$Qualification) {
     if ($Evidence.PSObject.Properties['legacy_predecessor_sha256']) {
         $Previous=Resolve-SwitchLegacyPredecessor $Previous $Evidence.legacy_predecessor_sha256 $PreviousQualification
     }
@@ -422,6 +456,10 @@ function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Ca
         }
     }
     if ($trial.boot_record -notin @($Evidence.cases.before_boot)) { throw 'The selected one-time desktop was not tested' }
+    if ($Evidence.acceptance.mode -ceq 'owner-manual') {
+        Assert-SwitchOwnerApproval $Ledger $Evidence $EvidenceSha256 $Qualification $Previous
+        return
+    }
     $open = @($Ledger.faults | Where-Object status -ceq 'open')
     $comparison = @()
     if ($Ledger.PSObject.Properties['baseline_comparisons']) {
@@ -490,6 +528,7 @@ function Assert-SwitchCaseFiles($Evidence,[string]$Qualification) {
     if ($Evidence.change_kind -ceq 'verified-fix' -and $Evidence.verified_fix.PSObject.Properties['scope']) {
         $records += @($Evidence.verified_fix.evidence)
     }
+    if ($Evidence.acceptance.mode -ceq 'owner-manual') { $records += $Evidence.acceptance }
     foreach($record in $records){
         if ($record.evidence_file -notmatch '^[a-z0-9][a-z0-9_./-]*$' -or $record.evidence_file.Split('/') -contains '..') { throw 'A qualification record needs a relative evidence file' }
         $path=Join-Path $parent $record.evidence_file

@@ -186,7 +186,7 @@ if ($e.Data.PSObject.Properties['legacy_predecessor_sha256']) {
     $priorBaseline=Resolve-SwitchLegacyPredecessor $priorBaseline $e.Data.legacy_predecessor_sha256 $previousQualification
 }
 if($priorBaseline.source_commit -ne $e.Data.base_commit){throw 'Candidate evidence was collected relative to a different accepted source'}
-Assert-SwitchPromotion $ledger $e.Data $e.Sha256 $profile $directory $priorBaseline $previousQualification
+Assert-SwitchPromotion $ledger $e.Data $e.Sha256 $profile $directory $priorBaseline $previousQualification (Join-Path $root $Qualification)
 Assert-SwitchChangedComponentLoads $priorBaseline.components $profile $e.Data
 Assert-SwitchCaseFiles $e.Data (Join-Path $root $Qualification)
 & git -C $root merge-base --is-ancestor $e.Data.base_commit $e.Data.source_commit
@@ -220,6 +220,9 @@ if ($Action -eq 'Publish') {
     if($e.Data.trial.arm64x_implementation){
         $paths+=@($prefix+$e.Data.trial.arm64x_implementation.evidence_file)
     }
+    if($e.Data.acceptance.mode -ceq 'owner-manual'){
+        $paths+=@($prefix+$e.Data.acceptance.evidence_file)
+    }
     if($e.Data.PSObject.Properties['baseline_cases']){
         $paths+=@($e.Data.baseline_cases | ForEach-Object {$prefix+$_.evidence_file})
     }
@@ -242,5 +245,5 @@ if ($Action -eq 'Publish') {
     & git -C $root push origin ("$head"+':refs/heads/tgd3d-vulkan')
     if ($LASTEXITCODE) { throw 'Baseline publication failed' }
 }
-[pscustomobject]@{action=$Action;source_commit=$e.Data.source_commit;qualification_sha256=$e.Sha256;ledger_sha256=$policyBytes.Sha256}
+[pscustomobject]@{action=$Action;source_commit=$e.Data.source_commit;qualification_sha256=$e.Sha256;ledger_sha256=$policyBytes.Sha256;acceptance_mode=if($e.Data.acceptance.mode -ceq 'owner-manual'){'owner-manual'}else{'automatic'}}
 }finally{if($selectionLock){$selectionLock.Dispose()}}

@@ -37,6 +37,7 @@ jobs:
         run: |
           ./tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1 -Action CheckLedger
           ./tegra-x1-wddm/tools/tgd3d-default/tests/Test-BaselinePromotion.ps1
+          ./tegra-x1-wddm/tools/tgd3d-default/tests/Test-OwnerApproval.ps1
           python ./tegra-x1-wddm/tools/tgd3d-default/tests/test_baseline_publication.py
           if ($LASTEXITCODE) { throw 'Baseline Git publication contracts failed' }
       - name: Verify any newly selected baseline
@@ -61,5 +62,8 @@ jobs:
               if ($LASTEXITCODE -or $transitions.Count) { throw 'Install the first verifier separately from a change in accepted policy data' }
               ./tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1 -Action CheckPublication
             }
-          } else { ./tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1 -Action CheckPublication }
+          }
+          # Check the selected package even when this push only updates policy.
+          # A pinned owner approval still verifies the original hardware receipts.
+          ./tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1 -Action CheckPublication
           exit 0

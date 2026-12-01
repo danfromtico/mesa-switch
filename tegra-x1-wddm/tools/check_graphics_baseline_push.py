@@ -164,6 +164,9 @@ def retained_reports(commit):
         arm64x = data.get("trial", {}).get("arm64x_implementation")
         if arm64x:
             reports.append(arm64x)
+        acceptance = data.get("acceptance") or {}
+        if acceptance.get("mode") == "owner-manual":
+            reports.append(acceptance)
         if data.get("change_kind") == "verified-fix":
             reports += (data.get("verified_fix") or {}).get("evidence") or []
         paths.update(str(PurePosixPath(qualification).parent / row["evidence_file"]) for row in reports)
