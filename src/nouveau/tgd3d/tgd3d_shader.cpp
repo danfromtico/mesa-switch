@@ -864,15 +864,15 @@ VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<c
 void shader_fill_table(D3D10DDI_DEVICEFUNCS *t)
 {
    t->pfnCalcPrivateShaderSize = CalcPrivateShaderSize;
-   t->pfnCreateVertexShader = CreateVertexShader;
-   t->pfnCreateGeometryShader = CreateGeometryShader;
-   t->pfnCreatePixelShader = CreatePixelShader;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateVertexShader, CreateVertexShader);
+   TGD3D_DEVICE_ENTRY(t, pfnCreateGeometryShader, CreateGeometryShader);
+   TGD3D_DEVICE_ENTRY(t, pfnCreatePixelShader, CreatePixelShader);
    t->pfnCalcPrivateGeometryShaderWithStreamOutput = CalcPrivateGeometryShaderWithStreamOutput;
-   t->pfnCreateGeometryShaderWithStreamOutput = CreateGeometryShaderWithStreamOutput;
-   t->pfnDestroyShader = DestroyShader;
-   t->pfnVsSetShader = VsSetShader;
-   t->pfnGsSetShader = GsSetShader;
-   t->pfnPsSetShader = PsSetShader;
+   TGD3D_DEVICE_ENTRY(t, pfnCreateGeometryShaderWithStreamOutput, CreateGeometryShaderWithStreamOutput);
+   TGD3D_DEVICE_ENTRY(t, pfnDestroyShader, DestroyShader);
+   TGD3D_DEVICE_ENTRY(t, pfnVsSetShader, VsSetShader);
+   TGD3D_DEVICE_ENTRY(t, pfnGsSetShader, GsSetShader);
+   TGD3D_DEVICE_ENTRY(t, pfnPsSetShader, PsSetShader);
 }
 
 }

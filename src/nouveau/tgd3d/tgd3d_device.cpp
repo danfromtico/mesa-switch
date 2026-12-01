@@ -121,21 +121,25 @@ static bool device_teardown(Device *dev)
 void release_device(DeviceSlot *slot)
 {
    Device *dev = slot->state;
-   if (device_teardown(dev)) {
-      delete dev;
-   } else {
-      /* No work may subsequently be submitted through this runtime slot.
-       * Keep the real ICD children and their host owners alive on this
-       * terminal path. CloseAdapter must also keep their parent alive. */
-      Adapter *adapter = dev->adapter;
-      seal_runtime_owners(dev);
-      AcquireSRWLockExclusive(&adapter->teardownLock);
-      dev->nextUndrained = adapter->undrainedDevices;
-      adapter->undrainedDevices = dev;
-      ReleaseSRWLockExclusive(&adapter->teardownLock);
-      trace_message("Device teardown incomplete; retaining device until process exit");
+   bool destroyed;
+   {
+      DeviceDdiScope scope(dev);
+      destroyed = device_teardown(dev);
+      if (!destroyed) {
+         /* No work may subsequently be submitted through this runtime slot.
+          * Keep the real ICD children and their host owners alive on this
+          * terminal path. CloseAdapter must also keep their parent alive. */
+         Adapter *adapter = dev->adapter;
+         seal_runtime_owners(dev);
+         AcquireSRWLockExclusive(&adapter->teardownLock);
+         dev->nextUndrained = adapter->undrainedDevices;
+         adapter->undrainedDevices = dev;
+         ReleaseSRWLockExclusive(&adapter->teardownLock);
+         trace_message("Device teardown incomplete; retaining device until process exit");
+      }
+      slot->state = nullptr;
    }
-   slot->state = nullptr;
+   if (destroyed) delete dev;
 }
 
 static void APIENTRY DestroyDevice(D3D10DDI_HDEVICE hDevice)
@@ -147,10 +151,10 @@ static void APIENTRY DestroyDevice(D3D10DDI_HDEVICE hDevice)
 
 void device_fill_table(D3D10DDI_DEVICEFUNCS *table)
 {
-   table->pfnFlush = Flush;
-   table->pfnRelocateDeviceFuncs = RelocateDeviceFuncs;
-   table->pfnCheckFormatSupport = CheckFormatSupport;
-   table->pfnCheckMultisampleQualityLevels = CheckMultisampleQualityLevels;
+   TGD3D_DEVICE_ENTRY(table, pfnFlush, Flush);
+   TGD3D_DEVICE_ENTRY(table, pfnRelocateDeviceFuncs, RelocateDeviceFuncs);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckFormatSupport, CheckFormatSupport);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckMultisampleQualityLevels, CheckMultisampleQualityLevels);
    table->pfnDestroyDevice = DestroyDevice;
 }
 

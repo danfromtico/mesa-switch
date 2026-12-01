@@ -481,6 +481,18 @@ struct SubmittedCommands {
    std::vector<VkDescriptorPool> pools;
 };
 
+/* Trim notifications can enter from a runtime worker even for a device
+ * created with SINGLETHREADED. Keep its cache/resource walk in the same
+ * ownership domain as recording. Recursive entry is needed by the DDI11
+ * shims, which call the existing DDI10 table on the calling thread. */
+struct DeviceDdiMutex {
+   CRITICAL_SECTION section;
+   DeviceDdiMutex() { InitializeCriticalSection(&section); }
+   ~DeviceDdiMutex() { DeleteCriticalSection(&section); }
+   DeviceDdiMutex(const DeviceDdiMutex &) = delete;
+   DeviceDdiMutex &operator=(const DeviceDdiMutex &) = delete;
+};
+
 struct FrameStats {
    uint32_t draws = 0, renderPasses = 0, submits = 0;
    uint64_t uploadBytes = 0, copyBytes = 0, readbackBytes = 0;
@@ -491,6 +503,7 @@ struct Device : DeviceSlot {
    Device() : DeviceSlot{this} {}
    Device(const Device &) = delete;
    Device &operator=(const Device &) = delete;
+   DeviceDdiMutex ddiMutex;
    Device *nextUndrained = nullptr;
    RuntimeResource *parkedImages = nullptr;
    SRWLOCK runtimeOwnersLock = SRWLOCK_INIT;
@@ -630,6 +643,44 @@ struct RemovalOnlyErrorScope {
 
 static inline Device *D(D3D10DDI_HDEVICE h) { return static_cast<DeviceSlot *>(h.pDrvPrivate)->state; }
 static inline Device *DD(DXGI_DDI_HDEVICE h) { return reinterpret_cast<DeviceSlot *>(h)->state; }
+
+struct DeviceDdiScope {
+   Device *dev;
+   explicit DeviceDdiScope(Device *value) : dev(value) {
+      if (dev) EnterCriticalSection(&dev->ddiMutex.section);
+   }
+   ~DeviceDdiScope() {
+      if (dev) LeaveCriticalSection(&dev->ddiMutex.section);
+   }
+   DeviceDdiScope(const DeviceDdiScope &) = delete;
+   DeviceDdiScope &operator=(const DeviceDdiScope &) = delete;
+};
+
+static inline Device *ddi_scope_device(D3D10DDI_HDEVICE h)
+{
+   return h.pDrvPrivate ? D(h) : nullptr;
+}
+
+template<typename Args> static Device *ddi_scope_device(Args *args)
+{
+   return args && args->hDevice ? DD(args->hDevice) : nullptr;
+}
+
+template<typename Signature, Signature function> struct DeviceDdiEntry;
+template<typename Result, typename First, typename... Rest,
+         Result (APIENTRY *function)(First, Rest...)>
+struct DeviceDdiEntry<Result (APIENTRY *)(First, Rest...), function> {
+   static Result APIENTRY call(First first, Rest... rest) {
+      DeviceDdiScope scope(ddi_scope_device(first));
+      return function(first, rest...);
+   }
+};
+
+/* Leave CalcPrivate* free-threaded. Device destruction owns its lock inside
+ * release_device so the scope ends before the mutex itself is destroyed. */
+#define TGD3D_DEVICE_ENTRY(table, member, function) \
+   (table)->member = DeviceDdiEntry<decltype((table)->member), \
+      static_cast<decltype((table)->member)>(function)>::call
 static inline Resource *R(D3D10DDI_HRESOURCE h) { return static_cast<Resource *>(h.pDrvPrivate); }
 static inline bool runtime_private_allocations(const Device *dev)
 {

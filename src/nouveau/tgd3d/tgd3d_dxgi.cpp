@@ -379,7 +379,7 @@ void dxgi_fill_presentation12(DXGI1_2_DDI_BASE_FUNCTIONS *table, bool has_mpo)
    table->pfnRotateResourceIdentities = old.pfnRotateResourceIdentities;
    table->pfnBlt = old.pfnBlt;
    table->pfnResolveSharedResource = old.pfnResolveSharedResource;
-   table->pfnBlt1 = Blt1;
+   TGD3D_DEVICE_ENTRY(table, pfnBlt1, Blt1);
    dxgi_fill_residency12(table);
    /* Older Win8 revisions can lack the MPO tail. Follow the negotiated
     * macro, not the build number alone. Video opt-in claims no overlays. */
@@ -406,12 +406,12 @@ void dxgi_fill_presentation13(DXGI1_3_DDI_BASE_FUNCTIONS *table)
    table->pfnBlt = old.pfnBlt;
    table->pfnResolveSharedResource = old.pfnResolveSharedResource;
    dxgi_fill_residency13(table);
-   table->pfnBlt1 = Blt1;
-   table->pfnPresent1 = Present1;
-   table->pfnPresentMultiplaneOverlay = PresentMultiplaneOverlay;
-   table->pfnGetMultiplaneOverlayCaps = GetMultiplaneOverlayCaps;
-   table->pfnGetMultiplaneOverlayGroupCaps = GetMultiplaneOverlayGroupCaps;
-   table->pfnCheckPresentDurationSupport = CheckPresentDurationSupport;
+   TGD3D_DEVICE_ENTRY(table, pfnBlt1, Blt1);
+   TGD3D_DEVICE_ENTRY(table, pfnPresent1, Present1);
+   TGD3D_DEVICE_ENTRY(table, pfnPresentMultiplaneOverlay, PresentMultiplaneOverlay);
+   TGD3D_DEVICE_ENTRY(table, pfnGetMultiplaneOverlayCaps, GetMultiplaneOverlayCaps);
+   TGD3D_DEVICE_ENTRY(table, pfnGetMultiplaneOverlayGroupCaps, GetMultiplaneOverlayGroupCaps);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckPresentDurationSupport, CheckPresentDurationSupport);
    table->pfnReserved1 = table->pfnReserved2 = nullptr;
 }
 
@@ -428,9 +428,9 @@ void dxgi_fill_presentation14(DXGI1_4_DDI_BASE_FUNCTIONS *table)
    SAME(pfnGetMultiplaneOverlayCaps); SAME(pfnGetMultiplaneOverlayGroupCaps);
    SAME(pfnPresentMultiplaneOverlay); SAME(pfnPresent1); SAME(pfnCheckPresentDurationSupport);
 #undef SAME
-   table->pfnPresentMultiplaneOverlay1 = PresentMultiplaneOverlay1;
-   table->pfnCheckMultiplaneOverlayColorSpaceSupport = CheckMultiplaneOverlayColorSpaceSupport;
-   table->pfnTrimResidencySet = TrimResidencySet;
+   TGD3D_DEVICE_ENTRY(table, pfnPresentMultiplaneOverlay1, PresentMultiplaneOverlay1);
+   TGD3D_DEVICE_ENTRY(table, pfnCheckMultiplaneOverlayColorSpaceSupport, CheckMultiplaneOverlayColorSpaceSupport);
+   TGD3D_DEVICE_ENTRY(table, pfnTrimResidencySet, TrimResidencySet);
    /* Paired with typed WDDM2 device/context and residency negotiation.
     * A 1.3 table cannot supply the 1.4 MPO1 slot
     * tested by DWM's D3D11 runtime for single-plane MPO3 conversion. */
@@ -853,15 +853,15 @@ static HRESULT APIENTRY ResolveSharedResource(DXGI_DDI_ARG_RESOLVESHAREDRESOURCE
 
 void dxgi_fill_table(DXGI1_1_DDI_BASE_FUNCTIONS *t, bool has_resolve)
 {
-   t->pfnPresent = Present;
-   t->pfnGetGammaCaps = GetGammaCaps;
-   t->pfnSetDisplayMode = SetDisplayMode;
-   t->pfnSetResourcePriority = SetResourcePriority;
-   t->pfnQueryResourceResidency = QueryResourceResidency;
-   t->pfnRotateResourceIdentities = RotateResourceIdentities;
-   t->pfnBlt = Blt;
+   TGD3D_DEVICE_ENTRY(t, pfnPresent, Present);
+   TGD3D_DEVICE_ENTRY(t, pfnGetGammaCaps, GetGammaCaps);
+   TGD3D_DEVICE_ENTRY(t, pfnSetDisplayMode, SetDisplayMode);
+   TGD3D_DEVICE_ENTRY(t, pfnSetResourcePriority, SetResourcePriority);
+   TGD3D_DEVICE_ENTRY(t, pfnQueryResourceResidency, QueryResourceResidency);
+   TGD3D_DEVICE_ENTRY(t, pfnRotateResourceIdentities, RotateResourceIdentities);
+   TGD3D_DEVICE_ENTRY(t, pfnBlt, Blt);
    if (has_resolve)
-      t->pfnResolveSharedResource = ResolveSharedResource;
+      TGD3D_DEVICE_ENTRY(t, pfnResolveSharedResource, ResolveSharedResource);
 }
 
 }

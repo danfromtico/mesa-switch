@@ -83,14 +83,14 @@ static HRESULT APIENTRY ReclaimResources(DXGI_DDI_ARG_RECLAIMRESOURCES *args)
 
 void dxgi_fill_residency13(DXGI1_3_DDI_BASE_FUNCTIONS *table)
 {
-   table->pfnOfferResources = OfferResources;
-   table->pfnReclaimResources = ReclaimResources;
+   TGD3D_DEVICE_ENTRY(table, pfnOfferResources, OfferResources);
+   TGD3D_DEVICE_ENTRY(table, pfnReclaimResources, ReclaimResources);
 }
 
 void dxgi_fill_residency12(DXGI1_2_DDI_BASE_FUNCTIONS *table)
 {
-   table->pfnOfferResources = OfferResources;
-   table->pfnReclaimResources = ReclaimResources;
+   TGD3D_DEVICE_ENTRY(table, pfnOfferResources, OfferResources);
+   TGD3D_DEVICE_ENTRY(table, pfnReclaimResources, ReclaimResources);
 }
 
 uint64_t resource_last_use(const Resource *res)
@@ -131,12 +131,16 @@ HRESULT trim_memory(Device *dev)
    retire(dev); // only the actual completed queue value retires commands/slices
    if (FAILED(dev->lost)) return dev->lost;
    upload_trim(dev);
-   for (auto pool : dev->freePools) dev->vk.DestroyDescriptorPool(dev->vkdev, pool, nullptr);
-   dev->freePools.clear();
-   if (!dev->freeCommands.empty()) {
+   /* Stop publishing cached handles before calling an external destructor.
+    * A nested callback must never acquire a pool which is being destroyed. */
+   std::vector<VkDescriptorPool> pools;
+   pools.swap(dev->freePools);
+   for (auto pool : pools) dev->vk.DestroyDescriptorPool(dev->vkdev, pool, nullptr);
+   std::vector<VkCommandBuffer> commands;
+   commands.swap(dev->freeCommands);
+   if (!commands.empty()) {
       dev->vk.FreeCommandBuffers(dev->vkdev, dev->cmdPool,
-         static_cast<uint32_t>(dev->freeCommands.size()), dev->freeCommands.data());
-      dev->freeCommands.clear();
+         static_cast<uint32_t>(commands.size()), commands.data());
    }
    return dev->lost;
 }
@@ -177,8 +181,8 @@ HRESULT APIENTRY TrimResidencySet(DXGI_DDI_ARG_TRIMRESIDENCYSET *args)
        (args->TrimFlags.PeriodicTrim && args->TrimFlags.RestartPeriodicTrim)) return E_INVALIDARG;
    auto *dev = DD(args->hDevice);
    if (FAILED(dev->lost)) return dev->lost;
-   /* Use the runtime's serialized DDI entry. Do not dispatch allocation
-    * callbacks or access this list from a driver-created worker thread. */
+   /* The installed DDI entry also serializes runtime trim notifications;
+    * the runtime can skip its own lock for SINGLETHREADED devices. */
    const uint64_t done = dev->completed();
    if (FAILED(dev->lost)) return dev->lost;
    const uint64_t cutoff = dev->periodicTrimSequence;
