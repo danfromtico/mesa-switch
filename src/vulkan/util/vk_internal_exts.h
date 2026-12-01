@@ -161,6 +161,41 @@ struct nvk_tir_rendering_info {
 #define VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA (VkStructureType)1000001011
 #define VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA_cast struct nvk_tir_rendering_info
 
+/* Separate query: do not extend the size of the published UAV-only query.
+ * A nonzero mask additionally permits nvk_tir_rendering_info with one or
+ * more single-sample color views, no depth/stencil, and no resolve. The
+ * frontend supplies pixel-frequency shaders and an output-sample mask. */
+struct nvk_tir_color_properties {
+   VkStructureType sType;
+   void *pNext;
+   VkSampleCountFlags rasterSamples;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA (VkStructureType)1000001015
+#define VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA_cast struct nvk_tir_color_properties
+
+/* Forced raster1 with multisampled storage is a separate contract. Adding
+ * bit1 to rasterSamples above would change the meaning for older frontends,
+ * which did not distinguish ForcedSampleCount0 from1. */
+struct nvk_tir_msrt_properties {
+   VkStructureType sType;
+   void *pNext;
+   VkSampleCountFlags storageSamples;
+   VkBool32 typedResolve;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_MSRT_PROPERTIES_MESA (VkStructureType)1000001016
+#define VK_STRUCTURE_TYPE_NVK_TIR_MSRT_PROPERTIES_MESA_cast struct nvk_tir_msrt_properties
+
+/* D3D resolves a typeless allocation using the specified typed format.
+ * Keep the normal meta resolve ownership and state restoration; only its
+ * view interpretation differs from VkImage::format. */
+struct nvk_resolve_format_info {
+   VkStructureType sType;
+   const void *pNext;
+   VkFormat format;
+};
+#define VK_STRUCTURE_TYPE_NVK_RESOLVE_FORMAT_INFO_MESA (VkStructureType)1000001017
+#define VK_STRUCTURE_TYPE_NVK_RESOLVE_FORMAT_INFO_MESA_cast struct nvk_resolve_format_info
+
 /* Device-scoped, synchronous updates for the in-tree tgd3d frontend.
  * The receiver consumes the complete packet before returning. */
 #define NVK_TGD3D_STATE_VERSION 1u

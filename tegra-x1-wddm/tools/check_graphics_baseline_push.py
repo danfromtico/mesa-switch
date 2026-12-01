@@ -161,6 +161,9 @@ def retained_reports(commit):
     if selected.get("qualification_sha256"):
         data = json.loads(blob(commit, qualification))
         reports = data["cases"] + data.get("baseline_cases", []) + data["system_log"]["restarts"]
+        arm64x = data.get("trial", {}).get("arm64x_implementation")
+        if arm64x:
+            reports.append(arm64x)
         if data.get("change_kind") == "verified-fix":
             reports += (data.get("verified_fix") or {}).get("evidence") or []
         paths.update(str(PurePosixPath(qualification).parent / row["evidence_file"]) for row in reports)
@@ -179,11 +182,17 @@ def retained_reports(commit):
             registered = json.loads(blob(earlier, previous))
             paths.add(previous)
             reports = registered["cases"] + registered.get("baseline_cases", []) + registered["system_log"]["restarts"]
+            arm64x = registered.get("trial", {}).get("arm64x_implementation")
+            if arm64x:
+                reports.append(arm64x)
             reports += (registered.get("verified_fix") or {}).get("evidence") or []
             paths.update(str(PurePosixPath(previous).parent / row["evidence_file"]) for row in reports)
             previous = comparison["legacy_predecessor_file"]
         record = json.loads(blob(commit if comparison.get("legacy_predecessor_sha256") else earlier, previous))
         paths.add(previous)
+        arm64x = record.get("trial", {}).get("arm64x_implementation")
+        if arm64x:
+            paths.add(str(PurePosixPath(previous).parent / arm64x["evidence_file"]))
         if comparison.get("legacy_predecessor_sha256"):
             paths.update(str(PurePosixPath(previous).parent / row["evidence_file"]) for row in record["cases"])
             paths.update(str(PurePosixPath(previous).parent / name) for name in record["provenance"])

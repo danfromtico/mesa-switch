@@ -96,6 +96,7 @@ namespace tgd3d {
    X(CmdPipelineBarrier2) \
    X(CmdCopyBuffer) \
    X(CmdCopyImage) \
+   X(CmdResolveImage2) \
    X(CmdCopyBufferToImage) \
    X(CmdCopyImageToBuffer) \
    X(CmdBlitImage) \
@@ -148,6 +149,8 @@ namespace tgd3d {
 
 /* Loaded only when the matching extension is enabled. */
 #define TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X) \
+   X(CmdSetSampleLocationsEXT) \
+   X(CmdSetSampleLocationsEnableEXT) \
    X(ImportSemaphoreWin32HandleKHR) \
    X(GetMemoryHostPointerPropertiesEXT) \
    X(CmdSetTessellationDomainOriginEXT) \
@@ -231,6 +234,11 @@ struct VulkanCaps {
    uint32_t maxColorAttachments = 0;
    uint32_t maxViewports = 0;
    VkSampleCountFlags tirSamples = 0;
+   VkSampleCountFlags tirColorSamples = 0;
+   VkSampleCountFlags tirMsrtSamples = 0;
+   VkSampleCountFlags colorSamples = VK_SAMPLE_COUNT_1_BIT;
+   VkSampleCountFlags depthSamples = VK_SAMPLE_COUNT_1_BIT;
+   bool sampleLocations = false, sampleRateShading = false, typedResolve = false;
    VkSampleCountFlags attachmentlessSamples = VK_SAMPLE_COUNT_1_BIT;
    float maxSamplerAnisotropy = 1.0f;
    float timestampPeriod = 0.0f;

@@ -310,6 +310,32 @@ static bool link_tess_io(Shader *shader, ir::Builder &ir, ir::LowerIoPass &pass,
    return pass.resolvePatchConstantLocations(producer);
 }
 
+static void lower_forced_single_coverage(ir::Builder &builder)
+{
+   std::vector<ir::SsaDef> uses;
+   auto [first, last] = builder.getDeclarations();
+   for (auto it = first; it != last; ++it) {
+      if (it->getOpCode() == ir::OpCode::eDclInputBuiltIn &&
+          ir::BuiltIn(it->getOperand(it->getFirstLiteralOperandIndex())) == ir::BuiltIn::eSampleMask)
+         builder.getUses(it->getDef(), uses);
+   }
+   for (auto use : uses) {
+      const ir::Op load = builder.getOp(use);
+      if (load.getOpCode() != ir::OpCode::eInputLoad)
+         continue;
+      // GM20B center rasterization broadcasts coverage to the storage
+      // samples. D3D Forced1 exposes one coverage bit even when, for example,
+      // only output sample 1 is enabled. Preserve zero for helper pixels and
+      // leave the output coverage declaration and sample mask untouched.
+      const auto raw = builder.addBefore(use, load);
+      const auto zero = builder.makeConstant(0u);
+      const auto covered = builder.addBefore(use, ir::Op::INe(ir::ScalarType::eBool, raw, zero));
+      const auto single = builder.addBefore(use, ir::Op::Select(load.getType(), covered,
+                                                              builder.makeConstant(1u), zero));
+      builder.rewriteDef(use, single);
+   }
+}
+
 void reflect(Shader *shader, const ir::Builder &builder)
 {
    auto [begin, end] = builder.getDeclarations();
@@ -477,7 +503,7 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       in_classes = key;
    if (shader->stage == STAGE_PS) {
       out_classes = key & 0xffff;
-      dual_source = (key >> 31) != 0;
+      dual_source = (key & (UINT64_C(1) << 31)) != 0;
    }
    const std::vector<uint8_t> container = build_container(shader, in_classes, out_classes);
 
@@ -570,17 +596,20 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       return VK_NULL_HANDLE;
    }
    ir::legalizeIr(*ir, options);
+   if (shader->stage == STAGE_PS && (key & PS_FORCED_SINGLE_COVERAGE_BIT))
+      lower_forced_single_coverage(*ir);
    {
       ir::LowerIoPass pass(*ir);
       pass.lowerSampleCountToSpecConstant(0u);
-      // Resource creation currently supports only single-sample attachments.
-      // GetRenderTargetSampleCount also reads one for WARP's UAV-only draws
-      // when the forced coverage pattern has 4, 8 or 16 samples.
+      // Sample-info queries refer to storage samples, including Forced1+MSRT.
+      // UAV-only and single-sample color TIR still report one. The complete
+      // variant is already included in program and persistent-cache identity.
       auto [first, last] = ir->getDeclarations();
       for (auto it = first; it != last; ++it) {
          if (it->getOpCode() == ir::OpCode::eDclSpecConstant && UINT(it->getOperand(1)) == 0) {
             const auto def = it->getDef();
-            ir->rewriteDef(def, ir->makeConstant(1u));
+            const UINT samples = shader->stage == STAGE_PS ? UINT((key >> 32) & 15u) + 1 : 1;
+            ir->rewriteDef(def, ir->makeConstant(samples));
             break;
          }
       }

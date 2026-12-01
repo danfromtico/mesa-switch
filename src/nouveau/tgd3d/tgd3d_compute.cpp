@@ -150,7 +150,7 @@ static bool write_descriptor(Device *dev, uint32_t stageIndex, const ShaderBindi
          w.pTexelBufferView = &data.texel;
       } else {
          if (view) {
-            const bool arrayed = b.kind == 4 || b.kind == 6 || b.kind == 10;
+            const bool arrayed = b.kind == 4 || b.kind == 6 || b.kind == 8 || b.kind == 10;
             data.image.imageView = view_get(view, arrayed);
             if (!data.image.imageView) return false;
             if (stageIndex == STAGE_CS) image_use(dev, view->res->storage, writable);

@@ -83,18 +83,43 @@ static void adapter_caps_contracts()
          CHECK(!!CalcPrivateDeviceSize({&high}, &size) == !!(expected & (1u << level)));
       }
    };
-   /* FL11_1 stays opt-in by default until attachment-bound TIR is supported. */
+   /* Missing color-TIR support cannot be bypassed by an old environment
+    * override. Complete support is advertised by default for every process. */
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
    levels(7);
-   for (const wchar_t *value : {L"0", L"10", L"", L"true"}) {
-      CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", value));
-      levels(7);
-   }
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", L"1"));
+   levels(7);
+   constexpr VkSampleCountFlags color_tir =
+      VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT;
+   c.tirColorSamples = color_tir;
+   levels(7); // color TIR alone does not prove ordinary MSAA or Forced1+MSRT
+   constexpr VkSampleCountFlags msaa = VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
+   c.tirMsrtSamples = c.colorSamples = c.depthSamples = msaa;
+   c.sampleLocations = c.sampleRateShading = c.typedResolve = true;
+   const wchar_t *values[] = {nullptr, L"0", L"1", L"10", L"", L"true"};
+   for (const wchar_t *value : values) {
+      CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", value));
+      levels(15);
+   }
+   for (VkSampleCountFlagBits missing : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_8_BIT, VK_SAMPLE_COUNT_16_BIT}) {
+      c.tirColorSamples = color_tir & ~missing; levels(7);
+   }
+   c.tirColorSamples = color_tir;
+   for (auto *mask : {&c.tirMsrtSamples, &c.colorSamples, &c.depthSamples}) {
+      for (VkSampleCountFlagBits missing : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_8_BIT}) {
+         *mask = msaa & ~missing; levels(7);
+      }
+      *mask = msaa;
+   }
+   for (auto *feature : {&c.sampleLocations, &c.sampleRateShading, &c.typedResolve}) {
+      *feature = false; levels(7); *feature = true;
+   }
+   CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
    levels(15);
    c.formatA8 = false; levels(7); c.formatA8 = true;
    c.graphicsUavSlots = 63; levels(7); c.graphicsUavSlots = 64;
    c.tirSamples = 0; levels(7); c.attachmentlessSamples = VK_SAMPLE_COUNT_16_BIT;
+   levels(15);
    c.logicOp = false; levels(7); c.logicOp = true;
    c.graphicsUavStages &= ~VK_SHADER_STAGE_GEOMETRY_BIT; levels(7);
    c.tessellationShader = false; levels(1);
@@ -579,6 +604,39 @@ void ddi11_contracts()
    blend.IndependentBlendEnable = TRUE;
    errors = 0;
    t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(errors == 1 && error == E_INVALIDARG);
+
+   blend.RenderTarget[0].LogicOpEnable = FALSE;
+   blend.RenderTarget[0].BlendEnable = TRUE;
+   blend.RenderTarget[7] = blend.RenderTarget[0];
+   blend.RenderTarget[7].SrcBlend = D3D10_DDI_BLEND_BLEND_FACTOR;
+   blend.RenderTarget[7].DestBlend = D3D10_DDI_BLEND_ONE;
+   blend.RenderTarget[7].BlendOp = D3D10_DDI_BLEND_OP_REV_SUBTRACT;
+   blend.RenderTarget[7].SrcBlendAlpha = D3D10_DDI_BLEND_SRC1_ALPHA;
+   blend.RenderTarget[7].RenderTargetWriteMask = 5;
+   errors = 0;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && state.object()->usesBlendFactor && blend_uses_dual_source(state.object()));
+   CHECK(state.object()->equations[0].srcColorBlendFactor == VK_BLEND_FACTOR_SRC_ALPHA &&
+         state.object()->equations[7].srcColorBlendFactor == VK_BLEND_FACTOR_CONSTANT_COLOR &&
+         state.object()->equations[7].colorBlendOp == VK_BLEND_OP_REVERSE_SUBTRACT &&
+         state.object()->equations[7].srcAlphaBlendFactor == VK_BLEND_FACTOR_SRC1_ALPHA &&
+         state.object()->desc.RenderTargetWriteMask[7] == 5);
+   t.pfnDestroyBlendState(h, {state.object()});
+   blend.RenderTarget[7].BlendEnable = FALSE;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && !state.object()->usesBlendFactor && !blend_uses_dual_source(state.object()));
+   t.pfnDestroyBlendState(h, {state.object()});
+   // With independent blending off, every unused descriptor is ignored,
+   // including its otherwise invalid logic/blend combination.
+   blend.IndependentBlendEnable = FALSE;
+   blend.RenderTarget[7].LogicOpEnable = blend.RenderTarget[7].BlendEnable = TRUE;
+   t.pfnCreateBlendState(h, &blend, {state.object()}, {});
+   CHECK(!errors && !state.object()->usesBlendFactor && !blend_uses_dual_source(state.object()));
+   for (unsigned i = 0; i < 8; ++i)
+      CHECK(!std::memcmp(&state.object()->equations[i], &state.object()->equations[0], sizeof(state.object()->equations[0])));
+   t.pfnDestroyBlendState(h, {state.object()});
+   t.pfnCreateBlendState(h, &blend, {}, {});
    CHECK(errors == 1 && error == E_INVALIDARG);
 
    BOOL direct = TRUE;

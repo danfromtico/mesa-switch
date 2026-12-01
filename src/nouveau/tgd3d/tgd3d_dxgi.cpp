@@ -564,6 +564,7 @@ static HRESULT APIENTRY RotateResourceIdentities(DXGI_DDI_ARG_ROTATE_RESOURCE_ID
       else if (r->format != first->format || r->width != first->width ||
                r->height != first->height || r->mips != first->mips ||
                r->arraySize != first->arraySize || r->bind != first->bind ||
+               r->samples != first->samples || r->centeredSamples != first->centeredSamples ||
                r->pitch != first->pitch ||
                !r->storage.runtime != !first->storage.runtime)
          hr = DXGI_ERROR_UNSUPPORTED;
