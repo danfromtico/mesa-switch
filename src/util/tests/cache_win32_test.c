@@ -92,6 +92,36 @@ child(const wchar_t *argument)
 }
 
 static void
+check_contended_index(struct disk_cache *cache, const wchar_t *root)
+{
+   cache_key key;
+   disk_cache_compute_key(cache, "index-contention-read", 21, key);
+   disk_cache_put(cache, key, payload, sizeof(payload), NULL);
+   disk_cache_wait_for_idle(cache);
+   expect_blob(cache, key, payload, sizeof(payload));
+
+   wchar_t index[MAX_PATH];
+   CHECK(swprintf(index, ARRAY_SIZE(index), L"%ls\\mesa_shader_cache_win32\\index", root) > 0);
+   HANDLE file = CreateFileW(index, GENERIC_READ | GENERIC_WRITE,
+                             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                             NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+   CHECK(file != INVALID_HANDLE_VALUE);
+   OVERLAPPED overlapped = {0};
+   CHECK(LockFileEx(file, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                    0, 1, 0, &overlapped));
+   /* The child must finish while another process still owns the index lock.
+    * A cache miss or skipped optional write must not wait for its release. */
+   child(L"--contended-index");
+   CHECK(UnlockFileEx(file, 0, 1, 0, &overlapped));
+   CloseHandle(file);
+
+   disk_cache_compute_key(cache, "index-contention-write", 22, key);
+   disk_cache_put(cache, key, payload, sizeof(payload), NULL);
+   disk_cache_wait_for_idle(cache);
+   expect_blob(cache, key, payload, sizeof(payload));
+}
+
+static void
 check_long_cache_root(const wchar_t *root)
 {
    static const wchar_t component[] = L"\\long-cache-component-\u7f13\u5b58";
@@ -131,6 +161,20 @@ main(int argc, char **argv)
    }
    if (argc == 2 && !strcmp(argv[1], "--disabled")) {
       CHECK(disk_cache_create("gm20b-test", "driver-one", 0) == NULL);
+      return 0;
+   }
+   if (argc == 2 && !strcmp(argv[1], "--contended-index")) {
+      struct disk_cache *cache = disk_cache_create("gm20b-test", "driver-one", 0);
+      CHECK(cache);
+      disk_cache_compute_key(cache, "index-contention-read", 21, key);
+      expect_blob(cache, key, payload, sizeof(payload));
+      disk_cache_compute_key(cache, "index-contention-write", 22, key);
+      disk_cache_put(cache, key, payload, sizeof(payload), NULL);
+      disk_cache_wait_for_idle(cache);
+      size_t size = 1;
+      CHECK(!disk_cache_get(cache, key, &size) && size == 0);
+      disk_cache_destroy(cache);
+      puts("PASS: occupied cache index leaves existing reads usable and optional writes nonblocking");
       return 0;
    }
    if (argc == 2 && (!strcmp(argv[1], "--writer-a") || !strcmp(argv[1], "--writer-b"))) {
@@ -220,15 +264,32 @@ main(int argc, char **argv)
    PROCESS_INFORMATION a = start_child(L"--writer-a"), b = start_child(L"--writer-b");
    finish_child(a);
    finish_child(b);
+   unsigned hits = 0, misses = 0;
    for (unsigned writer = 0; writer < 2; writer++) {
       for (unsigned i = 0; i < 32; i++) {
          char name[32], bytes[1024];
          int n = snprintf(name, sizeof(name), "--writer-%c-%u", 'a' + writer, i);
          memset(bytes, i, sizeof(bytes));
          disk_cache_compute_key(cache, name, n, key);
-         expect_blob(cache, key, bytes, sizeof(bytes));
+         size_t size = 0;
+         void *got = disk_cache_get(cache, key, &size);
+         if (got) {
+            CHECK(size == sizeof(bytes) && !memcmp(got, bytes, sizeof(bytes)));
+            free(got);
+            hits++;
+         } else {
+            /* Contention may drop an optional write. Refill after both writers
+             * have exited, then require the exact payload without contention. */
+            CHECK(size == 0);
+            misses++;
+            disk_cache_put(cache, key, bytes, sizeof(bytes), NULL);
+            disk_cache_wait_for_idle(cache);
+            expect_blob(cache, key, bytes, sizeof(bytes));
+         }
       }
    }
+   printf("PASS: concurrent writes kept %u entries; %u optional misses refilled exactly\n", hits, misses);
+   check_contended_index(cache, root);
    disk_cache_destroy(cache);
 
    check_long_cache_root(root);
