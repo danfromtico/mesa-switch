@@ -2874,6 +2874,33 @@
         133806,
         133989
       ]
+    },
+    {
+      "id": "MODERN-DDI-WEBVIEW-DPC-134176",
+      "status": "open",
+      "kind": "watchdog-bugcheck",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "gpu-synchronization",
+        "modern-ddi"
+      ],
+      "trigger": "First normal Widgets/WebView test on the NAK optional-printer repair and global-modern DDI candidate.",
+      "cause": "Unknown kernel DPC/ISR exceeded its allotment. The photo does not identify the driver; do not attribute it solely to NAK, KMD or WiFi. NAK no-temp CPU tests do not qualify this hardware path.",
+      "daily_workaround": "Keep the latest accepted Q27 combination; current candidate requires evidence-preserving recovery before reuse of the device.",
+      "close_when": "Identify the kernel timeout and complete corresponding fix plus original WebView/global-modern hardware acceptance, recovery and exact component verification.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176.json": "76cc833533d10a1c857dd6590b03412c5d54f9cdb5368a5025d2c21a3caeb942"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        134176
+      ]
     }
   ],
   "independent_qualifications": [
