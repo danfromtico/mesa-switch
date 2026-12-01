@@ -1,0 +1,36 @@
+{
+  "boot": 130244,
+  "gpu_code": 0,
+  "candidate_source": "abb5cbadfa4109eb70e94bdea10b9c6f0d8dab20",
+  "case": {
+    "exit": 3,
+    "checks": [
+      "x86 immutable depth/blend objects, live reference and rebound",
+      "verified pixels 16/16",
+      "umd-adapter-close 00000000",
+      "kernel-adapter-close 00000000"
+    ],
+    "stdout": "kmt LUID 0000000000005c80 vendor 10de chipset 12e\r\nopen_adapter 00000000\r\ncreate_device 887a0004\r\numd-adapter-close 00000000\r\nkernel-device-close 00000000\r\nkernel-adapter-close 00000000\r\n",
+    "loaded": {},
+    "done": true,
+    "stderr": "WARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\nprivate draw failed: SUCCEEDED(hr)\r\n",
+    "name": "x86",
+    "elapsed_ms": 475,
+    "pid": 5016,
+    "expected": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-abb5cbadfa41\\replacement\\x86\\TegraGpuD3DVk.dll": "505bdba74b2197521b5e03235f863009338ecd2947bdd6107debb83ef3261e75",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-abb5cbadfa41\\replacement\\x86\\libvulkan_nouveau.dll": "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb"
+    }
+  },
+  "original_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/hardware-terminal.json",
+    "sha256": "d52490dce16ac3b6980884dcfa7df53f73e7eef9048e105b9f3e101cda65bab7"
+  },
+  "dwm_before": [
+    1464
+  ],
+  "dwm_after": [
+    1464
+  ],
+  "cause": "DDI11 now always requests runtime_queue_prepare, but the accepted private client lacks optional SubmitCommand/sync callbacks. Admission returns DXGI_ERROR_UNSUPPORTED before queue state allocation. Restore the prior ICD-owned path only for this unsupported optional callback table; preserve mandatory callback and real operation errors."
+}

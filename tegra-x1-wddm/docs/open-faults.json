@@ -2369,6 +2369,24 @@
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true
+    },
+    {
+      "id": "FOURBOARD-DDI11-PRIVATE-QUEUE-130244",
+      "status": "open",
+      "kind": "device-creation",
+      "affected_scopes": [
+        "tgd3d",
+        "private-x86",
+        "ddi11-runtime-queue"
+      ],
+      "trigger": "On one-use Lite boot130244, previously accepted state-template-private-x86 creates the UMD adapter but CreateDevice returns887a0004. All three 64-bit hardware clients pass; GPU remainsCode0 andDWM pid1464 unchanged.",
+      "evidence": [
+        "tegra-x1-wddm/docs/four-board-lite-20261130/x86-private-130244.json"
+      ],
+      "cause": "DDI11 now always requests runtime_queue_prepare, but the accepted private client lacks optional SubmitCommand/sync callbacks. Admission returns DXGI_ERROR_UNSUPPORTED before queue state allocation. Restore the prior ICD-owned path only for this unsupported optional callback table; preserve mandatory callback and real operation errors.",
+      "daily_workaround": "Restored the exact previously accepted5c5842 baseline. Keep the four-board candidate unselected until the repaired private entry and affected ABI implementations pass.",
+      "close_when": "Retest the identical x86 private client with correct16/16 pixels, exact loaded component hashes and normal cleanup; recheck affected64-bit implementations after the shared UMD change.",
+      "resolution": null
     }
   ],
   "independent_qualifications": [

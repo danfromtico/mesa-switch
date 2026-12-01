@@ -214,7 +214,7 @@ HRESULT initialize_graphics_device(Device *dev, bool use_runtime_queue, bool all
                                     (dev->kt.pfnSubmitCommandCb ? 2u : 0u);
          trace(TGD3D_TRACE_RUNTIME_TRANSPORT, hr, (UINT64_C(6) << 32) | dev->interfaceVersion, callbacks);
       }
-      // An older callback table can still serve the original legacy path.
+      // Older legacy/DDI11 private clients can still use the ICD-owned queue.
       // prepare checks it before allocating any state or creating a context.
       if (allow_independent && hr == DXGI_ERROR_UNSUPPORTED)
          hr = S_OK;
@@ -306,7 +306,11 @@ HRESULT APIENTRY CreateDevice(D3D10DDI_HADAPTER hAdapter, D3D10DDIARG_CREATEDEVI
    // DDI 11.1 uses the device-context callback route already implemented by
    // runtime_queue_prepare; native NVK needs that same runtime ownership.
    const bool runtime_transport = (dev->nvk && (modern || ddi11)) || video_window || legacy_flip;
-   HRESULT hr = initialize_graphics_device(dev, runtime_transport, legacy_flip);
+   // Keep the accepted private DDI11 entry usable without optional submit/
+   // fence callbacks. prepare rejects those before creating queue ownership;
+   // real allocation, context or GPU failures still propagate unchanged.
+   HRESULT hr = initialize_graphics_device(dev, runtime_transport,
+                                          legacy_flip || (dev->nvk && ddi11));
    if (FAILED(hr)) {
       release_device(slot);
       return hr;

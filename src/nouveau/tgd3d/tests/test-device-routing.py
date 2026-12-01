@@ -87,7 +87,7 @@ int main(){
   assert((hr<0)==fails);
   if(early)assert(!initialized&&!slot.state&&!tables);
   else{
-   assert(initialized==1 && used_runtime==native && allowed_independent==(native&&version==3));
+   assert(initialized==1 && used_runtime==native && allowed_independent==(native&&(version==1||version==3)));
    if(fails)assert(released==1&&!slot.state&&!tables);
    else{assert(slot.state&&tables==1);assert(slot.state->hRTDevice.handle==(void*)4);release_device(&slot);}
   }
