@@ -58,7 +58,7 @@ struct D3D10DDIARG_CREATERESOURCE {Primary *pPrimaryDesc;Mip *pMipInfoList;UINT 
 struct D3DDDI_OPENALLOCATIONINFO {UINT hAllocation;void *pPrivateDriverData;UINT PrivateDriverDataSize;};
 struct D3D10DDIARG_OPENRESOURCE {UINT NumAllocations;D3DDDI_OPENALLOCATIONINFO *pOpenAllocationInfo;UINT PrivateDriverDataSize;struct {HANDLE handle;}hKMResource;};
 struct D3DDDICB_QUERYADAPTERINFO {void *pPrivateDriverData;UINT PrivateDriverDataSize;};
-struct D3DDDI_ADAPTERCALLBACKS {HRESULT(*pfnQueryAdapterInfoCb)(HANDLE,D3DDDICB_QUERYADAPTERINFO*);};
+struct D3DDDI_ADAPTERCALLBACKS {HRESULT(*pfnQueryAdapterInfoCb)(HANDLE,const D3DDDICB_QUERYADAPTERINFO*);};
 struct Adapter {const D3DDDI_ADAPTERCALLBACKS *callbacks{};HANDLE hRTAdapter{};uint64_t luid{7};};
 struct D3DDDI_ALLOCATIONINFO2 {void *pPrivateDriverData;UINT PrivateDriverDataSize,VidPnSourceId;struct {bool Primary;}Flags;UINT hAllocation;};
 struct D3DDDICB_ALLOCATE {HANDLE hResource;UINT NumAllocations;D3DDDI_ALLOCATIONINFO2 *pAllocationInfo2;HANDLE hKMResource;};
@@ -77,7 +77,7 @@ static HRESULT create_owner(Device *d,D3D10DDI_HRTRESOURCE,RuntimeResource **out
 static HRESULT cleanup_failed_create(RuntimeResource *p,HRESULT status){if(p->associated)++deallocated;delete p;--live;return status;}
 static HRESULT make_ready(Device*,RuntimeResource*,uint64_t bytes,HANDLE,bool){ready_bytes=bytes;return ready_status;}
 template<class...T>static void rt_trace(T...){}
-static HRESULT query(HANDLE,D3DDDICB_QUERYADAPTERINFO *q){
+static HRESULT query(HANDLE,const D3DDDICB_QUERYADAPTERINFO *q){
  ++queries;assert(q->PrivateDriverDataSize==168);auto *i=(tg_gpu_adapter_display_info*)q->pPrivateDriverData;
  auto &b=i->engines.resource.base;assert(b.version==1&&b.size==48);
  b.flags=3;b.vendor=0x10de;b.chipset=0x12e;b.luid_low=7;

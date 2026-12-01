@@ -23,7 +23,7 @@ static D3DDDIFORMAT primaryFormat;
 static UINT primaryWidth, primaryHeight, primaryPitch, primaryRotation, primaryModeRotation;
 static uint64_t primaryBytes;
 static unsigned displayQueryFault;
-static HRESULT APIENTRY display_query(HANDLE h,D3DDDICB_QUERYADAPTERINFO *query)
+static HRESULT APIENTRY display_query(HANDLE h,const D3DDDICB_QUERYADAPTERINFO *query)
 {
    CHECK(h&&query->PrivateDriverDataSize==sizeof(tg_gpu_adapter_display_info));
    auto *adapter=static_cast<Adapter *>(h);

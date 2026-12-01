@@ -1896,7 +1896,7 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
         e->DockScanout=(BOOLEAN)supported;memset(&display_info,0xa5,sizeof(display_info));
         display_info.info.engines.resource.base=request;
         a.pOutputData=&display_info;a.OutputDataSize=sizeof(display_info.info);
-        a.pInputData=form==0?&request:form==1?&display_info.info:NULL;
+        a.pInputData=form==0?&request:form==1?&display_info.info.engines.resource.base:NULL;
         a.InputDataSize=form==2?0:sizeof(request);
         CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
         CHECK(display_info.info.engines.resource.base.size==48&&
