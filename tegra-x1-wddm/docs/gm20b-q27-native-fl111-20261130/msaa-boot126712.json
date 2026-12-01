@@ -1,0 +1,425 @@
+{
+  "status": "failed-candidate / restored",
+  "candidate_source": "c857444072679fed744c620693d8d2868533b821",
+  "boot": 126712,
+  "configured_candidate": {
+    "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-msaa-c85744407267",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "b3004ba8012ed215f9c372c4e7555598a280e7e97235a87ed03d8b9e1375ccba",
+      "tg_nvk_x64.dll": "8711194451aaa3ab2ce00e31b820106d669df2ce259b12ed5ee77c5a95cea727",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "4766f4c726e62a7ac2b21650d51f9d59f42993c9492840262bd8b2f418fbd6cb",
+      "tg_d3d_arm64.dll": "5b7b84d586a2d0fbd906d2db728f6fbd1063e245356c0533cffebbd12a64bde7"
+    },
+    "private_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-msaa-c85744407267\\replacement\\x86\\libvulkan_nouveau.dll",
+    "private_x86": "b34000b9cd665f259a08b20dd68a14201c4d3b6746804b5b4a971902fc6fe8ff"
+  },
+  "actual_observed_modules": [
+    {
+      "modules": [
+        {
+          "path": "C:\\Windows\\system32\\dxgi.dll",
+          "name": "dxgi.dll",
+          "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0"
+        },
+        {
+          "path": "C:\\Windows\\system32\\d3d11.dll",
+          "name": "d3d11.dll",
+          "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880"
+        },
+        {
+          "path": "C:\\Windows\\system32\\D3DCOMPILER_47.dll",
+          "name": "D3DCOMPILER_47.dll",
+          "sha": "ddddd04f6e73ce894940e7ef20d166804549a56ef4a861e95eb4801031339526"
+        },
+        {
+          "path": "C:\\Windows\\system32\\D3D10Warp.dll",
+          "name": "D3D10Warp.dll",
+          "sha": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce"
+        }
+      ],
+      "pid": 4296,
+      "name": "dwm",
+      "start": "2026-11-30T17:23:35.0219833Z"
+    },
+    {
+      "modules": [
+        {
+          "path": "C:\\Windows\\SYSTEM32\\dxgi.dll",
+          "name": "dxgi.dll",
+          "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "name": "d3d11.dll",
+          "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d10warp.dll",
+          "name": "d3d10warp.dll",
+          "sha": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce"
+        }
+      ],
+      "pid": 5532,
+      "name": "explorer",
+      "start": "2026-11-30T17:21:57.9194230Z"
+    }
+  ],
+  "dwm_application_events": [
+    {
+      "record": 65370,
+      "time": "2026-11-30T17:26:13.3425338Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 3，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65368,
+      "time": "2026-11-30T17:25:55.9892379Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 2，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65365,
+      "time": "2026-11-30T17:25:38.6156353Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 1，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65363,
+      "time": "2026-11-30T17:25:21.1900222Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 4，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65361,
+      "time": "2026-11-30T17:25:02.9124516Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 3，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65359,
+      "time": "2026-11-30T17:24:45.5912528Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 2，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65357,
+      "time": "2026-11-30T17:24:28.1738753Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 1，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65355,
+      "time": "2026-11-30T17:24:10.7353189Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 4，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65353,
+      "time": "2026-11-30T17:23:53.1053735Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 3，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65349,
+      "time": "2026-11-30T17:23:35.0157367Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 2，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65346,
+      "time": "2026-11-30T17:23:17.6700271Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 1，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65340,
+      "time": "2026-11-30T17:23:00.3150299Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 4，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65333,
+      "time": "2026-11-30T17:22:42.9098002Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 3，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65330,
+      "time": "2026-11-30T17:22:25.7222256Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 2，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    },
+    {
+      "record": 65321,
+      "time": "2026-11-30T17:22:07.4439918Z",
+      "message": "桌面窗口管理器进程已退出。(进程退出代码: 0x8898008d，重新启动计数: 1，主显示设备 ID: Tegra X1 (GM20B) .158 7c898630c172)",
+      "id": 0
+    }
+  ],
+  "trace": {
+    "events": 257,
+    "images": {
+      "dwm.exe": 232,
+      "Explorer.EXE": 25
+    },
+    "ids": {
+      "1": 17,
+      "2": 17,
+      "3": 17,
+      "33": 17,
+      "14": 90,
+      "7": 45,
+      "4": 9,
+      "5": 9,
+      "40": 36
+    },
+    "decode": {
+      "done": true,
+      "info": "ProcessTrace=0 matched=257 invalid=0 events_lost=0 buffers_lost=0 end_time=134405331850103600 buffers_written=5\r\n",
+      "exit": 0
+    },
+    "device_create_successes": 9,
+    "resource_events": 0,
+    "submission_events": 0,
+    "key_records": [
+      {
+        "id": 3,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331741241919,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 23614,
+        "arg1": 30068982114
+      },
+      {
+        "id": 33,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331741264449,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 15,
+        "arg1": 64
+      },
+      {
+        "id": 3,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331741664504,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 23614,
+        "arg1": 30068982114
+      },
+      {
+        "id": 33,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331741685351,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 15,
+        "arg1": 64
+      },
+      {
+        "id": 4,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331741955539,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 720911,
+        "arg1": 0
+      },
+      {
+        "id": 5,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331741959035,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 0,
+        "arg1": 0
+      },
+      {
+        "id": 3,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331743581744,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 23614,
+        "arg1": 30068982114
+      },
+      {
+        "id": 33,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331743631953,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 15,
+        "arg1": 64
+      },
+      {
+        "id": 3,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331744240003,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 23614,
+        "arg1": 30068982114
+      },
+      {
+        "id": 33,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331744279413,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 15,
+        "arg1": 64
+      },
+      {
+        "id": 4,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331744659580,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 720911,
+        "arg1": 0
+      },
+      {
+        "id": 5,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331744663368,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 0,
+        "arg1": 0
+      },
+      {
+        "id": 3,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331745216445,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 23614,
+        "arg1": 30068982114
+      },
+      {
+        "id": 33,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331745238263,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 15,
+        "arg1": 64
+      },
+      {
+        "id": 3,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331745592691,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 23614,
+        "arg1": 30068982114
+      },
+      {
+        "id": 33,
+        "version": 2,
+        "pid": 2952,
+        "tid": 4332,
+        "time": 134405331745613890,
+        "process_start": 134405331733509059,
+        "image": "dwm.exe",
+        "status": "00000000",
+        "arg0": 15,
+        "arg1": 64
+      }
+    ]
+  },
+  "raw_receipts": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa/boot-error.zip",
+      "sha256": "a5e77b42ae8f2c6a176a4fa449d87644fd6093084c596f0c65e1fd78d070cf6c"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa/msaa-boot-modules-investigation.stdout",
+      "sha256": "08ee28f5233342756d141efcafd74de2e6d76a9acf8d39fa3ba4018f22de64ce"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa/verified-q27msaa1-arm.stdout",
+      "sha256": "da1363a6a1add7d46c595e0a803d79afd215e30edc3112e91717fce380fab516"
+    }
+  ],
+  "restored": {
+    "valid": true,
+    "boot": 126965,
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa/post-msaa-restore-state.stdout",
+      "sha256": "5af2f016485504412dafdfdb2fd83bf9cdbd77817a556e8e7f645032b9c42666"
+    },
+    "baseline": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa/trial-inputs.json",
+      "sha256": "9c21cf8098918052f4405fb116fe607e51e78f86f44b5c913cdc27b0d5cf2cdd"
+    },
+    "policy_restored": true,
+    "scope": "Latest accepted5c KMD/07 UMD; MSAAc857 candidate remains local; evaluate collected real hardware evidence before any further candidate."
+  },
+  "windows_restarts": "Only the recorded controlled transitions; the failure here is repeated DWM process restart, not an unexplained Windows boot.",
+  "msaa_fixture_cases": 0,
+  "nvk_entry_cases": 0,
+  "game_tested": false,
+  "accepted_or_published": false,
+  "source_findings": {
+    "confirmed": "c857 CheckFormatSupport returns MS_LOAD for typed DSV formats and omits their MS_RENDERTARGET bit; depth SRV aliases and pure typeless storage need distinct roles.",
+    "unproven": "Whether this format capability inconsistency explains the DWM runtime rejection is pending a corrected real hardware trial. No resource creation or GPU draw failed in the captured21second interval.",
+    "references": [
+      "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3d10umddi/nc-d3d10umddi-pfnd3d10ddi_checkformatsupport",
+      "https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/format-support-for-direct3d-11-1-feature-level-hardware#dxgi_format_d32_floatfcs-40",
+      "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3d10umddi/nc-d3d10umddi-pfnd3d10ddi_checkmultisamplequalitylevels"
+    ]
+  }
+}

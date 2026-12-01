@@ -10,6 +10,12 @@ namespace tgd3d {
 
 static inline Adapter *A(D3D10DDI_HADAPTER h) { return static_cast<Adapter *>(h.pDrvPrivate); }
 
+static bool depth_target_format(DXGI_FORMAT format)
+{
+   return format == DXGI_FORMAT_D16_UNORM || format == DXGI_FORMAT_D32_FLOAT ||
+      format == DXGI_FORMAT_D24_UNORM_S8_UINT || format == DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+}
+
 static void APIENTRY Flush(D3D10DDI_HDEVICE hDevice)
 {
    Device *dev = D(hDevice);
@@ -52,6 +58,21 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
    const VkFormatFeatureFlags f = props.optimalTilingFeatures;
    if (f & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)
       *out |= D3D10_DDI_FORMAT_SUPPORT_SHADER_SAMPLE;
+   const bool depth = info->flags & (FMT_DEPTH | FMT_STENCIL);
+   const auto samples = resource_sample_counts(dev, format,
+      depth ? D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET);
+   if (samples & ~VK_SAMPLE_COUNT_1_BIT) {
+      const bool depthTarget = depth_target_format(format);
+      const bool typed = !(info->flags & FMT_TYPELESS);
+      /* Vulkan depth storage is sampled through a different D3D SRV format.
+       * DSV formats support multisample targets, but never multisample Load.
+       * Conversely, depth/stencil SRV aliases are not attachment formats. */
+      if (typed && !depthTarget && (f & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT))
+         *out |= D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_LOAD;
+      if (typed && ((depthTarget && (f & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) ||
+          (!depth && (f & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT))))
+         *out |= D3D10_DDI_FORMAT_SUPPORT_MULTISAMPLE_RENDERTARGET;
+   }
    /* A8 stored as R8 can be sampled through a swizzle but not rendered. */
    if ((f & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT) &&
        !((info->flags & FMT_R_AS_ALPHA) && !dev->hasA8)) {
@@ -64,10 +85,20 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
    }
 }
 
-static void APIENTRY CheckMultisampleQualityLevels(D3D10DDI_HDEVICE, DXGI_FORMAT, UINT samples,
+static void APIENTRY CheckMultisampleQualityLevels(D3D10DDI_HDEVICE h, DXGI_FORMAT format, UINT samples,
                                                    UINT *levels)
 {
-   *levels = samples == 1 ? 1 : 0;      /* multisampling is not implemented */
+   *levels = samples == 1 ? 1 : 0;
+   if (samples != 2 && samples != 4 && samples != 8) return;
+   const auto *info = format_info(format);
+   if (!info || (info->flags & FMT_NO_VIEW)) return;
+   /* Quality levels describe resource storage. Pure typeless resources can
+    * be multisampled; the depth/stencil aspect-only SRV formats cannot. */
+   if ((info->flags & (FMT_DEPTH | FMT_STENCIL)) && !depth_target_format(format)) return;
+   const UINT bind = depth_target_format(format) ||
+      (info->vk == VK_FORMAT_UNDEFINED && info->depth != VK_FORMAT_UNDEFINED) ?
+      D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET;
+   *levels = (resource_sample_counts(D(h), format, bind) & samples) != 0;
 }
 
 static bool device_teardown(Device *dev)

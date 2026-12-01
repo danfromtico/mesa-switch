@@ -65,6 +65,22 @@ static bool is_factor(D3D10_DDI_BLEND blend)
    return blend == D3D10_DDI_BLEND_BLEND_FACTOR || blend == D3D10_DDI_BLEND_INVBLEND_FACTOR;
 }
 
+void BlendState::set_target(UINT index, const D3D11_1_DDI_RENDER_TARGET_BLEND_DESC &target)
+{
+   desc.BlendEnable[index] = target.BlendEnable;
+   desc.RenderTargetWriteMask[index] = target.RenderTargetWriteMask;
+   equations[index] = {blend_factor(target.SrcBlend, false), blend_factor(target.DestBlend, false),
+      blend_op(target.BlendOp), blend_factor(target.SrcBlendAlpha, true),
+      blend_factor(target.DestBlendAlpha, true), blend_op(target.BlendOpAlpha)};
+   if (target.BlendEnable) {
+      usesBlendFactor |= is_factor(target.SrcBlend) || is_factor(target.DestBlend) ||
+                         is_factor(target.SrcBlendAlpha) || is_factor(target.DestBlendAlpha);
+      dualSource |= is_src1(target.SrcBlend) || is_src1(target.DestBlend) ||
+                    is_src1(target.SrcBlendAlpha) || is_src1(target.DestBlendAlpha);
+   }
+   dualSourceEncoded = true;
+}
+
 bool blend_uses_dual_source(const BlendState *state)
 {
    if (!state)
@@ -89,18 +105,16 @@ static void APIENTRY CreateBlendState(D3D10DDI_HDEVICE, const D3D10_DDI_BLEND_DE
 {
    BlendState *state = new (handle.pDrvPrivate) BlendState();
    state->desc = *desc;
-   state->equation.srcColorBlendFactor = blend_factor(desc->SrcBlend, false);
-   state->equation.dstColorBlendFactor = blend_factor(desc->DestBlend, false);
-   state->equation.colorBlendOp = blend_op(desc->BlendOp);
-   state->equation.srcAlphaBlendFactor = blend_factor(desc->SrcBlendAlpha, true);
-   state->equation.dstAlphaBlendFactor = blend_factor(desc->DestBlendAlpha, true);
-   state->equation.alphaBlendOp = blend_op(desc->BlendOpAlpha);
-   state->usesBlendFactor = is_factor(desc->SrcBlend) || is_factor(desc->DestBlend) ||
-                            is_factor(desc->SrcBlendAlpha) || is_factor(desc->DestBlendAlpha);
-   // bind_shaders asks on every draw. Only this creation path freezes desc;
-   // manually constructed mutable objects retain the descriptor-based path.
-   state->dualSource = blend_uses_dual_source(state);
-   state->dualSourceEncoded = true;
+   for (UINT i = 0; i < D3D10_DDI_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i) {
+      D3D11_1_DDI_RENDER_TARGET_BLEND_DESC target = {};
+      target.BlendEnable = desc->BlendEnable[i];
+      target.SrcBlend = desc->SrcBlend; target.DestBlend = desc->DestBlend;
+      target.BlendOp = desc->BlendOp;
+      target.SrcBlendAlpha = desc->SrcBlendAlpha; target.DestBlendAlpha = desc->DestBlendAlpha;
+      target.BlendOpAlpha = desc->BlendOpAlpha;
+      target.RenderTargetWriteMask = desc->RenderTargetWriteMask[i];
+      state->set_target(i, target);
+   }
 }
 
 static void APIENTRY DestroyBlendState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HBLENDSTATE handle)
@@ -193,6 +207,14 @@ static void APIENTRY SetRasterizerState(D3D10DDI_HDEVICE hDevice, D3D10DDI_HRAST
    Device *dev = D(hDevice);
    if (dev->rasterizer == obj<RasterizerState>(handle))
       return;
+   const auto *next = obj<RasterizerState>(handle);
+   const auto old_samples = dev->rasterizer ? dev->rasterizer->samples : VK_SAMPLE_COUNT_1_BIT;
+   const auto new_samples = next ? next->samples : VK_SAMPLE_COUNT_1_BIT;
+   // The private raster pattern belongs to BeginRendering. A sample-count
+   // change needs a new pass even when its color attachments stay bound.
+   if (old_samples != new_samples ||
+       (dev->rasterizer && dev->rasterizer->forceSampleCount) != (next && next->forceSampleCount))
+      end_rendering(dev);
    dev->rasterizer = obj<RasterizerState>(handle);
    dev->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;
 }

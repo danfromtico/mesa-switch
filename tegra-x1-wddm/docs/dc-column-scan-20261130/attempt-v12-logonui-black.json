@@ -1,0 +1,175 @@
+{
+  "source": "68e0a6708fc8ade87c8052847c918154c62de142",
+  "built_code": "be2ca7b3833565244dbd7ad90b318bf6a0e68bbc",
+  "accepted_parent": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+  "boot": 131261,
+  "code": 0,
+  "one_use": true,
+  "token": 0,
+  "permanent": false,
+  "kernel_sha256": "1e25c153750ee1afc2eb88a63533d63c9b30ff1a689f3b6e11559f7a97a66e3d",
+  "loaded_processes": [
+    {
+      "modules": [
+        {
+          "sha": "94DDF08BA2064B0E50A676B4653AD150A5058AA0A0F40CA85354F133A30E2CB8",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-68e0a6708fc8\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-68e0a6708fc8\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "668032B42043E589C9753BE47A42BD361D5ACD7A8801D639171582B972F12A2E",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-68e0a6708fc8\\app\\tg_nvk_arm64.DLL"
+        }
+      ],
+      "pid": 1428,
+      "name": "dwm",
+      "session": 1,
+      "start": "2026-12-01T07:06:05.1586197Z"
+    },
+    {
+      "modules": [
+        {
+          "sha": "94DDF08BA2064B0E50A676B4653AD150A5058AA0A0F40CA85354F133A30E2CB8",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-68e0a6708fc8\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-68e0a6708fc8\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "668032B42043E589C9753BE47A42BD361D5ACD7A8801D639171582B972F12A2E",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dc-column-68e0a6708fc8\\app\\tg_nvk_arm64.DLL"
+        }
+      ],
+      "pid": 1424,
+      "name": "LogonUI",
+      "session": 1,
+      "start": "2026-12-01T07:06:05.1586183Z"
+    }
+  ],
+  "physical_screen_observation": "User: 现在是黑屏只有鼠标",
+  "active_dc": {
+    "utc": "2026-12-01T07:13:20.631Z",
+    "status": "00000000",
+    "requested_luid": "000000000000636c",
+    "flags": 7,
+    "path_rotation": 2,
+    "source_visible": 1,
+    "target_active": 1,
+    "state_before": 0,
+    "state_after": 0,
+    "interrupt_status": 0,
+    "underflow": 13,
+    "options": 1073741824,
+    "pitch": 2880,
+    "h_offset": 0,
+    "v_offset": 0,
+    "surface_kind": 0,
+    "output_size": 83886800,
+    "prescaled_size": 83888960,
+    "dda": 268439552,
+    "panel_active": 83886800,
+    "address": "00000000e9908000",
+    "pending_address": "0000000000000000",
+    "displayed_address": "00000000e9908000",
+    "pending_present": 0,
+    "displayed_present": 59,
+    "rotation": 0,
+    "width": 720,
+    "height": 1280,
+    "pixels": [
+      {
+        "x": 180,
+        "y": 320,
+        "bgra": "ff000000"
+      },
+      {
+        "x": 540,
+        "y": 320,
+        "bgra": "ff000000"
+      },
+      {
+        "x": 180,
+        "y": 960,
+        "bgra": "ff000000"
+      },
+      {
+        "x": 540,
+        "y": 960,
+        "bgra": "ff000000"
+      }
+    ],
+    "pending_binding": {
+      "address": "0000000000000000",
+      "present": 0,
+      "submission": 0,
+      "width": 0,
+      "height": 0,
+      "pitch": 0,
+      "storage_rotation": 0,
+      "mode_rotation": 0,
+      "plane_rotation": 0,
+      "origin": 0,
+      "physical_rotation": 0,
+      "visible": 0
+    },
+    "displayed_binding": {
+      "address": "00000000e9908000",
+      "present": 59,
+      "submission": 60,
+      "width": 720,
+      "height": 1280,
+      "pitch": 2880,
+      "storage_rotation": 1,
+      "mode_rotation": 2,
+      "plane_rotation": 1,
+      "origin": 2,
+      "physical_rotation": 0,
+      "visible": 1
+    },
+    "next_submission": 60,
+    "completed_submission": 60
+  },
+  "retained_logonui_removal_errors": 747,
+  "startup_loss": {
+    "events": 1126,
+    "buffers": 0
+  },
+  "first_retained_error": "LogonUI.exe tgd3d_cmd.cpp:54, DXGI_ERROR_DEVICE_REMOVED; triggering operation not established",
+  "logonui_ddi_version": "0x000b0020",
+  "explorer_observed": false,
+  "active_physical_column_proved": false,
+  "unexpected_restart_observed": false,
+  "acceptance_qualified": false,
+  "cause": "Unresolved. The candidate automatically offers WDDM2.0 when linear-scanout capability is present; LogonUI selected that interface. The retained trace alone does not establish the first failing API or causal relation. DC remained visible row-scan with black pixel content.",
+  "originals": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-four-board/trial-v12/user-black-screen.json",
+      "sha256": "3c36df4805af09c9bf4a7ee8ee66d667c0302ef6c8b21867a1b8c5b0ce274f34"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-four-board/trial-v12/candidate-start-verified.stdout",
+      "sha256": "bc94b9b8e398797b20cbca9861cbff280c659c77a56093b22f97455eaed1da23"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-four-board/trial-v12/column-startup.etl",
+      "sha256": "aaf993844dd5c56d0c748659ca02e64b4fe7d672070b1c1795c8eb601089b615"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-four-board/trial-v12/black-screen-live-logs.stdout",
+      "sha256": "01057a79c77c5ddd434238fbd90a87f44ef2c2c9127537bad3b2b3ee21e03be9"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-four-board/trial-v12/first-failure-context.json",
+      "sha256": "1243710e7dc32ea577edf7747867f2918388c779bcc3a87aa4836e55be76cd9f"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-four-board/trial-v12/close-failed-v12.stdout",
+      "sha256": "5dc0d36d6d74bd11089ce4c9c0bdd2b9811f92d32047cbadfe155dcea87c7fd2"
+    }
+  ],
+  "disposition": "Stopped expansion and requested marked closed-gate recovery to the exact current accepted four-board baseline. No repeat of this candidate."
+}

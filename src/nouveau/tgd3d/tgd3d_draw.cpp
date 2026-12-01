@@ -150,7 +150,8 @@ VkDescriptorSet alloc_descriptor_snapshot(Device *dev, VkDescriptorSetLayout lay
 
 bool srv_matches(uint8_t kind, const View *view)
 {
-   /* dxbc_spv::ir::ResourceKind: 0-2 buffers, 3/4 1D, 5/6 2D, 9/10 cube, 11 3D. */
+   /* dxbc_spv::ir::ResourceKind: 0-2 buffers, 3/4 1D, 5/6 2D,
+    * 7/8 multisampled 2D, 9/10 cube, 11 3D. */
    const bool buffer = view->res->kind == ResKind::Buffer;
    if (kind <= 2)
       return buffer;
@@ -158,7 +159,9 @@ bool srv_matches(uint8_t kind, const View *view)
       return false;
    switch (view->info.viewType) {
    case VK_IMAGE_VIEW_TYPE_1D: return kind == 3 || kind == 4;
-   case VK_IMAGE_VIEW_TYPE_2D: return kind == 5 || kind == 6;
+   case VK_IMAGE_VIEW_TYPE_2D:
+      return view->res->samples == VK_SAMPLE_COUNT_1_BIT ? kind == 5 || kind == 6 :
+                                                         kind == 7 || kind == 8;
    case VK_IMAGE_VIEW_TYPE_CUBE: return kind == 9;
    case VK_IMAGE_VIEW_TYPE_3D: return kind == 11;
    default: return false;
@@ -262,7 +265,7 @@ static bool bind_textures(Device *dev, VkCommandBuffer cmd)
                VkImageView handle = VK_NULL_HANDLE;
                /* An empty or mismatched slot reads zero, as Direct3D defines. */
                if (view && srv_matches(kind, view)) {
-                  handle = view_get(view, kind == 4 || kind == 6 || kind == 10);
+                  handle = view_get(view, kind == 4 || kind == 6 || kind == 8 || kind == 10);
                   if (!handle)
                      return false;
                }
@@ -385,8 +388,20 @@ static bool bind_constant_buffers(Device *dev, VkCommandBuffer cmd)
 static bool begin_rendering(Device *dev, bool hasStorageOutput)
 {
    uint32_t width = ~0u, height = ~0u, layers = ~0u, colors = 0;
+   VkSampleCountFlagBits storageSamples = VK_SAMPLE_COUNT_1_BIT;
+   bool haveSamples = false, centered = false;
+   auto sample_state = [&](const View *view) {
+      const auto *res = view->res;
+      if (haveSamples && (storageSamples != res->samples || centered != res->centeredSamples))
+         return false;
+      storageSamples = res->samples;
+      centered = res->centeredSamples;
+      haveSamples = true;
+      return true;
+   };
    for (uint32_t i = 0; i < D3D10_DDI_SIMULTANEOUS_RENDER_TARGET_COUNT; i++) {
       if (View *view = dev->rtv[i]) {
+         if (!sample_state(view)) { TG_ERROR(dev, E_INVALIDARG); return false; }
          colors = i + 1;
          width = view->width < width ? view->width : width;
          height = view->height < height ? view->height : height;
@@ -394,6 +409,7 @@ static bool begin_rendering(Device *dev, bool hasStorageOutput)
       }
    }
    if (View *view = dev->dsv) {
+      if (!sample_state(view)) { TG_ERROR(dev, E_INVALIDARG); return false; }
       width = view->width < width ? view->width : width;
       height = view->height < height ? view->height : height;
       layers = view->layers < layers ? view->layers : layers;
@@ -412,6 +428,18 @@ static bool begin_rendering(Device *dev, bool hasStorageOutput)
       height = uint32_t(std::min(std::ceil(bottom), double(dev->caps->maxFramebufferHeight)));
       layers = 1;
    }
+
+   if (dev->rasterizer && dev->rasterizer->forceSampleCount && haveSamples) {
+      const auto forced = dev->rasterizer->samples;
+      if (dev->dsv || (forced > 1 && storageSamples != VK_SAMPLE_COUNT_1_BIT) ||
+          (forced == 1 && storageSamples > 1 && !(dev->caps->tirMsrtSamples & storageSamples))) {
+         TG_ERROR(dev, DXGI_ERROR_UNSUPPORTED); return false;
+      }
+   }
+   if (dev->renderSamples != storageSamples || dev->renderCenteredSamples != centered)
+      dev->dirty |= DIRTY_RASTERIZER | DIRTY_SHADERS;
+   dev->renderSamples = storageSamples;
+   dev->renderCenteredSamples = centered;
 
    command_barrier(dev);
    for (uint32_t i = 0; i < colors; i++)
@@ -450,8 +478,14 @@ static bool begin_rendering(Device *dev, bool hasStorageOutput)
    }
    VkRenderingInfo info = {VK_STRUCTURE_TYPE_RENDERING_INFO};
    nvk_tir_rendering_info tir = {VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA};
-   if (dev->rasterizer && (dev->caps->tirSamples & dev->rasterizer->samples)) {
+   const auto tir_samples = colors ? dev->caps->tirColorSamples : dev->caps->tirSamples;
+   if (dev->rasterizer && (tir_samples & dev->rasterizer->samples)) {
       tir.rasterSamples = dev->rasterizer->samples;
+      info.pNext = &tir;
+   }
+   if (dev->rasterizer && dev->rasterizer->forceSampleCount &&
+       dev->rasterizer->samples == VK_SAMPLE_COUNT_1_BIT && storageSamples > 1) {
+      tir.rasterSamples = VK_SAMPLE_COUNT_1_BIT;
       info.pNext = &tir;
    }
    info.renderArea = {{0, 0}, {width, height}};
@@ -515,8 +549,23 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
    }
    if (dirty & (DIRTY_RASTERIZER | DIRTY_BLEND | DIRTY_STATIC)) {
       const auto samples = dev->rasterizer ? dev->rasterizer->samples : VK_SAMPLE_COUNT_1_BIT;
-      const auto targetSamples = dev->caps->tirSamples & samples ? VK_SAMPLE_COUNT_1_BIT : samples;
+      const auto tir_samples = dev->boundColorCount ? dev->caps->tirColorSamples : dev->caps->tirSamples;
+      const auto targetSamples = dev->boundColorCount || dev->dsv ? dev->renderSamples :
+         (tir_samples & samples ? VK_SAMPLE_COUNT_1_BIT : samples);
       vk.CmdSetRasterizationSamplesEXT(cmd, targetSamples);
+      if (caps.sampleLocations) {
+         vk.CmdSetSampleLocationsEnableEXT(cmd, dev->renderCenteredSamples);
+         if (dev->renderCenteredSamples) {
+            VkSampleLocationEXT locations[8];
+            for (auto &location : locations) location = {0.5f, 0.5f};
+            VkSampleLocationsInfoEXT info = {VK_STRUCTURE_TYPE_SAMPLE_LOCATIONS_INFO_EXT};
+            info.sampleLocationsPerPixel = targetSamples;
+            info.sampleLocationGridSize = {1, 1};
+            info.sampleLocationsCount = targetSamples;
+            info.pSampleLocations = locations;
+            vk.CmdSetSampleLocationsEXT(cmd, &info);
+         }
+      }
       // D3D11 ignores the output-merger sample mask for UAV-only rasterization.
       const VkSampleMask sample_mask = dev->boundColorCount || dev->dsv ? dev->sampleMask : ~0u;
       vk.CmdSetSampleMaskEXT(cmd, targetSamples, &sample_mask);
@@ -648,7 +697,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          const uint16_t flags = view ? view->formatFlags : 0;
          /* Integer targets cannot blend; X8 targets never store alpha. */
          enables[i] = state && state->desc.BlendEnable[i] && !(flags & (FMT_UINT | FMT_SINT));
-         equations[i] = state ? state->equation : replace;
+         equations[i] = state ? state->equations[i] : replace;
          masks[i] = state ? state->desc.RenderTargetWriteMask[i] : 0xf;
          if (flags & FMT_ALPHA_ONE)
             masks[i] &= ~VK_COLOR_COMPONENT_A_BIT;
@@ -794,7 +843,13 @@ static bool bind_shaders(Device *dev, VkCommandBuffer cmd)
    Shader *ds = dev->stage[STAGE_DS].shader;
    if (!vs)
       return false;
-   uint32_t vs_key = 0, ps_key = 0;
+   uint32_t vs_key = 0;
+   // Low16 encode output numeric classes, bit31 encodes dual-source. The
+   // previously unused high bits distinguish the actual storage sample count.
+   uint64_t ps_key = uint64_t(dev->renderSamples - 1) << 32;
+   if (dev->renderSamples > VK_SAMPLE_COUNT_1_BIT && dev->rasterizer &&
+       dev->rasterizer->forceSampleCount && dev->rasterizer->samples == VK_SAMPLE_COUNT_1_BIT)
+      ps_key |= PS_FORCED_SINGLE_COVERAGE_BIT;
    if (dev->inputLayout) {
       for (uint32_t mask = vs->inputRegisters; mask; mask &= mask - 1) {
          const uint32_t reg = __builtin_ctz(mask);
@@ -869,9 +924,10 @@ static VkCommandBuffer prepare_draw(Device *dev, bool indexed)
       if (dev->rtv[i]) writes[count++] = &dev->rtv[i]->res->storage;
    if (dev->dsv) writes[count++] = &dev->dsv->res->storage;
    const UINT attachments = count;
-   if (attachments && dev->rasterizer && dev->rasterizer->samples > VK_SAMPLE_COUNT_1_BIT) {
-      // Mixing single-sample attachments and multisample rasterization needs
-      // its own target-independent rendering path.
+   if (attachments && dev->rasterizer && dev->rasterizer->samples > VK_SAMPLE_COUNT_1_BIT &&
+       (dev->dsv || !(dev->caps->tirColorSamples & dev->rasterizer->samples))) {
+      // Older NVK and other Vulkan implementations retain the original
+      // rejection. The separate private query proves the color-TIR contract.
       trace_message("Forced multisampling with an attachment is unsupported");
       return VK_NULL_HANDLE;
    }

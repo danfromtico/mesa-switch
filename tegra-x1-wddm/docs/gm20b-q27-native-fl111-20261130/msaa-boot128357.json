@@ -1,0 +1,53 @@
+{
+  "utc": "2026-11-30T20:17:45.363211+00:00",
+  "status": "partial ARM64 correctness pass; Forced1coveragefailure; latestdailyrestored",
+  "source": "b5604b763e0f7653cba0c4b41a604eaf47e40ee0",
+  "boot": 128357,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-srv/hardware-trial.zip",
+    "sha256": "5fa33383547eb9f805ac052976a65b9374bc5680cb4073d5398bcfce71163a52"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-srv/observed-trial/hardware.json",
+    "sha256": "bb6b502e5835b01a913ff8ed767673e82083d8b47705ea7aa6f62169dade9821"
+  },
+  "output": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-srv/observed-trial/msaa-arm64.stdout",
+    "sha256": "ea623cab40e8cb2c517d1da60fed67d99bc7c8d4cb1a2b840bf592b41c6c8cd2"
+  },
+  "completed_cases": [
+    "case-finished\tunorm\t4\tffffffff",
+    "case-finished\ttypeless-srgb\t4\tffffffff"
+  ],
+  "passed_reference_tiles": 6,
+  "passed_reference_words": 576,
+  "failure": "pixel-difference\tsamples\tforced1\t4\tffffffff\t32\tff7f400f\tff804001",
+  "loaded_entry_identity": {
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-msaa-b5604b763e0f\\app\\tg_nvk_arm64.DLL": "4766f4c726e62a7ac2b21650d51f9d59f42993c9492840262bd8b2f418fbd6cb",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-msaa-b5604b763e0f\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-msaa-b5604b763e0f\\app\\tg_d3d_arm64.DLL": "e0428b678d453d2591fb9267ba2474f73866547f135668ada053db50214c0e27",
+    "C:\\Windows\\SYSTEM32\\d3d11.dll": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-msaa-b5604b763e0f\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+  },
+  "identity_passed": true,
+  "gpu_code_after": 0,
+  "system_events": [],
+  "desktop_pid_stable": true,
+  "remaining_not_run": [
+    "restForced1maskcases",
+    "8xMSAA",
+    "other3ABIs",
+    "currentTIR/MRT",
+    "NVKentries",
+    "game"
+  ],
+  "interpretation": "PriorSRV-nullfailure fixed on ARM64ordinary4x andtypelessSRGB4x samples/depth/typedresolve. Forced1shader seesSV_Coverage15 vsWARP1; outputsamplemask/storage semantics must be preserved while correcting inputcoverage. NoFPSclaim orbaselinepromotion.",
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-srv/restored-daily-qualified.json",
+    "sha256": "c0663b85fa4caf5fee980195500a2962c6bc643150baf7f963ef8bd4ff791e76"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-srv/closed-stages-cleanup-qualified.json",
+    "sha256": "37e789bbce705a3964082c22e5c10835dad53be104709906a0d74d2abe40fc79"
+  }
+}

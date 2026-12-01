@@ -88,6 +88,8 @@ static void program_keys_and_lifetime()
       f.release(b); f.drain();
    };
    separate(1);
+   separate(UINT64_C(3) << 32); // PS four-sample storage must not alias single-sample identity
+   separate(UINT64_C(7) << 32);
    StreamOutput so; so.stride = 4; so.fields = {{0, 1, 0}}; separate(0, &so);
    ++f.adapter.vk.shaderBinaryUUID[0]; separate(); --f.adapter.vk.shaderBinaryUUID[0];
    ++f.adapter.vk.shaderBinaryVersion; separate(); --f.adapter.vk.shaderBinaryVersion;

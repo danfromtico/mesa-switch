@@ -232,14 +232,24 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    const bool has_4444 = ext.has(VK_EXT_4444_FORMATS_EXTENSION_NAME);
 
    nvk_tir_properties tir = {VK_STRUCTURE_TYPE_NVK_TIR_PROPERTIES_MESA};
+   nvk_tir_color_properties tir_color = {VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA};
+   nvk_tir_msrt_properties tir_msrt = {VK_STRUCTURE_TYPE_NVK_TIR_MSRT_PROPERTIES_MESA};
    props.pNext = caps.externalMemoryHost ? &host : nullptr;
    if (nvk) {
       tir.pNext = props.pNext;
-      props.pNext = &tir;
+      tir_color.pNext = &tir;
+      tir_msrt.pNext = &tir_color;
+      props.pNext = &tir_msrt;
    }
    vk.GetPhysicalDeviceProperties2(pdev, &props);
    caps.tirSamples = tir.rasterSamples;
+   caps.tirColorSamples = tir_color.rasterSamples;
+   caps.tirMsrtSamples = tir_msrt.storageSamples;
+   caps.typedResolve = tir_msrt.typedResolve;
    const VkPhysicalDeviceLimits &limits = props.properties.limits;
+   caps.colorSamples = limits.framebufferColorSampleCounts;
+   caps.depthSamples = limits.framebufferDepthSampleCounts;
+   caps.sampleLocations = ext.has(VK_EXT_SAMPLE_LOCATIONS_EXTENSION_NAME);
    caps.apiVersion = props.properties.apiVersion;
    if (caps.apiVersion < VK_API_VERSION_1_3)
       FAIL(DXGI_ERROR_UNSUPPORTED, "Vulkan 1.3 required");
@@ -317,6 +327,7 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    caps.denormFlush = props12.shaderDenormFlushToZeroFloat32;
    caps.zeroInfNanPreserve = props12.shaderSignedZeroInfNanPreserveFloat32;
    caps.geometryShader = f.geometryShader;
+   caps.sampleRateShading = f.sampleRateShading;
    caps.transformFeedback = f.geometryShader && have.xfb.transformFeedback && xfb.transformFeedbackDraw &&
       xfb.maxTransformFeedbackBuffers >= 1 && xfb.maxTransformFeedbackStreamDataSize >= 512 &&
       xfb.maxTransformFeedbackBufferDataSize >= 512 && xfb.maxTransformFeedbackBufferDataStride >= 2048;
@@ -473,6 +484,8 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    }
    if (caps.instanceDivisor)
       extensions.push_back(VK_EXT_VERTEX_ATTRIBUTE_DIVISOR_EXTENSION_NAME);
+   if (caps.sampleLocations)
+      extensions.push_back(VK_EXT_SAMPLE_LOCATIONS_EXTENSION_NAME);
    if (caps.formatA4B4G4R4)
       extensions.push_back(VK_EXT_4444_FORMATS_EXTENSION_NAME);
    if (caps.maintenance5) {
@@ -541,6 +554,8 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
 #define X(n) api->n = reinterpret_cast<PFN_vk##n>(vk.GetDeviceProcAddr(*device, "vk" #n));
    TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)
 #undef X
+   if (caps.sampleLocations && (!api->CmdSetSampleLocationsEXT || !api->CmdSetSampleLocationsEnableEXT))
+      result = VK_ERROR_INITIALIZATION_FAILED;
    if (caps.transformFeedback && (!api->CmdBindTransformFeedbackBuffersEXT || !api->CmdBeginTransformFeedbackEXT ||
        !api->CmdEndTransformFeedbackEXT || !api->CmdDrawIndirectByteCountEXT || !api->CmdSetRasterizationStreamEXT))
       result = VK_ERROR_INITIALIZATION_FAILED;
