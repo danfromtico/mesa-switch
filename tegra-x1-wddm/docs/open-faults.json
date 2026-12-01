@@ -904,7 +904,9 @@
         "tegra-x1-wddm/docs/windows-native-graphics/watchdog-archive-main-review-20261123.json",
         "tegra-x1-wddm/docs/windows-native-graphics/c4-adapter-boundary-main-review-20261123.json",
         "tegra-x1-wddm/docs/windows-native-graphics/c4-adapter-target-static-main-review-20261123.json#additional_module_names",
-        "tegra-x1-wddm/docs/windows-native-graphics/sd-dump-preparation-main-review-20261124.json"
+        "tegra-x1-wddm/docs/windows-native-graphics/sd-dump-preparation-main-review-20261124.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176-recovery.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json"
       ],
       "cause": "The one-shot consumption receipt and official tool banner were retained. The following boot reported Event41 with BugcheckCode0 and Event6008. No new dump was found and the11 preexisting WATCHDOG file hashes were stable. Kernel-Dump/Operational recorded disabled crash dumping while CrashDumpEnabled remained3. The actual NT bugcheck boundary and dump initialization/write failure cause remain unknown. A static SD-port initializer advertises support; a functioning dump instance remains unobserved.",
       "daily_workaround": "Use the selected component profile and retain bounded logs and durable operation receipts. Crash-dump capture and TDR vendor data require corresponding native evidence.",
@@ -1041,6 +1043,21 @@
         "native_storage_or_classic_dump_qualified": false,
         "latest_recorded_boundary": "Signed local SD0513 package; compiled unsigned diagnostic; no new installation or actual dump qualification in this reviewed batch.",
         "execution_interruption_and_owner_continuation": "tegra-x1-wddm/docs/windows-native-graphics/executor-interruption-main-review-20261124.json"
+      },
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176-recovery.json": "08c05ee8da53e43a065b3688825a6fc2cb8897479f1fb378050d9e22549904fd",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json": "6ec66c448abb17be30eb444817b2504c1a4144bda842731c1e7b99b884adb7a3"
+      },
+      "latest_watchdog_photo_followup": {
+        "failed_boot": 134606,
+        "resumed_boot": 134679,
+        "restored_boot": 134778,
+        "visible_stop_code": "0x133",
+        "visible_parameter1": 1,
+        "new_dump_found": false,
+        "kernel_dump_operational_status": "disabled",
+        "capture_fault_closed": false,
+        "recovery_receipt": "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json"
       }
     },
     {
@@ -2887,20 +2904,110 @@
       ],
       "trigger": "First normal Widgets/WebView test on the NAK optional-printer repair and global-modern DDI candidate.",
       "cause": "Unknown kernel DPC/ISR exceeded its allotment. The photo does not identify the driver; do not attribute it solely to NAK, KMD or WiFi. NAK no-temp CPU tests do not qualify this hardware path.",
-      "daily_workaround": "Keep the latest accepted Q27 combination; current candidate requires evidence-preserving recovery before reuse of the device.",
+      "daily_workaround": "Exact accepted Q27 restored at boot134344, Code0/permanent/no one-use permit; 132 files and5 entries verified. Current e403 runtime/stage archived and removed. Do not rearm the unchanged failed combination.",
       "close_when": "Identify the kernel timeout and complete corresponding fix plus original WebView/global-modern hardware acceptance, recovery and exact component verification.",
       "resolution": null,
       "evidence": [
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176-recovery.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json"
       ],
       "evidence_hashes": {
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176.json": "76cc833533d10a1c857dd6590b03412c5d54f9cdb5368a5025d2c21a3caeb942"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176.json": "76cc833533d10a1c857dd6590b03412c5d54f9cdb5368a5025d2c21a3caeb942",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176-recovery.json": "08c05ee8da53e43a065b3688825a6fc2cb8897479f1fb378050d9e22549904fd",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json": "067c56470dd498908145976e0add55acc7dbdca9bbe6587f060bce9111ef0e23"
       },
       "acceptance_qualified": false,
       "candidate_promotion_blocked": true,
       "related_boots": [
-        134176
-      ]
+        134176,
+        134249,
+        134344
+      ],
+      "recovery_followup": {
+        "boot": 134344,
+        "candidate_promoted": false,
+        "dump_available": false,
+        "failure_error_etl_bytes": 196608,
+        "failure_functional_etl_bytes": 786432,
+        "startup_trace_preserved": true,
+        "kernel_dump_operational_events": [
+          2141,
+          2142,
+          2143,
+          2144
+        ],
+        "responsible_module": "unknown",
+        "fault_closed": false,
+        "trace_headers_sealed": false
+      },
+      "evidence_metadata_correction": "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json"
+    },
+    {
+      "id": "SWITCH-POWER-OFF-UNCLASSIFIED-134418",
+      "status": "open",
+      "kind": "unclassified-power-off",
+      "affected_scopes": [
+        "power-management",
+        "runtime-continuity"
+      ],
+      "trigger": "An unpowered interval before boot134418, while exact accepted Q27 was selected and the NAK-only candidate was staged but never selected.",
+      "cause": "Initiating cause unknown. User reported being unsure and that the device was unpowered/not started. Event41 has BugcheckCode0; no agent restart command was sent. No GPU attribution.",
+      "daily_workaround": "Retain exact accepted Q27 identity and preserve the power observation; do not replay the failed global-modern combination.",
+      "close_when": "Explain the initiating power interruption from direct evidence and assess any affected power-transition acceptance; an unrelated passing GPU test does not close this record.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/pre-isolation-poweroff-134418.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/pre-isolation-poweroff-134418.json": "d8d98fc806117b8b69b30202caced95084a225582c4c812d8519df18859bf1f3"
+      },
+      "candidate_failure_proven": false,
+      "power_transition_acceptance_qualified": false
+    },
+    {
+      "id": "NAK-ISOLATION-EDGE-DPC-134606",
+      "status": "open",
+      "kind": "watchdog-bugcheck",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "gpu-synchronization",
+        "nvk"
+      ],
+      "trigger": "Normal Edge WebGL fixture with the optional-printer NAK repair on the exact accepted Q27 KMD/UMD/router; no process-local modern-DDI opt-in. Kernel and user realtime tracing were active.",
+      "cause": "Unknown. Parameter1=1 indicates cumulative high-IRQL time. The partial trace does not establish the responsible module or a common cause with the prior parameter1=0 watchdog at134176. Capture overhead remains a confounder.",
+      "daily_workaround": "Exact accepted Q27 restored at134778, Code0/permanent,132files and5entries verified. Current candidate and stage archived and removed. Device returned to user; local work only. Do not rearm the unchanged failed combination.",
+      "close_when": "Identify the timeout boundary and verify the corresponding repair under the required ABI and browser/presentation acceptance, with recovery and actual component identity evidence.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606.json": "cdfd063a16b86b65c73fa2a12b0ae4319a8f3e44e27f883c322186330537b380",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json": "6ec66c448abb17be30eb444817b2504c1a4144bda842731c1e7b99b884adb7a3",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json": "067c56470dd498908145976e0add55acc7dbdca9bbe6587f060bce9111ef0e23"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        134606,
+        134679,
+        134778
+      ],
+      "recovery_followup": {
+        "boot": 134778,
+        "candidate_promoted": false,
+        "device_returned_to_user": true,
+        "new_dump_found": false,
+        "trace_files_nonempty": true,
+        "trace_headers_sealed": false,
+        "root_cause_known": false,
+        "fault_closed": false
+      },
+      "evidence_metadata_correction": "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json"
     }
   ],
   "independent_qualifications": [
@@ -12355,5 +12462,62 @@
       "SD_independent_work_continues": true,
       "main_device_actions": 0
     }
+  },
+  "owner_selected_baseline": {
+    "source_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+    "acceptance_file": "tegra-x1-wddm/docs/nvk-portability-20261201/owner-acceptance.json",
+    "acceptance_sha256": "40d00235fcaa440c4b49a69bd6ab364d6d97d29c7907d58ab65a35df98d7bfe5",
+    "known_open_faults": [
+      "GM20B-POST-QUALIFICATION-RESTART-92154",
+      "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+      "GM20B-LEGACY-SEQUENTIAL-RESTART",
+      "GM20B-WDDM20-PRESENT1-REMOVAL",
+      "GM20B-WDDM20-FLIP-RESTART",
+      "SWITCH-LOAD-TRANSITION-RESTART",
+      "SWITCH-WIFI-STARTUP",
+      "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+      "SWITCH-COMMIT-PRESSURE-RESTART",
+      "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+      "GM20B-POST-SELECTION-CONTROL-RESTART",
+      "SWITCH-BASELINE-HANDOFF-RESTARTS",
+      "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+      "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+      "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+      "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+      "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+      "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+      "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+      "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+      "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+      "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+      "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+      "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+      "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+      "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+      "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+      "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+      "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+      "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+      "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+      "GM20B-PAL4-PDE-KIND-20261127",
+      "GM20B-PRIOR-BASELINE-RESTART-107334",
+      "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+      "SWITCH-ROTATION-TRANSITION-RESTART-20261116",
+      "DC-CAPS-CODE43-127335",
+      "DC-SCANOUT-STARTUP-RESTART-128633",
+      "DC-MPO-DWM-RECREATE-129206",
+      "LITE-BASELINE-PNP-STOP-BLACK-130334",
+      "FOURBOARD-DWM-DESCRIPTOR-POOL-130884",
+      "GM20B-MSAA-DWM-FALLBACK-126712",
+      "DC-LOGONUI-BLACK-131261",
+      "MODERN-DDI-SEARCHHOST-REMOVAL-132353",
+      "MODERN-DDI-UNEXPLAINED-RESTART-132353",
+      "MODERN-DDI-WEBVIEW-SHADER-132713",
+      "MODERN-DDI-WEBVIEW-DPC-134176",
+      "SWITCH-POWER-OFF-UNCLASSIFIED-134418",
+      "NAK-ISOLATION-EDGE-DPC-134606"
+    ],
+    "daily_workaround": "If the retained browser/presentation faults occur, restore the preserved exact Q27 accepted package native-fl111-integrated-ddf4e1c19570; this selection does not close or diagnose those faults."
   }
 }

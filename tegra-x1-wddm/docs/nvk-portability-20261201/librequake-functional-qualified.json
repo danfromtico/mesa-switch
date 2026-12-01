@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "passed": true,
+  "boot": 135149,
+  "normal_exit": true,
+  "desktop_available": true,
+  "hardware_draw": true,
+  "visual_inspection": {
+    "scene": "Textured LibreQuake level, player weapon and HUD visible",
+    "menu": "LibreQuake main menu shown after F8",
+    "resized": "Valid scene rendered at760x420",
+    "restored": "Scene restored at640x360",
+    "desktop": "Desktop present before and after, unchanged DWM and Explorer IDs"
+  },
+  "source_result_sha256": "facb01edae049e29a86ea72d38300075faac57d9f0c9e1cc4413ea1d9c69546d",
+  "archive_sha256": "dab5a19f40d159fae6299e79f857c25587177e83ccdc4648abd7fbe2ed867d50",
+  "source_result": "librequake-result.json",
+  "scope": "Functional check only; not a watchdog causal closure or performance measurement",
+  "result": {
+    "start": {
+      "utc": "2026-12-01T18:27:30.9714588Z",
+      "boot": 135149,
+      "code": 0,
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+      "permanent": false,
+      "one_time": true,
+      "token": 0,
+      "kmd": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+      "inf": "oem9.inf",
+      "hardware_status": 0,
+      "start_gate": 0,
+      "slots": [
+        "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+        "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+      ],
+      "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\nvk_windows_icd.json",
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+          "pid": 920,
+          "sha256": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll",
+          "pid": 920,
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.DLL",
+          "pid": 920,
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+          "pid": 5208,
+          "sha256": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll",
+          "pid": 5208,
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.DLL",
+          "pid": 5208,
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "process": "explorer"
+        }
+      ],
+      "dwm": [
+        920
+      ],
+      "explorer": [
+        5208
+      ],
+      "last_system": 135217,
+      "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+      "persistent": false,
+      "oneTime": true,
+      "latest_system": 135217
+    },
+    "pid": 6852,
+    "shots": [
+      {
+        "width": 1280,
+        "utc": "2026-12-01T18:27:37.1200629Z",
+        "name": "desktop-before",
+        "height": 720,
+        "sha": "261d73d3f1c03df99719d3100b107f55d9e89fbf0fdecb45a4ccb42ea9a0d8db"
+      },
+      {
+        "width": 640,
+        "utc": "2026-12-01T18:27:53.9542194Z",
+        "name": "scene",
+        "height": 360,
+        "sha": "83ac190efa559fe951b489f1bc56cf5d648cd17646dad49fcb102ad23951ae09"
+      },
+      {
+        "width": 640,
+        "utc": "2026-12-01T18:27:55.3658958Z",
+        "name": "menu-after-F8",
+        "height": 360,
+        "sha": "4b625cce5ed1c0793c59c260afbc2bcc370a404fcdf1b091bcd9aeec8f56c407"
+      },
+      {
+        "width": 760,
+        "utc": "2026-12-01T18:27:58.7736292Z",
+        "name": "resized",
+        "height": 420,
+        "sha": "6860b41f0d15cc11c03a39342156b3270097f947756c5b3abb90a4c640dad63d"
+      },
+      {
+        "width": 640,
+        "utc": "2026-12-01T18:28:01.0386469Z",
+        "name": "window-restored",
+        "height": 360,
+        "sha": "ea60276a921a40dc34755937532f29efaa7b32292b58b9e7bac3182a2c354748"
+      },
+      {
+        "width": 1280,
+        "utc": "2026-12-01T18:28:04.1078717Z",
+        "name": "desktop-after",
+        "height": 720,
+        "sha": "3ba1e4d35ff395ca543c265b4c772636b87c12be0ce0c31071427241199666ea"
+      }
+    ],
+    "after_power": {
+      "utc": "2026-12-01T18:28:02.9642051Z",
+      "performance_comparison": false,
+      "PowerLineStatus": "Online"
+    },
+    "exit": 0,
+    "modules": {
+      "libvulkan_nouveau.dll": {
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll"
+      },
+      "d3d11.DLL": {
+        "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+        "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL"
+      },
+      "TegraGpuD3DVk.dll": {
+        "sha": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll"
+      },
+      "dxgi.DLL": {
+        "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+        "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL"
+      },
+      "tg_nvk_x64.DLL": {
+        "sha": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_x64.DLL"
+      }
+    },
+    "finish": {
+      "utc": "2026-12-01T18:28:05.0931843Z",
+      "boot": 135149,
+      "code": 0,
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+      "permanent": false,
+      "one_time": true,
+      "token": 0,
+      "kmd": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+      "inf": "oem9.inf",
+      "hardware_status": 0,
+      "start_gate": 0,
+      "slots": [
+        "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+        "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+      ],
+      "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\nvk_windows_icd.json",
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+          "pid": 920,
+          "sha256": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll",
+          "pid": 920,
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.DLL",
+          "pid": 920,
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\TegraGpuD3DVk.dll",
+          "pid": 5208,
+          "sha256": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\libvulkan_nouveau.dll",
+          "pid": 5208,
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.DLL",
+          "pid": 5208,
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "process": "explorer"
+        }
+      ],
+      "dwm": [
+        920
+      ],
+      "explorer": [
+        5208
+      ],
+      "last_system": 135217,
+      "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+      "persistent": false,
+      "oneTime": true,
+      "latest_system": 135217
+    },
+    "before_power": {
+      "utc": "2026-12-01T18:27:36.5560458Z",
+      "performance_comparison": false,
+      "PowerLineStatus": "Online"
+    },
+    "input_messages": [
+      {
+        "down": 4325377,
+        "key": 119,
+        "up": 3225550849
+      },
+      {
+        "down": 65537,
+        "key": 27,
+        "up": 3221291009
+      },
+      {
+        "down": 5767169,
+        "key": 123,
+        "up": 3226992641
+      }
+    ],
+    "error": "",
+    "fps_cap": 0,
+    "events": [],
+    "birth": 134406232572493458,
+    "performance_comparison": false,
+    "finished": true,
+    "vsync": 0
+  }
+}

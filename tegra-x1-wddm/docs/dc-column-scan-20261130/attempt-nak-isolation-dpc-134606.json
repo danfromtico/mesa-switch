@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "source": "d2722e31fb06e182affdcb2759346bd3e6a22157",
+  "last_verified_boot": 134606,
+  "resumed_boot": 134679,
+  "gpu_code_before": 0,
+  "one_time": true,
+  "permanent": false,
+  "trigger": "Normal Edge WebGL fixture with the optional-printer NAK repair on the exact accepted Q27 KMD/UMD/router; no process-local modern-DDI opt-in. Kernel and user realtime tracing were active.",
+  "observed": "User photo: DPC_WATCHDOG_VIOLATION, parameter1=1, parameter2=0x1e00, parameter4=0, dump progress0%. Parameter3 manual transcription requires dump cross-check. SSH later returned on boot134679 with the startup gate closed and one-use token consumed.",
+  "cause": "Unknown. Parameter1=1 indicates cumulative high-IRQL time. The partial trace does not establish the responsible module or a common cause with the prior parameter1=0 watchdog at134176. Capture overhead remains a confounder.",
+  "trace_limitations": {
+    "kernel_last_events_lost": 1334,
+    "user_last_events_lost": 0,
+    "clean_terminal_receipts": false,
+    "complete_trace": false
+  },
+  "hardware_acceptance": false,
+  "candidate_promotion_blocked": true,
+  "recovery": "Collect logs on the closed boot, disarm residual one-use registry/token, restore exact accepted Q27, verify full loaded identities and clean owned trial artifacts. Then return the device directly to the user and continue only local work. No unchanged candidate retry.",
+  "evidence": {
+    "photo": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/observed-edge-default1/user-dpc-watchdog-134606.jpg",
+      "sha256": "af5b715d9a1af35563e9f74c7907d62bde9b0464b57e78978f16cf24ec5509f0"
+    },
+    "user_observation": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/observed-edge-default1/user-bugcheck.json",
+      "sha256": "08eeb9b4e3eec0be6740a3522ca9e7d097b4132eff24419c99f6232800d3b674"
+    },
+    "partial_trace_summary": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/observed-edge-default1/partial-summary.json",
+      "sha256": "a9fc32be2dd8304f47910d2476157e02c236b486e26ed9e1a59c6c1bd078c32e"
+    },
+    "verified_start": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/verified-nak-isolation-start.stdout",
+      "sha256": "fb6478cf9700571ba3687e225d8313d0e7bf7386e70a9b4c1731ce1d7bef5f32"
+    },
+    "case_start": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/edge-default1-start.stdout",
+      "sha256": "bf6b0a566c8733d4f8cbb0fd3511fbed9696728355e0f973a500d8909ea3d6a1"
+    },
+    "resumed_state": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/resumed134679-fast.stdout",
+      "sha256": "b50a9115bdd30ad58c198c41279c0f2fe5d42bfcad6cdb8c9df89d96d9c34c4b"
+    }
+  },
+  "reference": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation"
+}

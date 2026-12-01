@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "observed_boot": 134418,
+  "previous_verified_boot": 134344,
+  "selected_source": "dd119d8a267b34434838e56048ded70bec776c80",
+  "selected_profile": "accepted Q27",
+  "candidate_source": "d2722e31fb06e182affdcb2759346bd3e6a22157",
+  "candidate_selected": false,
+  "close_or_restart_command_sent": false,
+  "transport_failure": "SFTP connection timed out before the close body was uploaded/invoked.",
+  "system_records": {
+    "boot": 134418,
+    "unexpected_shutdown": 134427,
+    "kernel_power": 134436,
+    "bugcheck_code": 0
+  },
+  "user_reply": "不知道，刚才是断电没开机",
+  "interpretation": "An unpowered/not-started interval is reported. Its initiating cause is not established; this is not evidence that the unselected NAK candidate or GPU caused a restart. No new blue-screen code was supplied.",
+  "evidence": {
+    "power_observation": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/power-observation-134418.json",
+      "sha256": "f7cea3c8ff84160197f809108da054b145271e717051374f435bc0ee3a7151a2"
+    },
+    "failed_pre_execution_transfer": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/close-for-nak-isolation-body.json",
+      "sha256": "47bdd9ba4252713e1ac92326f4c461fbc00554f5ff43748e3f592ad895f33a04"
+    },
+    "resumed_state": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/pre-close-reconnect1.stdout",
+      "sha256": "acac2099bcc51810bbdcf39e2c7e3d0106d3b95516f179d97df97bc243083c12"
+    },
+    "system_events": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/pre-close-reconnect-events.stdout",
+      "sha256": "4a8c2a2592d8fe38cfed3bc2b6258d9ae5294d7f79244ffa556fd3da64ffd6ee"
+    }
+  },
+  "qualification": "Record separately from the boot134176 watchdog. Do not treat it as candidate execution, candidate failure or a completed power-transition acceptance."
+}
