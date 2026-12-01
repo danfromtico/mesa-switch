@@ -1,0 +1,105 @@
+{
+  "valid": true,
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "utc": "2026-12-01T07:52:02.493383+00:00",
+  "complete_targets": [
+    {
+      "kind": "nvk",
+      "abi": "arm64",
+      "record": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/build-nvk-arm64-integrated1.json",
+        "sha256": "3d20554db6adb6b70796a46cc69dcfe4f1376a4ef9ea65cc5ce79ca7dd36db15"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/images-integrated1/arm64/tg_nvk_arm64.dll",
+        "sha256": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+      },
+      "format": "COFF-ARM64"
+    },
+    {
+      "kind": "nvk",
+      "abi": "arm64ec",
+      "record": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/build-nvk-arm64ec-integrated1.json",
+        "sha256": "d2c428f7c381383919b05e0438214c6ed612e14ad6686c27711648b04af0a099"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/images-integrated1/arm64ec/tg_nvk_x64.dll",
+        "sha256": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829"
+      },
+      "format": "COFF-ARM64EC"
+    },
+    {
+      "kind": "nvk",
+      "abi": "x86",
+      "record": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/build-nvk-x86-integrated1.json",
+        "sha256": "b536bb2c1810f16bbad28eb394712e0bbceb7fdf8a45c48f60d4909a64f692b8"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/images-integrated1/x86/libvulkan_nouveau.dll",
+        "sha256": "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4"
+      },
+      "format": "COFF-i386"
+    },
+    {
+      "kind": "umd",
+      "abi": "arm64",
+      "record": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/build-umd-arm64-integrated1.json",
+        "sha256": "2dd8887c2c36da2f919eb414f477028d0f402d1d2d78b1da5f610001dd2d7e51"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/images-integrated1/arm64/tg_d3d_arm64.dll",
+        "sha256": "bfb1317a50f6abaff46b850fe634ecf411312992ba56c1fc5ef63070b7890c2e"
+      },
+      "format": "COFF-ARM64"
+    },
+    {
+      "kind": "umd",
+      "abi": "arm64ec",
+      "record": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/build-umd-arm64ec-integrated1.json",
+        "sha256": "51f2587c27b8c477f16875dc7bccf4594e8551d7aa1da68ee8c68b90b2f1cefb"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/images-integrated1/arm64ec/tg_d3d_x64.dll",
+        "sha256": "980c7c3074d6bacd8301393571564d0ee132240d99739e53550bd22271809be3"
+      },
+      "format": "COFF-ARM64EC"
+    },
+    {
+      "kind": "umd",
+      "abi": "x86",
+      "record": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/build-umd-x86-integrated1.json",
+        "sha256": "4fabc5a0427c64cb56c6e52ff57fb94f9e21a595da0299c8e259f04ecd9de3d3"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/images-integrated1/x86/TegraGpuD3DVk.dll",
+        "sha256": "20e5bc5f2ff6e24dc58e4a8b977faa953e69a905ba2893294bc37854b9fb4f46"
+      },
+      "format": "COFF-i386"
+    }
+  ],
+  "arm64x": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/umd-arm64x-integrated1/result.json",
+    "sha256": "66a0f1064a4f9395c95243f8cb0de891ed681846b41a33844548ff5dfbb20cea"
+  },
+  "windows_cpu": {
+    "valid": true,
+    "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/windows-cpu-integrated1-results.json",
+      "sha256": "c5a7c313f537aecaaea89cf6ad30b6604ae3600d3a147a6bf291a31f009f429d"
+    },
+    "groups": {
+      "arm64": 117,
+      "arm64ec": 117,
+      "x86": 117
+    },
+    "gpu_changed": false
+  },
+  "new_gpu_validation": false,
+  "kmd": "Unchanged accepted 287fed binary; no KMD source diff, no unnecessary kernel rebuild."
+}

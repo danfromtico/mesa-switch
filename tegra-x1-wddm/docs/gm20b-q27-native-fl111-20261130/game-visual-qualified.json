@@ -1,0 +1,66 @@
+{
+  "valid": true,
+  "utc": "2026-12-01T08:18:46.733016+00:00",
+  "boot": 131625,
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "method": "Direct visual inspection of six unmodified captured client/desktop PNGs by the main assistant",
+  "observations": [
+    "640x360 scene has textured rock, floor, weapon/crosshair and legible HUD",
+    "F8 displays LibreQuake menu over the scene",
+    "Escape returns to scene; resized760x420 viewport renders the scene and HUD",
+    "Restored640x360 viewport remains correctly drawn",
+    "Before/after1280x720 desktops are available with shell and tray; no lingering game window after normal exit"
+  ],
+  "images": [
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/desktop-before.png",
+      "width": 1280,
+      "utc": "2026-12-01T08:15:19.3486996Z",
+      "name": "desktop-before",
+      "height": 720,
+      "sha": "a072fb39d10e53549b9c158efdef6292d62808edfae1aa8a4668ce8f66a1e5a4"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/scene.png",
+      "width": 640,
+      "utc": "2026-12-01T08:15:36.8208633Z",
+      "name": "scene",
+      "height": 360,
+      "sha": "7b4f3c42482905129ec13e05af4cc6d2fd50b284a63feccce819e7436965775e"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/menu-after-F8.png",
+      "width": 640,
+      "utc": "2026-12-01T08:15:38.1483944Z",
+      "name": "menu-after-F8",
+      "height": 360,
+      "sha": "67f0646e0c091316ee5de37884ec5eae73db09b4fbeb199be6af700bd30d0abb"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/resized.png",
+      "width": 760,
+      "utc": "2026-12-01T08:15:41.5111586Z",
+      "name": "resized",
+      "height": 420,
+      "sha": "ba5fb16a070c96fcbc7db019e7acde5923e79826ce04d3dfde134e5698d19f55"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/window-restored.png",
+      "width": 640,
+      "utc": "2026-12-01T08:15:43.6679435Z",
+      "name": "window-restored",
+      "height": 360,
+      "sha": "b37efb3cf3deb4899ba33589f5448f7b7b55738ae74b1e8f869c1f194e239dac"
+    },
+    {
+      "file": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/desktop-after.png",
+      "width": 1280,
+      "utc": "2026-12-01T08:15:45.9716759Z",
+      "name": "desktop-after",
+      "height": 720,
+      "sha": "79e8d857fe1c11133eeed9c4ecaeb5a566c4aa4bcbbc6931b1c4cbee102ea6f2"
+    }
+  ],
+  "physical_rotation_or_touch_claimed": false,
+  "fps_improvement_claimed": false
+}

@@ -1,0 +1,21 @@
+{
+  "source": "dd119d8a267b34434838e56048ded70bec776c80",
+  "tested_driver_source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "same_complete_tree": "491c055c2d9271d6d3149578e925585501772413",
+  "baseline_fault_snapshot": "50a2213067062ff924ec74f5f126f395e0b066cd",
+  "published_parent": "d6672c8042911cfac4ce0465896e3093f73f5ab4",
+  "baseline_source": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+  "fault_snapshot_changed_paths": [
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/README.md",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/format-reference-126965.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot126712.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot128357.json",
+    "tegra-x1-wddm/docs/open-faults.json"
+  ],
+  "fault_snapshot_production_diff": [],
+  "reason": "Publication requires a first-parent baseline fault inventory predating the candidate source. These historical incidents were local already; insert their unchanged records as a docs-only parent and retain the tested complete source tree. Original tested branch, binaries and receipts remain intact.",
+  "initial_equivalent_integration": "8a62fa0e0514c5218fc19b9760bdc159ac700a68",
+  "tested_source_retained_as_ancestor": true
+}

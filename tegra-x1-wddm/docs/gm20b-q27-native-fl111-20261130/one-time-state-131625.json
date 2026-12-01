@@ -1,0 +1,210 @@
+{
+    "trial_bookmark":  {
+                           "schema":  1,
+                           "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+                           "components":  {
+                                              "tegragpurender.sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                                              "TegraGpuD3DVk.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                                              "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                              "tg_d3d_arm64.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                                              "tg_d3d_x64.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                                              "tg_nvk_arm64.dll":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+                                              "tg_nvk_x64.dll":  "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+                                              "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+                                          },
+                           "first_record":  131603,
+                           "prior_boot":  131533
+                       },
+    "loaded_kmd":  {
+                       "kernel_reported_path":  "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+                       "path":  "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+                       "sha256":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+                   },
+    "loader_hash":  "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "power_line":  "Online",
+    "private_entries":  {
+                            "value":  [
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_x64.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json",
+                                              "backup":  "selector-1.json",
+                                              "dll_sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                              "sha":  "e5bbf181c43e13fcfb04c02b4741643e6aa84d4d9cf3aa901fd4773d4bc461dd",
+                                              "selected_file":  "selected-selector-1.json",
+                                              "selected_sha":  "a2640013c3c19426bfe994fd1efd6d19211b63449701ca421fc0558d82e60d76",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.dll",
+                                              "selected_dll_sha":  "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+                                              "abi":  "x64"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json",
+                                              "backup":  "selector-2.json",
+                                              "dll_sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+                                              "sha":  "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+                                              "selected_file":  "selected-selector-2.json",
+                                              "selected_sha":  "d997ab678a84698f7d5e511ec4928010ac3674c6f2f628657787665b655d9a8f",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "selected_dll_sha":  "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+                                              "abi":  "x86"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json",
+                                              "backup":  "selector-3.json",
+                                              "dll_sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                              "sha":  "b11e8e46dcb0eb94266234f045b3aad3de3bd90cd7a6a6e818a57556b5fa1e29",
+                                              "selected_file":  "selected-selector-3.json",
+                                              "selected_sha":  "5ed37cdbd8c519f04abd97b0f9cc57f4ccedd59417846feb00c108bc649aee12",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.dll",
+                                              "selected_dll_sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+                                              "abi":  "arm64"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json",
+                                              "backup":  "selector-4.json",
+                                              "dll_sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+                                              "sha":  "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+                                              "selected_file":  "selected-selector-4.json",
+                                              "selected_sha":  "d997ab678a84698f7d5e511ec4928010ac3674c6f2f628657787665b655d9a8f",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "selected_dll_sha":  "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+                                              "abi":  "x86"
+                                          },
+                                          {
+                                              "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json",
+                                              "backup":  "selector-5.json",
+                                              "dll_sha":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+                                              "sha":  "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+                                              "selected_file":  "selected-selector-5.json",
+                                              "selected_sha":  "d997ab678a84698f7d5e511ec4928010ac3674c6f2f628657787665b655d9a8f",
+                                              "selected_dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll",
+                                              "selected_dll_sha":  "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+                                              "abi":  "x86"
+                                          }
+                                      ],
+                            "Count":  5
+                        },
+    "state":  {
+                  "utc":  "2026-12-01T08:19:18.6106295Z",
+                  "boot":  131625,
+                  "code":  0,
+                  "sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                  "inf":  "oem9.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1424,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T08:03:43.9869609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+                                  },
+                                  {
+                                      "pid":  1424,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T08:03:43.9869609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1424,
+                                      "proc":  "dwm",
+                                      "start":  "2026-12-01T08:03:43.9869609Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+                                  },
+                                  {
+                                      "pid":  5800,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T08:04:17.9135817Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+                                  },
+                                  {
+                                      "pid":  5800,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T08:04:17.9135817Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5800,
+                                      "proc":  "explorer",
+                                      "start":  "2026-12-01T08:04:17.9135817Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+                                  }
+                              ],
+                  "latest_system":  131704
+              },
+    "events":  [
+                   {
+                       "record":  131625,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "message":  "操作系统已在系统时间 ‎2026‎-‎12‎-‎01T08:02:52.143914100Z 启动。",
+                       "id":  12,
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e12\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e1\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000080\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-01T08:02:54.2509579Z\u0027/\u003e\u003cEventRecordID\u003e131625\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027MajorVersion\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027MinorVersion\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027BuildVersion\u0027\u003e22621\u003c/Data\u003e\u003cData Name=\u0027QfeVersion\u0027\u003e2861\u003c/Data\u003e\u003cData Name=\u0027ServiceVersion\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027BootMode\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027StartTime\u0027\u003e2026-12-01T08:02:52.1439141Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e"
+                   },
+                   {
+                       "record":  131608,
+                       "provider":  "User32",
+                       "message":  "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA GM20B Q27INTEGRATED1 q27integrated1-arm",
+                       "id":  1074,
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027User32\u0027 Guid=\u0027{b0aa8734-56f7-41cc-b2f4-de228e98b946}\u0027 EventSourceName=\u0027User32\u0027/\u003e\u003cEventID Qualifiers=\u002732768\u0027\u003e1074\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8080000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-01T08:02:29.3704125Z\u0027/\u003e\u003cEventRecordID\u003e131608\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027884\u0027 ThreadID=\u00271584\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-21-1903522443-3621736922-2396057999-1001\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027param1\u0027\u003eC:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G)\u003c/Data\u003e\u003cData Name=\u0027param2\u0027\u003eDESKTOP-5RCUK3G\u003c/Data\u003e\u003cData Name=\u0027param3\u0027\u003e没有找到这个原因的标题\u003c/Data\u003e\u003cData Name=\u0027param4\u0027\u003e0x800000ff\u003c/Data\u003e\u003cData Name=\u0027param5\u0027\u003e重启\u003c/Data\u003e\u003cData Name=\u0027param6\u0027\u003eSwitchWOA GM20B Q27INTEGRATED1 q27integrated1-arm\u003c/Data\u003e\u003cData Name=\u0027param7\u0027\u003eDESKTOP-5RCUK3G\\ruje\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e"
+                   }
+               ],
+    "oldest_system_record":  83063,
+    "power":  {
+                  "Utc":  "2026-12-01T08:19:22.1593520Z",
+                  "Power":  {
+                                "Version":  2,
+                                "IsLite":  1,
+                                "CpuConfigured":  1,
+                                "PowerMode":  7,
+                                "CpuTargetKhz":  1497600,
+                                "CpuActualKhz":  1497600,
+                                "CpuBootKhz":  998400,
+                                "CpuMv":  1120,
+                                "RamActualKhz":  2500000,
+                                "GpuPolicyMode":  0,
+                                "GpuPolicyMinKhz":  460800,
+                                "GpuPolicyMaxKhz":  460800,
+                                "GpuReportedKhz":  460800,
+                                "GpuReportedUv":  800000,
+                                "GpuStatusWord":  43131924,
+                                "TempC":  40,
+                                "TempValid":  1,
+                                "FanDuty":  51,
+                                "Flags":  21,
+                                "CpuPolicyMinKhz":  102000,
+                                "CpuPolicyMaxKhz":  1581000,
+                                "CpuRequestedMaxKhz":  1581000,
+                                "GpuRequestedMaxKhz":  460800,
+                                "CpuSpeedo":  1630,
+                                "CpuProcessId":  0,
+                                "CpuDfllAvailable":  1,
+                                "CpuDfllActive":  0,
+                                "CpuLastError":  0,
+                                "CpuLoadPermille":  0,
+                                "GpuSampleAgeMs":  125,
+                                "SocTempC":  40,
+                                "BoardTempC":  36,
+                                "TempSampleAgeMs":  1172
+                            }
+              }
+}

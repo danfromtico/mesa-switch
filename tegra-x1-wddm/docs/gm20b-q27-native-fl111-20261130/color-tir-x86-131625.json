@@ -1,0 +1,36 @@
+{
+    "name":  "color-tir-x86",
+    "abi":  "x86",
+    "pid":  5516,
+    "birth":  134405862504583631,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  131625,
+    "desktop":  {
+                    "dwm":  [
+                                1424
+                            ],
+                    "explorer":  [
+                                     5800
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\TegraGpuD3DVk.dll":  "20e5bc5f2ff6e24dc58e4a8b977faa953e69a905ba2893294bc37854b9fb4f46",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll":  "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\TegraGpuD3DVk.dll":  "20e5bc5f2ff6e24dc58e4a8b977faa953e69a905ba2893294bc37854b9fb4f46",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll":  "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ27Integrated1-20261201\\interop\\color-tir-private-x86-v5.exe",
+    "exe_sha":  "7324d9f8995fee2d4cbc0ee0370136d26e826d547f713f1005e7e53bd0166578",
+    "checks":  [
+                   "reference-matches\ttransition\t16\tffffffff\t32\t32",
+                   "umd-adapter-close 00000000",
+                   "kernel-adapter-close 00000000",
+                   "MRT independent blend: PASS"
+               ]
+}

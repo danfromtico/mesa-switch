@@ -1,0 +1,22 @@
+{
+  "valid": true,
+  "boot": 131625,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/final-one-time-qualification-state.stdout",
+    "sha256": "8f1ee0d7c5d74ed0c674b70491597790f7562fc1c3f901bb203ea9d819b68a5b"
+  },
+  "activation_intent": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/action-q27integrated1-arm.json",
+    "sha256": "afe46de391636ce52b6bddac57b9084ce3393f6ecc0f5492531261f60d8f967a"
+  },
+  "activation_script": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/action-q27integrated1-arm.remote.ps1",
+    "sha256": "230949e6086dd9a8e5fdc098e6a629e108f67d436a8a6bf576d49e3570083c00"
+  },
+  "complete_interval": true,
+  "controlled_records": [
+    131608,
+    131625
+  ],
+  "abnormal_events": []
+}

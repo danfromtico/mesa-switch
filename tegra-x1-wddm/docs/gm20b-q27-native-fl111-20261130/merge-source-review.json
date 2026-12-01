@@ -1,0 +1,22 @@
+{
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "utc": "2026-12-01T07:42:05.892840+00:00",
+  "scope": "Merge-source review before builds, not hardware acceptance",
+  "preserved": [
+    "KMD and winsys are byte-identical source to accepted d6672c8",
+    "DeviceDdiEntry table wrappers enclose ResourceResolve, CheckFormatSupport, CheckMultisampleQualityLevels and all existing DDI entry points; recursive locking/lifetime cleanup retained",
+    "Accepted native runtime queue selection and private callback fallback retained",
+    "System-only DWM MPO DDI query retained; no global WDDM2.0 application upgrade imported",
+    "Q27 private property structures remain separately typed; GM20B-only claims do not enable on GM20A",
+    "Complete source key/variant/cache identity retains the Forced1 bit and storage count",
+    "Native full ARM64X/EC alias and evidence-hash publication checks retained",
+    "All prior faults plus the new DC login fault preserved"
+  ],
+  "needed_tests": [
+    "3 ABI complete UMD builds and CPU concurrency/failure suite",
+    "3 ABI complete shared NVK builds",
+    "Full ARM64X two-view metadata/direct entry proof",
+    "One-use actual current-combination pixel/desktop/native-game and clean exit",
+    "Formal qualification, rollback/cleanup and publication if accepted"
+  ]
+}

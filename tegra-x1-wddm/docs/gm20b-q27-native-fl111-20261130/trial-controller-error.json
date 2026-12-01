@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-01T08:09:37.490233+00:00",
+  "scope": "Test harness argument error before D3D initialization, not a driver/GPU test failure",
+  "source": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/abi-clients/system-fl110-arm64.cpp",
+  "source_sha256": "6faf944a918cba35f7d0e1eb963fbcc1b0d8d200029b828c6d3cd34c8759cb2c",
+  "branch": "wmain line299 requires exactly one argument before ref.init line311",
+  "observed_exit": 2,
+  "stdout_bytes": 0,
+  "gpu_cases_executed": 0,
+  "boot": 131625,
+  "gpu_code": 0,
+  "system_events": [],
+  "trace": "No matching events; exporter returns1 for empty capture. Not used as a clean GPU-test claim.",
+  "correction": "Supply --hardware-draw to the three unchanged baseline clients. Reuse same candidate boot; new trial2 task/records. Original trial is preserved."
+}

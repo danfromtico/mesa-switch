@@ -1,0 +1,33 @@
+2026-12-01 16:15:21 "scr_conalpha" is "0.7" (default)
+2026-12-01 16:15:21 Can't register alias, quad is a command
+2026-12-01 16:15:21 Modern Style
+2026-12-01 16:15:21 couldn't exec config.cfg
+2026-12-01 16:15:21 couldn't exec fte.cfg
+2026-12-01 16:15:21 couldn't exec autoexec.cfg
+2026-12-01 16:15:21 
+2026-12-01 16:15:21 Engine Version: FTE git-30-c781d13
+2026-12-01 16:15:21 Setting windowed mode 640*360 Direct3D11
+2026-12-01 16:15:21 D3D11 Adaptor: Tegra X1 (GM20B) .158 927efdf10e72
+2026-12-01 16:15:21 D3D11 Feature level: 11_0
+2026-12-01 16:15:22 Direct3D11 renderer initialized
+2026-12-01 16:15:23 ------- LibreQuake Initialized -------
+2026-12-01 16:15:23 
+2026-12-01 16:15:23 ==============================
+2026-12-01 16:15:23 check out our commands
+2026-12-01 16:15:23 Zoom90 or Zoom120 for the zoom function
+2026-12-01 16:15:23 Dev for development bindings
+2026-12-01 16:15:23 Cam for the camera system we use for the main menu demos
+2026-12-01 16:15:23 ==============================
+2026-12-01 16:15:23 
+2026-12-01 16:15:23 ==============================
+2026-12-01 16:15:23 LibreQuake Version V0.09-beta
+2026-12-01 16:15:23 ==============================
+2026-12-01 16:15:25 client LQ Player connected
+2026-12-01 16:15:25 
+2026-12-01 16:15:25 
+2026-12-01 16:15:25 ???????????????????
+2026-12-01 16:15:25 
+2026-12-01 16:15:25 Baseless Base Banter
+2026-12-01 16:15:26 LQ Player joined the server
+2026-12-01 16:15:43 Server ended
+2026-12-01 16:15:43 Client "LQ Player" removed

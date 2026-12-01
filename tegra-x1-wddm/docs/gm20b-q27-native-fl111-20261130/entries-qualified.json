@@ -1,0 +1,20 @@
+{
+  "boot": 131625,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/validate-selected-entries.stdout",
+    "sha256": "42592bdfa5537b206f66150acb4dda4786183ce5bac6216b74ac96214545e6a0"
+  },
+  "count": 5,
+  "all_selected_manifests_used": true,
+  "loader_original_restored": true,
+  "hardware_draw_implementations": {
+    "arm64": "Exact integrated NVK hardware MSAA/TIR/MRT draw from the current-boot ARM64 client; native manifest loader enumeration checked this boot",
+    "arm64ec": "x64 DXVK indirect drawing/readback on exact matrix-x64 selector; separate ARM64EC public client Forced1 draw on this boot",
+    "x86": "three original private manifests with DXVK indirect drawing/readback and exact loaded hashes"
+  },
+  "current_full_tir_mrt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/current-boot-hardware-qualified.json",
+    "sha256": "2d0d1e1d245c406325f983a85ccb960e784ef56e2275f81fb1023a1669d1e4cb"
+  },
+  "game_fps_measured": false
+}
