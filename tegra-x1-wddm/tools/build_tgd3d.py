@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+from build_reuse import add_arguments, copy_if_changed, cross_inputs, run_cached
 
 
 def main():
@@ -15,6 +16,10 @@ def main():
     parser.add_argument("--cross-file", type=Path, required=True)
     parser.add_argument("--sdk-include", type=Path, required=True)
     parser.add_argument("--wdk-include", type=Path, required=True)
+    parser.add_argument("--dll-name", default="TegraGpuD3DVk",
+                        help="DLL basename, including existing private ABI slot names")
+    parser.add_argument("--jobs", type=int, default=4)
+    add_arguments(parser)
     parser.add_argument("--cpu-sync-control", action="store_true",
                         help="diagnostic only: replace cross-context fences with synchronous Flush/Present")
     parser.add_argument("--red-primary-control", action="store_true",
@@ -23,6 +28,10 @@ def main():
     if args.cpu_sync_control and args.red_primary_control:
         parser.error("red-primary control retains GPU bridge; do not combine diagnostic changes")
     source = Path(__file__).resolve().parents[2]
+    dependencies, machine = cross_inputs(args.cross_file)
+    dependencies.update(sdk=args.sdk_include, wdk=args.wdk_include)
+    if run_cached(args, source, 'tgd3d', machine['cpu'].strip("'"), dependencies):
+        return
     out = args.out.resolve()
     headers = out / "headers"
     headers.mkdir(parents=True, exist_ok=True)
@@ -34,7 +43,7 @@ def main():
         header = next((d / name for d in search if (d / name).is_file()), None)
         if header is None:
             parser.error(f"SDK/WDK header not found: {name}")
-        shutil.copyfile(header, headers / name)
+        copy_if_changed(header, headers / name)
     build = out / "build"
     reconfigure = ["--reconfigure"] if (build / "meson-private/coredata.dat").is_file() else []
     includes = json.dumps(["-I" + str(headers)])
@@ -47,7 +56,8 @@ def main():
         "meson", "setup", *reconfigure, str(build), str(source),
         "--cross-file", str(args.cross_file.resolve()),
         "-Dplatforms=windows", "-Dvulkan-drivers=[]", "-Dgallium-drivers=[]",
-        "-Dtgd3d=enabled", "-Dglx=disabled", "-Degl=disabled", "-Dgbm=disabled",
+        "-Dtgd3d=enabled", "-Dtgd3d-dll-name=" + args.dll_name,
+        "-Dglx=disabled", "-Degl=disabled", "-Dgbm=disabled",
         "-Dllvm=disabled", "-Dbuild-tests=true", "-Dvideo-codecs=[]",
         "-Dvalgrind=disabled", "-Dlibunwind=disabled", "-Dgles1=disabled",
         "-Dgles2=disabled", "-Dopengl=false", "-Dshader-cache=enabled",
@@ -55,12 +65,12 @@ def main():
         "-Dbuildtype=release", f"-Dc_args={includes}", f"-Dcpp_args={json.dumps(cpp_args)}",
     ]
     subprocess.run(command, cwd=source, check=True)
-    artifacts = {"TegraGpuD3DVk.dll": "src/nouveau/tgd3d/TegraGpuD3DVk.dll",
+    artifacts = {args.dll_name + ".dll": "src/nouveau/tgd3d/" + args.dll_name + ".dll",
                  "tgd3d-contracts.exe": "src/nouveau/tgd3d/tests/tgd3d-contracts.exe"}
     for name in ("tgd3d-runtime-check.exe", "tgd3d-trace-export.exe", "tgd3d-trace-control.exe",
                  "tgd3d-dump-capture.exe", "tgd3d-display-timing.exe"):
         artifacts[name] = "src/nouveau/tgd3d/tests/" + name
-    subprocess.run(["ninja", "-C", str(build), *artifacts.values()],
+    subprocess.run(["ninja", "-C", str(build), "-j", str(args.jobs), *artifacts.values()],
                    cwd=source, check=True)
     names = list(artifacts)
     for name, path in artifacts.items():

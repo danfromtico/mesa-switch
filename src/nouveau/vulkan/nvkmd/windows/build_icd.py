@@ -20,6 +20,8 @@ import sys
 
 REV = "0ff52079ca9e9e837ed27eb95a8d239f439a1864"
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[4] / 'tegra-x1-wddm/tools'))
+from build_reuse import add_arguments, copy_if_changed, run_cached, write_if_changed
 
 ARCH_SPECS = {
     "arm64": {
@@ -88,7 +90,7 @@ def check_rust_target(rustc_cmd, target):
 def arm64ec_rust_libraries(out, cc, msvc_runtime):
     """Bridge Rust MSVC staticlib dependencies to the LLVM-MinGW final link."""
     directory = out / "ec-link-libraries"
-    directory.mkdir()
+    directory.mkdir(exist_ok=True)
     ar = cc.parent / "llvm-ar"
     members = subprocess.check_output([ar, "t", msvc_runtime], text=True).splitlines()
     objects = []
@@ -100,7 +102,7 @@ def arm64ec_rust_libraries(out, cc, msvc_runtime):
         if len(matches) != 1:
             raise SystemExit(f"Cannot identify {name} for ARM64EC in {msvc_runtime}")
         target = directory / name
-        target.write_bytes(subprocess.check_output([ar, "p", msvc_runtime, matches[0]]))
+        write_if_changed(target, subprocess.check_output([ar, "p", msvc_runtime, matches[0]]))
         objects.append(target)
     run(ar, "rcs", directory / "libec_rust_rtti.a", *objects)
     # Meson passes Rust MSVC import names (such as kernel32.lib) to the
@@ -110,7 +112,7 @@ def arm64ec_rust_libraries(out, cc, msvc_runtime):
         source = Path(subprocess.check_output([cc, "-print-file-name=" + archive], text=True).strip())
         if not source.is_absolute() or not source.is_file():
             raise SystemExit(f"Missing LLVM-MinGW import library {archive}")
-        shutil.copyfile(source, directory / ("lib" + name + ".lib.a"))
+        copy_if_changed(source, directory / ("lib" + name + ".lib.a"))
     return ["-L" + str(directory), "-lec_rust_rtti"]
 
 
@@ -146,7 +148,7 @@ def write_cross_file(path, spec, mingw_bin, rustc_path, pkg_config_libdir):
         "cpp_link_args = ['-static']",
         "",
     ]
-    path.write_text("\n".join(lines))
+    write_if_changed(path, "\n".join(lines))
 
 
 def main():
@@ -155,6 +157,8 @@ def main():
     p.add_argument("--arch", choices=tuple(ARCH_SPECS), default="arm64",
                    help="Windows user-mode target architecture (default: arm64)")
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--jobs", type=int, default=4)
+    add_arguments(p)
     p.add_argument("--cross-file", type=Path,
                    help="Meson cross file (generated for --arch when omitted)")
     p.add_argument("--cc", type=Path, help="Target LLVM-MinGW clang")
@@ -198,9 +202,27 @@ def main():
             target_sysroot = startup.parent.parent
     has_mingw_sysroot = target_sysroot.is_dir()
 
+    if not a.reuse_worker and not a.prepare_only:
+        rust = a.rustc or shutil.which('rustc')
+        dependencies = {'mingw': mingw_root, 'clang-cl': a.clang_cl,
+                        'sdk': a.sdk_include, 'wdk': a.wdk_include}
+        clang_lib = a.clang_cl.resolve().parent.parent / 'lib'
+        if clang_lib.is_dir():
+            dependencies['clang-libraries'] = clang_lib
+        if rust and not a.prepare_only:
+            dependencies['rust'] = Path(subprocess.check_output(
+                [rust, '--print', 'sysroot'], text=True).strip())
+        if a.cross_file:
+            from build_reuse import cross_inputs
+            dependencies.update(cross_inputs(a.cross_file)[0])
+        if a.arm64ec_msvcrt:
+            dependencies['arm64ec-msvcrt'] = a.arm64ec_msvcrt
+        if run_cached(a, src, 'nvk', a.arch, dependencies):
+            return
+
     rev = subprocess.check_output(["git", "-C", str(src), "rev-parse", "HEAD"], text=True).strip()
     out = a.out.resolve()
-    out.mkdir(parents=True, exist_ok=False)
+    out.mkdir(parents=True, exist_ok=True)
 
     sdk_cc = (
         a.clang_cl,
@@ -323,21 +345,22 @@ def main():
         extra_meson_args.extend(["-Dc_link_args=" + repr(flags),
                                  "-Dcpp_link_args=" + repr(["-static", *flags])])
     build = out / "build"
-    digest = hashlib.sha256(rev.encode())
-    digest.update(subprocess.check_output(["git", "-C", str(src), "diff", "--binary", "HEAD"]))
-    digest.update(cross_file.read_bytes())
-    run("meson", "setup", build, src, "--cross-file", cross_file,
+    # The parent hashes actual source, ABI/configuration, compiler and library
+    # inputs. Documentation, commit messages and evidence paths are excluded.
+    build_id = os.environ["MESA_REUSE_INPUT_ID"]
+    reconfigure = ["--reconfigure"] if (build / "meson-private/coredata.dat").is_file() else []
+    run("meson", "setup", *reconfigure, build, src, "--cross-file", cross_file,
         "-Dplatforms=windows", "-Dvulkan-drivers=nouveau", "-Dgallium-drivers=[]",
         "-Dglx=disabled", "-Degl=disabled", "-Dgbm=disabled", "-Dllvm=disabled",
         "-Dbuild-tests=true", "-Dvideo-codecs=[]", "-Dvalgrind=disabled",
         "-Dlibunwind=disabled", "-Dgles1=disabled", "-Dgles2=disabled", "-Dopengl=false",
         "-Dshader-cache=enabled", "-Dzlib=disabled", "-Dzstd=disabled", "-Dexpat=disabled",
         "-Dmesa-clc=system", "-Dbuildtype=release", f"-Dnvk-windows-kmt-object={kmt_object}",
-        "-Dnvk-build-id=" + digest.hexdigest(), *extra_meson_args, env=env)
+        "-Dnvk-build-id=" + build_id, *extra_meson_args, env=env)
     controls = ["test-nvk-win32-sync.exe", "test-nvk-win32-owner.exe", "test-nvk-win32-written.exe",
                 "test-nvk-mem-registry.exe", "test-nvk-win-memory-index.exe",
                 "test-nvk-native-payload.exe"]
-    run("ninja", "-C", build, "src/nouveau/vulkan/libvulkan_nouveau.dll",
+    run("ninja", "-C", build, "-j", a.jobs, "src/nouveau/vulkan/libvulkan_nouveau.dll",
         *("src/nouveau/vulkan/" + name for name in controls), env=env)
     for name in controls:
         shutil.copyfile(build / "src/nouveau/vulkan" / name, out / name)
@@ -363,7 +386,7 @@ def main():
         "component": "nvk-icd",
         "arch": a.arch,
         "artifact_id": out.name + "+" + hashes[dll.name][:12],
-        "mesa": rev, "mesa_switch_base": REV, "build_id": digest.hexdigest(),
+        "mesa": rev, "mesa_switch_base": REV, "build_id": build_id,
         "sdk_kmt_layout_verified": True,
         "scope": f"NVK {a.arch} ICD with Windows KMT transport gated by the native-submit KMD flag",
         "files": hashes,
