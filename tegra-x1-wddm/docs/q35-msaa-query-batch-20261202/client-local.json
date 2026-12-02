@@ -1,0 +1,25 @@
+{
+  "driver_commit": "716cc351fa2c826307bc7effcee056540247f3f3",
+  "driver_source_content": "2bfe3d8fce7b1f561ea2600531e066c3e6a882d1e49d0352cb8eff3c98dd485c",
+  "client_source_content": "256e02d349730cac03e872b134354969e7730324d294132f70e4b1a1259a97b5",
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/msaa-queries-v1-builds-qualified.json",
+    "sha256": "4d8198d6a46305e4465166eb59d14eb424bc86bc21aa06c364e809fc298f875c"
+  },
+  "full_arm64x": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/umd-msaa-queries-arm64x-v1/result.json",
+    "sha256": "31ddeae8e295a0bd3b448ec4a099ed91ed90dce7d0d1cf59b8d6f8e71b04d100"
+  },
+  "x86": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/umd-msaa-queries-x86-v1/result.json",
+    "sha256": "5c7e4976d235411dff511adacb077afcffb72a78b9e4fe7c82d3c5df07148295"
+  },
+  "reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/msaa-queries-client-reference.json",
+    "sha256": "b2377653c83a1a90ffe47a6687afadbcd40a2212f71d5a2c4c1f7bf752438600"
+  },
+  "production_unchanged": true,
+  "windows_execution": false,
+  "hardware_execution": false,
+  "candidate_packaging_pending": true
+}

@@ -1366,3 +1366,20 @@ registry failures, issue/poll state, unchanged pending output, exact output size
 reissue, foreign handles and cleanup after loss. **They have not executed on
 Windows.** No query GPU pixels, ordinary D3D9/9Ex runtime, games or performance
 acceptance is claimed. The device remains outside this chat's ownership.
+
+The full ARM64X implementation is now linked from the qualified ARM64/EC objects
+and signed; its two direct export views and CHPE metadata are checked. The x86
+driver is signed separately. The new `msaa-queries` pixel client builds for ARM64,
+x64, ARM64EC and x86 and contains forty images per entry point: 2/4/8-sample
+clear/copy/resolve, explicit masks and NONMASKABLE selection, AA/center/AA state
+round trips, per-sample depth/stencil and clears that ignore the draw mask. A
+single-sample round trip checks the D3D9 mask exception. Its edge reference uses
+NVK's standard sample positions; no changed shader bytecode is required.
+
+Twenty-two associated query records check parallel occlusion counts, event
+completion, timestamp order, frequency and disjoint status; a further reissue
+case rejects stale occlusion results. Early polling permits either already-ready
+data or S_FALSE with untouched output, and records the actual pending count.
+These are compiled test definitions, **not executed GPU evidence**. Existing
+resource/Q27 acceptance is retained. Candidate packaging against a live baseline
+must wait for the device to be explicitly returned and its latest state reread.

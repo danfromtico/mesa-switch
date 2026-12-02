@@ -35,7 +35,7 @@ struct Run {
    HANDLE driverAdapter = nullptr, device = nullptr;
    D3DDDI_ADAPTERFUNCS adapters{};
    D3DDDI_DEVICEFUNCS api{};
-   std::vector<HANDLE> resources, declarations, vertexShaders, pixelShaders;
+   std::vector<HANDLE> resources, declarations, vertexShaders, pixelShaders, queries;
    HANDLE target = nullptr;
    HANDLE lockedResource = nullptr;
    UINT lockedSubresource = 0;
@@ -226,6 +226,7 @@ struct Run {
    void close() {
       if (device) {
          if (lockedResource) { D3DDDIARG_UNLOCK a{}; a.hResource = lockedResource; a.SubResourceIndex = lockedSubresource; closed(api.pfnUnlock(device, &a)); lockedResource = nullptr; }
+         for (auto x : queries) closed(api.pfnDestroyQuery(device,x)); queries.clear();
          for (auto x : declarations) closed(api.pfnDeleteVertexShaderDecl(device,x)); declarations.clear();
          for (auto x : pixelShaders) closed(api.pfnDeletePixelShader(device,x)); pixelShaders.clear();
          for (auto x : vertexShaders) closed(api.pfnDeleteVertexShaderFunc(device,x)); vertexShaders.clear();
@@ -1355,9 +1356,150 @@ static void resource_format_pixels(Run &r) {
    state(D3DDDITSS_SRGBTEXTURE,0);require(r.images-first==253,"resource format image count");
 }
 
+static void msaa_query_pixels(Run &r) {
+   auto &a=r.api;const HANDLE d=r.device;const unsigned first=r.images;
+   require(a.pfnCreateQuery && a.pfnIssueQuery && a.pfnGetQueryData && a.pfnDestroyQuery,"query callbacks");
+   UINT queryCount=0;D3DDDIARG_GETCAPS cap{};cap.Type=D3DDDICAPS_GETD3DQUERYCOUNT;cap.pData=&queryCount;cap.DataSize=sizeof(queryCount);
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&cap),"query count");require(queryCount==5,"five physical query types");
+   std::vector<D3DDDIQUERYTYPE> types(queryCount);cap.Type=D3DDDICAPS_GETD3DQUERYDATA;cap.pData=types.data();cap.DataSize=UINT(types.size()*sizeof(types[0]));
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&cap),"query types");
+   const auto makeQuery=[&](D3DDDIQUERYTYPE type) {
+      require(std::count(types.begin(),types.end(),type)==1,"unique query capability");
+      D3DDDIARG_CREATEQUERY create{type,nullptr};check(a.pfnCreateQuery(d,&create),"create native query");r.queries.push_back(create.hQuery);return create.hQuery;
+   };
+   const HANDLE occlusion=makeQuery(D3DDDIQUERYTYPE_OCCLUSION),other=makeQuery(D3DDDIQUERYTYPE_OCCLUSION),event=makeQuery(D3DDDIQUERYTYPE_EVENT);
+   const HANDLE start=makeQuery(D3DDDIQUERYTYPE_TIMESTAMP),end=makeQuery(D3DDDIQUERYTYPE_TIMESTAMP);
+   const HANDLE frequency=makeQuery(D3DDDIQUERYTYPE_TIMESTAMPFREQ),disjoint=makeQuery(D3DDDIQUERYTYPE_TIMESTAMPDISJOINT);
+   const auto issue=[&](HANDLE q,bool begin=false) {D3DDDIARG_ISSUEQUERY args{};args.hQuery=q;args.Flags.Begin=begin;args.Flags.End=!begin;check(a.pfnIssueQuery(d,&args),"issue native query");};
+   const auto result=[&](HANDLE q,void *data) {
+      const ULONGLONG until=GetTickCount64()+5000;D3DDDIARG_GETQUERYDATA args{q,data};HRESULT hr;
+      do {hr=a.pfnGetQueryData(d,&args);if(hr!=S_FALSE) break;Sleep(1);}while(GetTickCount64()<until);
+      require(hr==S_OK,"query ready without implicit flush");
+   };
+   const auto word=[&](HANDLE q) {struct {DWORD value,guard;} v{0,0xdeadbeef};result(q,&v.value);require(v.guard==0xdeadbeef,"DWORD query width");return v.value;};
+   const auto wide=[&](HANDLE q) {struct {UINT64 value,guard;} v{0,UINT64_C(0x123456789abcdef0)};result(q,&v.value);require(v.guard==UINT64_C(0x123456789abcdef0),"UINT64 query width");return v.value;};
+   const auto levels=[&](D3DDDIFORMAT format,D3DDDIMULTISAMPLE_TYPE type) {
+      DDIMULTISAMPLEQUALITYLEVELSDATA data{format,FALSE,type,UINT_MAX};D3DDDIARG_GETCAPS q{};
+      q.Type=D3DDDICAPS_GETMULTISAMPLEQUALITYLEVELS;q.pData=&data;q.DataSize=sizeof(data);
+      check(r.adapters.pfnGetCaps(r.driverAdapter,&q),"multisample qualities");return data.QualityLevels;
+   };
+   require(levels(D3DDDIFMT_A8R8G8B8,D3DDDIMULTISAMPLE_NONMASKABLE)==3,"three nonmaskable modes");
+   const auto surface=[&](D3DDDIFORMAT format,UINT samples,UINT quality=0,bool nonmaskable=false) {
+      D3DDDI_SURFACEINFO info{};info.Width=info.Height=32;info.Depth=1;
+      D3DDDIARG_CREATERESOURCE2 c{};c.Format=format;c.Pool=D3DDDIPOOL_VIDEOMEMORY;c.SurfCount=c.MipLevels=1;c.pSurfList=&info;
+      c.Flags.ZBuffer=format==D3DDDIFMT_D16 || format==D3DDDIFMT_D24S8;c.Flags.RenderTarget=!c.Flags.ZBuffer;
+      c.Flags.NotLockable=samples>1 || c.Flags.ZBuffer;
+      c.MultisampleType=nonmaskable?D3DDDIMULTISAMPLE_NONMASKABLE:samples==1?D3DDDIMULTISAMPLE_NONE:D3DDDIMULTISAMPLE_TYPE(samples);
+      c.MultisampleQuality=quality;check(a.pfnCreateResource2(d,&c),"create multisample surface");r.resources.push_back(c.hResource);return c.hResource;
+   };
+   const HANDLE output=surface(D3DDDIFMT_A8R8G8B8,1);r.target=output;
+   const RECT full{0,0,32,32},inside{4,4,28,28},edge{16,4,17,28};
+   const auto bind=[&](HANDLE target) {const D3DDDIARG_SETRENDERTARGET b{0,target,0};check(a.pfnSetRenderTarget(d,&b),"MSAA target");};
+   const auto depth=[&](HANDLE target) {const D3DDDIARG_SETDEPTHSTENCIL b{target};check(a.pfnSetDepthStencil(d,&b),"MSAA depth");};
+   const auto scissor=[&](const RECT &rect) {check(a.pfnSetScissorRect(d,&rect),"MSAA scissor");r.state(D3DDDIRS_SCISSORTESTENABLE,TRUE);};
+   const auto clear=[&](UINT color=0,UINT planes=D3DCLEAR_TARGET,const RECT *rect=nullptr) {
+      D3DDDIARG_CLEAR c{};c.Flags=planes;c.FillColor=color;c.FillDepth=1;c.FillStencil=0;check(a.pfnClear(d,&c,1,rect?rect:&full),"MSAA clear");
+   };
+   const auto copy=[&](HANDLE src,HANDLE dst,bool resolve=true) {
+      D3DDDIARG_BLT b{};b.hSrcResource=src;b.hDstResource=dst;b.SrcRect=b.DstRect=full;b.Flags.Linear=resolve;b.Flags.Point=!resolve;
+      check(a.pfnBlt(d,&b),resolve?"MSAA resolve":"MSAA whole copy");
+   };
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vc{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER pc{sizeof(ps)};
+   check(a.pfnCreateVertexShaderFunc(d,&vc,vs),"MSAA VS");check(a.pfnCreatePixelShader(d,&pc,ps),"MSAA PS");
+   r.vertexShaders.push_back(vc.ShaderHandle);r.pixelShaders.push_back(pc.ShaderHandle);
+   check(a.pfnSetVertexShaderFunc(d,vc.ShaderHandle),"MSAA bind VS");check(a.pfnSetPixelShader(d,pc.ShaderHandle),"MSAA bind PS");
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"MSAA declaration");
+   r.declarations.push_back(decl.ShaderHandle);check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"MSAA bind declaration");
+   const auto draw=[&](UINT color=0xffffffff,float z=.5f,bool half=false) {
+      const auto c=rgba(color);FLOAT values[]{c[0]/255.f,c[1]/255.f,c[2]/255.f,c[3]/255.f};
+      const D3DDDIARG_SETPIXELSHADERCONST constant{0,1};check(a.pfnSetPixelShaderConst(d,&constant,values),"MSAA solid color");
+      const FLOAT triangle[][4]{{-1,-1,z,1},{-1,3,z,1},{3,-1,z,1}};
+      const FLOAT quad[][4]{{-1,-1,z,1},{-1,1,z,1},{0,-1,z,1},{0,1,z,1}};
+      const D3DDDIARG_SETSTREAMSOURCEUM stream{0,16};check(a.pfnSetStreamSourceUm(d,&stream,half?quad:triangle),"MSAA vertices");
+      D3DDDIARG_DRAWPRIMITIVE p{};p.PrimitiveType=half?D3DPT_TRIANGLESTRIP:D3DPT_TRIANGLELIST;p.PrimitiveCount=half?2:1;
+      check(a.pfnDrawPrimitive(d,&p,nullptr),"MSAA draw");
+   };
+   UINT pendingReads=0;
+   const auto pending=[&](HANDLE q,DWORD expected) {
+      DWORD value=0x13579bdf;D3DDDIARG_GETQUERYDATA get{q,&value};
+      const HRESULT hr=a.pfnGetQueryData(d,&get);
+      require(hr==S_OK || hr==S_FALSE,"nonblocking query poll");
+      if(hr==S_FALSE){require(value==0x13579bdf,"pending query preserves output");++pendingReads;}
+      else require(value==expected,"already-completed query value");
+   };
+   const auto counted=[&](const std::string &name,UINT expected,UINT color=0xffffffff,float z=.5f) {
+      issue(disjoint,true);issue(start);issue(occlusion,true);issue(other,true);
+      draw(color,z);issue(occlusion);issue(other);issue(end);issue(frequency);issue(disjoint);issue(event);
+      pending(occlusion,expected);pending(event,TRUE);check(a.pfnFlush1(d,0),"explicit query flush");
+      const DWORD count=word(occlusion),parallel=word(other),done=word(event),unstable=word(disjoint);
+      const UINT64 begin=wide(start),finish=wide(end),hz=wide(frequency);
+      require(count==expected && parallel==expected && done==TRUE && !unstable && hz==1000000000 && finish>=begin,"GPU query values");
+      std::printf("queries\t%s\tsamples=%lu\tparallel=%lu\tevent=%lu\tstart=%llu\tend=%llu\tfrequency=%llu\tdisjoint=%lu\n",
+         name.c_str(),(unsigned long)count,(unsigned long)parallel,(unsigned long)done,
+         (unsigned long long)begin,(unsigned long long)finish,(unsigned long long)hz,(unsigned long)unstable);
+   };
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);
+   for(UINT samples:{2u,4u,8u}) {
+      require(levels(D3DDDIFMT_A8R8G8B8,D3DDDIMULTISAMPLE_TYPE(samples))==1,"explicit MSAA quality");
+      const std::string name="msaa-"+std::to_string(samples);
+      const HANDLE target=surface(D3DDDIFMT_A8R8G8B8,samples),peer=surface(D3DDDIFMT_A8R8G8B8,samples);
+      bind(target);scissor(inside);r.state(D3DDDIRS_MULTISAMPLEANTIALIAS,TRUE);r.state(D3DDDIRS_MULTISAMPLEMASK,UINT_MAX);
+      D3DDDIARG_LOCK lock{};lock.hResource=target;lock.Flags.ReadOnly=1;require(a.pfnLock(d,&lock)==D3DERR_INVALIDCALL,"MSAA Lock rejected");
+      clear(0xff204060);copy(target,output);r.read(name+"-clear-resolve",rgba(0xff204060));
+      copy(target,peer,false);copy(peer,output);r.read(name+"-copy-resolve",rgba(0xff204060));
+      for(UINT mask:{0u,1u,(1u<<samples)-1,0xaau&((1u<<samples)-1)}) {
+         clear();scissor(inside);r.state(D3DDDIRS_MULTISAMPLEMASK,mask);
+         const UINT enabled=UINT(__builtin_popcount(mask));const std::string label=name+"-mask-"+std::to_string(mask);
+         counted(label,24*24*enabled);copy(target,output);
+         const BYTE value=BYTE(std::lround(255.f*enabled/samples));r.read(label,{value,value,value,value},&inside);
+      }
+      const UINT quality=samples==2?0:samples==4?1:2;
+      const HANDLE nonmask=surface(D3DDDIFMT_A8R8G8B8,samples,quality,true);bind(nonmask);scissor(inside);clear();
+      r.state(D3DDDIRS_MULTISAMPLEMASK,1);counted(name+"-nonmaskable",24*24);copy(nonmask,output);
+      const BYTE one=BYTE(std::lround(255.f/samples));r.read(name+"-nonmaskable",{one,one,one,one},&inside);
+      bind(target);scissor(edge);r.state(D3DDDIRS_MULTISAMPLEMASK,UINT_MAX);
+      for(UINT toggle=0;toggle<3;++toggle) {
+         const UINT mode=toggle!=1;
+         const char *suffix=toggle==0?"-edge-aa":toggle==1?"-edge-center":"-edge-aa-restored";
+         clear();r.state(D3DDDIRS_MULTISAMPLEANTIALIAS,mode);draw(0xffffffff,.5f,true);copy(target,output);
+         const BYTE value=mode?128:0;r.read(name+suffix,{value,value,value,value},&edge);
+      }
+      scissor(inside);
+      for(auto format:{D3DDDIFMT_D16,D3DDDIFMT_D24S8}) {
+         require(levels(format,D3DDDIMULTISAMPLE_TYPE(samples))==1,"multisample depth quality");
+         depth(surface(format,samples));r.state(D3DDDIRS_MULTISAMPLEMASK,1);
+         r.state(D3DDDIRS_ZENABLE,format==D3DDDIFMT_D16);r.state(D3DDDIRS_ZWRITEENABLE,TRUE);r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);
+         r.state(D3DDDIRS_STENCILENABLE,format==D3DDDIFMT_D24S8);
+         r.state(D3DDDIRS_STENCILFUNC,D3DCMP_ALWAYS);r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_REPLACE);r.state(D3DDDIRS_STENCILREF,7);
+         clear(0,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER|(format==D3DDDIFMT_D24S8?D3DCLEAR_STENCIL:0));draw(0xffff0000,.5f);
+         r.state(D3DDDIRS_MULTISAMPLEMASK,UINT_MAX);
+         if(format==D3DDDIFMT_D24S8){r.state(D3DDDIRS_STENCILFUNC,D3DCMP_EQUAL);r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_KEEP);}
+         const std::string label=name+(format==D3DDDIFMT_D16?"-depth-mask":"-stencil-mask");
+         counted(label,24*24*(format==D3DDDIFMT_D16?samples-1:1),0xff00ff00,.75f);copy(target,output);
+         const BYTE red=format==D3DDDIFMT_D16?one:0,green=format==D3DDDIFMT_D16?BYTE(std::lround(255.f*(samples-1)/samples)):one,alpha=format==D3DDDIFMT_D16?255:one;
+         r.read(label,{red,green,0,alpha},&inside);
+         depth(nullptr);r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);
+      }
+      clear();r.state(D3DDDIRS_MULTISAMPLEMASK,0);clear(0xff307090,D3DCLEAR_TARGET,&inside);copy(target,output);
+      r.read(name+"-clear-ignores-mask",rgba(0xff307090),&inside);
+   }
+   bind(output);scissor(inside);clear();r.state(D3DDDIRS_MULTISAMPLEMASK,0);r.state(D3DDDIRS_MULTISAMPLEANTIALIAS,FALSE);
+   counted("single-sample-mask-ignored",24*24);r.read("single-sample-mask-ignored",{255,255,255,255},&inside);
+   // Reissuing End abandons the previous bracket; it must not return stale samples.
+   issue(occlusion,true);draw();issue(occlusion);issue(occlusion);check(a.pfnFlush1(d,0),"reissued query flush");
+   require(word(occlusion)==0,"reissued occlusion is empty,not stale");
+   std::printf("queries\treissued-empty\tsamples=0\n");
+   std::printf("queries\tpolling\tpending-observed=%u\n",pendingReads);
+   require(r.images-first==40,"MSAA/query image count");
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
@@ -1368,24 +1510,26 @@ int wmain(int argc, wchar_t **argv) {
    const bool resources=argc==4 && !lstrcmpW(argv[3],L"resources");
    const bool rttex=argc==4 && !lstrcmpW(argv[3],L"rttex");
    const bool mrt=argc==4 && !lstrcmpW(argv[3],L"mrt");
+   const bool msaaQueries=argc==4 && !lstrcmpW(argv[3],L"msaa-queries");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
+      if (msaaQueries) msaa_query_pixels(run);
+      else if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
       else if (rttex) {render_texture_pixels(run);mrt_pixels(run);}
       else if (mrt) {mrt_pixels(run);depth_pixels(run);}
       else if (bias) {bias_pixels(run);depth_pixels(run);}
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
