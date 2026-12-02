@@ -24,6 +24,7 @@ struct LegacyDevice {
    PFND3DDDI_PRESENTCB present = nullptr;
    Surface *surfaces = nullptr;
    Surface *target = nullptr;
+   Surface *depthTarget = nullptr;
    std::array<Surface *, max_vertex_streams> vertexStreams{};
    Surface *indexStream = nullptr;
    std::array<Surface *, legacy_sampler_count> sampled{}; // PS 0..15, VS 16..19.
@@ -63,6 +64,7 @@ struct Surface {
    BYTE *bufferData() const { return external ? external : ownedBytes.get(); }
    bool system, target, lockable, locked = false, write = false, hasShadow = false, shadowCurrent = false;
    bool externallyWritable = false;
+   bool depthTarget = false, stencil = false;
    BYTE *external = nullptr;
    UINT externalPitch = 0;
    RECT lockedArea{};
@@ -72,6 +74,8 @@ struct Surface {
    D3D10DDI_HRESOURCE resource() { return {image}; }
    D3D10DDI_HRESOURCE staging() { return system ? resource() : D3D10DDI_HRESOURCE{shadow}; }
    D3D10DDI_HRENDERTARGETVIEW rtv() { return {view}; }
+   D3D10DDI_HDEPTHSTENCILVIEW dsv() { return {view}; }
+   UINT pixelBytes() const { return format_info(format)->bytes; }
    RECT bounds() const { return {0, 0, static_cast<LONG>(width), static_cast<LONG>(height)}; }
 };
 
@@ -104,5 +108,6 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
 void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
 void draw_target_changed(LegacyDevice *dev);
+void draw_depth_changed(LegacyDevice *dev);
 void destroy_draw_state(LegacyDevice *dev);
 }

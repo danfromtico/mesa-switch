@@ -811,6 +811,7 @@ void barrier_for_read(Device *dev, uint64_t writeSerial);
 void flush_pending_clears(Device *dev, const View *except_bound);
 void APIENTRY ClearView11(D3D10DDI_HDEVICE, D3D11DDI_HANDLETYPE, void *,
                           const FLOAT[4], const D3D10_DDI_RECT *, UINT);
+void clear_depth_stencil_rects(Device *, View *, UINT, FLOAT, UINT8, const D3D10_DDI_RECT *, UINT);
 
 /* tgd3d_upload.cpp */
 HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slice *slice);

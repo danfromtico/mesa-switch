@@ -24,7 +24,7 @@ HRESULT write(const D3DDDIARG_GETCAPS &query, const T &value)
    return S_OK;
 }
 
-UINT display_formats(Adapter *adapter, FORMATOP *formats)
+UINT color_formats(Adapter *adapter, FORMATOP *formats)
 {
    // Both D3D9 formats use BGRA8 storage. Query the image presented to the
    // ICD, including the WDDM row-pitch contract used for window backbuffers.
@@ -56,6 +56,27 @@ UINT display_formats(Adapter *adapter, FORMATOP *formats)
    return 2;
 }
 
+UINT display_formats(Adapter *adapter, FORMATOP *formats)
+{
+   UINT count = color_formats(adapter, formats);
+   const struct { D3DDDIFORMAT legacy; VkFormat native; } depth[] = {
+      {D3DDDIFMT_D16, VK_FORMAT_D16_UNORM}, {D3DDDIFMT_D16_LOCKABLE, VK_FORMAT_D16_UNORM},
+      {D3DDDIFMT_D24S8, VK_FORMAT_D24_UNORM_S8_UINT}, {D3DDDIFMT_D24X8, VK_FORMAT_D24_UNORM_S8_UINT},
+      {D3DDDIFMT_D32F_LOCKABLE, VK_FORMAT_D32_SFLOAT},
+   };
+   for (const auto &format : depth) {
+      VkPhysicalDeviceImageFormatInfo2 image{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2};
+      image.format = format.native; image.type = VK_IMAGE_TYPE_2D; image.tiling = VK_IMAGE_TILING_OPTIMAL;
+      image.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+      VkImageFormatProperties2 properties{VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2};
+      if (adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &image, &properties) != VK_SUCCESS ||
+          !(properties.imageFormatProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT)) continue;
+      if (formats) formats[count] = {format.legacy, FORMATOP_ZSTENCIL | FORMATOP_ZSTENCIL_WITH_ARBITRARY_COLOR_DEPTH, 0, 0, 0};
+      ++count;
+   }
+   return count;
+}
+
 HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
 {
    if (!handle || !query) return E_INVALIDARG;
@@ -66,7 +87,7 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       result = write(*query, display_formats(adapter, nullptr));
       break;
    case D3DDDICAPS_GETFORMATDATA: {
-      FORMATOP formats[2]{};
+      FORMATOP formats[7]{};
       const UINT count = display_formats(adapter, formats);
       const size_t size = count * sizeof(FORMATOP);
       if (!count)
@@ -130,6 +151,11 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
          D3DPBLENDCAPS_BLENDFACTOR;
       caps.SrcBlendCaps |= D3DPBLENDCAPS_BOTHSRCALPHA | D3DPBLENDCAPS_BOTHINVSRCALPHA;
       caps.RasterCaps = D3DPRASTERCAPS_SCISSORTEST;
+      caps.ZCmpCaps = D3DPCMPCAPS_NEVER | D3DPCMPCAPS_LESS | D3DPCMPCAPS_EQUAL | D3DPCMPCAPS_LESSEQUAL |
+         D3DPCMPCAPS_GREATER | D3DPCMPCAPS_NOTEQUAL | D3DPCMPCAPS_GREATEREQUAL | D3DPCMPCAPS_ALWAYS;
+      caps.StencilCaps = D3DSTENCILCAPS_KEEP | D3DSTENCILCAPS_ZERO | D3DSTENCILCAPS_REPLACE |
+         D3DSTENCILCAPS_INCRSAT | D3DSTENCILCAPS_DECRSAT | D3DSTENCILCAPS_INVERT | D3DSTENCILCAPS_INCR |
+         D3DSTENCILCAPS_DECR | D3DSTENCILCAPS_TWOSIDED;
       caps.ShadeCaps = D3DPSHADECAPS_COLORGOURAUDRGB | D3DPSHADECAPS_ALPHAGOURAUDBLEND;
       caps.MaxVertexIndex = legacy9::max_vertex_index;
       caps.MaxPrimitiveCount = legacy9::max_primitives;

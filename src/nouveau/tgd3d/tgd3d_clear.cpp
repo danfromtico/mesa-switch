@@ -97,6 +97,84 @@ static bool clip_rect(const RECT &input, const View &view, VkClearRect *out)
    return true;
 }
 
+static void clear_attachment_rects(Device *dev, View *view, VkImageAspectFlags aspect,
+                                    const VkClearValue &value, const D3D10_DDI_RECT *rects, UINT count)
+{
+   bool any = !rects;
+   for (UINT i = 0; rects && i < count; ++i) {
+      if (rects[i].left > rects[i].right || rects[i].top > rects[i].bottom) {
+         TG_ERROR(dev, E_INVALIDARG); return;
+      }
+      VkClearRect clipped;
+      any |= clip_rect(rects[i], *view, &clipped);
+   }
+   if (!any) return;
+   VkImageView image_view = view_get(view);
+   if (!image_view) return;
+   VkCommandBuffer cmd = cmd_begin(dev, &view->res->storage); /* clear ordering, then write-batch capacity */
+   if (!cmd) return;
+   image_use(dev, view->res->storage, true);
+   if (FAILED(dev->lost)) return;
+   VkRenderingAttachmentInfo attachment = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+   attachment.imageView = image_view;
+   attachment.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+   attachment.loadOp = rects ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
+   attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+   attachment.clearValue = value;
+   VkRenderingInfo rendering = {VK_STRUCTURE_TYPE_RENDERING_INFO};
+   rendering.renderArea = {{0, 0}, {view->width, view->height}};
+   rendering.layerCount = view->layers;
+   VkRenderingAttachmentInfo depth = attachment, stencil = attachment;
+   if (view->type == ViewType::DSV) {
+      // When only one plane is cleared, explicitly preserve the other plane.
+      if (!(aspect & VK_IMAGE_ASPECT_DEPTH_BIT)) depth.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+      if (!(aspect & VK_IMAGE_ASPECT_STENCIL_BIT)) stencil.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+      rendering.pDepthAttachment = &depth;
+      if (view->info.subresourceRange.aspectMask & VK_IMAGE_ASPECT_STENCIL_BIT)
+         rendering.pStencilAttachment = &stencil;
+   } else {
+      rendering.colorAttachmentCount = 1;
+      rendering.pColorAttachments = &attachment;
+   }
+   dev->vk.CmdBeginRendering(cmd, &rendering);
+   ++dev->stats.renderPasses;
+   /* A bounded batch avoids allocating proportional to the runtime rectangle
+    * count. Clears ignore draw predication and do not contribute occlusion. */
+   VkClearAttachment clear = {};
+   clear.aspectMask = aspect;
+   clear.clearValue = value;
+   VkClearRect batch[32];
+   UINT used = 0;
+   for (UINT i = 0; rects && i < count; ++i) {
+      if (clip_rect(rects[i], *view, &batch[used]) && ++used == 32) {
+         dev->vk.CmdClearAttachments(cmd, 1, &clear, used, batch);
+         used = 0;
+      }
+   }
+   if (used) dev->vk.CmdClearAttachments(cmd, 1, &clear, used, batch);
+   dev->vk.CmdEndRendering(cmd);
+}
+
+void clear_depth_stencil_rects(Device *dev, View *view, UINT flags, FLOAT depth, UINT8 stencil,
+                                const D3D10_DDI_RECT *rects, UINT count)
+{
+   if (!dev || FAILED(dev->lost)) return;
+   RemovalOnlyErrorScope errors(dev);
+   if (!view || view->dev != dev || !view->res || view->res->dev != dev || view->type != ViewType::DSV ||
+       view->res->kind != ResKind::Image || !view->res->storage.image || !view->width || !view->height || !view->layers) {
+      TG_ERROR(dev, E_INVALIDARG); return;
+   }
+   VkImageAspectFlags aspects = 0;
+   if ((flags & D3D10_DDI_CLEAR_DEPTH) && !(view->dsvFlags & D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH))
+      aspects |= VK_IMAGE_ASPECT_DEPTH_BIT;
+   if ((flags & D3D10_DDI_CLEAR_STENCIL) && (view->formatFlags & FMT_STENCIL) &&
+       !(view->dsvFlags & D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL)) aspects |= VK_IMAGE_ASPECT_STENCIL_BIT;
+   if (!aspects) return;
+   if ((view->info.subresourceRange.aspectMask & aspects) != aspects) { TG_ERROR(dev, E_INVALIDARG); return; }
+   VkClearValue value{}; value.depthStencil = {depth, stencil};
+   clear_attachment_rects(dev, view, aspects, value, rects, count);
+}
+
 void APIENTRY ClearView11(D3D10DDI_HDEVICE h, D3D11DDI_HANDLETYPE type, void *handle,
                           const FLOAT color[4], const D3D10_DDI_RECT *rects, UINT count)
 {
@@ -124,52 +202,7 @@ void APIENTRY ClearView11(D3D10DDI_HDEVICE h, D3D11DDI_HANDLETYPE type, void *ha
    if (depth) {
       value.depthStencil.depth = std::isnan(color[0]) ? 0.0f : std::fmin(std::fmax(color[0], 0.0f), 1.0f);
    } else if (!color_value(*view, color, &value)) { TG_ERROR(dev, DXGI_ERROR_UNSUPPORTED); return; }
-   bool any = !rects;
-   for (UINT i = 0; rects && i < count; ++i) {
-      if (rects[i].left > rects[i].right || rects[i].top > rects[i].bottom) {
-         TG_ERROR(dev, E_INVALIDARG); return;
-      }
-      VkClearRect clipped;
-      any |= clip_rect(rects[i], *view, &clipped);
-   }
-   if (!any) return;
-   VkImageView image_view = view_get(view);
-   if (!image_view) return;
-   VkCommandBuffer cmd = cmd_begin(dev, &view->res->storage); /* clear ordering, then write-batch capacity */
-   if (!cmd) return;
-   image_use(dev, view->res->storage, true);
-   if (FAILED(dev->lost)) return;
-   VkRenderingAttachmentInfo attachment = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
-   attachment.imageView = image_view;
-   attachment.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-   attachment.loadOp = rects ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
-   attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-   attachment.clearValue = value;
-   VkRenderingInfo rendering = {VK_STRUCTURE_TYPE_RENDERING_INFO};
-   rendering.renderArea = {{0, 0}, {view->width, view->height}};
-   rendering.layerCount = view->layers;
-   if (depth) rendering.pDepthAttachment = &attachment;
-   else {
-      rendering.colorAttachmentCount = 1;
-      rendering.pColorAttachments = &attachment;
-   }
-   dev->vk.CmdBeginRendering(cmd, &rendering);
-   ++dev->stats.renderPasses;
-   /* A bounded batch avoids allocating proportional to the runtime rectangle
-    * count. Clears ignore draw predication and do not contribute occlusion. */
-   VkClearAttachment clear = {};
-   clear.aspectMask = aspect;
-   clear.clearValue = value;
-   VkClearRect batch[32];
-   UINT used = 0;
-   for (UINT i = 0; rects && i < count; ++i) {
-      if (clip_rect(rects[i], *view, &batch[used]) && ++used == 32) {
-         dev->vk.CmdClearAttachments(cmd, 1, &clear, used, batch);
-         used = 0;
-      }
-   }
-   if (used) dev->vk.CmdClearAttachments(cmd, 1, &clear, used, batch);
-   dev->vk.CmdEndRendering(cmd);
+   clear_attachment_rects(dev, view, aspect, value, rects, count);
 }
 
 } // namespace tgd3d

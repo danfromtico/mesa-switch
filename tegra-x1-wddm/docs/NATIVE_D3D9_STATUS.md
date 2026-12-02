@@ -594,14 +594,14 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages, complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
+| Vertex/index input | POSITIONT fixed function plus raw programmable sixteen-stream input with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Indexed instancing now uses real common instanced draws and per-stream divisors, with matching four-client offscreen pixels. Other primitive topologies and fixed-function multi-stream integration remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
 | Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips with cached linear/sRGB views, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
 | Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
-| Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 builds and Windows CPU contracts pass; complete ARM64X, ordinary runtime/GPU acceptance and release remain. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
+| Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 builds and Windows CPU contracts pass; complete ARM64X and four-client offscreen vertex/sampler/stream/instancing subsets pass. Ordinary runtime, full GPU scope, games and release remain. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
@@ -893,7 +893,7 @@ the CPU-qualified objects into a signed complete ARM64X image, without rebuildin
 NVK or replacing the selected KMD.
 
 
-## Indexed hardware instancing — CPU-qualified local candidate
+## Indexed hardware instancing — offscreen GPU-qualified candidate
 
 The next candidate implements `SetStreamSourceFreq` for indexed geometry and
 per-instance data, using the existing common `DrawIndexedInstanced` /
@@ -920,8 +920,8 @@ to ordinary drawing. Three complete targets and Windows CPU runs now pass,
 each including 11,481 native shader-DDI assertions on unchanged boot 139888.
 All 135 files were archived and four temporary roots removed. The instance-only
 index-boundary counterexample was added before these runs. The preceding 308
-multi-stream images do not qualify this new candidate; instancing GPU pixels
-remain pending.
+multi-stream images were not used to qualify the new instancing candidate. Its
+subsequent matching hardware results are recorded below.
 
 
 The separate `instancing` pixel mode adds seventeen images. Additive overlapping
@@ -931,4 +931,56 @@ is valid for a large divisor, rejection before drawing when it becomes too
 short, UP mutation, zero stride, geometry/index fallback, 32-bit indices and
 reset to ordinary drawing. The mode retains the 77 vertex/stream regressions
 because this increment changes their common draw path. All four clients compile
-and pass PE inspection; these 94-image hardware runs remain pending.
+and pass PE inspection. All four then passed the 94-image runs on boot 140070
+(376 images), with exact loaded module hashes and normal context/queue/fence
+teardown. Exact owner-selected restoration passed on 140252, followed by
+verified archival of 399 files and removal of the transient controller root.
+See the [instancing hardware receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/instance-trial-v1/instance-pixels-qualified.json).
+
+
+## Depth/stencil — CPU-qualified local candidate
+
+This increment wires standalone D16, D16_LOCKABLE, D24S8, D24X8 and
+D32F_LOCKABLE surfaces into the existing resource/DSV path. Format enumeration
+queries the actual Vulkan depth-attachment/transfer support. Lockable formats
+reuse staging, copy, map and completion handling with their actual texel size;
+D24X8 retains D24S8 storage but exposes no logical stencil plane. Incompatible
+pools/usages, multisampling, sampled depth textures and unimplemented depth
+formats remain explicitly rejected pending their own integration.
+
+Depth enable/write/compare and stencil enable/reference/read-write masks,
+operations and two-sided CW/CCW settings reach the existing common state emitter.
+Inactive CCW settings survive toggling; duplicate effective values preserve
+pending dirty bits. A null attachment disables depth/stencil while retaining
+logical state for rebinding. Draws validate locked and undersized depth surfaces.
+RT changes preserve the DSV, and destruction unbinds only the affected attachment.
+No shader/cache ABI, NVK, KMD, model-specific or synchronization change is made.
+
+Legacy clear validates all requested planes and rectangles before changing an
+attachment. Full clears reuse pending-clear handling; partial depth/stencil
+clears share the existing bounded rectangle emitter, with independent plane load
+operations so unselected data is preserved. Public D3D11 ClearView retains its
+existing allowed input contract. Depth-bias, W-buffering, additional formats,
+MSAA and the full ordinary runtime scope are not claimed by this increment.
+
+Semantics follow Microsoft's [render-state contract](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3drenderstatetype),
+[depth-surface binding](https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3ddevice9-setdepthstencilsurface)
+and [legacy clear DDI](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_clear).
+Three complete target builds and Windows CPU suites pass, each including
+11,894 native shader-DDI assertions plus depth-resource and rectangle-plane
+controls. All hardware results for this increment remain pending. Two initial local compile errors (a private
+helper name and a CPU fixture pointer comparison) were corrected; their logs
+remain retained, and neither version was deployed as a GPU driver.
+
+
+The first ARM64 CPU execution stopped at a null callback in the new resource
+fixture: it used `install_resource_functions`, while target/clear callbacks were
+still installed separately by the full constructor. The retained minidump shows
+PC zero and LR RVA 0x96ad8 in the fixture initialization. Those unchanged callback
+assignments now reside in the shared installation helper used by both paths.
+The full constructor therefore retains the same table. Boot 140252 and Code 0
+were unchanged; no depth/stencil GPU candidate had been deployed. The corrected
+three-ABI CPU runs all pass. All 145 attempt files were archived and six
+temporary roots removed; the failure dump and application events remain
+retained. The final device observation remains boot 140252, Code 0, with the
+selected owner baseline and permanent permission unchanged.

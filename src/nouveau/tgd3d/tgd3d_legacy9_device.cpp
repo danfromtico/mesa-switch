@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "tgd3d_legacy9.h"
 #include <cstddef>
+#include <cmath>
 #include <cstring>
 #include <memory>
 
@@ -32,6 +33,7 @@ HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool 
    desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
    desc.Usage = staging ? D3D10_DDI_USAGE_STAGING : D3D10_DDI_USAGE_DEFAULT;
    desc.BindFlags = !staging && res->target ? D3D10_DDI_BIND_RENDER_TARGET : 0;
+   if (!staging && res->depthTarget) desc.BindFlags |= D3D10_DDI_BIND_DEPTH_STENCIL;
    if (!staging && (shared || displayable || (res->target && runtime))) {
       // A standalone D3D9 render target may become the source of a windowed
       // Present. Keep its real allocation associated with the runtime handle.
@@ -61,6 +63,19 @@ HRESULT finish_surface(std::unique_ptr<Surface> &res, HANDLE &output)
          dev->graphics.pfnDestroyResource(dev->handle(), res->resource());
          return hr;
       }
+   }
+   if (res->depthTarget) {
+      D3D10DDIARG_CREATEDEPTHSTENCILVIEW view{};
+      view.hDrvResource = res->resource(); view.Format = res->format;
+      view.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D; view.Tex2D.ArraySize = 1;
+      dev->graphics.pfnCreateDepthStencilView(dev->handle(), &view, res->dsv(), {});
+      if (FAILED(dev->error)) {
+         HRESULT hr = dev->error;
+         dev->graphics.pfnDestroyResource(dev->handle(), res->resource());
+         return hr;
+      }
+      // D24X8 uses native D24S8 storage, but its unused plane is not stencil.
+      if (!res->stencil) reinterpret_cast<View *>(res->view)->formatFlags &= ~FMT_STENCIL;
    }
    res->next = dev->surfaces;
    dev->surfaces = res.get();
@@ -138,20 +153,28 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    supported.RenderTarget = supported.HintStatic = supported.WriteOnly = supported.NotLockable = 1;
    supported.DiscardRenderTarget = supported.CpuOptimized = 1;
    supported.SharedResource = 1;
+   supported.ZBuffer = 1;
    if (args->Flags.Value & ~supported.Value) return D3DERR_NOTAVAILABLE;
    DXGI_FORMAT format;
    switch (args->Format) {
    case D3DDDIFMT_X8R8G8B8: format = DXGI_FORMAT_B8G8R8X8_UNORM; break;
    case D3DDDIFMT_A8R8G8B8: format = DXGI_FORMAT_B8G8R8A8_UNORM; break;
+   case D3DDDIFMT_D16: case D3DDDIFMT_D16_LOCKABLE: format = DXGI_FORMAT_D16_UNORM; break;
+   case D3DDDIFMT_D24S8: case D3DDDIFMT_D24X8: format = DXGI_FORMAT_D24_UNORM_S8_UINT; break;
+   case D3DDDIFMT_D32F_LOCKABLE: format = DXGI_FORMAT_D32_FLOAT; break;
    default: return D3DERR_NOTAVAILABLE;
    }
    const bool system = args->Pool == D3DDDIPOOL_SYSTEMMEM || args->Pool == D3DDDIPOOL_STAGINGMEM;
+   const bool depth = (format_info(format)->flags & FMT_DEPTH) != 0;
+   if (bool(args->Flags.ZBuffer) != depth || (depth && (system || args->Flags.RenderTarget ||
+       args->Flags.SharedResource || displayable))) return D3DERR_NOTAVAILABLE;
    if ((!system && args->Pool != D3DDDIPOOL_VIDEOMEMORY && args->Pool != D3DDDIPOOL_LOCALVIDMEM &&
         args->Pool != D3DDDIPOOL_NONLOCALVIDMEM) || (system && (args->Flags.RenderTarget || args->Flags.SharedResource || displayable)))
       return D3DERR_NOTAVAILABLE;
    if ((args->Flags.SharedResource || displayable) && !args->hResource) return E_INVALIDARG;
-   if (first.pSysMem && (first.SysMemPitch < first.Width * 4 ||
-       uint64_t(first.SysMemPitch) * (first.Height - 1) + first.Width * 4 >
+   const UINT pixelBytes = format_info(format)->bytes;
+   if (first.pSysMem && (first.SysMemPitch < first.Width * pixelBytes ||
+       uint64_t(first.SysMemPitch) * (first.Height - 1) + first.Width * pixelBytes >
           UINTPTR_MAX - reinterpret_cast<uintptr_t>(first.pSysMem))) return E_INVALIDARG;
    std::unique_ptr<Surface> res(new (std::nothrow) Surface{});
    if (!res) return E_OUTOFMEMORY;
@@ -161,8 +184,13 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    res->format = format;
    res->system = system;
    res->target = args->Flags.RenderTarget != 0;
+   res->depthTarget = depth;
+   res->stencil = args->Format == D3DDDIFMT_D24S8;
    res->externallyWritable = args->Flags.SharedResource || displayable;
    res->lockable = !args->Flags.NotLockable;
+   if (depth) res->lockable = !args->Flags.NotLockable &&
+      (args->Format == D3DDDIFMT_D16_LOCKABLE || args->Format == D3DDDIFMT_D32F_LOCKABLE);
+   if (first.pSysMem && depth && !res->lockable) return D3DERR_NOTAVAILABLE;
    if (args->Pool == D3DDDIPOOL_SYSTEMMEM && first.pSysMem) {
       res->external = static_cast<BYTE *>(const_cast<void *>(first.pSysMem));
       res->externalPitch = first.SysMemPitch;
@@ -230,11 +258,14 @@ HRESULT APIENTRY set_target(HANDLE h, const D3DDDIARG_SETRENDERTARGET *args)
 {
    if (!h || !args || args->SubResourceIndex || args->RenderTargetIndex) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   auto *res = static_cast<Surface *>(args->hRenderTarget);
-   if (res && (res->owner != dev || !res->target || res->locked)) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   auto *res = dev->surfaces;
+   while (res && res != args->hRenderTarget) res = res->next;
+   if (args->hRenderTarget && (!res || !res->target || res->locked)) return E_INVALIDARG;
    D3D10DDI_HRENDERTARGETVIEW view = res ? res->rtv() : D3D10DDI_HRENDERTARGETVIEW{};
-   dev->graphics.pfnSetRenderTargets(dev->handle(), &view, 1, 0, {});
+   dev->graphics.pfnSetRenderTargets(dev->handle(), &view, 1, 0, dev->depthTarget ? dev->depthTarget->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
    if (SUCCEEDED(dev->error)) {
       dev->target = res;
       draw_target_changed(dev);
@@ -265,30 +296,52 @@ HRESULT color_clear(Surface *surface, D3DCOLOR argb, UINT count, const RECT *rec
 
 HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const RECT *rects)
 {
-   if (!h || !args) return E_INVALIDARG;
-   // D3DCLEAR_COMPUTERECTS from d3dhal.h is absent in the MinGW DDI headers.
+   if (!h || !args || (count && !rects)) return E_INVALIDARG;
    constexpr DWORD computeRects = 0x00000008;
-   if ((args->Flags & ~computeRects) != D3DCLEAR_TARGET) return D3DERR_NOTAVAILABLE;
+   constexpr UINT planes = D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL;
+   if (!(args->Flags & planes) || (args->Flags & ~(planes | computeRects))) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   if (!dev->target || dev->target->locked || (count && !rects)) return E_INVALIDARG;
-   if (FAILED(dev->slot.state->lost)) return dev->slot.state->lost;
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   Surface *depth = dev->depthTarget;
+   if ((args->Flags & D3DCLEAR_TARGET) && (!dev->target || dev->target->locked)) return E_INVALIDARG;
+   if ((args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) && (!depth || depth->locked)) return D3DERR_INVALIDCALL;
+   if ((args->Flags & D3DCLEAR_STENCIL) && !depth->stencil) return D3DERR_INVALIDCALL;
+   if ((args->Flags & D3DCLEAR_ZBUFFER) && (!std::isfinite(args->FillDepth) || args->FillDepth < 0 || args->FillDepth > 1))
+      return E_INVALIDARG;
    for (UINT i = 0; i < count; ++i)
       if (rects[i].left > rects[i].right || rects[i].top > rects[i].bottom) return E_INVALIDARG;
-   if (!(args->Flags & computeRects))
-      return count ? color_clear(dev->target, args->FillColor, count, rects) : S_OK;
-
+   const auto apply = [&](UINT n, const RECT *areas) -> HRESULT {
+      if (args->Flags & D3DCLEAR_TARGET) {
+         const HRESULT hr = color_clear(dev->target, args->FillColor, n, areas);
+         if (FAILED(hr)) return hr;
+      }
+      if (args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) {
+         const UINT flags = ((args->Flags & D3DCLEAR_ZBUFFER) ? D3D10_DDI_CLEAR_DEPTH : 0) |
+                            ((args->Flags & D3DCLEAR_STENCIL) ? D3D10_DDI_CLEAR_STENCIL : 0);
+         if (!n) dev->graphics.pfnClearDepthStencilView(dev->handle(), depth->dsv(), flags, args->FillDepth, UINT8(args->FillStencil));
+         else clear_depth_stencil_rects(dev->slot.state, reinterpret_cast<View *>(depth->view), flags, args->FillDepth, UINT8(args->FillStencil), areas, n);
+         depth->shadowCurrent = false;
+      }
+      return dev->error;
+   };
+   // Without COMPUTERECTS the runtime already supplied the final rectangles;
+   // a zero rectangle count is an empty clear, not the whole resource.
+   if (!(args->Flags & computeRects)) return count ? apply(count, rects) : S_OK;
    const RECT bounds = clear_bounds(dev);
    if (IsRectEmpty(&bounds)) return S_OK;
    if (!count) {
-      const RECT target = dev->target->bounds();
-      if (EqualRect(&bounds, &target))
-         return color_clear(dev->target, args->FillColor, 0, nullptr);
-      return color_clear(dev->target, args->FillColor, 1, &bounds);
+      const RECT colorBounds = dev->target ? dev->target->bounds() : RECT{};
+      const RECT depthBounds = depth ? depth->bounds() : RECT{};
+      const bool allColor = !(args->Flags & D3DCLEAR_TARGET) || EqualRect(&bounds, &colorBounds);
+      const bool allDepth = !(args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) || EqualRect(&bounds, &depthBounds);
+      return allColor && allDepth ? apply(0, nullptr) : apply(1, &bounds);
    }
    for (UINT i = 0; i < count; ++i) {
       RECT clipped;
       if (IntersectRect(&clipped, &bounds, &rects[i])) {
-         HRESULT hr = color_clear(dev->target, args->FillColor, 1, &clipped);
+         HRESULT hr = apply(1, &clipped);
          if (FAILED(hr)) return hr;
       }
    }
@@ -329,7 +382,8 @@ HRESULT APIENTRY blt(HANDLE h, const D3DDDIARG_BLT *args)
    auto *dev = static_cast<LegacyDevice *>(h);
    auto *src = static_cast<Surface *>(args->hSrcResource);
    auto *dst = static_cast<Surface *>(args->hDstResource);
-   if (src->texture || dst->texture || src->isBuffer() || dst->isBuffer()) return D3DERR_NOTAVAILABLE;
+   if (src->texture || dst->texture || src->isBuffer() || dst->isBuffer() || src->depthTarget || dst->depthTarget)
+      return D3DERR_NOTAVAILABLE;
    const RECT &a = args->SrcRect, &b = args->DstRect;
    if (src->owner != dev || dst->owner != dev || src->locked || dst->locked ||
        !valid_rect(src, a) || !valid_rect(dst, b)) return E_INVALIDARG;
@@ -351,8 +405,10 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
-   auto *res = static_cast<Surface *>(args->hResource);
-   if (res->owner == dev && res->texture) return lock_texture(res, args);
+   auto *res = dev->surfaces;
+   while (res && res != args->hResource) res = res->next;
+   if (!res) return E_INVALIDARG;
+   if (res->texture) return lock_texture(res, args);
    if (args->SubResourceIndex) return E_INVALIDARG;
    if (res->owner != dev || res->locked) return E_INVALIDARG;
    if (!res->lockable) return D3DERR_INVALIDCALL;
@@ -405,7 +461,7 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
                                   args->Flags.DoNotWait ? D3D10_DDI_MAP_FLAG_DONOTWAIT : 0,&map);
       if (FAILED(dev->error)) return dev->error==DXGI_ERROR_WAS_STILL_DRAWING ? D3DERR_WASSTILLDRAWING : dev->error;
    }
-   args->pSurfData=static_cast<BYTE *>(map.pData)+size_t(r.top)*map.RowPitch+size_t(r.left)*4;
+   args->pSurfData=static_cast<BYTE *>(map.pData)+size_t(r.top)*map.RowPitch+size_t(r.left)*res->pixelBytes();
    args->Pitch=map.RowPitch; args->SlicePitch=map.DepthPitch;
    res->locked=true; res->write=!args->Flags.ReadOnly; res->lockedArea=r;
    return S_OK;
@@ -416,8 +472,10 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
-   auto *res=static_cast<Surface *>(args->hResource);
-   if (res->owner == dev && res->texture) return unlock_texture(res, args);
+   auto *res=dev->surfaces;
+   while (res && res!=args->hResource) res=res->next;
+   if (!res) return E_INVALIDARG;
+   if (res->texture) return unlock_texture(res, args);
    if (args->SubResourceIndex) return E_INVALIDARG;
    if (res->owner!=dev || !res->locked) return E_INVALIDARG;
    if (res->isBuffer()) {
@@ -599,10 +657,16 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    if (!res) return E_INVALIDARG;
    dev->begin();
    if (dev->target==res) {
-      dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,1,{});
+      dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,1,dev->depthTarget ? dev->depthTarget->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
       dev->target=nullptr;
    }
+   if (dev->depthTarget==res) {
+      dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,0,{});
+      dev->depthTarget=nullptr;
+      draw_depth_changed(dev);
+   }
    if (res->target) dev->graphics.pfnDestroyRenderTargetView(dev->handle(),res->rtv());
+   if (res->depthTarget) dev->graphics.pfnDestroyDepthStencilView(dev->handle(),res->dsv());
    if (res->hasShadow) dev->graphics.pfnDestroyResource(dev->handle(),res->staging());
    for (auto &stream : dev->vertexStreams)
       if (stream == res) stream = nullptr;
@@ -670,6 +734,10 @@ void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnDestroyResource = destroy_resource;
    table->pfnLock = lock_surface;
    table->pfnUnlock = unlock_surface;
+   table->pfnSetRenderTarget = set_target;
+   table->pfnBlt = blt;
+   table->pfnClear = clear;
+   table->pfnColorFill = color_fill;
 }
 
 HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args)
@@ -704,8 +772,6 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    table->pfnCheckCounter = check_counter;
    table->pfnSetMarkerMode = set_marker_mode;
    table->pfnSetMarker = set_marker;
-   table->pfnSetRenderTarget=set_target;
-   table->pfnBlt=blt; table->pfnClear=clear; table->pfnColorFill=color_fill;
    table->pfnDestroyDevice=destroy_device;
    install_draw_functions(table);
    args->hDevice=legacy.release();

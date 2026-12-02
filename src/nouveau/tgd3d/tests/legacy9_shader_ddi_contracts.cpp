@@ -6,6 +6,7 @@
 #include "tgd3d_shader_shortcut.h"
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_sampler.h"
+#include "tgd3d_legacy9_depth.h"
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -1969,6 +1970,80 @@ void native_instancing()
    CHECK(render()==E_INVALIDARG && f.io.draws==beforeInvalidIndex);
 }
 
+void native_depth_states()
+{
+   DepthParameters p;
+   CHECK(!p.enabled && p.write && p.function==D3DCMP_LESSEQUAL && !p.stencil && !p.twoSided);
+   for(UINT state:{D3DRS_ZFUNC,D3DRS_STENCILFUNC,D3DRS_CCW_STENCILFUNC}) {
+      for(UINT value=1;value<=8;++value) {
+         const auto result=p.update(state,value);CHECK(result==DepthUpdate::Changed || result==DepthUpdate::Unchanged);
+         const auto d=p.description(true,true);
+         if(state==D3DRS_ZFUNC) CHECK(UINT(d.DepthFunc)==value);
+         if(state==D3DRS_STENCILFUNC) CHECK(UINT(d.FrontFace.StencilFunc)==value && UINT(d.BackFace.StencilFunc)==value);
+         CHECK(p.update(state,value)==DepthUpdate::Unchanged);
+      }
+      CHECK(p.update(state,0)==DepthUpdate::Invalid && p.update(state,9)==DepthUpdate::Invalid);
+   }
+   const UINT ops[]{D3DRS_STENCILFAIL,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,
+      D3DRS_CCW_STENCILFAIL,D3DRS_CCW_STENCILZFAIL,D3DRS_CCW_STENCILPASS};
+   for(UINT state:ops) {
+      CHECK(p.update(D3DRS_TWOSIDEDSTENCILMODE,1)!=DepthUpdate::Invalid);
+      for(UINT value=1;value<=8;++value) {
+         CHECK(p.update(state,value)!=DepthUpdate::Invalid);auto d=p.description(true,true);
+         const auto &face=state>=D3DRS_CCW_STENCILFAIL?d.BackFace:d.FrontFace;
+         const UINT i=state>=D3DRS_CCW_STENCILFAIL?state-D3DRS_CCW_STENCILFAIL:state-D3DRS_STENCILFAIL;
+         CHECK(UINT(i==0?face.StencilFailOp:i==1?face.StencilDepthFailOp:face.StencilPassOp)==value);
+         CHECK(p.update(state,value)==DepthUpdate::Unchanged);
+      }
+      CHECK(p.update(state,0)==DepthUpdate::Invalid && p.update(state,9)==DepthUpdate::Invalid);
+   }
+   CHECK(p.update(D3DRS_ZENABLE,D3DZB_USEW)==DepthUpdate::Unsupported && p.update(D3DRS_ZENABLE,9)==DepthUpdate::Invalid);
+   CHECK(p.update(D3DRS_STENCILENABLE,17)==DepthUpdate::Changed && p.update(D3DRS_STENCILENABLE,2)==DepthUpdate::Unchanged);
+   CHECK(p.update(D3DRS_STENCILREF,0x1a5)==DepthUpdate::Changed && p.reference==0xa5);
+   CHECK(p.update(D3DRS_STENCILREF,0x2a5)==DepthUpdate::Unchanged);
+   CHECK(p.update(D3DRS_STENCILMASK,0x12345678)==DepthUpdate::Changed && p.readMask==0x78);
+   CHECK(p.update(D3DRS_STENCILWRITEMASK,0xffffff00)==DepthUpdate::Changed && !p.writeMask);
+   CHECK(p.update(D3DRS_ZENABLE,D3DZB_TRUE)==DepthUpdate::Changed);
+   CHECK(p.description(true,true).DepthEnable && p.description(true,true).StencilEnable);
+   CHECK(!p.description(false,false).DepthEnable && !p.description(false,true).StencilEnable && !p.description(true,false).StencilEnable);
+   CHECK(p.update(D3DRS_CULLMODE,0)==DepthUpdate::Unhandled);
+
+   NativeFixture f;auto &t=f.table;HANDLE device=&f.legacy;
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER pixel{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&pixel,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,pixel.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT3,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,&element)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   f.io.expected={-1,-1,.5f,-1,3,.5f,3,-1,.5f};D3DDDIARG_SETSTREAMSOURCEUM up{0,12};
+   CHECK(t.pfnSetStreamSourceUm(device,&up,f.io.expected.data())==S_OK);
+   D3DDDIARG_DRAWPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;
+   const auto render=[&]() {return t.pfnDrawPrimitive(device,&draw,nullptr);};
+   const auto set=[&](UINT state,UINT value) {const D3DDDIARG_RENDERSTATE a{D3DDDIRENDERSTATETYPE(state),value};return t.pfnSetRenderState(device,&a);};
+   Surface depth{};depth.owner=&f.legacy;depth.depthTarget=depth.stencil=true;depth.width=96;depth.height=64;
+   depth.next=f.legacy.surfaces;f.legacy.surfaces=&depth;new(depth.view) View{};
+   D3DDDIARG_SETDEPTHSTENCIL bind{&depth};CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK);
+   CHECK(set(D3DRS_ZENABLE,TRUE)==S_OK && set(D3DRS_STENCILENABLE,TRUE)==S_OK && render()==S_OK);
+   auto *state=f.device.depthStencil;CHECK(state && state->desc.DepthEnable && state->desc.StencilEnable);
+   CHECK(state->desc.DepthWriteMask==D3D10_DDI_DEPTH_WRITE_MASK_ALL && state->desc.DepthFunc==D3D10_DDI_COMPARISON_LESS_EQUAL);
+   CHECK(set(D3DRS_STENCILPASS,D3DSTENCILOP_REPLACE)==S_OK && set(D3DRS_CCW_STENCILPASS,D3DSTENCILOP_INVERT)==S_OK);
+   CHECK(render()==S_OK && state->desc.BackFace.StencilPassOp==D3D10_DDI_STENCIL_OP_REPLACE);
+   CHECK(set(D3DRS_TWOSIDEDSTENCILMODE,1)==S_OK && render()==S_OK && state->desc.BackFace.StencilPassOp==D3D10_DDI_STENCIL_OP_INVERT);
+   CHECK(set(D3DRS_TWOSIDEDSTENCILMODE,0)==S_OK && render()==S_OK && state->desc.BackFace.StencilPassOp==D3D10_DDI_STENCIL_OP_REPLACE);
+   CHECK(set(D3DRS_STENCILREF,0x123)==S_OK && render()==S_OK && f.device.stencilRef==0x23);
+   f.device.dirty=DIRTY_TEXTURES;CHECK(set(D3DRS_STENCILREF,0x223)==S_OK && f.device.dirty==DIRTY_TEXTURES);
+   CHECK(set(D3DRS_STENCILPASS,9)==E_INVALIDARG && f.device.dirty==DIRTY_TEXTURES);
+   depth.locked=true;const UINT before=f.io.draws;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==before);depth.locked=false;
+   depth.width=95;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==before);depth.width=96;
+   bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK && !state->desc.DepthEnable && !state->desc.StencilEnable);
+   bind.hZBuffer=&depth;depth.stencil=false;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK && state->desc.DepthEnable && !state->desc.StencilEnable);
+   bind.hZBuffer=(HANDLE)(uintptr_t)1;CHECK(t.pfnSetDepthStencil(device,&bind)==D3DERR_INVALIDCALL && f.legacy.depthTarget==&depth);
+   bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK);
+   f.legacy.surfaces=depth.next;reinterpret_cast<View *>(depth.view)->~View();
+}
+
 void native_dynamic_textures()
 {
    for (UINT minor : {1u, 2u, 3u, 4u}) {
@@ -2521,6 +2596,7 @@ void legacy9_shader_ddi_contracts()
    native_multiple_streams();
    native_all_streams();
    native_instancing();
+   native_depth_states();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

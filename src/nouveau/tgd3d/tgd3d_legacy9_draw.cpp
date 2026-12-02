@@ -3,6 +3,7 @@
  */
 #include "tgd3d_legacy9.h"
 #include "tgd3d_legacy9_blend.h"
+#include "tgd3d_legacy9_depth.h"
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_sampler.h"
 #include "shaders/legacy9_color.h"
@@ -87,6 +88,7 @@ struct DrawState {
    RECT scissor{};
    RasterizerState raster{}, nativeRaster{};
    DepthStencilState depth{};
+   DepthParameters depthParameters{};
    BlendParameters blendParameters{};
    BlendState blend{};
    float blendConstant[4]{1, 1, 1, 1};
@@ -102,6 +104,14 @@ struct DrawState {
 };
 
 static void encode_blend(const LegacyDevice *dev, DrawState &s);
+
+void draw_depth_changed(LegacyDevice *dev)
+{
+   if (!dev->draw) return;
+   auto &s = *dev->draw;
+   s.depth.desc = s.depthParameters.description(dev->depthTarget != nullptr, dev->depthTarget && dev->depthTarget->stencil);
+   dev->slot.state->dirty |= DIRTY_DEPTH_STENCIL;
+}
 
 void draw_target_changed(LegacyDevice *dev)
 {
@@ -120,7 +130,7 @@ RECT clear_bounds(const LegacyDevice *dev)
 {
    const DrawState *s = dev->draw;
    if (!s)
-      return dev->target->bounds();
+      return dev->target ? dev->target->bounds() : dev->depthTarget ? dev->depthTarget->bounds() : RECT{};
    const auto &v = s->viewport;
    RECT bounds{LONG(v.X), LONG(v.Y), LONG(v.X + v.Width), LONG(v.Y + v.Height)};
    if (s->raster.desc.ScissorEnable) {
@@ -154,7 +164,7 @@ static DrawState *draw_state(LegacyDevice *dev)
    s.raster.desc.FillMode = D3D10_DDI_FILL_SOLID;
    s.raster.desc.CullMode = D3D10_DDI_CULL_BACK; // D3D9 defaults to culling counter-clockwise triangles
    s.raster.desc.DepthClipEnable = TRUE;
-   s.depth.desc.DepthFunc = D3D10_DDI_COMPARISON_ALWAYS;
+   draw_depth_changed(dev);
    s.layout.count = 2;
    s.layout.registerMask = 3;
    s.layout.elements[0] = {0, 0, DXGI_FORMAT_R32G32B32A32_FLOAT, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, 0};
@@ -584,9 +594,19 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    if (!handle || !args)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
+   switch (s->depthParameters.update(UINT(args->State), args->Value)) {
+   case DepthUpdate::Invalid: return E_INVALIDARG;
+   case DepthUpdate::Unsupported: return D3DERR_NOTAVAILABLE;
+   case DepthUpdate::Unchanged: return S_OK;
+   case DepthUpdate::Changed: draw_depth_changed(dev); return S_OK;
+   case DepthUpdate::Unhandled: break;
+   }
    switch (s->blendParameters.update(UINT(args->State), args->Value)) {
    case BlendUpdate::Invalid: return E_INVALIDARG;
    case BlendUpdate::Unsupported: return D3DERR_NOTAVAILABLE;
@@ -611,19 +631,9 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       // otherwise reuse an unchanged object pointer without emitting state.
       dev->slot.state->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;
       return S_OK;
-   case D3DRS_ZWRITEENABLE:
-      s->depth.desc.DepthWriteMask = args->Value ? D3D10_DDI_DEPTH_WRITE_MASK_ALL : D3D10_DDI_DEPTH_WRITE_MASK_ZERO;
-      dev->slot.state->dirty |= DIRTY_DEPTH_STENCIL;
-      return S_OK;
-   case D3DRS_ZFUNC:
-      if (args->Value < D3DCMP_NEVER || args->Value > D3DCMP_ALWAYS) return E_INVALIDARG;
-      s->depth.desc.DepthFunc = static_cast<D3D10_DDI_COMPARISON_FUNC>(args->Value);
-      dev->slot.state->dirty |= DIRTY_DEPTH_STENCIL;
-      return S_OK;
    case D3DRS_FILLMODE: return args->Value == D3DFILL_SOLID ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SHADEMODE: return args->Value == D3DSHADE_GOURAUD ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DRS_ZENABLE: case D3DRS_ALPHATESTENABLE:
-   case D3DRS_FOGENABLE: case D3DRS_STENCILENABLE:
+   case D3DRS_ALPHATESTENABLE: case D3DRS_FOGENABLE:
       return args->Value == FALSE ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SCISSORTESTENABLE:
       s->raster.desc.ScissorEnable = args->Value != FALSE;
@@ -955,6 +965,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const bool programmable = shaderMask == 3;
    DrawState *s = dev->draw;
    if (!dev->target || dev->target->locked || !s || !s->decl) return D3DERR_INVALIDCALL;
+   if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->target->width ||
+       dev->depthTarget->height < dev->target->height)) return D3DERR_INVALIDCALL;
    if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
    if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
       return D3DERR_NOTAVAILABLE;
@@ -1124,7 +1136,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const D3D10_DDI_RECT scissor{area.left, area.top, area.right, area.bottom};
    table.pfnSetScissorRects(h, 1, 0, &scissor);
    table.pfnSetRasterizerState(h, {raster});
-   table.pfnSetDepthStencilState(h, {&s->depth}, 0);
+   table.pfnSetDepthStencilState(h, {&s->depth}, s->depthParameters.reference);
    table.pfnSetBlendState(h, {&s->blend}, s->blendConstant, UINT_MAX);
    if (residentIndexed) {
       // VB starts at BaseVertex + MinIndex (already span-checked). Subtract
@@ -1136,6 +1148,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       else table.pfnDraw(h, count, 0);
    }
    dev->target->shadowCurrent = false;
+   if (dev->depthTarget) dev->depthTarget->shadowCurrent = false;
    return dev->error;
 }
 
@@ -1214,8 +1227,20 @@ void destroy_draw_state(LegacyDevice *dev)
 static HRESULT APIENTRY set_depth_surface(HANDLE handle, const D3DDDIARG_SETDEPTHSTENCIL *args)
 {
    if (!handle || !args) return E_INVALIDARG;
-   // No depth formats are exposed. A null binding is the normal color-only configuration.
-   return args->hZBuffer ? D3DERR_NOTAVAILABLE : static_cast<LegacyDevice *>(handle)->slot.state->lost;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   if (args->hZBuffer == dev->depthTarget) return S_OK;
+   auto *res = dev->surfaces;
+   while (res && res != args->hZBuffer) res = res->next;
+   if (args->hZBuffer && (!res || !res->depthTarget || res->locked)) return D3DERR_INVALIDCALL;
+   dev->graphics.pfnSetRenderTargets(dev->handle(), nullptr, 0, 0, res ? res->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
+   if (SUCCEEDED(dev->error)) {
+      dev->depthTarget = res;
+      draw_depth_changed(dev);
+   }
+   return dev->error;
 }
 
 void install_draw_functions(D3DDDI_DEVICEFUNCS *table)

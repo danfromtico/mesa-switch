@@ -447,6 +447,57 @@ static void clear_view_dimensions_contract()
    std::puts("PASS: ClearView handles 1D color/array and depth-only 1D/2D views, clipped rectangles, depth NaN/INF conversion and GPU-gated retirement (CPU control)");
 }
 
+static void legacy_depth_rect_clear_contract()
+{
+   Adapter adapter;reset();Device dev;init_device(dev,&adapter);
+   static struct { UINT flags,begins,ends,batches,rectangles;bool full; } expected;
+   expected={};
+   dev.vk.CreateImageView=[](VkDevice,const VkImageViewCreateInfo *info,const VkAllocationCallbacks *,VkImageView *out) VKAPI_CALL {
+      CHECK(info->subresourceRange.aspectMask==(VK_IMAGE_ASPECT_DEPTH_BIT|VK_IMAGE_ASPECT_STENCIL_BIT));
+      *out=handle<VkImageView>(0x944);return VK_SUCCESS;
+   };
+   dev.vk.CmdBeginRendering=[](VkCommandBuffer,const VkRenderingInfo *info) VKAPI_CALL {
+      CHECK(!info->colorAttachmentCount && info->pDepthAttachment && info->pStencilAttachment && info->layerCount==1);
+      const auto &d=*info->pDepthAttachment,&s=*info->pStencilAttachment;
+      CHECK(d.imageView==s.imageView && d.imageLayout==VK_IMAGE_LAYOUT_GENERAL && s.imageLayout==d.imageLayout);
+      CHECK(d.storeOp==VK_ATTACHMENT_STORE_OP_STORE && s.storeOp==VK_ATTACHMENT_STORE_OP_STORE);
+      CHECK(d.loadOp==((expected.full && (expected.flags&D3D10_DDI_CLEAR_DEPTH))?VK_ATTACHMENT_LOAD_OP_CLEAR:VK_ATTACHMENT_LOAD_OP_LOAD));
+      CHECK(s.loadOp==((expected.full && (expected.flags&D3D10_DDI_CLEAR_STENCIL))?VK_ATTACHMENT_LOAD_OP_CLEAR:VK_ATTACHMENT_LOAD_OP_LOAD));
+      CHECK(d.clearValue.depthStencil.depth==.25f && s.clearValue.depthStencil.stencil==0xa5);
+      ++expected.begins;
+   };
+   dev.vk.CmdClearAttachments=[](VkCommandBuffer,UINT count,const VkClearAttachment *a,UINT n,const VkClearRect *rects) VKAPI_CALL {
+      CHECK(!expected.full && count==1 && n && n<=32);
+      const UINT aspects=((expected.flags&D3D10_DDI_CLEAR_DEPTH)?VK_IMAGE_ASPECT_DEPTH_BIT:0)|
+         ((expected.flags&D3D10_DDI_CLEAR_STENCIL)?VK_IMAGE_ASPECT_STENCIL_BIT:0);
+      CHECK(a->aspectMask==aspects && a->clearValue.depthStencil.depth==.25f && a->clearValue.depthStencil.stencil==0xa5);
+      for(UINT i=0;i<n;++i) CHECK(rects[i].rect.offset.x==0 && rects[i].rect.offset.y==2 &&
+         rects[i].rect.extent.width==7 && rects[i].rect.extent.height==6 && rects[i].layerCount==1);
+      ++expected.batches;expected.rectangles+=n;
+   };
+   dev.vk.CmdEndRendering=[](VkCommandBuffer) VKAPI_CALL {++expected.ends;};
+   Resource resource;resource.dev=&dev;resource.kind=ResKind::Image;resource.imageType=VK_IMAGE_TYPE_2D;
+   resource.aspects=VK_IMAGE_ASPECT_DEPTH_BIT|VK_IMAGE_ASPECT_STENCIL_BIT;
+   resource.storage.image=handle<VkImage>(0x945);resource.storage.aspects=resource.aspects;resource.storage.preinitialized=true;
+   View view;view.dev=&dev;view.res=&resource;view.type=ViewType::DSV;view.format=DXGI_FORMAT_D24_UNORM_S8_UINT;
+   view.formatFlags=FMT_DEPTH|FMT_STENCIL;view.width=16;view.height=8;view.layers=1;
+   view.info={VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};view.info.viewType=VK_IMAGE_VIEW_TYPE_2D;
+   view.info.format=VK_FORMAT_D24_UNORM_S8_UINT;view.info.subresourceRange={resource.aspects,0,1,0,1};dev.views.push_back(&view);
+   RECT rects[65];for(auto &r:rects) r={-3,2,7,19};
+   for(UINT flags:{UINT(D3D10_DDI_CLEAR_DEPTH),UINT(D3D10_DDI_CLEAR_STENCIL),UINT(D3D10_DDI_CLEAR_DEPTH|D3D10_DDI_CLEAR_STENCIL)}) {
+      expected.flags=flags;expected.full=false;const UINT batches=expected.batches,rectangles=expected.rectangles;
+      clear_depth_stencil_rects(&dev,&view,flags,.25f,0xa5,rects,65);
+      CHECK(expected.batches==batches+3 && expected.rectangles==rectangles+65);
+      expected.full=true;clear_depth_stencil_rects(&dev,&view,flags,.25f,0xa5,nullptr,0);
+   }
+   const UINT begins=expected.begins;view.dsvFlags=D3D11_DDI_CREATE_DSV_READ_ONLY_DEPTH|D3D11_DDI_CREATE_DSV_READ_ONLY_STENCIL;
+   clear_depth_stencil_rects(&dev,&view,D3D10_DDI_CLEAR_DEPTH|D3D10_DDI_CLEAR_STENCIL,.25f,0xa5,nullptr,0);
+   CHECK(expected.begins==begins && begins==expected.ends && !setErrorCalls && !cpuWaits && !cpuSignals);
+   CHECK(resource.storage.lastUse==dev.recordingSeq());storage_destroy(&dev,resource.storage,false);retire(&dev);CHECK(!viewsDestroyed);
+   completedValue=dev.recordingSeq();retire(&dev);CHECK(viewsDestroyed==1);cmd_destroy(&dev);dev.views.clear();
+   std::puts("PASS: legacy depth/stencil rectangle/full clears preserve the unselected plane, bound batches and real retirement (CPU transport)");
+}
+
 static void submission_record_contract()
 {
 #ifndef TGD3D_CPU_SYNC_CONTROL
@@ -4234,6 +4285,7 @@ int main(int argc, char **argv)
    device_contracts();
    video_contracts();
    clear_view_dimensions_contract();
+   legacy_depth_rect_clear_contract();
    if (argc == 4 && !strcmp(argv[1], "--export-dxbc")) {
       export_dxbc(argv[2], argv[3]);
       return 0;

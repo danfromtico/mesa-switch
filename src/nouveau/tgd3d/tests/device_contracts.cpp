@@ -141,6 +141,131 @@ static void init(Adapter *adapter, D3DDDI_DEVICECALLBACKS *kt,
 }
 }
 
+static void legacy9_depth_resources()
+{
+   using namespace legacy9;
+   static struct {
+      LegacyDevice *owner;
+      std::unordered_map<Resource *,std::vector<BYTE>> data;
+      UINT creates,destroys,views,viewDestroys,copies,maps,unmaps,clears,colorClears;
+      UINT lastFlags,stencil;
+      FLOAT depth;
+      bool failResource,failView,failMap;
+   } seen;
+   seen={};
+   Device graphics{};Adapter adapter{};graphics.adapter=&adapter;graphics.caps=&adapter.vk.caps;
+   adapter.vk.caps.maxImageDimension2D=64;
+   LegacyDevice device{};device.slot.state=&graphics;seen.owner=&device;
+   state_fill_table(&device.graphics);
+   D3DDDI_DEVICEFUNCS table{};install_resource_functions(&table);install_draw_functions(&table);
+   device.graphics.pfnCreateResource=[](D3D10DDI_HDEVICE h,const D3D10DDIARG_CREATERESOURCE *desc,
+         D3D10DDI_HRESOURCE output,D3D10DDI_HRTRESOURCE) APIENTRY {
+      if(seen.failResource){seen.failResource=false;seen.owner->error=E_OUTOFMEMORY;return;}
+      CHECK(desc->ResourceDimension==D3D10DDIRESOURCE_TEXTURE2D && desc->MipLevels==1 && desc->ArraySize==1 && desc->SampleDesc.Count==1);
+      auto *r=new(output.pDrvPrivate) Resource{};r->dev=D(h);r->dim=desc->ResourceDimension;r->kind=ResKind::Image;
+      r->width=desc->pMipInfoList[0].TexelWidth;r->height=desc->pMipInfoList[0].TexelHeight;
+      r->mips=r->arraySize=r->depth=1;r->format=desc->Format;r->bind=desc->BindFlags;r->usage=desc->Usage;
+      CHECK(desc->Usage==D3D10_DDI_USAGE_STAGING ? !desc->BindFlags : (desc->BindFlags==D3D10_DDI_BIND_DEPTH_STENCIL || desc->BindFlags==D3D10_DDI_BIND_RENDER_TARGET));
+      const UINT bytes=format_info(r->format)->bytes;seen.data[r].resize(r->width*r->height*bytes);
+      if(desc->pInitialDataUP) for(UINT y=0;y<r->height;++y) std::memcpy(seen.data[r].data()+y*r->width*bytes,
+         static_cast<const BYTE *>(desc->pInitialDataUP[0].pSysMem)+y*desc->pInitialDataUP[0].SysMemPitch,r->width*bytes);
+      ++seen.creates;
+   };
+   device.graphics.pfnDestroyResource=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE resource) APIENTRY {
+      auto *r=R(resource);CHECK(seen.data.erase(r)==1);r->~Resource();++seen.destroys;
+   };
+   device.graphics.pfnCreateDepthStencilView=[](D3D10DDI_HDEVICE h,const D3D10DDIARG_CREATEDEPTHSTENCILVIEW *desc,
+         D3D10DDI_HDEPTHSTENCILVIEW output,D3D10DDI_HRTDEPTHSTENCILVIEW) APIENTRY {
+      if(seen.failView){seen.failView=false;seen.owner->error=E_OUTOFMEMORY;return;}
+      auto *r=R(desc->hDrvResource);CHECK(r->bind==D3D10_DDI_BIND_DEPTH_STENCIL && desc->Tex2D.ArraySize==1);
+      auto *v=new(output.pDrvPrivate) View{};v->dev=D(h);v->res=r;v->type=ViewType::DSV;
+      v->format=desc->Format;v->formatFlags=format_info(v->format)->flags;v->width=r->width;v->height=r->height;v->layers=1;++seen.views;
+   };
+   device.graphics.pfnDestroyDepthStencilView=[](D3D10DDI_HDEVICE h,D3D10DDI_HDEPTHSTENCILVIEW v) APIENTRY {
+      CHECK(D(h)->dsv!=v.pDrvPrivate);static_cast<View *>(v.pDrvPrivate)->~View();++seen.viewDestroys;
+   };
+   device.graphics.pfnCreateRenderTargetView=[](D3D10DDI_HDEVICE h,const D3D10DDIARG_CREATERENDERTARGETVIEW *desc,
+         D3D10DDI_HRENDERTARGETVIEW output,D3D10DDI_HRTRENDERTARGETVIEW) APIENTRY {
+      auto *r=R(desc->hDrvResource);CHECK(r->bind==D3D10_DDI_BIND_RENDER_TARGET);
+      auto *v=new(output.pDrvPrivate) View{};v->dev=D(h);v->res=r;v->type=ViewType::RTV;
+      v->format=desc->Format;v->width=r->width;v->height=r->height;v->layers=1;++seen.views;
+   };
+   device.graphics.pfnDestroyRenderTargetView=[](D3D10DDI_HDEVICE h,D3D10DDI_HRENDERTARGETVIEW v) APIENTRY {
+      CHECK(D(h)->rtv[0]!=v.pDrvPrivate);static_cast<View *>(v.pDrvPrivate)->~View();++seen.viewDestroys;
+   };
+   device.graphics.pfnResourceCopy=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE dst,D3D10DDI_HRESOURCE src) APIENTRY {
+      CHECK(seen.data.count(R(dst)) && seen.data.count(R(src)));seen.data.at(R(dst))=seen.data.at(R(src));++seen.copies;
+   };
+   device.graphics.pfnResourceCopyRegion=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE dst,UINT sub,UINT x,UINT y,UINT z,
+         D3D10DDI_HRESOURCE src,UINT subSrc,const D3D10_DDI_BOX *box) APIENTRY {
+      auto *a=R(src),*b=R(dst);CHECK(!sub && !subSrc && !z && box && a->format==b->format);
+      const UINT bytes=format_info(a->format)->bytes;
+      for(UINT row=0;row<UINT(box->bottom-box->top);++row) std::memcpy(seen.data.at(b).data()+((y+row)*b->width+x)*bytes,
+         seen.data.at(a).data()+((box->top+row)*a->width+box->left)*bytes,(box->right-box->left)*bytes);
+      ++seen.copies;
+   };
+   device.graphics.pfnResourceMap=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE h,UINT sub,D3D10_DDI_MAP,UINT,D3D10DDI_MAPPED_SUBRESOURCE *out) APIENTRY {
+      if(seen.failMap){seen.failMap=false;seen.owner->error=DXGI_ERROR_WAS_STILL_DRAWING;return;}
+      auto *r=R(h);CHECK(!sub && r->usage==D3D10_DDI_USAGE_STAGING);
+      out->pData=seen.data.at(r).data();out->RowPitch=r->width*format_info(r->format)->bytes;out->DepthPitch=out->RowPitch*r->height;++seen.maps;
+   };
+   device.graphics.pfnResourceUnmap=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE,UINT) APIENTRY {++seen.unmaps;};
+   device.graphics.pfnClearDepthStencilView=[](D3D10DDI_HDEVICE,D3D10DDI_HDEPTHSTENCILVIEW h,UINT flags,FLOAT value,UINT8 stencil) APIENTRY {
+      auto *v=static_cast<View *>(h.pDrvPrivate);CHECK(v->type==ViewType::DSV);
+      seen.lastFlags=flags;seen.depth=value;seen.stencil=stencil;++seen.clears;
+   };
+   device.graphics.pfnClearRenderTargetView=[](D3D10DDI_HDEVICE,D3D10DDI_HRENDERTARGETVIEW,FLOAT[4]) APIENTRY {++seen.colorClears;};
+   D3DDDI_SURFACEINFO info{};info.Width=32;info.Height=32;info.Depth=1;
+   D3DDDIARG_CREATERESOURCE2 create{};create.Format=D3DDDIFMT_A8R8G8B8;create.Pool=D3DDDIPOOL_VIDEOMEMORY;
+   create.SurfCount=create.MipLevels=1;create.pSurfList=&info;create.Flags.RenderTarget=1;
+   CHECK(table.pfnCreateResource2(&device,&create)==S_OK);HANDLE color=create.hResource;
+   D3DDDIARG_SETRENDERTARGET rt{};rt.hRenderTarget=color;CHECK(table.pfnSetRenderTarget(&device,&rt)==S_OK);
+   for(auto format:{D3DDDIFMT_D16,D3DDDIFMT_D16_LOCKABLE,D3DDDIFMT_D24S8,D3DDDIFMT_D24X8,D3DDDIFMT_D32F_LOCKABLE}) {
+      create.hResource=nullptr;create.Format=format;create.Flags.Value=0;create.Flags.ZBuffer=1;
+      const UINT before=seen.creates;seen.failResource=true;
+      CHECK(table.pfnCreateResource2(&device,&create)==E_OUTOFMEMORY && !create.hResource && seen.creates==before);
+      seen.failView=true;const UINT dead=seen.destroys;
+      CHECK(table.pfnCreateResource2(&device,&create)==E_OUTOFMEMORY && !create.hResource && seen.destroys==dead+1);
+      CHECK(table.pfnCreateResource2(&device,&create)==S_OK);
+      auto *depth=static_cast<Surface *>(create.hResource);CHECK(depth->depthTarget && !depth->target && depth->stencil==(format==D3DDDIFMT_D24S8));
+      CHECK(bool(reinterpret_cast<View *>(depth->view)->formatFlags&FMT_STENCIL)==depth->stencil);
+      D3DDDIARG_SETDEPTHSTENCIL ds{depth};CHECK(table.pfnSetDepthStencil(&device,&ds)==S_OK && graphics.dsv==reinterpret_cast<View *>(depth->view));
+      CHECK(table.pfnSetRenderTarget(&device,&rt)==S_OK && graphics.dsv==reinterpret_cast<View *>(depth->view));
+      D3DDDIARG_CLEAR clear{};clear.Flags=8|D3DCLEAR_ZBUFFER;clear.FillDepth=.25f;
+      CHECK(table.pfnClear(&device,&clear,0,nullptr)==S_OK && seen.lastFlags==D3D10_DDI_CLEAR_DEPTH && seen.depth==.25f);
+      clear.Flags=8|D3DCLEAR_TARGET|D3DCLEAR_STENCIL;clear.FillStencil=0x1a5;const UINT colorsBefore=seen.colorClears;
+      CHECK(table.pfnClear(&device,&clear,0,nullptr)==(depth->stencil?S_OK:D3DERR_INVALIDCALL));
+      CHECK(seen.colorClears==colorsBefore+UINT(depth->stencil));
+      if(depth->stencil) CHECK(seen.stencil==0xa5 && seen.lastFlags==D3D10_DDI_CLEAR_STENCIL);
+      clear.Flags=8|D3DCLEAR_ZBUFFER;clear.FillDepth=2;
+      const UINT clears=seen.clears;CHECK(table.pfnClear(&device,&clear,0,nullptr)==E_INVALIDARG && seen.clears==clears);
+      D3DDDIARG_LOCK lock{};lock.hResource=depth;lock.Flags.ReadOnly=1;
+      const bool lockable=format==D3DDDIFMT_D16_LOCKABLE || format==D3DDDIFMT_D32F_LOCKABLE;
+      if(lockable) {
+         seen.failMap=true;lock.Flags.DoNotWait=1;
+         CHECK(table.pfnLock(&device,&lock)==D3DERR_WASSTILLDRAWING && !depth->locked);
+         lock.Flags.DoNotWait=0;lock.Flags.AreaValid=1;lock.Area={3,2,7,4};
+         CHECK(table.pfnLock(&device,&lock)==S_OK && depth->locked && lock.Pitch==32*depth->pixelBytes());
+         CHECK(lock.pSurfData==seen.data.at(R(depth->staging())).data()+(2*32+3)*depth->pixelBytes());
+         D3DDDIARG_UNLOCK unlock{};unlock.hResource=depth;CHECK(table.pfnUnlock(&device,&unlock)==S_OK);
+         lock.Flags.ReadOnly=0;lock.Flags.WriteOnly=1;
+         CHECK(table.pfnLock(&device,&lock)==S_OK);
+         std::memset(lock.pSurfData,0x5a,depth->pixelBytes());CHECK(table.pfnUnlock(&device,&unlock)==S_OK);
+         CHECK(seen.data.at(R(depth->resource()))[(2*32+3)*depth->pixelBytes()]==0x5a);
+      } else CHECK(table.pfnLock(&device,&lock)==D3DERR_INVALIDCALL);
+      CHECK(table.pfnDestroyResource(&device,depth)==S_OK && !device.depthTarget && !graphics.dsv && graphics.rtv[0]);
+      CHECK(table.pfnSetDepthStencil(&device,&ds)==D3DERR_INVALIDCALL);
+   }
+   create.Format=D3DDDIFMT_D16;create.hResource=nullptr;create.Flags.RenderTarget=1;
+   CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
+   create.Flags.RenderTarget=0;create.Pool=D3DDDIPOOL_SYSTEMMEM;
+   CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
+   CHECK(table.pfnDestroyResource(&device,color)==S_OK && !device.target && !graphics.rtv[0]);
+   CHECK(seen.data.empty() && seen.creates==seen.destroys && seen.views==seen.viewDestroys && seen.maps==seen.unmaps);
+   destroy_draw_state(&device);
+   std::puts("PASS: native legacy9 depth formats, binding lifetime, lock pitches, clear masks and allocation failure/retry (CPU substitutes)");
+}
+
 static void legacy9_upload_contracts(HANDLE device, const D3DDDI_DEVICEFUNCS &table)
 {
    std::array<BYTE, 24> buffer{};
@@ -372,6 +497,7 @@ static void legacy9_initialization_contract()
    legacy9_upload_contracts(device, table);
    legacy9_retry_contract();
    legacy9_mip_edges_contract();
+   legacy9_depth_resources();
    D3DDDIARG_SETDEPTHSTENCIL depth{};
    CHECK(table.pfnSetDepthStencil(device, &depth) == S_OK);
    CHECK(table.pfnSetPixelShader(device, nullptr) == S_OK);
@@ -395,6 +521,9 @@ static void legacy9_initialization_contract()
    for (UINT id : {UINT(D3DRS_CULLMODE), UINT(D3DRS_SCISSORTESTENABLE),
                   UINT(D3DRS_ZWRITEENABLE), UINT(D3DRS_ZFUNC)}) {
       graphics->dirty = 0;
+      if(id==D3DRS_ZWRITEENABLE) {
+         state={D3DDDIRS_ZWRITEENABLE,0};CHECK(table.pfnSetRenderState(device,&state)==S_OK);graphics->dirty=0;
+      }
       state = {static_cast<D3DDDIRENDERSTATETYPE>(id), 1};
       CHECK(table.pfnSetRenderState(device, &state) == S_OK);
       const UINT expected = id == D3DRS_CULLMODE || id == D3DRS_SCISSORTESTENABLE ?
