@@ -1,0 +1,471 @@
+/* SPDX-License-Identifier: MIT */
+#include "tgd3d_legacy9_shader.h"
+
+#include "ir/ir_builder.h"
+#include "sm3/sm3_converter.h"
+#include "sm3/sm3_parser.h"
+
+#include <algorithm>
+#include <cstring>
+#include <map>
+#include <set>
+#include <utility>
+
+namespace tgd3d::legacy9 {
+namespace {
+using namespace dxbc_spv;
+using sm3::OpCode;
+using sm3::OperandKind;
+using sm3::RegisterType;
+
+RegisterType register_type(uint32_t token)
+{
+   return RegisterType(((token >> 28) & 7) | ((token >> 8) & 24));
+}
+
+bool register_in_range(uint32_t token, const sm3::ShaderInfo &info)
+{
+   const bool vs = info.getType() == sm3::ShaderType::eVertex;
+   const auto [major, minor] = info.getVersion();
+   const uint32_t index = token & 0x7ff;
+   uint32_t limit = 0;
+   switch (register_type(token)) {
+   case RegisterType::eTemp: limit = vs ? (major < 3 ? 12 : 32) : major == 1 ? (minor < 4 ? 2 : 6) : 32; break;
+   case RegisterType::eInput: limit = vs ? 16 : major >= 3 ? 10 : 2; break;
+   case RegisterType::eConst: limit = vs ? 256 : major >= 3 ? 224 : major == 2 ? 32 : 8; break;
+   case RegisterType::eAddr: limit = vs ? 1 : major == 1 ? (minor < 4 ? 4 : 6) : major == 2 ? 8 : 0; break;
+   case RegisterType::eRasterizerOut: limit = vs && major < 3 ? 3 : 0; break;
+   case RegisterType::eAttributeOut: limit = vs && major < 3 ? 2 : 0; break;
+   case RegisterType::eOutput: limit = vs ? (major < 3 ? 8 : 12) : 0; break;
+   case RegisterType::eConstInt: case RegisterType::eConstBool: limit = major >= 2 ? 16 : 0; break;
+   case RegisterType::eColorOut: limit = !vs && major >= 2 ? 4 : 0; break;
+   case RegisterType::eDepthOut: limit = !vs && major >= 2 ? 1 : 0; break;
+   case RegisterType::eSampler: limit = vs ? (major >= 3 ? 4 : 0) : major >= 2 ? 16 : 0; break;
+   case RegisterType::eLoop: limit = major >= 2 ? 1 : 0; break;
+   case RegisterType::ePredicate: limit = major >= 3 ? 1 : 0; break;
+   case RegisterType::eMiscType: limit = !vs && major >= 3 ? 2 : 0; break;
+   case RegisterType::eLabel: limit = major >= 2 ? 2048 : 0; break;
+   default: return false; // SWVP c2048+ and internal-only register files are not HW bytecode.
+   }
+   return (token & 0x80000000u) && index < limit;
+}
+
+bool writable(RegisterType type, OpCode op, bool vs)
+{
+   if (op == OpCode::eDef) return type == RegisterType::eConst;
+   if (op == OpCode::eDefI) return type == RegisterType::eConstInt;
+   if (op == OpCode::eDefB) return type == RegisterType::eConstBool;
+   if (op == OpCode::eLoop) return type == RegisterType::eLoop;
+   if (op == OpCode::eLabel) return type == RegisterType::eLabel;
+   if (op == OpCode::eMova) return vs && type == RegisterType::eAddr;
+   if (op == OpCode::eSetP) return type == RegisterType::ePredicate;
+   if (op == OpCode::eDcl)
+      return type == RegisterType::eInput || type == RegisterType::eOutput ||
+             type == RegisterType::eSampler || (!vs && (type == RegisterType::eTexture || type == RegisterType::eMiscType));
+   switch (type) {
+   case RegisterType::eTemp: case RegisterType::eAddr: return true;
+   case RegisterType::eRasterizerOut: case RegisterType::eAttributeOut: case RegisterType::eOutput: return vs;
+   case RegisterType::eColorOut: case RegisterType::eDepthOut: return !vs;
+   case RegisterType::ePredicate: return op == OpCode::eSetP;
+   default: return false;
+   }
+}
+
+bool opcode_stage(OpCode op, bool vs, uint32_t major, uint32_t minor)
+{
+   switch (op) {
+   case OpCode::eTexCrd: case OpCode::eCnd: return !vs && major == 1;
+   case OpCode::eTexBem: case OpCode::eTexBemL: case OpCode::eTexReg2Ar: case OpCode::eTexReg2Gb:
+   case OpCode::eTexReg2Rgb: case OpCode::eTexM3x2Pad: case OpCode::eTexM3x2Tex:
+   case OpCode::eTexM3x3Pad: case OpCode::eTexM3x3Tex: case OpCode::eTexM3x3Spec:
+   case OpCode::eTexM3x3VSpec: case OpCode::eTexDp3Tex: case OpCode::eTexM3x2Depth:
+   case OpCode::eTexDp3: case OpCode::eTexM3x3: return !vs && major == 1 && minor < 4;
+   case OpCode::eBem: case OpCode::eTexDepth: return !vs && major == 1 && minor == 4;
+   case OpCode::eTexKill: case OpCode::eTexLd: return !vs;
+   case OpCode::eDsX: case OpCode::eDsY: case OpCode::eTexLdd: return !vs && major >= 2;
+   case OpCode::eTexLdl: case OpCode::eSetP: case OpCode::eBreakP: return major >= 3;
+   case OpCode::eMova: return vs && major >= 2;
+   case OpCode::eDcl: case OpCode::eDefI: case OpCode::eDefB:
+   case OpCode::eCall: case OpCode::eCallNz: case OpCode::eLoop: case OpCode::eRet: case OpCode::eEndLoop:
+   case OpCode::eLabel: case OpCode::eRep: case OpCode::eEndRep: case OpCode::eIf: case OpCode::eIfC:
+   case OpCode::eElse: case OpCode::eEndIf: case OpCode::eBreak: case OpCode::eBreakC:
+   case OpCode::ePow: case OpCode::eCrs: case OpCode::eSgn: case OpCode::eAbs: case OpCode::eNrm:
+   case OpCode::eSinCos: return major >= 2;
+   default: return true;
+   }
+}
+
+bool replicated(sm3::Swizzle swizzle)
+{
+   return swizzle == sm3::Swizzle(swizzle.x());
+}
+
+// Check the operand roles on which the converter relies. An index can be in
+// range yet belong to the wrong register file (e.g. sampling through r31).
+bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
+                   const std::set<uint32_t> &declarations, ShaderError &error)
+{
+   const auto opcode = op.getOpCode();
+   const auto [major, minor] = info.getVersion();
+   const bool vs = info.getType() == sm3::ShaderType::eVertex;
+   const bool sample = opcode == OpCode::eTexLd || opcode == OpCode::eTexLdl || opcode == OpCode::eTexLdd;
+   for (uint32_t i = 0; i < op.getSrcCount(); ++i) {
+      const auto &src = op.getSrc(i);
+      const auto type = src.getRegisterType();
+      const auto modifier = src.getModifier();
+      const bool boolean = opcode == OpCode::eIf || (opcode == OpCode::eCallNz && i == 1);
+      if ((opcode == OpCode::eCall || opcode == OpCode::eCallNz) && !i) {
+         if (type != RegisterType::eLabel || modifier != sm3::OperandModifier::eNone || src.hasRelativeAddressing()) return false;
+         continue;
+      }
+      if (boolean) {
+         // The pinned front-end cannot yet load p0 as a regular IF/CALLNZ
+         // operand. Reject explicitly instead of reaching an invalid SSA def.
+         if (type == RegisterType::ePredicate) { error = ShaderError::Unsupported; return false; }
+         if (type != RegisterType::eConstBool || (modifier != sm3::OperandModifier::eNone && modifier != sm3::OperandModifier::eNot))
+            return false;
+      } else if (opcode == OpCode::eLoop || opcode == OpCode::eRep) {
+         if (type != RegisterType::eConstInt || modifier != sm3::OperandModifier::eNone) return false;
+      } else if (sample && major >= 2 && i == 1) {
+         if (type != RegisterType::eSampler || modifier != sm3::OperandModifier::eNone ||
+             !declarations.count((uint32_t(type) << 16) | src.getIndex())) return false;
+      } else {
+         if (type != RegisterType::eTemp && type != RegisterType::eInput && type != RegisterType::eConst &&
+             !(type == RegisterType::eTexture && !vs) && type != RegisterType::eMiscType) return false;
+         if (modifier == sm3::OperandModifier::eNot) return false;
+         if ((modifier == sm3::OperandModifier::eDz || modifier == sm3::OperandModifier::eDw) &&
+             (vs || major != 1 || minor != 4 || (opcode != OpCode::eTexLd && opcode != OpCode::eTexCrd) ||
+              type != RegisterType::eTexture)) return false;
+      }
+      if (major >= 2 && (type == RegisterType::eInput || type == RegisterType::eMiscType || type == RegisterType::eTexture) &&
+          !declarations.count((uint32_t(type) << 16) | src.getIndex())) return false;
+   }
+   if (!op.hasDst()) return true;
+   const auto &dst = op.getDst();
+   const auto type = dst.getRegisterType();
+   const uint32_t mask = uint8_t(dst.getWriteMask(info));
+   if (opcode == OpCode::eLabel || opcode == OpCode::eLoop) return !dst.hasRelativeAddressing() && !op.isPredicated();
+   if (!mask) return false;
+   if (type == RegisterType::eAddr && vs && opcode != OpCode::eMova && !(major == 1 && opcode == OpCode::eMov)) return false;
+   if (type == RegisterType::eTexture && !vs && opcode != OpCode::eDcl &&
+       !(major == 1 && minor < 4)) return false;
+   if ((type == RegisterType::eAddr && vs) || opcode == OpCode::eSetP || op.hasImm()) {
+      if (dst.isSaturated() || dst.isPartialPrecision() || dst.getShift()) return false;
+   }
+   if (dst.isCentroid() && (opcode != OpCode::eDcl || vs)) return false;
+   if (dst.getShift() && (vs || major != 1 || dst.getShift() < -3 || dst.getShift() > 3)) return false;
+   if (opcode == OpCode::eSinCos && ((mask & 12) || !replicated(op.getSrc(0).getSwizzle(info)))) return false;
+   if (opcode == OpCode::ePow && (!replicated(op.getSrc(0).getSwizzle(info)) || !replicated(op.getSrc(1).getSwizzle(info)))) return false;
+   if (opcode == OpCode::eCrs && (mask & 8)) return false;
+   if (opcode == OpCode::eBem && (mask != 3 || dst.getIndex() >= 6)) return false;
+   if (opcode == OpCode::eTexDepth && (type != RegisterType::eTemp || dst.getIndex() != 5)) return false;
+   if (opcode == OpCode::eTexKill && type != RegisterType::eTemp && type != RegisterType::eTexture) return false;
+   if (major == 1 && (opcode == OpCode::eTexLd || opcode == OpCode::eTexCrd) &&
+       type != (minor < 4 ? RegisterType::eTexture : RegisterType::eTemp)) return false;
+   if ((opcode == OpCode::eTexM3x2Tex || opcode == OpCode::eTexM3x2Depth) && dst.getIndex() < 1) return false;
+   if ((opcode == OpCode::eTexM3x3Tex || opcode == OpCode::eTexM3x3Spec || opcode == OpCode::eTexM3x3VSpec ||
+        opcode == OpCode::eTexM3x3) && dst.getIndex() < 2) return false;
+   if (opcode >= OpCode::eM4x4 && opcode <= OpCode::eM3x2) {
+      const uint32_t rows = opcode == OpCode::eM4x4 || opcode == OpCode::eM3x4 ? 4 : opcode == OpCode::eM3x2 ? 2 : 3;
+      if ((mask & ~((1u << rows) - 1)) || op.getSrc(1).getRegisterType() != RegisterType::eConst ||
+          op.getSrc(1).getIndex() + rows > (vs ? 256 : major >= 3 ? 224 : 32)) return false;
+   }
+   return true;
+}
+
+// The upstream parser assumes a runtime-validated stream and asserts on extra
+// instruction words. Bound and count every operand before invoking it. This is
+// not a replacement for the runtime's complete shader-model semantic validator.
+bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError &error)
+{
+   util::ByteReader reader(code.data(), code.size() * sizeof(uint32_t));
+   const sm3::ShaderInfo info(reader);
+   if (!info || (info.getType() == sm3::ShaderType::eVertex) != (stage == ShaderStage::Vertex))
+      return false;
+   const auto [major, minor] = info.getVersion();
+   if (major == 2 && minor) return false; // No software-vertex-processing register bank.
+   const bool vs = stage == ShaderStage::Vertex;
+   std::vector<std::pair<OpCode, bool>> flow;
+   std::set<uint32_t> declarations, definitions, semantics, labels;
+   std::map<uint32_t, std::vector<uint32_t>> calls;
+   uint32_t function = UINT32_MAX, phases = 0;
+   bool ended = false, executable = false;
+   size_t pos = 1;
+   while (pos < code.size()) {
+      const size_t start = pos;
+      const uint32_t token = code[pos++], opcode = token & 0xffff;
+      const auto op = OpCode(opcode);
+      if (opcode > uint32_t(OpCode::eDefI) &&
+          !(opcode >= uint32_t(OpCode::eTexCrd) && opcode <= uint32_t(OpCode::eBreakP)) &&
+          opcode < uint32_t(OpCode::ePhase)) return false;
+      if (op == OpCode::eReserved0 || (token & 0x80000000u)) return false;
+      if (op == OpCode::eComment) {
+         const size_t words = (token >> 16) & 0x7fff;
+         if (words > code.size() - pos) return false;
+         pos += words;
+         continue;
+      }
+      if (op == OpCode::eEnd) {
+         if (token != 0xffff || pos != code.size() || !flow.empty()) return false;
+         ended = true;
+         break;
+      }
+      if (op == OpCode::ePhase && (vs || major != 1 || minor != 4 || ++phases > 1)) return false;
+      if (!opcode_stage(op, vs, major, minor)) return false;
+      // BREAKP in this pinned converter accesses a missing predicate extension
+      // token. Keep it unavailable until the native adapter supplies its lowering.
+      if (op == OpCode::eBreakP) { error = ShaderError::Unsupported; return false; }
+      const bool declaration = op == OpCode::eDcl || op == OpCode::eDef || op == OpCode::eDefI || op == OpCode::eDefB;
+      if (declaration && executable) return false;
+      executable |= !declaration;
+      if ((token & 0x20000000u) || ((token & 0x40000000u) && (vs || major != 1 || minor >= 4))) return false;
+      if ((token & 0x10000000u) && (declaration || op == OpCode::eLoop || op == OpCode::eLabel)) return false;
+      const uint32_t control = (token >> 16) & 0xff;
+      if (op == OpCode::eIfC || op == OpCode::eBreakC || op == OpCode::eSetP) {
+         if (control < 1 || control > 6) return false;
+      } else if (op == OpCode::eTexLd ? control > 2 : control != 0) return false;
+      sm3::Instruction shape(token);
+      const auto layout = shape.getLayout(info);
+      const size_t count = shape.getOperandTokenCount(info, layout);
+      if (count > code.size() - pos) return false;
+      const size_t end = pos + count;
+      bool hasDst = false;
+      for (const auto &operand : layout.operands) {
+         if (operand.kind == OperandKind::eImm32) {
+            const size_t words = operand.type == ir::ScalarType::eBool ? 1 : 4;
+            if (words > end - pos || (operand.type == ir::ScalarType::eBool && code[pos] > 1)) return false;
+            pos += words;
+            continue;
+         }
+         if (pos == end) return false;
+         const uint32_t value = code[pos++];
+         if (operand.kind == OperandKind::eDcl) {
+            if (!(value & 0x80000000u)) return false;
+            continue;
+         }
+         if (operand.kind != OperandKind::eDstReg && operand.kind != OperandKind::eSrcReg) return false;
+         if (!register_in_range(value, info) || (value & 0xc000u) ||
+             (operand.kind == OperandKind::eDstReg && (value & (1u << 23)))) return false;
+         const RegisterType type = register_type(value);
+         if (operand.kind == OperandKind::eDstReg) {
+            hasDst = true;
+            if (!writable(type, op, vs)) return false;
+         } else {
+            const uint32_t modifier = (value >> 24) & 15;
+            if (modifier > uint32_t(sm3::OperandModifier::eNot)) return false;
+            if (type == RegisterType::eLabel && op != OpCode::eLabel && op != OpCode::eCall && op != OpCode::eCallNz)
+               return false;
+         }
+         if (value & (1u << 13)) {
+            if (declaration || (type != RegisterType::eConst && type != RegisterType::eInput && type != RegisterType::eOutput) ||
+                (type == RegisterType::eInput && major < 3) ||
+                (type == RegisterType::eOutput && (!vs || major < 3 || operand.kind != OperandKind::eDstReg)))
+               return false;
+            if (sm3::hasExtraRelativeAddressingToken(operand.kind, info)) {
+               if (pos == end) return false;
+               const uint32_t address = code[pos++];
+               const auto addressType = register_type(address);
+               const uint32_t swizzle = (address >> 16) & 0xff;
+               if (!register_in_range(address, info) || (address & 0x0f00e000u) ||
+                   (addressType != RegisterType::eAddr && addressType != RegisterType::eLoop) ||
+                   (addressType == RegisterType::eAddr && !vs) ||
+                   swizzle != (swizzle & 3) * 0x55 || (addressType == RegisterType::eLoop && swizzle)) return false;
+            }
+         }
+         if (operand.kind == OperandKind::eDstReg && shape.isPredicated()) {
+            if (major < 3 || pos == end || op == OpCode::eDcl || op == OpCode::eDef || op == OpCode::eDefI || op == OpCode::eDefB)
+               return false;
+            const uint32_t predicate = code[pos++];
+            if (!register_in_range(predicate, info) || register_type(predicate) != RegisterType::ePredicate)
+               return false;
+         }
+      }
+      if (pos != end || (shape.isPredicated() && !hasDst)) return false;
+      util::ByteReader bounded(code.data() + start, (end - start) * sizeof(uint32_t));
+      const sm3::Instruction parsed(bounded, info);
+      if (!parsed || !operand_roles(parsed, info, declarations, error)) return false;
+      if (parsed.hasImm() && !definitions.insert((uint32_t(parsed.getDst().getRegisterType()) << 16) | parsed.getDst().getIndex()).second)
+         return false;
+      if (op == OpCode::eDcl) {
+         const auto &dst = parsed.getDst();
+         const auto type = dst.getRegisterType();
+         if ((type == RegisterType::eOutput && (!vs || major < 3)) ||
+             (type == RegisterType::eTexture && (vs || major != 2)) ||
+             (type == RegisterType::eMiscType && (vs || major < 3)) || dst.isSaturated() || dst.getShift()) return false;
+         if (!declarations.insert((uint32_t(type) << 16) | dst.getIndex()).second) return false;
+         const auto &dcl = parsed.getDcl();
+         if (type == RegisterType::eSampler) {
+            const uint32_t texture = uint32_t(dcl.getTextureType());
+            if (texture < 2 || texture > 4) return false;
+         } else if (vs || major >= 3) {
+            if (uint32_t(dcl.getSemanticUsage()) > uint32_t(sm3::SemanticUsage::eSample)) return false;
+            const uint32_t semantic = (type == RegisterType::eOutput ? 1u << 16 : 0) |
+               (uint32_t(dcl.getSemanticUsage()) << 8) | dcl.getSemanticIndex();
+            if (type != RegisterType::eMiscType && !semantics.insert(semantic).second) return false;
+         }
+      }
+      switch (op) {
+      case OpCode::eIf: case OpCode::eIfC: case OpCode::eLoop: case OpCode::eRep:
+         if (flow.size() == 64) return false;
+         flow.emplace_back(op, false);
+         break;
+      case OpCode::eElse:
+         if (flow.empty() || (flow.back().first != OpCode::eIf && flow.back().first != OpCode::eIfC) || flow.back().second)
+            return false;
+         flow.back().second = true;
+         break;
+      case OpCode::eEndIf: case OpCode::eEndLoop: case OpCode::eEndRep:
+         if (flow.empty()) return false;
+         if (op == OpCode::eEndIf ? (flow.back().first != OpCode::eIf && flow.back().first != OpCode::eIfC) :
+             flow.back().first != (op == OpCode::eEndLoop ? OpCode::eLoop : OpCode::eRep)) return false;
+         flow.pop_back();
+         break;
+      case OpCode::eBreak: case OpCode::eBreakC: case OpCode::eBreakP:
+         if (std::none_of(flow.begin(), flow.end(), [](const auto &p) { return p.first == OpCode::eLoop || p.first == OpCode::eRep; }))
+            return false;
+         break;
+      case OpCode::eLabel:
+         function = parsed.getDst().getIndex();
+         if (!flow.empty() || parsed.getDst().getRegisterType() != RegisterType::eLabel || !labels.insert(function).second)
+            return false;
+         break;
+      case OpCode::eCall: case OpCode::eCallNz:
+         if (parsed.getSrc(0).getRegisterType() != RegisterType::eLabel) return false;
+         calls[function].push_back(parsed.getSrc(0).getIndex());
+         break;
+      default: break;
+      }
+   }
+   if (!ended) return false;
+   // Reject missing labels and recursive call graphs before IR inlining.
+   std::map<uint32_t, uint32_t> incoming;
+   incoming[UINT32_MAX] = 0;
+   for (auto label : labels) incoming[label] = 0;
+   for (const auto &[caller, targets] : calls)
+      for (auto target : targets) {
+         if (!labels.count(target)) return false;
+         ++incoming[target];
+      }
+   std::vector<uint32_t> ready;
+   for (auto [label, count] : incoming) if (!count) ready.push_back(label);
+   for (size_t i = 0; i < ready.size(); ++i)
+      for (auto target : calls[ready[i]]) if (!--incoming[target]) ready.push_back(target);
+   return ready.size() == incoming.size();
+}
+
+ir::Type buffer_type(const ir::Type &input)
+{
+   ir::Type result;
+   for (uint32_t i = 0; i < input.getStructMemberCount(); ++i) {
+      const auto type = input.getBaseType(i);
+      result.addStructMember(type.isBoolType() ? ir::BasicType(ir::ScalarType::eU32, type.getVectorSize()) : type);
+   }
+   for (uint32_t i = 0; i < input.getArrayDimensions(); ++i)
+      result.addArrayDimension(input.getArraySize(i));
+   return result;
+}
+
+uint32_t buffer_slot(ir::BuiltIn builtin)
+{
+   switch (builtin) {
+   case ir::BuiltIn::eLegacyConstFloat: return uint32_t(ShaderBuffer::Float);
+   case ir::BuiltIn::eLegacyConstInt: return uint32_t(ShaderBuffer::Int);
+   case ir::BuiltIn::eLegacyConstBool: return uint32_t(ShaderBuffer::Bool);
+   case ir::BuiltIn::eLegacyAlphaTest: return uint32_t(ShaderBuffer::AlphaTest);
+   case ir::BuiltIn::eLegacyFog: return uint32_t(ShaderBuffer::Fog);
+   case ir::BuiltIn::eLegacyClipPlanes: return uint32_t(ShaderBuffer::ClipPlanes);
+   case ir::BuiltIn::eLegacyPointArgs: return uint32_t(ShaderBuffer::Point);
+   case ir::BuiltIn::eLegacySamplerState: return uint32_t(ShaderBuffer::Sampler);
+   case ir::BuiltIn::eLegacyTextureStage: return uint32_t(ShaderBuffer::TextureStage);
+   default: return UINT32_MAX;
+   }
+}
+
+bool lower_inputs(ir::Builder &builder, ShaderInterface &reflection)
+{
+   std::vector<ir::SsaDef> declarations;
+   for (auto [it, end] = builder.getDeclarations(); it != end; ++it) declarations.push_back(it->getDef());
+   for (auto def : declarations) {
+      const auto op = builder.getOp(def);
+      if (op.getOpCode() == ir::OpCode::eDclSampler) {
+         builder.rewriteOp(def, ir::Op(op).setOperand(1, 0u));
+      } else if (op.getOpCode() == ir::OpCode::eDclSrv) {
+         uint32_t dimension;
+         switch (ir::ResourceKind(op.getOperand(4))) {
+         case ir::ResourceKind::eImage2D: dimension = 0; break;
+         case ir::ResourceKind::eImageCube: dimension = 1; break;
+         case ir::ResourceKind::eImage3D: dimension = 2; break;
+         default: return false;
+         }
+         builder.rewriteOp(def, ir::Op(op).setOperand(2, shader_texture_slot(uint32_t(op.getOperand(2)), dimension)));
+      } else if (op.getOpCode() == ir::OpCode::eDclInputBuiltIn) {
+         const uint32_t slot = buffer_slot(ir::BuiltIn(op.getOperand(1)));
+         if (slot == UINT32_MAX) continue;
+         const auto type = buffer_type(op.getType());
+         reflection.bufferBytes[slot] = type.byteSize();
+         util::small_vector<ir::SsaDef, 64> uses;
+         builder.getUses(def, uses);
+         builder.rewriteOp(def, ir::Op::DclCbv(type, ir::SsaDef(op.getOperand(0)), 0u, slot, 1u));
+         for (auto use : uses) {
+            const auto load = builder.getOp(use);
+            if (load.getOpCode() == ir::OpCode::eDebugName) continue;
+            if (load.getOpCode() != ir::OpCode::eInputLoad) return false;
+            const auto access = buffer_type(load.getType());
+            auto descriptor = builder.addBefore(use, ir::Op::DescriptorLoad(ir::ScalarType::eCbv, def, builder.makeConstant(0u)));
+            auto value = ir::Op::BufferLoad(access, descriptor, ir::SsaDef(load.getOperand(1)), access.byteAlignment());
+            // Do not promise InBounds: a relative constant index may be outside
+            // its register bank. The existing robustBufferAccess2 path applies.
+            if (load.getType().getBaseType(0).isBoolType()) {
+               const auto raw = builder.addBefore(use, std::move(value));
+               builder.rewriteOp(use, ir::Op::INe(load.getType(), raw, builder.makeConstantZero(access)));
+            } else {
+               builder.rewriteOp(use, std::move(value));
+            }
+         }
+      }
+   }
+   return true;
+}
+} // namespace
+
+std::shared_ptr<const ShaderSource> ShaderSource::snapshot(const void *code, size_t bytes,
+   ShaderStage expected, ShaderError &error)
+{
+   error = ShaderError::Invalid;
+   if (!code || bytes < 8 || bytes > max_shader_bytes || bytes % 4 ||
+       (expected != ShaderStage::Vertex && expected != ShaderStage::Pixel)) return {};
+   auto source = std::shared_ptr<ShaderSource>(new ShaderSource());
+   source->m_stage = expected;
+   source->m_code.resize(bytes / 4);
+   std::memcpy(source->m_code.data(), code, bytes);
+   if (!validate(source->m_code, expected, error)) return {};
+   error = ShaderError::None;
+   return source;
+}
+
+std::vector<uint8_t> ShaderSource::identity() const
+{
+   std::vector<uint8_t> out{'T', 'G', 'S', 'M', '3', 0, 0, 0};
+   auto put = [&](uint32_t value) {
+      for (uint32_t i = 0; i < 4; ++i) out.push_back(uint8_t(value >> (8 * i)));
+   };
+   put(shader_abi);
+   put(uint32_t(m_stage));
+   put(uint32_t(m_code.size()));
+   for (uint32_t word : m_code) put(word);
+   return out;
+}
+
+std::unique_ptr<dxbc_spv::ir::Builder> ShaderSource::convert(ShaderInterface *reflection) const
+{
+   auto builder = std::make_unique<dxbc_spv::ir::Builder>();
+   dxbc_spv::sm3::Converter::Options options{};
+   options.name = "main";
+   // Preserve exact legacy zero/NaN multiplication and full 32-bit semantics.
+   dxbc_spv::sm3::Converter converter({m_code.data(), m_code.size() * sizeof(uint32_t)}, options);
+   ShaderInterface result{};
+   if (!converter.convertShader(*builder) || !lower_inputs(*builder, result)) return {};
+   if (reflection) *reflection = result;
+   return builder;
+}
+} // namespace tgd3d::legacy9

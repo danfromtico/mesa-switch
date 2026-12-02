@@ -3327,6 +3327,8 @@ void ddi11_contracts();
 void device_contracts();
 void legacy9_blend_contracts();
 void legacy9_blend_ddi_contracts();
+void legacy9_shader_contracts();
+void legacy9_shader_ddi_contracts();
 void overlap_contracts();
 void offer_contracts();
 void video_contracts();
@@ -3334,9 +3336,12 @@ void frame_pacing_contracts();
 
 int main(int argc, char **argv)
 {
+   if (argc == 2 && !strcmp(argv[1], "--legacy9-shader-only")) {
+      legacy9_shader_contracts();
+      legacy9_shader_ddi_contracts();
+      return 0;
+   }
    device_contracts();
-   legacy9_blend_contracts();
-   legacy9_blend_ddi_contracts();
    video_contracts();
    clear_view_dimensions_contract();
    if (argc == 4 && !strcmp(argv[1], "--export-dxbc")) {
@@ -3347,6 +3352,10 @@ int main(int argc, char **argv)
       shader_cache_contracts(true);
       return 0;
    }
+   legacy9_blend_contracts();
+   legacy9_blend_ddi_contracts();
+   legacy9_shader_contracts();
+   legacy9_shader_ddi_contracts();
    frame_pacing_contracts();
    submission_record_contract();
    recycle_failure_contract();

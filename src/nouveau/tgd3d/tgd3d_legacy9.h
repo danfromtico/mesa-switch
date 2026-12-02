@@ -10,6 +10,7 @@ constexpr UINT max_primitives = 0xffff;
 constexpr UINT max_stream_stride = 0xffff;
 
 struct DrawState;
+struct ShaderState;
 struct Surface;
 
 struct LegacyDevice {
@@ -23,6 +24,7 @@ struct LegacyDevice {
    Surface *indexStream = nullptr;
    Surface *sampled = nullptr;
    DrawState *draw = nullptr;
+   ShaderState *shaderState = nullptr;
    D3D10DDI_HDEVICE handle() { return {&slot}; }
    void begin() { error = slot.state->lost; }
 };
@@ -69,6 +71,9 @@ HRESULT prepare_texture(Surface *surface);
 HRESULT lock_texture(Surface *texture, D3DDDIARG_LOCK *args);
 HRESULT unlock_texture(Surface *texture, const D3DDDIARG_UNLOCK *args);
 void install_draw_functions(D3DDDI_DEVICEFUNCS *table);
+void install_shader_functions(D3DDDI_DEVICEFUNCS *table);
+bool has_programmable_shaders(const LegacyDevice *dev);
+void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
 void draw_target_changed(LegacyDevice *dev);
 void destroy_draw_state(LegacyDevice *dev);

@@ -655,8 +655,13 @@ static bool valid_span(const BYTE *data, uint64_t bytes, uint64_t start, uint64_
 static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitives, int64_t offset,
                     const IndexSpan *indices = nullptr)
 {
+   DeviceDdiScope scope(dev->slot.state);
    if (!primitives)
       return S_OK;
+   // Shader creation/lifetime is implemented, but programmable declarations,
+   // constant upload and stage linking must be wired before dispatching draws.
+   // Never silently replace a bound application shader with fixed function.
+   if (has_programmable_shaders(dev)) return D3DERR_NOTAVAILABLE;
    DrawState *s = dev->draw;
    if (!dev->target || dev->target->locked || !s || !s->decl || (s->stride && s->stride < s->decl->extent))
       return D3DERR_INVALIDCALL;
@@ -813,13 +818,6 @@ void destroy_draw_state(LegacyDevice *dev)
    dev->draw = nullptr;
 }
 
-static HRESULT APIENTRY set_fixed_shader(HANDLE handle, HANDLE shader)
-{
-   if (!handle) return E_INVALIDARG;
-   // A null programmable shader selects our fixed-function path.
-   return shader ? D3DERR_NOTAVAILABLE : static_cast<LegacyDevice *>(handle)->slot.state->lost;
-}
-
 static HRESULT APIENTRY set_depth_surface(HANDLE handle, const D3DDDIARG_SETDEPTHSTENCIL *args)
 {
    if (!handle || !args) return E_INVALIDARG;
@@ -838,8 +836,7 @@ void install_draw_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnSetScissorRect = set_scissor;
    table->pfnSetZRange = set_depth_range;
    table->pfnSetRenderState = set_render_state;
-   table->pfnSetPixelShader = set_fixed_shader;
-   table->pfnSetVertexShaderFunc = set_fixed_shader;
+   install_shader_functions(table);
    table->pfnSetDepthStencil = set_depth_surface;
    table->pfnSetTexture = set_texture;
    table->pfnSetTextureStageState = set_texture_state;

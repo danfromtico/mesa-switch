@@ -5,7 +5,9 @@ hardware acceptance. The authoritative queue remains
 [NEXT_QUEUE](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md).
 The order is Q34 build reuse → Q35 native D3D9/9Ex → Q28 DXVK → Q29 Zink.
 Existing native D3D10/11 acceptance and optimizations remain inherited.
-The local code base is published `ea3b7c9d9b2` plus Q34 `9c067b55069`.
+The local code base is published `ea3b7c9d9b2` plus Q34 `9c067b55069` and the
+first Q35 blend increment `83d2025e4a5`. The second increment below is also local;
+neither Q35 increment is a promoted or published runtime.
 At the last local pointer check, the owner-selected runtime had changed to the
 original `7e61` KMD package (boot 137150), retaining `87a` UMD/NVK; it is explicitly
 not a new qualified baseline. This patch changes no KMD, selected package or
@@ -42,6 +44,44 @@ Production: [state translation](../../src/nouveau/tgd3d/tgd3d_legacy9_blend.h),
 Semantics follow Microsoft's [D3DBLEND](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dblend)
 and [D3DRENDERSTATETYPE](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3drenderstatetype).
 
+## Second local implementation: native legacy shader compilation and objects
+
+The pinned `dxbc-spirv` dependency already contains an SM1/2/3 converter. This
+increment enables it rather than introducing a DXVK runtime/proxy or a second
+shader compiler. The dependency source is unchanged. New production code:
+
+- [Portable bytecode adapter](../../src/nouveau/tgd3d/tgd3d_legacy9_shader.cpp)
+  snapshots the supplied bytes, bounds instruction/operand/comment lengths and
+  register banks, checks declaration/semantic conflicts and relative/predicate
+  extensions, and rejects malformed structured flow, missing labels and recursive
+  calls before the upstream parser/converter. This is not a complete replacement
+  for the Windows runtime's shader-model semantic validator.
+- [Parameter ABI](../../src/nouveau/tgd3d/tgd3d_legacy9_shader.h) lowers legacy
+  float/int/bool registers and alpha/fog/clip/point/sampler/texture-stage builtins
+  to nine separate common CBV slots. Uniform booleans use U32 storage with a
+  nonzero comparison, not illegal Boolean Uniform members. Loads use scalar
+  alignment; relative indices do not falsely promise `InBounds`. Distinct
+  2D/cube/volume SRV slots preserve SM1's dynamic texture-dimension selection.
+  This is compiler lowering; the D3D9 constant/state upload setters are still open.
+- [Common shader integration](../../src/nouveau/tgd3d/tgd3d_shader.cpp) accepts
+  the owned legacy source and keeps the existing reflection, IR legalization,
+  SPIR-V, program interning, binary import/cache and completion-safe retirement.
+  A tagged `TGSM3` + ABI + stage + exact bytecode identity is separate from DXBC.
+  Existing SM4/5 inputs retain their original converter and shared backend.
+- [Shader object DDI](../../src/nouveau/tgd3d/tgd3d_legacy9_shader_ddi.cpp)
+  implements VS/PS create, bind and delete, including stage/owner validation,
+  failure without publishing a handle, retry and device teardown. Logical binding
+  is serialized with the existing device mutex; destruction uses the common last
+  submission sequence. It does not introduce another submission/lifetime system.
+- **Programmable drawing is not wired yet.** Non-null binds now retain real
+  compiled objects, but a nonempty draw while either application stage is bound
+  returns `D3DERR_NOTAVAILABLE` instead of drawing fixed function in its place.
+  Declarations, semantic stage linking, constant/state uploads and D3D9 coordinate
+  conventions must be integrated before that guard can be removed or shader caps
+  exposed. General SM2.x/SWVP, `BREAKP`, and predicate-register `IF`/`CALLNZ` are not
+  complete; the latter two pinned-converter limitations are explicitly rejected.
+  No complete SM3/D3D9 capability claim is made by this increment.
+
 ## Validation boundaries
 
 - [Portable controls](../../src/nouveau/tgd3d/tests/legacy9_blend_contracts.cpp)
@@ -61,7 +101,31 @@ and [D3DRENDERSTATETYPE](https://learn.microsoft.com/en-us/windows/win32/direct3
 - Ordinary Windows D3D9/D3D9Ex entry, GPU pixels, game compatibility and on-screen
   acceptance are still open. No FPS or frame-time gain is claimed.
 
-To rerun the portable controls on a non-Windows host:
+- [Shader compiler controls](../../src/nouveau/tgd3d/tests/legacy9_shader_contracts.cpp)
+  execute the production adapter plus the real pinned converter, legalization and
+  SPIR-V builder. Sixteen bytecode fixtures cover VS1.1, PS1.1/1.4, VS/PS2.0 and
+  VS/PS3.0, constant banks, relative indexing, texture dimensions, loops,
+  subroutines and predication. Optimized and ASan/UBSan runs each passed **67,307
+  CPU assertions**; the sanitized run instruments the compiler dependency itself.
+  Each run's sixteen emitted shaders passed `spirv-val --target-env vulkan1.3
+  --scalar-block-layout`. The independent small scalar IR oracle observes the
+  actual lowered legacy MUL outputs, including zero times Inf/NaN. This is CPU
+  translation/IR validation, not GPU shader execution or pixel correctness.
+- [Shader DDI contracts](../../src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp)
+  contain the real create→compiler→common cache/program→delete path with a counting
+  Vulkan backend, checking ownership, failures, program reuse, explicit draw
+  rejection and sequence retirement. They are included in all three Windows
+  contract builds, with an isolated `--legacy9-shader-only` mode. **Windows
+  execution of these contracts remains pending.**
+- The second [local evidence set](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/)
+  retains host hashes, numerical-oracle assumption failures, two corrected target
+  compile errors and the final three-ABI build receipt. All 24 exported artifacts
+  were hashed and 21 PE images checked; ARM64EC uses raw AMD64 PE machine plus
+  verified CHPE metadata/effective ARM64EC architecture. These are complete
+  UMD/contract/tool cross-builds, not ARM64X assembly/signing or Windows execution.
+  The review is by the implementing agent in this session, not an external review.
+
+To rerun the blend controls on a non-Windows host:
 
 ```sh
 python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
@@ -74,7 +138,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Programmable legacy shaders are not implemented. Non-null shader binding is rejected. | Bounded parser/translation, registers/constants/flow/texture/derivative semantics, compiler controls and GPU reference pixels. |
+| SM1.x / 2.x / 3.0 | Native compiler adapter and VS/PS create/bind/delete now exist; sixteen compiler fixtures and three-ABI builds pass. Programmable draw integration, full instruction/semantic validation and GPU acceptance remain; shader caps are not yet exposed. | Complete register/constants/flow/texture/derivative semantics, declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | Transformed stream zero, CPU-expanded triangle list/strip, 16/32-bit index inputs. General declarations, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
@@ -84,9 +148,10 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
 | Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 build separately; complete ARM64X, Windows execution, hardware acceptance and release are later gates. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
 
-Full Q35 remains mandatory. This blend patch cannot close it, substitute DXVK or
-D3D9On12, or justify caps claiming unimplemented shader/resource support. The
-next implementation focus is the missing native shader path and its declaration/
-constant plumbing, followed by the remaining fixed-function and resource/state
-requirements. Device access requires new explicit authorization for this chat;
-local implementation is not blocked by that restriction.
+Full Q35 remains mandatory. These local increments cannot close it, substitute
+DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
+The next implementation focus is programmable declarations, semantic linking,
+constant/render-state upload and actual native draw integration, followed by the
+remaining instruction, fixed-function and resource/state requirements. Device
+access requires new explicit authorization for this chat; local implementation
+is not blocked by that restriction.

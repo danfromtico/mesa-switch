@@ -602,6 +602,7 @@ HRESULT APIENTRY destroy_device(HANDLE h)
 {
    if (!h) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
+   destroy_shader_state(dev);
    destroy_draw_state(dev);
    while (dev->surfaces) destroy_resource(dev,dev->surfaces);
    release_device(&dev->slot);

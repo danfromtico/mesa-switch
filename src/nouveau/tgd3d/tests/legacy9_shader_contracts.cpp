@@ -1,0 +1,317 @@
+/* SPDX-License-Identifier: MIT
+ * Runs the native front-end and shared IR/SPIR-V compiler, never a GPU/runtime.
+ */
+#include "tgd3d_legacy9_shader.h"
+#include "ir/ir_legalize.h"
+#include "ir/ir_disasm.h"
+#include "spirv/spirv_builder.h"
+#include "spirv/spirv_mapping.h"
+#include "util/util_log.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <set>
+
+namespace {
+using namespace tgd3d::legacy9;
+using namespace dxbc_spv;
+size_t checks;
+void require(bool value, const char *message) {
+   ++checks;
+   if (!value) { std::fprintf(stderr, "legacy9 shader: %s\n", message); std::abort(); }
+}
+
+struct QuietLog : util::Logger {
+   util::LogLevel getMinimumSeverity() override { return util::LogLevel::eError; }
+   void message(util::LogLevel, const char *) override { }
+};
+
+struct Mapping : spirv::ResourceMapping {
+   std::set<uint32_t> cb, samplers, textures;
+   spirv::DescriptorBinding mapDescriptor(ir::ScalarType type, uint32_t space, uint32_t slot) override {
+      require(space == 0, "resource namespaces remapped");
+      switch (type) {
+      case ir::ScalarType::eCbv:
+         require(slot < shader_buffer_count, "constant buffer slot"); cb.insert(slot); return {0, slot};
+      case ir::ScalarType::eSampler:
+         require(slot < 16, "sampler slot"); samplers.insert(slot); return {1, slot};
+      case ir::ScalarType::eSrv:
+         require(slot < 48, "texture slot"); textures.insert(slot); return {2, slot};
+      default: require(false, "unexpected descriptor type"); return {};
+      }
+   }
+   uint32_t mapPushData(ir::ShaderStageMask) override { require(false, "no private push-data dependency"); return 0; }
+};
+
+struct Fixture { const char *name; ShaderStage stage; std::vector<uint32_t> code; };
+const std::vector<Fixture> fixtures = {
+   {"vs_1_1", ShaderStage::Vertex, {0xfffe0101, 1, 0xc00f0000, 0x90e40000, 0xffff}},
+   {"ps_1_1", ShaderStage::Pixel, {0xffff0101, 1, 0x800f0000, 0xa0e40000, 0xffff}},
+   {"ps_1_4_texture", ShaderStage::Pixel, {0xffff0104, 0x42, 0x800f0000, 0xb0e40000, 0xffff}},
+   {"vs_2_0", ShaderStage::Vertex, {0xfffe0200,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x02000001, 0xc00f0000, 0x90e40000, 0xffff}},
+   {"ps_2_0", ShaderStage::Pixel, {0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff}},
+   {"ps_2_0_texture", ShaderStage::Pixel, {0xffff0200,
+      0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x90000000, 0xa00f0800,
+      0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
+      0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
+   {"vs_3_0", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x8000000a, 0x900f0001,
+      0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x8000000a, 0xe00f0001,
+      0x02000001, 0xe00f0000, 0x90e40000,
+      0x03000005, 0xe00f0001, 0x90e40001, 0xa0e40000, 0xffff}},
+   {"ps_3_0", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f, 0x8000000a, 0x900f0000,
+      0x02000001, 0x800f0800, 0x90e40000, 0xffff}},
+   {"vs_3_0_relative", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x80000000, 0xe00f0000,
+      0x0200002e, 0xb0010000, 0x90000000,
+      0x03000001, 0xe00f0000, 0xa0e42000, 0xb0000000, 0xffff}},
+   {"ps_3_0_flow", ShaderStage::Pixel, {0xffff0300,
+      0x02000001, 0x800f0000, 0xa0e40000,
+      0x01000026, 0xf0e40000, // rep i0
+      0x03000002, 0x800f0000, 0x80e40000, 0xa0e40001, 0x27,
+      0x01000028, 0xe0e40800, // if b0
+      0x03000005, 0x800f0000, 0x80e40000, 0xa0e40002, 0x2a,
+      0x03000002, 0x800f0000, 0x80e40000, 0xa0e40003, 0x2b,
+      0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
+   {"vs_2_0_loop", ShaderStage::Vertex, {0xfffe0200,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x02000001, 0xc00f0000, 0x90e40000,
+      0x0200001b, 0xf0000800, 0xf0e40000,
+      0x03000002, 0xc00f0000, 0x90e40000, 0xa0e40000, 0x1d, 0xffff}},
+   {"vs_2_0_subroutine", ShaderStage::Vertex, {0xfffe0200,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x01000019, 0xa0e41000, 0x1c, 0x0100001e, 0xa0001000,
+      0x02000001, 0xc00f0000, 0x90e40000, 0x1c, 0xffff}},
+   {"vs_3_0_predicated", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x80000000, 0xe00f0000,
+      0x0301005e, 0xb00f1000, 0x90000000, 0xa0000000,
+      0x02000001, 0xe00f0000, 0x90e40000,
+      0x13000001, 0xe00f0000, 0xb0001000, 0xa0e40001, 0xffff}},
+   {"vs_2_0_legacy_zero", ShaderStage::Vertex, {0xfffe0200,
+      0x05000051, 0xa00f0000, 0, 0x80000000, 0x40400000, 0xbf800000,
+      0x05000051, 0xa00f0001, 0x7f800000, 0x7fc00000, 0x40800000, 0x40000000,
+      0x03000005, 0xc00f0000, 0xa0e40000, 0xa0e40001, 0xffff}},
+   {"ps_2_0_cube", ShaderStage::Pixel, {0xffff0200,
+      0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x98000000, 0xa00f0800,
+      0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
+      0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
+   {"ps_2_0_volume", ShaderStage::Pixel, {0xffff0200,
+      0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0xa0000000, 0xa00f0800,
+      0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
+      0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
+};
+
+using ScalarArgs = std::vector<std::pair<ir::SsaDef, uint32_t>>;
+
+uint32_t evaluate_scalar(const ir::Builder &module, ir::SsaDef def, const ScalarArgs &args = {}, uint32_t depth = 0) {
+   // Deliberately small independent evaluator for this numerical fixture. It
+   // evaluates emitted operations, not an assumed host version of legacy MUL.
+   require(depth < 64, "bounded scalar expression");
+   const auto &op = module.getOp(def);
+   require(op.getType().isScalarType(), "scalar numerical expression");
+   auto eval = [&](uint32_t operand) {
+      return evaluate_scalar(module, ir::SsaDef(op.getOperand(operand)), args, depth + 1);
+   };
+   auto as_float = [](uint32_t bits) { float value; std::memcpy(&value, &bits, 4); return value; };
+   switch (op.getOpCode()) {
+   case ir::OpCode::eConstant: return uint32_t(op.getOperand(0));
+   case ir::OpCode::eParamLoad:
+      for (const auto &[param, value] : args)
+         if (param == ir::SsaDef(op.getOperand(1))) return value;
+      break;
+   case ir::OpCode::eFEq: return as_float(eval(0)) == as_float(eval(1));
+   case ir::OpCode::eSelect: return eval(0) ? eval(1) : eval(2);
+   case ir::OpCode::eFMul: {
+      const float value = as_float(eval(0)) * as_float(eval(1));
+      uint32_t bits;
+      std::memcpy(&bits, &value, 4);
+      return bits;
+   }
+   case ir::OpCode::eFunctionCall: {
+      const auto &function = module.getOpForOperand(op, 0);
+      require(function.getOpCode() == ir::OpCode::eFunction && function.getOperandCount() + 1 == op.getOperandCount(),
+         "numerical helper arguments");
+      ScalarArgs call;
+      for (uint32_t i = 0; i < function.getOperandCount(); ++i)
+         call.emplace_back(ir::SsaDef(function.getOperand(i)), eval(i + 1));
+      for (auto it = module.iter(function.getDef()); it != module.end(); ++it) {
+         if (it->getOpCode() == ir::OpCode::eReturn)
+            return evaluate_scalar(module, ir::SsaDef(it->getOperand(0)), call, depth + 1);
+         if (it->getOpCode() == ir::OpCode::eFunctionEnd) break;
+      }
+      break;
+   }
+   default: break;
+   }
+   require(false, "unsupported operation in scalar numerical fixture");
+   return 0;
+}
+
+void constant_position_oracle(const ir::Builder &module) {
+   // Exercise the real compiler's DEF + MUL path, independently check its
+   // constant outputs. D3D9 zero*Inf and zero*NaN must be zero, not IEEE NaN.
+   const float expected[]{0, 0, 12, -2};
+   unsigned found = 0;
+   for (auto [it, end] = module.getCode(); it != end; ++it) {
+      if (it->getOpCode() != ir::OpCode::eOutputStore) continue;
+      const auto &decl = module.getOpForOperand(*it, 0);
+      if (decl.getOpCode() != ir::OpCode::eDclOutputBuiltIn || ir::BuiltIn(decl.getOperand(1)) != ir::BuiltIn::ePosition)
+         continue;
+      const auto &value = module.getOpForOperand(*it, 2);
+      uint32_t start = 0;
+      if (ir::SsaDef(it->getOperand(1))) {
+         const auto &address = module.getOpForOperand(*it, 1);
+         require(address.isConstant() && address.getOperandCount() == 1, "constant position address");
+         start = uint32_t(address.getOperand(0));
+      }
+      require(start < 4 && value.getType().isScalarType(), "scalarized position output");
+      const uint32_t bits = evaluate_scalar(module, value.getDef());
+      float actual;
+      std::memcpy(&actual, &bits, 4);
+      require(actual == expected[start], "legacy multiply numerical oracle");
+      require(!(found & (1u << start)), "single write per output component");
+      found |= 1u << start;
+   }
+   require(found == 15, "position oracle observes all compiler outputs");
+}
+
+std::shared_ptr<const ShaderSource> snapshot(const Fixture &f) {
+   ShaderError error{};
+   auto source = ShaderSource::snapshot(f.code.data(), f.code.size() * 4, f.stage, error);
+   require(bool(source) && error == ShaderError::None, f.name);
+   return source;
+}
+
+void compile_fixture(const Fixture &f, const char *out) {
+   auto source = snapshot(f);
+   ShaderInterface reflection;
+   auto module = source->convert(&reflection);
+   require(bool(module), f.name);
+   require(reflection.bufferBytes[uint32_t(ShaderBuffer::Float)] ==
+      (f.stage == ShaderStage::Vertex ? 256 : 224) * 16, "float bank layout");
+   require(reflection.bufferBytes[uint32_t(ShaderBuffer::Int)] == 16 * 16, "int bank layout");
+   require(reflection.bufferBytes[uint32_t(ShaderBuffer::Bool)] == 16 * 4, "32-bit bool bank layout");
+   for (auto [it, end] = module->getDeclarations(); it != end; ++it) {
+      if (it->getOpCode() != ir::OpCode::eDclCbv) continue;
+      for (uint32_t i = 0; i < it->getType().getStructMemberCount(); ++i)
+         require(!it->getType().getBaseType(i).isBoolType(), "no bool in Uniform storage");
+   }
+   for (auto [it, end] = module->getCode(); it != end; ++it)
+      if (it->getOpCode() == ir::OpCode::eBufferLoad)
+         require(uint32_t(it->getOperand(2)) == 4, "scalar-layout load alignment, not vector size");
+   ir::legalizeIr(*module, {});
+   if (!std::strcmp(f.name, "vs_2_0_legacy_zero")) constant_position_oracle(*module);
+   for (auto [it, end] = module->getDeclarations(); it != end; ++it)
+      if (it->getOpCode() == ir::OpCode::eDclInputBuiltIn)
+         require(uint32_t(it->getOperand(1)) < uint32_t(ir::BuiltIn::eLegacyAlphaTest), "no legacy inputs escape lowering");
+   Mapping mapping;
+   spirv::SpirvBuilder::Options options{};
+   options.floatControls2 = false;
+   spirv::SpirvBuilder builder(*module, mapping, options);
+   builder.buildSpirvBinary();
+   const auto &binary = builder.getSpirvBinary();
+   require(binary.size() > 5 && binary[0] == 0x07230203, "SPIR-V emitted");
+   if (std::strstr(f.name, "texture")) {
+      require(mapping.samplers.count(0), "texture sampler reflected");
+      require(mapping.textures.count(shader_texture_slot(0, 0)), "2D image descriptor");
+   }
+   if (!std::strcmp(f.name, "ps_1_4_texture")) {
+      require(mapping.textures.count(shader_texture_slot(0, 1)), "dynamic cube descriptor distinct");
+      require(mapping.textures.count(shader_texture_slot(0, 2)), "dynamic volume descriptor distinct");
+   }
+   if (!std::strcmp(f.name, "ps_2_0_cube"))
+      require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 1)}, "cube resource slot");
+   if (!std::strcmp(f.name, "ps_2_0_volume"))
+      require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 2)}, "volume resource slot");
+   if (!std::strcmp(f.name, "ps_3_0_flow")) {
+      require(mapping.cb.count(uint32_t(ShaderBuffer::Float)), "flow float constants");
+      require(mapping.cb.count(uint32_t(ShaderBuffer::Int)), "flow integer constants");
+      require(mapping.cb.count(uint32_t(ShaderBuffer::Bool)), "flow bool constants");
+   }
+   if (out) {
+      std::ofstream file(std::string(out) + "/" + f.name + ".spv", std::ios::binary);
+      file.write(reinterpret_cast<const char *>(binary.data()), binary.size() * 4);
+      require(file.good(), "SPIR-V file write");
+   }
+   std::printf("compiled %s (%zu SPIR-V words)\n", f.name, binary.size());
+}
+
+void invalid_controls() {
+   QuietLog log;
+   ShaderError error;
+   const auto &f = fixtures[6];
+   require(!ShaderSource::snapshot(nullptr, 8, f.stage, error), "null bytes");
+   require(!ShaderSource::snapshot(f.code.data(), max_shader_bytes + 4, f.stage, error), "size budget before copy");
+   require(!ShaderSource::snapshot(f.code.data(), f.code.size() * 4 - 1, f.stage, error), "unaligned byte length");
+   require(!ShaderSource::snapshot(f.code.data(), f.code.size() * 4, ShaderStage::Pixel, error), "stage mismatch");
+   for (const auto &fixture : fixtures) {
+      for (size_t bytes = 0; bytes < fixture.code.size() * 4; ++bytes)
+         require(!ShaderSource::snapshot(fixture.code.data(), bytes, fixture.stage, error), "all truncated prefixes rejected");
+   }
+   auto reject = [&](std::vector<uint32_t> code) {
+      require(!ShaderSource::snapshot(code.data(), code.size() * 4, ShaderStage::Vertex, error), "malformed source rejected");
+      require(error == ShaderError::Invalid, "invalid result classified");
+   };
+   reject({0xfffe0300, 0x7ffffffe, 0xffff}); // oversized comment
+   reject({0xfffe0300, 0x0000002b, 0xffff}); // unmatched endif
+   reject({0xfffe0300, 0x0000002a, 0xffff}); // unmatched else
+   reject({0xfffe0300, 0x0000002c, 0xffff}); // break outside loop
+   reject({0xfffe0300, 0x01000019, 0xa0e41000, 0xffff}); // missing call label
+   reject({0xfffe0300, 0x0100001e, 0xa0e41000, 0x01000019, 0xa0e41000, 0x1c, 0xffff}); // recursion
+   reject({0xfffe0300, 0x0200001f, 0x80000000, 0x900f0000,
+                       0x0200001f, 0x80000000, 0x900f0000, 0xffff});
+   reject({0xfffe0300, 0x02000001, 0xe00f0000, 0xa0e40100, 0xffff}); // c256
+   reject({0xfffe0300, 0x03000001, 0xe00f0000, 0xa0e40000, 0, 0xffff}); // extra operand
+   reject({0xfffe0300, 0xffff, 0}); // trailing bytes
+   reject({0xfffe0300, 0x03000042, 0x800f0000, 0xa0e40000, 0x80e4001f, 0xffff}); // sample through r31
+   reject({0xfffe0300, 0x0200001b, 0xf0000800, 0xa0e40000, 0x1d, 0xffff}); // loop needs i0, not c0
+   reject({0xfffe0300, 0x0301005e, 0x800f0000, 0xa0000000, 0xa0000001, 0xffff}); // setp must write p0
+   reject({0xfffe0300, 0x02000001, 0x80000000, 0xa0e40000, 0xffff}); // empty destination mask
+   reject({0xfffe0300, 0x02000025, 0x800f0000, 0xa0e40000, 0xffff}); // sincos mask/swizzle
+   reject({0xfffe0300, 0x02000001, 0x800f0000, 0xa0e42000, 0xb0002000, 0xffff}); // nested relative address
+   reject({0xfffe0300, 0x02000001, 0x800f0000, 0x90e42000, 0xb0000000, 0xffff}); // undeclared relative input
+   reject({0xfffe0300, 0x02000001, 0x800f0000, 0xa0e40000,
+                       0x0200001f, 0x80000000, 0x900f0000, 0xffff}); // late declaration
+   const uint32_t unsupported[]{0xfffe0300, 0x01000060, 0xb0001000, 0xffff};
+   require(!ShaderSource::snapshot(unsupported, sizeof(unsupported), ShaderStage::Vertex, error) &&
+      error == ShaderError::Unsupported, "pinned BREAKP limitation is explicit");
+   // Probe all opcode values with a zero-operand stream. Only structural
+   // snapshots are requested; this is not a complete semantic shader verifier.
+   for (uint32_t opcode = 0; opcode < 65536; ++opcode) {
+      const uint32_t words[]{0xfffe0300, opcode, 0xffff};
+      auto source = ShaderSource::snapshot(words, sizeof(words), ShaderStage::Vertex, error);
+      require(source ? error == ShaderError::None : error == ShaderError::Invalid || error == ShaderError::Unsupported,
+         "opcode scan result");
+   }
+   auto original = f;
+   auto owned = snapshot(original);
+   const auto identity = owned->identity();
+   original.code[0] = 0;
+   require(owned->code() == f.code && owned->identity() == identity, "owned snapshot stable");
+   require(identity.size() == 20 + f.code.size() * 4 && !std::memcmp(identity.data(), "TGSM3", 5), "typed cache identity");
+   auto changed = f;
+   changed.code[changed.code.size() - 2] ^= 1; // different valid source constant
+   require(snapshot(changed)->identity() != identity, "bytecode changes cache identity");
+}
+}
+
+void legacy9_shader_contracts() {
+   for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
+   invalid_controls();
+   std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
+}
+
+#ifdef TGD3D_LEGACY9_SHADER_STANDALONE
+int main(int argc, char **argv) {
+   std::setvbuf(stdout, nullptr, _IONBF, 0);
+   const char *out = argc == 2 ? argv[1] : nullptr;
+   for (const auto &fixture : fixtures) compile_fixture(fixture, out);
+   invalid_controls();
+   std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
+}
+#endif

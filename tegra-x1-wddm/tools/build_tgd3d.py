@@ -57,6 +57,7 @@ def main():
         "--cross-file", str(args.cross_file.resolve()),
         "-Dplatforms=windows", "-Dvulkan-drivers=[]", "-Dgallium-drivers=[]",
         "-Dtgd3d=enabled", "-Dtgd3d-dll-name=" + args.dll_name,
+        "-Ddxbc-spirv:enable_sm3=true",
         "-Dglx=disabled", "-Degl=disabled", "-Dgbm=disabled",
         "-Dllvm=disabled", "-Dbuild-tests=true", "-Dvideo-codecs=[]",
         "-Dvalgrind=disabled", "-Dlibunwind=disabled", "-Dgles1=disabled",

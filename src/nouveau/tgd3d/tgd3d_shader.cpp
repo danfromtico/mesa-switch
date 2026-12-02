@@ -10,6 +10,7 @@
  */
 #include "tgd3d.h"
 #include "tgd3d_shader_shortcut.h"
+#include "tgd3d_legacy9_shader.h"
 
 #include "dxbc/dxbc_api.h"
 #include "dxbc/dxbc_signature.h"
@@ -243,6 +244,8 @@ std::vector<uint8_t> signature_chunk(const std::vector<D3D11_1DDIARG_SIGNATURE_E
 
 std::vector<uint8_t> build_container(const Shader *shader, uint32_t in_classes, uint32_t out_classes)
 {
+   if (shader->legacy)
+      return shader->legacy->identity();
    const auto isgn = signature_chunk(shader->inputs, true, shader->stage == STAGE_VS, in_classes);
    const auto osgn = signature_chunk(shader->outputs, false, shader->stage == STAGE_PS, out_classes);
    const bool tess = shader->stage == STAGE_HS || shader->stage == STAGE_DS;
@@ -505,6 +508,11 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       out_classes = key & 0xffff;
       dual_source = (key & (UINT64_C(1) << 31)) != 0;
    }
+   if (shader->legacy && (in_classes || out_classes || dual_source)) {
+      shader->error = DXGI_ERROR_UNSUPPORTED;
+      return VK_NULL_HANDLE;
+   }
+   const auto &sourceTokens = shader->legacy ? shader->legacy->code() : shader->tokens;
    const std::vector<uint8_t> container = build_container(shader, in_classes, out_classes);
 
    VkShaderCreateInfoEXT info = {VK_STRUCTURE_TYPE_SHADER_CREATE_INFO_EXT};
@@ -549,7 +557,7 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       LARGE_INTEGER frequency;
       QueryPerformanceFrequency(&frequency);
       trace(TGD3D_TRACE_SHADER, hr,
-            (uint64_t)shader->stage << 32 | (uint32_t)shader->tokens.size(),
+            (uint64_t)shader->stage << 32 | (uint32_t)sourceTokens.size(),
             (end - begin) * 1000000 / (uint64_t)frequency.QuadPart);
       if (result != VK_SUCCESS || !handle) {
          trace(TGD3D_TRACE_SHADER_BACKEND_ERROR, result,
@@ -594,7 +602,10 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
    // R32_UINT texel views preserve this offset and the exact descriptor bounds on GM20B.
    options.bufferOptions.useTypedForRaw = true;
    options.bufferOptions.useTypedForStructured = true;
-   auto ir = dxbc::compileShaderToIr(container.data(), container.size(), convert);
+   auto legacyIr = shader->legacy ? shader->legacy->convert() : nullptr;
+   auto modernIr = shader->legacy ? std::optional<ir::Builder>{} :
+      dxbc::compileShaderToIr(container.data(), container.size(), convert);
+   ir::Builder *ir = shader->legacy ? legacyIr.get() : modernIr ? &*modernIr : nullptr;
    if (!ir) {
       shader->error = E_INVALIDARG;
       trace(TGD3D_TRACE_SHADER_PHASE, shader->error, frontend, identity);
@@ -841,6 +852,34 @@ void APIENTRY VsSetShader(D3D10DDI_HDEVICE h, D3D10DDI_HSHADER s) { set_shader(h
 void APIENTRY GsSetShader(D3D10DDI_HDEVICE h, D3D10DDI_HSHADER s) { set_shader(h, s, STAGE_GS); }
 void APIENTRY PsSetShader(D3D10DDI_HDEVICE h, D3D10DDI_HSHADER s) { set_shader(h, s, STAGE_PS); }
 
+}
+
+HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::ShaderSource> &source, Shader *storage)
+{
+   if (!dev || !source || !storage || !dev->caps) return E_INVALIDARG;
+   if (FAILED(dev->lost)) return dev->lost;
+   const Stage stage = source->stage() == legacy9::ShaderStage::Vertex ? STAGE_VS : STAGE_PS;
+   if (!dev->caps->graphicsStageSupported(stage) || !dev->caps->scalarBlockLayout ||
+       dev->caps->cbSlots < legacy9::shader_buffer_count) return DXGI_ERROR_UNSUPPORTED;
+   Shader *shader = new (storage) Shader();
+   shader->dev = dev;
+   shader->stage = stage;
+   shader->legacy = source;
+   try {
+      shader->variants.reserve(1);
+      ShaderProgram *program = nullptr;
+      VkShaderEXT base = compile(shader, 0, nullptr, &program);
+      if (base) {
+         shader->variants.push_back({0, base, {}, program});
+         return S_OK;
+      }
+   } catch (const std::bad_alloc &) {
+      shader->error = E_OUTOFMEMORY;
+   }
+   const HRESULT hr = FAILED(shader->error) ? shader->error : E_FAIL;
+   trace(TGD3D_TRACE_SHADER_REJECT, hr, (uint64_t(stage) << 32) | source->code().size(), (uintptr_t)storage);
+   shader->~Shader();
+   return hr;
 }
 
 void create_shader11(D3D10DDI_HDEVICE h, const UINT *code, D3D10DDI_HSHADER handle, Stage stage,

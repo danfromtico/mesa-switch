@@ -30,6 +30,8 @@
 
 namespace tgd3d {
 
+namespace legacy9 { class ShaderSource; }
+
 struct Device;
 struct Resource;
 struct View;
@@ -404,6 +406,7 @@ struct Shader {
    Device *dev = nullptr;
    Stage stage = STAGE_VS;
    std::vector<uint32_t> tokens;                     /* SHDR token stream */
+   std::shared_ptr<const legacy9::ShaderSource> legacy; /* owned, validated SM1/2/3 snapshot; tokens is empty */
    std::vector<D3D11_1DDIARG_SIGNATURE_ENTRY2> inputs, outputs, patchConstants;
    std::shared_ptr<const StreamOutput> so;
    bool soPassthrough = false;
@@ -771,6 +774,8 @@ bool blend_uses_dual_source(const BlendState *state);
 
 /* tgd3d_shader.cpp */
 void shader_fill_table(D3D10DDI_DEVICEFUNCS *table);
+// Constructs at caller-owned storage on success; failure leaves no live Shader.
+HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::ShaderSource> &source, Shader *storage);
 VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<const StreamOutput> &capture = {});
 void create_shader11(D3D10DDI_HDEVICE, const UINT *, D3D10DDI_HSHADER, Stage,
                      const D3D11_1DDIARG_STAGE_IO_SIGNATURES *, const D3D11_1DDIARG_SIGNATURE_ENTRY2 *patch = nullptr,
