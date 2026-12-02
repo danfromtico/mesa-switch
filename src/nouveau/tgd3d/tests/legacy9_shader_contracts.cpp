@@ -57,7 +57,15 @@ const std::vector<Fixture> fixtures = {
    {"vs_2_0", ShaderStage::Vertex, {0xfffe0200,
       0x0200001f, 0x80000000, 0x900f0000,
       0x02000001, 0xc00f0000, 0x90e40000, 0xffff}},
+   {"vs_2_0_texcoord", ShaderStage::Vertex, {0xfffe0200,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x02000001, 0xc00f0000, 0x90e40000,
+      0x02000001, 0xe00f0000, 0xa0e40000, 0xffff}},
    {"ps_2_0", ShaderStage::Pixel, {0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff}},
+   {"ps_2_0_texture_modulate", ShaderStage::Pixel, {0xffff0200,
+      0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x90000000, 0xa00f0800,
+      0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
+      0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff}},
    {"ps_2_0_texture", ShaderStage::Pixel, {0xffff0200,
       0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x90000000, 0xa00f0800,
       0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
@@ -354,6 +362,23 @@ void link_controls(const char *out) {
    compile_fixture(a, out, linked);
    compile_fixture(b, out, linked2);
    compile_fixture(c, out, missing);
+   const auto texProducer = snapshot(fixture("vs_2_0_texcoord"))->reflection();
+   const auto texSource = snapshot(fixture("ps_2_0_texture_modulate"));
+   require(texProducer && texProducer->outputs, "native textured vertex interface");
+   const auto texLinked = ShaderSource::link_pixel(texSource, texProducer->outputs);
+   require(bool(texLinked), "native 2D texture stage links");
+   const auto texInterface = texLinked->reflection();
+   require(texInterface && texInterface->inputs, "native textured pixel interface");
+   const auto produced = texProducer->outputs->getLocationForSemantic({"texcoord", 0});
+   const auto consumed = texInterface->inputs->getLocationForSemantic({"texcoord", 0});
+   require(produced && consumed && produced->getLocationIndex() == consumed->getLocationIndex(),
+      "SM2 texture coordinates remain a real linked varying");
+   require(texInterface->bufferBytes[uint32_t(ShaderBuffer::Sampler)] == 16 * 7 * 4 &&
+      texInterface->bufferBytes[uint32_t(ShaderBuffer::Float)] == 224 * 16,
+      "texture sampler U32 state and pixel float constants use separate ABI banks");
+   Fixture tex = fixture("ps_2_0_texture_modulate");
+   tex.name = "ps_2_0_texture_linked_modulate";
+   compile_fixture(tex, out, texLinked);
 }
 
 void invalid_controls() {

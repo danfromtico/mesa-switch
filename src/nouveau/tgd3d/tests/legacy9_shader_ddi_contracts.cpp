@@ -69,7 +69,9 @@ struct NativeIo {
    std::unordered_map<Resource *, std::vector<BYTE>> memory;
    std::array<float, 9> expected{};
    UINT cbMapAttempts = 0, vertexMaps = 0, draws = 0;
-   bool failConstantMap = false;
+   UINT samplerCreates = 0, samplerDestroys = 0, textureUploads = 0;
+   D3D10_DDI_SAMPLER_DESC lastSampler{};
+   bool failConstantMap = false, failSamplerCreate = false, failTextureUpload = false;
 };
 NativeIo *nativeIo;
 
@@ -127,6 +129,39 @@ struct NativeFixture : Fixture {
          CHECK(nativeIo->memory.count(static_cast<Resource *>(h.pDrvPrivate)));
       };
       legacy.graphics.pfnDynamicIABufferUnmap = legacy.graphics.pfnDynamicConstantBufferUnmap;
+      legacy.graphics.pfnCreateSampler = [](D3D10DDI_HDEVICE d, const D3D10_DDI_SAMPLER_DESC *desc,
+                                            D3D10DDI_HSAMPLER h, D3D10DDI_HRTSAMPLER) APIENTRY {
+         if (nativeIo->failSamplerCreate) {
+            nativeIo->failSamplerCreate = false;
+            nativeIo->owner->error = E_OUTOFMEMORY;
+            return;
+         }
+         nativeIo->lastSampler = *desc;
+         new (h.pDrvPrivate) Sampler{D(d), (VkSampler)(uintptr_t)(++nativeIo->samplerCreates)};
+      };
+      legacy.graphics.pfnDestroySampler = [](D3D10DDI_HDEVICE h, D3D10DDI_HSAMPLER object) APIENTRY {
+         auto *d = D(h);
+         auto *s = static_cast<Sampler *>(object.pDrvPrivate);
+         CHECK(s->dev == d && s->sampler);
+         for (auto &stage : d->stage)
+            for (auto &bound : stage.sampler)
+               if (bound == s) { bound = nullptr; d->dirty |= DIRTY_TEXTURES; }
+         s->~Sampler();
+         ++nativeIo->samplerDestroys;
+      };
+      legacy.graphics.pfnResourceUpdateSubresourceUP = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE h, UINT subresource,
+            const D3D10_DDI_BOX *box, const void *data, UINT pitch, UINT) APIENTRY {
+         ++nativeIo->textureUploads;
+         if (nativeIo->failTextureUpload) {
+            nativeIo->failTextureUpload = false;
+            nativeIo->owner->error = E_OUTOFMEMORY;
+            return;
+         }
+         const auto *r = static_cast<Resource *>(h.pDrvPrivate);
+         CHECK(r->dim == D3D10DDIRESOURCE_TEXTURE2D && !subresource && box && data);
+         CHECK(box->left == 0 && box->top == 0 && box->right == 2 && box->bottom == 2 && pitch == 8);
+         CHECK(*static_cast<const BYTE *>(data) == 0x5a);
+      };
       legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT start) APIENTRY {
          auto *d = D(h);
          CHECK(count == 3 && !start && d->inputLayout && d->inputLayout->count == 1);
@@ -144,7 +179,7 @@ struct NativeFixture : Fixture {
    ~NativeFixture() {
       destroy_shader_state(&legacy);
       destroy_draw_state(&legacy);
-      CHECK(io.memory.empty());
+      CHECK(io.memory.empty() && io.samplerCreates == io.samplerDestroys);
       nativeIo = nullptr;
    }
 };
@@ -239,6 +274,132 @@ void native_draw_controls()
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE && f.io.draws == beforeWide);
    CHECK(t.pfnDeleteVertexShaderDecl(device, wideDecl.ShaderHandle) == S_OK);
 }
+
+void native_texture_controls()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   HANDLE device = &f.legacy;
+   const UINT vs[]{0xfffe0200, 0x0200001f, 0x80000000, 0x900f0000,
+      0x02000001, 0xc00f0000, 0x90e40000, 0x02000001, 0xe00f0000, 0xa0e40000, 0xffff};
+   const UINT ps[]{0xffff0200,
+      0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x90000000, 0xa00f0800,
+      0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
+      0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   const D3DDDIVERTEXELEMENT element{0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
+   decl.NumVertexElements = 1;
+   CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK);
+   CHECK(t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   f.io.expected = {-1, -1, 0.5f, 1, -1, 0.5f, 0, 1, 0.5f};
+   const auto source = f.io.expected;
+   D3DDDIARG_SETSTREAMSOURCEUM stream{0, 12};
+   CHECK(t.pfnSetStreamSourceUm(device, &stream, source.data()) == S_OK);
+   const FLOAT uv[]{0.25f, 0.75f, 0, 1}, tint[]{0.5f, 0.25f, 0.75f, 1};
+   D3DDDIARG_SETVERTEXSHADERCONST vc{0, 1};
+   D3DDDIARG_SETPIXELSHADERCONST pc{0, 1};
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, uv) == S_OK && t.pfnSetPixelShaderConst(device, &pc, tint) == S_OK);
+   D3DDDIARG_DRAWPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.PrimitiveCount = 1;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.io.samplerCreates == 1 && !f.device.stage[STAGE_PS].srv[0] && f.device.stage[STAGE_PS].sampler[0]);
+   auto *parameters = f.device.stage[STAGE_PS].cb[UINT(ShaderBuffer::Sampler)];
+   auto *color = f.device.stage[STAGE_PS].cb[UINT(ShaderBuffer::Float)];
+   CHECK(parameters && color);
+   const auto samplerWord = [&](UINT i) {
+      const auto &bytes = f.io.memory.at(parameters);
+      CHECK(size_t(i + 1) * 4 <= bytes.size());
+      UINT value;
+      std::memcpy(&value, bytes.data() + i * 4, 4);
+      return value;
+   };
+   CHECK(samplerWord(0) == 2 && samplerWord(1) == 0 && samplerWord(2) == 0 && samplerWord(3) == 1);
+   CHECK(samplerWord(4) == 0 && samplerWord(5) == 1 && samplerWord(6) == 0x3f800000);
+   CHECK(!std::memcmp(f.io.memory.at(color).data(), tint, sizeof(tint)));
+   const UINT compiled = creates;
+
+   // Represent a registered, GPU-owned 2D texture; only its transport is fake.
+   Surface texture{};
+   texture.owner = &f.legacy;
+   texture.width = texture.height = 2;
+   texture.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+   texture.levels = 1;
+   texture.texture = std::make_unique<TextureLevel[]>(1);
+   auto &level = texture.texture[0];
+   level.width = level.height = 2;
+   level.pitch = 8;
+   level.owned = std::make_unique<BYTE[]>(16);
+   level.bytes = level.owned.get();
+   std::memset(level.bytes, 0x5a, 16);
+   auto *image = new (texture.image) Resource();
+   image->dev = &f.device;
+   image->dim = D3D10DDIRESOURCE_TEXTURE2D;
+   image->kind = ResKind::Image;
+   image->width = image->height = 2;
+   image->format = texture.format;
+   auto *view = new (texture.view) View();
+   view->dev = &f.device;
+   view->res = image;
+   view->format = texture.format;
+   f.legacy.surfaces = &texture;
+   CHECK(t.pfnSetTexture(device, 0, (HANDLE)(uintptr_t)0xdead) == D3DERR_INVALIDCALL);
+   texture.system = true;
+   CHECK(t.pfnSetTexture(device, 0, &texture) == D3DERR_INVALIDCALL);
+   texture.system = false;
+   CHECK(t.pfnSetTexture(device, 1, &texture) == D3DERR_NOTAVAILABLE);
+   CHECK(t.pfnSetTexture(device, 0, &texture) == S_OK);
+   texture.needsTextureUpload = true;
+   level.pendingUpload = {0, 0, 2, 2};
+   f.io.failTextureUpload = true;
+   const UINT beforeUploadFailure = f.io.draws;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && f.io.draws == beforeUploadFailure);
+   CHECK(texture.needsTextureUpload && !IsRectEmpty(&level.pendingUpload));
+   const UINT maps = f.io.cbMapAttempts;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.textureUploads == 2);
+   CHECK(!texture.needsTextureUpload && IsRectEmpty(&level.pendingUpload) && samplerWord(3) == 0);
+   CHECK(f.device.stage[STAGE_PS].srv[0] == view && f.io.samplerCreates == 1 && creates == compiled);
+   CHECK(!std::memcmp(f.io.memory.at(color).data(), tint, sizeof(tint))); // Not the fixed-function combiner CB0.
+   CHECK(t.pfnSetTexture(device, 0, &texture) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.io.cbMapAttempts == maps && f.io.textureUploads == 2 && f.io.samplerCreates == 1 && creates == compiled);
+
+   D3DDDIARG_TEXTURESTAGESTATE filter{0, D3DDDITSS_MINFILTER, D3DTEXF_LINEAR};
+   CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK);
+   f.io.failSamplerCreate = true;
+   const UINT beforeSamplerFailure = f.io.draws;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && f.io.draws == beforeSamplerFailure);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.samplerCreates == 2 && f.io.samplerDestroys == 1);
+   CHECK(UINT(f.io.lastSampler.Filter) == 0x10 && f.io.cbMapAttempts == maps && creates == compiled);
+   CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.io.samplerCreates == 2 && f.io.cbMapAttempts == maps && creates == compiled);
+   texture.lockedLevels = 1;
+   const UINT beforeLocked = f.io.draws;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL && f.io.draws == beforeLocked);
+   texture.lockedLevels = 0;
+   CHECK(t.pfnSetTexture(device, 0, nullptr) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(samplerWord(3) == 1 && !f.device.stage[STAGE_PS].srv[0] && f.io.cbMapAttempts == maps + 1);
+   CHECK(creates == compiled && !std::memcmp(f.io.memory.at(color).data(), tint, sizeof(tint)));
+
+   for (UINT dimension : {3u, 4u}) { // Do not bind the 2D view as cube/volume.
+      std::vector<UINT> other(std::begin(ps), std::end(ps));
+      other[5] = 0x80000000 | (dimension << 27);
+      D3DDDIARG_CREATEPIXELSHADER unsupported{UINT(other.size() * 4)};
+      CHECK(t.pfnCreatePixelShader(device, &unsupported, other.data()) == S_OK);
+      CHECK(t.pfnSetPixelShader(device, unsupported.ShaderHandle) == S_OK);
+      const UINT before = f.io.draws;
+      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE && f.io.draws == before);
+      CHECK(t.pfnDeletePixelShader(device, unsupported.ShaderHandle) == S_OK);
+   }
+   CHECK(t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   f.legacy.surfaces = nullptr;
+   view->~View();
+   image->~Resource();
+}
 }
 
 void legacy9_shader_ddi_contracts()
@@ -309,6 +470,8 @@ void legacy9_shader_ddi_contracts()
    }
    CHECK(destroys == creates);
    native_draw_controls();
+   CHECK(destroys == creates);
+   native_texture_controls();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

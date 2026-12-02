@@ -125,6 +125,17 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
             }
          }
          if (p.values.size() * 4 < bytes) return E_INVALIDARG;
+         if (bank == ShaderBuffer::Sampler && stage == ShaderStage::Pixel) {
+            // Only native pixel sampler zero / 2D is currently accepted. A
+            // texture rebind changes descriptors, not shader identity; only
+            // null/non-null transitions change this sampler-state word.
+            if (p.values.size() < 7) return E_INVALIDARG;
+            const uint32_t nullTexture = dev->sampled ? 0u : 1u;
+            if (p.values[3] != nullTexture) {
+               p.values[3] = nullTexture;
+               p.dirty = true;
+            }
+         }
          data = p.values.data();
       }
       if (!p.gpu || p.gpu->capacity < bytes) {
@@ -269,10 +280,14 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
    if (FAILED(dev->error)) return dev->error;
    auto &vs = *state->bound[0];
    auto &ps = *state->bound[1];
-   // Texture, MRT and mixed fixed/programmed-stage integration follow this
-   // increment. Do not silently ignore a statically used sampler or output.
-   if (!vs.shader()->legacy->explicit_vertex_inputs() || vs.shader()->samplerMask || ps.shader()->samplerMask ||
-       (ps.shader()->outputRegisters & ~1u))
+   // Native 2D pixel sampler zero shares the existing texture/sampler path.
+   // Other samplers, cube/volume/dynamic-SM1 dimensions, MRT and mixed stages
+   // remain explicit gaps, never silently replaced by fixed function.
+   const auto *pixelShader = ps.shader();
+   if (!vs.shader()->legacy->explicit_vertex_inputs() || vs.shader()->samplerMask ||
+       (pixelShader->samplerMask & ~1u) || (pixelShader->srvMask[0] & ~1u) ||
+       pixelShader->srvMask[1] || pixelShader->srvMask[2] || pixelShader->srvMask[3] ||
+       (pixelShader->outputRegisters & ~1u))
       return D3DERR_NOTAVAILABLE;
    try {
       HRESULT hr;

@@ -532,9 +532,14 @@ static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
    if (stage) return resource ? D3DERR_NOTAVAILABLE : S_OK;
-   auto *surface = static_cast<Surface *>(resource);
-   if (surface && (surface->owner != dev || !surface->texture || surface->system))
+   if (dev->sampled == resource) return S_OK;
+   Surface *surface = dev->surfaces;
+   while (surface && surface != resource) surface = surface->next;
+   if (resource && (!surface || !surface->texture || surface->system))
       return D3DERR_INVALIDCALL;
    dev->sampled = surface;
    return S_OK;
@@ -543,6 +548,10 @@ static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
 static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURESTAGESTATE *args)
 {
    if (!handle || !args) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
    if (args->Stage) {
       if (args->Stage >= 16 && (args->Stage < D3DDMAPSAMPLER || args->Stage > D3DVERTEXTEXTURESAMPLER3))
          return E_INVALIDARG;
@@ -603,19 +612,12 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    return S_OK;
 }
 
-static HRESULT texture_pipeline(LegacyDevice *dev, DrawState &s)
+// Shared binding only: never bind the fixed-function shaders or their CB0 here.
+static HRESULT texture_sampler(LegacyDevice *dev, DrawState &s)
 {
-   HRESULT hr = prepare_texture(dev->sampled);
-   if (FAILED(hr)) return hr;
-   if (!s.textureVsReady) {
-      if (FAILED(create_color_shader(dev, STAGE_VS, texture_vs, s.textureVs, texture_vs_in, texture_vs_out)))
-         return dev->error;
-      s.textureVsReady = true;
-   }
-   if (!s.texturePsReady) {
-      if (FAILED(create_color_shader(dev, STAGE_PS, texture_ps, s.texturePs, texture_ps_in, texture_ps_out)))
-         return dev->error;
-      s.texturePsReady = true;
+   if (dev->sampled) {
+      const HRESULT hr = prepare_texture(dev->sampled);
+      if (FAILED(hr)) return hr;
    }
    auto &table = dev->graphics;
    const auto h = dev->handle();
@@ -639,6 +641,29 @@ static HRESULT texture_pipeline(LegacyDevice *dev, DrawState &s)
       s.samplerReady = true;
       s.samplerDirty = false;
    }
+   D3D10DDI_HSAMPLER sampler{&s.sampler};
+   D3D10DDI_HSHADERRESOURCEVIEW srv{dev->sampled ? dev->sampled->view : nullptr};
+   table.pfnPsSetShaderResources(h, 0, 1, &srv);
+   table.pfnPsSetSamplers(h, 0, 1, &sampler);
+   return dev->error;
+}
+
+static HRESULT texture_pipeline(LegacyDevice *dev, DrawState &s)
+{
+   HRESULT hr = texture_sampler(dev, s);
+   if (FAILED(hr)) return hr;
+   if (!s.textureVsReady) {
+      if (FAILED(create_color_shader(dev, STAGE_VS, texture_vs, s.textureVs, texture_vs_in, texture_vs_out)))
+         return dev->error;
+      s.textureVsReady = true;
+   }
+   if (!s.texturePsReady) {
+      if (FAILED(create_color_shader(dev, STAGE_PS, texture_ps, s.texturePs, texture_ps_in, texture_ps_out)))
+         return dev->error;
+      s.texturePsReady = true;
+   }
+   auto &table = dev->graphics;
+   const auto h = dev->handle();
    if (!s.constantsReady) {
       constexpr UINT bytes = sizeof(s.stage);
       D3D10DDI_MIPINFO mip{bytes, 1, 1, bytes, 1, 1};
@@ -663,11 +688,7 @@ static HRESULT texture_pipeline(LegacyDevice *dev, DrawState &s)
       if (FAILED(dev->error)) return dev->error;
       s.constantsDirty = false;
    }
-   D3D10DDI_HSAMPLER sampler{&s.sampler};
-   D3D10DDI_HSHADERRESOURCEVIEW srv{dev->sampled->view};
    table.pfnPsSetConstantBuffers(h, 0, 1, &constants);
-   table.pfnPsSetShaderResources(h, 0, 1, &srv);
-   table.pfnPsSetSamplers(h, 0, 1, &sampler);
    return dev->error;
 }
 
@@ -792,6 +813,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (programmable) {
       Shader *vertex, *pixel;
       hr = prepare_programmable_shaders(dev, &vertex, &pixel);
+      if (SUCCEEDED(hr) && pixel->samplerMask) hr = texture_sampler(dev, *s);
       if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, &layout);
    } else {
       hr = textured ? texture_pipeline(dev, *s) : color_shaders(dev, *s);
