@@ -222,7 +222,7 @@ same slot-zero helper.
   handles, and serializes teardown with drawing. Common view/resource destruction
   and completion-safe retirement remain in use.
 
-The current [optimized receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v13/manifest.json)
+The fifth-increment [optimized receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v13/manifest.json)
 and [full-compiler ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v13-asan/manifest.json)
 each pass 31 emitted/validated SPIR-V programs and 68,905 CPU assertions. Added
 programs sample VS s3, PS s15, PS s0+s15, and link the sampled vertex producer to
@@ -235,6 +235,51 @@ upload reuse, unchanged/non-null rebind dedup, failed null-bank upload retry,
 multiple simultaneous PS samples, all-slot teardown and stale handles. These
 controls are cross-built; Windows execution, GPU pixels, ordinary runtime/game
 acceptance, full Q35 and public shader-cap qualification remain pending.
+
+## Local sixth implementation: resident native vertex buffers
+
+The [native draw path](../../src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp) no longer
+maps/discards a transient IA buffer and copies every vertex on every eligible
+non-indexed draw. A driver-owned stream-zero VB instead lazily gets one common
+GPU buffer, initialized from its CPU shadow. Draws bind the original stride and
+`streamOffset + drawOffset`; repeated unchanged draws require no vertex map,
+vertex upload, prefix-copy loop or replacement GPU resource. Existing span,
+shader/input-layout and viewport/scissor validation remains in place.
+
+- [Upload state](../../src/nouveau/tgd3d/tgd3d_legacy9_buffer.h) coalesces writable
+  Lock/Unlock ranges, buffer blits and UpdateSubresourceUP writes. ReadOnly locks
+  leave it clean; zero-sized lock ranges conservatively cover the remaining tail.
+  Initial data and UP input are still consumed into the owned CPU store, not
+  borrowed until a later draw. Resource creation, stream binding and writes are
+  serialized with drawing. Failed creation/upload leaves allocation/dirty state
+  retryable; only a successful operation marks the range clean.
+- The [common updater](../../src/nouveau/tgd3d/tgd3d_resource.cpp#L1478-L1513)
+  retains its in-flight copy-on-write and untouched-byte preservation; the
+  [common destructor](../../src/nouveau/tgd3d/tgd3d_resource.cpp#L797-L815)
+  unbinds the resource and retires its allocation by actual last-use/write
+  sequence. Legacy resource teardown destroys a GPU buffer only if it was
+  successfully created. The original CPU store remains for locks and fallback.
+- First use copies/allocates the whole VB in addition to that CPU shadow. Dirty
+  writes upload a coalesced interval; an in-flight common-buffer rename can
+  additionally copy untouched bytes. This is not a claim of zero-copy writes or
+  reduced memory use. No duplicate IA transport is allocated for resident draws.
+- UP/borrowed system memory, active locks (including MightDrawFromLocked), indexed
+  drawing and fixed-function conversion keep per-call snapshots. Source strides
+  over 2048, non-four-byte-aligned strides/offsets and sizes outside signed DDI
+  update boxes also keep the prefix-copy path. Those cases are not rejected or
+  incorrectly cached. True indexed GPU reuse is still a separate next step.
+
+The [optimized receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v14/manifest.json)
+and [full-compiler ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v14-asan/manifest.json)
+each pass 31 SPIR-V programs and 68,963 CPU assertions. The added portable checks
+exercise the actual dirty-range/eligibility helpers; no shader ABI/compiler
+semantics changed. [Native DDI controls](../../src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp)
+use the same resource-entry installer as production and cover warm no-map/no-upload
+reuse, padded/offset bindings, ReadOnly and writable locks, coalesced blit/UP
+writes, allocation/upload retry, locked/external/large-stride/indexed snapshots
+and destruction while bound. Their counting assertions are cross-built only,
+not Windows-executed work measurements. GPU snapshots, pixels, ordinary runtime,
+games and FPS still require actual acceptance; no hardware or speedup is claimed.
 
 ## Validation boundaries
 
@@ -294,7 +339,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D samplers exist; 31 portable compiler fixtures pass. Further dimensions/states, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; CPU-expanded triangle list/strip and 16/32-bit indices. Five formats, implicit VS1/missing-input defaults, streams, instancing, GPU-resident/indexed reuse and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime. |
+| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible non-indexed VBs now use resident GPU storage and dirty upload reuse. UP/fixed-function/incompatible inputs and 16/32-bit indices keep CPU-expanded triangle list/strip snapshots. True GPU-indexed reuse, five formats, implicit VS1/missing-input defaults, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
 | Resources/formats | A8/X8 2D textures/mips, buffers and basic lock/upload paths exist. Other required formats, cube/volume, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
@@ -304,9 +349,9 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next implementation focus is remaining texture dimensions/sampler states,
-mixed-stage native draws, complete input/default/stream handling and
-GPU-resident geometry reuse, alongside the
-remaining instruction, fixed-function and resource/state requirements. Device
+The next independent work-saving implementation is true native GPU-indexed
+reuse instead of CPU vertex expansion. Remaining texture dimensions/sampler
+states, mixed-stage native draws, complete input/default/stream handling,
+instructions, fixed-function and resource/state requirements stay mandatory. Device
 access requires new explicit authorization for this chat; local implementation
 is not blocked by that restriction.

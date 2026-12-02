@@ -70,6 +70,11 @@ struct NativeIo {
    std::array<float, 9> expected{};
    UINT cbMapAttempts = 0, vertexMaps = 0, draws = 0;
    UINT samplerCreates = 0, samplerDestroys = 0, textureUploads = 0;
+   UINT residentCreateAttempts = 0, residentCreates = 0, residentDestroys = 0;
+   UINT bufferUpdateAttempts = 0, bufferUpdates = 0, expectedStride = 12, expectedOffset = 0;
+   uint64_t bufferUploadBytes = 0;
+   std::vector<std::pair<UINT, UINT>> bufferBoxes;
+   bool failBufferCreate = false, failBufferUpload = false;
    D3D10_DDI_SAMPLER_DESC lastSampler{};
    std::unordered_map<Sampler *, D3D10_DDI_SAMPLER_DESC> samplerDescriptions;
    bool failConstantMap = false, failSamplerCreate = false, failTextureUpload = false;
@@ -106,25 +111,44 @@ struct NativeFixture : Fixture {
       state_fill_table(&legacy.graphics);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
                                              D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE) APIENTRY {
-         CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_BUFFER && desc->Usage == D3D10_DDI_USAGE_DYNAMIC);
+         CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_BUFFER);
+         CHECK(desc->Usage == D3D10_DDI_USAGE_DYNAMIC || desc->Usage == D3D10_DDI_USAGE_DEFAULT);
+         if (desc->Usage == D3D10_DDI_USAGE_DEFAULT) {
+            ++nativeIo->residentCreateAttempts;
+            CHECK(desc->BindFlags == D3D10_DDI_BIND_VERTEX_BUFFER && !desc->MapFlags && desc->pInitialDataUP);
+            if (nativeIo->failBufferCreate) {
+               nativeIo->failBufferCreate = false;
+               nativeIo->owner->error = E_OUTOFMEMORY;
+               return;
+            }
+         }
          auto *r = new (h.pDrvPrivate) Resource();
          r->dev = D(d);
          r->bind = desc->BindFlags;
+         r->usage = desc->Usage;
+         r->dim = desc->ResourceDimension;
+         r->kind = ResKind::Buffer;
          r->size = r->width = desc->pMipInfoList[0].TexelWidth;
          CHECK(r->bind == D3D10_DDI_BIND_CONSTANT_BUFFER || r->bind == D3D10_DDI_BIND_VERTEX_BUFFER);
          CHECK(nativeIo->memory.emplace(r, std::vector<BYTE>(r->width)).second);
+         if (desc->pInitialDataUP) {
+            std::memcpy(nativeIo->memory.at(r).data(), desc->pInitialDataUP->pSysMem, r->width);
+            nativeIo->bufferUploadBytes += r->width;
+            ++nativeIo->residentCreates;
+         }
       };
       legacy.graphics.pfnDestroyResource = [](D3D10DDI_HDEVICE d, D3D10DDI_HRESOURCE h) APIENTRY {
          auto *dev = D(d);
          auto *r = static_cast<Resource *>(h.pDrvPrivate);
          CHECK(nativeIo->memory.erase(r) == 1);
+         if (r->usage == D3D10_DDI_USAGE_DEFAULT && r->dim == D3D10DDIRESOURCE_BUFFER) ++nativeIo->residentDestroys;
          for (auto &stage : dev->stage)
             for (UINT i = 0; i < D3D_CB_SLOTS; ++i)
                if (stage.cb[i] == r) { stage.cb[i] = nullptr; stage.cbDirty |= 1u << i; }
          for (auto &vb : dev->vb) if (vb.buffer == r) vb.buffer = nullptr;
          r->~Resource();
       };
-      table.pfnDestroyResource = destroy_resource;
+      install_resource_functions(&table);
       legacy.graphics.pfnDestroyShaderResourceView = [](D3D10DDI_HDEVICE h, D3D10DDI_HSHADERRESOURCEVIEW object) APIENTRY {
          auto *d = D(h);
          auto *v = static_cast<View *>(object.pDrvPrivate);
@@ -163,13 +187,29 @@ struct NativeFixture : Fixture {
       };
       legacy.graphics.pfnResourceUpdateSubresourceUP = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE h, UINT subresource,
             const D3D10_DDI_BOX *box, const void *data, UINT pitch, UINT) APIENTRY {
+         const auto *r = static_cast<Resource *>(h.pDrvPrivate);
+         if (r->dim == D3D10DDIRESOURCE_BUFFER) {
+            CHECK(r->usage == D3D10_DDI_USAGE_DEFAULT && r->bind == D3D10_DDI_BIND_VERTEX_BUFFER);
+            CHECK(!subresource && box && data && box->left >= 0 && box->right <= LONG(r->width));
+            CHECK(!box->top && !box->front && box->bottom == 1 && box->back == 1 && pitch == UINT(box->right - box->left));
+            ++nativeIo->bufferUpdateAttempts;
+            if (nativeIo->failBufferUpload) {
+               nativeIo->failBufferUpload = false;
+               nativeIo->owner->error = E_OUTOFMEMORY;
+               return;
+            }
+            std::memcpy(nativeIo->memory.at(const_cast<Resource *>(r)).data() + box->left, data, pitch);
+            nativeIo->bufferBoxes.emplace_back(box->left, box->right);
+            ++nativeIo->bufferUpdates;
+            nativeIo->bufferUploadBytes += pitch;
+            return;
+         }
          ++nativeIo->textureUploads;
          if (nativeIo->failTextureUpload) {
             nativeIo->failTextureUpload = false;
             nativeIo->owner->error = E_OUTOFMEMORY;
             return;
          }
-         const auto *r = static_cast<Resource *>(h.pDrvPrivate);
          CHECK(r->dim == D3D10DDIRESOURCE_TEXTURE2D && !subresource && box && data);
          CHECK(box->left == 0 && box->top == 0 && box->right == 2 && box->bottom == 2 && pitch == 8);
          CHECK(*static_cast<const BYTE *>(data) == 0x5a);
@@ -183,18 +223,209 @@ struct NativeFixture : Fixture {
          CHECK(source->identity().size() == 20 + source->code().size() * 4); // No viewport shader variant/private CBV.
          CHECK(d->viewports[0].TopLeftX == 0.5f && d->viewports[0].TopLeftY == 0.5f);
          CHECK(d->rasterizer && d->rasterizer->desc.ScissorEnable);
-         CHECK(d->vb[0].stride == 12 && nativeIo->memory.count(d->vb[0].buffer));
-         CHECK(!std::memcmp(nativeIo->memory.at(d->vb[0].buffer).data(), nativeIo->expected.data(), sizeof(nativeIo->expected)));
+         const auto &vb = d->vb[0];
+         CHECK(vb.stride == nativeIo->expectedStride && vb.offset == nativeIo->expectedOffset && nativeIo->memory.count(vb.buffer));
+         const auto &bytes = nativeIo->memory.at(vb.buffer);
+         for (UINT i = 0; i < 3; ++i) {
+            const size_t offset = vb.offset + size_t(i) * vb.stride + d->inputLayout->elements[0].AlignedByteOffset;
+            CHECK(offset + 12 <= bytes.size());
+            CHECK(!std::memcmp(bytes.data() + offset, nativeIo->expected.data() + 3 * i, 12));
+         }
          ++nativeIo->draws;
       };
    }
    ~NativeFixture() {
       destroy_shader_state(&legacy);
       destroy_draw_state(&legacy);
-      CHECK(io.memory.empty() && io.samplerDescriptions.empty() && io.samplerCreates == io.samplerDestroys);
+      while (legacy.surfaces) CHECK(table.pfnDestroyResource(&legacy, legacy.surfaces) == S_OK);
+      CHECK(io.memory.empty() && io.samplerDescriptions.empty() && io.samplerCreates == io.samplerDestroys && io.residentCreates == io.residentDestroys);
       nativeIo = nullptr;
    }
 };
+
+Surface *native_buffer(NativeFixture &f, const void *bytes, UINT size, bool external = false)
+{
+   D3DDDI_SURFACEINFO info{};
+   info.Width = size;
+   info.Height = info.Depth = 1;
+   info.pSysMem = bytes;
+   D3DDDIARG_CREATERESOURCE2 desc{};
+   desc.Format = D3DDDIFMT_VERTEXDATA;
+   desc.Pool = external ? D3DDDIPOOL_SYSTEMMEM : D3DDDIPOOL_VIDEOMEMORY;
+   desc.pSurfList = &info;
+   desc.SurfCount = desc.MipLevels = 1;
+   desc.Flags.VertexBuffer = desc.Flags.MightDrawFromLocked = 1;
+   CHECK(!f.table.pfnCreateResource && f.table.pfnCreateResource2(&f.legacy, &desc) == S_OK);
+   return static_cast<Surface *>(desc.hResource);
+}
+
+void native_resident_buffers()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   auto &io = f.io;
+   HANDLE device = &f.legacy;
+   const UINT vs[]{0xfffe0200, 0x0200001f, 0x80000000, 0x900f0000,
+      0x03000005, 0xc00f0000, 0x90e40000, 0xa0e40000, 0xffff};
+   const UINT ps[]{0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   const D3DDDIVERTEXELEMENT element{0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
+   decl.NumVertexElements = 1;
+   CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK && t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   const FLOAT one[]{1, 1, 1, 1};
+   D3DDDIARG_SETVERTEXSHADERCONST vc{0, 1};
+   D3DDDIARG_SETPIXELSHADERCONST pc{0, 1};
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, one) == S_OK && t.pfnSetPixelShaderConst(device, &pc, one) == S_OK);
+   io.expected = {-1, -1, 0.5f, 1, -1, 0.5f, 0, 1, 0.5f};
+   std::array<BYTE, 128> initial{};
+   for (UINT i = 0; i < 3; ++i) std::memcpy(initial.data() + 32 + 16 * i, io.expected.data() + 3 * i, 12);
+   auto *buffer = native_buffer(f, initial.data(), UINT(initial.size()));
+   initial.fill(0xcd); // CreateResource2 consumes initial bytes, not a borrowed pointer.
+   CHECK(!buffer->external && !std::memcmp(buffer->bufferData() + 32, io.expected.data(), 12));
+   D3DDDIARG_SETSTREAMSOURCE stream{};
+   stream.hVertexBuffer = buffer;
+   stream.Offset = 16;
+   stream.Stride = 16;
+   CHECK(t.pfnSetStreamSource(device, &stream) == S_OK);
+   D3DDDIARG_DRAWPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.PrimitiveCount = draw.VStart = 1;
+   io.expectedStride = 16;
+   io.expectedOffset = 32;
+   draw.VStart = 7;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_INVALIDARG && !io.residentCreateAttempts && !io.draws);
+   draw.VStart = 1;
+   io.failBufferCreate = true;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && !io.draws && !buffer->bufferUpload.ready);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && buffer->bufferUpload.ready && !buffer->bufferUpload.dirty());
+   CHECK(io.residentCreateAttempts == 2 && io.residentCreates == 1 && !io.vertexMaps && io.bufferUploadBytes == 128);
+   auto *backing = f.device.vb[0].buffer;
+   const UINT compiled = creates, cbMaps = io.cbMapAttempts;
+   for (UINT i = 0; i < 3; ++i) CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.device.vb[0].buffer == backing && !io.vertexMaps && !io.bufferUpdates && io.bufferUploadBytes == 128);
+   CHECK(creates == compiled && io.cbMapAttempts == cbMaps);
+
+   D3DDDIARG_LOCK lock{};
+   lock.hResource = buffer;
+   lock.Flags.RangeValid = lock.Flags.ReadOnly = 1;
+   lock.Range.Offset = 32;
+   lock.Range.Size = 12;
+   D3DDDIARG_UNLOCK unlock{};
+   unlock.hResource = buffer;
+   CHECK(t.pfnLock(device, &lock) == S_OK && lock.pSurfData == buffer->bufferData() + 32);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL);
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK && !buffer->bufferUpload.dirty());
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && !io.bufferUpdates);
+   lock.Range.Offset = 124;
+   lock.Range.Size = 0;
+   CHECK(t.pfnLock(device, &lock) == S_OK && buffer->lockedOffset == 124 && buffer->lockedBytes == 4);
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK && !buffer->bufferUpload.dirty());
+   lock.Range.Size = 12;
+   lock.Flags.ReadOnly = 0;
+   lock.Flags.WriteOnly = 1;
+   lock.Range.Offset = 48;
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   io.expected[3] = 0.75f;
+   std::memcpy(lock.pSurfData, io.expected.data() + 3, 12);
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK && buffer->bufferUpload.first == 48 && buffer->bufferUpload.end == 60);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.bufferUpdates == 1 && io.bufferUploadBytes == 140);
+   CHECK(io.bufferBoxes.back().first == 48 && io.bufferBoxes.back().second == 60 && !io.vertexMaps);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.bufferUpdates == 1);
+
+   FLOAT patch = -0.75f;
+   io.expected[0] = patch;
+   D3DDDIARG_UPDATESUBRESOURCEUP update{};
+   update.hResource = buffer;
+   update.Flags.BoxValid = 1;
+   update.DstBox.Left = 32;
+   update.DstBox.Right = 36;
+   update.DstBox.Bottom = update.DstBox.Back = 1;
+   update.pSysMemUP = &patch;
+   update.RowPitch = 4;
+   CHECK(t.pfnUpdateSubresourceUP(device, &update) == S_OK);
+   patch = 99; // Deferred GPU upload reads the owned CPU snapshot, not this input.
+   const FLOAT copied = 0.125f;
+   io.expected[6] = copied;
+   auto *copySource = native_buffer(f, &copied, sizeof(copied));
+   D3DDDIARG_BUFFERBLT1 blt{};
+   blt.hSrcResource = copySource;
+   blt.hDstResource = buffer;
+   blt.SrcRange.Size = sizeof(copied);
+   blt.Offset = 64;
+   CHECK(t.pfnBufBlt1(device, &blt) == S_OK && !copySource->bufferUpload.ready);
+   CHECK(buffer->bufferUpload.first == 32 && buffer->bufferUpload.end == 68);
+   const UINT beforeFailure = io.draws;
+   io.failBufferUpload = true;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && io.draws == beforeFailure && buffer->bufferUpload.dirty());
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.bufferUpdates == 2 && io.bufferUpdateAttempts == 3);
+   CHECK(io.bufferBoxes.back().first == 32 && io.bufferBoxes.back().second == 68 && io.bufferUploadBytes == 176);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.bufferUpdates == 2 && !io.vertexMaps);
+
+   lock.Flags.MightDrawFromLocked = 1;
+   lock.Range.Offset = 64;
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   io.expected[6] = 0.5f;
+   std::memcpy(lock.pSurfData, io.expected.data() + 6, 12);
+   io.expectedStride = 12;
+   io.expectedOffset = 0;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.vertexMaps == 1 && io.bufferUpdates == 2);
+   io.expected[7] = -0.25f;
+   std::memcpy(lock.pSurfData, io.expected.data() + 6, 12);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.vertexMaps == 2 && io.bufferUpdates == 2);
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK);
+   io.expectedStride = 16;
+   io.expectedOffset = 32;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.bufferUpdates == 3 && io.vertexMaps == 2);
+   CHECK(io.bufferBoxes.back().first == 64 && io.bufferBoxes.back().second == 76 && io.bufferUploadBytes == 188);
+
+   const auto ordered = io.expected;
+   io.expected = {ordered[6], ordered[7], ordered[8], ordered[0], ordered[1], ordered[2], ordered[3], ordered[4], ordered[5]};
+   io.expectedStride = 12;
+   io.expectedOffset = 0;
+   const uint16_t indices[]{2, 0, 1};
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE2 indexed{};
+   indexed.PrimitiveType = D3DPT_TRIANGLELIST;
+   indexed.PrimitiveCount = 1;
+   indexed.NumVertices = 3;
+   indexed.BaseVertexOffset = 16;
+   CHECK(t.pfnDrawIndexedPrimitive2(device, &indexed, 2, indices, nullptr) == S_OK && io.vertexMaps == 3 && io.bufferUpdates == 3);
+
+   io.expected = ordered;
+   std::vector<BYTE> wide(3 * 2052);
+   for (UINT i = 0; i < 3; ++i) std::memcpy(wide.data() + 2052 * i, ordered.data() + 3 * i, 12);
+   auto *wideBuffer = native_buffer(f, wide.data(), UINT(wide.size()));
+   stream.hVertexBuffer = wideBuffer;
+   stream.Offset = draw.VStart = 0;
+   stream.Stride = 2052;
+   CHECK(t.pfnSetStreamSource(device, &stream) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.vertexMaps == 4 && !wideBuffer->bufferUpload.ready);
+   auto external = ordered;
+   auto *borrowed = native_buffer(f, external.data(), sizeof(external), true);
+   stream.hVertexBuffer = borrowed;
+   stream.Stride = 12;
+   CHECK(t.pfnSetStreamSource(device, &stream) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.vertexMaps == 5 && !borrowed->bufferUpload.ready);
+   external[0] = io.expected[0] = -0.25f;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && io.vertexMaps == 6 && !borrowed->bufferUpload.ready);
+   CHECK(io.residentCreates == 1);
+   CHECK(t.pfnDestroyResource(device, borrowed) == S_OK);
+   io.expected = ordered;
+   io.expectedStride = stream.Stride = 16;
+   io.expectedOffset = 32;
+   stream.Offset = 16;
+   stream.hVertexBuffer = buffer;
+   draw.VStart = 1;
+   CHECK(t.pfnSetStreamSource(device, &stream) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(io.bufferUpdates == 3 && io.vertexMaps == 6 && io.bufferUploadBytes == 188);
+   CHECK(t.pfnDestroyResource(device, buffer) == S_OK && !f.legacy.vertexStream && !f.device.vb[0].buffer);
+   CHECK(io.residentDestroys == 1 && !io.memory.count(backing));
+   CHECK(t.pfnDestroyResource(device, buffer) == E_INVALIDARG);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL);
+}
 
 void native_draw_controls()
 {
@@ -625,6 +856,7 @@ void legacy9_shader_ddi_contracts()
    }
    CHECK(destroys == creates);
    native_draw_controls();
+   native_resident_buffers();
    CHECK(destroys == creates);
    native_texture_controls();
    CHECK(destroys == creates);

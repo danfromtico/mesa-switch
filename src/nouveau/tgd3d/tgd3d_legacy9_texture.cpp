@@ -152,6 +152,7 @@ HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESO
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args || !args->hResource) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
    D3DDDIARG_COPYFLAGS allowed{};
    allowed.BoxValid = allowed.Discard = allowed.NoOverwrite = 1;
    if ((args->Flags.Value & ~allowed.Value) || (args->Flags.Discard && args->Flags.NoOverwrite))
@@ -185,6 +186,7 @@ HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESO
    if (srcBytes - 1 > UINTPTR_MAX - srcAddress) return E_INVALIDARG;
    if (buffer) {
       std::memmove(surface->bufferData() + box.Left, src, rowBytes);
+      surface->bufferUpload.written(box.Left, rowBytes);
       return S_OK;
    }
 

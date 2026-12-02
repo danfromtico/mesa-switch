@@ -2,6 +2,7 @@
 #pragma once
 #include "tgd3d.h"
 #include "tgd3d_legacy9_shader.h"
+#include "tgd3d_legacy9_buffer.h"
 #include <d3d9.h>
 #include <memory>
 namespace tgd3d::legacy9 {
@@ -56,6 +57,8 @@ struct Surface {
    UINT levels = 0, lockedLevels = 0;
    bool needsTextureUpload = false;
    UINT indexSize = 0; // Zero for vertex buffers, two or four bytes for index buffers.
+   BufferUploadState bufferUpload;
+   UINT lockedOffset = 0, lockedBytes = 0;
    bool mightDrawLocked = false, allowLockedDraw = false;
    bool isBuffer() const { return format == DXGI_FORMAT_UNKNOWN; }
    BYTE *bufferData() const { return external ? external : ownedBytes.get(); }
@@ -78,6 +81,8 @@ HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);
 HRESULT APIENTRY texture_blt(HANDLE handle, const D3DDDIARG_TEXBLT1 *args);
 HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args);
 HRESULT prepare_texture(Surface *surface);
+HRESULT prepare_vertex_buffer(Surface *buffer);
+void install_resource_functions(D3DDDI_DEVICEFUNCS *table);
 HRESULT lock_texture(Surface *texture, D3DDDIARG_LOCK *args);
 HRESULT unlock_texture(Surface *texture, const D3DDDIARG_UNLOCK *args);
 void install_draw_functions(D3DDDI_DEVICEFUNCS *table);

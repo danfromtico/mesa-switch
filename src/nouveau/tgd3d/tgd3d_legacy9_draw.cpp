@@ -293,10 +293,12 @@ static HRESULT APIENTRY set_stream(HANDLE handle, const D3DDDIARG_SETSTREAMSOURC
       return E_INVALIDARG;
    if (args->Stream || args->Stride > max_stream_stride)
       return D3DERR_NOTAVAILABLE;
-   auto *s = draw_state(static_cast<LegacyDevice *>(handle));
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
-   static_cast<LegacyDevice *>(handle)->vertexStream = nullptr;
+   dev->vertexStream = nullptr;
    s->streamOffset = 0;
    s->stream = static_cast<const BYTE *>(data);
    s->stride = args->Stride;
@@ -308,6 +310,7 @@ static HRESULT APIENTRY set_buffer_stream(HANDLE handle, const D3DDDIARG_SETSTRE
    if (!handle || !args) return E_INVALIDARG;
    if (args->Stream || args->Stride > max_stream_stride) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
    auto *buffer = static_cast<Surface *>(args->hVertexBuffer);
    if (buffer && (buffer->owner != dev || !buffer->isBuffer() || buffer->indexSize || args->Offset > buffer->width))
       return E_INVALIDARG;
@@ -835,8 +838,6 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (FAILED(dev->error)) return dev->error;
    const bool textured = !programmable && dev->sampled[0] && s->stage.color[0] != D3DTOP_DISABLE;
    const UINT uploadStride = programmable ? s->decl->extent : sizeof(ColorVertex);
-   const uint64_t uploadBytes = uint64_t(count) * uploadStride;
-   if (uploadBytes > UINT_MAX) return E_OUTOFMEMORY;
    ElementLayout *layout = textured ? &s->textureLayout : &s->layout;
    HRESULT hr;
    if (programmable) {
@@ -848,42 +849,57 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       hr = textured ? texture_pipeline(dev, *s) : color_shaders(dev, *s);
    }
    if (FAILED(hr)) return hr;
-   if (FAILED(vertex_buffer(dev, *s, UINT(uploadBytes)))) return dev->error;
    auto &table = dev->graphics;
    const auto h = dev->handle();
-   D3D10DDI_HRESOURCE vertices{s->vertices};
-   D3D10DDI_MAPPED_SUBRESOURCE mapped{};
-   table.pfnDynamicIABufferMapDiscard(h, vertices, 0, D3D10_DDI_MAP_WRITE_DISCARD, 0, &mapped);
-   if (FAILED(dev->error))
-      return dev->error;
-   auto *out = static_cast<BYTE *>(mapped.pData);
-   bool valid = true;
-   const BYTE *indexBytes = indices ? indices->data + size_t(indices->start) : nullptr;
-   for (UINT i = 0; i < count; ++i) {
-      UINT vertex = i;
-      if (indices) {
-         UINT value = 0;
-         std::memcpy(&value, indexBytes + size_t(i) * indices->size, indices->size);
-         if (value < minimum || value - minimum >= verticesInRange) {
-            valid = false;
-            break;
+   D3D10DDI_HRESOURCE vertices{};
+   UINT stride = uploadStride, start = 0;
+   Surface *buffer = dev->vertexStream;
+   const uint64_t residentOffset = uint64_t(s->streamOffset) + uint64_t(offset);
+   const bool resident = programmable && !indices && buffer && !buffer->external && !buffer->locked &&
+      resident_vertex_range(buffer->width, s->stride, residentOffset);
+   if (resident) {
+      hr = prepare_vertex_buffer(buffer);
+      if (FAILED(hr)) return hr;
+      vertices = buffer->resource();
+      stride = s->stride;
+      start = UINT(residentOffset);
+   } else {
+      // UP, indexed, transformed, mutable locked/external and incompatible
+      // layouts retain their per-call snapshot; never cache borrowed bytes.
+      const uint64_t uploadBytes = uint64_t(count) * uploadStride;
+      if (uploadBytes > UINT_MAX) return E_OUTOFMEMORY;
+      if (FAILED(vertex_buffer(dev, *s, UINT(uploadBytes)))) return dev->error;
+      vertices = {s->vertices};
+      D3D10DDI_MAPPED_SUBRESOURCE mapped{};
+      table.pfnDynamicIABufferMapDiscard(h, vertices, 0, D3D10_DDI_MAP_WRITE_DISCARD, 0, &mapped);
+      if (FAILED(dev->error)) return dev->error;
+      auto *out = static_cast<BYTE *>(mapped.pData);
+      bool valid = true;
+      const BYTE *indexBytes = indices ? indices->data + size_t(indices->start) : nullptr;
+      for (UINT i = 0; i < count; ++i) {
+         UINT vertex = i;
+         if (indices) {
+            UINT value = 0;
+            std::memcpy(&value, indexBytes + size_t(i) * indices->size, indices->size);
+            if (value < minimum || value - minimum >= verticesInRange) {
+               valid = false;
+               break;
+            }
+            vertex = value - minimum;
          }
-         vertex = value - minimum;
+         const BYTE *input = source + size_t(vertex) * s->stride;
+         if (programmable) std::memcpy(out + size_t(i) * uploadStride, input, uploadStride);
+         else reinterpret_cast<ColorVertex *>(out)[i] = transform(input, *s);
       }
-      const BYTE *input = source + size_t(vertex) * s->stride;
-      if (programmable) std::memcpy(out + size_t(i) * uploadStride, input, uploadStride);
-      else reinterpret_cast<ColorVertex *>(out)[i] = transform(input, *s);
+      table.pfnDynamicIABufferUnmap(h, vertices, 0);
+      if (FAILED(dev->error)) return dev->error;
+      if (!valid) return E_INVALIDARG;
    }
-   table.pfnDynamicIABufferUnmap(h, vertices, 0);
-   if (FAILED(dev->error))
-      return dev->error;
-   if (!valid) return E_INVALIDARG;
    if (!programmable) {
       table.pfnVsSetShader(h, {textured ? s->textureVs : s->vs});
       table.pfnPsSetShader(h, {textured ? s->texturePs : s->ps});
    }
    table.pfnIaSetInputLayout(h, {layout});
-   const UINT stride = uploadStride, start = 0;
    table.pfnIaSetVertexBuffers(h, 0, 1, &vertices, &stride, &start);
    table.pfnIaSetTopology(h, primitive == D3DPT_TRIANGLELIST ? D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST
                                                             : D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);

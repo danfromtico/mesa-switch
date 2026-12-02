@@ -3,6 +3,7 @@
  */
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_constants.h"
+#include "tgd3d_legacy9_buffer.h"
 #include "ir/ir_legalize.h"
 #include "ir/ir_disasm.h"
 #include "ir/passes/ir_pass_lower_io.h"
@@ -355,6 +356,33 @@ void constant_controls() {
       values.update(ShaderStage::Vertex, ShaderBuffer::Fog, 0, 1, raw) == ConstantUpdate::Invalid, "typed bank validation");
 }
 
+void buffer_controls() {
+   BufferUploadState upload;
+   require(!upload.ready && !upload.dirty(), "buffer starts unallocated and clean");
+   for (uint32_t first : {0u, 1u, 7u, 48u, UINT32_MAX - 16}) {
+      for (uint32_t bytes : {0u, 1u, 4u, 16u}) {
+         upload.clean();
+         upload.written(first, bytes);
+         require(upload.dirty() == bool(bytes), "zero-sized writes do not dirty buffers");
+         if (bytes) {
+            require(upload.first == first && upload.end == first + bytes, "exact validated write interval");
+            upload.written(4, 4);
+            require(upload.first == (first < 4 ? first : 4) && upload.end == (first + bytes > 8 ? first + bytes : 8),
+               "accumulated overlap/disjoint buffer writes");
+         }
+      }
+   }
+   upload.ready = true;
+   upload.clean();
+   require(upload.ready && !upload.dirty(), "successful upload clears dirty range, not allocation");
+   require(resident_vertex_range(256, 16, 32) && resident_vertex_range(256, 0, 0), "direct padded/zero stride bindings");
+   require(resident_vertex_range(4096, 2048, 4), "native stride boundary");
+   require(!resident_vertex_range(0, 12, 0) && !resident_vertex_range(UINT32_MAX, 12, 0), "signed update-box size boundary");
+   require(!resident_vertex_range(256, 12, 256) && !resident_vertex_range(256, 12, UINT64_MAX), "resident offset bounds");
+   require(!resident_vertex_range(256, 2052, 0) && !resident_vertex_range(256, 14, 0), "wide/unaligned strides retain snapshot");
+   require(!resident_vertex_range(256, 12, 1), "unaligned binding retains snapshot");
+}
+
 void sampler_controls() {
    for (uint32_t i = 0; i < legacy_sampler_count; ++i) {
       const uint32_t ddi = i < pixel_sampler_count ? i : ddi_vertex_sampler_first + i - pixel_sampler_count;
@@ -526,6 +554,7 @@ void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
    link_controls(nullptr);
    sampler_controls();
+   buffer_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
@@ -538,6 +567,7 @@ int main(int argc, char **argv) {
    for (const auto &fixture : fixtures) compile_fixture(fixture, out);
    link_controls(out);
    sampler_controls();
+   buffer_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);

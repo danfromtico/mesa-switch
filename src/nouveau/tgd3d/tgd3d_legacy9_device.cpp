@@ -68,8 +68,8 @@ HRESULT finish_surface(std::unique_ptr<Surface> &res, HANDLE &output)
    return S_OK;
 }
 
-// The transformed-vertex path consumes the source bytes on the CPU and uploads
-// the converted vertices for each draw. No submitted command retains this store.
+// Keep the CPU store for Lock/Unlock, software transformation and UP/indexed
+// snapshots. Native non-indexed draws lazily create a reusable common GPU buffer.
 HRESULT create_buffer(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable)
 {
    const auto &desc = args->pSurfList[0];
@@ -120,6 +120,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
 {
    if (!h || !args || !args->pSurfList || !args->SurfCount) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
    if (args->Flags.Texture)
       return create_texture(dev, args, displayable);
    if (args->Flags.VertexBuffer || args->Flags.IndexBuffer || args->Format == D3DDDIFMT_VERTEXDATA ||
@@ -349,6 +350,7 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
 {
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
    auto *res = static_cast<Surface *>(args->hResource);
    if (res->owner == dev && res->texture) return lock_texture(res, args);
    if (args->SubResourceIndex) return E_INVALIDARG;
@@ -370,6 +372,9 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
       args->pSurfData = res->bufferData() + start;
       args->Pitch = args->SlicePitch = res->width;
       res->locked = true;
+      res->write = !args->Flags.ReadOnly;
+      res->lockedOffset = start;
+      res->lockedBytes = args->Flags.RangeValid && args->Range.Size ? args->Range.Size : res->width - start;
       res->allowLockedDraw = args->Flags.MightDrawFromLocked;
       return S_OK;
    }
@@ -410,6 +415,7 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
 {
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
    auto *res=static_cast<Surface *>(args->hResource);
    if (res->owner == dev && res->texture) return unlock_texture(res, args);
    if (args->SubResourceIndex) return E_INVALIDARG;
@@ -418,6 +424,7 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
       D3DDDI_UNLOCKFLAGS allowed{};
       allowed.NotifyOnly = res->external != nullptr;
       if (args->Flags.Value & ~allowed.Value) return E_INVALIDARG;
+      if (res->write) res->bufferUpload.written(res->lockedOffset, res->lockedBytes);
       res->locked = res->allowLockedDraw = false;
       return dev->slot.state->lost;
    }
@@ -439,6 +446,7 @@ HRESULT APIENTRY buffer_blt(HANDLE h, const D3DDDIARG_BUFFERBLT1 *args)
    if (!h || !args || !args->hDstResource || !args->hSrcResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
    auto *src = static_cast<Surface *>(args->hSrcResource);
    auto *dst = static_cast<Surface *>(args->hDstResource);
    if (src->owner != dev || dst->owner != dev || !src->isBuffer() || !dst->isBuffer() ||
@@ -447,7 +455,10 @@ HRESULT APIENTRY buffer_blt(HANDLE h, const D3DDDIARG_BUFFERBLT1 *args)
    if (begin > src->width || size > src->width - begin ||
        args->Offset > dst->width || size > dst->width - args->Offset) return E_INVALIDARG;
    if (FAILED(dev->slot.state->lost)) return dev->slot.state->lost;
-   if (size) std::memmove(dst->bufferData() + args->Offset, src->bufferData() + begin, size);
+   if (size) {
+      std::memmove(dst->bufferData() + args->Offset, src->bufferData() + begin, size);
+      dst->bufferUpload.written(args->Offset, size);
+   }
    return S_OK;
 }
 
@@ -606,12 +617,62 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
       if (dev->sampled[i] == res) dev->bind_texture(i, nullptr);
    if (res->texture && !res->system)
       dev->graphics.pfnDestroyShaderResourceView(dev->handle(), {res->view});
-   if (!res->isBuffer() && !(res->system && res->texture)) dev->graphics.pfnDestroyResource(dev->handle(),res->resource());
+   if ((!res->isBuffer() || res->bufferUpload.ready) && !(res->system && res->texture))
+      dev->graphics.pfnDestroyResource(dev->handle(),res->resource());
    Surface **prev=&dev->surfaces;
    while (*prev!=res) prev=&(*prev)->next;
    *prev=res->next;
    delete res;
    return dev->error;
+}
+
+HRESULT tgd3d::legacy9::prepare_vertex_buffer(Surface *buffer)
+{
+   if (!buffer || !buffer->isBuffer() || buffer->indexSize || buffer->external || buffer->locked)
+      return D3DERR_INVALIDCALL;
+   auto *dev = buffer->owner;
+   if (FAILED(dev->error)) return dev->error;
+   auto &upload = buffer->bufferUpload;
+   if (!upload.ready) {
+      D3D10DDI_MIPINFO mip{buffer->width, 1, 1, buffer->width, 1, 1};
+      const D3D10_DDIARG_SUBRESOURCE_UP initial{buffer->bufferData(), buffer->width, buffer->width};
+      D3D10DDIARG_CREATERESOURCE desc{};
+      desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
+      desc.Usage = D3D10_DDI_USAGE_DEFAULT;
+      desc.BindFlags = D3D10_DDI_BIND_VERTEX_BUFFER;
+      desc.pMipInfoList = &mip;
+      desc.pInitialDataUP = &initial;
+      desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
+      dev->graphics.pfnCreateResource(dev->handle(), &desc, buffer->resource(), {});
+      if (FAILED(dev->error)) return dev->error;
+      upload.ready = true;
+      upload.clean();
+   } else if (upload.dirty()) {
+      if (upload.end > buffer->width) return E_INVALIDARG;
+      const D3D10_DDI_BOX box{LONG(upload.first), 0, 0, LONG(upload.end), 1, 1};
+      // The common updater renames an in-flight slice and preserves untouched
+      // bytes; no direct overwrite of a recorded draw's vertex snapshot.
+      const UINT bytes = upload.end - upload.first;
+      dev->graphics.pfnResourceUpdateSubresourceUP(dev->handle(), buffer->resource(), 0, &box,
+         buffer->bufferData() + upload.first, bytes, bytes);
+      if (FAILED(dev->error)) return dev->error;
+      upload.clean();
+   }
+   return S_OK;
+}
+
+void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
+{
+   // Keep WDDM 1.3+ replacement entries; legacy counterparts remain null.
+   table->pfnCreateResource2 = create_resource2;
+   table->pfnBufBlt1 = buffer_blt;
+   table->pfnTexBlt1 = texture_blt;
+   table->pfnVolBlt1 = volume_blt;
+   table->pfnOpenResource = open_resource;
+   table->pfnUpdateSubresourceUP = update_subresource;
+   table->pfnDestroyResource = destroy_resource;
+   table->pfnLock = lock_surface;
+   table->pfnUnlock = unlock_surface;
 }
 
 HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args)
@@ -636,25 +697,18 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    shader_fill_table(&legacy->graphics);
    auto *table=args->pDeviceFuncs;
    std::memset(table, 0, offsetof(D3DDDI_DEVICEFUNCS, pfnTrimResidencySet) + sizeof(table->pfnTrimResidencySet));
-   // WDDM 1.3+ requires the new entry points and null legacy counterparts.
-   table->pfnCreateResource2 = create_resource2;
-   table->pfnBufBlt1 = buffer_blt;
-   table->pfnTexBlt1 = texture_blt;
-   table->pfnVolBlt1 = volume_blt;
-   table->pfnOpenResource = open_resource;
+   install_resource_functions(table);
    // Present1 and Flush1 replace their legacy entries in the negotiated table.
    // Keep the optional WDDM 1.3 callback group complete when exposing Present1.
    // The companion DXGI Present1 is installed by dxgi_fill_presentation13.
    table->pfnPresent1 = present1;
    table->pfnFlush1 = flush1;
-   table->pfnUpdateSubresourceUP = update_subresource;
    table->pfnCheckCounterInfo = check_counter_info;
    table->pfnCheckCounter = check_counter;
    table->pfnSetMarkerMode = set_marker_mode;
    table->pfnSetMarker = set_marker;
-   table->pfnDestroyResource=destroy_resource; table->pfnSetRenderTarget=set_target;
+   table->pfnSetRenderTarget=set_target;
    table->pfnBlt=blt; table->pfnClear=clear; table->pfnColorFill=color_fill;
-   table->pfnLock=lock_surface; table->pfnUnlock=unlock_surface;
    table->pfnDestroyDevice=destroy_device;
    install_draw_functions(table);
    args->hDevice=legacy.release();
