@@ -94,6 +94,7 @@ struct DrawState {
    BlendParameters blendParameters{};
    BlendState blend{};
    float blendConstant[4]{1, 1, 1, 1};
+   UINT sampleMask = UINT_MAX;
    ElementLayout layout{}, textureLayout{};
    TextureStage stage{};
    std::array<SamplingState, legacy_sampler_count> samplers{};
@@ -577,7 +578,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_ENABLEADAPTIVETESSELLATION: case D3DDDIRS_TWOSIDEDSTENCILMODE:
    case D3DDDIRS_ANTIALIASEDLINEENABLE: case D3DDDIRS_SRGBWRITEENABLE:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDIRS_MULTISAMPLEMASK: case D3DDDIRS_TEXTUREFACTOR:
+   case D3DDDIRS_TEXTUREFACTOR:
       return value == UINT32_MAX ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDIRS_CLIPPING:
       return value ? S_OK : D3DERR_NOTAVAILABLE;
@@ -596,7 +597,6 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_EMISSIVEMATERIALSOURCE: case D3DDDIRS_SOFTWAREVERTEXPROCESSING:
    case D3DDDIRS_POINTSIZE: case D3DDDIRS_POINTSIZE_MIN: case D3DDDIRS_POINTSIZE_MAX:
    case D3DDDIRS_POINTSCALE_A: case D3DDDIRS_POINTSCALE_B: case D3DDDIRS_POINTSCALE_C:
-   case D3DDDIRS_MULTISAMPLEANTIALIAS:
    case D3DDDIRS_PATCHEDGESTYLE: case D3DDDIRS_PATCHSEGMENTS: case D3DDDIRS_TWEENFACTOR:
    case D3DDDIRS_POSITIONDEGREE: case D3DDDIRS_NORMALDEGREE: case D3DDDIRS_MINTESSELLATIONLEVEL:
    case D3DDDIRS_MAXTESSELLATIONLEVEL: case D3DDDIRS_ADAPTIVETESS_X: case D3DDDIRS_ADAPTIVETESS_Y:
@@ -637,6 +637,21 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    case BlendUpdate::Unhandled: break;
    }
    switch (static_cast<D3DRENDERSTATETYPE>(args->State)) {
+   case D3DRS_MULTISAMPLEMASK:
+      if (s->sampleMask != args->Value) {
+         s->sampleMask = args->Value;
+         dev->slot.state->dirty |= DIRTY_BLEND;
+      }
+      return S_OK;
+   case D3DRS_MULTISAMPLEANTIALIAS: {
+      const bool centered = args->Value == FALSE;
+      if (s->raster.legacyCenterSamples != centered) {
+         if (dev->slot.state->renderSamples > VK_SAMPLE_COUNT_1_BIT) end_rendering(dev->slot.state);
+         s->raster.legacyCenterSamples = centered;
+         dev->slot.state->dirty |= DIRTY_RASTERIZER;
+      }
+      return S_OK;
+   }
    case D3DRS_DEPTHBIAS: case D3DRS_SLOPESCALEDEPTHBIAS: {
       float value;
       std::memcpy(&value, &args->Value, sizeof(value));
@@ -1003,10 +1018,12 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    for (UINT i = 1; i < max_render_targets; ++i) {
       const auto *target = dev->targets[i];
       if (target && (target->subLocked(dev->targetSubresources[i]) || target->subWidth(dev->targetSubresources[i]) != dev->targets[0]->subWidth(dev->targetSubresources[0]) ||
-                     target->subHeight(dev->targetSubresources[i]) != dev->targets[0]->subHeight(dev->targetSubresources[0]))) return D3DERR_INVALIDCALL;
+                     target->subHeight(dev->targetSubresources[i]) != dev->targets[0]->subHeight(dev->targetSubresources[0]) ||
+                     target->samples != dev->targets[0]->samples)) return D3DERR_INVALIDCALL;
    }
    if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->targets[0]->subWidth(dev->targetSubresources[0]) ||
-       dev->depthTarget->height < dev->targets[0]->subHeight(dev->targetSubresources[0]))) return D3DERR_INVALIDCALL;
+       dev->depthTarget->height < dev->targets[0]->subHeight(dev->targetSubresources[0]) ||
+       dev->depthTarget->samples != dev->targets[0]->samples)) return D3DERR_INVALIDCALL;
    if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
    if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
       return D3DERR_NOTAVAILABLE;
@@ -1177,7 +1194,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    table.pfnSetScissorRects(h, 1, 0, &scissor);
    table.pfnSetRasterizerState(h, {raster});
    table.pfnSetDepthStencilState(h, {&s->depth}, s->depthParameters.reference);
-   table.pfnSetBlendState(h, {&s->blend}, s->blendConstant, UINT_MAX);
+   table.pfnSetBlendState(h, {&s->blend}, s->blendConstant,
+      dev->targets[0]->samples > 1 ? s->sampleMask : UINT_MAX);
    if (residentIndexed) {
       // VB starts at BaseVertex + MinIndex (already span-checked). Subtract
       // MinIndex in the GPU fetch, preserving signed API base and raw indices.

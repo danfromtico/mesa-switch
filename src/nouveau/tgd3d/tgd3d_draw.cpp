@@ -554,8 +554,10 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          (tir_samples & samples ? VK_SAMPLE_COUNT_1_BIT : samples);
       vk.CmdSetRasterizationSamplesEXT(cmd, targetSamples);
       if (caps.sampleLocations) {
-         vk.CmdSetSampleLocationsEnableEXT(cmd, dev->renderCenteredSamples);
-         if (dev->renderCenteredSamples) {
+         const bool centered = dev->renderCenteredSamples ||
+            (targetSamples > VK_SAMPLE_COUNT_1_BIT && dev->rasterizer && dev->rasterizer->legacyCenterSamples);
+         vk.CmdSetSampleLocationsEnableEXT(cmd, centered);
+         if (centered) {
             VkSampleLocationEXT locations[8];
             for (auto &location : locations) location = {0.5f, 0.5f};
             VkSampleLocationsInfoEXT info = {VK_STRUCTURE_TYPE_SAMPLE_LOCATIONS_INFO_EXT};

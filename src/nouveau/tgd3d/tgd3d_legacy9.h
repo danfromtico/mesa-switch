@@ -5,6 +5,7 @@
 #include "tgd3d_legacy9_buffer.h"
 #include "tgd3d_legacy9_texture.h"
 #include "tgd3d_legacy9_formats.h"
+#include "tgd3d_legacy9_multisample.h"
 #include <d3d9.h>
 #include <memory>
 namespace tgd3d::legacy9 {
@@ -55,6 +56,7 @@ struct Surface {
    LegacyDevice *owner;
    Surface *next = nullptr;
    UINT width, height;
+   UINT samples = 1;
    DXGI_FORMAT format;
    const ColorFormat *colorFormat = nullptr;
    std::unique_ptr<BYTE[]> ownedBytes;
@@ -119,6 +121,7 @@ HRESULT texture_view(Surface *surface, bool srgb, D3D10DDI_HSHADERRESOURCEVIEW *
 HRESULT texture_target_view(Surface *surface, UINT subresource);
 HRESULT sync_texture_level(Surface *surface, UINT subresource, UINT mapFlags = 0);
 HRESULT copy_color(Surface *dst, UINT dstSub, const RECT &dstRect, Surface *src, UINT srcSub, const RECT &srcRect);
+VkSampleCountFlags target_sample_counts(Adapter *adapter, DXGI_FORMAT format, UINT bind);
 HRESULT prepare_buffer(Surface *buffer);
 void install_resource_functions(D3DDDI_DEVICEFUNCS *table);
 HRESULT lock_texture(Surface *texture, D3DDDIARG_LOCK *args);

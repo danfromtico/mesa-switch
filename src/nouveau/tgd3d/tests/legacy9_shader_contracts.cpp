@@ -5,6 +5,7 @@
 #include "tgd3d_legacy9_constants.h"
 #include "tgd3d_legacy9_buffer.h"
 #include "tgd3d_legacy9_texture.h"
+#include "tgd3d_legacy9_multisample.h"
 #include "tgd3d_legacy9_sampler.h"
 #include "ir/ir_legalize.h"
 #include "ir/ir_disasm.h"
@@ -943,6 +944,29 @@ void invalid_controls() {
 }
 }
 
+static void multisample_controls() {
+   using namespace tgd3d::legacy9;
+   struct Mode { uint32_t available, mask, levels, counts[3]; };
+   const Mode modes[]{
+      {0,0,0,{}}, {1,0,0,{}}, {2,3,1,{2}}, {5,9,1,{4}},
+      {9,129,1,{8}}, {13,137,2,{4,8}}, {15,139,3,{2,4,8}},
+      {0xfffffff0u,0,0,{}}, {0xffffffffu,139,3,{2,4,8}},
+   };
+   for (const auto &mode : modes) {
+      require(multisample_type_mask(mode.available)==mode.mask,"D3D9 FORMATOP sample-type bits");
+      require(multisample_quality_levels(mode.available,1)==mode.levels,"NONMASKABLE quality count");
+      for (uint32_t quality=0;quality<mode.levels;++quality)
+         require(multisample_count(mode.available,1,quality)==mode.counts[quality],"NONMASKABLE quality selects actual sample count");
+      require(!multisample_count(mode.available,1,mode.levels),"quality index past available modes rejected");
+      for (uint32_t type : {0u,1u,2u,4u,8u,3u,5u,16u,UINT32_MAX})
+         require(!multisample_count(mode.available,type,UINT32_MAX),"oversized quality never wraps to a mode");
+   }
+   require(multisample_count(15,0,0)==1 && !multisample_count(15,0,1),"NONE has exactly its single-sample mode");
+   require(multisample_count(15,2,0)==2 && multisample_count(15,4,0)==4 && multisample_count(15,8,0)==8,"explicit maskable sample counts");
+   for (uint32_t type : {3u,5u,6u,7u,9u,16u,UINT32_MAX})
+      require(!multisample_quality_levels(15,type) && !multisample_count(15,type,0),"unsupported sample counts rejected");
+}
+
 void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
    vertex_input_controls(nullptr);
@@ -953,6 +977,7 @@ void legacy9_shader_contracts() {
    texture_layout_controls();
    texture_volume_controls();
    texture_block_controls();
+   multisample_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
@@ -971,6 +996,7 @@ int main(int argc, char **argv) {
    texture_layout_controls();
    texture_volume_controls();
    texture_block_controls();
+   multisample_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);

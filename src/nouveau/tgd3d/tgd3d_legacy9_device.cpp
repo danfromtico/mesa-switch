@@ -35,7 +35,7 @@ HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool 
    desc.BindFlags = !staging && res->target ? D3D10_DDI_BIND_RENDER_TARGET : 0;
    if (!staging && res->depthTarget) desc.BindFlags |= D3D10_DDI_BIND_DEPTH_STENCIL;
    const bool presentable = res->format == DXGI_FORMAT_B8G8R8A8_UNORM || res->format == DXGI_FORMAT_B8G8R8X8_UNORM;
-   if (!staging && (shared || displayable || (res->target && runtime && presentable))) {
+   if (!staging && res->samples == 1 && (shared || displayable || (res->target && runtime && presentable))) {
       // A standalone D3D9 render target may become the source of a windowed
       // Present. Keep its real allocation associated with the runtime handle.
       // The runtime controls whether that resource can be opened by another process.
@@ -44,7 +44,8 @@ HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool 
    }
    desc.MapFlags = staging ? D3D10_DDI_CPU_ACCESS_READ | D3D10_DDI_CPU_ACCESS_WRITE : 0;
    desc.Format = res->format;
-   desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
+   desc.SampleDesc.Count = staging ? 1 : res->samples;
+   desc.MipLevels = desc.ArraySize = 1;
    dev->graphics.pfnCreateResource(dev->handle(), &desc, storage, {runtime});
    return dev->error;
 }
@@ -148,8 +149,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    if (!first.Width || !first.Height || first.Width > limit || first.Height > limit ||
        first.Width > UINT_MAX / 4 || first.Width > INT_MAX || first.Height > INT_MAX)
       return E_INVALIDARG;
-   if (args->SurfCount != 1 || args->MipLevels > 1 || first.Depth > 1 ||
-       args->MultisampleType != D3DDDIMULTISAMPLE_NONE || args->MultisampleQuality)
+   if (args->SurfCount != 1 || args->MipLevels > 1 || first.Depth > 1)
       return D3DERR_NOTAVAILABLE;
    D3DDDI_RESOURCEFLAGS supported{};
    supported.RenderTarget = supported.HintStatic = supported.WriteOnly = supported.NotLockable = 1;
@@ -180,6 +180,16 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
         args->Pool != D3DDDIPOOL_NONLOCALVIDMEM) || (system && (args->Flags.RenderTarget || args->Flags.SharedResource || displayable)))
       return D3DERR_NOTAVAILABLE;
    if ((args->Flags.SharedResource || displayable) && !args->hResource) return E_INVALIDARG;
+   UINT samples = 1;
+   if (args->MultisampleType != D3DDDIMULTISAMPLE_NONE) {
+      if (system || (!depth && !args->Flags.RenderTarget) || args->Flags.SharedResource || displayable || first.pSysMem ||
+          args->Format == D3DDDIFMT_D16_LOCKABLE || args->Format == D3DDDIFMT_D32F_LOCKABLE)
+         return D3DERR_NOTAVAILABLE;
+      const UINT available = target_sample_counts(dev->slot.state->adapter, format,
+         depth ? D3D10_DDI_BIND_DEPTH_STENCIL : D3D10_DDI_BIND_RENDER_TARGET);
+      samples = multisample_count(available, UINT(args->MultisampleType), args->MultisampleQuality);
+      if (!samples) return D3DERR_NOTAVAILABLE;
+   } else if (args->MultisampleQuality) return D3DERR_NOTAVAILABLE;
    const UINT pixelBytes = format_info(format)->bytes;
    if (first.Width > UINT_MAX / pixelBytes) return E_INVALIDARG;
    if (first.pSysMem && (first.SysMemPitch < first.Width * pixelBytes ||
@@ -190,6 +200,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    res->owner = dev;
    res->width = first.Width;
    res->height = first.Height;
+   res->samples = samples;
    res->format = format;
    res->colorFormat = description;
    res->system = system;
@@ -197,7 +208,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    res->depthTarget = depth;
    res->stencil = args->Format == D3DDDIFMT_D24S8;
    res->externallyWritable = args->Flags.SharedResource || displayable;
-   res->lockable = !args->Flags.NotLockable;
+   res->lockable = samples == 1 && !args->Flags.NotLockable;
    if (depth) res->lockable = !args->Flags.NotLockable &&
       (args->Format == D3DDDIFMT_D16_LOCKABLE || args->Format == D3DDDIFMT_D32F_LOCKABLE);
    if (first.pSysMem && depth && !res->lockable) return D3DERR_NOTAVAILABLE;
@@ -454,6 +465,7 @@ HRESULT color_shadow(Surface *res)
 
 HRESULT read_color(Surface *res, UINT sub, UINT flags, D3D10DDI_MAPPED_SUBRESOURCE *map)
 {
+   if (res->samples > 1) return D3DERR_NOTAVAILABLE;
    auto *dev = res->owner;
    if (!res->system) {
       const HRESULT hr = color_shadow(res);
@@ -478,6 +490,7 @@ HRESULT APIENTRY blt(HANDLE h, const D3DDDIARG_BLT *args)
    }
    if (!src || !dst) return E_INVALIDARG;
    D3DDDI_BLTFLAGS allowed{}; allowed.Point = 1;
+   if (src->samples > 1 && dst->samples == 1) allowed.Linear = 1;
    if (args->Flags.Value & ~allowed.Value) return D3DERR_NOTAVAILABLE;
    return copy_color(dst, args->DstSubResourceIndex, args->DstRect,
                      src, args->SrcSubResourceIndex, args->SrcRect);
@@ -762,6 +775,21 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
       return E_INVALIDARG;
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
+   if (src->samples > 1 || dst->samples > 1) {
+      const RECT sourceBounds = src->bounds(srcSub), destBounds = dst->bounds(dstSub);
+      if (src->system || dst->system || !src->target || !dst->target ||
+          !EqualRect(&a, &sourceBounds) || !EqualRect(&b, &destBounds)) return D3DERR_NOTAVAILABLE;
+      if (src->samples == dst->samples) {
+         // The common multisample copy contract accepts whole subresources.
+         dev->graphics.pfnResourceCopyRegion(dev->handle(), dst->resource(), dstSub, 0, 0, 0,
+                                             src->resource(), srcSub, nullptr);
+      } else if (src->samples > 1 && dst->samples == 1) {
+         dev->graphics.pfnResourceResolveSubresource(dev->handle(), dst->resource(), dstSub,
+                                                     src->resource(), srcSub, src->format);
+      } else return D3DERR_NOTAVAILABLE;
+      if (SUCCEEDED(dev->error)) dst->shadowCurrent = false;
+      return dev->error;
+   }
    if (src->system && dst->system) {
       // The runtime performs SYSTEMMEM -> SYSTEMMEM copies after this callback.
       // Only GPU-backed staging surfaces can have outstanding work to wait for.

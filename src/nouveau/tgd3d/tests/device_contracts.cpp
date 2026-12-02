@@ -148,12 +148,14 @@ static void legacy9_depth_resources()
       LegacyDevice *owner;
       std::unordered_map<Resource *,std::vector<BYTE>> data;
       UINT creates,destroys,views,viewDestroys,copies,maps,unmaps,clears,colorClears;
+      UINT expectedSamples,resolves;
       UINT lastFlags,stencil;
       FLOAT depth;
       std::vector<View *> colorViews;
-      bool failResource,failView,failMap;
+      bool failResource,failView,failMap,failResolve;
    } seen;
    seen={};
+   seen.expectedSamples=1;
    Device graphics{};Adapter adapter{};graphics.adapter=&adapter;graphics.caps=&adapter.vk.caps;
    adapter.vk.caps.maxImageDimension2D=64;
    LegacyDevice device{};device.slot.state=&graphics;seen.owner=&device;
@@ -162,10 +164,11 @@ static void legacy9_depth_resources()
    device.graphics.pfnCreateResource=[](D3D10DDI_HDEVICE h,const D3D10DDIARG_CREATERESOURCE *desc,
          D3D10DDI_HRESOURCE output,D3D10DDI_HRTRESOURCE) APIENTRY {
       if(seen.failResource){seen.failResource=false;seen.owner->error=E_OUTOFMEMORY;return;}
-      CHECK(desc->ResourceDimension==D3D10DDIRESOURCE_TEXTURE2D && desc->MipLevels==1 && desc->ArraySize==1 && desc->SampleDesc.Count==1);
+      CHECK(desc->ResourceDimension==D3D10DDIRESOURCE_TEXTURE2D && desc->MipLevels==1 && desc->ArraySize==1 && desc->SampleDesc.Count==seen.expectedSamples);
       auto *r=new(output.pDrvPrivate) Resource{};r->dev=D(h);r->dim=desc->ResourceDimension;r->kind=ResKind::Image;
       r->width=desc->pMipInfoList[0].TexelWidth;r->height=desc->pMipInfoList[0].TexelHeight;
       r->mips=r->arraySize=r->depth=1;r->format=desc->Format;r->bind=desc->BindFlags;r->usage=desc->Usage;
+      r->samples=VkSampleCountFlagBits(desc->SampleDesc.Count);
       CHECK(desc->Usage==D3D10_DDI_USAGE_STAGING ? !desc->BindFlags : (desc->BindFlags==D3D10_DDI_BIND_DEPTH_STENCIL || desc->BindFlags==D3D10_DDI_BIND_RENDER_TARGET));
       const UINT bytes=format_info(r->format)->bytes;seen.data[r].resize(r->width*r->height*bytes);
       if(desc->pInitialDataUP) for(UINT y=0;y<r->height;++y) std::memcpy(seen.data[r].data()+y*r->width*bytes,
@@ -199,7 +202,11 @@ static void legacy9_depth_resources()
    };
    device.graphics.pfnResourceCopyRegion=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE dst,UINT sub,UINT x,UINT y,UINT z,
          D3D10DDI_HRESOURCE src,UINT subSrc,const D3D10_DDI_BOX *box) APIENTRY {
-      auto *a=R(src),*b=R(dst);CHECK(!sub && !subSrc && !z && box && a->format==b->format);
+      auto *a=R(src),*b=R(dst);CHECK(!sub && !subSrc && !z && a->format==b->format);
+      if (!box) {
+         CHECK(a->samples>1 && a->samples==b->samples && !x && !y);
+         seen.data.at(b)=seen.data.at(a);++seen.copies;return;
+      }
       const UINT bytes=format_info(a->format)->bytes;
       for(UINT row=0;row<UINT(box->bottom-box->top);++row) std::memcpy(seen.data.at(b).data()+((y+row)*b->width+x)*bytes,
          seen.data.at(a).data()+((box->top+row)*a->width+box->left)*bytes,(box->right-box->left)*bytes);
@@ -291,10 +298,65 @@ static void legacy9_depth_resources()
    CHECK(graphics.rtv[0] && graphics.rtv[1] && graphics.rtv[3]);
    CHECK(table.pfnDestroyResource(&device,depth)==S_OK && !graphics.dsv && graphics.rtv[0] && graphics.rtv[1] && graphics.rtv[3]);
    for(UINT i:{0u,1u,3u}) CHECK(table.pfnDestroyResource(&device,colors[i])==S_OK && !device.targets[i] && !graphics.rtv[i]);
+   adapter.vk.caps.sampleLocations=adapter.vk.caps.sampleRateShading=true;
+   adapter.vk.vk.GetPhysicalDeviceImageFormatProperties2=[](VkPhysicalDevice,const VkPhysicalDeviceImageFormatInfo2 *q,
+         VkImageFormatProperties2 *p) VKAPI_CALL -> VkResult {
+      CHECK(q->type==VK_IMAGE_TYPE_2D && q->tiling==VK_IMAGE_TILING_OPTIMAL);
+      CHECK(q->usage&(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT));
+      p->imageFormatProperties.sampleCounts=VK_SAMPLE_COUNT_1_BIT|VK_SAMPLE_COUNT_2_BIT|VK_SAMPLE_COUNT_4_BIT|VK_SAMPLE_COUNT_8_BIT;
+      return VK_SUCCESS;
+   };
+   create.Format=D3DDDIFMT_A8R8G8B8;create.Flags.Value=0;create.Flags.RenderTarget=1;
+   create.MultisampleType=D3DDDIMULTISAMPLE_NONMASKABLE;
+   for(UINT quality=0;quality<3;++quality) {
+      create.hResource=nullptr;create.MultisampleQuality=quality;seen.expectedSamples=2u<<quality;
+      CHECK(table.pfnCreateResource2(&device,&create)==S_OK);
+      auto *res=static_cast<Surface *>(create.hResource);
+      CHECK(res->samples==seen.expectedSamples && R(res->resource())->samples==res->samples && !res->lockable);
+      D3DDDIARG_LOCK lock{};lock.hResource=res;lock.Flags.ReadOnly=1;
+      CHECK(table.pfnLock(&device,&lock)==D3DERR_INVALIDCALL);
+      CHECK(table.pfnDestroyResource(&device,res)==S_OK);
+   }
+   create.hResource=nullptr;create.MultisampleQuality=3;
+   CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
+   create.MultisampleType=D3DDDIMULTISAMPLE_4_SAMPLES;create.MultisampleQuality=1;
+   CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
+   create.MultisampleQuality=0;seen.expectedSamples=4;
+   CHECK(table.pfnCreateResource2(&device,&create)==S_OK);auto *multi=static_cast<Surface *>(create.hResource);
+   create.hResource=nullptr;CHECK(table.pfnCreateResource2(&device,&create)==S_OK);auto *copyTarget=static_cast<Surface *>(create.hResource);
+   create.hResource=nullptr;create.MultisampleType=D3DDDIMULTISAMPLE_NONE;seen.expectedSamples=1;
+   CHECK(table.pfnCreateResource2(&device,&create)==S_OK);auto *single=static_cast<Surface *>(create.hResource);
+   device.graphics.pfnResourceResolveSubresource=[](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE dst,UINT dstSub,
+         D3D10DDI_HRESOURCE src,UINT srcSub,DXGI_FORMAT format) APIENTRY {
+      CHECK(!dstSub && !srcSub && R(src)->samples==4 && R(dst)->samples==1 && format==DXGI_FORMAT_B8G8R8A8_UNORM);
+      ++seen.resolves;
+      if(seen.failResolve){seen.failResolve=false;seen.owner->error=E_OUTOFMEMORY;}
+   };
+   D3DDDIARG_BLT blt{};blt.hSrcResource=multi;blt.hDstResource=single;blt.SrcRect=blt.DstRect={0,0,32,32};blt.Flags.Linear=1;
+   seen.failResolve=true;single->shadowCurrent=true;
+   CHECK(table.pfnBlt(&device,&blt)==E_OUTOFMEMORY && single->shadowCurrent && seen.resolves==1);
+   CHECK(table.pfnBlt(&device,&blt)==S_OK && !single->shadowCurrent && seen.resolves==2);
+   blt.SrcRect.right=blt.DstRect.right=16;
+   CHECK(table.pfnBlt(&device,&blt)==D3DERR_NOTAVAILABLE && seen.resolves==2);
+   blt.SrcRect=blt.DstRect={0,0,32,32};blt.hSrcResource=single;blt.hDstResource=multi;blt.Flags.Value=0;
+   CHECK(table.pfnBlt(&device,&blt)==D3DERR_NOTAVAILABLE && seen.resolves==2);
+   blt.hSrcResource=multi;blt.hDstResource=copyTarget;const UINT priorCopies=seen.copies;
+   CHECK(table.pfnBlt(&device,&blt)==S_OK && seen.copies==priorCopies+1);
+   for(auto *res:{multi,copyTarget,single}) CHECK(table.pfnDestroyResource(&device,res)==S_OK);
+   create.hResource=nullptr;create.MultisampleType=D3DDDIMULTISAMPLE_4_SAMPLES;seen.expectedSamples=4;
+   adapter.vk.caps.sampleLocations=false;
+   CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
+   adapter.vk.caps.sampleLocations=true;create.Format=D3DDDIFMT_D16;create.Flags.Value=0;create.Flags.ZBuffer=1;
+   CHECK(table.pfnCreateResource2(&device,&create)==S_OK);auto *msDepth=static_cast<Surface *>(create.hResource);
+   CHECK(msDepth->samples==4 && !msDepth->lockable && R(msDepth->resource())->samples==4);
+   CHECK(table.pfnDestroyResource(&device,msDepth)==S_OK);
+   create.hResource=nullptr;create.Format=D3DDDIFMT_D16_LOCKABLE;
+   CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
    CHECK(seen.data.empty() && seen.creates==seen.destroys && seen.views==seen.viewDestroys && seen.maps==seen.unmaps);
    destroy_draw_state(&device);
    std::puts("PASS: native legacy9 depth formats, binding lifetime, lock pitches, clear masks and allocation failure/retry (CPU substitutes)");
    std::puts("PASS: legacy9 MRT independent bindings, viewport reset scope, atomic clear validation and slot-specific resource lifetime (CPU substitutes)");
+   std::puts("PASS: legacy9 MSAA quality mapping, non-lockable attachments, resolve/copy dispatch and failure retry (CPU substitutes)");
 }
 
 static void legacy9_upload_contracts(HANDLE device, const D3DDDI_DEVICEFUNCS &table)

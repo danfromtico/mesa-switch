@@ -6,6 +6,26 @@
 
 using namespace tgd3d;
 
+VkSampleCountFlags tgd3d::legacy9::target_sample_counts(Adapter *adapter, DXGI_FORMAT format, UINT bind)
+{
+   if (!adapter || !adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2) return 0;
+   const auto &caps = adapter->vk.caps;
+   const auto *info = format_info(format);
+   if (!info || (info->flags & (FMT_BC | FMT_NO_VIEW | FMT_NV12)) ||
+       (format == DXGI_FORMAT_B4G4R4A4_UNORM && !caps.formatA4R4G4B4) ||
+       (format == DXGI_FORMAT_A8_UNORM && !caps.formatA8)) return 0;
+   VkPhysicalDeviceImageFormatInfo2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2};
+   query.format = info->vk; query.type = VK_IMAGE_TYPE_2D; query.tiling = VK_IMAGE_TILING_OPTIMAL;
+   query.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+   if (bind & D3D10_DDI_BIND_RENDER_TARGET) query.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+   if (bind & D3D10_DDI_BIND_DEPTH_STENCIL) query.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+   VkImageFormatProperties2 properties{VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2};
+   if (adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &query, &properties) != VK_SUCCESS)
+      return 0;
+   const UINT allowed = caps.sampleLocations && caps.sampleRateShading ? 1u | multisample_counts : 1u;
+   return properties.imageFormatProperties.sampleCounts & allowed;
+}
+
 namespace {
 
 enum Operation : uint32_t { Open = 1, Capabilities, DeviceCreation, Close };
@@ -69,10 +89,12 @@ UINT texture_color_formats(Adapter *adapter, FORMATOP *formats, UINT count)
       query.type = VK_IMAGE_TYPE_2D; query.tiling = VK_IMAGE_TILING_OPTIMAL;
       const VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
       query.usage = usage;
-      const auto supported = [&]() {
+      const auto supported = [&](VkSampleCountFlags *samples = nullptr) {
          VkImageFormatProperties2 properties{VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2};
-         return adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &query, &properties) == VK_SUCCESS &&
+         const bool valid = adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &query, &properties) == VK_SUCCESS &&
             (properties.imageFormatProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT);
+         if (samples) *samples = valid ? properties.imageFormatProperties.sampleCounts : 0;
+         return valid;
       };
       if (!supported()) continue;
       DWORD operations = FORMATOP_TEXTURE;
@@ -82,9 +104,15 @@ UINT texture_color_formats(Adapter *adapter, FORMATOP *formats, UINT count)
       query.flags = 0; query.type = VK_IMAGE_TYPE_3D;
       if (supported()) operations |= FORMATOP_VOLUMETEXTURE;
       query.type = VK_IMAGE_TYPE_2D;
+      UINT msTypes = 0;
       if (entry.target && (entry.format != DXGI_FORMAT_A8_UNORM || adapter->vk.caps.formatA8)) {
          query.usage = usage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-         if (supported()) operations |= FORMATOP_OFFSCREEN_RENDERTARGET | FORMATOP_SAME_FORMAT_RENDERTARGET;
+         VkSampleCountFlags samples = 0;
+         if (supported(&samples)) {
+            operations |= FORMATOP_OFFSCREEN_RENDERTARGET | FORMATOP_SAME_FORMAT_RENDERTARGET;
+            if (adapter->vk.caps.sampleLocations && adapter->vk.caps.sampleRateShading)
+               msTypes = legacy9::multisample_type_mask(samples);
+         }
       }
       const DXGI_FORMAT srgb = legacy9::color_srgb_format(entry.format);
       if (srgb != DXGI_FORMAT_UNKNOWN) {
@@ -92,9 +120,9 @@ UINT texture_color_formats(Adapter *adapter, FORMATOP *formats, UINT count)
          if (supported()) operations |= FORMATOP_SRGBREAD;
       }
       if (i < presentCount) {
-         if (formats) formats[i].Operations |= operations;
+         if (formats) { formats[i].Operations |= operations; formats[i].BltMsTypes = msTypes; }
       } else {
-         if (formats) formats[count] = {entry.legacy, operations, 0, 0, 0};
+         if (formats) formats[count] = {entry.legacy, operations, 0, msTypes, 0};
          ++count;
       }
    }
@@ -117,7 +145,10 @@ UINT display_formats(Adapter *adapter, FORMATOP *formats)
       VkImageFormatProperties2 properties{VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2};
       if (adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &image, &properties) != VK_SUCCESS ||
           !(properties.imageFormatProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT)) continue;
-      if (formats) formats[count] = {format.legacy, FORMATOP_ZSTENCIL | FORMATOP_ZSTENCIL_WITH_ARBITRARY_COLOR_DEPTH, 0, 0, 0};
+      const bool lockable = format.legacy == D3DDDIFMT_D16_LOCKABLE || format.legacy == D3DDDIFMT_D32F_LOCKABLE;
+      const UINT msTypes = !lockable && adapter->vk.caps.sampleLocations && adapter->vk.caps.sampleRateShading ?
+         legacy9::multisample_type_mask(properties.imageFormatProperties.sampleCounts) : 0;
+      if (formats) formats[count] = {format.legacy, FORMATOP_ZSTENCIL | FORMATOP_ZSTENCIL_WITH_ARBITRARY_COLOR_DEPTH, 0, msTypes, 0};
       ++count;
    }
    return count;
@@ -143,6 +174,31 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
          result = S_OK;
       } else result = E_INVALIDARG;
       break;
+   }
+   case D3DDDICAPS_GETMULTISAMPLEQUALITYLEVELS: {
+      if (!query->pData || query->DataSize != sizeof(DDIMULTISAMPLEQUALITYLEVELSDATA)) {
+         result = E_INVALIDARG; break;
+      }
+      auto &levels = *static_cast<DDIMULTISAMPLEQUALITYLEVELSDATA *>(query->pData);
+      DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
+      UINT bind = D3D10_DDI_BIND_RENDER_TARGET;
+      if (const auto *color = legacy9::color_format(levels.Format)) {
+         if (color->target) format = color->format;
+      } else {
+         bind = D3D10_DDI_BIND_DEPTH_STENCIL;
+         switch (levels.Format) {
+         case D3DDDIFMT_D16: case D3DDDIFMT_D16_LOCKABLE: format = DXGI_FORMAT_D16_UNORM; break;
+         case D3DDDIFMT_D24S8: case D3DDDIFMT_D24X8: format = DXGI_FORMAT_D24_UNORM_S8_UINT; break;
+         case D3DDDIFMT_D32F_LOCKABLE: format = DXGI_FORMAT_D32_FLOAT; break;
+         default: break;
+         }
+      }
+      // Scanout/shared MSAA remains unavailable; windowed rendering resolves
+      // an ordinary multisample attachment into the existing present surface.
+      UINT available = levels.Flip ? 0 : legacy9::target_sample_counts(adapter, format, bind);
+      if (levels.Format == D3DDDIFMT_D16_LOCKABLE || levels.Format == D3DDDIFMT_D32F_LOCKABLE) available &= 1u;
+      levels.QualityLevels = legacy9::multisample_quality_levels(available, UINT(levels.MsType));
+      result = S_OK; break;
    }
    case D3DDDICAPS_GETD3DQUERYCOUNT:
       result = write(*query, UINT(0));
@@ -198,6 +254,8 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       caps.SrcBlendCaps |= D3DPBLENDCAPS_BOTHSRCALPHA | D3DPBLENDCAPS_BOTHINVSRCALPHA;
       caps.RasterCaps = D3DPRASTERCAPS_SCISSORTEST | D3DPRASTERCAPS_SLOPESCALEDEPTHBIAS;
       if (adapter->vk.caps.exactUnormDepthBias) caps.RasterCaps |= D3DPRASTERCAPS_DEPTHBIAS;
+      if (adapter->vk.caps.sampleLocations && adapter->vk.caps.sampleRateShading)
+         caps.RasterCaps |= D3DPRASTERCAPS_MULTISAMPLE_TOGGLE;
       caps.ZCmpCaps = D3DPCMPCAPS_NEVER | D3DPCMPCAPS_LESS | D3DPCMPCAPS_EQUAL | D3DPCMPCAPS_LESSEQUAL |
          D3DPCMPCAPS_GREATER | D3DPCMPCAPS_NOTEQUAL | D3DPCMPCAPS_GREATEREQUAL | D3DPCMPCAPS_ALWAYS;
       caps.StencilCaps = D3DSTENCILCAPS_KEEP | D3DSTENCILCAPS_ZERO | D3DSTENCILCAPS_REPLACE |
@@ -211,12 +269,6 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       result = write(*query, caps);
       break;
    }
-   case D3DDDICAPS_GETMULTISAMPLEQUALITYLEVELS:
-      if (query->pData && query->DataSize == sizeof(DDIMULTISAMPLEQUALITYLEVELSDATA)) {
-         static_cast<DDIMULTISAMPLEQUALITYLEVELSDATA *>(query->pData)->QualityLevels = 0;
-         result = S_OK;
-      } else result = E_INVALIDARG;
-      break;
    default:
       break;
    }

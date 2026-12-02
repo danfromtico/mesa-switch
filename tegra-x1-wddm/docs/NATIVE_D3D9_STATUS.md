@@ -1286,3 +1286,46 @@ Edge/WebGL faults remain open.
 This is a Lite offscreen resource subset. Ordinary D3D9/9Ex entry, presentation,
 games, remaining functionality and Q35 promotion/publication are still pending.
 See [portable resource evidence](q35-resource-batch-20261202/gpu-qualified.json).
+
+## MSAA and resolve — local implementation, hardware pending
+
+The legacy bridge now creates ordinary non-lockable color/depth attachments with
+2/4/8 samples when the physical image query supports the requested format.
+Explicit sample types expose one standard pattern; NONMASKABLE quality indices
+enumerate the available counts. FORMATOP BltMsTypes and the quality-level query
+use the real supported counts. Scanout/shared multisample resources and lockable
+depth formats remain rejected, with no flip-MS declaration. A multisample
+backbuffer must resolve into the existing single-sample presentation surface;
+ordinary runtime acceptance is still pending.
+
+The resource copy bridge dispatches whole-surface, matching-format resolves to
+the existing ResourceResolveSubresource implementation, and equal-sample whole
+copies to ResourceCopyRegion. It retains the common submission/dependency and
+retirement behavior; failed resolves preserve the destination mirror state.
+Partial MSAA copies, single-to-multisample uploads and direct CPU readback/Lock
+remain unavailable. Applications resolve first before ordinary readback.
+
+Sample-count mismatches among color and depth attachments fail before drawing.
+MULTISAMPLEMASK reaches the common blend/sample-mask state and is ignored for a
+single-sample target as required. MULTISAMPLEANTIALIAS false selects the existing
+center sample-location commands without changing image identity or shader
+variants. The private legacy rasterizer flag defaults false for public D3D10/11
+objects. Duplicate states preserve pending work; changing the AA mode closes an
+active multisample rendering pass, while single-sample state changes do not.
+Semantics follow the [D3D9 render states](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3drenderstatetype),
+[FORMATOP sample-bit convention](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ksmedia/ns-ksmedia-_ddpixelformat)
+and [quality-level contract](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_ddimultisamplequalitylevelsdata).
+
+Both optimized and ASan/UBSan host runs pass 82,360 assertions and 53 shader
+fixtures. All prior SPIR-V/IR and both compiler archives are byte-identical.
+The complete x86 development build passes, including the compiled native DDI
+allocation/quality/resolve/failure and sample-mask/center/mismatch controls.
+These native controls have **not** run on Windows. The first development build
+found the old unconditional-zero quality handler duplicated below the new one;
+removing that obsolete case corrected the compile failure, whose log is retained.
+
+The user has the device after the completed resource batch. There is no SSH or
+hardware work for this candidate. ARM64/ARM64EC builds, full ARM64X assembly,
+Windows execution and GPU reference pixels remain pending. Related queries are
+next local work; affected architectures and hardware cases will be grouped after
+the batch stabilizes. This increment does not complete Q35 or change its baseline.

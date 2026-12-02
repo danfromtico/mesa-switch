@@ -2984,6 +2984,12 @@ static void msaa_draw_resolve_contract()
    };
    target.samples = VK_SAMPLE_COUNT_4_BIT;
    t.pfnDraw({&dev}, 3, 0); CHECK(!setErrorCalls && rasterSamples == 4 && !forced && !locationEnable);
+   RasterizerState legacy{}; legacy.legacyCenterSamples = true;
+   t.pfnSetRasterizerState({&dev}, {&legacy});
+   t.pfnDraw({&dev}, 3, 0); CHECK(!setErrorCalls && locationEnable && locationCount == 4 && !target.centeredSamples);
+   legacy.legacyCenterSamples = false; dev.dirty |= DIRTY_RASTERIZER;
+   t.pfnDraw({&dev}, 3, 0); CHECK(!locationEnable && !forced && rasterSamples == 4);
+   t.pfnSetRasterizerState({&dev}, {});
    end_rendering(&dev); target.centeredSamples = true;
    t.pfnDraw({&dev}, 3, 0); CHECK(locationEnable && locationCount == 4);
    RasterizerState rs; rs.forceSampleCount = true;

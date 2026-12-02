@@ -302,6 +302,8 @@ struct RasterizerState {
    D3D10_DDI_RASTERIZER_DESC desc;
    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
    bool forceSampleCount = false;
+   // D3D9 can turn antialiasing off without replacing its multisample buffer.
+   bool legacyCenterSamples = false;
    // Legacy9 supplies a floating-point absolute offset. The legacy state
    // setter converts it for the bound depth format; D3D10/11 keeps its INT.
    float depthBiasUnorm = 0.0f;

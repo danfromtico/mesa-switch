@@ -1,0 +1,38 @@
+{
+  "status": "local-host-and-x86-build-passed",
+  "source_content": "e46e34d7b75c7a5c9a9d967db87d0d506664ecb451d23560deffeb1a1bbfcaf6",
+  "source_files": {
+    "src/nouveau/tgd3d/tests/contracts.cpp": "0326b20cfedfef2b11f5dbb2973eb5d4c66673d6e400ecdfb9c0587e2bb3d7a9",
+    "src/nouveau/tgd3d/tests/device_contracts.cpp": "10019daf2b737e1ee0fc43bff637a2437dbd6409cca99bf85300fb966c87ac95",
+    "src/nouveau/tgd3d/tests/legacy9_shader_contracts.cpp": "f781d1b8a853705a4a9779ee271560012559f5019d739917c6ffb165d03ab654",
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "74ad002ce0b94b1fc23ae4ef22ad1d0ebed0c14c5e9e724713ebac0076e1064b",
+    "src/nouveau/tgd3d/tests/test-legacy9-shader-host.py": "5b4b58ff6eec759bedbdfc3423f237527af0d1520a265e38038a073fbc5fe22b",
+    "src/nouveau/tgd3d/tgd3d.h": "1787f04ac3ad061cb56f676d744392057a1cc581dfddf47d7cbd6283062e98cd",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp": "4f97ac6797c7127c33a2c4ecd20b8cda194fc9a14c0584e82d553aac4b269453",
+    "src/nouveau/tgd3d/tgd3d_legacy9.cpp": "3a868e934d68c836a060f47b9cbadaccf728a6d0f79764547987dd9f0bca2d83",
+    "src/nouveau/tgd3d/tgd3d_legacy9.h": "033232779d8cfa1fe4ec8f100beba3d45840459699d5f08b810e14a06251e863",
+    "src/nouveau/tgd3d/tgd3d_legacy9_device.cpp": "db07cfd34411f3f6efad426be5f401eb42164888f7eb9e47cf6640bbba37e6ff",
+    "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "393349fab868e624e51fb1b5ce19c2e945708fa1da12600d135510f657564007",
+    "src/nouveau/tgd3d/tgd3d_legacy9_multisample.h": "7b2b64f10e5f731596d3712a5f840dfa41f9d7fcc4a41df154a53edebd179365"
+  },
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/msaa-dev-v3-qualified.json",
+    "sha256": "6e306772065569036481879011d100bb5aef5ea74a420968aed551038adde3b1"
+  },
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/msaa-host-qualified.json",
+    "sha256": "440a5e51049db07379a6042a95b015a06469daaec6a907aef0e1ee0a9a713411"
+  },
+  "failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/msaa-dev-v1-failure.json",
+    "sha256": "4689a4bf3df21f0d6861bc736b1429713c4a301f6b26e8f51229cf9732cdcebc"
+  },
+  "v2_to_v3_changed_outputs": [
+    "tgd3d-contracts.exe"
+  ],
+  "windows_executed": false,
+  "hardware_executed": false,
+  "arm64_arm64ec_pending": true,
+  "full_arm64x_pending": true,
+  "scope": "Local MSAA/resolve implementation only;native DDI controls compiled but not run. Device remains with user."
+}

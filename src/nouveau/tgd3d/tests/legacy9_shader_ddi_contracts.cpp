@@ -2153,6 +2153,20 @@ void native_depth_states()
    extra.locked=true;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.locked=false;
    extra.width=95;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.width=96;
    extra.height=63;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.height=64;
+   extra.samples=4;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.samples=1;
+   depth.samples=4;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);
+   f.target.samples=extra.samples=4;
+   CHECK(set(D3DRS_MULTISAMPLEMASK,5)==S_OK && render()==S_OK && f.device.sampleMask==5);
+   f.device.dirty=DIRTY_TEXTURES;
+   CHECK(set(D3DRS_MULTISAMPLEMASK,5)==S_OK && f.device.dirty==DIRTY_TEXTURES);
+   CHECK(set(D3DRS_MULTISAMPLEANTIALIAS,FALSE)==S_OK && render()==S_OK && f.device.rasterizer->legacyCenterSamples);
+   f.device.dirty=DIRTY_TEXTURES;
+   CHECK(set(D3DRS_MULTISAMPLEANTIALIAS,FALSE)==S_OK && f.device.dirty==DIRTY_TEXTURES);
+   CHECK(set(D3DRS_MULTISAMPLEANTIALIAS,17)==S_OK && render()==S_OK && !f.device.rasterizer->legacyCenterSamples);
+   CHECK(set(D3DRS_MULTISAMPLEMASK,0)==S_OK && render()==S_OK && f.device.sampleMask==0);
+   f.target.samples=extra.samples=depth.samples=1;
+   CHECK(render()==S_OK && f.device.sampleMask==UINT_MAX); // D3D9 ignores the mask on single-sample targets.
+   CHECK(set(D3DRS_MULTISAMPLEMASK,UINT_MAX)==S_OK);
    CHECK(render()==S_OK);f.legacy.targets[3]=nullptr;
    bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK);
    f.legacy.surfaces=depth.next;reinterpret_cast<View *>(depth.view)->~View();
