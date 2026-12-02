@@ -1,0 +1,38 @@
+{
+  "parent": "e866d98a3759cafaa3521899230032b571419543",
+  "source_content": "a22f23b8a7b06ed81a3d253452efe696260c9a1dce06e8df7f4d0f2461ae6c94",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/sm2-extended-dev-v1-source.json",
+    "sha256": "1a0d564cd9ef658366318a569b1b3157689f02ed6954d62a7d85c6ab55548cc8"
+  },
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/sm2-extended-host-dev-v3/manifest.json",
+    "sha256": "d2f137eb39a5f2729233879ce9bc749674849f3c8c6de0a4ff1ae4792e3c78bf"
+  },
+  "fixtures": 188,
+  "cpu_assertions": 109800,
+  "predicate_numeric_cases": 128,
+  "changes": [
+    "Allow VS2 r12-r31 and SM2 predicate registers, SETP/BREAKP, conditional MOV and predicate flow. Keep VS1 temporary and SM3-only TEXLDL limits.",
+    "Reject relative/reserved/modifier bits in instruction predicate operands; valid per-component predication remains allowed.",
+    "SM2 predicate numeric checks use disabled fixed fog in a separate oracle module. Emitted SPIR-V retains production dynamic fog."
+  ],
+  "retained_failures": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/sm2-extended-host-dev-v1/controls.stderr",
+      "sha256": "3cccc798de6a872da4d0adfb9ac36e21a25adab7ad076d11968094a24f3780be"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/sm2-extended-host-dev-v2/controls.stderr",
+      "sha256": "a0bb879b2d71f8d1bf4cbfd799b6d1a69a2d8a00e59dbfe800affdf3556f7152"
+    }
+  ],
+  "failure_explanation": "First test incorrectly treated p0.xyzw on a predicated MOV as an invalid flow swizzle and revealed missing invalid predicate-modifier checks; second test did not bind the SM2 fixed fog state. Fixed expectations/validation and isolated the fog-disabled numeric oracle.",
+  "sanitized_validation": false,
+  "target_build": false,
+  "windows_execution": false,
+  "device_access": false,
+  "published": false,
+  "batch_policy": "Fast CPU qualification only at this local checkpoint. Run sanitizer and complete target builds once the related SM3 semantic-declaration and public-cap work is stable. Latest three-ABI build is e866d98a3759 and does not qualify this new source.",
+  "next": "SM3 split semantic declarations are rejected by both validator and dxbc-spirv IoMap. Implement component-aware compiler/link handling and ordered patch identity; do not merely relax validator. Then align real public caps and ordinary D3D9/9Ex scenes, with clip coverage added to the combined GPU client."
+}

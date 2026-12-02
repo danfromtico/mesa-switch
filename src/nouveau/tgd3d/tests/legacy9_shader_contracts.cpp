@@ -57,11 +57,11 @@ struct Fixture { const char *name; ShaderStage stage; std::vector<uint32_t> code
 // Dynamic constants keep the control flow alive through legalization. The
 // constant variant is used separately to check the actual selected branches.
 Fixture predicate_flow(const char *name, ShaderStage stage, uint32_t opcode,
-                       uint32_t component, bool negate, bool constants = false) {
+                       uint32_t component, bool negate, bool constants = false, uint32_t major = 3) {
    const bool vs = stage == ShaderStage::Vertex;
-   Fixture f{name, stage, {vs ? 0xfffe0300u : 0xffff0300u}};
+   Fixture f{name, stage, {(vs ? 0xfffe0000u : 0xffff0000u) | (major << 8)}};
    auto emit = [&](std::initializer_list<uint32_t> words) { f.code.insert(f.code.end(), words); };
-   if (vs) emit({0x0200001f, 0x80000000, 0xe00f0000}); // dcl_position o0
+   if (vs && major == 3) emit({0x0200001f, 0x80000000, 0xe00f0000}); // dcl_position o0
    if (constants) {
       emit({0x05000051, 0xa00f0000, 0x3f800000, 0, 0x3f800000, 0}); // c0=(1,0,1,0)
       emit({0x05000051, 0xa00f0001, 0x3f000000, 0x3f000000, 0x3f000000, 0x3f000000});
@@ -72,7 +72,9 @@ Fixture predicate_flow(const char *name, ShaderStage stage, uint32_t opcode,
    emit({0x0301005e, 0xb00f1000, 0xa0e40000, 0xa0e40001}); // setp_gt p0,c0,c1
    emit({0x02000001, 0x800f0000, 0xa0e40002}); // mov r0,c2
    const uint32_t predicate = 0xb0001000 | (component * 0x55 << 16) | (negate ? 0x0d000000 : 0);
-   if (opcode == 0x28) {
+   if (opcode == 1) {
+      emit({0x13000001, 0x800f0000, predicate, 0xa0e40003}); // (p0.component) mov r0,c3
+   } else if (opcode == 0x28) {
       emit({0x01000028, predicate, 0x02000001, 0x800f0000, 0xa0e40003, 0x2b});
    } else if (opcode == 0x1a) {
       emit({0x0200001a, 0xa0e41000, predicate}); // callnz l0,p0.component
@@ -81,7 +83,7 @@ Fixture predicate_flow(const char *name, ShaderStage stage, uint32_t opcode,
       emit({0x01000026, 0xf0e40000}); // nested rep: break must target the inner loop
       emit({0x01000060, predicate, 0x02000001, 0x800f0000, 0xa0e40003, 0x27, 0x27});
    }
-   emit({0x02000001, vs ? 0xe00f0000u : 0x800f0800u, 0x80e40000});
+   emit({0x02000001, vs ? (major == 3 ? 0xe00f0000u : 0xc00f0000u) : 0x800f0800u, 0x80e40000});
    if (opcode == 0x1a) {
       emit({0x1c, 0x0100001e, 0xa0001000, 0x02000001, 0x800f0000, 0xa0e40003, 0x1c});
    }
@@ -214,6 +216,9 @@ const std::vector<Fixture> fixtures = {
       0x02000001, 0xc00f0000, 0x90e40000,
       0x0200001b, 0xf0000800, 0xf0e40000,
       0x03000002, 0xc00f0000, 0x90e40000, 0xa0e40000, 0x1d, 0xffff}},
+   {"vs_2_x_temp31", ShaderStage::Vertex, {0xfffe0200,
+      0x02000001, 0x800f001f, 0xa0e40000,
+      0x02000001, 0xc00f0000, 0x80e4001f, 0xffff}},
    {"vs_2_0_subroutine", ShaderStage::Vertex, {0xfffe0200,
       0x0200001f, 0x80000000, 0x900f0000,
       0x01000019, 0xa0e41000, 0x1c, 0x0100001e, 0xa0001000,
@@ -429,7 +434,25 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       require(file.good(), "legalized IR evidence write");
    }
    if (!std::strcmp(f.name, "vs_2_0_legacy_zero")) constant_position_oracle(*module);
-   if (expectedOutput) predicate_output_oracle(*module, f.stage, expectedOutput);
+   if (expectedOutput && f.stage == ShaderStage::Pixel && (f.code[0] & 0xff00) == 0x0200) {
+      // SM2 has the fixed fog epilogue. Evaluate predicate results with fog
+      // disabled, while retaining the unspecialized production SPIR-V below.
+      auto oracle = source->convert();
+      std::vector<ir::SsaDef> fogLoads;
+      for (const auto &op : *oracle) if (op.getOpCode() == ir::OpCode::eBufferLoad) {
+         const auto &descriptor = oracle->getOpForOperand(op, 0);
+         const auto &declaration = oracle->getOpForOperand(descriptor, 0);
+         if (uint32_t(declaration.getOperand(2)) == uint32_t(ShaderBuffer::Fog)) fogLoads.push_back(op.getDef());
+      }
+      for (auto def : fogLoads) {
+         const auto type = oracle->getOp(def).getType();
+         auto zero = ir::Op(ir::OpCode::eConstant, type);
+         for (uint32_t i = 0; i < type.computeFlattenedScalarCount(); ++i) zero.addOperand(0u);
+         oracle->rewriteDef(def, oracle->add(std::move(zero)));
+      }
+      ir::legalizeIr(*oracle, {});
+      predicate_output_oracle(*oracle, f.stage, expectedOutput);
+   } else if (expectedOutput) predicate_output_oracle(*module, f.stage, expectedOutput);
    for (auto [it, end] = module->getDeclarations(); it != end; ++it)
       if (it->getOpCode() == ir::OpCode::eDclInputBuiltIn)
          require(uint32_t(it->getOperand(1)) < uint32_t(ir::BuiltIn::eLegacyAlphaTest), "no legacy inputs escape lowering");
@@ -986,13 +1009,13 @@ void link_controls(const char *out) {
 }
 
 void predicate_controls(const char *out) {
-   for (auto stage : {ShaderStage::Vertex, ShaderStage::Pixel}) {
-      for (uint32_t opcode : {0x28u, 0x1au, 0x60u}) {
+   for (uint32_t major : {2u,3u}) for (auto stage : {ShaderStage::Vertex, ShaderStage::Pixel}) {
+      for (uint32_t opcode : {1u,0x28u,0x1au,0x60u}) {
          for (uint32_t component = 0; component < 4; ++component) {
             for (bool negate : {false, true}) {
                const std::string name = std::string(stage == ShaderStage::Vertex ? "vs" : "ps") +
-                  "_3_0_pred_oracle_" + std::to_string(opcode) + "_" + std::to_string(component) + (negate ? "_not" : "");
-               const auto f = predicate_flow(name.c_str(), stage, opcode, component, negate, true);
+                  "_" + std::to_string(major) + "_0_pred_oracle_" + std::to_string(opcode) + "_" + std::to_string(component) + (negate ? "_not" : "");
+               const auto f = predicate_flow(name.c_str(), stage, opcode, component, negate, true, major);
                // SETP has the known vector (true,false,true,false). IF/CALLNZ
                // select 3 when taken; BREAKP retains 2 when taken before MOV.
                const bool taken = (!(component & 1)) != negate;
@@ -1003,12 +1026,13 @@ void predicate_controls(const char *out) {
                   "newly accepted predicate sources use the exact bytecode identity; no older successful cache entry exists");
             }
          }
-         const auto original = predicate_flow("predicate_invalid", stage, opcode, 0, false);
+         const auto original = predicate_flow("predicate_invalid", stage, opcode, 0, false, false, major);
          const auto position = std::find(original.code.begin(), original.code.end(), 0xb0001000u);
          require(position != original.code.end(), "flow predicate operand located");
          const auto offset = size_t(position - original.code.begin());
          for (uint32_t invalid : {0xb0e41000u, 0xb0001001u, 0xb1001000u, 0xb0003000u,
                                  0xa0000000u, 0x90000000u, 0xb0005000u}) {
+            if (opcode == 1 && invalid == 0xb0e41000u) continue; // Per-component MOV predication permits p0.xyzw.
             auto bad = original;
             bad.code[offset] = invalid;
             ShaderError error;
@@ -1058,6 +1082,8 @@ void invalid_controls() {
    reject({0xfffe0300, 0x0200001f, 0x80000000, 0x900f0000,
                        0x0200001f, 0x80000000, 0x900f0000, 0xffff});
    reject({0xfffe0300, 0x02000001, 0xe00f0000, 0xa0e40100, 0xffff}); // c256
+   reject({0xfffe0200, 0x02000001, 0x800f0020, 0xa0e40000, 0x02000001, 0xc00f0000, 0x80e40020, 0xffff}); // r32
+   reject({0xfffe0101, 1, 0x800f000c, 0xa0e40000, 1, 0xc00f0000, 0x80e4000c, 0xffff}); // VS1 still has 12 temps
    reject({0xfffe0300, 0x03000001, 0xe00f0000, 0xa0e40000, 0, 0xffff}); // extra operand
    reject({0xfffe0300, 0xffff}); // missing declared POSITION0 would assert in the converter
    reject({0xfffe0300, 0xffff, 0}); // trailing bytes

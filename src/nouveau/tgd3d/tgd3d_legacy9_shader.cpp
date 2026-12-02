@@ -37,7 +37,7 @@ bool register_in_range(uint32_t token, const sm3::ShaderInfo &info)
    const uint32_t index = token & 0x7ff;
    uint32_t limit = 0;
    switch (register_type(token)) {
-   case RegisterType::eTemp: limit = vs ? (major < 3 ? 12 : 32) : major == 1 ? (minor < 4 ? 2 : 6) : 32; break;
+   case RegisterType::eTemp: limit = vs ? (major < 2 ? 12 : 32) : major == 1 ? (minor < 4 ? 2 : 6) : 32; break;
    case RegisterType::eInput: limit = vs ? 16 : major >= 3 ? 10 : 2; break;
    case RegisterType::eConst: limit = vs ? 256 : major >= 3 ? 224 : major == 2 ? 32 : 8; break;
    case RegisterType::eAddr: limit = vs ? 1 : major == 1 ? (minor < 4 ? 4 : 6) : major == 2 ? 8 : 0; break;
@@ -49,7 +49,7 @@ bool register_in_range(uint32_t token, const sm3::ShaderInfo &info)
    case RegisterType::eDepthOut: limit = !vs && major >= 2 ? 1 : 0; break;
    case RegisterType::eSampler: limit = vs ? (major >= 3 ? 4 : 0) : major >= 2 ? 16 : 0; break;
    case RegisterType::eLoop: limit = major >= 2 ? 1 : 0; break;
-   case RegisterType::ePredicate: limit = major >= 3 ? 1 : 0; break;
+   case RegisterType::ePredicate: limit = major >= 2 ? 1 : 0; break;
    case RegisterType::eMiscType: limit = !vs && major >= 3 ? 2 : 0; break;
    case RegisterType::eLabel: limit = major >= 2 ? 2048 : 0; break;
    default: return false; // SWVP c2048+ and internal-only register files are not HW bytecode.
@@ -90,7 +90,8 @@ bool opcode_stage(OpCode op, bool vs, uint32_t major, uint32_t minor)
    case OpCode::eBem: case OpCode::eTexDepth: return !vs && major == 1 && minor == 4;
    case OpCode::eTexKill: case OpCode::eTexLd: return !vs;
    case OpCode::eDsX: case OpCode::eDsY: case OpCode::eTexLdd: return !vs && major >= 2;
-   case OpCode::eTexLdl: case OpCode::eSetP: case OpCode::eBreakP: return major >= 3;
+   case OpCode::eTexLdl: return major >= 3;
+   case OpCode::eSetP: case OpCode::eBreakP: return major >= 2;
    case OpCode::eMova: return vs && major >= 2;
    case OpCode::eDcl: return vs || major >= 2;
    case OpCode::eDefI: case OpCode::eDefB:
@@ -279,10 +280,12 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
             }
          }
          if (operand.kind == OperandKind::eDstReg && shape.isPredicated()) {
-            if (major < 3 || pos == end || op == OpCode::eDcl || op == OpCode::eDef || op == OpCode::eDefI || op == OpCode::eDefB)
+            if (major < 2 || pos == end || op == OpCode::eDcl || op == OpCode::eDef || op == OpCode::eDefI || op == OpCode::eDefB)
                return false;
             const uint32_t predicate = code[pos++];
-            if (!register_in_range(predicate, info) || register_type(predicate) != RegisterType::ePredicate)
+            const uint32_t modifier = (predicate >> 24) & 15;
+            if (!register_in_range(predicate, info) || register_type(predicate) != RegisterType::ePredicate ||
+                (predicate & 0xe000u) || (modifier && modifier != uint32_t(sm3::OperandModifier::eNot)))
                return false;
          }
       }
