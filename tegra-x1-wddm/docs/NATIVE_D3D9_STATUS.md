@@ -848,7 +848,7 @@ archived and verified before the three transient controller roots were removed.
 Candidate artifacts and valid shader caches remain retained.
 
 
-## Multiple programmable vertex streams — CPU-qualified local candidate
+## Multiple programmable vertex streams — offscreen GPU-qualified candidate
 
 The next candidate replaces the single stream-zero binding with sixteen
 independent bindings, strides, offsets and owned snapshot buffers. Cached native
@@ -884,7 +884,41 @@ position, simultaneous sixteen-stream input, independent strides and offsets,
 16/32-bit signed-base indexing, UP mutation and return to resident data, zero
 stride, unused/missing inputs, and the stream-zero-only byte-offset DDIs. It also
 runs the 48 vertex images because the common legacy draw implementation changed.
-All four client architectures compile and pass PE inspection; these 77-image
-runs are not yet executed. The multi-stream UMD has separately been linked from
+All four client architectures pass the 77-image runs (308 images) on boot
+139701, including actual module hashes and complete normal cleanup. The
+[hardware receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/stream-trial-v1/stream-pixels-qualified.json)
+records this offscreen scope. Exact owner-selected restoration passed on
+139888; 331 files were archived and the transient controller root removed. The multi-stream UMD has separately been linked from
 the CPU-qualified objects into a signed complete ARM64X image, without rebuilding
 NVK or replacing the selected KMD.
+
+
+## Indexed hardware instancing — CPU-qualified local candidate
+
+The next candidate implements `SetStreamSourceFreq` for indexed geometry and
+per-instance data, using the existing common `DrawIndexedInstanced` /
+`DrawInstanced` commands and NVK vertex divisors. It validates flag combinations,
+nonzero counts, stream-zero ownership and the queried divisor capability.
+Instance data does not inherit the geometry's base-vertex/min-index offset.
+Bounds and borrowed snapshots use the number of instance records consumed by
+the divisor. Borrowed instance data preserves resident geometry/index buffers;
+geometry fallback retains a real instanced draw rather than looping on the CPU.
+
+Input layouts cache used-stream divisors. Instance-count changes, repeated state
+and unused-stream changes reuse the existing layout and shader identity; changed
+used divisors can return to a prior cached layout. No shader ABI/cache-key or
+NVK/KMD change is introduced. The implementation follows Microsoft's
+[indexed instancing contract](https://learn.microsoft.com/en-us/windows/win32/direct3d9/efficiently-drawing-multiple-instances-of-geometry)
+and [stream-frequency DDI](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_setstreamsourcefreq).
+Unflagged divisors greater than one belong to the separate software-VP path;
+that path and fixed-function instancing are not claimed by this increment.
+
+New CPU transport controls cover rate/count changes, cache reuse, bad flags,
+unsupported divisors, short buffers, signed geometry bases, UP mutation,
+map failure/retry, both resident and fallback instanced commands and resetting
+to ordinary drawing. Three complete targets and Windows CPU runs now pass,
+each including 11,481 native shader-DDI assertions on unchanged boot 139888.
+All 135 files were archived and four temporary roots removed. The instance-only
+index-boundary counterexample was added before these runs. The preceding 308
+multi-stream images do not qualify this new candidate; instancing GPU pixels
+remain pending.

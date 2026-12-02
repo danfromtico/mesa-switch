@@ -1846,6 +1846,129 @@ void native_all_streams()
       f.io.bufferUploadBytes==bytes && !f.io.vertexMaps);
 }
 
+void native_instancing()
+{
+   NativeFixture f;
+   auto &t=f.table; const HANDLE device=&f.legacy;
+   f.adapter.vk.caps.instanceDivisor=true;
+   static struct {
+      UINT instances=5,divisor=2,geometryStride=16,geometryOffset=20,instanceStride=12,instanceOffset=4;
+      bool indexed=true;
+      std::array<UINT,3> colors{};
+   } expected;
+   expected={};
+   static auto verify=+[](D3D10DDI_HDEVICE h,UINT count,UINT instances,UINT start,INT base,UINT firstInstance,bool indexed) {
+      auto *d=D(h);
+      CHECK(count==3 && instances==expected.instances && !start && !firstInstance && indexed==expected.indexed);
+      CHECK(base==(indexed?-2:0) && bool(d->indexBuffer)==indexed);
+      const auto *layout=d->inputLayout;
+      CHECK(layout && layout->count==2 && layout->registerMask==3);
+      CHECK(layout->elements[0].InputSlotClass==D3D10_DDI_INPUT_PER_VERTEX_DATA);
+      CHECK(layout->elements[1].InputSlot==15 && layout->elements[1].InputSlotClass==D3D10_DDI_INPUT_PER_INSTANCE_DATA);
+      CHECK(layout->elements[1].InstanceDataStepRate==expected.divisor);
+      const auto &geometry=d->vb[0],&instance=d->vb[15];
+      CHECK(geometry.stride==expected.geometryStride && geometry.offset==expected.geometryOffset);
+      CHECK(instance.stride==expected.instanceStride && instance.offset==expected.instanceOffset);
+      const auto &vertices=nativeIo->memory.at(geometry.buffer),&colors=nativeIo->memory.at(instance.buffer);
+      for (UINT i=0;i<3;++i) {
+         INT vertex=i;
+         if(indexed) { UINT16 value;std::memcpy(&value,nativeIo->memory.at(d->indexBuffer).data()+d->indexOffset+2*i,2);vertex=INT(value)+base; }
+         CHECK(vertex>=0);
+         const UINT at=geometry.offset+UINT(vertex)*geometry.stride;
+         CHECK(at+12<=vertices.size() && !std::memcmp(vertices.data()+at,nativeIo->expected.data()+3*i,12));
+      }
+      for (UINT i=0;i<instances;++i) {
+         const UINT row=i/expected.divisor,at=instance.offset+row*instance.stride+4;
+         CHECK(row<expected.colors.size() && at+4<=colors.size());
+         UINT color;std::memcpy(&color,colors.data()+at,4);CHECK(color==expected.colors[row]);
+      }
+      ++nativeIo->draws;
+      if(indexed) ++nativeIo->indexedDraws;
+   };
+   f.legacy.graphics.pfnDrawIndexedInstanced=[](D3D10DDI_HDEVICE h,UINT count,UINT instances,UINT start,INT base,UINT first) APIENTRY {
+      verify(h,count,instances,start,base,first,true);
+   };
+   f.legacy.graphics.pfnDrawInstanced=[](D3D10DDI_HDEVICE h,UINT count,UINT instances,UINT start,UINT first) APIENTRY {
+      verify(h,count,instances,start,0,first,false);
+   };
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x0200001f,0x80000005,0x900f0001,
+      0x02000001,0xc00f0000,0x90e40000,0x02000001,0xe00f0000,0x90e40001,0xffff};
+   const UINT ps[]{0xffff0200,0x0200001f,0x80000000,0xb00f0000,0x02000001,0x800f0800,0xb0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&p,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,p.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT elements[]{
+      {0,0,D3DDECLTYPE_FLOAT3,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+      {15,4,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=2;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,elements)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   std::array<BYTE,128> positions{};std::array<BYTE,64> colors{};
+   for(UINT i=0;i<5;++i) { const FLOAT xyz[]{FLOAT(i),FLOAT(i)+.25f,FLOAT(i)+.5f};std::memcpy(positions.data()+4+16*i,xyz,12); }
+   for(UINT i=0;i<3;++i) {
+      std::memcpy(f.io.expected.data()+3*i,positions.data()+4+16*(i+1),12);
+      expected.colors[i]=0xff102030+i*0x00102030;std::memcpy(colors.data()+8+12*i,&expected.colors[i],4);
+   }
+   const auto originalColors=expected.colors;
+   auto *geometry=native_buffer(f,positions.data(),positions.size());auto *instance=native_buffer(f,colors.data(),colors.size());
+   const UINT16 indices[]{2,3,4};auto *ib=native_buffer(f,indices,sizeof(indices),false,2);
+   D3DDDIARG_SETSTREAMSOURCE gs{0,geometry,4,16},is{15,instance,4,12};
+   CHECK(t.pfnSetStreamSource(device,&gs)==S_OK && t.pfnSetStreamSource(device,&is)==S_OK);
+   D3DDDIARG_SETINDICES si{};si.hIndexBuffer=ib;si.Stride=2;CHECK(t.pfnSetIndices(device,&si)==S_OK);
+   const auto frequency=[&](UINT stream,UINT divider) { const D3DDDIARG_SETSTREAMSOURCEFREQ a{stream,divider};return t.pfnSetStreamSourceFreq(device,&a); };
+   CHECK(t.pfnSetStreamSourceFreq && frequency(0,D3DSTREAMSOURCE_INDEXEDDATA|5)==S_OK && frequency(15,D3DSTREAMSOURCE_INSTANCEDATA|2)==S_OK);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;draw.BaseVertexIndex=-1;draw.MinIndex=2;draw.NumVertices=3;
+   const auto render=[&]() { return t.pfnDrawIndexedPrimitive(device,&draw); };
+   CHECK(render()==S_OK && f.io.residentCreates==3 && !f.io.vertexMaps);
+   const auto *layout=f.device.inputLayout;const UINT compiled=creates;const auto bytes=f.io.bufferUploadBytes;
+   auto *geometryGpu=f.device.vb[0].buffer,*indexGpu=f.device.indexBuffer;
+   CHECK(render()==S_OK && f.device.inputLayout==layout && creates==compiled && f.io.bufferUploadBytes==bytes);
+   expected.instances=3;CHECK(frequency(0,D3DSTREAMSOURCE_INDEXEDDATA|3)==S_OK && render()==S_OK && f.device.inputLayout==layout);
+   expected.divisor=1;CHECK(frequency(15,D3DSTREAMSOURCE_INSTANCEDATA|1)==S_OK && render()==S_OK && f.device.inputLayout!=layout);
+   expected.divisor=2;CHECK(frequency(15,D3DSTREAMSOURCE_INSTANCEDATA|2)==S_OK && render()==S_OK && f.device.inputLayout==layout);
+   CHECK(frequency(7,D3DSTREAMSOURCE_INSTANCEDATA|3)==S_OK && render()==S_OK && f.device.inputLayout==layout);
+   CHECK(frequency(7,1)==S_OK && render()==S_OK && f.device.inputLayout==layout && creates==compiled);
+   CHECK(frequency(16,1)==E_INVALIDARG && frequency(0,0)==E_INVALIDARG && frequency(15,0)==E_INVALIDARG);
+   CHECK(frequency(0,D3DSTREAMSOURCE_INSTANCEDATA|1)==E_INVALIDARG && frequency(1,D3DSTREAMSOURCE_INDEXEDDATA|2)==E_INVALIDARG);
+   CHECK(frequency(15,D3DSTREAMSOURCE_INDEXEDDATA|D3DSTREAMSOURCE_INSTANCEDATA|1)==E_INVALIDARG && frequency(15,3)==D3DERR_NOTAVAILABLE);
+   f.adapter.vk.caps.instanceDivisor=false;CHECK(frequency(15,D3DSTREAMSOURCE_INSTANCEDATA|3)==D3DERR_NOTAVAILABLE);f.adapter.vk.caps.instanceDivisor=true;
+   expected.instances=5;CHECK(frequency(0,D3DSTREAMSOURCE_INDEXEDDATA|5)==S_OK && render()==S_OK && f.device.inputLayout==layout);
+   D3DDDIARG_DRAWPRIMITIVE plain{};plain.PrimitiveType=D3DPT_TRIANGLELIST;plain.PrimitiveCount=1;
+   const UINT before=f.io.draws;CHECK(t.pfnDrawPrimitive(device,&plain,nullptr)==D3DERR_NOTAVAILABLE && f.io.draws==before);
+   auto bad=is;bad.Offset=60;CHECK(t.pfnSetStreamSource(device,&bad)==S_OK && render()==E_INVALIDARG && f.io.draws==before);
+   CHECK(t.pfnSetStreamSource(device,&is)==S_OK);
+   D3DDDIARG_SETSTREAMSOURCEUM up{15,12};CHECK(t.pfnSetStreamSourceUm(device,&up,colors.data()+4)==S_OK);
+   expected.instanceStride=8;expected.instanceOffset=0;f.io.failVertexMap=true;
+   CHECK(render()==E_OUTOFMEMORY && f.io.draws==before);
+   CHECK(render()==S_OK && f.io.vertexMaps==2 && f.device.vb[0].buffer==geometryGpu && f.device.indexBuffer==indexGpu);
+   expected.colors[1]^=0x80;std::memcpy(colors.data()+20,&expected.colors[1],4);
+   CHECK(render()==S_OK && f.io.vertexMaps==3 && f.device.vb[0].buffer==geometryGpu);
+   CHECK(t.pfnSetStreamSource(device,&is)==S_OK);expected.colors=originalColors;expected.instanceStride=12;expected.instanceOffset=4;
+   up={0,16};CHECK(t.pfnSetStreamSourceUm(device,&up,positions.data()+4)==S_OK);
+   expected.indexed=false;expected.geometryStride=12;expected.geometryOffset=0;
+   CHECK(render()==S_OK && f.io.vertexMaps==4 && f.device.vb[15].buffer==R(instance->resource()) && !f.device.indexBuffer);
+   const UINT beforeReset=f.io.draws;
+   CHECK(frequency(0,1)==S_OK && render()==D3DERR_INVALIDCALL && f.io.draws==beforeReset);
+   CHECK(frequency(15,1)==S_OK && t.pfnSetStreamSource(device,&gs)==S_OK);
+   is.Stride=0;CHECK(t.pfnSetStreamSource(device,&is)==S_OK);
+   f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT count,UINT start) APIENTRY {
+      auto *d=D(h);CHECK(count==3 && !start && !d->indexBuffer && d->inputLayout->elements[1].InputSlotClass==D3D10_DDI_INPUT_PER_VERTEX_DATA);
+      CHECK(!d->inputLayout->elements[1].InstanceDataStepRate && d->vb[0].offset==20 && !d->vb[15].stride);
+      ++nativeIo->draws;
+   };
+   plain.VStart=1;CHECK(t.pfnDrawPrimitive(device,&plain,nullptr)==S_OK && f.io.draws==beforeReset+1 && creates==compiled);
+   // Index bounds still apply when the VS has only an instance input and a
+   // constant position, so there is no per-vertex snapshot loop to check them.
+   const UINT instanceOnly[]{0xfffe0200,0x0200001f,0x80000005,0x900f0001,
+      0x02000001,0xc00f0000,0xa0e40000,0x02000001,0xe00f0000,0x90e40001,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC only{sizeof(instanceOnly)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&only,instanceOnly)==S_OK && t.pfnSetVertexShaderFunc(device,only.ShaderHandle)==S_OK);
+   CHECK(frequency(0,D3DSTREAMSOURCE_INDEXEDDATA|3)==S_OK && frequency(15,D3DSTREAMSOURCE_INSTANCEDATA|1)==S_OK);
+   CHECK(t.pfnSetIndicesUm(device,2,indices)==S_OK);
+   draw.NumVertices=1;
+   const UINT beforeInvalidIndex=f.io.draws;
+   CHECK(render()==E_INVALIDARG && f.io.draws==beforeInvalidIndex);
+}
+
 void native_dynamic_textures()
 {
    for (UINT minor : {1u, 2u, 3u, 4u}) {
@@ -2397,6 +2520,7 @@ void legacy9_shader_ddi_contracts()
    native_vertex_formats();
    native_multiple_streams();
    native_all_streams();
+   native_instancing();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

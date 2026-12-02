@@ -24,6 +24,8 @@ struct NativeLayout {
    UINT nullSlot = UINT_MAX;
    uint32_t streamMask = 0;
    std::array<UINT, max_vertex_streams> extent{};
+   std::array<UINT, max_vertex_streams> divisors{};
+   uint64_t rateVersion = 0;
 };
 
 struct Declaration {
@@ -73,6 +75,11 @@ struct DrawState {
    Declaration *declarations = nullptr;
    Declaration *decl = nullptr;
    std::array<VertexStream, max_vertex_streams> streams{};
+   std::array<UINT, max_vertex_streams> divisors{};
+   uint32_t instanceMask = 0;
+   uint64_t rateVersion = 1;
+   UINT instances = 1;
+   bool indexedInstances = false;
    const BYTE *userIndices = nullptr;
    UINT indexSize = 0;
    D3DDDIARG_VIEWPORTINFO viewport{};
@@ -196,7 +203,7 @@ static DeclarationFormat declaration_format(UINT type)
    }
 }
 
-static HRESULT programmable_layout(Declaration &decl, Shader *vertex, NativeLayout **out)
+static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const DrawState &state, NativeLayout **out)
 {
    try {
       const auto signature = vertex->legacy->reflection();
@@ -204,9 +211,18 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, NativeLayo
       const bool requiresAllSemantics = vertex->legacy->major() < 2;
       for (const auto &cached : decl.layouts) {
          if (cached->liveMask != vertex->inputRegisters) continue;
+         if (cached->rateVersion != state.rateVersion) {
+            bool sameRates = true;
+            for (uint32_t mask = cached->streamMask; mask; mask &= mask - 1) {
+               const UINT slot = __builtin_ctz(mask);
+               sameRates &= cached->divisors[slot] == state.divisors[slot];
+            }
+            if (!sameRates) continue;
+         }
          if (cached->signature == signature || (cached->signature->attributeCount == signature->attributeCount &&
              cached->signature->attributes == signature->attributes)) {
             if (requiresAllSemantics && cached->unmatchedMask) return D3DERR_INVALIDCALL;
+            cached->rateVersion = state.rateVersion;
             *out = cached.get();
             return S_OK;
          }
@@ -215,6 +231,8 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, NativeLayo
       next->layout.nativeFormats = next->formats;
       next->signature = signature;
       next->liveMask = vertex->inputRegisters;
+      next->divisors = state.divisors;
+      next->rateVersion = state.rateVersion;
       uint32_t usedSlots = 0;
       for (UINT i = 0; i < signature->attributeCount; ++i) {
          const auto &input = signature->attributes[i];
@@ -233,7 +251,9 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, NativeLayo
          if (!format.bytes) return D3DERR_NOTAVAILABLE;
          auto &layout = next->layout;
          next->formats[layout.count] = format.vk;
-         layout.elements[layout.count++] = {element->Stream, element->Offset, format.dxgi, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, input.location};
+         const UINT divisor = state.divisors[element->Stream];
+         layout.elements[layout.count++] = {element->Stream, element->Offset, format.dxgi,
+            divisor ? D3D10_DDI_INPUT_PER_INSTANCE_DATA : D3D10_DDI_INPUT_PER_VERTEX_DATA, divisor, input.location};
          if (format.wOne) layout.numericClasses |= 3u << (2 * input.location);
          layout.registerMask |= 1u << input.location;
          usedSlots |= 1u << element->Stream;
@@ -392,6 +412,40 @@ static HRESULT APIENTRY set_buffer_stream(HANDLE handle, const D3DDDIARG_SETSTRE
    stream.stream = nullptr;
    stream.streamOffset = args->Offset;
    stream.stride = args->Stride;
+   return S_OK;
+}
+
+static HRESULT APIENTRY set_stream_frequency(HANDLE handle, const D3DDDIARG_SETSTREAMSOURCEFREQ *args)
+{
+   if (!handle || !args || args->Stream >= max_vertex_streams) return E_INVALIDARG;
+   const UINT flags = args->Divider & (D3DSTREAMSOURCE_INDEXEDDATA | D3DSTREAMSOURCE_INSTANCEDATA);
+   const UINT value = args->Divider & ~(D3DSTREAMSOURCE_INDEXEDDATA | D3DSTREAMSOURCE_INSTANCEDATA);
+   if (!value || flags == (D3DSTREAMSOURCE_INDEXEDDATA | D3DSTREAMSOURCE_INSTANCEDATA) ||
+       (flags == D3DSTREAMSOURCE_INDEXEDDATA && args->Stream) ||
+       (flags == D3DSTREAMSOURCE_INSTANCEDATA && !args->Stream)) return E_INVALIDARG;
+   // Unflagged divisors greater than one are the separate software-VP path.
+   if (!flags && value != 1) return D3DERR_NOTAVAILABLE;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   if (flags == D3DSTREAMSOURCE_INSTANCEDATA && value != 1 && !dev->slot.state->caps->instanceDivisor)
+      return D3DERR_NOTAVAILABLE;
+   auto *s = draw_state(dev);
+   if (!s) return E_OUTOFMEMORY;
+   if (!args->Stream) {
+      // Instance count changes do not change vertex fetch or shader identity.
+      s->indexedInstances = flags == D3DSTREAMSOURCE_INDEXEDDATA;
+      s->instances = s->indexedInstances ? value : 1;
+   } else {
+      const UINT divisor = flags == D3DSTREAMSOURCE_INSTANCEDATA ? value : 0;
+      if (s->divisors[args->Stream] != divisor) {
+         s->divisors[args->Stream] = divisor;
+         const uint32_t bit = 1u << args->Stream;
+         if (divisor) s->instanceMask |= bit; else s->instanceMask &= ~bit;
+         ++s->rateVersion;
+      }
+   }
    return S_OK;
 }
 
@@ -901,6 +955,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const bool programmable = shaderMask == 3;
    DrawState *s = dev->draw;
    if (!dev->target || dev->target->locked || !s || !s->decl) return D3DERR_INVALIDCALL;
+   if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
    if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
       return D3DERR_NOTAVAILABLE;
    if (primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP) return D3DERR_NOTAVAILABLE;
@@ -928,19 +983,26 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       Shader *vertex, *pixel;
       NativeLayout *native = nullptr;
       hr = prepare_programmable_shaders(dev, &vertex, &pixel);
-      if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, &native);
+      if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
       if (FAILED(hr)) return hr;
       layout = &native->layout; nullSlot = native->nullSlot;
       streamMask = native->streamMask; extents = &native->extent;
+      if ((streamMask & s->instanceMask) && !s->indexedInstances) return D3DERR_INVALIDCALL;
       hr = programmable_textures(dev, *s, vertex, pixel);
    } else hr = textured ? texture_pipeline(dev, *s) : color_shaders(dev, *s);
    if (FAILED(hr)) return hr;
 
-   struct Source { const BYTE *data = nullptr; UINT offset = 0; bool resident = false; } sources[max_vertex_streams];
+   struct Source {
+      const BYTE *data = nullptr;
+      UINT offset = 0, records = 0;
+      bool resident = false, instance = false;
+   } sources[max_vertex_streams];
    bool allResident = programmable;
    for (uint32_t mask = streamMask; mask; mask &= mask - 1) {
       const UINT slot = __builtin_ctz(mask), extent = (*extents)[slot];
       auto &stream = s->streams[slot]; auto &source = sources[slot];
+      source.instance = (s->instanceMask & (1u << slot)) != 0;
+      source.records = source.instance ? (s->instances - 1) / s->divisors[slot] + 1 : count;
       if (stream.stride && stream.stride < extent) return D3DERR_INVALIDCALL;
       if (programmable && extent > 2048) return D3DERR_NOTAVAILABLE;
       source.data = stream.stream;
@@ -956,20 +1018,21 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       if (!source.data) return D3DERR_INVALIDCALL;
       // The *2 DDIs specify a byte offset for stream zero only. The ordinary
       // DDIs specify a vertex index, scaled independently by every stride.
-      const int64_t offset = (vertexBase + minimum) * stream.stride + (slot ? 0 : streamZeroOffset);
-      const uint64_t span = uint64_t(verticesInRange - 1) * stream.stride + extent;
+      const int64_t offset = source.instance ? 0 : (vertexBase + minimum) * stream.stride + (slot ? 0 : streamZeroOffset);
+      const UINT range = source.instance ? source.records : verticesInRange;
+      const uint64_t span = uint64_t(range - 1) * stream.stride + extent;
       if (offset < 0 || !valid_span(source.data, bytes, uint64_t(offset), span)) return E_INVALIDARG;
       source.data += size_t(offset);
       const uint64_t residentOffset = uint64_t(stream.streamOffset) + uint64_t(offset);
       source.resident = programmable && buffer && !buffer->external && !buffer->locked &&
          resident_vertex_range(buffer->width, stream.stride, residentOffset);
       if (source.resident) source.offset = UINT(residentOffset);
-      allResident &= source.resident;
+      if (!source.instance) allResident &= source.resident;
    }
    Surface *indexBuffer = indices ? indices->buffer : nullptr;
    bool residentIndexed = allResident && indices && indexBuffer && !indexBuffer->external && !indexBuffer->locked &&
       indexBuffer->indexSize == indices->size && resident_index_range(indexBuffer->width, indices->size, indices->start);
-   if (residentIndexed || (indices && !streamMask)) {
+   if (residentIndexed || (indices && !(streamMask & ~s->instanceMask))) {
       const BYTE *values = indices->data + size_t(indices->start);
       bool stripCut = false;
       for (UINT i = 0; i < count; ++i) {
@@ -986,7 +1049,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    for (uint32_t mask = streamMask; mask; mask &= mask - 1) {
       const UINT slot = __builtin_ctz(mask), extent = (*extents)[slot];
       auto &stream = s->streams[slot]; const auto &source = sources[slot];
-      if (source.resident && (!indices || residentIndexed)) {
+      if (source.resident && (source.instance || !indices || residentIndexed)) {
          Surface *buffer = dev->vertexStreams[slot];
          hr = prepare_buffer(buffer);
          if (FAILED(hr)) return hr;
@@ -995,7 +1058,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
          // Borrowed/locked/wide-stride data retains per-draw ownership. An
          // indexed fallback snapshots every used stream in the same index order.
          const UINT uploadStride = programmable ? extent : sizeof(ColorVertex);
-         const uint64_t uploadBytes = uint64_t(count) * uploadStride;
+         const uint64_t uploadBytes = uint64_t(source.records) * uploadStride;
          if (uploadBytes > UINT_MAX) return E_OUTOFMEMORY;
          if (FAILED(vertex_buffer(dev, stream, UINT(uploadBytes)))) return dev->error;
          vertices[slot] = {stream.vertices}; strides[slot] = uploadStride;
@@ -1005,9 +1068,9 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
          auto *out = static_cast<BYTE *>(mapped.pData);
          bool valid = true;
          const BYTE *indexBytes = indices ? indices->data + size_t(indices->start) : nullptr;
-         for (UINT i = 0; i < count; ++i) {
+         for (UINT i = 0; i < source.records; ++i) {
             UINT vertex = i;
-            if (indices) {
+            if (indices && !source.instance) {
                UINT value = 0; std::memcpy(&value, indexBytes + size_t(i) * indices->size, indices->size);
                if (!index_in_range(value, minimum, verticesInRange)) { valid = false; break; }
                vertex = value - minimum;
@@ -1066,9 +1129,11 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (residentIndexed) {
       // VB starts at BaseVertex + MinIndex (already span-checked). Subtract
       // MinIndex in the GPU fetch, preserving signed API base and raw indices.
-      table.pfnDrawIndexed(h, count, 0, -INT(minimum));
+      if (s->indexedInstances) table.pfnDrawIndexedInstanced(h, count, s->instances, 0, -INT(minimum), 0);
+      else table.pfnDrawIndexed(h, count, 0, -INT(minimum));
    } else {
-      table.pfnDraw(h, count, 0);
+      if (s->indexedInstances) table.pfnDrawInstanced(h, count, s->instances, 0, 0);
+      else table.pfnDraw(h, count, 0);
    }
    dev->target->shadowCurrent = false;
    return dev->error;
@@ -1160,6 +1225,7 @@ void install_draw_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnDeleteVertexShaderDecl = delete_decl;
    table->pfnSetStreamSource = set_buffer_stream;
    table->pfnSetStreamSourceUm = set_stream;
+   table->pfnSetStreamSourceFreq = set_stream_frequency;
    table->pfnSetViewport = set_viewport;
    table->pfnSetScissorRect = set_scissor;
    table->pfnSetZRange = set_depth_range;
