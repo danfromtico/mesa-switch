@@ -1,0 +1,23 @@
+{
+  "integrated_source": "5d45f201a2f440faf9414209b0b20f5091855f7a",
+  "umd_build_source": "9fb6232c1b5f70987915f8059c8a8b86c7e6c625",
+  "tgd3d_nvk_nak_source_difference_from_umd_build": [],
+  "kmd_difference_from_original5ad_source": [
+    "tegra-x1-wddm/windows/panel_scanout.c",
+    "tegra-x1-wddm/windows/query.c",
+    "tegra-x1-wddm/windows/work_queue.h"
+  ],
+  "work_queue_header_change": "SAL/comment only; no runtime work-queue code change",
+  "existing_legacy_umd_mpo_callback_implementation": "unchanged; not added",
+  "component_hashes": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+    "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+    "TegraGpuD3DVk.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+    "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+    "tg_d3d_arm64.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad"
+  },
+  "hardware_acceptance": false
+}

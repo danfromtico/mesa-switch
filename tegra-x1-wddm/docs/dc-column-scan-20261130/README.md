@@ -2,6 +2,11 @@
 
 这是本地进行中的候选，不是新的日用基线。正式持续目标覆盖实机验收、合入 `origin/tgd3d-vulkan`、发布与晋升。
 
+2026-12-01 的本地复核补齐了 boot129968 的实际创建证据：同一 DWM 进程的三次完整 primary 创建均明确请求 `NONPREROTATED`、720×1280、模式90°，均返回成功；分配句柄为 `0x40001500/1580/1600`，两次 SetDisplayMode 均成功选择第一块。该轮已经协商 WDDM2.0，所以仅开放现代 DDI 没有改变这三块表面的存储选择。此链路属于显式 DXGI primary，不能再把标准 shared-primary 的尺寸限制直接当作它采用逐行存储的根因。ETL 记录丢失3个缓冲区，不能据此排除未保留的请求。原始哈希、完整调用链及限制见 [primary 选择证据](primary-selection-129968.json)。
+
+当前用户要求系统 DWM 先只暴露 DDI10，普通应用保留现代 DDI；boot137403 已完成这一有限切换，KMD仍为原件5adf。列扫描与WebGL稳定性均未因此验收。后续本地工作沿 DWM 交换链创建和合法横向 primary 路径继续；跨布局 DirectFlip 还涉及 `SharedPrimaryTransition` 与私有格式契约，不能只放宽一个返回值，也不能改写 `NONPREROTATED` 或已存在表面的布局。
+
+
 已接通显式横向 primary 分配描述、legacy/MPO 到 DC 的方向转换和四向 fetch。标准 GDI primary 保留原生逐行布局，明确请求的 Rotate 复制保留；VidPN 模式角度不重新解释旧 backing。布局/显隐变化走 VBlank，同布局地址变更才允许 HBlank。完整活动布局与内部提交回执共同决定完成，不把新 PresentId 覆写成旧请求的完成。
 
 完整 ARM64 KMD 与 WDK 控制已构建；全帧四向取址、32 组立即布局/显隐变化、Windows DDI 显隐/隐藏重绑/模式退休/POST 恢复及同址并发回归在 CPU 模型通过。范围与冻结源码清单见 local-validation.json。v4 完整重构建和三个 WDK 夹具的本地 ARM64 CPU 执行均通过，源码冻结未变化。

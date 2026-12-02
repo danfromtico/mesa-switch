@@ -1,0 +1,50 @@
+{
+  "status": "open; root cause under investigation",
+  "user_requested_note": "WebGL崩溃大概率是由NAK/NVK适配windows引起的，后待排查",
+  "interpretation": "将 NAK/NVK 的 Windows 适配列为优先排查方向；“大概率”是用户的当前判断，尚未证明因果关系，也未评估概率。",
+  "confirmed": "现代 DDI 下的 WebGL/Edge 在多种组合中出现冻结或 watchdog；135785 首次通过、第二次冻结。不能把另一次启动阶段黑屏、最后一条日志或正常 E_PENDING 直接归为同一根因。",
+  "root_cause_proven": false,
+  "probability_assessed": false,
+  "audit": {
+    "model": "Gemini 4 Hydrogen High",
+    "scope": "Q27 dd119d8a to87a NAK/NVK Windows adaptation and shared utilities",
+    "state": "partial review received; concrete findings still need caller/precondition verification; not an audit pass",
+    "report": {
+      "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nvk-win-audit-hydrogen-20261202/report-existing-evidence/response.txt",
+      "sha256": "7131f52cbf4c2f75a1541e3635deac6e10483b8f88468faf5b7cf830e6471eb2"
+    }
+  },
+  "raw_user_request": {
+    "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/webgl-cause-hypothesis.json",
+    "sha256": "68a763137dc127049318c65c2cdc07b5120f2204caa8e05073dd4a502d1dfef9"
+  },
+  "retirement_candidate": {
+    "production_source": "e6c121f2faf55d4ddc77ca564744e7c04ec6ca28",
+    "kmd_sha256": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+    "umd_arm64x_sha256": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+    "windows_cpu_controls": {
+      "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/cpu-final-qualified.json",
+      "sha256": "5e29da9082d479c235533014ac652c6269276eb021cfa5880f9633777e5a4875"
+    },
+    "hardware_acceptance": false,
+    "baseline_promoted": false,
+    "note": "CPU controls do not close existing WebGL or DC column-scan faults."
+  },
+  "user_reported_onset": {
+    "quote": "WebGL崩溃问题是在适配FL_11.1/NAK/NVK适配windows以后引入的",
+    "recorded_utc": "2026-12-02T05:45:25.347017+00:00",
+    "status": "user-reported chronology; exact introducing commit and causal subsystem not established"
+  },
+  "current_instruction": {
+    "quote": "webgl列为开放故障，暂时不要碰",
+    "webgl_test_deferred": true,
+    "desktop_launcher_change_deferred": true,
+    "hydrogen_static_followup_requested": true
+  },
+  "concurrent_shader_hypothesis": {
+    "statement": "浏览器吃到高级 DDI 后，复杂并发着色器可能压死 NAK",
+    "classification": "unproven hypothesis",
+    "root_cause_proven": false,
+    "status": "Retained for later investigation; no WebGL test authorized in this round."
+  }
+}

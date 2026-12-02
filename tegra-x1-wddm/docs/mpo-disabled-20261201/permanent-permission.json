@@ -1,0 +1,48 @@
+{
+  "utc": "2026-12-02T07:32:03.178926+00:00",
+  "operation": "Explicit owner permanent permission and requested restart",
+  "owner_messages": [
+    "直接安装永久许可吧",
+    "速度",
+    "我赶时间",
+    "直接装入永久权限",
+    "然后重启"
+  ],
+  "state_before_requested_restart": {
+    "utc": "2026-12-02T07:31:21.8387920Z",
+    "boot": 138611,
+    "code": 43,
+    "kmd": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+    "permanent": true,
+    "one_time": false,
+    "token": null,
+    "hardware_status": 4294967295,
+    "start_gate": 3221225635,
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\nvk_windows_icd.json",
+    "last_system": 138692
+  },
+  "command_exit": 0,
+  "restart_command_issued": true,
+  "post_restart_observation": null,
+  "hardware_qualified": false,
+  "baseline_promoted": false,
+  "github_pushed": false,
+  "registered_accepted_baseline_unchanged": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "permission_approval": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-mpo-disabled-20261202/owner-permanent-request.json",
+    "sha256": "366617a910e6b70bef34bc33736478a17b0741c181454e3847e94e5362f46e96"
+  },
+  "operation_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-mpo-disabled-20261202/owner-permanent-restart.stdout",
+    "sha256": "557dff333428ad04b22bdabd412d8afba9a83d7d4e82b87dbe4e132c8b23052d"
+  },
+  "goal_status": "paused by user; no additional testing or remote probes",
+  "next_step": "When user resumes, first read actual boot/Code/grant and loaded full hashes. Code43 was observed before requested permanent restart. Do not claim new hardware desktop or MPO0 acceptance from staged package, and do not replay restart."
+}

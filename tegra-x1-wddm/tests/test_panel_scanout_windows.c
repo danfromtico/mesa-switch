@@ -483,16 +483,16 @@ void start(void)
     direct_flip_transition(&d);
     crtc_vblank_mpo_completion(&d);
 
-    /* Public capabilities must expose the same single rotating RGB primary
-     * that the address/check DDIs accept, without leaking extra-plane caps. */
+    /* Disabling public overlays must cover both capability queries without
+     * changing any active register or ordinary primary operation. */
     DXGKARG_GETMULTIPLANEOVERLAYCAPS caps={.VidPnSourceId=1,.MaxPlanes=99};
     const UINT caps_writes=model.writes;
     CHECK(d.DxgkDdiGetMultiPlaneOverlayCaps(&adapter,&caps)==STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE);
     CHECK(caps.MaxPlanes==99 && model.writes==caps_writes);
     caps.VidPnSourceId=0;
     CHECK(d.DxgkDdiGetMultiPlaneOverlayCaps(&adapter,&caps)==STATUS_SUCCESS);
-    CHECK(caps.MaxPlanes==1 && caps.MaxRGBPlanes==1 && !caps.MaxYUVPlanes);
-    CHECK(caps.OverlayCaps.Value==2 && caps.MaxStretchFactor==1.0f && caps.MaxShrinkFactor==1.0f);
+    CHECK(!caps.MaxPlanes && !caps.MaxRGBPlanes && !caps.MaxYUVPlanes);
+    CHECK(!caps.OverlayCaps.Value && caps.MaxStretchFactor==1.0f && caps.MaxShrinkFactor==1.0f);
     CHECK(model.writes==caps_writes);
 
     DXGK_PRIMARYCONTEXTDATA primary={.hAllocation=&allocations[1],.SegmentId=TG_GPU_SCANOUT_SEGMENT,

@@ -65,10 +65,14 @@ static HRESULT pool_create(Device *dev, Query *q)
       info.queryType = VK_QUERY_TYPE_OCCLUSION;
       info.queryCount = QUERY_SLOTS;
    }
+   DeferredReserveScope deferredReserve(dev, 1);
+   if (!deferredReserve.ok())
+      return E_OUTOFMEMORY;
    VkQueryPool pool = VK_NULL_HANDLE;
    VkResult result = dev->vk.CreateQueryPool(dev->vkdev, &info, nullptr, &pool);
    if (result != VK_SUCCESS)
       return resource_result(result);
+   deferredReserve.commit();
    dev->vk.ResetQueryPool(dev->vkdev, pool, 0, info.queryCount);
    q->pool = pool;
    return S_OK;

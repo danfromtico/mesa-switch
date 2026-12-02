@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-02T04:56:19.699670+00:00",
+  "latest_user_instructions": [
+    "还是默认都暴露现代DDI",
+    "对比 Triton 与 Switch 驱动的修改并入进来",
+    "一起做个测试",
+    "然后晋升基线，上传github",
+    "叫Gemini 4 Hydrogen High审核一下NAK/NVK的适配win修改"
+  ],
+  "target": "Original5ad kernel + integrated amortized-callback/retirement UMD with global modern DDI + retained87a NVK unless review proves a required fix.",
+  "global_modern_default": true,
+  "ordinary_app_optin_previous_request_superseded": true,
+  "failed_previous_candidate": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/q27-app-policy-20261202/failed-candidate138082.json",
+    "sha256": "cd088b0c79445e7108e23f67b37a4474680261053a0e3569214ff9091af7d67f"
+  },
+  "incoming_source": "bdac1d72433b14f5d9470caaf88e8d9d6917b3fe",
+  "incoming_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-amortized-retirement-evidence-20261201/candidate-v3.patch",
+    "sha256": "138a134e5f81200c5eb2b25a898e2a702e56cc6d78fdd1389178a93b19079f2e"
+  },
+  "audit_directory": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nvk-win-audit-hydrogen-20261202",
+  "root_cause_not_assumed": true,
+  "hardware_acceptance": false,
+  "published": false
+}

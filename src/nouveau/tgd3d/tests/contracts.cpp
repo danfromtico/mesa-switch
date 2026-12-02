@@ -4,10 +4,13 @@
 #include "tgd3d.h"
 #include "vulkan/util/vk_internal_exts.h"
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <thread>
 #include <type_traits>
 #include <d3dcompiler.h>
 #include "submodules/spirv_headers/include/spirv/unified1/spirv.h"
@@ -680,6 +683,893 @@ static void nonblocking_map()
                               D3D10_DDI_MAP_FLAG_DONOTWAIT, &out);
    CHECK(out.pData == bytes && out.RowPitch == sizeof(bytes) && lastError == S_OK);
    std::puts("PASS: DONOTWAIT submits progress without a CPU wait");
+}
+
+static void amortized_processing_contract()
+{
+   /* 1. Negotiated UM callback table read with guard pages: DDI10 must not read
+    * beyond D3D10DDI_CORELAYER_DEVICECALLBACKS, while DDI11.1 and WDDM2.0 must
+    * capture pfnPerformAmortizedProcessingCb. */
+   SYSTEM_INFO sys{};
+   GetSystemInfo(&sys);
+   auto *page = static_cast<unsigned char *>(VirtualAlloc(nullptr, sys.dwPageSize * 2,
+      MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+   CHECK(page);
+   DWORD oldProtect = 0;
+   CHECK(VirtualProtect(page + sys.dwPageSize, sys.dwPageSize, PAGE_NOACCESS, &oldProtect));
+
+   static unsigned amortizedCalls;
+   static DWORD entryThreadId;
+   static Device *activeAmortizedDev;
+   static D3D11_1DDI_DEVICEFUNCS *activeTable11;
+   static D3D10DDI_HDEVICE activeHandle;
+   static D3D10DDI_HSAMPLER reentrantSampler;
+   static bool doReentrantDestroy, doNestedFlush, checkUnlockedFromOtherThread;
+   static bool otherThreadSawUnlocked, sameThreadMatched;
+
+   auto make_adapter = [](Adapter &adapter) {
+      adapter.vk.caps.cbSlots = D3D_CB_SLOTS;
+      adapter.vk.caps.maxViewports = 16;
+      adapter.vk.vk.GetPhysicalDeviceFeatures2 = [](VkPhysicalDevice, VkPhysicalDeviceFeatures2 *) VKAPI_CALL {};
+      adapter.vk.vk.CreateDevice = [](VkPhysicalDevice, const VkDeviceCreateInfo *,
+                                      const VkAllocationCallbacks *, VkDevice *out) VKAPI_CALL {
+         *out = handle<VkDevice>(0x100);
+         return VK_SUCCESS;
+      };
+      static VkDeviceApi api;
+#define X(n) api.n = Stub<PFN_vk##n>::call;
+      TGD3D_VK_DEVICE_FUNCS(X)
+      TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)
+#undef X
+      api.GetDeviceQueue = [](VkDevice, UINT, UINT, VkQueue *out) VKAPI_CALL { *out = handle<VkQueue>(0x200); };
+      api.CreateSemaphore = [](VkDevice, const VkSemaphoreCreateInfo *, const VkAllocationCallbacks *, VkSemaphore *out) VKAPI_CALL {
+         *out = handle<VkSemaphore>(3); return VK_SUCCESS;
+      };
+      api.CreateCommandPool = [](VkDevice, const VkCommandPoolCreateInfo *, const VkAllocationCallbacks *, VkCommandPool *out) VKAPI_CALL {
+         *out = handle<VkCommandPool>(4); return VK_SUCCESS;
+      };
+      api.CreateDescriptorSetLayout = [](VkDevice, const VkDescriptorSetLayoutCreateInfo *, const VkAllocationCallbacks *, VkDescriptorSetLayout *out) VKAPI_CALL {
+         *out = handle<VkDescriptorSetLayout>(5); return VK_SUCCESS;
+      };
+      api.CreatePipelineLayout = [](VkDevice, const VkPipelineLayoutCreateInfo *, const VkAllocationCallbacks *, VkPipelineLayout *out) VKAPI_CALL {
+         *out = handle<VkPipelineLayout>(6); return VK_SUCCESS;
+      };
+      api.CreateSampler = [](VkDevice, const VkSamplerCreateInfo *, const VkAllocationCallbacks *, VkSampler *out) VKAPI_CALL {
+         *out = handle<VkSampler>(7); return VK_SUCCESS;
+      };
+      api.GetSemaphoreCounterValue = [](VkDevice, VkSemaphore, uint64_t *out) VKAPI_CALL {
+         *out = completedValue; return VK_SUCCESS;
+      };
+      adapter.vk.vk.GetDeviceProcAddr = [](VkDevice, const char *name) VKAPI_CALL -> PFN_vkVoidFunction {
+#define X(n) if (!std::strcmp(name, "vk" #n)) return reinterpret_cast<PFN_vkVoidFunction>(api.n);
+         TGD3D_VK_DEVICE_FUNCS(X)
+         TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)
+#undef X
+         return nullptr;
+      };
+   };
+
+   auto make_runtime_callbacks = [](D3DDDI_DEVICECALLBACKS &kt) {
+      /* CreateDevice always establishes the runtime context and paging queue,
+       * including this CPU Vulkan substitute. Supply the same required
+       * callback contract as the existing device-construction controls. */
+      static UINT64 pagingValue;
+      pagingValue = 0;
+      kt.pfnCreateContextVirtualCb = [](HANDLE h, D3DDDICB_CREATECONTEXTVIRTUAL *ctx) APIENTRY -> HRESULT {
+         CHECK(h == handle<HANDLE>(0x4000) && ctx->EngineAffinity == 1);
+         ctx->hContext = handle<HANDLE>(0x3000); return S_OK;
+      };
+      kt.pfnDestroyContextCb = [](HANDLE h, const D3DDDICB_DESTROYCONTEXT *ctx) APIENTRY -> HRESULT {
+         CHECK(h == handle<HANDLE>(0x4000) && ctx->hContext == handle<HANDLE>(0x3000));
+         return S_OK;
+      };
+      kt.pfnCreatePagingQueueCb = [](HANDLE h, D3DDDICB_CREATEPAGINGQUEUE *queue) APIENTRY -> HRESULT {
+         CHECK(h == handle<HANDLE>(0x4000) && queue->Priority == D3DDDI_PAGINGQUEUE_PRIORITY_NORMAL);
+         queue->hPagingQueue = 0x600; queue->hSyncObject = 0x601;
+         queue->FenceValueCPUVirtualAddress = &pagingValue; return S_OK;
+      };
+      kt.pfnDestroyPagingQueueCb = [](HANDLE h, const D3DDDI_DESTROYPAGINGQUEUE *queue) APIENTRY -> HRESULT {
+         CHECK(h == handle<HANDLE>(0x4000) && queue->hPagingQueue == 0x600);
+         return S_OK;
+      };
+      kt.pfnAllocateCb = [](HANDLE, D3DDDICB_ALLOCATE *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnDeallocateCb = [](HANDLE, const D3DDDICB_DEALLOCATE *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnMakeResidentCb = [](HANDLE, D3DDDI_MAKERESIDENT *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnEvictCb = [](HANDLE, D3DDDICB_EVICT *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnMapGpuVirtualAddressCb = [](HANDLE, D3DDDI_MAPGPUVIRTUALADDRESS *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnFreeGpuVirtualAddressCb = [](HANDLE, const D3DDDICB_FREEGPUVIRTUALADDRESS *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnWaitForSynchronizationObjectFromCpuCb = [](HANDLE, const D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMCPU *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnLock2Cb = [](HANDLE, D3DDDICB_LOCK2 *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+      kt.pfnUnlock2Cb = [](HANDLE, const D3DDDICB_UNLOCK2 *) APIENTRY -> HRESULT { CHECK(false); return E_FAIL; };
+   };
+
+   const auto amortizedCb = [](D3D10DDI_HRTCORELAYER h) APIENTRY {
+      CHECK(h.handle == handle<HANDLE>(0x7777));
+      ++amortizedCalls;
+      sameThreadMatched = GetCurrentThreadId() == entryThreadId;
+      if (checkUnlockedFromOtherThread && activeAmortizedDev) {
+         std::thread probe([&] {
+            if (TryEnterCriticalSection(&activeAmortizedDev->ddiMutex.section)) {
+               otherThreadSawUnlocked = true;
+               LeaveCriticalSection(&activeAmortizedDev->ddiMutex.section);
+            }
+         });
+         probe.join();
+      }
+      if (doReentrantDestroy && activeTable11 && activeHandle.pDrvPrivate) {
+         if (reentrantSampler.pDrvPrivate) {
+            activeTable11->pfnDestroySampler(activeHandle, reentrantSampler);
+            reentrantSampler.pDrvPrivate = nullptr;
+         }
+      }
+      if (doNestedFlush && activeTable11 && activeHandle.pDrvPrivate)
+         CHECK(activeTable11->pfnFlush(activeHandle, 0));
+   };
+
+   for (UINT iface : {D3D10_0_7_DDI_INTERFACE_VERSION, D3D11_1_DDI_INTERFACE_VERSION,
+                      D3DWDDM2_0_DDI_INTERFACE_VERSION}) {
+      Adapter adapter;
+      make_adapter(adapter);
+      D3DDDI_DEVICECALLBACKS kt{};
+      make_runtime_callbacks(kt);
+      DeviceSlot slot{};
+      D3D10DDIARG_CREATEDEVICE args{};
+      args.hDrvDevice.pDrvPrivate = &slot;
+      args.hRTDevice.handle = handle<HANDLE>(0x4000);
+      args.hRTCoreLayer.handle = handle<HANDLE>(0x7777);
+      args.pKTCallbacks = &kt;
+      DXGI_DDI_BASE_CALLBACKS dxgiCb{};
+      DXGI1_4_DDI_BASE_FUNCTIONS dxgi14{};
+      DXGI1_2_DDI_BASE_FUNCTIONS dxgi12{};
+      DXGI1_1_DDI_BASE_FUNCTIONS dxgi11{};
+      D3D10DDI_DEVICEFUNCS t10{};
+      D3D11_1DDI_DEVICEFUNCS t11{};
+      D3DWDDM2_0DDI_DEVICEFUNCS t20{};
+      PFND3D10DDI_RETRIEVESUBOBJECT retrieve = nullptr;
+      args.Interface = iface;
+      args.Version = iface == D3DWDDM2_0_DDI_INTERFACE_VERSION ?
+         (UINT(D3DWDDM2_0_DDI_BUILD_VERSION) << 16) : 0;
+      args.DXGIBaseDDI.pDXGIBaseCallbacks = &dxgiCb;
+      if (iface == D3D10_0_7_DDI_INTERFACE_VERSION) {
+         auto *um10 = reinterpret_cast<D3D10DDI_CORELAYER_DEVICECALLBACKS *>(
+            page + sys.dwPageSize - sizeof(D3D10DDI_CORELAYER_DEVICECALLBACKS));
+         std::memset(um10, 0, sizeof(*um10));
+         um10->pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT) APIENTRY {};
+         args.pUMCallbacks = um10;
+         args.pDeviceFuncs = &t10;
+         args.DXGIBaseDDI.pDXGIDDIBaseFunctions2 = &dxgi11;
+         CHECK(CreateDevice({&adapter}, &args) == S_OK);
+         CHECK(slot.state && !slot.state->performAmortizedProcessing);
+         t10.pfnFlush({&slot});
+         t10.pfnDestroyDevice({&slot});
+         CHECK(!slot.state);
+      } else if (iface == D3D11_1_DDI_INTERFACE_VERSION) {
+         auto *um11 = reinterpret_cast<D3D11DDI_CORELAYER_DEVICECALLBACKS *>(
+            page + sys.dwPageSize - sizeof(D3D11DDI_CORELAYER_DEVICECALLBACKS));
+         std::memset(um11, 0, sizeof(*um11));
+         um11->pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT) APIENTRY {};
+         um11->pfnPerformAmortizedProcessingCb = amortizedCb;
+         args.p11UMCallbacks = um11;
+         args.p11_1DeviceFuncs = &t11;
+         args.DXGIBaseDDI.pDXGIDDIBaseFunctions3 = &dxgi12;
+         args.ppfnRetrieveSubObject = &retrieve;
+         CHECK(CreateDevice({&adapter}, &args) == S_OK);
+         CHECK(slot.state && slot.state->performAmortizedProcessing == amortizedCb);
+         t11.pfnDestroyDevice({&slot});
+         CHECK(!slot.state);
+      } else {
+         auto *um20 = reinterpret_cast<D3DWDDM2_0DDI_CORELAYER_DEVICECALLBACKS *>(
+            page + sys.dwPageSize - sizeof(D3DWDDM2_0DDI_CORELAYER_DEVICECALLBACKS));
+         std::memset(um20, 0, sizeof(*um20));
+         um20->pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT) APIENTRY {};
+         um20->pfnPerformAmortizedProcessingCb = amortizedCb;
+         um20->pfnCreateContextVirtualCb = [](D3D10DDI_HRTCORELAYER,
+            D3DWDDM2_0DDICB_CREATECONTEXTVIRTUAL *ctx) APIENTRY -> HRESULT {
+            ctx->hContext = handle<HANDLE>(0x3000); return S_OK;
+         };
+         args.pWDDM2_0UMCallbacks = um20;
+         args.pWDDM2_0DeviceFuncs = &t20;
+         args.DXGIBaseDDI.pDXGIDDIBaseFunctions5 = &dxgi14;
+         args.ppfnRetrieveSubObject = &retrieve;
+         CHECK(CreateDevice({&adapter}, &args) == S_OK);
+         CHECK(slot.state && slot.state->performAmortizedProcessing == amortizedCb);
+         t20.pfnDestroyDevice({&slot});
+         CHECK(!slot.state);
+      }
+   }
+   CHECK(VirtualFree(page, 0, MEM_RELEASE));
+
+   /* 2. Same-thread, outside-lock, reentrant DestroySampler, nested DDI11->DDI10
+    * Flush single-shot, empty Flush, non-Present submit, Present/Present1, and
+    * failed submit exclusion. */
+   {
+      reset();
+      Adapter adapter;
+      Device dev;
+      init_device(dev, &adapter);
+      dev.interfaceVersion = D3D11_1_DDI_INTERFACE_VERSION;
+      dev.hRTCoreLayer.handle = handle<HANDLE>(0x7777);
+      dev.performAmortizedProcessing = amortizedCb;
+      static unsigned samplersDestroyed;
+      samplersDestroyed = 0;
+      dev.vk.DestroySampler = [](VkDevice, VkSampler, const VkAllocationCallbacks *) VKAPI_CALL {
+         ++samplersDestroyed;
+      };
+      D3D11_1DDI_DEVICEFUNCS t11{}; device_fill_table11(&t11);
+      D3DWDDM2_0DDI_DEVICEFUNCS t20{}; device_fill_table20(&t20);
+      DXGI1_4_DDI_BASE_FUNCTIONS dxgi14{}; dxgi_fill_presentation14(&dxgi14);
+      static HRESULT presentCbResult;
+      presentCbResult = S_OK;
+      DXGI_DDI_BASE_CALLBACKS dxgiCb{};
+      dxgiCb.pfnPresentCb = [](HANDLE, DXGIDDICB_PRESENT *) APIENTRY -> HRESULT { return presentCbResult; };
+      dev.dxgi = &dxgiCb;
+
+      Sampler sampler{&dev, handle<VkSampler>(0x900)};
+      /* Give DestroySampler an actual in-flight sequence. An unused sampler
+       * has sequence zero and the nested empty Flush may retire it at once. */
+      CHECK(cmd_begin(&dev) && flush(&dev, false) == S_OK);
+      CHECK(submissions == 1 && completedValue == 0);
+      amortizedCalls = 0;
+      entryThreadId = GetCurrentThreadId();
+      activeAmortizedDev = &dev;
+      activeTable11 = &t11;
+      activeHandle = {&dev};
+      reentrantSampler = {&sampler};
+      doReentrantDestroy = true;
+      doNestedFlush = true;
+      checkUnlockedFromOtherThread = true;
+      otherThreadSawUnlocked = false;
+      sameThreadMatched = false;
+
+      /* Nested DDI11 -> DDI10 Flush with no recorded work still triggers once,
+       * outside the lock, on the same thread; reentrant DestroySampler + nested
+       * Flush inside the callback do not recursively re-fire the callback. */
+      CHECK(t11.pfnFlush({&dev}, 0));
+      CHECK(amortizedCalls == 1 && sameThreadMatched && otherThreadSawUnlocked);
+      CHECK(dev.deferred.size() == 1 && samplersDestroyed == 0);
+      completedValue = 1;
+      /* WDDM2.0 Flush -> DDI11 Flush -> DDI10 Flush with recorded work: single shot. */
+      CHECK(cmd_begin(&dev));
+      amortizedCalls = 0;
+      doReentrantDestroy = false;
+      doNestedFlush = false;
+      otherThreadSawUnlocked = false;
+      CHECK(t20.pfnFlush({&dev}, D3DWDDM2_0DDI_CONTEXTTYPE_3D, 0));
+      CHECK(amortizedCalls == 1 && submissions == 2 && sameThreadMatched && otherThreadSawUnlocked);
+      CHECK(dev.deferred.empty() && samplersDestroyed == 1);
+
+      /* Non-Present, non-Flush actual submission (QueryGetData flushing a pending query). */
+      Query q{}; q.dev = &dev; q.type = D3D10DDI_QUERY_EVENT; q.state = QueryState::Ended;
+      CHECK(cmd_begin(&dev));
+      q.seq = dev.recordingSeq();
+      amortizedCalls = 0;
+      otherThreadSawUnlocked = false;
+      BOOL queryDone = FALSE;
+      t11.pfnQueryGetData({&dev}, {&q}, &queryDone, sizeof(queryDone), 0);
+      CHECK(submissions == 3 && amortizedCalls == 1 && sameThreadMatched && otherThreadSawUnlocked);
+
+      /* DXGI Present and Present1 (single-shot outside lock). */
+      RuntimeResource *rt = nullptr;
+      Resource primary{}; primary.dev = &dev; primary.kind = ResKind::Image;
+      primary.storage.image = handle<VkImage>(0x10);
+      D3D10DDIARG_CREATERESOURCE resDesc{};
+      D3D10DDI_MIPINFO mip{720, 1280, 1, 720, 1280, 1};
+      DXGI_DDI_PRIMARY_DESC pdesc{};
+      pdesc.ModeDesc.Width = 720;
+      pdesc.ModeDesc.Height = 1280;
+      pdesc.ModeDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+      pdesc.ModeDesc.RefreshRate = {60, 1};
+      pdesc.ModeDesc.ScanlineOrdering = DXGI_DDI_MODE_SCANLINE_ORDER_PROGRESSIVE;
+      pdesc.ModeDesc.Rotation = DXGI_DDI_MODE_ROTATION_IDENTITY;
+      resDesc.pPrimaryDesc = &pdesc; resDesc.pMipInfoList = &mip;
+      resDesc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+      resDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM; resDesc.MipLevels = resDesc.ArraySize = 1;
+      resDesc.SampleDesc.Count = 1;
+      dev.pagingQueue = 0x600;
+      dev.kt.pfnMakeResidentCb = [](HANDLE h, D3DDDI_MAKERESIDENT *resident) APIENTRY -> HRESULT {
+         CHECK(h == handle<HANDLE>(0x4000) && resident->hPagingQueue == 0x600 &&
+               resident->NumAllocations == 1 && resident->AllocationList[0] == 0x55);
+         resident->PagingFenceValue = 0; return S_OK;
+      };
+      dev.kt.pfnSetDisplayModeCb = [](HANDLE, D3DDDICB_SETDISPLAYMODE *) APIENTRY -> HRESULT { return S_OK; };
+      dev.kt.pfnAllocateCb = [](HANDLE, D3DDDICB_ALLOCATE *a) APIENTRY -> HRESULT {
+         a->pAllocationInfo2[0].hAllocation = 0x55;
+         a->hKMResource = 0x56;
+         return S_OK;
+      };
+      dev.kt.pfnDeallocateCb = [](HANDLE, const D3DDDICB_DEALLOCATE *) APIENTRY -> HRESULT { return S_OK; };
+      CHECK(runtime_primary_create(&dev, &resDesc, {handle<HANDLE>(0x88)}, &rt,
+         &primary.width, &primary.height, &primary.pitch) == S_OK);
+      primary.storage.runtime = rt;
+
+      DXGI_DDI_ARG_PRESENT present{};
+      present.hDevice = reinterpret_cast<DXGI_DDI_HDEVICE>(&dev);
+      present.hSurfaceToPresent = reinterpret_cast<DXGI_DDI_HRESOURCE>(&primary);
+      present.Flags.Flip = 1;
+      present.FlipInterval = DXGI_DDI_FLIP_INTERVAL_ONE;
+      amortizedCalls = 0; otherThreadSawUnlocked = false;
+      CHECK(dxgi14.pfnPresent(&present) == S_OK);
+      CHECK(amortizedCalls == 1 && sameThreadMatched && otherThreadSawUnlocked);
+
+      DXGI_DDI_ARG_PRESENTSURFACE surf{present.hSurfaceToPresent, 0};
+      DXGI_DDI_ARG_PRESENT1 present1{};
+      present1.hDevice = present.hDevice;
+      present1.phSurfacesToPresent = &surf;
+      present1.SurfacesToPresent = 1;
+      present1.Flags.Flip = 1;
+      present1.FlipInterval = DXGI_DDI_FLIP_INTERVAL_ONE;
+      amortizedCalls = 0; otherThreadSawUnlocked = false;
+      CHECK(dxgi14.pfnPresent1(&present1) == S_OK);
+      CHECK(amortizedCalls == 1 && sameThreadMatched && otherThreadSawUnlocked);
+
+      /* Failed PresentCb (device removed) and failed submit must not call amortized cb. */
+      amortizedCalls = 0;
+      presentCbResult = DXGI_ERROR_DEVICE_REMOVED;
+      CHECK(dxgi14.pfnPresent(&present) == DXGI_ERROR_DEVICE_REMOVED);
+      CHECK(amortizedCalls == 0 && FAILED(dev.lost));
+      CHECK(!t11.pfnFlush({&dev}, 0) && amortizedCalls == 0);
+
+      CHECK(runtime_destroy(rt) == S_OK);
+      cmd_destroy(&dev);
+
+      /* Failed QueueSubmit2 must not invoke amortized processing. */
+      reset(); reset_device(dev, &adapter);
+      dev.interfaceVersion = D3D11_1_DDI_INTERFACE_VERSION;
+      dev.hRTCoreLayer.handle = handle<HANDLE>(0x7777);
+      dev.performAmortizedProcessing = amortizedCb;
+      failAt = 2; amortizedCalls = 0;
+      CHECK(cmd_begin(&dev));
+      CHECK(!t11.pfnFlush({&dev}, 0));
+      CHECK(FAILED(dev.lost) && amortizedCalls == 0);
+      cmd_destroy(&dev);
+   }
+
+   /* 3. Device lifetime retention: cross-thread DestroyDevice waits until callback
+    * finishes without deadlocking reentrant DDIs, and same-thread DestroyDevice
+    * inside callback defers `delete dev` until callback returns. */
+   for (bool sameThreadDestroy : {false, true}) {
+      Adapter adapter; make_adapter(adapter);
+      D3DDDI_DEVICECALLBACKS kt{};
+      make_runtime_callbacks(kt);
+      D3D11_1DDI_DEVICEFUNCS t11{};
+      DXGI1_2_DDI_BASE_FUNCTIONS dxgi12{};
+      DXGI_DDI_BASE_CALLBACKS dxgiCb{};
+      PFND3D10DDI_RETRIEVESUBOBJECT retrieve = nullptr;
+      DeviceSlot slot{};
+      static std::atomic<bool> destroyReturned;
+      static std::thread destroyer;
+      static D3D11_1DDI_DEVICEFUNCS *sTable;
+      static DeviceSlot *sSlot;
+      static bool sSameThread;
+      destroyReturned = false;
+      sTable = &t11; sSlot = &slot; sSameThread = sameThreadDestroy;
+      amortizedCalls = 0;
+
+      D3D11DDI_CORELAYER_DEVICECALLBACKS um11{};
+      um11.pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT) APIENTRY {};
+      um11.pfnPerformAmortizedProcessingCb = [](D3D10DDI_HRTCORELAYER) APIENTRY {
+         ++amortizedCalls;
+         Sampler s{sSlot->state, handle<VkSampler>(0x91)};
+         if (sSameThread) {
+            sTable->pfnDestroySampler({sSlot}, {&s});
+            sTable->pfnDestroyDevice({sSlot});
+            CHECK(!sSlot->state);
+         } else {
+            destroyer = std::thread([&] {
+               sTable->pfnDestroyDevice({sSlot});
+               destroyReturned = true;
+            });
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            CHECK(!destroyReturned && sSlot->state);
+            sTable->pfnDestroySampler({sSlot}, {&s});
+         }
+      };
+      D3D10DDIARG_CREATEDEVICE args{};
+      args.hDrvDevice.pDrvPrivate = &slot;
+      args.hRTDevice.handle = handle<HANDLE>(0x4000);
+      args.hRTCoreLayer.handle = handle<HANDLE>(0x7777);
+      args.pKTCallbacks = &kt;
+      args.p11UMCallbacks = &um11;
+      args.p11_1DeviceFuncs = &t11;
+      args.DXGIBaseDDI.pDXGIBaseCallbacks = &dxgiCb;
+      args.DXGIBaseDDI.pDXGIDDIBaseFunctions3 = &dxgi12;
+      args.ppfnRetrieveSubObject = &retrieve;
+      args.Interface = D3D11_1_DDI_INTERFACE_VERSION;
+      CHECK(CreateDevice({&adapter}, &args) == S_OK);
+      CHECK(t11.pfnFlush({&slot}, 0));
+      if (!sameThreadDestroy) destroyer.join();
+      CHECK(amortizedCalls == 1 && !slot.state);
+   }
+   activeAmortizedDev = nullptr; activeTable11 = nullptr;
+   doReentrantDestroy = doNestedFlush = checkUnlockedFromOtherThread = false;
+   std::puts("PASS: pfnPerformAmortizedProcessingCb negotiated read, same-thread/unlocked/reentrant/nested single-shot, Flush/Present/submit/fail and device lifetime (CPU controls)");
+}
+
+static void retirement_oom_contract()
+{
+   const auto init_retirement_device = [](Device &dev, Adapter &adapter) {
+      init_device(dev, &adapter);
+      adapter.vk.caps.memory.memoryTypeCount = 1;
+      adapter.vk.caps.memory.memoryTypes[0].propertyFlags =
+         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+   };
+   /* 1. Creation-time reservation allows zero-allocation retirement under OOM,
+    * preserving exact lastUse/seq, slice refs, and View-before-Image order. */
+   {
+      reset();
+      Adapter adapter;
+      Device dev;
+      init_retirement_device(dev, adapter);
+      D3D10DDI_DEVICEFUNCS t10{};
+      resource_fill_table(&t10);
+      state_fill_table(&t10);
+      query_fill_table(&t10);
+      static unsigned imagesCreated, imagesDestroyed, memoriesDestroyed, samplersDestroyed, poolsDestroyed;
+      imagesCreated = imagesDestroyed = memoriesDestroyed = samplersDestroyed = poolsDestroyed = 0;
+      dev.vk.CreateImage = [](VkDevice, const VkImageCreateInfo *, const VkAllocationCallbacks *, VkImage *out) VKAPI_CALL {
+         *out = handle<VkImage>(0x100 + ++imagesCreated); return VK_SUCCESS;
+      };
+      dev.vk.GetImageMemoryRequirements = [](VkDevice, VkImage, VkMemoryRequirements *req) VKAPI_CALL {
+         req->size = 4096; req->alignment = 256; req->memoryTypeBits = 1;
+      };
+      dev.vk.AllocateMemory = [](VkDevice, const VkMemoryAllocateInfo *, const VkAllocationCallbacks *, VkDeviceMemory *out) VKAPI_CALL {
+         *out = handle<VkDeviceMemory>(0x200); return VK_SUCCESS;
+      };
+      dev.vk.CreateImageView = [](VkDevice, const VkImageViewCreateInfo *, const VkAllocationCallbacks *, VkImageView *out) VKAPI_CALL {
+         *out = handle<VkImageView>(0x300); return VK_SUCCESS;
+      };
+      dev.vk.CreateSampler = [](VkDevice, const VkSamplerCreateInfo *, const VkAllocationCallbacks *, VkSampler *out) VKAPI_CALL {
+         *out = handle<VkSampler>(0x400); return VK_SUCCESS;
+      };
+      dev.vk.CreateBuffer = [](VkDevice, const VkBufferCreateInfo *, const VkAllocationCallbacks *, VkBuffer *out) VKAPI_CALL {
+         *out = handle<VkBuffer>(0x500); return VK_SUCCESS;
+      };
+      dev.vk.GetBufferMemoryRequirements = [](VkDevice, VkBuffer, VkMemoryRequirements *req) VKAPI_CALL {
+         req->size = 4096; req->alignment = 256; req->memoryTypeBits = 1;
+      };
+      static uint8_t chunkMem[4096];
+      dev.vk.MapMemory = [](VkDevice, VkDeviceMemory, VkDeviceSize, VkDeviceSize, VkMemoryMapFlags, void **out) VKAPI_CALL {
+         *out = chunkMem; return VK_SUCCESS;
+      };
+      dev.vk.DestroyImage = [](VkDevice, VkImage, const VkAllocationCallbacks *) VKAPI_CALL {
+         ++imagesDestroyed; events.push_back(5);
+      };
+      dev.vk.FreeMemory = [](VkDevice, VkDeviceMemory, const VkAllocationCallbacks *) VKAPI_CALL {
+         ++memoriesDestroyed; events.push_back(6);
+      };
+      dev.vk.DestroySampler = [](VkDevice, VkSampler, const VkAllocationCallbacks *) VKAPI_CALL {
+         ++samplersDestroyed;
+      };
+      dev.vk.DestroyQueryPool = [](VkDevice, VkQueryPool, const VkAllocationCallbacks *) VKAPI_CALL {
+         ++poolsDestroyed;
+      };
+      dev.vk.CreateQueryPool = [](VkDevice, const VkQueryPoolCreateInfo *, const VkAllocationCallbacks *, VkQueryPool *out) VKAPI_CALL {
+         *out = handle<VkQueryPool>(0x600); return VK_SUCCESS;
+      };
+
+      /* The DDI constructs and destroys these objects in runtime-owned bytes;
+       * avoid a second C++ destructor on scope exit after DestroyResource. */
+      alignas(Resource) BYTE imgBytes[sizeof(Resource)]{}, bufBytes[sizeof(Resource)]{};
+      D3D10DDI_MIPINFO imgMip{32, 32, 1, 32, 32, 1};
+      D3D10DDIARG_CREATERESOURCE imgDesc{};
+      imgDesc.pMipInfoList = &imgMip; imgDesc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+      imgDesc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE; imgDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+      imgDesc.MipLevels = imgDesc.ArraySize = 1; imgDesc.SampleDesc.Count = 1;
+      t10.pfnCreateResource({&dev}, &imgDesc, {imgBytes}, {});
+      CHECK(SUCCEEDED(dev.lost));
+      auto &imgRes = *std::launder(reinterpret_cast<Resource *>(imgBytes));
+      CHECK(SUCCEEDED(dev.lost) && imgRes.storage.image);
+
+      alignas(View) BYTE viewBytes[sizeof(View)]{};
+      D3D10DDIARG_CREATESHADERRESOURCEVIEW srvDesc{};
+      srvDesc.hDrvResource = {&imgRes}; srvDesc.Format = imgRes.format;
+      srvDesc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+      srvDesc.Tex2D = {0, 0, 1, 1};
+      t10.pfnCreateShaderResourceView({&dev}, &srvDesc, {viewBytes}, {});
+      CHECK(SUCCEEDED(dev.lost));
+      CHECK(view_get(std::launder(reinterpret_cast<View *>(viewBytes))) != VK_NULL_HANDLE);
+
+      Sampler sampMem{};
+      D3D10_DDI_SAMPLER_DESC sampDesc{};
+      sampDesc.AddressU = sampDesc.AddressV = sampDesc.AddressW = D3D10_DDI_TEXTURE_ADDRESS_CLAMP;
+      t10.pfnCreateSampler({&dev}, &sampDesc, {&sampMem}, {});
+
+      alignas(Query) BYTE queryBytes[sizeof(Query)]{};
+      D3D10DDIARG_CREATEQUERY queryDesc{D3D10DDI_QUERY_OCCLUSION, 0};
+      t10.pfnCreateQuery({&dev}, &queryDesc, {queryBytes}, {});
+
+      D3D10DDI_MIPINFO bufMip{256, 1, 1, 256, 1, 1};
+      D3D10DDIARG_CREATERESOURCE bufDesc{};
+      bufDesc.pMipInfoList = &bufMip; bufDesc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
+      bufDesc.Usage = D3D10_DDI_USAGE_DYNAMIC; bufDesc.BindFlags = D3D10_DDI_BIND_CONSTANT_BUFFER;
+      bufDesc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE; bufDesc.MipLevels = bufDesc.ArraySize = 1;
+      bufDesc.SampleDesc.Count = 1;
+      t10.pfnCreateResource({&dev}, &bufDesc, {bufBytes}, {});
+      CHECK(SUCCEEDED(dev.lost));
+      auto &bufRes = *std::launder(reinterpret_cast<Resource *>(bufBytes));
+      Chunk *bufChunk = bufRes.slice.chunk;
+      CHECK(bufChunk && bufChunk->live == 1);
+
+      dev.submitted = 3;
+      imgRes.storage.lastUse = 3;
+      bufRes.sliceLastUse = 3;
+      completedValue = 2;
+
+      bool escaped = false;
+      program_fail_new_after(0);
+      try {
+         t10.pfnDestroyShaderResourceView({&dev}, {viewBytes});
+         t10.pfnDestroyResource({&dev}, {&imgRes});
+         t10.pfnDestroySampler({&dev}, {&sampMem});
+         t10.pfnDestroyQuery({&dev}, {queryBytes});
+         t10.pfnDestroyResource({&dev}, {&bufRes});
+      } catch (const std::bad_alloc &) {
+         escaped = true;
+      }
+      program_fail_new_after(-1);
+      CHECK(!escaped && SUCCEEDED(dev.lost));
+      CHECK(!viewsDestroyed && !imagesDestroyed && !memoriesDestroyed && !samplersDestroyed && !poolsDestroyed);
+      CHECK(bufChunk->live == 1 && dev.deferred.size() == 5 && dev.deferredSlices.size() == 1);
+
+      retire(&dev);
+      CHECK(!viewsDestroyed && !imagesDestroyed && dev.deferred.size() == 5 && dev.deferredSlices.size() == 1);
+
+      completedValue = 3;
+      events.clear();
+      retire(&dev);
+      CHECK(viewsDestroyed == 1 && imagesDestroyed == 1 && memoriesDestroyed == 1 &&
+            samplersDestroyed == 1 && poolsDestroyed == 1);
+      CHECK(dev.deferred.empty() && dev.deferredSlices.empty() && !bufChunk->live);
+      CHECK(events == std::vector<unsigned>({4, 5, 6}));
+      upload_destroy(&dev);
+      cmd_destroy(&dev);
+   }
+
+   /* 2. Direct/unreserved defer() OOM during view_destroy and storage_destroy:
+    * partial enqueued + unqueued GPU handles retain ownership, exception does
+    * not escape, device is marked lost and retained on undrainedDevices. */
+   {
+      reset();
+      Adapter adapter;
+      Device *dev = new Device();
+      init_device(*dev, &adapter);
+      D3D10DDI_DEVICEFUNCS t10{};
+      resource_fill_table(&t10);
+      device_fill_table(&t10);
+      static unsigned imagesDestroyed, memoriesDestroyed, bufferViewsDestroyed, vkDeviceDestroys;
+      imagesDestroyed = memoriesDestroyed = bufferViewsDestroyed = vkDeviceDestroys = 0;
+      dev->vk.DestroyImage = [](VkDevice, VkImage, const VkAllocationCallbacks *) VKAPI_CALL { ++imagesDestroyed; };
+      dev->vk.FreeMemory = [](VkDevice, VkDeviceMemory, const VkAllocationCallbacks *) VKAPI_CALL { ++memoriesDestroyed; };
+      dev->vk.DestroyBufferView = [](VkDevice, VkBufferView, const VkAllocationCallbacks *) VKAPI_CALL { ++bufferViewsDestroyed; };
+      dev->vk.DestroyDevice = [](VkDevice, const VkAllocationCallbacks *) VKAPI_CALL { ++vkDeviceDestroys; };
+
+      alignas(Resource) unsigned char resBytes[sizeof(Resource)]{};
+      Resource *res = new (resBytes) Resource();
+      res->dev = dev; res->kind = ResKind::Image;
+      res->storage.image = handle<VkImage>(0x10);
+      res->storage.memory = handle<VkDeviceMemory>(0x20);
+      res->storage.lastUse = 2;
+      dev->resources = res;
+      alignas(View) unsigned char viewBytes[sizeof(View)]{};
+      View *view = new (viewBytes) View();
+      view->dev = dev; view->res = res; view->next = nullptr;
+      res->views = view;
+      dev->views.push_back(view);
+      view->cache[0] = {res->storage.image, handle<VkImageView>(0x30), false};
+      view->cache[1] = {res->storage.image, handle<VkImageView>(0x31), true};
+      view->bufferView = handle<VkBufferView>(0x40);
+      dev->submitted = 2;
+      completedValue = 1;
+
+      /* Let the 1st defer() allocate & enqueue, then fail all subsequent news. */
+      bool escaped = false;
+      program_fail_new_after(1);
+      try {
+         t10.pfnDestroyShaderResourceView({dev}, {view});
+         t10.pfnDestroyResource({dev}, {res});
+      } catch (const std::bad_alloc &) {
+         escaped = true;
+      }
+      program_fail_new_after(-1);
+      CHECK(!escaped && dev->views.empty() && !dev->resources);
+      CHECK(dev->deferred.size() == 1 && dev->deferred.front().seq == 2);
+      CHECK(!viewsDestroyed && !imagesDestroyed && !memoriesDestroyed && !bufferViewsDestroyed);
+      /* DestroyResource's removal-only DDI scope records the D3D status as
+       * well as reporting it through SetErrorCb. */
+      CHECK(dev->lost == D3DDDIERR_DEVICEREMOVED && lastError == D3DDDIERR_DEVICEREMOVED);
+      CHECK(dev->unqueuedDeferredHandles);
+
+      /* Advancing completedValue after removal must not retire deferred items. */
+      completedValue = 2;
+      retire(dev, false);
+      CHECK(dev->deferred.size() == 1 && !viewsDestroyed && !imagesDestroyed && !memoriesDestroyed);
+
+      /* DestroyDevice retains dev in adapter.undrainedDevices without DestroyDevice. */
+      DeviceSlot slot{dev};
+      t10.pfnDestroyDevice({&slot});
+      CHECK(!slot.state && adapter.undrainedDevices == dev && !vkDeviceDestroys);
+      CHECK(!viewsDestroyed && !imagesDestroyed && !memoriesDestroyed);
+      adapter.undrainedDevices = nullptr;
+      delete dev;
+   }
+
+   /* 3. Direct/unreserved defer() OOM when seq is already idle (seq == 0 or
+    * sequence_done): disposes immediately without error or leaking handles. */
+   {
+      reset();
+      Adapter adapter;
+      Device dev;
+      init_device(dev, &adapter);
+      completedValue = 5;
+      dev.submitted = 5;
+      program_fail_new_after(0);
+      defer(&dev, DeferredType::ImageView, 0x77, 5, handle<VkImage>(0x10));
+      defer(&dev, DeferredType::ImageView, 0x78, 0, handle<VkImage>(0x10));
+      program_fail_new_after(-1);
+      CHECK(SUCCEEDED(dev.lost) && !dev.unqueuedDeferredHandles && viewsDestroyed == 2 && dev.deferred.empty());
+   }
+
+   /* 4. Direct/unreserved slice_release() OOM retains Chunk::live & unqueuedSeq,
+    * does not escape DDI or retire prematurely, and cleans up on idle teardown. */
+   {
+      reset();
+      Adapter adapter;
+      Device dev;
+      init_device(dev, &adapter);
+      D3D10DDI_DEVICEFUNCS t10{};
+      resource_fill_table(&t10);
+      Chunk *chunk = new Chunk();
+      chunk->live = 2;
+      chunk->reuseOwner = reinterpret_cast<Resource *>(0x1234);
+      dev.chunks.push_back(chunk);
+      dev.submitted = 4;
+      completedValue = 3;
+
+      alignas(Resource) unsigned char bufBytes[sizeof(Resource)]{};
+      Resource *buf = new (bufBytes) Resource();
+      buf->dev = &dev; buf->kind = ResKind::Buffer; buf->size = 64;
+      buf->slice = {chunk, 0, 64}; buf->sliceLastUse = 4;
+      dev.resources = buf;
+      chunk->reuseOwner = buf;
+
+      bool escaped = false;
+      program_fail_new_after(0);
+      try {
+         t10.pfnDestroyResource({&dev}, {buf});
+      } catch (const std::bad_alloc &) {
+         escaped = true;
+      }
+      program_fail_new_after(-1);
+      CHECK(!escaped && !dev.resources && dev.deferredSlices.empty());
+      CHECK(chunk->live == 2 && chunk->unqueuedDeferred == 1 && chunk->unqueuedSeq == 4);
+      CHECK(!chunk->reuseOwner);
+      CHECK(dev.lost == D3DDDIERR_DEVICEREMOVED && lastError == D3DDDIERR_DEVICEREMOVED);
+
+      completedValue = 4;
+      retire(&dev, false);
+      CHECK(chunk->live == 2 && chunk->unqueuedDeferred == 1);
+
+      retire(&dev, true);
+      CHECK(chunk->live == 1 && !chunk->unqueuedDeferred);
+      upload_destroy(&dev);
+   }
+
+   /* 5. R1 balanced reservation: repeated image_create, view_get, compile,
+    * CreateSampler, and CreateQuery failures leave deferredReserved and
+    * freeDeferred node count stable without GPU child leaks. */
+   {
+      reset();
+      Adapter adapter;
+      Device dev;
+      init_retirement_device(dev, adapter);
+      D3D10DDI_DEVICEFUNCS t10{};
+      resource_fill_table(&t10);
+      state_fill_table(&t10);
+      query_fill_table(&t10);
+      shader_fill_table(&t10);
+
+      static unsigned liveImages, liveMemories, liveImageViews, liveSamplers, livePools, liveShaders;
+      static int failMode;
+      liveImages = liveMemories = liveImageViews = liveSamplers = livePools = liveShaders = 0;
+      failMode = 0;
+      dev.vk.CreateImage = [](VkDevice, const VkImageCreateInfo *, const VkAllocationCallbacks *, VkImage *out) VKAPI_CALL {
+         if (failMode == 1) return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+         *out = handle<VkImage>(0x1100 + ++liveImages);
+         return VK_SUCCESS;
+      };
+      dev.vk.DestroyImage = [](VkDevice, VkImage img, const VkAllocationCallbacks *) VKAPI_CALL {
+         if (img) --liveImages;
+      };
+      dev.vk.GetImageMemoryRequirements = [](VkDevice, VkImage, VkMemoryRequirements *req) VKAPI_CALL {
+         req->size = 4096; req->alignment = 256; req->memoryTypeBits = 1;
+      };
+      dev.vk.AllocateMemory = [](VkDevice, const VkMemoryAllocateInfo *, const VkAllocationCallbacks *, VkDeviceMemory *out) VKAPI_CALL {
+         if (failMode == 2) return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+         *out = handle<VkDeviceMemory>(0x1200 + ++liveMemories);
+         return VK_SUCCESS;
+      };
+      dev.vk.FreeMemory = [](VkDevice, VkDeviceMemory mem, const VkAllocationCallbacks *) VKAPI_CALL {
+         if (mem) --liveMemories;
+      };
+      dev.vk.BindImageMemory = [](VkDevice, VkImage, VkDeviceMemory, VkDeviceSize) VKAPI_CALL {
+         return failMode == 3 ? VK_ERROR_DEVICE_LOST : VK_SUCCESS;
+      };
+      dev.vk.CreateImageView = [](VkDevice, const VkImageViewCreateInfo *, const VkAllocationCallbacks *, VkImageView *out) VKAPI_CALL {
+         if (failMode == 4) return VK_ERROR_OUT_OF_HOST_MEMORY;
+         *out = handle<VkImageView>(0x1300 + ++liveImageViews);
+         return VK_SUCCESS;
+      };
+      dev.vk.DestroyImageView = [](VkDevice, VkImageView v, const VkAllocationCallbacks *) VKAPI_CALL {
+         if (v) --liveImageViews;
+      };
+      dev.vk.CreateSampler = [](VkDevice, const VkSamplerCreateInfo *, const VkAllocationCallbacks *, VkSampler *) VKAPI_CALL {
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      };
+      dev.vk.CreateQueryPool = [](VkDevice, const VkQueryPoolCreateInfo *, const VkAllocationCallbacks *, VkQueryPool *) VKAPI_CALL {
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      };
+      dev.vk.CreateShadersEXT = [](VkDevice, uint32_t, const VkShaderCreateInfoEXT *, const VkAllocationCallbacks *, VkShaderEXT *) VKAPI_CALL {
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      };
+
+      D3D10DDI_MIPINFO mip{32, 32, 1, 32, 32, 1};
+      D3D10DDIARG_CREATERESOURCE imgDesc{};
+      imgDesc.pMipInfoList = &mip; imgDesc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+      imgDesc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE; imgDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+      imgDesc.MipLevels = imgDesc.ArraySize = 1; imgDesc.SampleDesc.Count = 1;
+
+      size_t peakFree = 0;
+      for (int iter = 0; iter < 12; ++iter) {
+         failMode = 1 + (iter % 3);
+         Resource res{};
+         res.dev = &dev; res.kind = ResKind::Image; res.imageType = VK_IMAGE_TYPE_2D;
+         res.format = imgDesc.Format; res.vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+         res.width = 32; res.height = 32; res.depth = 1; res.mips = 1; res.arraySize = 1; res.samples = VK_SAMPLE_COUNT_1_BIT;
+         res.aspects = VK_IMAGE_ASPECT_COLOR_BIT;
+         CHECK(FAILED(image_create(&dev, &res)));
+         CHECK(dev.deferredReserved == 0 && !liveImages && !liveMemories);
+         if (!iter) peakFree = dev.freeDeferred.size();
+         CHECK(dev.freeDeferred.size() == peakFree);
+      }
+
+      failMode = 0;
+      Resource okImg{};
+      okImg.dev = &dev; okImg.kind = ResKind::Image; okImg.imageType = VK_IMAGE_TYPE_2D;
+      okImg.format = imgDesc.Format; okImg.vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+      okImg.width = 32; okImg.height = 32; okImg.depth = 1; okImg.mips = 1; okImg.arraySize = 1; okImg.samples = VK_SAMPLE_COUNT_1_BIT;
+      okImg.aspects = VK_IMAGE_ASPECT_COLOR_BIT;
+      CHECK(SUCCEEDED(image_create(&dev, &okImg)));
+      CHECK(dev.deferredReserved == 2 && liveImages == 1 && liveMemories == 1);
+
+      View view{};
+      view.dev = &dev; view.res = &okImg; view.type = ViewType::SRV;
+      view.info = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+      view.info.viewType = VK_IMAGE_VIEW_TYPE_2D;
+      view.info.format = VK_FORMAT_R8G8B8A8_UNORM;
+      view.info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+      failMode = 4;
+      for (int iter = 0; iter < 6; ++iter) {
+         CHECK(view_get(&view) == VK_NULL_HANDLE);
+         CHECK(dev.deferredReserved == 2 && !liveImageViews);
+         CHECK(dev.freeDeferred.size() == 3);
+      }
+
+      for (int iter = 0; iter < 4; ++iter) {
+         dev.lost = S_OK;
+         Sampler samp{};
+         D3D10_DDI_SAMPLER_DESC sd{};
+         sd.AddressU = sd.AddressV = sd.AddressW = D3D10_DDI_TEXTURE_ADDRESS_CLAMP;
+         t10.pfnCreateSampler({&dev}, &sd, {&samp}, {});
+         dev.lost = S_OK;
+         alignas(Query) BYTE queryBytes[sizeof(Query)]{};
+         D3D10DDIARG_CREATEQUERY qd{D3D10DDI_QUERY_OCCLUSION, 0};
+         t10.pfnCreateQuery({&dev}, &qd, {queryBytes}, {});
+         CHECK(dev.deferredReserved == 2 && dev.freeDeferred.size() == 3);
+      }
+
+      const auto u32_le = [](const BYTE *p) {
+         UINT v = 0;
+         std::memcpy(&v, p, sizeof(v));
+         return v;
+      };
+      std::vector<UINT> vsTokens;
+      std::vector<D3D10DDIARG_SIGNATURE_ENTRY> vsIn, vsOut;
+      for (UINT c = 0; c < u32_le(g_VS + 28); ++c) {
+         const BYTE *chunk = g_VS + u32_le(g_VS + 32 + 4 * c);
+         const BYTE *data = chunk + 8;
+         if (!std::memcmp(chunk, "SHDR", 4) || !std::memcmp(chunk, "SHEX", 4)) {
+            vsTokens.resize(u32_le(chunk + 4) / 4);
+            std::memcpy(vsTokens.data(), data, u32_le(chunk + 4));
+         } else if (!std::memcmp(chunk, "ISGN", 4) || !std::memcmp(chunk, "OSGN", 4)) {
+            auto &entries = chunk[0] == 'I' ? vsIn : vsOut;
+            for (UINT i = 0; i < u32_le(data); ++i) {
+               const BYTE *e = data + 8 + 24 * i;
+               entries.push_back({(D3D10_SB_NAME)u32_le(e + 8), u32_le(e + 16), e[20]});
+            }
+         }
+      }
+      D3D10DDIARG_STAGE_IO_SIGNATURES vsSig{vsIn.data(), (UINT)vsIn.size(), vsOut.data(), (UINT)vsOut.size()};
+      const UINT badTokens[2] = {(uint32_t(D3D10_SB_VERTEX_SHADER) << 16) | 0x0050u, 2u};
+      D3D10DDIARG_STAGE_IO_SIGNATURES emptySig{};
+      for (int iter = 0; iter < 4; ++iter) {
+         dev.lost = S_OK;
+         alignas(Shader) BYTE badMem[sizeof(Shader)];
+         t10.pfnCreateVertexShader({&dev}, badTokens, {badMem}, {}, &emptySig);
+         dev.lost = S_OK;
+         alignas(Shader) BYTE vsMem[sizeof(Shader)];
+         t10.pfnCreateVertexShader({&dev}, vsTokens.data(), {vsMem}, {}, &vsSig);
+         CHECK(dev.deferredReserved == 2 && !liveShaders && dev.freeDeferred.size() == 3);
+      }
+
+      completedValue = 0;
+      storage_destroy(&dev, okImg.storage, true);
+      CHECK(dev.deferredReserved == 0 && !liveImages && !liveMemories);
+      dev.freeDeferred.clear();
+      cmd_destroy(&dev);
+   }
+
+   /* 6. R2 completion-advancing defer() OOM preserves View -> Image -> Memory order. */
+   {
+      reset();
+      Adapter adapter;
+      Device dev;
+      init_device(dev, &adapter);
+      static unsigned imagesDestroyed, memoriesDestroyed;
+      imagesDestroyed = memoriesDestroyed = 0;
+      dev.vk.DestroyImage = [](VkDevice, VkImage, const VkAllocationCallbacks *) VKAPI_CALL {
+         CHECK(viewsDestroyed == 1 && memoriesDestroyed == 0);
+         ++imagesDestroyed;
+         events.push_back(5);
+      };
+      dev.vk.FreeMemory = [](VkDevice, VkDeviceMemory, const VkAllocationCallbacks *) VKAPI_CALL {
+         CHECK(viewsDestroyed == 1 && imagesDestroyed == 1);
+         ++memoriesDestroyed;
+         events.push_back(6);
+      };
+
+      const VkImage img = handle<VkImage>(0x2100);
+      const VkImageView view = handle<VkImageView>(0x2200);
+      const VkDeviceMemory mem = handle<VkDeviceMemory>(0x2300);
+      dev.submitted = 7;
+      completedValue = 6;
+      defer(&dev, DeferredType::ImageView, (uint64_t)view, 7, img);
+      CHECK(dev.deferred.size() == 1 && dev.freeDeferred.empty() && !viewsDestroyed);
+
+      completedValue = 7;
+      program_fail_new_after(0);
+      defer(&dev, DeferredType::Image, (uint64_t)img, 7);
+      defer(&dev, DeferredType::Memory, (uint64_t)mem, 7);
+      program_fail_new_after(-1);
+      retire(&dev, false);
+      CHECK(SUCCEEDED(dev.lost) && !dev.unqueuedDeferredHandles);
+      CHECK(viewsDestroyed == 1 && imagesDestroyed == 1 && memoriesDestroyed == 1);
+      CHECK(events == std::vector<unsigned>({4, 5, 6}) && dev.deferred.empty());
+
+      /* If an earlier dependent ImageView cannot drain (ResetCommandBuffer
+       * fails inside retire(false) on completed=8), Memory/Image must retain
+       * rather than destroying ahead of the pending View. */
+      viewsDestroyed = imagesDestroyed = memoriesDestroyed = 0;
+      events.clear();
+      dev.freeDeferred.clear(); /* Force the intended record-allocation OOM. */
+      submissions = 7; /* Match the existing submitted timeline in the stubs. */
+      CHECK(cmd_begin(&dev));
+      CHECK(SUCCEEDED(flush(&dev, false))); /* submitted == 8 */
+      CHECK(dev.submitted == 8 && submissions == 8);
+      completedValue = 7;
+      defer(&dev, DeferredType::ImageView, (uint64_t)view, 8, img);
+      completedValue = 8;
+      dev.vk.ResetCommandBuffer = [](VkCommandBuffer, VkCommandBufferResetFlags) VKAPI_CALL {
+         return VK_ERROR_DEVICE_LOST;
+      };
+      program_fail_new_after(0);
+      defer(&dev, DeferredType::Image, (uint64_t)img, 8);
+      program_fail_new_after(-1);
+      CHECK(dev.lost == DXGI_ERROR_DEVICE_REMOVED && dev.unqueuedDeferredHandles);
+      CHECK(!viewsDestroyed && !imagesDestroyed && dev.deferred.size() == 1);
+      cmd_destroy(&dev);
+   }
+   std::puts("PASS: retirement OOM reservation/fallback preserves ownership, seq/slice refs, retirement order and no DDI exception escape (CPU controls)");
 }
 
 static void incomplete_fence_keeps_resources()
@@ -3363,6 +4253,8 @@ int main(int argc, char **argv)
    ambiguous_submit_idle_contract();
    final_quiesce_contract();
    submission_contract(); nonblocking_map(); incomplete_fence_keeps_resources();
+   amortized_processing_contract();
+   retirement_oom_contract();
    completion_failure_propagates(); removed_fence_never_completes(); displayable_write_batches();
    shared_ownership_contract();
    ddi11_contracts();

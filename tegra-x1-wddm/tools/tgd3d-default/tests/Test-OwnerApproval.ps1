@@ -4,7 +4,8 @@ param([string]$PolicyDirectory=(Join-Path $PSScriptRoot '..'),
 $ErrorActionPreference='Stop'
 . (Join-Path $PolicyDirectory 'Baseline-Promotion.ps1')
 $folder=Join-Path $DocsDirectory 'nvk-portability-20261201'
-$ledger=Read-SwitchPolicyJson (Join-Path $DocsDirectory 'open-faults.json')
+# Original approval tests use the original fault snapshot; later approvals are tested separately.
+$ledger=Read-SwitchPolicyJson (Join-Path $DocsDirectory 'mpo-disabled-20261201/previous-ledger.json')
 $previous=Read-SwitchPolicyJson (Join-Path $folder 'previous-baseline.json')
 $saved=Read-SwitchEvidence (Join-Path $folder 'qualification.json')
 function Clone($Value){$Value|ConvertTo-Json -Depth 20|ConvertFrom-Json}

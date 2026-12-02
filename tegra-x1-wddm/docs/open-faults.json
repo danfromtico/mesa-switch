@@ -2941,7 +2941,12 @@
         "fault_closed": false,
         "trace_headers_sealed": false
       },
-      "evidence_metadata_correction": "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json"
+      "evidence_metadata_correction": "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json",
+      "investigation_focus": {
+        "note": "tegra-x1-wddm/docs/modern-retirement-20261202/webgl-investigation.json",
+        "sha256": "61567ffd7f31027b9e895dd5e2ca1b36198eba6c4144399aa80629059a88e421",
+        "priority": "NAK/NVK Windows adaptation; user hypothesis, unproven"
+      }
     },
     {
       "id": "SWITCH-POWER-OFF-UNCLASSIFIED-134418",
@@ -3008,6 +3013,220 @@
         "fault_closed": false
       },
       "evidence_metadata_correction": "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json"
+    },
+    {
+      "id": "DPC-DEFERRED-WORK-EDGE-WATCHDOG-135344",
+      "status": "open",
+      "kind": "watchdog-bugcheck",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "gpu-synchronization"
+      ],
+      "trigger": "Original Edge WebGL fixture on boot135344, KMD1d07/9fde with exact accepted87a UMD/NVK. Modern DDI remains the87a default. DPC/ISR file trace and a realtime user trace were active; CPU sampling, kernel stack capture and kernel realtime export were disabled.",
+      "cause": "Unknown. Photo parameter1=0,parameter2=0x501,parameter3=0x500. Moving fault work out of DPC and16KiB clearing out of Engine.Lock did not prevent the browser watchdog. An earlier startup DWM recreation1436->3316 has no established exit reason. No bugcheck-time stack has yet been recovered.",
+      "daily_workaround": "Candidate disabled from acceptance; user has manually restarted after SSH became unreachable. Restore exact87a accepted baseline after evidence retrieval. Do not rearm this unchanged failed combination.",
+      "close_when": "Locate the actual long DPC/ISR or wait boundary, implement and verify the repair with actual loaded identities, browser/presentation, affected ABI and recovery evidence.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-deferred-work-135344.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-deferred-work-135344.json": "cf3cbca693c1855e92bc29e145e5692a8a35a2e38c7137bc3949bdcc7e0317fd"
+      },
+      "acceptance_qualified": false,
+      "candidate_promotion_blocked": true,
+      "related_boots": [
+        135344
+      ]
+    },
+    {
+      "id": "DPC-PREEMPT-RESERVE-EDGE-REUSE-135785",
+      "status": "open",
+      "kind": "display-freeze",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "gpu-synchronization"
+      ],
+      "trigger": "Second fresh-profile launch of the original Edge WebGL fixture on boot135785, after four ABI offscreen tests and the first identical WebGL launch/close passed. KMD7e61/5adf with accepted87a UMD/NVK. DPC/ISR file capture and user realtime capture active; no CPU sampling or kernel stacks.",
+      "cause": "Unknown. User initially reported black/frozen screen, then explicitly clarified that the displayed image is frozen; SSH stopped responding and the realtime trace ended without TraceEnd. New GPU process1784 CreateDevice succeeded at0xb0020. No bugcheck code or final stack is confirmed. Last200 execution records were successful PASSIVE preemption dequeues, not200 errors.",
+      "daily_workaround": "Exact87a accepted runtime restored on boot135958 with Code0 and permanent permission. Failed5adf package and owned test artifacts removed after full archive. Do not rearm unchanged failed combination.",
+      "close_when": "Identify the stuck boundary and establish cause; verify repeated browser creation/retirement and all affected paths with complete evidence and safe recovery.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-preempt-reserve-reuse-135785.json",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/dpc-reuse-135785-followup.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-preempt-reserve-reuse-135785.json": "58eb4267a8bf6b3297c879d1fafc73c5c1604cec3f794d5266672fbd79541704",
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/dpc-reuse-135785-followup.json": "f08bf53c1be295e839a47be6ccfbebb3eb58f56aa118c930ca42c65cf863bd04"
+      },
+      "candidate_promotion_blocked": true,
+      "acceptance_qualified": false,
+      "related_boots": [
+        135785
+      ],
+      "investigation_focus": {
+        "note": "tegra-x1-wddm/docs/modern-retirement-20261202/webgl-investigation.json",
+        "sha256": "61567ffd7f31027b9e895dd5e2ca1b36198eba6c4144399aa80629059a88e421",
+        "priority": "NAK/NVK Windows adaptation; user hypothesis, unproven"
+      }
+    },
+    {
+      "id": "DPC-RESUBMISSION-DIAG-WATCHDOG-136146",
+      "status": "open",
+      "kind": "bugcheck",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "gpu-synchronization"
+      ],
+      "trigger": "First original WebGL launch on boot136146 using f55 diagnostic KMD/fc40 and byte-identical accepted87a UMD/NVK. Opt-in resubmission, runtime memory/lifetime and CPU hardfault capture active. This round skipped the prior four-ABI warmup; second WebGL was not launched.",
+      "cause": "Unconfirmed. User first reported frozen screen, then supplied a photo of DPC_WATCHDOG_VIOLATION with parameters0/0x501/0x500 and confirmed blue screen. Realtime stream ends without TraceEnd;35 complete input snapshots were saved, but input capture and last completed worker record cannot identify the unreturned DPC/ISR.",
+      "daily_workaround": "Stop candidate testing; user performed one requested manual power cycle. Restore exact latest accepted87a after collecting new-boot evidence; recovery remains pending. Do not rearm unchanged fc40 candidate.",
+      "close_when": "Identify the overrun DPC/ISR and causal path, validate scoped repair and repeated original browser workload with complete evidence and safe recovery.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-resubmission-watchdog-136146.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-resubmission-watchdog-136146.json": "6358742faaf207d32dd8d24da9b31727b82d519bb2b5a3b65fd4a67e2c8567e8"
+      },
+      "candidate_promotion_blocked": true,
+      "acceptance_qualified": false,
+      "related_boots": [
+        136146
+      ],
+      "investigation_focus": {
+        "note": "tegra-x1-wddm/docs/modern-retirement-20261202/webgl-investigation.json",
+        "sha256": "61567ffd7f31027b9e895dd5e2ca1b36198eba6c4144399aa80629059a88e421",
+        "priority": "NAK/NVK Windows adaptation; user hypothesis, unproven"
+      }
+    },
+    {
+      "id": "ORIGINAL-7E61-PRESELECTION-SHUTDOWN-137312",
+      "status": "open",
+      "kind": "unclassified-power-off",
+      "affected_scopes": [
+        "power-management",
+        "runtime-continuity"
+      ],
+      "trigger": "Event41/6008 observed in boots137231 and137312 on the owner-selected original5adf KMD and87a UMD/NVK, before the DWM-only DDI10 candidate was selected. No agent restart was issued in that pre-selection interval.",
+      "cause": "Unknown. Both Event41 records have BugcheckCode0. Owner power/restart information is pending; no GPU attribution or candidate-failure conclusion.",
+      "daily_workaround": "Preserve the observation and exact original5adf identity. Do not treat the subsequent bounded DWM compatibility checks as closure of the older WebGL freeze or these shutdowns.",
+      "close_when": "Explain the initiating shutdowns from direct evidence and assess any affected runtime-continuity qualification.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/desktop-ddi10-20261201/preselection-shutdowns-137312.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/desktop-ddi10-20261201/preselection-shutdowns-137312.json": "5e474eaef6f320fef590bb1ebfda55c97a829c86edf634faa766d27e90d0ef37"
+      },
+      "related_boots": [
+        137231,
+        137312
+      ],
+      "candidate_failure_proven": false,
+      "power_transition_acceptance_qualified": false
+    },
+    {
+      "id": "DWM-DDI10-SOURCE-HIDDEN-137479",
+      "status": "open",
+      "kind": "black-screen",
+      "affected_scopes": [
+        "presentation",
+        "runtime-continuity"
+      ],
+      "trigger": "User reports black screen on5adf KMD +834c DWM-DDI10-only UMD. Default desktop active, target active, source hidden and WIN_A disabled; DWM PID changed without an OS reboot.",
+      "cause": "Not determined; SourceVisible0 and disabled scan window prove output state, not which caller or driver caused it. DWM recreation observed without corresponding Application1000/1001/1002; WER service126 errors present.",
+      "daily_workaround": "Stop rendering/column/WebGL experiments; retain evidence and perform bounded normal display recovery. Current owner-selected runtime is not a stability qualification.",
+      "close_when": "Establish initiating cause and verify corresponding recovery/fix with actual loaded identities and visible output.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/desktop-ddi10-20261201/black-137479.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/desktop-ddi10-20261201/black-137479.json": "14a4bde2f3c5318921a16f42df0ad301d69d306e17580bc35eb0dd09a7145c57"
+      },
+      "candidate_promotion_blocked": true,
+      "acceptance_qualified": false,
+      "related_boots": [
+        137479
+      ]
+    },
+    {
+      "id": "DWM-DDI10-PREBOOT-SHUTDOWN-137479",
+      "status": "open",
+      "kind": "unclassified-power-off",
+      "affected_scopes": [
+        "power-management",
+        "runtime-continuity"
+      ],
+      "trigger": "Boot137479 contains Event41/6008 after prior owner-selected DWM-DDI10 combination. No agent restart in the resumed diagnostic interval.",
+      "cause": "Unclassified: Event41 BugcheckCode0; initiating power action or crash not proven.",
+      "daily_workaround": "Stop rendering/column/WebGL experiments; retain evidence and perform bounded normal display recovery. Current owner-selected runtime is not a stability qualification.",
+      "close_when": "Establish initiating cause and verify corresponding recovery/fix with actual loaded identities and visible output.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/desktop-ddi10-20261201/black-137479.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/desktop-ddi10-20261201/black-137479.json": "14a4bde2f3c5318921a16f42df0ad301d69d306e17580bc35eb0dd09a7145c57"
+      },
+      "candidate_promotion_blocked": true,
+      "acceptance_qualified": false,
+      "related_boots": [
+        137479
+      ]
+    },
+    {
+      "id": "Q27-APP-POLICY-DESKTOP-FREEZE-138082",
+      "status": "open",
+      "kind": "display-freeze",
+      "affected_scopes": [
+        "presentation",
+        "tgd3d-interface-negotiation",
+        "runtime-continuity"
+      ],
+      "trigger": "First one-use boot138082 of original5ad KMD plus460f UMD restoring Q27 ordinary-app opt-in. User reported black/frozen screen while identity verification disconnected; no controlled draw/browser test had begun.",
+      "cause": "unknown; no NAK/NVK or DDI attribution proven",
+      "daily_workaround": "Do not replay unchanged460f combination; consumed once grant leaves native GPU closed after manual restart138156. Prepare reviewed global-modern plus retirement repair separately.",
+      "close_when": "Identify first failing path and verify a scoped fix with complete actual component identities and usable desktop; no closure from Code0 alone.",
+      "resolution": null,
+      "evidence": [
+        "tegra-x1-wddm/docs/ddi-q27-policy-20261202/failed-138082.json"
+      ],
+      "evidence_hashes": {
+        "tegra-x1-wddm/docs/ddi-q27-policy-20261202/failed-138082.json": "cd088b0c79445e7108e23f67b37a4474680261053a0e3569214ff9091af7d67f"
+      },
+      "related_boots": [
+        138082,
+        138156
+      ],
+      "candidate_promotion_blocked": true,
+      "acceptance_qualified": false
+    },
+    {
+      "id": "FL110-LEGACY-DDI-DESKTOP-BLACK-138433",
+      "status": "open",
+      "kind": "black-desktop",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "display"
+      ],
+      "trigger": "One-use boot138433 with original5ad KMD and3cca UMD defaultFL11_0/modernDDIopt-in. User saw black screen before any drawing or browser workload.",
+      "cause": "Unproven. Actual row-scan binding remains720x1280/pitch2880 butSourceVisible0,WIN_OPTIONS0,PresentId0; KMD still advertisesMPO/DirectFlip/MPO3 while default UMD omits modernDDI. Exact failing callback and introducing commit are not established.",
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/fl110-webgl-optin-20261202/black-138433.json",
+          "sha256": "7ae9af59955cbbd4ea600633daa41ebe1ca5d799ebde07c21bf1b25076fa8b06"
+        }
+      ],
+      "daily_workaround": "Do not select this unqualified combination; retain registered87a recovery and prior measured5ad/e5 artifacts. WebGL remains deferred.",
+      "close_when": "Locate the actual failing contract and validate the repaired default desktop and affected rendering/resource paths on the exact component set.",
+      "resolution": null
     }
   ],
   "independent_qualifications": [

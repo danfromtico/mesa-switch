@@ -21,10 +21,10 @@
 #include "nouveau/vulkan/nvkmd/windows/adapter_abi.h"
 #include "vulkan/util/vk_wsi_win32_runtime.h"
 
-#include <deque>
 #include <list>
 #include <memory>
 #include <new>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -119,6 +119,8 @@ struct Chunk {
    VkDeviceSize used = 0;
    uint32_t live = 0;       /* slices held by a resource or by unfinished GPU work */
    uint32_t videoWrites = 0; /* decoder Begin/End holds CPU mapping and residency */
+   uint32_t unqueuedDeferred = 0; /* deferred-slice OOM fallback while still in flight */
+   uint64_t unqueuedSeq = 0;
    bool dedicated = false;
    Resource *reuseOwner = nullptr; /* never transfer application backing to another owner */
    Chunk *reuseNext = nullptr;
@@ -500,6 +502,10 @@ struct SubmittedCommands {
  * shims, which call the existing DDI10 table on the calling thread. */
 struct DeviceDdiMutex {
    CRITICAL_SECTION section;
+   unsigned depth = 0;
+   unsigned amortizedThread = 0;
+   bool amortizedPending = false;
+   bool inAmortized = false;
    DeviceDdiMutex() { InitializeCriticalSection(&section); }
    ~DeviceDdiMutex() { DeleteCriticalSection(&section); }
    DeviceDdiMutex(const DeviceDdiMutex &) = delete;
@@ -517,6 +523,9 @@ struct Device : DeviceSlot {
    Device(const Device &) = delete;
    Device &operator=(const Device &) = delete;
    DeviceDdiMutex ddiMutex;
+   CONDITION_VARIABLE amortizedCv = CONDITION_VARIABLE_INIT;
+   LONG ddiRefs = 1;
+   bool destroying = false;
    Device *nextUndrained = nullptr;
    RuntimeResource *parkedImages = nullptr;
    SRWLOCK runtimeOwnersLock = SRWLOCK_INIT;
@@ -526,6 +535,7 @@ struct Device : DeviceSlot {
    D3D10DDI_HRTCORELAYER hRTCoreLayer = {};
    D3DDDI_DEVICECALLBACKS kt = {};
    D3D10DDI_CORELAYER_DEVICECALLBACKS um = {};
+   PFND3D11DDI_PERFORM_AMORTIZED_PROCESSING_CB performAmortizedProcessing = nullptr;
    PFND3DWDDM2_0DDI_CREATECONTEXTVIRTUAL_CB createContextVirtual = nullptr;
    const DXGI_DDI_BASE_CALLBACKS *dxgi = nullptr;
    HANDLE hContext = nullptr;           /* runtime-registered context: sync signals and Present */
@@ -591,8 +601,13 @@ struct Device : DeviceSlot {
    VkDeviceSize idleResourceSliceBytes = 0, peakResourceSliceBytes = 0;
    uint32_t idleResourceSliceCount = 0, peakResourceSliceCount = 0;
    uint64_t resourceSliceAllocations = 0, resourceSliceReuses = 0;
-   std::deque<DeferredSlice> deferredSlices;
-   std::deque<Deferred> deferred;
+   std::list<DeferredSlice> deferredSlices;
+   std::list<DeferredSlice> freeDeferredSlices;
+   size_t liveSlices = 0;
+   std::list<Deferred> deferred;
+   std::list<Deferred> freeDeferred;
+   size_t deferredReserved = 0;
+   bool unqueuedDeferredHandles = false;
    std::vector<View *> views; /* includes views caching rotated swapchain images */
    Resource *resources = nullptr;
    uint64_t periodicTrimSequence = 0;
@@ -662,14 +677,28 @@ static inline Device *DD(DXGI_DDI_HDEVICE h) { return reinterpret_cast<DeviceSlo
 struct DeviceDdiScope {
    Device *dev;
    explicit DeviceDdiScope(Device *value) : dev(value) {
-      if (dev) EnterCriticalSection(&dev->ddiMutex.section);
+      if (dev) {
+         EnterCriticalSection(&dev->ddiMutex.section);
+         ++dev->ddiMutex.depth;
+      }
    }
    ~DeviceDdiScope() {
-      if (dev) LeaveCriticalSection(&dev->ddiMutex.section);
+      if (dev) {
+         --dev->ddiMutex.depth;
+         LeaveCriticalSection(&dev->ddiMutex.section);
+      }
    }
    DeviceDdiScope(const DeviceDdiScope &) = delete;
    DeviceDdiScope &operator=(const DeviceDdiScope &) = delete;
 };
+
+struct AmortizedToken {
+   PFND3D11DDI_PERFORM_AMORTIZED_PROCESSING_CB callback = nullptr;
+   D3D10DDI_HRTCORELAYER coreLayer = {};
+};
+
+AmortizedToken amortized_prepare(Device *dev);
+void amortized_finish(Device *dev, AmortizedToken token);
 
 static inline Device *ddi_scope_device(D3D10DDI_HDEVICE h)
 {
@@ -686,8 +715,27 @@ template<typename Result, typename First, typename... Rest,
          Result (APIENTRY *function)(First, Rest...)>
 struct DeviceDdiEntry<Result (APIENTRY *)(First, Rest...), function> {
    static Result APIENTRY call(First first, Rest... rest) {
-      DeviceDdiScope scope(ddi_scope_device(first));
-      return function(first, rest...);
+      Device *dev = ddi_scope_device(first);
+      AmortizedToken token{};
+      if constexpr (std::is_void_v<Result>) {
+         {
+            DeviceDdiScope scope(dev);
+            function(first, rest...);
+            token = amortized_prepare(dev);
+         }
+         if (token.callback)
+            amortized_finish(dev, token);
+      } else {
+         Result result;
+         {
+            DeviceDdiScope scope(dev);
+            result = function(first, rest...);
+            token = amortized_prepare(dev);
+         }
+         if (token.callback)
+            amortized_finish(dev, token);
+         return result;
+      }
    }
 };
 
@@ -713,6 +761,9 @@ SIZE_T APIENTRY CalcPrivateDeviceSize(D3D10DDI_HADAPTER, const D3D10DDIARG_CALCP
 HRESULT initialize_graphics_device(Device *dev, bool use_runtime_queue, bool allow_independent);
 void release_device(DeviceSlot *slot);
 HRESULT APIENTRY CreateDevice(D3D10DDI_HADAPTER, D3D10DDIARG_CREATEDEVICE *);
+void mark_amortized_processing(Device *dev);
+AmortizedToken amortized_prepare(Device *dev);
+void amortized_finish(Device *dev, AmortizedToken token);
 
 /* tgd3d_cmd.cpp: command recording, submission and the queue fence */
 VkCommandBuffer cmd_begin(Device *dev, ImageStorage *write = nullptr);
@@ -729,6 +780,23 @@ HRESULT sync_create(Device *dev);
 void sync_destroy(Device *dev);
 HRESULT cmd_create(Device *dev);
 void cmd_destroy(Device *dev);
+bool reserve_deferred(Device *dev, size_t count = 1);
+void unreserve_deferred(Device *dev, size_t count = 1);
+struct DeferredReserveScope {
+   Device *dev = nullptr;
+   size_t count = 0;
+   bool reserved = false;
+   DeferredReserveScope(Device *d, size_t n = 1)
+      : dev(d), count(n), reserved(d && (!n || reserve_deferred(d, n))) {}
+   ~DeferredReserveScope() {
+      if (reserved && count)
+         unreserve_deferred(dev, count);
+   }
+   DeferredReserveScope(const DeferredReserveScope &) = delete;
+   DeferredReserveScope &operator=(const DeferredReserveScope &) = delete;
+   bool ok() const { return reserved; }
+   void commit() { reserved = false; }
+};
 void defer(Device *dev, DeferredType type, uint64_t handle, uint64_t seq,
            VkImage image = VK_NULL_HANDLE);
 void image_use(Device *dev, ImageStorage &storage, bool write);

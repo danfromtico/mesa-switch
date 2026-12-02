@@ -582,10 +582,18 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
    if (lookup_graphics_shader(shader, key, capture, container, shortcut)) {
       trace(TGD3D_TRACE_SHADER_PHASE, S_OK, frontend, identity);
       trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
+      DeferredReserveScope deferredReserve(dev, 1);
+      if (!deferredReserve.ok()) {
+         shader->error = E_OUTOFMEMORY;
+         return VK_NULL_HANDLE;
+      }
       VkShaderEXT handle = VK_NULL_HANDLE;
       const VkResult cached = import_graphics_shader(shortcut, info, &handle, &request);
-      if (cached != VK_INCOMPATIBLE_SHADER_BINARY_EXT)
+      if (cached != VK_INCOMPATIBLE_SHADER_BINARY_EXT) {
+         if (cached == VK_SUCCESS && handle && !(program && *program))
+            deferredReserve.commit();
          return finish(cached, handle, true);
+      }
       /* An evicted or incompatible opaque binary falls through with pristine
        * reflection and the original DXBC. No SPIR-V is read from disk. */
       trace(TGD3D_TRACE_SHADER_PHASE, S_FALSE, backend, identity);
@@ -640,7 +648,8 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
    }
    if (!shader->reflected) {
       shader->error = reflect_bindings(shader, *ir);
-      if (FAILED(shader->error)) return VK_NULL_HANDLE;
+      if (FAILED(shader->error))
+         return VK_NULL_HANDLE;
       reflect(shader, *ir);
    }
 
@@ -672,8 +681,15 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
    info.codeSize = code.size() * sizeof(uint32_t);
    info.pCode = code.data();
    VkShaderEXT handle = VK_NULL_HANDLE;
+   DeferredReserveScope deferredReserve(dev, 1);
+   if (!deferredReserve.ok()) {
+      shader->error = E_OUTOFMEMORY;
+      return VK_NULL_HANDLE;
+   }
    trace(TGD3D_TRACE_SHADER_PHASE, E_PENDING, backend, identity);
    const VkResult result = create_shader_cached(dev, info, &handle, compute ? shader : nullptr, &shortcut, &request);
+   if (result == VK_SUCCESS && handle && !(program && *program))
+      deferredReserve.commit();
    return finish(result, handle);
 }
 
@@ -692,10 +708,14 @@ void shader_create_failed(Shader *shader, HRESULT hr)
    /* A failed Create*Shader invalidates the private handle. The runtime
     * never calls DestroyShader for it, and may reclaim the handle when we
     * report the error. Release the token/signature arrays first. */
-   if (shader->computeLayout)
+   if (shader->computeLayout) {
       dev->vk.DestroyPipelineLayout(dev->vkdev, shader->computeLayout, nullptr);
-   if (shader->computeSet)
+      unreserve_deferred(dev, 1);
+   }
+   if (shader->computeSet) {
       dev->vk.DestroyDescriptorSetLayout(dev->vkdev, shader->computeSet, nullptr);
+      unreserve_deferred(dev, 1);
+   }
    shader->~Shader();
    TG_ERROR(dev, hr);
 }

@@ -378,12 +378,10 @@ static NTSTATUS APIENTRY get_mpo_caps(HANDLE context, DXGKARG_GETMULTIPLANEOVERL
         return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_SOURCE;
     if (!adapter->Panel.Dc.owned)
         return STATUS_DEVICE_NOT_READY;
-    /* Window A is the sole full-panel RGB input. Match the UMD's rotation
-     * capability; check_mpo still validates the exact allocation and rects.
-     * Do not advertise extra planes, stretching, YUV or independent flip. */
+    /* Hardware overlays are disabled globally, including the WDDM 2.2
+     * per-source query. Keep ordinary primary address/visibility DDIs and
+     * their layout, ownership and completion checks unchanged. */
     *args = (DXGKARG_GETMULTIPLANEOVERLAYCAPS){
-        .MaxPlanes = 1, .MaxRGBPlanes = 1,
-        .OverlayCaps = {.RotationWithoutIndependentFlip = 1},
         .MaxStretchFactor = 1.0f, .MaxShrinkFactor = 1.0f};
     return STATUS_SUCCESS;
 }

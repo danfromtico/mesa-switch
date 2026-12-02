@@ -127,14 +127,19 @@ static HRESULT blit_view(Device *dev, Resource *res, UINT subresource, bool samp
    info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, mip, 1, layer, 1};
    if (sampled && (format_info(res->format)->flags & FMT_ALPHA_ONE))
       info.components.a = VK_COMPONENT_SWIZZLE_ONE;
+   DeferredReserveScope deferredReserve(dev, 1);
+   if (!deferredReserve.ok())
+      return blit_error(dev, VK_ERROR_OUT_OF_HOST_MEMORY);
    VkImageView view = VK_NULL_HANDLE;
    HRESULT hr = blit_error(dev, dev->vk.CreateImageView(dev->vkdev, &info, nullptr, &view));
-   if (FAILED(hr)) return hr;
+   if (FAILED(hr))
+      return hr;
    if (!slot) {
       slot = &res->storage.blitViews[0];
       defer(dev, DeferredType::ImageView, (uint64_t)slot->handle, res->storage.lastUse,
             res->storage.image);
    }
+   deferredReserve.commit();
    *slot = {view, format, mip, layer, sampled};
    *out = view;
    return S_OK;

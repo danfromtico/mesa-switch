@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-02T07:07:37.776804+00:00",
+  "user_messages": [
+    "全局关闭MPO吧，用不到这个功能",
+    "旧 DDI 的MPO这条回调路径不用补齐了吧",
+    "如果你已经修改那也可以留着"
+  ],
+  "scope": "Globally disable hardware overlay advertisement in adapter caps and WDDM2.2 source caps; retain validated ordinary primary addressing/visibility and DirectFlip availability, actual completion and ownership. Do not implement the old UMD MPO callback.",
+  "umd_source": "9fb6232c1b5f70987915f8059c8a8b86c7e6c625",
+  "umd_sha256": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+  "baseline_intent": "DefaultFL11_0 and earlierDDI; only manualWebGL childmodernDDI+FL11_1. WebGL/NAK investigation deferred. Qualify then select permanent baseline and publish.",
+  "current_device_boot": 138433,
+  "current_state": "Black desktop; liveCode0 andSSH accessible; no hardware draw/browser workload started; no unplanned reboot observed",
+  "kmd_must_be_rebuilt": true,
+  "current_original_kmd_sha256": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+  "old_mpo_umd_callback_modified": false
+}

@@ -1,0 +1,113 @@
+{
+  "utc": "2026-12-02T01:35:44.698159+00:00",
+  "request": "桌面先隐藏ddi11",
+  "operation": "DWM-only DDI10 selection; ordinary applications retain modern DDI",
+  "source_commit": "79447c572eb6bbe05c82fc1a580bbc233c04c14a",
+  "umd_build_source": "8aada9a5a8e9e76eb09a5774d110f53defa9b5e7",
+  "component_sources": {
+    "kmd_build": "2b50d2bfc92e421ce51ff4205517237699d8ddb5",
+    "kmd_test_source": "7e61ca54c9779ee2ad50f3777d8cc4486c763f62",
+    "tgd3d_build": "8aada9a5a8e9e76eb09a5774d110f53defa9b5e7",
+    "matching_combined_source": "79447c572eb6bbe05c82fc1a580bbc233c04c14a",
+    "nvk": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e"
+  },
+  "boot": 137403,
+  "code": 0,
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-ddi10-79447c572eb6",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "834c90d175377a490d5ff377d7481d244e666350efbdfe1c6f455d88b0994881",
+    "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+    "TegraGpuD3DVk.dll": "834c90d175377a490d5ff377d7481d244e666350efbdfe1c6f455d88b0994881",
+    "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+    "tg_d3d_arm64.dll": "834c90d175377a490d5ff377d7481d244e666350efbdfe1c6f455d88b0994881"
+  },
+  "permanent": true,
+  "one_time": false,
+  "token": null,
+  "permanent_grant_verified": true,
+  "permanent_boot_retested": false,
+  "desktop_ddi": "DDI10 only for exact System32 DWM path",
+  "ordinary_app_ddi": "modern default retained",
+  "interface_evidence": "CPU contract regression plus exact loaded full ARM64X identity and source-path match; no DDI-call trace collected",
+  "cpu_models_passed": [
+    "arm64",
+    "arm64ec",
+    "x86"
+  ],
+  "hardware_offscreen_passed": [
+    "arm64",
+    "x64",
+    "arm64ec"
+  ],
+  "hardware_checks": "Exact loaded module paths and full SHA256, triangle pixels, normal process exit, unchanged DWM and Explorer PIDs",
+  "dwm_pid": 1432,
+  "explorer_pid": 5752,
+  "restart_count": 1,
+  "kmd_replaced": false,
+  "kmd_recompiled": false,
+  "nvk_changed": false,
+  "x86_private_runtime_changed": false,
+  "old_popup_task": "Disabled",
+  "power_or_dvfs_changed": false,
+  "new_startup_task": false,
+  "trace_started": false,
+  "webgl_retested": false,
+  "acceptance_mode": "owner-directed bounded desktop compatibility selection",
+  "automatic_promotion_gate_passed": false,
+  "hardware_stability_accepted": false,
+  "qualified_baseline": false,
+  "historical_faults_closed": false,
+  "published": false,
+  "startup": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/retained/candidate-startup.json",
+    "sha256": "9fbc71335c9182a70a25b39b51bad9894b5d982e71b799675cac2f8ddd0f62df"
+  },
+  "hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/retained/hardware/result.json",
+    "sha256": "7c751f0add7a53678b8d3cc0fe9369313d7041eab225fc0040b7a90ccbcec564"
+  },
+  "cpu": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/cpu-models.json",
+    "sha256": "b39213872fcfe34e626f76c6ebb7108860310a98566e6ecff554380c769acb0b"
+  },
+  "permanent_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/retained/permanent-result.json",
+    "sha256": "419ab89ee8cde6644fa7fad570bce053912475543a10b7468744910f6dc8ca91"
+  },
+  "owner_instruction": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/owner-selection.json",
+    "sha256": "38ac2ab3b20a2aa6dfcfee3ccdea0df14652993cf08d2bfd4e2d3f84b517380d"
+  },
+  "runtime_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/selected-runtime.zip",
+    "sha256": "b578332765ad99b54a09fccc3c15f3e24f9b004c48444836e2635b132127a7d5"
+  },
+  "runtime_index": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/selected-runtime-index.json",
+    "sha256": "f17174879593ae13377db073340308abf980a42ab2f92c7ca5b24916cc1f775a"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/cleanup-fixed-20261202T013400Z.stdout",
+    "sha256": "8fff0594b9fb0960e5e93d8540b1c8007e31b78151649f44943c42429c2a4927"
+  },
+  "final_inventory": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/final-inventory.json",
+    "sha256": "dbaff00cbf721831ed9fb5375a04da01c431fc0443bbd5e6e7bca3828ef18d99"
+  },
+  "preselection_shutdowns": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/desktop-ddi10-on-original-20261201/preselection-shutdowns.json",
+    "sha256": "5e474eaef6f320fef590bb1ebfda55c97a829c86edf634faa766d27e90d0ef37"
+  },
+  "rollback_runtime_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/restore-original-7e61-20261201/selected-original-runtime.zip",
+    "sha256": "2e83f4f2f87645f626a571e44d7ac8a41ad13f972b5aebd1fed7f9331471832d"
+  },
+  "rollback_runtime_index": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/restore-original-7e61-20261201/selected-original-runtime-index.json",
+    "sha256": "8c90d07630f206896636ea3bea329a4341b9f25923249c355eafe7d825153e89"
+  },
+  "limits": "No WebGL stability or column-scan acceptance claim. Earlier original5adf second-WebGL freeze remains open; installation-preceding Event41/6008 records are unclassified, with no GPU attribution."
+}

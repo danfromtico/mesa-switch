@@ -1,0 +1,21 @@
+{
+  "sha256": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+  "native_machine": "0xa64e",
+  "ec_machine": "0xa641",
+  "native_exports": {
+    "OpenAdapter": 106544,
+    "OpenAdapter10": 106200,
+    "OpenAdapter10_2": 106388
+  },
+  "ec_exports": {
+    "OpenAdapter": 4538384,
+    "OpenAdapter10": 4538400,
+    "OpenAdapter10_2": 4538416
+  },
+  "forwarder": false,
+  "build_source": "e6c121f2faf55d4ddc77ca564744e7c04ec6ca28",
+  "pe": {
+    "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/signed/full-arm64x-pe.txt",
+    "sha256": "e5293b8bfa76aa2e9a44a787d0d86baaf09b07bc27577fee12ee8af2377496c4"
+  }
+}

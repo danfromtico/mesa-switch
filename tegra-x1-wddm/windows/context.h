@@ -62,6 +62,15 @@ struct _TG_GPU_CONTEXT_ENGINE {
     BOOLEAN Stopping;
     TG_GPU_DEBUG_CACHE DebugCache;
     DXGKRNL_INTERFACE Dxgk;
+    /* Preallocated at AddDevice. Independent system work never waits behind
+     * GPU execution; rundown drains it before queue reset or adapter removal. */
+    PIO_WORKITEM FaultWorkItem;
+    EX_RUNDOWN_REF FaultWorkRundown;
+    volatile LONG FaultWorkQueued;
+    BOOLEAN FaultWorkClosed;
+    /* First software failure; high half NTSTATUS, low half recovery source.
+     * The resident work item consumes it at PASSIVE, and stop drains/clears it. */
+    volatile LONG64 DeferredRecovery;
     /* Per-start state begins here. */
     TG_GPU_TABLE_SEGMENT *Tables;
     BOOLEAN DockScanout; /* complete optional real-board resource bundle */
@@ -161,6 +170,20 @@ DXGKDDI_GETROOTPAGETABLESIZE TgGpuDdiGetRootPageTableSize;
 DXGKDDI_SETROOTPAGETABLE TgGpuDdiSetRootPageTable;
 DXGKDDI_QUERYCURRENTFENCE TgGpuDdiQueryCurrentFence;
 DXGKDDI_DPC_ROUTINE TgGpuDdiDpcRoutine;
+/* Worker owns adapter/queue lifetime; stale epochs cannot request recovery. */
+_IRQL_requires_(PASSIVE_LEVEL)
+BOOLEAN TgGpuServiceDeferredFault(TG_GPU_CONTEXT_ENGINE *);
+_IRQL_requires_(PASSIVE_LEVEL)
+NTSTATUS TgGpuCreateFaultWork(TG_GPU_CONTEXT_ENGINE *,PDEVICE_OBJECT);
+_IRQL_requires_(PASSIVE_LEVEL)
+VOID TgGpuStartFaultWork(TG_GPU_CONTEXT_ENGINE *);
+_IRQL_requires_(PASSIVE_LEVEL)
+VOID TgGpuStopFaultWork(TG_GPU_CONTEXT_ENGINE *);
+_IRQL_requires_(PASSIVE_LEVEL)
+VOID TgGpuDestroyFaultWork(TG_GPU_CONTEXT_ENGINE *);
+_IRQL_requires_max_(DISPATCH_LEVEL)
+NTSTATUS TgGpuDeferEngineRecovery(TG_GPU_CONTEXT_ENGINE *,NTSTATUS,
+    enum tg_gpu_recovery_source);
 
 /* Submission worker helpers, not SubmitCommandVirtual DDIs. In particular,
  * STATUS_DEVICE_BUSY must stay inside the software queue: the actual DDI may

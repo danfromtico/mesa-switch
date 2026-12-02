@@ -1,0 +1,107 @@
+{
+  "utc": "2026-12-02T04:56:50.857393+00:00",
+  "incoming": "bdac1d72433b14f5d9470caaf88e8d9d6917b3fe",
+  "rows": [
+    {
+      "path": "src/nouveau/tgd3d/tests/contracts.cpp",
+      "incoming_sha256": "a1498d5737c7f2813c4930737e8049edcbc1515e70f441225b05430288e17c3e",
+      "integrated_sha256": "a1498d5737c7f2813c4930737e8049edcbc1515e70f441225b05430288e17c3e",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tests/test-amortized-retirement.py",
+      "incoming_sha256": "086fa92143339a17db4b210a9de69788042db3e24ec81c38e6c11c9881c49f7b",
+      "integrated_sha256": "086fa92143339a17db4b210a9de69788042db3e24ec81c38e6c11c9881c49f7b",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tests/test-device-ddi-serialization.py",
+      "incoming_sha256": "22058537fdc62cee2974a443a510a5fc4ae51fb6b3481d1e96e39bf3b6000384",
+      "integrated_sha256": "ed616f096d04c06fc685ac3b5c8bd217c5e6dd382bade8996d65b59889619599",
+      "matches": false
+    },
+    {
+      "path": "src/nouveau/tgd3d/tests/test-device-routing.py",
+      "incoming_sha256": "569f3f08916cdb5b28f8e4468da9c49d9b32c88d29f7e7ab49d29babd1d3515a",
+      "integrated_sha256": "569f3f08916cdb5b28f8e4468da9c49d9b32c88d29f7e7ab49d29babd1d3515a",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d.h",
+      "incoming_sha256": "0083e96727a9ff1d1be2e6bb51f8c9a37495082a482fd4f41dbb60b74f6f1a78",
+      "integrated_sha256": "0083e96727a9ff1d1be2e6bb51f8c9a37495082a482fd4f41dbb60b74f6f1a78",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_blit.cpp",
+      "incoming_sha256": "f8e84f828f409a408c280afae1691b54157420641d38aa6a398540cf60482b38",
+      "integrated_sha256": "f8e84f828f409a408c280afae1691b54157420641d38aa6a398540cf60482b38",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_cmd.cpp",
+      "incoming_sha256": "cec1857086e1cb09bdbaf3532dd2b892b8103f9b4cd86ba8a0cb346133a6dbc7",
+      "integrated_sha256": "cec1857086e1cb09bdbaf3532dd2b892b8103f9b4cd86ba8a0cb346133a6dbc7",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_device.cpp",
+      "incoming_sha256": "06b58b836ec1ef07a489bd99ef903f78a8279fd017d7d353b9fe0de1604f3378",
+      "integrated_sha256": "06b58b836ec1ef07a489bd99ef903f78a8279fd017d7d353b9fe0de1604f3378",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+      "incoming_sha256": "660ef359f3f8692be848da4e19f5b04ea0d9b7950000652559dcdc1f818f713b",
+      "integrated_sha256": "660ef359f3f8692be848da4e19f5b04ea0d9b7950000652559dcdc1f818f713b",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_query.cpp",
+      "incoming_sha256": "526d74806f56eeb10b4a90a6db8ceacb748624b24cd9cb820ecf125ac7f3b4d9",
+      "integrated_sha256": "526d74806f56eeb10b4a90a6db8ceacb748624b24cd9cb820ecf125ac7f3b4d9",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_resource.cpp",
+      "incoming_sha256": "794b9f890db227c13012abf9cbb7743acb0ab2ea266215e18d594977b5c121f4",
+      "integrated_sha256": "794b9f890db227c13012abf9cbb7743acb0ab2ea266215e18d594977b5c121f4",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_shader.cpp",
+      "incoming_sha256": "6e4dd8fc04938e9e0b95e2f73b57f0dd6718f5aaec13871aaf453513d9224319",
+      "integrated_sha256": "6e4dd8fc04938e9e0b95e2f73b57f0dd6718f5aaec13871aaf453513d9224319",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+      "incoming_sha256": "989a187938de3a35959d116176da08dd6187aee131d4fef1ad34934dc0306aaa",
+      "integrated_sha256": "989a187938de3a35959d116176da08dd6187aee131d4fef1ad34934dc0306aaa",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_state.cpp",
+      "incoming_sha256": "9ffbbb9779bcae42098f6f77cc86e88774187fdf41df972be25b6cb6b5da03e4",
+      "integrated_sha256": "9ffbbb9779bcae42098f6f77cc86e88774187fdf41df972be25b6cb6b5da03e4",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_upload.cpp",
+      "incoming_sha256": "d42dea159625b7dc4f92402c4568552e79eb06191cef47d4ed12901b879fdd32",
+      "integrated_sha256": "d42dea159625b7dc4f92402c4568552e79eb06191cef47d4ed12901b879fdd32",
+      "matches": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_video.cpp",
+      "incoming_sha256": "115d86ad22e7f802895209c8a03672277d93c1072bccb33887addbd2802d626f",
+      "integrated_sha256": "115d86ad22e7f802895209c8a03672277d93c1072bccb33887addbd2802d626f",
+      "matches": true
+    }
+  ],
+  "only_difference": "Removed a trailing empty line from imported host test; all production incoming files exact.",
+  "global_ddi_entry_matches_87a": true,
+  "kmd_reference": "2b50d2bfc92e421ce51ff4205517237699d8ddb5",
+  "original_kmd_sha256": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+  "nvk_source_unchanged": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e"
+}

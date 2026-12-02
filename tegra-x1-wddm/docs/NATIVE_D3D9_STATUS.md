@@ -6,12 +6,17 @@ hardware acceptance. The authoritative queue remains
 The order is Q34 build reuse → Q35 native D3D9/9Ex → Q26 native D3D10/11
 performance and related Q31 gaps → Q28 DXVK → Q29 Zink.
 Existing native D3D10/11 acceptance and optimizations remain inherited.
-The local code base is published `ea3b7c9d9b2` plus Q34 `9c067b55069`, the Q35
-increments below, and the sampler review fixes. These remain local candidates.
+The local code base now incorporates published `ae35198d8f73`, Q34 build reuse,
+the Q35 increments below, and the sampler review fixes. The Q35 additions remain
+local candidates. The new publication retains the underlying Q27 capabilities
+while using the owner's FL11_0 default and explicit per-process modern-DDI /
+FL11_1 opt-ins; Q27 is not treated as missing or reimplemented.
 After the user granted device access, the observed runtime was the owner-selected
 MPO-disabled profile on boot 138783 (Code 0), with UMD hash prefix `3ccaf6ea892b`
-and KMD hash prefix `9887d04b91c3`. The registered baseline pointer still refers
-to `87a`; these are different states, and neither proves Q35 GPU acceptance.
+and KMD hash prefix `9887d04b91c3`. The registered baseline pointer initially
+still referred to `87a`, then advanced to owner-selected `5d45f201a2f4` with the
+new publication. The automatic promotion gate remains unpassed; these records
+do not prove Q35 GPU acceptance.
 ARM64, ARM64EC and x86 Windows CPU contracts now pass on that boot. No Q35 GPU
 driver was installed or selected for those tests. Future deployment/restoration must reread
 [current-baseline](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/current-baseline.json),
