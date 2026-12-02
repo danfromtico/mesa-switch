@@ -2200,6 +2200,25 @@ static void descriptor_contract()
    table.pfnDraw({&dev}, 3, 0);
    CHECK(vertexUpdates == 3 && streamUpdates == 3 &&
          vertexBindings.empty() && vertexAttributes.empty());
+   static VkPrimitiveTopology emittedTopology;
+   static VkBool32 emittedRestart;
+   static UINT topologyWrites;
+   topologyWrites=0;
+   dev.vk.CmdSetPrimitiveTopology=[](VkCommandBuffer,VkPrimitiveTopology topology) VKAPI_CALL {
+      emittedTopology=topology; ++topologyWrites;
+   };
+   dev.vk.CmdSetPrimitiveRestartEnable=[](VkCommandBuffer,VkBool32 enabled) VKAPI_CALL { emittedRestart=enabled; };
+   for (auto topology : {legacy_triangle_fan,D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP,legacy_triangle_fan,
+                         D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST}) {
+      const UINT writes=topologyWrites;
+      table.pfnIaSetTopology({&dev},topology); table.pfnDraw({&dev},4,0);
+      CHECK(topologyWrites==writes+1);
+      CHECK(emittedTopology==(topology==legacy_triangle_fan ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN :
+         topology==D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST));
+      CHECK(emittedRestart==(topology==D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
+      table.pfnIaSetTopology({&dev},topology); table.pfnDraw({&dev},4,0);
+      CHECK(topologyWrites==writes+1 && vertexUpdates==3 && streamUpdates==3);
+   }
    std::puts("PASS: all 42 constant-buffer slots; immutable full snapshots after one-slot changes");
    std::puts("PASS: sparse and repeated vertex slots preserve order, clean and unrelated draws skip vertex updates, full invalidation rebuilds state");
 }

@@ -1,0 +1,47 @@
+{
+  "status": "local-qualified",
+  "source_content": "150372452fa3e9590db2ffedefd0c6dd73c05fb3245128e21cdc84059e208b91",
+  "parent": "ba137c4659d212518946fdca720ac763b447568f",
+  "targets": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/triangle-fan-v1-qualified.json",
+    "sha256": "9721ad27e0aa3315aee1e239e385bd4f648077dedcb9ad007ea4c87a058a1bd8"
+  },
+  "verified": [
+    {
+      "abi": "x86",
+      "artifacts": 15,
+      "cache_hit": true,
+      "elapsed_seconds": 2.987224625016097
+    },
+    {
+      "abi": "arm64",
+      "artifacts": 15,
+      "cache_hit": false,
+      "elapsed_seconds": 18.4261700839852
+    },
+    {
+      "abi": "arm64ec",
+      "artifacts": 15,
+      "cache_hit": false,
+      "elapsed_seconds": 17.468285000009928
+    }
+  ],
+  "host_reused": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/predicate-host-qualified.json",
+    "sha256": "fc86bc4734da3f79dc57b5f5baa896eb89ec74bdd307ab942bf3a4bd89c9d0cd"
+  },
+  "host_source_inputs_unchanged": true,
+  "semantics": "Native Vulkan TRIANGLE_FAN;WDK reserves topology6 for legacy fans;restart disabled,original vertex/index residency and snapshot fallback retained;NVK already maps to LEGACY_TRIANGLEFAN",
+  "tests": "Compiled native DDI controls for four-vertex fan/nonindexed,index16/index32,byte offset,instance repeat,65535 index without strip-cut fallback,borrowed index snapshot/map-failure retry and bounds;common draw capture checks emitted fan/list/strip and restart state plus unchanged-state reuse",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "nvk_or_kmd_changed": false,
+  "shader_cache_abi_changed": false,
+  "device_access": false,
+  "published": false,
+  "remaining": "Point size/sprites and line LASTPIXEL behavior remain distinct required Q35 gaps; this patch does not enable those topologies.",
+  "collector_failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/triangle-fan-v1-receipt-collector-failure.json",
+    "sha256": "1bcad104f88fa24b810a72f9ef9cf13402023f6cf744a8099fd16252738fbaad"
+  }
+}

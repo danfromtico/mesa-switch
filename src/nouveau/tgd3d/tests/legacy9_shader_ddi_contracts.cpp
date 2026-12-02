@@ -1877,6 +1877,88 @@ void native_multiple_streams()
    CHECK(t.pfnSetStreamSource(device,&bindPosition)==E_INVALIDARG && !f.legacy.vertexStreams[0]);
 }
 
+void native_triangle_fans()
+{
+   NativeFixture f;
+   auto &t = f.table; const HANDLE device = &f.legacy;
+   static struct {
+      std::array<std::array<FLOAT,4>,4> vertices;
+      bool indexed;
+   } expected;
+   expected = {};
+   static auto verify = +[](D3D10DDI_HDEVICE h, UINT count, UINT start, INT base, bool indexed) {
+      auto *d = D(h);
+      CHECK(count == 4 && !start && indexed == expected.indexed && d->topology == legacy_triangle_fan);
+      CHECK(d->inputLayout && d->inputLayout->count == 1 && bool(d->indexBuffer) == indexed);
+      const auto &vb = d->vb[0]; const auto &bytes = nativeIo->memory.at(vb.buffer);
+      for (UINT i = 0; i < 4; ++i) {
+         INT vertex = i;
+         if (indexed) {
+            const UINT size = d->indexFormat == DXGI_FORMAT_R16_UINT ? 2 : 4;
+            UINT value = 0;
+            std::memcpy(&value, nativeIo->memory.at(d->indexBuffer).data() + d->indexOffset + i * size, size);
+            vertex = INT(value) + base;
+         }
+         CHECK(vertex >= 0 && vb.offset + UINT(vertex) * vb.stride + 16 <= bytes.size());
+         CHECK(!std::memcmp(bytes.data() + vb.offset + UINT(vertex) * vb.stride, expected.vertices[i].data(), 16));
+      }
+      ++nativeIo->draws;
+   };
+   f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT n, UINT start) APIENTRY { verify(h,n,start,0,false); };
+   f.legacy.graphics.pfnDrawIndexed = [](D3D10DDI_HDEVICE h, UINT n, UINT start, INT base) APIENTRY { verify(h,n,start,base,true); };
+   f.legacy.graphics.pfnDrawIndexedInstanced = [](D3D10DDI_HDEVICE h, UINT n, UINT instances, UINT start, INT base, UINT first) APIENTRY {
+      CHECK(instances == 3 && !first); verify(h,n,start,base,true);
+   };
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)}; D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&p,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,p.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{}; decl.NumVertexElements=1;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,&element)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   std::array<std::array<FLOAT,4>,6> vertices{};
+   for (UINT i=0;i<vertices.size();++i) vertices[i]={FLOAT(i),FLOAT(i)+.25f,.5f,1};
+   auto *vb=native_buffer(f,vertices.data(),sizeof(vertices));
+   D3DDDIARG_SETSTREAMSOURCE stream{0,vb,0,16}; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
+   const auto order=[&](std::array<UINT,4> indices) { for (UINT i=0;i<4;++i) expected.vertices[i]=vertices[indices[i]]; };
+   order({1,2,3,4});
+   D3DDDIARG_DRAWPRIMITIVE draw{D3DPT_TRIANGLEFAN,1,2};
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && !f.io.vertexMaps);
+   const UINT compiled=creates, updates=f.io.bufferUpdates;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.bufferUpdates==updates && !f.io.vertexMaps);
+   D3DDDIARG_DRAWPRIMITIVE2 draw2{D3DPT_TRIANGLEFAN,16,2};
+   CHECK(t.pfnDrawPrimitive2(device,&draw2)==S_OK && !f.io.vertexMaps);
+   UINT16 indices[]{1,4,2,3}; auto *ib=native_buffer(f,indices,sizeof(indices),false,2);
+   D3DDDIARG_SETINDICES bind{ib,2}; CHECK(t.pfnSetIndices(device,&bind)==S_OK);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{}; indexed.PrimitiveType=D3DPT_TRIANGLEFAN;
+   indexed.PrimitiveCount=2; indexed.MinIndex=1; indexed.NumVertices=4;
+   expected.indexed=true; order({1,4,2,3});
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
+   D3DDDIARG_SETSTREAMSOURCEFREQ frequency{0,0x40000000u|3};
+   CHECK(t.pfnSetStreamSourceFreq(device,&frequency)==S_OK && t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
+   frequency.Divider=1; CHECK(t.pfnSetStreamSourceFreq(device,&frequency)==S_OK);
+   // All-ones is a real legacy fan index. Native fan restart stays disabled,
+   // so owned buffers can stay resident even when the index is 65535.
+   const UINT16 high[]{65532,65535,65533,65534}; auto *highIb=native_buffer(f,high,sizeof(high),false,2);
+   bind.hIndexBuffer=highIb; CHECK(t.pfnSetIndices(device,&bind)==S_OK);
+   stream.Stride=0; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
+   indexed.MinIndex=65532; indexed.NumVertices=4; indexed.BaseVertexIndex=-65532;
+   order({0,0,0,0}); CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
+   // Borrowed 32-bit indices retain the existing ordered snapshot and retry.
+   stream.Stride=16; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
+   const UINT borrowed[]{4,1,3,2}; D3DDDIARG_DRAWINDEXEDPRIMITIVE2 up{D3DPT_TRIANGLEFAN,0,1,4,0,2};
+   expected.indexed=false; order({4,1,3,2});
+   const UINT before=f.io.draws; f.io.failVertexMap=true;
+   CHECK(t.pfnDrawIndexedPrimitive2(device,&up,4,borrowed,nullptr)==E_OUTOFMEMORY && f.io.draws==before);
+   CHECK(t.pfnDrawIndexedPrimitive2(device,&up,4,borrowed,nullptr)==S_OK);
+   indexed.BaseVertexIndex=0; indexed.MinIndex=1; indexed.NumVertices=3;
+   const UINT draws=f.io.draws;
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==E_INVALIDARG && f.io.draws==draws);
+   draw.PrimitiveCount=max_primitives+1;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_INVALIDCALL && f.io.draws==draws);
+}
+
 void native_all_streams()
 {
    NativeFixture f;
@@ -3023,6 +3105,7 @@ void legacy9_shader_ddi_contracts()
    native_missing_vertex_inputs();
    native_vertex_formats();
    native_multiple_streams();
+   native_triangle_fans();
    native_all_streams();
    native_instancing();
    native_depth_states();

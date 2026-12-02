@@ -1416,3 +1416,27 @@ The device remains outside this chat's authorized window. Full ARM64X assembly a
 hardware predicate pixels will join a later combined frozen batch; the earlier
 signed MSAA/query candidate still identifies its original 716cc source, not this
 new source. No baseline promotion, GitHub publication or performance claim is made.
+
+## Native triangle fans — local implementation (2026-12-02)
+
+Legacy nonindexed/indexed draws now accept TRIANGLEFAN and submit its original
+`primitiveCount + 2` vertices through the shared draw path. The WDK reserves
+D3D10 DDI topology value 6 for legacy triangle fans; the common emitter translates
+that value to Vulkan TRIANGLE_FAN, with primitive restart disabled. NVK already
+maps this to the GM20B legacy fan topology. No NVK/KMD change, geometry expansion,
+new upload path, shader variant or cache ABI is introduced. Owned vertex/index
+buffers remain resident; borrowed data keeps the existing ordered snapshot and
+lifetime rules. In particular, index 65535 stays a real 16-bit fan vertex.
+
+[Local qualification](q35-triangle-fan-20261202/local.json) covers complete ARM64,
+ARM64EC and x86 builds. The final x86 run reused the exact development build in
+2.987 seconds; its cached receipt and all artifact hashes match. A local collector
+initially expected an exit-code field absent on successful cache hits. It was
+corrected without rebuilding x86; the original receipt/failure record is retained.
+The existing 107-fixture optimized/ASan host evidence is reused after verifying
+all input files unchanged. New native DDI/common Vulkan capture checks are compiled
+but **not Windows-executed**: count/order, byte offsets, residency, instancing,
+all-ones indices, borrowed snapshots, map failure/retry, bounds, topology transitions
+and restart/duplicate-state behavior. GPU fan pixels remain pending in the combined
+batch. Point size/sprites and line endpoint coverage remain required separate gaps;
+those draw modes have not been enabled by this patch. Q35 remains incomplete.

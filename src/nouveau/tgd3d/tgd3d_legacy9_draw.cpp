@@ -1027,7 +1027,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
    if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
       return D3DERR_NOTAVAILABLE;
-   if (primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP) return D3DERR_NOTAVAILABLE;
+   if (primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
+      return D3DERR_NOTAVAILABLE;
    if (primitives > max_primitives) return D3DERR_INVALIDCALL;
    const UINT count = primitive == D3DPT_TRIANGLELIST ? primitives * 3 : primitives + 2;
    UINT minimum = 0, verticesInRange = count;
@@ -1169,8 +1170,10 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       table.pfnIaSetIndexBuffer(h, residentIndexed ? indexBuffer->resource() : D3D10DDI_HRESOURCE{},
          residentIndexed && indices->size == 4 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT,
          residentIndexed ? UINT(indices->start) : 0);
-   table.pfnIaSetTopology(h, primitive == D3DPT_TRIANGLELIST ? D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST
-                                                            : D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+   static_assert(UINT(D3DPT_TRIANGLELIST) == UINT(D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST) &&
+                 UINT(D3DPT_TRIANGLESTRIP) == UINT(D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP) &&
+                 UINT(D3DPT_TRIANGLEFAN) == UINT(legacy_triangle_fan));
+   table.pfnIaSetTopology(h, D3D10_DDI_PRIMITIVE_TOPOLOGY(primitive));
    const auto &v = s->viewport;
    // D3D9 pixel centers differ by half a pixel. Shift the viewport, not every
    // vertex shader: no correction instructions, private CBV, or VS recompile.

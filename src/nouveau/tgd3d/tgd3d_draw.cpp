@@ -582,6 +582,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          topology = VK_PRIMITIVE_TOPOLOGY_LINE_STRIP; strip = true; break;
       case D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP:
          topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP; strip = true; break;
+      case legacy_triangle_fan: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN; break;
       case D3D10_DDI_PRIMITIVE_TOPOLOGY_LINELIST_ADJ:
          topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY; break;
       case D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP_ADJ:
