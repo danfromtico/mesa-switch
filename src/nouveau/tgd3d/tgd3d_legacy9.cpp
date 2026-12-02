@@ -201,11 +201,16 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       result = S_OK; break;
    }
    case D3DDDICAPS_GETD3DQUERYCOUNT:
-      result = write(*query, UINT(0));
+      result = write(*query, legacy9::query_count(adapter->vk.caps));
       break;
-   case D3DDDICAPS_GETD3DQUERYDATA:
-      result = query->DataSize == 0 ? S_OK : E_INVALIDARG;
+   case D3DDDICAPS_GETD3DQUERYDATA: {
+      const size_t bytes = legacy9::query_count(adapter->vk.caps) * sizeof(legacy9::query_types[0]);
+      if (query->pData && query->DataSize >= bytes) {
+         std::memcpy(query->pData, legacy9::query_types, bytes);
+         result = S_OK;
+      } else result = E_INVALIDARG;
       break;
+   }
    case D3DDDICAPS_DDRAW:
       result = write(*query, DDRAW_CAPS{});
       break;

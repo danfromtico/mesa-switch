@@ -359,6 +359,95 @@ static void legacy9_depth_resources()
    std::puts("PASS: legacy9 MSAA quality mapping, non-lockable attachments, resolve/copy dispatch and failure retry (CPU substitutes)");
 }
 
+void shader_cache_fail_next_new();
+
+static void legacy9_query_contracts()
+{
+   using namespace legacy9;
+   Device graphics{}; Adapter adapter{}; graphics.adapter=&adapter;graphics.caps=&adapter.vk.caps;
+   LegacyDevice device{};device.slot.state=&graphics;
+   D3DDDI_DEVICEFUNCS table{};install_query_functions(&table);
+   static struct { LegacyDevice *owner; D3D10DDI_QUERY expected; UINT creates,destroys,gets,begins,ends; bool fail,failRegistry,ready; UINT64 value; } seen;
+   seen={};seen.owner=&device;seen.value=UINT64_C(0x123456789abcdef0);
+   device.graphics.pfnCreateQuery=[](D3D10DDI_HDEVICE h,const D3D10DDIARG_CREATEQUERY *args,
+         D3D10DDI_HQUERY output,D3D10DDI_HRTQUERY) APIENTRY {
+      CHECK(args->Query==seen.expected && !args->MiscFlags);
+      if(seen.fail){seen.fail=false;seen.owner->error=E_OUTOFMEMORY;return;}
+      auto *q=new(output.pDrvPrivate) Query{};q->dev=D(h);q->type=args->Query;q->state=QueryState::Idle;++seen.creates;
+      if(seen.failRegistry){seen.failRegistry=false;shader_cache_fail_next_new();}
+   };
+   device.graphics.pfnDestroyQuery=[](D3D10DDI_HDEVICE h,D3D10DDI_HQUERY handle) APIENTRY {
+      auto *q=static_cast<Query *>(handle.pDrvPrivate);CHECK(q->dev==D(h));q->~Query();++seen.destroys;
+   };
+   device.graphics.pfnQueryBegin=[](D3D10DDI_HDEVICE,D3D10DDI_HQUERY handle) APIENTRY {
+      static_cast<Query *>(handle.pDrvPrivate)->state=QueryState::Active;++seen.begins;
+   };
+   device.graphics.pfnQueryEnd=[](D3D10DDI_HDEVICE,D3D10DDI_HQUERY handle) APIENTRY {
+      auto *q=static_cast<Query *>(handle.pDrvPrivate);q->state=QueryState::Ended;q->seq=++seen.ends;
+   };
+   device.graphics.pfnQueryGetData=[](D3D10DDI_HDEVICE,D3D10DDI_HQUERY handle,void *out,UINT size,UINT flags) APIENTRY {
+      ++seen.gets;CHECK(flags==D3D10_DDI_GET_DATA_DO_NOT_FLUSH);
+      auto *q=static_cast<Query *>(handle.pDrvPrivate);CHECK(q->state==QueryState::Ended);
+      if(!seen.ready){seen.owner->error=DXGI_DDI_ERR_WASSTILLDRAWING;return;}
+      if(!out){CHECK(!size);return;}
+      if(q->type==D3D10DDI_QUERY_EVENT){CHECK(size==sizeof(BOOL));*static_cast<BOOL *>(out)=TRUE;}
+      else if(q->type==D3D10DDI_QUERY_TIMESTAMPDISJOINT){
+         CHECK(size==sizeof(D3D10_DDI_QUERY_DATA_TIMESTAMP_DISJOINT));
+         *static_cast<D3D10_DDI_QUERY_DATA_TIMESTAMP_DISJOINT *>(out)={UINT64_C(1000000000),FALSE};
+      }else{CHECK(size==sizeof(UINT64));*static_cast<UINT64 *>(out)=seen.value;}
+   };
+   CHECK(query_count(adapter.vk.caps)==2);
+   D3DDDIARG_CREATEQUERY create{D3DDDIQUERYTYPE_TIMESTAMP,nullptr};
+   CHECK(table.pfnCreateQuery(&device,&create)==D3DERR_NOTAVAILABLE && !create.hQuery && !seen.creates);
+   adapter.vk.caps.timestampValidBits=64;CHECK(query_count(adapter.vk.caps)==5);
+   for(auto type:query_types) {
+      seen.expected=type==D3DDDIQUERYTYPE_EVENT?D3D10DDI_QUERY_EVENT:type==D3DDDIQUERYTYPE_OCCLUSION?D3D10DDI_QUERY_OCCLUSION:
+         type==D3DDDIQUERYTYPE_TIMESTAMP?D3D10DDI_QUERY_TIMESTAMP:D3D10DDI_QUERY_TIMESTAMPDISJOINT;
+      create={type,nullptr};seen.fail=true;const UINT created=seen.creates;
+      CHECK(table.pfnCreateQuery(&device,&create)==E_OUTOFMEMORY && !create.hQuery && device.queries.empty() && seen.creates==created);
+      seen.failRegistry=true;const UINT destroyed=seen.destroys;
+      CHECK(table.pfnCreateQuery(&device,&create)==E_OUTOFMEMORY && !create.hQuery && device.queries.empty() && seen.destroys==destroyed+1);
+      CHECK(table.pfnCreateQuery(&device,&create)==S_OK && device.queries.count(static_cast<LegacyQuery *>(create.hQuery))==1);
+      const HANDLE query=create.hQuery;
+      struct Output { UINT before; BYTE bytes[8]; UINT after; } output{0x12345678,{0},0x87654321};
+      D3DDDIARG_GETQUERYDATA get{query,output.bytes};
+      CHECK(table.pfnGetQueryData(&device,&get)==S_OK); // Initial answer is unspecified, but the query is signaled.
+      D3DDDIARG_ISSUEQUERY issue{};issue.hQuery=query;
+      CHECK(table.pfnIssueQuery(&device,&issue)==E_INVALIDARG);
+      issue.Flags.Begin=issue.Flags.End=1;CHECK(table.pfnIssueQuery(&device,&issue)==E_INVALIDARG);
+      issue.Flags.End=0;
+      const bool bracket=type==D3DDDIQUERYTYPE_OCCLUSION || type==D3DDDIQUERYTYPE_TIMESTAMPDISJOINT;
+      CHECK(table.pfnIssueQuery(&device,&issue)==(bracket?S_OK:D3DERR_INVALIDCALL));
+      if(bracket){CHECK(table.pfnGetQueryData(&device,&get)==D3DERR_INVALIDCALL);CHECK(table.pfnIssueQuery(&device,&issue)==S_OK);}
+      issue.Flags.Begin=0;issue.Flags.End=1;
+      CHECK(table.pfnIssueQuery(&device,&issue)==S_OK);
+      const auto prior=static_cast<LegacyQuery *>(query)->common()->seq;
+      CHECK(table.pfnIssueQuery(&device,&issue)==S_OK && static_cast<LegacyQuery *>(query)->common()->seq>prior);
+      std::memset(output.bytes,0xa5,sizeof(output.bytes));seen.ready=false;
+      CHECK(table.pfnGetQueryData(&device,&get)==S_FALSE);
+      for(BYTE v:output.bytes) CHECK(v==0xa5);
+      seen.ready=true;CHECK(table.pfnGetQueryData(&device,&get)==S_OK);
+      UINT64 value=0;std::memcpy(&value,output.bytes,8);
+      if(type==D3DDDIQUERYTYPE_TIMESTAMP) CHECK(value==seen.value);
+      else if(type==D3DDDIQUERYTYPE_TIMESTAMPFREQ) CHECK(value==UINT64_C(1000000000));
+      else {
+         UINT word=0;std::memcpy(&word,output.bytes,4);
+         CHECK(word==(type==D3DDDIQUERYTYPE_EVENT?1u:type==D3DDDIQUERYTYPE_OCCLUSION?UINT(seen.value):0u));
+         for(UINT i=4;i<8;++i) CHECK(output.bytes[i]==0xa5);
+      }
+      CHECK(output.before==0x12345678 && output.after==0x87654321);
+      get.pData=nullptr;CHECK(table.pfnGetQueryData(&device,&get)==S_OK);
+      LegacyDevice foreign{};foreign.slot.state=&graphics;
+      CHECK(table.pfnGetQueryData(&foreign,&get)==E_INVALIDARG && table.pfnDestroyQuery(&foreign,query)==E_INVALIDARG);
+      graphics.lost=D3DDDIERR_DEVICEREMOVED;
+      CHECK(table.pfnGetQueryData(&device,&get)==D3DDDIERR_DEVICEREMOVED && table.pfnIssueQuery(&device,&issue)==D3DDDIERR_DEVICEREMOVED);
+      CHECK(table.pfnDestroyQuery(&device,query)==S_OK && device.queries.empty());
+      graphics.lost=S_OK;CHECK(table.pfnDestroyQuery(&device,query)==E_INVALIDARG);
+   }
+   CHECK(seen.creates==seen.destroys && device.queries.empty());
+   std::puts("PASS: legacy9 query creation/failure, issue state, pending polls, exact32/64-bit outputs and owned teardown (CPU substitutes)");
+}
+
 static void legacy9_upload_contracts(HANDLE device, const D3DDDI_DEVICEFUNCS &table)
 {
    std::array<BYTE, 24> buffer{};
@@ -592,6 +681,7 @@ static void legacy9_initialization_contract()
    legacy9_retry_contract();
    legacy9_mip_edges_contract();
    legacy9_depth_resources();
+   legacy9_query_contracts();
    D3DDDIARG_SETDEPTHSTENCIL depth{};
    CHECK(table.pfnSetDepthStencil(device, &depth) == S_OK);
    CHECK(table.pfnSetPixelShader(device, nullptr) == S_OK);

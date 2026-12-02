@@ -8,6 +8,7 @@
 #include "tgd3d_legacy9_multisample.h"
 #include <d3d9.h>
 #include <memory>
+#include <unordered_set>
 namespace tgd3d::legacy9 {
 
 constexpr UINT max_vertex_index = 0xffff;
@@ -19,6 +20,13 @@ constexpr UINT max_render_targets = 4;
 struct DrawState;
 struct ShaderState;
 struct Surface;
+struct LegacyQuery;
+
+inline constexpr D3DDDIQUERYTYPE query_types[] = {
+   D3DDDIQUERYTYPE_EVENT, D3DDDIQUERYTYPE_OCCLUSION,
+   D3DDDIQUERYTYPE_TIMESTAMP, D3DDDIQUERYTYPE_TIMESTAMPDISJOINT, D3DDDIQUERYTYPE_TIMESTAMPFREQ,
+};
+inline UINT query_count(const VulkanCaps &caps) { return caps.timestampValidBits ? UINT(std::size(query_types)) : 2u; }
 
 struct LegacyDevice {
    DeviceSlot slot{};
@@ -26,6 +34,7 @@ struct LegacyDevice {
    HRESULT error = S_OK;
    PFND3DDDI_PRESENTCB present = nullptr;
    Surface *surfaces = nullptr;
+   std::unordered_set<LegacyQuery *> queries;
    std::array<Surface *, max_render_targets> targets{};
    std::array<UINT, max_render_targets> targetSubresources{};
    Surface *depthTarget = nullptr;
@@ -38,6 +47,13 @@ struct LegacyDevice {
    ShaderState *shaderState = nullptr;
    D3D10DDI_HDEVICE handle() { return {&slot}; }
    void begin() { error = slot.state->lost; }
+};
+
+struct LegacyQuery {
+   D3DDDIQUERYTYPE type;
+   alignas(Query) BYTE storage[sizeof(Query)];
+   D3D10DDI_HQUERY handle() { return {storage}; }
+   Query *common() { return reinterpret_cast<Query *>(storage); }
 };
 
 struct LegacyColorView { alignas(View) BYTE bytes[sizeof(View)]; };
@@ -124,6 +140,7 @@ HRESULT copy_color(Surface *dst, UINT dstSub, const RECT &dstRect, Surface *src,
 VkSampleCountFlags target_sample_counts(Adapter *adapter, DXGI_FORMAT format, UINT bind);
 HRESULT prepare_buffer(Surface *buffer);
 void install_resource_functions(D3DDDI_DEVICEFUNCS *table);
+void install_query_functions(D3DDDI_DEVICEFUNCS *table);
 HRESULT lock_texture(Surface *texture, D3DDDIARG_LOCK *args);
 HRESULT unlock_texture(Surface *texture, const D3DDDIARG_UNLOCK *args);
 void install_draw_functions(D3DDDI_DEVICEFUNCS *table);

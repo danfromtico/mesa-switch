@@ -1,0 +1,41 @@
+{
+  "status": "three-ABI-cross-builds-passed",
+  "source_content": "2bfe3d8fce7b1f561ea2600531e066c3e6a882d1e49d0352cb8eff3c98dd485c",
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/msaa-queries-v1-qualified.json",
+    "sha256": "ced2647daf8889d0cbebb5f931fb147a57f201515967a5beeeb5c23fa87227bd"
+  },
+  "source_files": {
+    "src/nouveau/tgd3d/tests/device_contracts.cpp": "f6bcbc1ea3a4b344919d14a42281ae8837720b5fcea2326ac1f31328fd56ede2",
+    "src/nouveau/tgd3d/tgd3d_legacy9.cpp": "3b8ad56b40852b64c6202d04a687a99694838ca01d26fdc8760bd409367d413d",
+    "src/nouveau/tgd3d/tgd3d_legacy9.h": "8c610a67d0e5580283ea3ef41df13d5dcfd4d9da33d1bb21bf757ba42c6f35cf",
+    "src/nouveau/tgd3d/tgd3d_legacy9_device.cpp": "3156a06e639b8db311101a587b3c8f6865a4ea07d4ac82aac7c4afbb68d8d977"
+  },
+  "host_reused": [
+    {
+      "manifest": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/msaa-host-v1/manifest.json",
+        "sha256": "a3dbbd72076ab53942ddf416fc951ce2affc9d2f9f7d651c9e54840d1352117f"
+      },
+      "inputs_verified": 284,
+      "reused": true
+    },
+    {
+      "manifest": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/msaa-host-asan-v1/manifest.json",
+        "sha256": "7a398c3801503f48a1a086ff152bb894a13bb9cf580020ba3d43932b695ec29a"
+      },
+      "inputs_verified": 284,
+      "reused": true
+    }
+  ],
+  "windows_executed": false,
+  "gpu_executed": false,
+  "scope": "MSAA/query implementation andcompilednative CPU controls;not Windows execution orfullQ35 acceptance",
+  "sources": [
+    "https://learn.microsoft.com/en-us/windows/win32/direct3d9/queries",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_getquerydata",
+    "https://github.com/microsoft/D3D9On12/blob/main/src/9on12Query.cpp",
+    "https://github.com/microsoft/D3D12TranslationLayer/blob/master/include/Query.hpp"
+  ]
+}

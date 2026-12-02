@@ -730,10 +730,119 @@ HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
    return present(h, &one);
 }
 
+LegacyQuery *find_query(LegacyDevice *dev, HANDLE handle)
+{
+   const auto found = dev->queries.find(static_cast<LegacyQuery *>(handle));
+   return found != dev->queries.end() ? *found : nullptr;
+}
+
+HRESULT APIENTRY create_query(HANDLE h, D3DDDIARG_CREATEQUERY *args)
+{
+   if (!h || !args) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
+   bool supported = false;
+   for (UINT i = 0; i < query_count(*dev->slot.state->caps); ++i)
+      supported |= query_types[i] == args->QueryType;
+   if (!supported) return D3DERR_NOTAVAILABLE;
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   std::unique_ptr<LegacyQuery> query(new (std::nothrow) LegacyQuery{});
+   if (!query) return E_OUTOFMEMORY;
+   query->type = args->QueryType;
+   D3D10DDIARG_CREATEQUERY desc{};
+   switch (query->type) {
+   case D3DDDIQUERYTYPE_EVENT: desc.Query = D3D10DDI_QUERY_EVENT; break;
+   case D3DDDIQUERYTYPE_OCCLUSION: desc.Query = D3D10DDI_QUERY_OCCLUSION; break;
+   case D3DDDIQUERYTYPE_TIMESTAMP: desc.Query = D3D10DDI_QUERY_TIMESTAMP; break;
+   default: desc.Query = D3D10DDI_QUERY_TIMESTAMPDISJOINT; break;
+   }
+   dev->graphics.pfnCreateQuery(dev->handle(), &desc, query->handle(), {});
+   if (FAILED(dev->error)) return dev->error; // Common failed creation already destroys its private object.
+   try { dev->queries.insert(query.get()); }
+   catch (const std::bad_alloc &) {
+      dev->graphics.pfnDestroyQuery(dev->handle(), query->handle());
+      return E_OUTOFMEMORY;
+   }
+   args->hQuery = query.release();
+   return S_OK;
+}
+
+HRESULT APIENTRY destroy_query(HANDLE h, HANDLE handle)
+{
+   if (!h || !handle) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
+   auto *query = find_query(dev, handle);
+   if (!query) return E_INVALIDARG;
+   dev->graphics.pfnDestroyQuery(dev->handle(), query->handle());
+   dev->queries.erase(query);
+   delete query;
+   return S_OK; // Destruction remains legal after device loss.
+}
+
+HRESULT APIENTRY issue_query(HANDLE h, const D3DDDIARG_ISSUEQUERY *args)
+{
+   if (!h || !args) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
+   auto *query = find_query(dev, args->hQuery);
+   D3DDDI_ISSUEQUERYFLAGS allowed{}; allowed.Begin = allowed.End = 1;
+   if (!query || (args->Flags.Value & ~allowed.Value) || args->Flags.Begin == args->Flags.End) return E_INVALIDARG;
+   if (args->Flags.Begin && query->type != D3DDDIQUERYTYPE_OCCLUSION && query->type != D3DDDIQUERYTYPE_TIMESTAMPDISJOINT)
+      return D3DERR_INVALIDCALL;
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   if (args->Flags.Begin) dev->graphics.pfnQueryBegin(dev->handle(), query->handle());
+   else dev->graphics.pfnQueryEnd(dev->handle(), query->handle());
+   return dev->error;
+}
+
+HRESULT APIENTRY get_query_data(HANDLE h, const D3DDDIARG_GETQUERYDATA *args)
+{
+   if (!h || !args) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
+   auto *query = find_query(dev, args->hQuery);
+   if (!query) return E_INVALIDARG;
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   auto *common = query->common();
+   if (common->state == QueryState::Active) return D3DERR_INVALIDCALL;
+   union { UINT64 wide; BOOL event; D3D10_DDI_QUERY_DATA_TIMESTAMP_DISJOINT clock; } data{};
+   const bool clock = query->type == D3DDDIQUERYTYPE_TIMESTAMPDISJOINT || query->type == D3DDDIQUERYTYPE_TIMESTAMPFREQ;
+   const UINT bytes = clock ? sizeof(data.clock) : query->type == D3DDDIQUERYTYPE_EVENT ? sizeof(BOOL) : sizeof(UINT64);
+   if (common->state != QueryState::Idle) {
+      // D3D9's runtime forwards an explicit GETDATA_FLUSH through Flush1.
+      // Polling alone must not submit work or wait on the GPU.
+      dev->graphics.pfnQueryGetData(dev->handle(), query->handle(), args->pData ? &data : nullptr,
+                                    args->pData ? bytes : 0, D3D10_DDI_GET_DATA_DO_NOT_FLUSH);
+      if (dev->error == DXGI_DDI_ERR_WASSTILLDRAWING) return S_FALSE;
+      if (FAILED(dev->error)) return dev->error;
+   } else if (query->type == D3DDDIQUERYTYPE_EVENT) data.event = TRUE;
+   if (!args->pData) return S_OK;
+   switch (query->type) {
+   case D3DDDIQUERYTYPE_EVENT: std::memcpy(args->pData, &data.event, sizeof(BOOL)); break;
+   case D3DDDIQUERYTYPE_OCCLUSION: {
+      // D3D9 returns the low DWORD of the sample count, including MSAA samples.
+      const DWORD count = DWORD(data.wide); std::memcpy(args->pData, &count, sizeof(count)); break;
+   }
+   case D3DDDIQUERYTYPE_TIMESTAMP: std::memcpy(args->pData, &data.wide, sizeof(UINT64)); break;
+   case D3DDDIQUERYTYPE_TIMESTAMPDISJOINT: std::memcpy(args->pData, &data.clock.Disjoint, sizeof(BOOL)); break;
+   case D3DDDIQUERYTYPE_TIMESTAMPFREQ: {
+      const UINT64 frequency = data.clock.Disjoint ? 0 : data.clock.Frequency;
+      std::memcpy(args->pData, &frequency, sizeof(frequency)); break;
+   }
+   default: return D3DERR_NOTAVAILABLE;
+   }
+   return S_OK;
+}
+
 HRESULT APIENTRY destroy_device(HANDLE h)
 {
    if (!h) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
+   while (!dev->queries.empty()) destroy_query(dev, *dev->queries.begin());
    destroy_shader_state(dev);
    destroy_draw_state(dev);
    while (dev->surfaces) destroy_resource(dev,dev->surfaces);
@@ -937,6 +1046,14 @@ void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnColorFill = color_fill;
 }
 
+void tgd3d::legacy9::install_query_functions(D3DDDI_DEVICEFUNCS *table)
+{
+   table->pfnCreateQuery = create_query;
+   table->pfnDestroyQuery = destroy_query;
+   table->pfnIssueQuery = issue_query;
+   table->pfnGetQueryData = get_query_data;
+}
+
 HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args)
 {
    if (!adapter || !args || !args->hDevice || !args->pCallbacks || !args->pDeviceFuncs) return E_INVALIDARG;
@@ -957,9 +1074,11 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    state_fill_table(&legacy->graphics);
    draw_fill_table(&legacy->graphics);
    shader_fill_table(&legacy->graphics);
+   query_fill_table(&legacy->graphics);
    auto *table=args->pDeviceFuncs;
    std::memset(table, 0, offsetof(D3DDDI_DEVICEFUNCS, pfnTrimResidencySet) + sizeof(table->pfnTrimResidencySet));
    install_resource_functions(table);
+   install_query_functions(table);
    // Present1 and Flush1 replace their legacy entries in the negotiated table.
    // Keep the optional WDDM 1.3 callback group complete when exposing Present1.
    // The companion DXGI Present1 is installed by dxgi_fill_presentation13.

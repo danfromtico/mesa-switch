@@ -599,7 +599,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
 | Resources/formats | Thirty-two color formats support sampled 2D/cube/volume textures and mips; seventeen physically supported formats have tested render targets. The four-client resource subset covers render-target mip/face binding, upload/copy/readback, cached sRGB views and compressed layouts. Buffers retain resident upload reuse. Remaining formats, autogen mips, sharing and pool/usage gaps remain. | Ordinary runtime/resource lifetime, remaining lock/usage combinations, mip generation and sharing; reuse the qualified resource subset. |
 | Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
-| Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
+| Queries/state blocks | Event and occlusion queries plus physically gated timestamp/disjoint/frequency queries are locally implemented through the common query lifecycle. Combined MSAA/query three-ABI builds pass; Windows/GPU execution is pending. Remaining setters and ordinary-runtime state-block acceptance remain. | API create/use/release, ordering, not-ready results, capture/apply and hardware results. |
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
 | Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 builds and Windows CPU contracts pass; complete ARM64X and four-client offscreen vertex/sampler/stream/instancing subsets pass. Ordinary runtime, full GPU scope, games and release remain. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
 
@@ -1329,3 +1329,40 @@ hardware work for this candidate. ARM64/ARM64EC builds, full ARM64X assembly,
 Windows execution and GPU reference pixels remain pending. Related queries are
 next local work; affected architectures and hardware cases will be grouped after
 the batch stabilizes. This increment does not complete Q35 or change its baseline.
+
+## Queries — native bridge, three-ABI builds passed
+
+The legacy DDI now registers CreateQuery, DestroyQuery, IssueQuery and GetQueryData.
+Event and occlusion types are advertised; timestamp, disjoint and frequency types
+are added when the physical timestamp capability exists. Query objects use the
+existing common pools, fence completion, pass splitting and deferred destruction.
+No second query backend, CPU timer, submission queue or sample-count conversion
+is introduced. Device teardown releases outstanding owned queries before the
+common device is released.
+
+Handle validation uses a per-device hash registry, without dereferencing foreign
+handles or scanning every other query on each poll. Creation/registry failures
+leave the output handle unpublished and release any already-created common
+query. Begin/End rules, restart, initial signaled state and invalid polling of an
+active bracket are translated explicitly. Pending reads return S_FALSE without
+changing the caller's output. Polling uses the common DO_NOT_FLUSH path; Flush1
+remains the explicit submission entry.
+
+Occlusion returns the low DWORD of the common sample count, retaining MSAA sample
+semantics. Timestamp and frequency outputs preserve all 64 bits; event/disjoint
+outputs are BOOL. The existing common timestamps are normalized to nanoseconds,
+with the corresponding 1 GHz frequency. The behavior is based on Microsoft's
+[query state/API contract](https://learn.microsoft.com/en-us/windows/win32/direct3d9/queries),
+[GetQueryData DDI](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_getquerydata)
+and [native DDI reference conversion](https://github.com/microsoft/D3D9On12/blob/main/src/9on12Query.cpp).
+That reference is used for interface semantics only; this driver does not load
+the D3D9On12 implementation.
+
+The combined `msaa-queries-v1` ARM64, ARM64EC and x86 builds pass with all exported
+hashes and effective PE architectures checked. Optimized/instrumented host
+evidence is reused after verifying its unchanged inputs; query code is not part
+of those portable host tests. New Windows CPU controls compile for creation and
+registry failures, issue/poll state, unchanged pending output, exact output sizes,
+reissue, foreign handles and cleanup after loss. **They have not executed on
+Windows.** No query GPU pixels, ordinary D3D9/9Ex runtime, games or performance
+acceptance is claimed. The device remains outside this chat's ownership.
