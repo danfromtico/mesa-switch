@@ -799,3 +799,20 @@ the existing Q34 content cache and Ninja dependency files. A repeat ARM64 build
 hit the cache. The UMD candidate was separately linked from the already-tested
 ARM64/EC objects into a signed complete ARM64X DLL with distinct direct exports
 in both views; it has not been installed or physically qualified.
+
+The first controlled trial reached boot 138975, Code 0, and the expected
+ARM64X/NVK desktop modules. The ARM64 pixel client then returned
+`DXGI_ERROR_UNSUPPORTED` from legacy device creation, before drawing any image.
+Its before/after boot, desktop processes and Code 0 were unchanged and no
+abnormal system event was recorded. Other ABI tests were stopped and restoration
+to the owner-selected `5d45f201a2f4` profile was started.
+
+Source inspection found that the new client omitted the four synchronization
+callbacks required by existing `sync_create`, even for an independent NVK queue.
+The client now provides real KMT monitored-fence creation/destruction and CPU/GPU
+wait/signal callbacks, preserving the driver's fence import and synchronization
+contract. It also checks both fence objects are destroyed. Four corrected
+clients build and pass PE inspection; their hardware execution remains pending.
+See Microsoft's [KMT synchronization-object creation](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtcreatesynchronizationobject2)
+and [GPU monitored-fence wait](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtwaitforsynchronizationobjectfromgpu).
+The production driver payload is unchanged by this client correction.

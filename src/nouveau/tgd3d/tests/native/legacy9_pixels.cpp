@@ -38,6 +38,7 @@ struct Run {
    HANDLE target = nullptr;
    bool locked = false;
    unsigned contexts = 0, contextsClosed = 0, queues = 0, queuesClosed = 0, cleanupErrors = 0;
+   unsigned fences = 0, fencesClosed = 0;
    std::wstring output;
 
    template<typename T> T proc(const char *name) {
@@ -83,6 +84,46 @@ struct Run {
       if (SUCCEEDED(hr)) ++r.queuesClosed; else ++r.cleanupErrors;
       return hr;
    }
+   static HRESULT APIENTRY createFence(HANDLE h, D3DDDICB_CREATESYNCHRONIZATIONOBJECT2 *a) {
+      auto &r = *static_cast<Run *>(h);
+      D3DKMT_CREATESYNCHRONIZATIONOBJECT2 q{}; q.hDevice = r.kernelDevice; q.Info = a->Info;
+      HRESULT hr = status(r.proc<PFND3DKMT_CREATESYNCHRONIZATIONOBJECT2>("D3DKMTCreateSynchronizationObject2")(&q));
+      if (SUCCEEDED(hr)) { a->hSyncObject = q.hSyncObject; a->Info = q.Info; ++r.fences; }
+      std::printf("create-fence\t%08lx\n",(unsigned long)hr);
+      return hr;
+   }
+   static HRESULT APIENTRY destroyFence(HANDLE h, const D3DDDICB_DESTROYSYNCHRONIZATIONOBJECT *a) {
+      auto &r = *static_cast<Run *>(h);
+      D3DKMT_DESTROYSYNCHRONIZATIONOBJECT q{}; q.hSyncObject = a->hSyncObject;
+      HRESULT hr = status(r.proc<PFND3DKMT_DESTROYSYNCHRONIZATIONOBJECT>("D3DKMTDestroySynchronizationObject")(&q));
+      if (SUCCEEDED(hr)) ++r.fencesClosed; else ++r.cleanupErrors;
+      return hr;
+   }
+   static HRESULT APIENTRY waitGpu(HANDLE h, const D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMGPU *a) {
+      auto &r = *static_cast<Run *>(h);
+      D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU q{}; q.hContext = D3DKMT_HANDLE(uintptr_t(a->hContext));
+      q.ObjectCount = a->ObjectCount; q.ObjectHandleArray = a->ObjectHandleArray; q.MonitoredFenceValueArray = a->MonitoredFenceValueArray;
+      return status(r.proc<PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU>("D3DKMTWaitForSynchronizationObjectFromGpu")(&q));
+   }
+   static HRESULT APIENTRY signalGpu(HANDLE h, const D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMGPU *a) {
+      auto &r = *static_cast<Run *>(h);
+      D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU q{}; q.hContext = D3DKMT_HANDLE(uintptr_t(a->hContext));
+      q.ObjectCount = a->ObjectCount; q.ObjectHandleArray = a->ObjectHandleArray; q.MonitoredFenceValueArray = a->MonitoredFenceValueArray;
+      return status(r.proc<PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU>("D3DKMTSignalSynchronizationObjectFromGpu")(&q));
+   }
+   static HRESULT APIENTRY waitCpu(HANDLE h, const D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMCPU *a) {
+      auto &r = *static_cast<Run *>(h);
+      D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU q{}; q.hDevice = r.kernelDevice;
+      q.ObjectCount = a->ObjectCount; q.ObjectHandleArray = a->ObjectHandleArray; q.FenceValueArray = a->FenceValueArray;
+      q.hAsyncEvent = a->hAsyncEvent; q.Flags = a->Flags;
+      return status(r.proc<PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU>("D3DKMTWaitForSynchronizationObjectFromCpu")(&q));
+   }
+   static HRESULT APIENTRY signalCpu(HANDLE h, const D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMCPU *a) {
+      auto &r = *static_cast<Run *>(h);
+      D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU q{}; q.hDevice = r.kernelDevice;
+      q.ObjectCount = a->ObjectCount; q.ObjectHandleArray = a->ObjectHandleArray; q.FenceValueArray = a->FenceValueArray;
+      return status(r.proc<PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU>("D3DKMTSignalSynchronizationObjectFromCpu")(&q));
+   }
    void open(const wchar_t *dll) {
       tg_kmt_scan scan{};
       check(status(tg_gpu_kmt_scan_system(&scan)), "KMT scan");
@@ -109,6 +150,9 @@ struct Run {
       D3DDDI_DEVICECALLBACKS cb{};
       cb.pfnCreateContextVirtualCb = createContext; cb.pfnDestroyContextCb = destroyContext;
       cb.pfnCreatePagingQueueCb = createQueue; cb.pfnDestroyPagingQueueCb = destroyQueue;
+      cb.pfnCreateSynchronizationObject2Cb = createFence; cb.pfnDestroySynchronizationObjectCb = destroyFence;
+      cb.pfnWaitForSynchronizationObjectFromGpuCb = waitGpu; cb.pfnSignalSynchronizationObjectFromGpuCb = signalGpu;
+      cb.pfnWaitForSynchronizationObjectFromCpuCb = waitCpu; cb.pfnSignalSynchronizationObjectFromCpuCb = signalCpu;
       // These are not used by unshared offscreen resources. A surprise runtime
       // allocation/VA/lock request must fail visibly, never receive a fake handle.
 #define UNUSED_CALLBACK(name, type) cb.name = [](HANDLE, type *) APIENTRY -> HRESULT { \
@@ -118,7 +162,6 @@ struct Run {
       UNUSED_CALLBACK(pfnMakeResidentCb, D3DDDI_MAKERESIDENT);
       UNUSED_CALLBACK(pfnMapGpuVirtualAddressCb, D3DDDI_MAPGPUVIRTUALADDRESS);
       UNUSED_CALLBACK(pfnFreeGpuVirtualAddressCb, const D3DDDICB_FREEGPUVIRTUALADDRESS);
-      UNUSED_CALLBACK(pfnWaitForSynchronizationObjectFromCpuCb, const D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMCPU);
       UNUSED_CALLBACK(pfnLock2Cb, D3DDDICB_LOCK2);
       UNUSED_CALLBACK(pfnUnlock2Cb, const D3DDDICB_UNLOCK2);
 #undef UNUSED_CALLBACK
@@ -293,8 +336,10 @@ int wmain(int argc, wchar_t **argv) {
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
       pixels(run);
       run.close();
-      require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed && !run.cleanupErrors,"KMT/DDI cleanup");
-      std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\n",run.contexts,run.contextsClosed,run.queues,run.queuesClosed);
+      require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
+         run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
+      std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\n",
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed);
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
