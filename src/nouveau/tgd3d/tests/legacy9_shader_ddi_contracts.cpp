@@ -2069,6 +2069,57 @@ void native_fixed_stages()
    for(HANDLE declaration:declarations) CHECK(t.pfnDeleteVertexShaderDecl(device,declaration)==S_OK);
 }
 
+void native_fragment_states()
+{
+   NativeFixture f;
+   auto &t=f.table;const HANDLE device=&f.legacy;
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps2[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   const UINT ps3[]{0xffff0300,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p2{sizeof(ps2)},p3{sizeof(ps3)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&p2,ps2)==S_OK && t.pfnCreatePixelShader(device,&p3,ps3)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,p2.ShaderHandle)==S_OK);
+   const FLOAT app[]{.25f,.5f,.75f,.625f};const D3DDDIARG_SETPIXELSHADERCONST pc{0,1};
+   CHECK(t.pfnSetPixelShaderConst(device,&pc,app)==S_OK);
+   Shader *vertex=nullptr,*pixel=nullptr;
+   const auto prepare=[&]{return prepare_programmable_shaders(&f.legacy,&vertex,&pixel);};
+   const auto state=[&](D3DDDIRENDERSTATETYPE name,UINT value){const D3DDDIARG_RENDERSTATE s{name,value};return t.pfnSetRenderState(device,&s);};
+   const auto bytes=[&](ShaderBuffer bank){auto *r=f.device.stage[STAGE_PS].cb[UINT(bank)];CHECK(r && f.io.memory.count(r));return f.io.memory.at(r).data();};
+   const auto encoded=[&] {
+      const auto alpha=f.legacy.fragment.alpha_words();
+      const auto fog=f.legacy.fragment.fog_words();
+      CHECK(!std::memcmp(bytes(ShaderBuffer::AlphaTest),alpha.data(),sizeof(alpha)));
+      CHECK(!std::memcmp(bytes(ShaderBuffer::Fog),fog.data(),sizeof(fog)));
+      CHECK(!std::memcmp(bytes(ShaderBuffer::Float),app,sizeof(app)));
+   };
+   CHECK(prepare()==S_OK);encoded();const UINT initialMaps=f.io.cbMapAttempts,compiled=creates;
+   CHECK(state(D3DDDIRS_ALPHAFUNC,D3DCMP_GREATER)==S_OK && state(D3DDDIRS_ALPHAREF,0x180)==S_OK);
+   CHECK(state(D3DDDIRS_FOGCOLOR,0xff1040c0)==S_OK && state(D3DDDIRS_FOGTABLEMODE,D3DFOG_LINEAR)==S_OK);
+   CHECK(state(D3DDDIRS_FOGSTART,FragmentParameters::bits(.25f))==S_OK && state(D3DDDIRS_FOGEND,FragmentParameters::bits(1.25f))==S_OK);
+   CHECK(prepare()==S_OK && f.io.cbMapAttempts==initialMaps && creates==compiled);encoded();
+   CHECK(state(D3DDDIRS_ALPHATESTENABLE,1)==S_OK && prepare()==S_OK && f.io.cbMapAttempts==initialMaps+1);encoded();
+   CHECK(state(D3DDDIRS_FOGENABLE,1)==S_OK && prepare()==S_OK && f.io.cbMapAttempts==initialMaps+2);encoded();
+   CHECK(state(D3DDDIRS_FOGCOLOR,0x801040c0)==S_OK && state(D3DDDIRS_ALPHAREF,128)==S_OK);
+   CHECK(prepare()==S_OK && f.io.cbMapAttempts==initialMaps+2 && creates==compiled);
+   const auto alphaVersion=f.legacy.fragment.alphaVersion,fogVersion=f.legacy.fragment.fogVersion;
+   CHECK(state(D3DDDIRS_ALPHAFUNC,9)==E_INVALIDARG && state(D3DDDIRS_FOGTABLEMODE,4)==E_INVALIDARG);
+   CHECK(state(D3DDDIRS_FOGDENSITY,0x7f800000)==E_INVALIDARG);
+   CHECK(f.legacy.fragment.alphaVersion==alphaVersion && f.legacy.fragment.fogVersion==fogVersion);
+   CHECK(prepare()==S_OK && f.io.cbMapAttempts==initialMaps+2);
+   CHECK(state(D3DDDIRS_FOGDENSITY,FragmentParameters::bits(.5f))==S_OK);f.io.failConstantMap=true;
+   CHECK(prepare()==E_OUTOFMEMORY && f.io.cbMapAttempts==initialMaps+3);
+   CHECK(prepare()==S_OK && f.io.cbMapAttempts==initialMaps+4 && creates==compiled);encoded();
+   CHECK(t.pfnSetPixelShader(device,p3.ShaderHandle)==S_OK && prepare()==S_OK);
+   CHECK(!f.device.stage[STAGE_PS].cb[UINT(ShaderBuffer::Fog)]);const UINT sm3Maps=f.io.cbMapAttempts;
+   CHECK(state(D3DDDIRS_FOGCOLOR,0xff203040)==S_OK && prepare()==S_OK && f.io.cbMapAttempts==sm3Maps);
+   CHECK(t.pfnSetPixelShader(device,p2.ShaderHandle)==S_OK && prepare()==S_OK && f.io.cbMapAttempts==sm3Maps+1);encoded();
+   CHECK(state(D3DDDIRS_FOGENABLE,0)==S_OK && state(D3DDDIRS_ALPHATESTENABLE,0)==S_OK);
+   CHECK(prepare()==S_OK && f.io.cbMapAttempts==sm3Maps+3);encoded();
+   CHECK(state(D3DDDIRS_FOGENABLE,1)==S_OK && state(D3DDDIRS_ALPHATESTENABLE,1)==S_OK);
+   CHECK(prepare()==S_OK && f.io.cbMapAttempts==sm3Maps+5);encoded();
+}
+
 void native_all_streams()
 {
    NativeFixture f;
@@ -3225,6 +3276,7 @@ void legacy9_shader_ddi_contracts()
    native_multiple_streams();
    native_triangle_fans();
    native_fixed_stages();
+   native_fragment_states();
    native_all_streams();
    native_instancing();
    native_depth_states();

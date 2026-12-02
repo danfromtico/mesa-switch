@@ -15,7 +15,7 @@ using Arguments = std::vector<std::pair<ir::SsaDef,Bits>>;
 uint32_t numericalOracles = 0;
 uint32_t bits(float v) { uint32_t b;std::memcpy(&b,&v,4);return b; }
 float number(uint32_t b) { float v;std::memcpy(&v,&b,4);return v; }
-struct Trace { Bits returned;std::vector<std::pair<ir::SsaDef,Bits>> outputs; };
+struct Trace { Bits returned;std::vector<std::pair<ir::SsaDef,Bits>> outputs;bool demoted=false; };
 Trace trace_function(const ir::Builder &module,ir::SsaDef entry,Arguments values,uint32_t depth);
 
 Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &args={},uint32_t depth=0) {
@@ -43,7 +43,7 @@ Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &ar
       return trace_function(module,function.getDef(),std::move(parameters),depth+1).returned;
    }
    const auto a=eval(0);
-   const auto b=op.getOperandCount()>1?eval(1):Bits{};
+   const auto b=op.getOperandCount()>1 && op.getOpCode()!=ir::OpCode::eFRound?eval(1):Bits{};
    const auto c=op.getOperandCount()>2?eval(2):Bits{};
    Bits result;
    for(size_t i=0;i<a.size();++i) {
@@ -72,6 +72,17 @@ Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &ar
       case ir::OpCode::eBNot:value=!x;break;
       case ir::OpCode::eBAnd:value=bool(x)&&bool(y);break;
       case ir::OpCode::eBOr:value=bool(x)||bool(y);break;
+      case ir::OpCode::eULt:value=x<y;break;
+      case ir::OpCode::eULe:value=x<=y;break;
+      case ir::OpCode::eIOr:value=x|y;break;
+      case ir::OpCode::eISub:value=x-y;break;
+      case ir::OpCode::eIShl:require(y<32,"reference left shift range");value=x<<y;break;
+      case ir::OpCode::eUShr:require(y<32,"reference right shift range");value=x>>y;break;
+      case ir::OpCode::eConvertItoF:value=bits(float(x));break;
+      case ir::OpCode::eFRound:
+         require(ir::RoundMode(op.getOperand(1))==ir::RoundMode::eNearestEven,"reference rounding mode");
+         value=bits(std::nearbyint(f));break;
+      case ir::OpCode::eFExp2:value=bits(std::exp2(f));break;
       case ir::OpCode::eSelect:value=x?y:z;break;
       default:std::fprintf(stderr,"reference opcode=%u\n",uint32_t(op.getOpCode()));require(false,"supported numerical fixed-function IR operation");
       }
@@ -119,7 +130,7 @@ Trace trace_function(const ir::Builder &module,ir::SsaDef entry,Arguments values
             result.outputs.emplace_back(it->getDef(),eval(2));
       }
       else if(it->getOpCode()==ir::OpCode::eReturn) {if(it->getOperandCount())result.returned=eval(0);return result;}
-      else if(it->getOpCode()==ir::OpCode::eDemote)require(false,"always alpha-test reference never discards");
+      else if(it->getOpCode()==ir::OpCode::eDemote)result.demoted=true;
       else if(it->getOpCode()==ir::OpCode::eFunctionEnd)break;
    }
    require(false,"reference control flow returns");return result;
@@ -132,6 +143,8 @@ struct FixedInputs {
    std::array<Color,256> constants{};
    uint32_t coordinateSamples=0;
    uint32_t projectedSamplers=0;
+   std::array<uint32_t,3> alphaWords{7,0,0};
+   std::array<uint32_t,9> fogWords{};
    FixedInputs() {
       constants[0]={.5f,.25f,.875f,.625f};
       for(uint32_t i=0;i<8;++i) {
@@ -163,13 +176,17 @@ void bind_reference_inputs(ir::Builder &module,const FixedInputs &values) {
                else {std::fprintf(stderr,"reference semantic=%s index=%u\n",semantic.name.c_str(),semantic.index);require(false,"known generated shader input semantic");}
             }
             require(found,"generated shader input has semantics");
-         }
+         } else if(ir::BuiltIn(decl.getOperand(1))==ir::BuiltIn::ePosition)value=values.position;
       } else if(op.getOpCode()==ir::OpCode::eBufferLoad) {
          const auto &descriptor=module.getOpForOperand(op,0),&decl=module.getOpForOperand(descriptor,0),&address=module.getOpForOperand(op,1);
          require(decl.getOpCode()==ir::OpCode::eDclCbv && address.isConstant(),"bound reference uniform address");
          const uint32_t bank=uint32_t(decl.getOperand(2)),index=uint32_t(address.getOperand(0));
          if(bank==uint32_t(ShaderBuffer::Float)) {require(index<256,"reference float bank");value=values.constants[index];}
-         else if(bank==uint32_t(ShaderBuffer::AlphaTest)) integer=index==0?7:0;
+         else if(bank==uint32_t(ShaderBuffer::AlphaTest)) {require(index<3,"reference alpha word");integer=values.alphaWords[index];}
+         else if(bank==uint32_t(ShaderBuffer::Fog)) {
+            const uint32_t offset=index<4?index:index+2;require(offset<9,"reference fog word");integer=values.fogWords[offset];
+            for(uint32_t i=0;i<(index==3?3u:1u);++i)value[i]=number(values.fogWords[offset+i]);
+         }
          else if(bank==uint32_t(ShaderBuffer::Point)) value.fill(index?1.0f:0.0f);
          else if(bank==uint32_t(ShaderBuffer::Sampler)) {
             const auto member=uint32_t(address.getOperand(address.getOperandCount()-1));
@@ -278,7 +295,8 @@ Color reference_pixel(const FixedPixelKey &key,const FixedInputs &in) {
 void output_oracle(const Fixture &fixture,const FixedInputs &values,const Color &expected) {
    auto module=snapshot(fixture)->convert();require(bool(module),"fixed reference conversion");
    bind_reference_inputs(*module,values);ir::legalizeIr(*module,{});uint32_t seen=0;
-   for(const auto &[def,actual]:trace_function(*module,{}, {},0).outputs) {
+   const auto trace=trace_function(*module,{}, {},0);require(!trace.demoted,"default alpha test never discards");
+   for(const auto &[def,actual]:trace.outputs) {
       const auto it=module->iter(def);
       const auto &decl=module->getOpForOperand(*it,0);
       if(fixture.stage==ShaderStage::Pixel ? decl.getOpCode()!=ir::OpCode::eDclOutput :
@@ -339,6 +357,7 @@ void vertex_oracle(const Fixture &fixture,const FixedTransformedKey &key,const F
 }
 } // namespace
 
+#ifndef TGD3D_LEGACY9_FRAGMENT_ONLY
 int main(int argc,char **argv) {
    std::setvbuf(stdout,nullptr,_IONBF,0);const char *out=argc==2?argv[1]:nullptr;
    const auto pixel=[&](const std::string &name,const FixedPixelKey &key,const FixedInputs &in=FixedInputs{}) {
@@ -425,3 +444,4 @@ int main(int argc,char **argv) {
    }
    std::printf("fixed-function host: %zu checks;%u production IR numerical oracles;not Windows/GPU\n",checks,numericalOracles);
 }
+#endif

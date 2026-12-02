@@ -40,7 +40,7 @@ struct Parameters {
    std::unique_ptr<UniformBuffer> gpu;
    std::vector<uint32_t> values;
    bool dirty = true;
-   uint64_t fixedVersion = 0;
+   uint64_t stateVersion = 0;
 };
 }
 
@@ -117,14 +117,29 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
       if (fixedFloat) {
          if (!fixed->constants || bytes > fixed->constantBytes) return E_INVALIDARG;
          data = fixed->constants;
-         p.dirty |= p.fixedVersion != fixed->constantVersion;
+         p.dirty |= p.stateVersion != fixed->constantVersion;
       } else if (slot < 3) {
          if (bytes > state.constants.bytes(stage, bank)) return E_INVALIDARG;
          data = state.constants.data(stage, bank);
+      } else if (bank == ShaderBuffer::AlphaTest || bank == ShaderBuffer::Fog) {
+         const bool alpha = bank == ShaderBuffer::AlphaTest;
+         const uint64_t version = alpha ? dev->fragment.alphaVersion : dev->fragment.fogVersion;
+         if (p.stateVersion != version) {
+            const auto update = [&](const auto &words) {
+               if (bytes != words.size() * sizeof(uint32_t)) return false;
+               if (p.values.size() != words.size() || std::memcmp(p.values.data(), words.data(), bytes)) {
+                  p.values.assign(words.begin(), words.end());
+                  p.dirty = true;
+               }
+               return true;
+            };
+            if (!(alpha ? update(dev->fragment.alpha_words()) : update(dev->fragment.fog_words()))) return E_INVALIDARG;
+            p.stateVersion = version; // CPU snapshot; p.dirty retains any failed GPU upload.
+         }
+         data = p.values.data();
       } else {
          if (p.values.empty()) {
             p.values.resize((bytes + 3) / 4);
-            if (bank == ShaderBuffer::AlphaTest) p.values[0] = 7; // sm3::AlphaTestComparisonMode::eAlways
             if (bank == ShaderBuffer::Point) {
                if (p.values.size() != 4) return E_INVALIDARG;
                p.values[1] = p.values[2] = p.values[3] = float_bits(1.0f);
@@ -198,7 +213,7 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
          dev->graphics.pfnDynamicConstantBufferUnmap(dev->handle(), {p.gpu->storage}, 0);
          if (FAILED(dev->error)) return dev->error;
          p.dirty = false;
-         if (fixedFloat) p.fixedVersion = fixed->constantVersion;
+         if (fixedFloat) p.stateVersion = fixed->constantVersion;
          else state.constants.uploaded(stage, bank); // Never clear a failed upload or the application's fixed-stage bank.
       }
       buffers[slot] = {p.gpu->storage};

@@ -593,7 +593,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages are connected by the later fixed-stage increment; complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
-| Fixed function | Generated native POSITIONT stages and eight pixel combiners now support all 26 texture operations, arguments/TEMP/constants, projection and bump offsets/luminance; fixed/application stages can mix. Full untransformed GPU T&L, lighting/material/transforms/texgen, bump formats, alpha test and fog state still need implementation/integration. These additions are local candidates with host evidence; public caps and GPU acceptance remain incomplete. | State transitions, software references, pixels and real game scenes. |
+| Fixed function | Generated native POSITIONT stages and eight pixel combiners now support all 26 texture operations, arguments/TEMP/constants, projection and bump offsets/luminance; fixed/application stages can mix. The later fragment-state increment wires alpha test and Z/vertex fog. Untransformed T&L/material/transforms/texgen use the Windows runtime converter route, still requiring shader-capability activation and ordinary-runtime acceptance; bump formats and W-fog remain gaps. These additions are local candidates with host evidence; public caps and GPU acceptance remain incomplete. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Point/line modes remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
@@ -1528,3 +1528,52 @@ pending; caps are not advertised as complete. Untransformed T&L, material/lights
 texture matrices/texgen, alpha/fog/point state, remaining shader/resource/9Ex
 requirements and public runtime integration remain in Q35. No device access,
 promotion, publication or FPS claim follows from this local increment.
+
+
+## Native runtime T&L route and fragment states — local candidate (2026-12-02)
+
+Microsoft documents that the WDDM D3D9 runtime converts fixed-function vertex and
+pixel state to SM2 when the corresponding driver shader capability is at least
+2.0. Transform/material/light callbacks are unused with that converter enabled.
+The intended public path therefore reuses the system converter feeding tgd3d's
+native shader compiler/GPU path. It does not need a second independent T&L/light
+compiler, and is not DXVK or D3D9On12. Shader caps/public activation and real
+matrix/light/material/texgen scenes remain unverified; this finding is an
+implementation route, not a completed T&L acceptance result. The unconverted
+POSITIONT/mixed-stage path remains separately supported by the preceding patch.
+See [Microsoft's conversion contract](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/converting-the-direct3d-fixed-function-state).
+
+The driver now stores and uploads alpha-test enable/function/reference and fog
+enable/color/mode/start/end/density using the existing compiler CBV ABI. All eight
+alpha comparisons use an 8-bit round-to-nearest-even comparison and the low eight
+reference bits. Disabled state retains application values while its effective
+constant block remains unchanged. Fog uses the interpolated vertex factor for
+NONE, or screen Z for LINEAR/EXP/EXP2; blending preserves alpha. PS3 keeps the
+compiler's existing rule that shader code owns fog. W-fog is not advertised: the
+UMD contract selecting Z versus W has not yet been established. This patch does
+not invent UpdateWInfo fog semantics or implement W buffering.
+
+Only changed effective banks map/discard; unchanged and disabled updates do not
+recompile shaders or upload constants. Failed uploads stay dirty and retry before
+binding; PS3 can retain fog changes for a later PS1/2 bind. Application float
+registers remain independent. Alpha comparison, vertex/table fog and Z-fog caps
+now match this local implementation; public shader/complete-D3D9 caps are still
+pending. Invalid function/mode and nonfinite fog inputs leave state unchanged.
+
+[Local qualification](q35-fragment-state-20261202/local.json) records three exact
+SM1/SM2/SM3 fixtures with 864 numerical oracles and 106,084 host checks in each
+optimized/full-compiler ASan+UBSan run. The bounded evaluator follows actual
+compiler branches/phis and records Demote for all comparisons and reference
+boundaries; fog formula/clamping, preserved alpha, simultaneous alpha rejection
+and PS3 fog exclusion are compared with scalar references. All SPIR-V validates
+and optimized/sanitized SPIR-V/IR are identical. The previous fixed-combiner and
+application-shader evidence is reused for unchanged production generator/compiler
+inputs; those old suites are not rerun just to extend the test evaluator.
+
+Native DDI controls cover effective-buffer bytes, disabled/warm updates,
+invalid-state nonmutation, failed map/retry and PS2→PS3→PS2 fog retention. They are
+compiled with all three targets but have not executed on Windows. There has been
+no device access, new GPU acceptance, baseline change, publication or performance
+claim. The complete Q35 runtime/9Ex, state/resource, topology, presentation and
+game requirements remain open for local implementation and later combined
+four-entry hardware acceptance after this chat receives the device back.

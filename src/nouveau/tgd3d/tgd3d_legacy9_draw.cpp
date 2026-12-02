@@ -612,9 +612,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
       return value ? S_OK : D3DERR_NOTAVAILABLE;
    // These values are only consumed by stages that the current caps exclude,
    // or by system vertex processing before POSITIONT vertices reach this DDI.
-   case D3DDDIRS_LASTPIXEL: case D3DDDIRS_ALPHAREF: case D3DDDIRS_ALPHAFUNC:
-   case D3DDDIRS_FOGCOLOR: case D3DDDIRS_FOGTABLEMODE: case D3DDDIRS_FOGSTART:
-   case D3DDDIRS_FOGEND: case D3DDDIRS_FOGDENSITY: case D3DDDIRS_FOGVERTEXMODE:
+   case D3DDDIRS_LASTPIXEL: case D3DDDIRS_FOGVERTEXMODE:
    case D3DDDIRS_STENCILFAIL: case D3DDDIRS_STENCILZFAIL: case D3DDDIRS_STENCILPASS:
    case D3DDDIRS_STENCILFUNC: case D3DDDIRS_STENCILREF: case D3DDDIRS_STENCILMASK:
    case D3DDDIRS_STENCILWRITEMASK: case D3DDDIRS_CCW_STENCILFAIL: case D3DDDIRS_CCW_STENCILZFAIL:
@@ -645,6 +643,11 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
+   switch (dev->fragment.update(UINT(args->State), args->Value)) {
+   case FragmentUpdate::Invalid: return E_INVALIDARG;
+   case FragmentUpdate::Changed: case FragmentUpdate::Unchanged: return S_OK;
+   case FragmentUpdate::Unhandled: break;
+   }
    switch (s->depthParameters.update(UINT(args->State), args->Value)) {
    case DepthUpdate::Invalid: return E_INVALIDARG;
    case DepthUpdate::Unsupported: return D3DERR_NOTAVAILABLE;
@@ -716,8 +719,6 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       return S_OK;
    case D3DRS_FILLMODE: return args->Value == D3DFILL_SOLID ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SHADEMODE: return args->Value == D3DSHADE_GOURAUD ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DRS_ALPHATESTENABLE: case D3DRS_FOGENABLE:
-      return args->Value == FALSE ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_SCISSORTESTENABLE:
       s->raster.desc.ScissorEnable = args->Value != FALSE;
       dev->slot.state->dirty |= DIRTY_RASTERIZER | DIRTY_SCISSORS;

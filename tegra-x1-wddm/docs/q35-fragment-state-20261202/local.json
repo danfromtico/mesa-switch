@@ -1,0 +1,53 @@
+{
+  "status": "local-qualified",
+  "parent": "cbea6118076de739303d4d565b3f8fd7282dca4e",
+  "source_content": "1c4ddad546590090773e0fbbdceb1546b5e70f77f2c09223c818783209c2bcab",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/fragment-state-v1-source.json",
+    "sha256": "228cbcfb9dc264812ddf827c824382ee0a2cfcfd3543cf6e958edc2c9645f5f4"
+  },
+  "targets": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/fragment-state-v1-qualified.json",
+    "sha256": "fdebe5d53dc9c497fd671ac4c6f8350e666ed4cb89b02ac840c749daadde6f23"
+  },
+  "verified": [
+    {
+      "abi": "x86",
+      "artifacts": 15,
+      "cache_hit": true,
+      "elapsed_seconds": 3.9064051249879412
+    },
+    {
+      "abi": "arm64",
+      "artifacts": 15,
+      "cache_hit": false,
+      "elapsed_seconds": 14.086944584036246
+    },
+    {
+      "abi": "arm64ec",
+      "artifacts": 15,
+      "cache_hit": false,
+      "elapsed_seconds": 14.793178166961297
+    }
+  ],
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/fragment-host-qualified.json",
+    "sha256": "94c772253783d3c407fa972baa3af246bb2dc8e803437c2a6800d6f73e03519b"
+  },
+  "runtime_converter_route": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/fixed-runtime-converter-route.json",
+    "sha256": "e9a5d5a9eddd443a0a9d3f0f28211e0575bc6fa79f838b1a36b38e972507159c"
+  },
+  "semantics": "Alpha comparisons use all8 functions,lower8-bit reference,8-bit RNE. Vertex factor and Z-based LINEAR/EXP/EXP2 fog preserve alpha;PS3 ignores fixed fog. State/version snapshots avoid warm/disabled uploads and retain failed maps. Native system converter is intended T&L route, still awaiting capability activation and ordinary-runtime acceptance.",
+  "caps": "AlphaCmpCaps,FOGTABLE,FOGVERTEX,ZFOG,FOGGOURAUD connected;WFOG and full public shader caps not advertised.",
+  "compiled_ddi_controls": "Actual render-state setters and parameter upload path;default/effective bytes,disabled/warm deduplication,invalid-state nonmutation,map failure/retry,PS2->PS3->PS2 retention,independent application float data. Compiled,not Windows-executed.",
+  "review": "Single-agent source and ABI review;compiler/generator and shader ABI2 unchanged;no independent T&L compiler or new pipeline backend.",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "nvk_or_kmd_changed": false,
+  "full_arm64x_assembled": false,
+  "published": false,
+  "remaining": "W-fog selection contract;point/line modes;remaining SM2.x/shader semantics,resource/shared/StateSet/Reset/loss/9Ex;public caps/runtime fixed T&L scenes and native games;full ARM64X/four-entry GPU/presentation;integration/promotion/publication.",
+  "next": "Prepare combined fixed-stage/fragment GPU cases with render-flow;continue local required topology and ordinary D3D9 runtime capability gaps. Wait for explicit device return to this chat before any SSH or staging."
+}
