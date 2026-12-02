@@ -604,7 +604,8 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    }
    if (res->target) dev->graphics.pfnDestroyRenderTargetView(dev->handle(),res->rtv());
    if (res->hasShadow) dev->graphics.pfnDestroyResource(dev->handle(),res->staging());
-   if (dev->vertexStream == res) dev->vertexStream = nullptr;
+   for (auto &stream : dev->vertexStreams)
+      if (stream == res) stream = nullptr;
    if (dev->indexStream == res) dev->indexStream = nullptr;
    for (UINT i=0; i<dev->sampled.size(); ++i)
       if (dev->sampled[i] == res) dev->bind_texture(i, nullptr);

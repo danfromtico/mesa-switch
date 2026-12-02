@@ -837,6 +837,43 @@ linear/sRGB switching, MIPFILTER NONE versus MAXMIPLEVEL, explicit integer and
 fractional LOD, all four VS and sixteen PS slots, SM1.1–1.4 null/dimension/sRGB
 changes, six cube faces and nonseamless linear edges, address modes and a
 bilinear reference. Uploads use padded source rows/slices; each image repeats
-a warm draw. These new sampler checks have not yet run on hardware. The driver
-payload is unchanged, and the active one-time candidate is retained for this
-next subset; final recovery to the selected owner baseline is still pending.
+a warm draw. All 126 sampler images now pass for ARM64, x64→ARM64EC, ARM64EC and x86
+on boot 139332, with matching loaded module hashes, normal cleanup and unchanged
+desktop processes. Together with the vertex set, 696 images pass. See the
+[sampler receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/samplers-v1/sampler-pixels-qualified.json).
+The production payload was unchanged; candidate closure completed on boot
+139423; exact owner-selected restoration then passed on boot 139515 (Code 0,
+permanent permission and matching desktop hashes). All 756 batch files were
+archived and verified before the three transient controller roots were removed.
+Candidate artifacts and valid shader caches remain retained.
+
+
+## Multiple programmable vertex streams — CPU-qualified local candidate
+
+The next candidate replaces the single stream-zero binding with sixteen
+independent bindings, strides, offsets and owned snapshot buffers. Cached native
+layouts retain only the streams and extents actually used by live shader inputs;
+unmatched inputs still use a spare null binding. Resident VB/IB drawing is
+retained, while borrowed, locked and wide-stride data keeps per-draw snapshots.
+Indexed fallback snapshots use the same index order for every participating
+stream. Buffer deletion clears every legacy stream referencing that buffer.
+
+Ordinary draw offsets scale the vertex index separately for each stream.
+[DrawPrimitive2](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_drawprimitive2)
+and
+[DrawIndexedPrimitive2](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_drawindexedprimitive2)
+byte offsets affect stream zero, as specified by their DDI contracts. Zero stride
+retains the same vertex, as documented for
+[SetStreamSource](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_setstreamsource).
+
+New CPU transport contracts cover independent strides/offsets, signed indexed
+bases, zero stride, mixed resident/UP snapshots and mutation, map failure/retry,
+unused and missing inputs, the sixteen-stream limit and cross-stream deletion.
+ARM64, ARM64EC and x86 complete targets and Windows CPU contracts pass; each
+runs 11,118 native shader-DDI assertions on unchanged boot 139515. All 135
+materials were archived and verified before four temporary roots were removed.
+The portable shader source inputs are unchanged and their prior optimized /
+ASan+UBSan evidence is reused. This candidate is not included in the preceding
+696-image hardware result. Fixed-function multi-stream input, instancing,
+public shader caps and ordinary runtime support remain separate required work;
+this change does not raise those capabilities prematurely.

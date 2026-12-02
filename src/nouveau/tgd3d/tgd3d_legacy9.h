@@ -11,6 +11,7 @@ namespace tgd3d::legacy9 {
 constexpr UINT max_vertex_index = 0xffff;
 constexpr UINT max_primitives = 0xffff;
 constexpr UINT max_stream_stride = 0xffff;
+constexpr UINT max_vertex_streams = 16;
 
 struct DrawState;
 struct ShaderState;
@@ -23,7 +24,7 @@ struct LegacyDevice {
    PFND3DDDI_PRESENTCB present = nullptr;
    Surface *surfaces = nullptr;
    Surface *target = nullptr;
-   Surface *vertexStream = nullptr;
+   std::array<Surface *, max_vertex_streams> vertexStreams{};
    Surface *indexStream = nullptr;
    std::array<Surface *, legacy_sampler_count> sampled{}; // PS 0..15, VS 16..19.
    uint32_t samplerBindingDirty[2]{};

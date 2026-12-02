@@ -89,6 +89,7 @@ struct NativeIo {
    D3D10_DDI_SAMPLER_DESC lastSampler{};
    std::unordered_map<Sampler *, D3D10_DDI_SAMPLER_DESC> samplerDescriptions;
    bool failConstantMap = false, failSamplerCreate = false, failTextureUpload = false;
+   bool failVertexMap = false;
 };
 NativeIo *nativeIo;
 
@@ -104,7 +105,14 @@ void APIENTRY cpu_map(D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE handle, UINT subresou
          nativeIo->owner->error = E_OUTOFMEMORY;
          return;
       }
-   } else ++nativeIo->vertexMaps;
+   } else {
+      ++nativeIo->vertexMaps;
+      if (nativeIo->failVertexMap) {
+         nativeIo->failVertexMap = false;
+         nativeIo->owner->error = E_OUTOFMEMORY;
+         return;
+      }
+   }
    out->pData = nativeIo->memory.at(r).data();
 }
 
@@ -426,7 +434,7 @@ void native_index_residency()
    CHECK(t.pfnSetIndices(device, &bind) == S_OK);
    auto invalidStream = stream;
    invalidStream.hVertexBuffer = reinterpret_cast<HANDLE>(uintptr_t(1));
-   CHECK(t.pfnSetStreamSource(device, &invalidStream) == E_INVALIDARG && f.legacy.vertexStream == vb);
+   CHECK(t.pfnSetStreamSource(device, &invalidStream) == E_INVALIDARG && f.legacy.vertexStreams[0] == vb);
    auto invalidIndex = bind;
    invalidIndex.hIndexBuffer = reinterpret_cast<HANDLE>(uintptr_t(1));
    CHECK(t.pfnSetIndices(device, &invalidIndex) == E_INVALIDARG && f.legacy.indexStream == ib);
@@ -572,8 +580,8 @@ void native_index_residency()
    CHECK(io.indexDestroys == 1 && !io.memory.count(gpuIB));
    CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == D3DERR_INVALIDCALL);
    CHECK(t.pfnSetIndices(device, &bind) == E_INVALIDARG && !f.legacy.indexStream);
-   CHECK(t.pfnDestroyResource(device, vb) == S_OK && !f.legacy.vertexStream && !f.device.vb[0].buffer);
-   CHECK(t.pfnSetStreamSource(device, &stream) == E_INVALIDARG && !f.legacy.vertexStream);
+   CHECK(t.pfnDestroyResource(device, vb) == S_OK && !f.legacy.vertexStreams[0] && !f.device.vb[0].buffer);
+   CHECK(t.pfnSetStreamSource(device, &stream) == E_INVALIDARG && !f.legacy.vertexStreams[0]);
 }
 
 void native_resident_buffers()
@@ -738,7 +746,7 @@ void native_resident_buffers()
    draw.VStart = 1;
    CHECK(t.pfnSetStreamSource(device, &stream) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    CHECK(io.bufferUpdates == 3 && io.vertexMaps == 6 && io.bufferUploadBytes == 188);
-   CHECK(t.pfnDestroyResource(device, buffer) == S_OK && !f.legacy.vertexStream && !f.device.vb[0].buffer);
+   CHECK(t.pfnDestroyResource(device, buffer) == S_OK && !f.legacy.vertexStreams[0] && !f.device.vb[0].buffer);
    CHECK(io.residentDestroys == 1 && !io.memory.count(backing));
    CHECK(t.pfnDestroyResource(device, buffer) == E_INVALIDARG);
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL);
@@ -1643,6 +1651,201 @@ void native_missing_vertex_inputs()
    CHECK(!f.device.inputLayout && !f.io.samplerCreates); // No default-input GPU allocation or sampler.
 }
 
+void native_multiple_streams()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   const HANDLE device = &f.legacy;
+   static struct {
+      std::array<std::array<BYTE,12>,3> position;
+      std::array<UINT,3> color;
+      UINT stride[2], offset[2];
+      UINT layoutCount = 2, inputMask = 3;
+      bool indexed = false;
+      INT base = 0;
+   } expected;
+   expected = {};
+   static auto verify = +[](D3D10DDI_HDEVICE h, UINT count, UINT start, INT base, bool indexed) {
+      auto *d = D(h);
+      CHECK(count == 3 && !start && indexed == expected.indexed && base == expected.base);
+      CHECK(d->inputLayout && d->inputLayout->count == expected.layoutCount && d->inputLayout->registerMask == expected.inputMask);
+      CHECK(d->inputLayout->elements[0].InputSlot == 0 && d->inputLayout->elements[1].InputSlot == 15);
+      CHECK(d->inputLayout->elements[0].AlignedByteOffset == 0 && d->inputLayout->elements[1].AlignedByteOffset == 4);
+      if (expected.layoutCount == 3) {
+         CHECK(d->inputLayout->elements[2].InputSlot == 1 && !d->vb[1].buffer);
+         CHECK(d->inputLayout->elements[2].InputRegister == 2);
+      }
+      CHECK(bool(d->indexBuffer) == indexed);
+      for (UINT j = 0; j < 2; ++j) {
+         const auto &vb = d->vb[j ? 15 : 0];
+         CHECK(vb.buffer && nativeIo->memory.count(vb.buffer));
+         CHECK(vb.stride == expected.stride[j] && vb.offset == expected.offset[j]);
+         const auto &bytes = nativeIo->memory.at(vb.buffer);
+         for (UINT i = 0; i < 3; ++i) {
+            INT vertex = i;
+            if (indexed) {
+               UINT16 index;
+               std::memcpy(&index,nativeIo->memory.at(d->indexBuffer).data()+d->indexOffset+2*i,2);
+               vertex = INT(index) + base;
+            }
+            CHECK(vertex >= 0);
+            const UINT at = vb.offset + UINT(vertex)*vb.stride + (j ? 4 : 0), size = j ? 4 : 12;
+            CHECK(at + size <= bytes.size());
+            const void *value = j ? static_cast<const void *>(&expected.color[i]) : expected.position[i].data();
+            CHECK(!std::memcmp(bytes.data()+at,value,size));
+         }
+      }
+      ++nativeIo->draws;
+      if (indexed) ++nativeIo->indexedDraws;
+   };
+   f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h,UINT count,UINT start) APIENTRY { verify(h,count,start,0,false); };
+   f.legacy.graphics.pfnDrawIndexed = [](D3D10DDI_HDEVICE h,UINT count,UINT start,INT base) APIENTRY { verify(h,count,start,base,true); };
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x0200001f,0x80000005,0x900f0001,
+      0x02000001,0xc00f0000,0x90e40000,0x02000001,0xe00f0000,0x90e40001,0xffff};
+   const UINT ps[]{0xffff0200,0x0200001f,0x80000000,0xb00f0000,0x02000001,0x800f0800,0xb0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&p,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,p.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT elements[]{
+      {0,0,D3DDECLTYPE_FLOAT3,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+      {15,4,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0},
+      {7,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,1}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{}; decl.NumVertexElements=2;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,elements)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   std::array<BYTE,128> positions{};
+   std::array<BYTE,80> colors{};
+   for (UINT i=0;i<6;++i) {
+      const FLOAT value[]{FLOAT(i),FLOAT(i)+.25f,FLOAT(i)+.5f};
+      const UINT color=0xff102030+i*0x00010101;
+      std::memcpy(positions.data()+4+16*i,value,12); std::memcpy(colors.data()+12+12*i,&color,4);
+   }
+   const auto originalColors=colors;
+   auto *position=native_buffer(f,positions.data(),positions.size());
+   auto *color=native_buffer(f,colors.data(),colors.size());
+   const UINT16 values[]{2,4,3}; auto *index=native_buffer(f,values,sizeof(values),false,2);
+   D3DDDIARG_SETSTREAMSOURCE bindPosition{0,position,4,16}, bindColor{15,color,8,12};
+   CHECK(t.pfnSetStreamSource(device,&bindPosition)==S_OK && t.pfnSetStreamSource(device,&bindColor)==S_OK);
+   D3DDDIARG_SETINDICES bindIndex{}; bindIndex.hIndexBuffer=index; bindIndex.Stride=2;
+   CHECK(t.pfnSetIndices(device,&bindIndex)==S_OK);
+   const auto expect = [&](std::array<UINT,3> pos,std::array<UINT,3> col,const auto &source) {
+      for (UINT i=0;i<3;++i) {
+         std::memcpy(expected.position[i].data(),positions.data()+4+16*pos[i],12);
+         std::memcpy(&expected.color[i],source.data()+12+12*col[i],4);
+      }
+   };
+   D3DDDIARG_DRAWPRIMITIVE draw{}; draw.PrimitiveType=D3DPT_TRIANGLELIST; draw.PrimitiveCount=1; draw.VStart=1;
+   expected.stride[0]=16; expected.stride[1]=12; expected.offset[0]=expected.offset[1]=20;
+   expect({1,2,3},{1,2,3},colors);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.io.residentCreates==2 && !f.io.vertexMaps);
+   const UINT compiled=creates, updates=f.io.bufferUpdates;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.bufferUpdates==updates && !f.io.vertexMaps);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{}; indexed.PrimitiveType=D3DPT_TRIANGLELIST; indexed.PrimitiveCount=1;
+   indexed.BaseVertexIndex=-1; indexed.MinIndex=2; indexed.NumVertices=3;
+   expected.indexed=true; expected.base=-2; expect({1,3,2},{1,3,2},colors);
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && f.io.indexedDraws==1 && !f.io.vertexMaps);
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && f.io.indexCreates==1 && f.io.residentCreates==3 && !f.io.vertexMaps);
+   expected.indexed=false; expected.base=0;
+   bindColor.Stride=0; CHECK(t.pfnSetStreamSource(device,&bindColor)==S_OK);
+   expected.stride[1]=0; expected.offset[1]=8; expect({1,2,3},{0,0,0},colors);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && !f.io.vertexMaps);
+   D3DDDIARG_SETSTREAMSOURCEUM up{15,12}; CHECK(t.pfnSetStreamSourceUm(device,&up,colors.data()+8)==S_OK);
+   expected.stride[1]=8; expected.offset[1]=0; expect({1,2,3},{1,2,3},colors);
+   const UINT beforeFailure=f.io.draws; f.io.failVertexMap=true;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==E_OUTOFMEMORY && f.io.draws==beforeFailure);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.io.vertexMaps==2);
+   colors[12+12*2]^=0xff; expect({1,2,3},{1,2,3},colors);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.io.vertexMaps==3);
+   expected.stride[0]=12; expected.offset[0]=0; expect({1,3,2},{1,3,2},colors);
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && f.io.vertexMaps==5 && f.io.indexedDraws==2);
+   bindColor.Stride=12; CHECK(t.pfnSetStreamSource(device,&bindColor)==S_OK);
+   D3DDDIARG_DRAWPRIMITIVE2 draw2{D3DPT_TRIANGLELIST,16,1};
+   expected.stride[0]=16; expected.stride[1]=12; expected.offset[0]=20; expected.offset[1]=8;
+   expect({1,2,3},{0,1,2},originalColors);
+   CHECK(t.pfnDrawPrimitive2(device,&draw2)==S_OK); // Byte offset applies only to stream zero.
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE2 indexed2{D3DPT_TRIANGLELIST,-16,2,3,0,1};
+   expected.stride[0]=12; expected.stride[1]=8; expected.offset[0]=expected.offset[1]=0;
+   expect({1,3,2},{2,4,3},originalColors);
+   CHECK(t.pfnDrawIndexedPrimitive2(device,&indexed2,2,values,nullptr)==S_OK);
+   D3DDDIARG_CREATEVERTEXSHADERDECL dead{}; dead.NumVertexElements=3;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&dead,elements)==S_OK && t.pfnSetVertexShaderDecl(device,dead.ShaderHandle)==S_OK);
+   expected.stride[0]=16; expected.stride[1]=12; expected.offset[0]=expected.offset[1]=20;
+   expect({1,2,3},{1,2,3},originalColors);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK); // Unused stream 7 needs no source.
+   CHECK(t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   const UINT missingVs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,
+      0x0200001f,0x80000005,0x900f0001,0x0200001f,0x80010005,0x900f0002,
+      0x02000001,0xc00f0000,0x90e40000,0x03000002,0xe00f0000,0x90e40001,0x90e40002,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC missing{sizeof(missingVs)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&missing,missingVs)==S_OK && t.pfnSetVertexShaderFunc(device,missing.ShaderHandle)==S_OK);
+   expected.layoutCount=3; expected.inputMask=7;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK); expected.layoutCount=2; expected.inputMask=3;
+   auto bad=bindColor; bad.Stream=16;
+   CHECK(t.pfnSetStreamSource(device,&bad)==E_INVALIDARG && f.legacy.vertexStreams[15]==color);
+   bad=bindColor; bad.Offset=76;
+   CHECK(t.pfnSetStreamSource(device,&bad)==S_OK);
+   const UINT draws=f.io.draws,maps=f.io.vertexMaps;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==E_INVALIDARG && f.io.draws==draws && f.io.vertexMaps==maps);
+   bad=bindColor; bad.Stride=4; CHECK(t.pfnSetStreamSource(device,&bad)==S_OK);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_INVALIDCALL && f.io.draws==draws);
+   bad=bindPosition; bad.Stream=15;
+   CHECK(t.pfnSetStreamSource(device,&bad)==S_OK && f.legacy.vertexStreams[0]==position && f.legacy.vertexStreams[15]==position);
+   expected.stride[1]=16;
+   for (UINT i=0;i<3;++i) std::memcpy(&expected.color[i],positions.data()+8+16*(i+1),4);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.device.vb[0].buffer==f.device.vb[15].buffer);
+   const UINT lastDraws=f.io.draws;
+   CHECK(t.pfnDestroyResource(device,position)==S_OK && !f.legacy.vertexStreams[0] && !f.legacy.vertexStreams[15] &&
+      !f.device.vb[0].buffer && !f.device.vb[15].buffer);
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_INVALIDCALL && f.io.draws==lastDraws);
+   CHECK(t.pfnSetStreamSource(device,&bindPosition)==E_INVALIDARG && !f.legacy.vertexStreams[0]);
+}
+
+void native_all_streams()
+{
+   NativeFixture f;
+   auto &t=f.table; const HANDLE device=&f.legacy;
+   f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT count,UINT start) APIENTRY {
+      auto *d=D(h);
+      CHECK(count==3 && !start && d->inputLayout && d->inputLayout->count==16 && d->inputLayout->registerMask==0xffff);
+      for (UINT i=0;i<16;++i) {
+         const auto &element=d->inputLayout->elements[i];
+         CHECK(element.InputSlot==i && element.InputRegister==i && element.Format==DXGI_FORMAT_R32G32B32A32_FLOAT);
+         const auto &vb=d->vb[i]; CHECK(vb.buffer && !vb.stride && !vb.offset);
+         const FLOAT value[]{FLOAT(i),FLOAT(i)+.25f,FLOAT(i)+.5f,1};
+         CHECK(nativeIo->memory.at(vb.buffer).size()==sizeof(value));
+         CHECK(!std::memcmp(nativeIo->memory.at(vb.buffer).data(),value,sizeof(value)));
+      }
+      ++nativeIo->draws;
+   };
+   std::vector<UINT> code{0xfffe0300};
+   D3DDDIVERTEXELEMENT elements[16];
+   for (UINT i=0;i<16;++i) {
+      const UINT semantic=i?0x80000005u|((i-1)<<16):0x80000000;
+      code.insert(code.end(),{0x0200001f,semantic,0x900f0000u|i});
+      elements[i]={WORD(i),0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,BYTE(i?D3DDECLUSAGE_TEXCOORD:D3DDECLUSAGE_POSITION),BYTE(i?i-1:0)};
+      const FLOAT value[]{FLOAT(i),FLOAT(i)+.25f,FLOAT(i)+.5f,1};
+      auto *buffer=native_buffer(f,value,sizeof(value));
+      D3DDDIARG_SETSTREAMSOURCE stream{i,buffer,0,0}; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
+   }
+   code.insert(code.end(),{0x0200001f,0x80000000,0xe00f0000,0x0200001f,0x80000005,0xe00f0001,
+      0x02000001,0xe00f0000,0x90e40000,0x02000001,0x800f0000,0x90e40001});
+   for (UINT i=2;i<16;++i) code.insert(code.end(),{0x03000002,0x800f0000,0x80e40000,0x90e40000u|i});
+   code.insert(code.end(),{0x02000001,0xe00f0001,0x80e40000,0xffff});
+   const UINT ps[]{0xffff0300,0x0200001f,0x80000005,0x900f0000,0x02000001,0x800f0800,0x90e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{UINT(code.size()*4)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,code.data())==S_OK && t.pfnCreatePixelShader(device,&p,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,p.ShaderHandle)==S_OK);
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=16;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,elements)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   D3DDDIARG_DRAWPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.io.residentCreates==16 && !f.io.vertexMaps);
+   const UINT compiled=creates; const auto bytes=f.io.bufferUploadBytes;
+   CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.residentCreates==16 &&
+      f.io.bufferUploadBytes==bytes && !f.io.vertexMaps);
+}
+
 void native_dynamic_textures()
 {
    for (UINT minor : {1u, 2u, 3u, 4u}) {
@@ -2192,6 +2395,8 @@ void legacy9_shader_ddi_contracts()
    native_dynamic_textures();
    native_missing_vertex_inputs();
    native_vertex_formats();
+   native_multiple_streams();
+   native_all_streams();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }
