@@ -618,6 +618,10 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          } else {
             scratch = RasterizerState::encode(dev->rasterizer->desc);
             scratch.depth_clamp_enable &= caps.depthClamp;
+            if (dev->rasterizer->exactUnormBias) {
+               scratch.depth_bias = dev->rasterizer->depthBiasUnorm;
+               scratch.depth_bias_enable = scratch.depth_bias != 0.0f || scratch.slope_bias != 0.0f;
+            }
             packet = &scratch;
          }
       }
@@ -633,7 +637,19 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          vk.CmdSetDepthClampEnableEXT(cmd, state.depth_clamp_enable);
          vk.CmdSetDepthClipEnableEXT(cmd, state.depth_clip_enable);
       }
-      trace(TGD3D_TRACE_PACKED_STATE, S_OK, NVK_TGD3D_STATE_RASTER_BIT, packed ? 1 : 7);
+      const bool exactBias = dev->rasterizer && dev->rasterizer->exactUnormBias;
+      if (exactBias) {
+         // Keep the existing packet ABI and fast emission of the other states.
+         // Both packet and ordinary vkCmdSetDepthBias reset representation, so
+         // changing back to D3D10/11 (or zero bias) cannot inherit this override.
+         const VkDepthBiasRepresentationInfoEXT representation = {
+            VK_STRUCTURE_TYPE_DEPTH_BIAS_REPRESENTATION_INFO_EXT, nullptr,
+            VK_DEPTH_BIAS_REPRESENTATION_LEAST_REPRESENTABLE_VALUE_FORCE_UNORM_EXT, VK_TRUE};
+         const VkDepthBiasInfoEXT bias = {VK_STRUCTURE_TYPE_DEPTH_BIAS_INFO_EXT, &representation,
+            state.depth_bias, state.depth_bias_clamp, state.slope_bias};
+         vk.CmdSetDepthBias2EXT(cmd, &bias);
+      }
+      trace(TGD3D_TRACE_PACKED_STATE, S_OK, NVK_TGD3D_STATE_RASTER_BIT, (packed ? 1 : 7) + exactBias);
    }
 
    if (dirty & DIRTY_DEPTH_STENCIL) {

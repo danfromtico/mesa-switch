@@ -2023,6 +2023,7 @@ void native_depth_states()
    const auto render=[&]() {return t.pfnDrawPrimitive(device,&draw,nullptr);};
    const auto set=[&](UINT state,UINT value) {const D3DDDIARG_RENDERSTATE a{D3DDDIRENDERSTATETYPE(state),value};return t.pfnSetRenderState(device,&a);};
    Surface depth{};depth.owner=&f.legacy;depth.depthTarget=depth.stencil=true;depth.width=96;depth.height=64;
+   depth.format=DXGI_FORMAT_D24_UNORM_S8_UINT;
    depth.next=f.legacy.surfaces;f.legacy.surfaces=&depth;new(depth.view) View{};
    D3DDDIARG_SETDEPTHSTENCIL bind{&depth};CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK);
    CHECK(set(D3DRS_ZENABLE,TRUE)==S_OK && set(D3DRS_STENCILENABLE,TRUE)==S_OK && render()==S_OK);
@@ -2040,6 +2041,36 @@ void native_depth_states()
    bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK && !state->desc.DepthEnable && !state->desc.StencilEnable);
    bind.hZBuffer=&depth;depth.stencil=false;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK && state->desc.DepthEnable && !state->desc.StencilEnable);
    bind.hZBuffer=(HANDLE)(uintptr_t)1;CHECK(t.pfnSetDepthStencil(device,&bind)==D3DERR_INVALIDCALL && f.legacy.depthTarget==&depth);
+   const auto bits=[](float value){UINT word;std::memcpy(&word,&value,4);return word;};
+   CHECK(set(D3DRS_DEPTHBIAS,bits(.125f))==D3DERR_NOTAVAILABLE);
+   f.adapter.vk.caps.exactUnormDepthBias=true;
+   CHECK(set(D3DRS_DEPTHBIAS,bits(.125f))==S_OK && set(D3DRS_SLOPESCALEDEPTHBIAS,bits(-2.f))==S_OK && render()==S_OK);
+   CHECK(f.device.rasterizer->exactUnormBias && f.device.rasterizer->depthBiasUnorm==2097152.f);
+   CHECK(f.device.rasterizer->desc.DepthBias==0 && f.device.rasterizer->desc.SlopeScaledDepthBias==-2.f);
+   f.device.dirty=DIRTY_TEXTURES;
+   CHECK(set(D3DRS_DEPTHBIAS,bits(.125f))==S_OK && set(D3DRS_SLOPESCALEDEPTHBIAS,bits(-2.f))==S_OK && f.device.dirty==DIRTY_TEXTURES);
+   for(UINT bad : {0x7f800000u,0xff800000u,0x7fc00000u,0x7f800001u}) {
+      CHECK(set(D3DRS_DEPTHBIAS,bad)==E_INVALIDARG && set(D3DRS_SLOPESCALEDEPTHBIAS,bad)==E_INVALIDARG);
+      CHECK(f.device.dirty==DIRTY_TEXTURES);
+   }
+   CHECK(set(D3DRS_DEPTHBIAS,0x7f7fffffu)==D3DERR_NOTAVAILABLE && f.device.dirty==DIRTY_TEXTURES);
+   bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK);
+   CHECK(!f.device.rasterizer->exactUnormBias && !f.device.rasterizer->depthBiasUnorm && !f.device.rasterizer->desc.SlopeScaledDepthBias);
+   for(DXGI_FORMAT format : {DXGI_FORMAT_D16_UNORM,DXGI_FORMAT_D32_FLOAT,DXGI_FORMAT_D24_UNORM_S8_UINT}) {
+      Surface other{};other.owner=&f.legacy;other.depthTarget=true;other.width=96;other.height=64;other.format=format;
+      new(other.view) View{};other.next=f.legacy.surfaces;f.legacy.surfaces=&other;bind.hZBuffer=&other;
+      CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK && f.device.rasterizer->exactUnormBias);
+      CHECK(f.device.rasterizer->depthBiasUnorm==(format==DXGI_FORMAT_D16_UNORM?8192.f:2097152.f));
+      CHECK(f.device.rasterizer->desc.SlopeScaledDepthBias==-2.f);
+      bind.hZBuffer=&depth;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK && render()==S_OK);
+      CHECK(f.device.rasterizer->depthBiasUnorm==2097152.f);
+      f.legacy.surfaces=other.next;reinterpret_cast<View *>(other.view)->~View();
+   }
+   CHECK(set(D3DRS_DEPTHBIAS,bits(-.125f))==S_OK && render()==S_OK && f.device.rasterizer->depthBiasUnorm==-2097152.f);
+   CHECK(set(D3DRS_DEPTHBIAS,bits(-0.f))==S_OK && set(D3DRS_SLOPESCALEDEPTHBIAS,bits(-0.f))==S_OK && render()==S_OK);
+   CHECK(!f.device.rasterizer->exactUnormBias && !f.device.rasterizer->desc.SlopeScaledDepthBias);
+   f.device.dirty=DIRTY_TEXTURES;
+   CHECK(set(D3DRS_DEPTHBIAS,0)==S_OK && set(D3DRS_SLOPESCALEDEPTHBIAS,0)==S_OK && f.device.dirty==DIRTY_TEXTURES);
    bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK);
    f.legacy.surfaces=depth.next;reinterpret_cast<View *>(depth.view)->~View();
 }

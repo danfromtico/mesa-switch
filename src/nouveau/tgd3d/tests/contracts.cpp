@@ -2575,6 +2575,35 @@ static void immutable_raster_contract()
       draw(expected[0], DIRTY_ALL, false);
       mutableState.desc = descriptions[2];
       draw(expected[2], DIRTY_RASTERIZER, false);
+      static unsigned exactCalls;
+      exactCalls = 0;
+      adapter.vk.caps.exactUnormDepthBias = true;
+      dev.vk.CmdSetDepthBias2EXT = [](VkCommandBuffer, const VkDepthBiasInfoEXT *bias) VKAPI_CALL {
+         CHECK(bias && bias->sType == VK_STRUCTURE_TYPE_DEPTH_BIAS_INFO_EXT);
+         auto *representation = static_cast<const VkDepthBiasRepresentationInfoEXT *>(bias->pNext);
+         CHECK(representation && representation->sType == VK_STRUCTURE_TYPE_DEPTH_BIAS_REPRESENTATION_INFO_EXT);
+         CHECK(representation->depthBiasRepresentation == VK_DEPTH_BIAS_REPRESENTATION_LEAST_REPRESENTABLE_VALUE_FORCE_UNORM_EXT);
+         CHECK(representation->depthBiasExact && !representation->pNext);
+         CHECK(bias->depthBiasConstantFactor == observed.depth_bias && bias->depthBiasClamp == observed.depth_bias_clamp &&
+               bias->depthBiasSlopeFactor == observed.slope_bias);
+         ++exactCalls;
+      };
+      mutableState.desc = descriptions[1];
+      mutableState.exactUnormBias = true;
+      for (float factor : {-8192.0f, 2097152.0f, -2097152.0f}) {
+         mutableState.depthBiasUnorm = factor;
+         auto biased = expected[1]; biased.depth_bias = factor; biased.depth_bias_enable = true;
+         draw(biased, DIRTY_RASTERIZER, false);
+      }
+      CHECK(exactCalls == 3);
+      dev.dirty = 0; table.pfnDraw({&dev}, 3, 0);
+      CHECK(exactCalls == 3); // Warm draw needs no representation command.
+      mutableState.exactUnormBias = false;
+      draw(expected[1], DIRTY_RASTERIZER, false);
+      CHECK(exactCalls == 3); // Zero/default restores the ordinary packet path.
+      mutableState.desc = descriptions[0];
+      draw(expected[0], DIRTY_RASTERIZER, false);
+      CHECK(exactCalls == 3); // D3D10 integer units still use the original path.
       dev.rasterizer = nullptr; ownedPacket = nullptr;
    }
    CHECK(directUses > 192);

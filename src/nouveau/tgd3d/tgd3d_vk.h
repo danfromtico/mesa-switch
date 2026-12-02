@@ -149,6 +149,7 @@ namespace tgd3d {
 
 /* Loaded only when the matching extension is enabled. */
 #define TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X) \
+   X(CmdSetDepthBias2EXT) \
    X(CmdSetSampleLocationsEXT) \
    X(CmdSetSampleLocationsEnableEXT) \
    X(ImportSemaphoreWin32HandleKHR) \
@@ -243,6 +244,7 @@ struct VulkanCaps {
    float maxSamplerAnisotropy = 1.0f;
    float maxSamplerLodBias = 0.0f;
    bool nonSeamlessCubeMap = false;
+   bool exactUnormDepthBias = false;
    float timestampPeriod = 0.0f;
    uint32_t timestampValidBits = 0;
    VkDeviceSize minHostPointerAlignment = 0;

@@ -47,10 +47,13 @@ struct FeatureChain {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR};
    VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT nonSeamlessCube = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT};
+   VkPhysicalDeviceDepthBiasControlFeaturesEXT depthBias = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT};
 
    VkPhysicalDeviceTransformFeedbackFeaturesEXT xfb = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_FEATURES_EXT};
 
-   void link(bool with_divisor, bool with_4444, bool with_xfb, bool with_maintenance5, bool with_non_seamless_cube)
+   void link(bool with_divisor, bool with_4444, bool with_xfb, bool with_maintenance5,
+             bool with_non_seamless_cube, bool with_depth_bias)
    {
       core.pNext = &v11;
       v11.pNext = &v12;
@@ -83,7 +86,12 @@ struct FeatureChain {
       }
       if (with_non_seamless_cube) {
          *tail = &nonSeamlessCube;
-         nonSeamlessCube.pNext = nullptr;
+         tail = &nonSeamlessCube.pNext;
+         *tail = nullptr;
+      }
+      if (with_depth_bias) {
+         *tail = &depthBias;
+         depthBias.pNext = nullptr;
       }
    }
 };
@@ -284,7 +292,8 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    const bool has_xfb = ext.has(VK_EXT_TRANSFORM_FEEDBACK_EXTENSION_NAME);
    const bool has_maintenance5 = ext.has(VK_KHR_MAINTENANCE_5_EXTENSION_NAME);
    const bool has_non_seamless_cube = ext.has(VK_EXT_NON_SEAMLESS_CUBE_MAP_EXTENSION_NAME);
-   have.link(has_divisor, has_4444, has_xfb, has_maintenance5, has_non_seamless_cube);
+   const bool has_depth_bias = ext.has(VK_EXT_DEPTH_BIAS_CONTROL_EXTENSION_NAME);
+   have.link(has_divisor, has_4444, has_xfb, has_maintenance5, has_non_seamless_cube, has_depth_bias);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
    const VkPhysicalDeviceFeatures &f = have.core.features;
    struct { VkBool32 value; const char *name; } needed[] = {
@@ -378,6 +387,8 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    caps.formatA4B4G4R4 = has_4444 && have.fmt4444.formatA4B4G4R4;
    caps.maintenance5 = has_maintenance5 && have.maintenance5.maintenance5;
    caps.nonSeamlessCubeMap = has_non_seamless_cube && have.nonSeamlessCube.nonSeamlessCubeMap;
+   caps.exactUnormDepthBias = has_depth_bias && have.depthBias.depthBiasControl &&
+      have.depthBias.leastRepresentableValueForceUnormRepresentation && have.depthBias.depthBiasExact;
    if (caps.maintenance5) {
       VkFormatProperties a8 = {};
       vk.GetPhysicalDeviceFormatProperties(pdev, VK_FORMAT_A8_UNORM, &a8);
@@ -437,9 +448,11 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
                                      const wsi_win32_runtime *runtime) const
 {
    FeatureChain have, want;
-   have.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5, caps.nonSeamlessCubeMap);
+   have.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5,
+             caps.nonSeamlessCubeMap, caps.exactUnormDepthBias);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
-   want.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5, caps.nonSeamlessCubeMap);
+   want.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5,
+             caps.nonSeamlessCubeMap, caps.exactUnormDepthBias);
    const VkPhysicalDeviceFeatures &hf = have.core.features;
    VkPhysicalDeviceFeatures &f = want.core.features;
    f.independentBlend = f.depthBiasClamp = f.fillModeNonSolid = f.samplerAnisotropy = VK_TRUE;
@@ -505,6 +518,12 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
       want.nonSeamlessCube.nonSeamlessCubeMap = VK_TRUE;
       extensions.push_back(VK_EXT_NON_SEAMLESS_CUBE_MAP_EXTENSION_NAME);
    }
+   if (caps.exactUnormDepthBias) {
+      want.depthBias.depthBiasControl = VK_TRUE;
+      want.depthBias.leastRepresentableValueForceUnormRepresentation = VK_TRUE;
+      want.depthBias.depthBiasExact = VK_TRUE;
+      extensions.push_back(VK_EXT_DEPTH_BIAS_CONTROL_EXTENSION_NAME);
+   }
    if (nvk)
       extensions.push_back(VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME);
    else
@@ -567,6 +586,8 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
 #define X(n) api->n = reinterpret_cast<PFN_vk##n>(vk.GetDeviceProcAddr(*device, "vk" #n));
    TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)
 #undef X
+   if (caps.exactUnormDepthBias && !api->CmdSetDepthBias2EXT)
+      result = VK_ERROR_INITIALIZATION_FAILED;
    if (caps.sampleLocations && (!api->CmdSetSampleLocationsEXT || !api->CmdSetSampleLocationsEnableEXT))
       result = VK_ERROR_INITIALIZATION_FAILED;
    if (caps.transformFeedback && (!api->CmdBindTransformFeedbackBuffersEXT || !api->CmdBeginTransformFeedbackEXT ||

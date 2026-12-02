@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cmath>
 #include <cstring>
 #include <iterator>
 #include <new>
@@ -89,6 +90,7 @@ struct DrawState {
    RasterizerState raster{}, nativeRaster{};
    DepthStencilState depth{};
    DepthParameters depthParameters{};
+   float depthBias = 0.0f, slopeDepthBias = 0.0f;
    BlendParameters blendParameters{};
    BlendState blend{};
    float blendConstant[4]{1, 1, 1, 1};
@@ -105,12 +107,27 @@ struct DrawState {
 
 static void encode_blend(const LegacyDevice *dev, DrawState &s);
 
+static void encode_depth_bias(LegacyDevice *dev, DrawState &s)
+{
+   // FORCE_UNORM + exact gives r=2^-n. D32F has 23 mantissa bits plus
+   // the implicit leading bit; unlike ordinary float depth bias, r is constant.
+   const float factor = !dev->depthTarget ? 0.0f : s.depthBias *
+      (dev->depthTarget->format == DXGI_FORMAT_D16_UNORM ? 65536.0f : 16777216.0f);
+   const float slope = dev->depthTarget ? s.slopeDepthBias : 0.0f;
+   if (s.raster.depthBiasUnorm == factor && s.raster.desc.SlopeScaledDepthBias == slope) return;
+   s.raster.depthBiasUnorm = factor;
+   s.raster.exactUnormBias = factor != 0.0f;
+   s.raster.desc.SlopeScaledDepthBias = slope;
+   dev->slot.state->dirty |= DIRTY_RASTERIZER;
+}
+
 void draw_depth_changed(LegacyDevice *dev)
 {
    if (!dev->draw) return;
    auto &s = *dev->draw;
    s.depth.desc = s.depthParameters.description(dev->depthTarget != nullptr, dev->depthTarget && dev->depthTarget->stencil);
    dev->slot.state->dirty |= DIRTY_DEPTH_STENCIL;
+   encode_depth_bias(dev, s);
 }
 
 void draw_target_changed(LegacyDevice *dev)
@@ -557,7 +574,6 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_POINTSCALEENABLE: case D3DDDIRS_INDEXEDVERTEXBLENDENABLE:
    case D3DDDIRS_ENABLEADAPTIVETESSELLATION: case D3DDDIRS_TWOSIDEDSTENCILMODE:
    case D3DDDIRS_ANTIALIASEDLINEENABLE: case D3DDDIRS_SRGBWRITEENABLE:
-   case D3DDDIRS_DEPTHBIAS: case D3DDDIRS_SLOPESCALEDEPTHBIAS:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDIRS_MULTISAMPLEMASK: case D3DDDIRS_TEXTUREFACTOR:
       return value == UINT32_MAX ? S_OK : D3DERR_NOTAVAILABLE;
@@ -620,6 +636,20 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    case BlendUpdate::Unhandled: break;
    }
    switch (static_cast<D3DRENDERSTATETYPE>(args->State)) {
+   case D3DRS_DEPTHBIAS: case D3DRS_SLOPESCALEDEPTHBIAS: {
+      float value;
+      std::memcpy(&value, &args->Value, sizeof(value));
+      if (!std::isfinite(value)) return E_INVALIDARG;
+      const bool constant = UINT(args->State) == D3DRS_DEPTHBIAS;
+      if (constant && !std::isfinite(value * 16777216.0f)) return D3DERR_NOTAVAILABLE;
+      if (constant && value != 0.0f && !dev->slot.state->caps->exactUnormDepthBias)
+         return D3DERR_NOTAVAILABLE;
+      float &stored = constant ? s->depthBias : s->slopeDepthBias;
+      if (stored == value) return S_OK;
+      stored = value;
+      encode_depth_bias(dev, *s);
+      return S_OK;
+   }
    case D3DRS_CULLMODE:
       switch (args->Value) {
       case D3DCULL_NONE: s->raster.desc.CullMode = D3D10_DDI_CULL_NONE; break;

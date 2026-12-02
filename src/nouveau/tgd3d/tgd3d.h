@@ -302,6 +302,10 @@ struct RasterizerState {
    D3D10_DDI_RASTERIZER_DESC desc;
    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
    bool forceSampleCount = false;
+   // Legacy9 supplies a floating-point absolute offset. The legacy state
+   // setter converts it for the bound depth format; D3D10/11 keeps its INT.
+   float depthBiasUnorm = 0.0f;
+   bool exactUnormBias = false;
    // A nonzero packet version marks an immutable D3D10/11 template. Legacy9
    // leaves this zero and keeps translating its mutable descriptor when dirty.
    nvk_tgd3d_raster_state encoded{};

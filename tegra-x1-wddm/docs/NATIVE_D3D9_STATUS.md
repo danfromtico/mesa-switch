@@ -596,7 +596,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable sixteen-stream input with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Indexed instancing now uses real common instanced draws and per-stream divisors, with matching four-client offscreen pixels. Other primitive topologies and fixed-function multi-stream integration remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
-| Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
+| Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state and two-sided stencil pass the four-client offscreen subset below. Single RT; no legacy multisampling yet. | Additional formats/depth textures, MRT, MSAA/resolve and ordinary runtime coverage. |
 | Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips with cached linear/sRGB views, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
 | Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
@@ -938,7 +938,7 @@ verified archival of 399 files and removal of the transient controller root.
 See the [instancing hardware receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/instance-trial-v1/instance-pixels-qualified.json).
 
 
-## Depth/stencil — CPU-qualified local candidate
+## Depth/stencil — hardware-qualified offscreen subset
 
 This increment wires standalone D16, D16_LOCKABLE, D24S8, D24X8 and
 D32F_LOCKABLE surfaces into the existing resource/DSV path. Format enumeration
@@ -968,7 +968,7 @@ Semantics follow Microsoft's [render-state contract](https://learn.microsoft.com
 and [legacy clear DDI](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_clear).
 Three complete target builds and Windows CPU suites pass, each including
 11,894 native shader-DDI assertions plus depth-resource and rectangle-plane
-controls. All hardware results for this increment remain pending. Two initial local compile errors (a private
+controls. The hardware subset below now passes. Two initial local compile errors (a private
 helper name and a CPU fixture pointer comparison) were corrected; their logs
 remain retained, and neither version was deployed as a GPU driver.
 
@@ -986,11 +986,45 @@ retained. The final device observation remains boot 140252, Code 0, with the
 selected owner baseline and permanent permission unchanged.
 
 
-The `depth` client suite plans 220 images per ABI: 126 depth/stencil cases and
+The `depth` client suite passes 220 images per ABI: 126 depth/stencil cases and
 94 affected vertex/stream/instancing regressions. It checks all eight depth and
 stencil comparisons, depth writes/disable/detach, clipping/empty/viewport clears,
 invalid attachment sizes, lock rejection while drawing, readable/writable D16
 and D32F depth data, all eight stencil operations under pass/fail/depth-fail,
 read/write masks, independent clear-plane preservation and both stencil faces.
 Actual D16/D32F numeric readback bytes are saved separately. Four target clients
-compile and pass PE inspection. These new GPU results are still pending.
+compile and pass PE inspection. ARM64, x64 via ARM64EC, ARM64EC and x86
+each pass all 220 images and two raw depth files under one-time boot 140437.
+D16 returns 32767 (within one unit of half depth), and D32F returns 0.5.
+Actual loaded paths/full hashes and normal context/queue/fence teardown pass;
+boot and desktop PIDs remain unchanged across testing. Controlled closure and
+exact owner-selected restoration complete at boot 140620, Code 0, with permanent
+permission. All 911 controller files are archived/hash-verified before removing
+the completed temporary root; candidate and valid caches are retained.
+See the [depth hardware closure receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-gpu-batch-closed.json).
+This is offscreen Lite acceptance, not full ordinary-runtime/game/Q35 acceptance,
+automatic baseline promotion, other-model hardware testing or an FPS result.
+
+
+## Floating-point depth bias — local work
+
+Legacy D3D9 supplies an absolute float offset, while the shared D3D10/11
+descriptor supplies an integer offset. The new private raster fields preserve
+that distinction. NVK already exposes exact FORCE_UNORM depth bias; its FLOAT
+representation is unavailable. Query and enable only the existing supported
+features, then scale D16 offsets by 2^16 and D24/D32F by 2^24. An optional
+CmdSetDepthBias2EXT after the unchanged packed raster command selects exact
+FORCE_UNORM. Zero bias and public integer states retain the original path;
+duplicate effective values do not dirty raster state, and depth attachment
+changes recalculate the scale. Shader/cache and NVK packet ABIs are unchanged.
+
+The slope term keeps its float value. Nonfinite values are rejected atomically;
+absolute values whose scaled factor overflows float remain explicitly
+unsupported. Features without exact FORCE_UNORM reject nonzero constant bias.
+CPU boundary and shared-emitter tests cover supported formats, detach/rebind,
+negative/zero values, duplicate states, unsupported capability, packed/rejected/
+ordinary emission and public integer units. Complete ARM64, ARM64EC and x86 builds and Windows CPU suites pass,
+including 12,089 native shader-DDI assertions per ABI and the shared raster
+emitter checks. Hardware bias pixels remain pending. Semantics follow Microsoft
+[Depth Bias](https://learn.microsoft.com/en-us/windows/win32/direct3d9/depth-bias)
+and the Vulkan [depth-bias computation](https://docs.vulkan.org/spec/latest/chapters/primsrast.html#primsrast-depthbias-computation).
