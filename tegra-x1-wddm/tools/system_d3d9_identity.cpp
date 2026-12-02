@@ -118,6 +118,9 @@ static int inspect(const wchar_t *directory=nullptr,const wchar_t *expectedUmd=n
     const auto native = static_cast<unsigned long long>(static_cast<UINT32>(i.luid_high)) << 32 | i.luid_low;
     if (!row("kmt\t%08lx\t%u\t%016llx\t%04x\t%03x\t%u", (ULONG)status, scan.native_ready,
              native, i.vendor, i.chipset, i.sm) || status < 0 || scan.native_ready != 1) return 4;
+#ifdef TGD3D_D3D9_RUNTIME_SCENES
+    if (i.vendor != 0x10de || i.chipset != 0x12e || i.sm != 53) return 4;
+#endif
 
     HMODULE dll = LoadLibraryExW(L"d3d9.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!dll) { row("load_error\t%lu", GetLastError()); return 5; }

@@ -132,7 +132,7 @@ struct Run {
       q.ObjectCount = a->ObjectCount; q.ObjectHandleArray = a->ObjectHandleArray; q.FenceValueArray = a->FenceValueArray;
       return status(r.proc<PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU>("D3DKMTSignalSynchronizationObjectFromCpu")(&q));
    }
-   void open(const wchar_t *dll) {
+   void open(const wchar_t *dll, bool capsOnly = false) {
       tg_kmt_scan scan{};
       check(status(tg_gpu_kmt_scan_system(&scan)), "KMT scan");
       const auto &gpu = scan.first_ready;
@@ -155,6 +155,7 @@ struct Run {
       oa.Version = D3D_UMD_INTERFACE_VERSION_WDDM2_0; oa.pAdapterCallbacks = &ac; oa.pAdapterFuncs = &adapters;
       check(open9(&oa), "legacy OpenAdapter"); driverAdapter = oa.hAdapter;
       require(adapters.pfnCreateDevice && adapters.pfnCloseAdapter, "legacy adapter functions");
+      if(capsOnly)return; // Diagnose public capability rejection without a UMD device or GPU submissions.
       D3DDDI_DEVICECALLBACKS cb{};
       cb.pfnCreateContextVirtualCb = createContext; cb.pfnDestroyContextCb = destroyContext;
       cb.pfnCreatePagingQueueCb = createQueue; cb.pfnDestroyPagingQueueCb = destroyQueue;
@@ -1398,7 +1399,7 @@ static void msaa_query_pixels(Run &r) {
    auto &a=r.api;const HANDLE d=r.device;const unsigned first=r.images;
    require(a.pfnCreateQuery && a.pfnIssueQuery && a.pfnGetQueryData && a.pfnDestroyQuery,"query callbacks");
    UINT queryCount=0;D3DDDIARG_GETCAPS cap{};cap.Type=D3DDDICAPS_GETD3DQUERYCOUNT;cap.pData=&queryCount;cap.DataSize=sizeof(queryCount);
-   check(r.adapters.pfnGetCaps(r.driverAdapter,&cap),"query count");require(queryCount==5,"five physical query types");
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&cap),"query count");require(queryCount==2 || queryCount==5,"advertised native query types");
    std::vector<D3DDDIQUERYTYPE> types(queryCount);cap.Type=D3DDDICAPS_GETD3DQUERYDATA;cap.pData=types.data();cap.DataSize=UINT(types.size()*sizeof(types[0]));
    check(r.adapters.pfnGetCaps(r.driverAdapter,&cap),"query types");
    const auto makeQuery=[&](D3DDDIQUERYTYPE type) {
@@ -1406,8 +1407,12 @@ static void msaa_query_pixels(Run &r) {
       D3DDDIARG_CREATEQUERY create{type,nullptr};check(a.pfnCreateQuery(d,&create),"create native query");r.queries.push_back(create.hQuery);return create.hQuery;
    };
    const HANDLE occlusion=makeQuery(D3DDDIQUERYTYPE_OCCLUSION),other=makeQuery(D3DDDIQUERYTYPE_OCCLUSION),event=makeQuery(D3DDDIQUERYTYPE_EVENT);
-   const HANDLE start=makeQuery(D3DDDIQUERYTYPE_TIMESTAMP),end=makeQuery(D3DDDIQUERYTYPE_TIMESTAMP);
-   const HANDLE frequency=makeQuery(D3DDDIQUERYTYPE_TIMESTAMPFREQ),disjoint=makeQuery(D3DDDIQUERYTYPE_TIMESTAMPDISJOINT);
+   // Current Windows NVK deliberately has timestampValidBits=0. Event and
+   // occlusion remain supported; do not invent a hardware timestamp capability.
+   const bool timestamps=queryCount==5;
+   const HANDLE start=timestamps?makeQuery(D3DDDIQUERYTYPE_TIMESTAMP):nullptr,end=timestamps?makeQuery(D3DDDIQUERYTYPE_TIMESTAMP):nullptr;
+   const HANDLE frequency=timestamps?makeQuery(D3DDDIQUERYTYPE_TIMESTAMPFREQ):nullptr,disjoint=timestamps?makeQuery(D3DDDIQUERYTYPE_TIMESTAMPDISJOINT):nullptr;
+   std::printf("queries\tcapabilities\ttypes=%u\ttimestamps=%s\n",queryCount,timestamps?"supported":"not-advertised");
    const auto issue=[&](HANDLE q,bool begin=false) {D3DDDIARG_ISSUEQUERY args{};args.hQuery=q;args.Flags.Begin=begin;args.Flags.End=!begin;check(a.pfnIssueQuery(d,&args),"issue native query");};
    const auto result=[&](HANDLE q,void *data) {
       const ULONGLONG until=GetTickCount64()+5000;D3DDDIARG_GETQUERYDATA args{q,data};HRESULT hr;
@@ -1469,15 +1474,18 @@ static void msaa_query_pixels(Run &r) {
       else require(value==expected,"already-completed query value");
    };
    const auto counted=[&](const std::string &name,UINT expected,UINT color=0xffffffff,float z=.5f) {
-      issue(disjoint,true);issue(start);issue(occlusion,true);issue(other,true);
-      draw(color,z);issue(occlusion);issue(other);issue(end);issue(frequency);issue(disjoint);issue(event);
+      if(timestamps){issue(disjoint,true);issue(start);}issue(occlusion,true);issue(other,true);
+      draw(color,z);issue(occlusion);issue(other);if(timestamps){issue(end);issue(frequency);issue(disjoint);}issue(event);
       pending(occlusion,expected);pending(event,TRUE);check(a.pfnFlush1(d,0),"explicit query flush");
-      const DWORD count=word(occlusion),parallel=word(other),done=word(event),unstable=word(disjoint);
-      const UINT64 begin=wide(start),finish=wide(end),hz=wide(frequency);
-      require(count==expected && parallel==expected && done==TRUE && !unstable && hz==1000000000 && finish>=begin,"GPU query values");
-      std::printf("queries\t%s\tsamples=%lu\tparallel=%lu\tevent=%lu\tstart=%llu\tend=%llu\tfrequency=%llu\tdisjoint=%lu\n",
-         name.c_str(),(unsigned long)count,(unsigned long)parallel,(unsigned long)done,
-         (unsigned long long)begin,(unsigned long long)finish,(unsigned long long)hz,(unsigned long)unstable);
+      const DWORD count=word(occlusion),parallel=word(other),done=word(event);
+      require(count==expected && parallel==expected && done==TRUE,"GPU event/occlusion query values");
+      std::printf("queries\t%s\tsamples=%lu\tparallel=%lu\tevent=%lu",name.c_str(),(unsigned long)count,(unsigned long)parallel,(unsigned long)done);
+      if(timestamps){
+         const DWORD unstable=word(disjoint);const UINT64 begin=wide(start),finish=wide(end),hz=wide(frequency);
+         require(!unstable && hz==1000000000 && finish>=begin,"GPU timestamp query values");
+         std::printf("\tstart=%llu\tend=%llu\tfrequency=%llu\tdisjoint=%lu",(unsigned long long)begin,(unsigned long long)finish,(unsigned long long)hz,(unsigned long)unstable);
+      }else std::printf("\ttimestamps=not-advertised");
+      std::printf("\n");
    };
    r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
    r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);
@@ -1983,6 +1991,19 @@ static void semantic_pixels(Run &r) {
 }
 
 int wmain(int argc, wchar_t **argv) {
+   if(argc==4 && !lstrcmpW(argv[3],L"caps")) {
+      std::setvbuf(stdout,nullptr,_IONBF,0);Run run;run.output=argv[2];
+      try {
+         run.open(argv[1],true);module_hash(run.umd);
+         for(const wchar_t *name:{L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})if(HMODULE m=GetModuleHandleW(name))module_hash(m);
+         D3DCAPS9 caps{};D3DDDIARG_GETCAPS q{};q.Type=D3DDDICAPS_GETD3D9CAPS;q.pData=&caps;q.DataSize=sizeof(caps);check(run.adapters.pfnGetCaps(run.driverAdapter,&q),"raw native caps");
+         run.save("caps.bin",reinterpret_cast<const BYTE *>(&caps),sizeof(caps));
+         std::printf("native-caps\tvs=%08lx\tps=%08lx\tdev=%08lx\tvertex=%08lx\ttexture=%lu\tstreams=%lu\tlights=%lu\tclip=%lu\tpoint=%g\n",caps.VertexShaderVersion,caps.PixelShaderVersion,caps.DevCaps,caps.VertexProcessingCaps,caps.MaxTextureWidth,caps.MaxStreams,caps.MaxActiveLights,caps.MaxUserClipPlanes,double(caps.MaxPointSize));
+         UINT count=0;q.Type=D3DDDICAPS_GETFORMATCOUNT;q.pData=&count;q.DataSize=sizeof(count);check(run.adapters.pfnGetCaps(run.driverAdapter,&q),"raw native format count");require(count && count<256,"format count bound");
+         std::vector<FORMATOP> formats(count);q.Type=D3DDDICAPS_GETFORMATDATA;q.pData=formats.data();q.DataSize=count*sizeof(FORMATOP);check(run.adapters.pfnGetCaps(run.driverAdapter,&q),"raw native formats");run.save("formats.bin",reinterpret_cast<const BYTE *>(formats.data()),q.DataSize);
+         run.close();require(!run.cleanupErrors && !run.contexts && !run.queues,"caps query cleanup and no UMD graphics device");std::printf("PASS\tnative caps only\tformats=%u\tno UMD device or GPU submissions\n",count);return 0;
+      }catch(const std::exception &e){std::fprintf(stderr,"FAIL: %s\n",e.what());return 1;}
+   }
    if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow") && lstrcmpW(argv[3],L"fixed-fragment"))) {
       std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow|fixed-fragment]\n");return 2;
    }

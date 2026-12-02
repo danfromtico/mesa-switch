@@ -230,7 +230,10 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
    const auto createEx=reinterpret_cast<CreateEx>(reinterpret_cast<void *>(GetProcAddress(dll,"Direct3DCreate9Ex")));require(create&&createEx,"system factories");
    Com<IDirect3D9> classic;classic.p=create(D3D_SDK_VERSION);require(classic.p!=nullptr,"system classic factory");Com<IDirect3D9Ex> extended;check(createEx(D3D_SDK_VERSION,extended.put()),"system Ex factory");
    UINT adapter=UINT_MAX,matches=0;for(UINT i=0;i<extended->GetAdapterCount();++i){LUID id{};check(extended->GetAdapterLUID(i,&id),"GetAdapterLUID");if(luid(id)==native){adapter=i;++matches;}}
-   require(matches==1,"one native runtime adapter");D3DADAPTER_IDENTIFIER9 expected{};check(extended->GetAdapterIdentifier(adapter,0,&expected),"native adapter identity");require(expected.VendorId==0x10de,"NVIDIA native adapter");
+   require(matches==1,"one native runtime adapter");D3DADAPTER_IDENTIFIER9 expected{};check(extended->GetAdapterIdentifier(adapter,0,&expected),"native adapter identity");
+   // The ACPI display adapter exposes the project's SWOA identifier here.
+   // Its exact KMT LUID, not a fabricated PCI vendor ID, selects the GM20B.
+   require(row("adapter-identity\tLUID=%016llx\tvendor=%08lx\tdevice=%08lx",native,expected.VendorId,expected.DeviceId),"native adapter identity journal");
    UINT classicAdapter=UINT_MAX;matches=0;for(UINT i=0;i<classic->GetAdapterCount();++i){D3DADAPTER_IDENTIFIER9 id{};check(classic->GetAdapterIdentifier(i,0,&id),"classic adapter identity");if(id.VendorId==expected.VendorId && id.DeviceId==expected.DeviceId && !std::strcmp(id.DeviceName,expected.DeviceName)){classicAdapter=i;++matches;}}
    require(matches==1,"classic adapter matches native Ex LUID");Window window;UINT total=0;
    for(bool isEx:{false,true}){
