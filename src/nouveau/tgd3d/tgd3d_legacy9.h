@@ -21,6 +21,8 @@ struct DrawState;
 struct ShaderState;
 struct Surface;
 struct LegacyQuery;
+struct LegacyDevice;
+void draw_texture_changed(LegacyDevice *dev, UINT index);
 
 inline constexpr D3DDDIQUERYTYPE query_types[] = {
    D3DDDIQUERYTYPE_EVENT, D3DDDIQUERYTYPE_OCCLUSION,
@@ -42,6 +44,7 @@ struct LegacyDevice {
    Surface *indexStream = nullptr;
    std::array<Surface *, legacy_sampler_count> sampled{}; // PS 0..15, VS 16..19.
    uint32_t samplerBindingDirty[2]{};
+   uint32_t projectedSamplers = 0; // D3DTTFF_PROJECTED; consumed by PS 1.1..1.3.
    void bind_texture(UINT index, Surface *texture);
    DrawState *draw = nullptr;
    ShaderState *shaderState = nullptr;
@@ -121,6 +124,7 @@ inline void LegacyDevice::bind_texture(UINT index, Surface *texture) {
        (previous && texture && previous->textureDimension() != texture->textureDimension())) {
       const auto stage = index < pixel_sampler_count ? ShaderStage::Pixel : ShaderStage::Vertex;
       samplerBindingDirty[uint32_t(stage)] |= 1u << (index - shader_sampler_base(stage));
+      draw_texture_changed(this, index);
    }
    sampled[index] = texture;
 }
@@ -147,7 +151,15 @@ void install_draw_functions(D3DDDI_DEVICEFUNCS *table);
 void install_shader_functions(D3DDDI_DEVICEFUNCS *table);
 bool has_programmable_shaders(const LegacyDevice *dev);
 UINT programmable_shader_mask(const LegacyDevice *dev);
-HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel);
+bool legacy_pixel_projection(const LegacyDevice *dev);
+struct FixedShader {
+   std::shared_ptr<const ShaderSource> source;
+   const float *constants = nullptr;
+   UINT constantBytes = 0;
+   uint64_t constantVersion = 0;
+};
+HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel,
+                                    const FixedShader *fixed = nullptr);
 void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
 void draw_target_changed(LegacyDevice *dev, UINT index = 0);

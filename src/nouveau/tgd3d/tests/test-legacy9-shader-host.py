@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--cxx', default='c++')
     parser.add_argument('--sanitize', action='store_true')
+    parser.add_argument('--fixed-function', action='store_true', help='run generated fixed stages and numeric IR references')
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[4]
     dependency = source / 'subprojects/dxbc-spirv'
@@ -36,6 +37,10 @@ def main():
         'tgd3d_legacy9_shader.h', 'tgd3d_legacy9_shader.cpp', 'tests/legacy9_shader_contracts.cpp',
         'tests/test-legacy9-shader-host.py', 'tgd3d_legacy9_constants.h', 'tgd3d_legacy9_buffer.h',
         'tgd3d_legacy9_texture.h', 'tgd3d_legacy9_multisample.h', 'tgd3d_legacy9_sampler.h', 'tgd3d_sampler.h')]
+    suite = files[2]
+    if args.fixed_function:
+        suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_host.cpp'
+        files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_fixed.h']
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
     initial = {str(p.relative_to(source)): digest(p) for p in files}
     build = args.compiler_build.resolve()
@@ -72,7 +77,7 @@ def main():
         run('build', [args.cxx, '-std=c++17', '-O2', '-g', *flags,
             '-DDXBC_SPV_ENABLE_SM3', '-DDXBC_SPV_ENABLE_SM5', '-DDXBC_SPV_ENABLE_SPIRV',
             '-DTGD3D_LEGACY9_SHADER_STANDALONE', '-I' + str(dependency),
-            '-I' + str(source / 'src/nouveau/tgd3d'), files[1], files[2], build / 'libdxbc_spv.a', '-o', out / 'contracts'])
+            '-I' + str(source / 'src/nouveau/tgd3d'), files[1], suite, build / 'libdxbc_spv.a', '-o', out / 'contracts'])
         run('controls', [out / 'contracts', out])
         names = re.findall(r'^compiled (\S+) ', (out / 'controls.stdout').read_text(), re.M)
         assert len(names) >= 37 and len(set(names)) == len(names), 'fixture output missing'
@@ -83,6 +88,7 @@ def main():
     finally:
         (out / 'manifest.json').write_text(json.dumps({
             'status': status, 'mode': 'ASan+UBSan' if args.sanitize else 'optimized CPU controls',
+            'suite': 'fixed-function' if args.fixed_function else 'application shaders',
             'validation': 'Native host translation and SPIR-V validation only; not Windows/DDI/GPU/rendering/FPS acceptance',
             'leak_detection': 'disabled; unsupported by macOS ASan',
             'source_files': initial, 'compiler_build': str(build), 'compiler_options': options,

@@ -592,9 +592,9 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages, complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
-| Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | POSITIONT fixed function plus raw programmable sixteen-stream input with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Indexed instancing now uses real common instanced draws and per-stream divisors, with matching four-client offscreen pixels. Other primitive topologies and fixed-function multi-stream integration remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
+| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages are connected by the later fixed-stage increment; complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
+| Fixed function | Generated native POSITIONT stages and eight pixel combiners now support all 26 texture operations, arguments/TEMP/constants, projection and bump offsets/luminance; fixed/application stages can mix. Full untransformed GPU T&L, lighting/material/transforms/texgen, bump formats, alpha test and fog state still need implementation/integration. These additions are local candidates with host evidence; public caps and GPU acceptance remain incomplete. | State transitions, software references, pixels and real game scenes. |
+| Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Point/line modes remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
 | Resources/formats | Thirty-two color formats support sampled 2D/cube/volume textures and mips; seventeen physically supported formats have tested render targets. The four-client resource subset covers render-target mip/face binding, upload/copy/readback, cached sRGB views and compressed layouts. Buffers retain resident upload reuse. Remaining formats, autogen mips, sharing and pool/usage gaps remain. | Ordinary runtime/resource lifetime, remaining lock/usage combinations, mip generation and sharing; reuse the qualified resource subset. |
@@ -606,7 +606,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
 Dynamic SM1 sampler dimensions and vertex-declaration matching pass Windows CPU
-contracts; pixel acceptance remains open. Mixed-stage draws, complete input/stream handling,
+contracts; pixel acceptance remains open. Mixed-stage draws now have local implementation; complete fixed T&L,
 instructions, fixed-function and resource/state requirements stay mandatory.
 The user granted this chat device access on 2026-12-01. Reconcile actual current
 state and the latest component/rollback records before physical tests; an older
@@ -1468,3 +1468,63 @@ No Windows CPU run, GPU image, ordinary runtime, presentation or performance res
 is claimed. No candidate was staged and no device access occurred. Final ARM64X
 assembly and integration with the then-current accepted baseline remain pending
 for the later combined authorized batch. Full Q35 development continues locally.
+
+
+## Fixed pixel combiners and transformed mixed stages — local candidate (2026-12-02)
+
+The previous single-stage select/modulate path and CPU POSITIONT expansion have
+been replaced by generated native SM bytecode using the existing owned
+ShaderSource, compiler, semantic links, program cache and retirement. Generated
+VS/PS can mix independently with application shaders. Original POSITIONT buffers
+use the common native multistream/layout path; owned buffers stay resident when
+eligible. Wide attribute offsets use compact gathered snapshots with original
+source bounds. There is no CPU vertex transform or new graphics backend.
+
+The eight-stage pixel generator covers D3DTOP 1–26, all seven D3DTA sources,
+complement/alpha replication, CURRENT/TEMP, texture factor/stage constants,
+separate alpha operations, DOT3 alpha override, PREMODULATE and final specular RGB.
+2D/cube/volume sampling and projected coordinates share existing descriptors and
+samplers. Bump offsets apply after projection; bump luminance uses the preceding
+bump sample's Z component. Null-texture/disabled cascade termination is distinct
+from a null implicit or alpha-only sample. Color-only operations are rejected in
+ALPHAOP. Constants change private fixed-stage float banks without recompiling or
+modifying stored application float registers, including failed-upload retry.
+
+The transformed vertex generator reverses the viewport/depth range, preserves
+RHW=0 behavior, supplies absent diffuse/specular/coordinates, reorders coordinates
+and exports specular alpha as the TL fog value. The common viewport supplies the
+D3D9 half-pixel offset. Texture matrices do not apply to POSITIONT. For PS1.1–1.3,
+the last projected component is placed in W and the existing dynamic sampler
+projection bit is updated; PS1.4 and later shader instructions keep their own
+projection semantics. Programmable VS accepts PROJECTED without a fixed-function
+coordinate count. Changing the pixel shader across that version boundary refreshes
+the generated vertex source; unchanged draws do not scan/compile variants.
+
+Primary semantics: Microsoft's [texture operations](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dtextureop),
+[stage state](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dtexturestagestatetype),
+[projection flags](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dtexturetransformflags)
+and [bump formulas](https://learn.microsoft.com/en-us/windows/win32/direct3d9/bump-mapping-formulas).
+DXVK 3.1.1 fixed-function source was a semantics cross-reference only, with no
+runtime dependency or proxy added. The shader ABI and pinned compiler remain
+unchanged; generated exact bytecode distinguishes its cache entries.
+
+[Local qualification](q35-fixed-stages-20261202/local.json) records 127 fixtures,
+84,791 checks and 270 numerical output oracles in each optimized/full-compiler
+ASan+UBSan run. All SPIR-V validates; both runs emit identical SPIR-V/IR. Numerical
+references bind known inputs and texel results into actual production IR, following
+its branches/phis and checking output math against independent scalar equations.
+They do not emulate GPU sampling/filtering or rasterization. Clip/point outputs are
+outside this suite. The unchanged previous 107 application-shader fixtures are
+reused by exact compiler/input identity. Development test-evaluator failures,
+one missing output-map stream argument, and the temporarily removed vertex-buffer
+helper build failure are retained in the external evidence directory.
+
+New Windows CPU contracts cover mixed-stage/application constant preservation,
+warm reuse, fixed-bank map failure/retry, all eight stage constants, invalid-state
+nonmutation, wide-offset packing and sampler projection toggles. They are compiled
+in the ARM64/ARM64EC/x86 targets but have not executed on Windows. Full ARM64X
+assembly, four-entry GPU tests, ordinary runtime, presentation and games are still
+pending; caps are not advertised as complete. Untransformed T&L, material/lights,
+texture matrices/texgen, alpha/fog/point state, remaining shader/resource/9Ex
+requirements and public runtime integration remain in Q35. No device access,
+promotion, publication or FPS claim follows from this local increment.

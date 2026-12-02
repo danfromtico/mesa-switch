@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT
- * Fixed-function D3D9 color drawing from a transformed stream zero.
+ * Native D3D9 vertex fetch, generated fixed stages and application shaders.
  */
 #include "tgd3d_legacy9.h"
 #include "tgd3d_legacy9_blend.h"
 #include "tgd3d_legacy9_depth.h"
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_sampler.h"
-#include "shaders/legacy9_color.h"
+#include "tgd3d_legacy9_fixed.h"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -26,6 +26,9 @@ struct NativeLayout {
    UINT nullSlot = UINT_MAX;
    uint32_t streamMask = 0;
    std::array<UINT, max_vertex_streams> extent{};
+   std::array<UINT, max_vertex_streams> uploadExtent{};
+   std::array<UINT, 16> sourceOffset{}, elementBytes{};
+   uint32_t packedStreams = 0;
    std::array<UINT, max_vertex_streams> divisors{};
    uint64_t rateVersion = 0;
 };
@@ -33,27 +36,13 @@ struct NativeLayout {
 struct Declaration {
    LegacyDevice *owner = nullptr;
    Declaration *next = nullptr;
-   UINT position = UINT_MAX;
-   UINT diffuse = UINT_MAX;
-   UINT texcoord = UINT_MAX, coordFloats = 0;
    std::array<UINT, max_vertex_streams> extent{};
    UINT elementCount = 0;
-   bool fixedCompatible = true;
+   bool positionT = false;
+   FixedTransformedKey fixedVertex;
    std::array<D3DDDIVERTEXELEMENT, MAXD3DDECLLENGTH> elements{};
    std::vector<std::unique_ptr<NativeLayout>> layouts;
 };
-
-struct ColorVertex {
-   float x, y, z, w;
-   uint32_t rgba;
-   float uv[2];
-};
-
-struct TextureStage {
-   UINT color[4]{D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_CURRENT, 0};
-   UINT alpha[4]{D3DTOP_SELECTARG1, D3DTA_TEXTURE, D3DTA_CURRENT, 0};
-};
-static_assert(sizeof(TextureStage) == 32);
 
 static_assert(D3DTADDRESS_WRAP == 1 && D3DTADDRESS_MIRROR == 2 && D3DTADDRESS_CLAMP == 3 &&
               D3DTADDRESS_BORDER == 4 && D3DTADDRESS_MIRRORONCE == 5);
@@ -95,18 +84,49 @@ struct DrawState {
    BlendState blend{};
    float blendConstant[4]{1, 1, 1, 1};
    UINT sampleMask = UINT_MAX;
-   ElementLayout layout{}, textureLayout{};
-   TextureStage stage{};
    std::array<SamplingState, legacy_sampler_count> samplers{};
-   bool constantsReady = false, constantsDirty = true;
-   alignas(Resource) BYTE constants[sizeof(Resource)];
-   alignas(Shader) BYTE textureVs[sizeof(Shader)], texturePs[sizeof(Shader)];
-   bool textureVsReady = false, texturePsReady = false;
-   alignas(Shader) BYTE vs[sizeof(Shader)], ps[sizeof(Shader)];
-   bool vsReady = false, psReady = false;
+   FixedPixelKey fixedPixel;
+   FixedShader fixedShaders[2];
+   std::array<std::array<float, 256 * 4>, 2> fixedConstants{};
+   uint64_t fixedVersions[2]{1, 1};
+   bool fixedPixelDirty = true, fixedVertexDirty = true;
+   std::array<UINT, fixed_texture_stages> coordinateIndex{0,1,2,3,4,5,6,7};
+   std::array<UINT, fixed_texture_stages> textureTransforms{};
+   UINT previousFixedMask = UINT_MAX;
+   bool previousLegacyProjection = false;
 };
 
 static void encode_blend(const LegacyDevice *dev, DrawState &s);
+
+void draw_texture_changed(LegacyDevice *dev, UINT index)
+{
+   if (dev->draw && index < fixed_texture_stages) dev->draw->fixedPixelDirty = true;
+}
+
+static void fixed_viewport_constants(DrawState &s)
+{
+   const auto &v = s.viewport;
+   if (!v.Width || !v.Height) return;
+   const float interval = s.depthRange.MaxZ - s.depthRange.MinZ;
+   const float data[]{2.0f / v.Width, -2.0f / v.Height, interval > 0 ? 1.0f / interval : 0.0f, 0,
+                      -1.0f - 2.0f * v.X / v.Width, 1.0f + 2.0f * v.Y / v.Height,
+                      interval > 0 ? -s.depthRange.MinZ / interval : 0.0f, 0};
+   if (std::memcmp(data, s.fixedConstants[0].data(), sizeof(data))) {
+      std::memcpy(s.fixedConstants[0].data(), data, sizeof(data));
+      ++s.fixedVersions[0];
+   }
+}
+
+static void fixed_color_constant(DrawState &s, UINT index, UINT argb)
+{
+   const float color[]{float((argb >> 16) & 255) / 255.0f, float((argb >> 8) & 255) / 255.0f,
+                       float(argb & 255) / 255.0f, float(argb >> 24) / 255.0f};
+   auto *stored = s.fixedConstants[1].data() + index * 4;
+   if (std::memcmp(color, stored, sizeof(color))) {
+      std::memcpy(stored, color, sizeof(color));
+      ++s.fixedVersions[1];
+   }
+}
 
 static void encode_depth_bias(LegacyDevice *dev, DrawState &s)
 {
@@ -141,6 +161,7 @@ void draw_target_changed(LegacyDevice *dev, UINT index)
       dev->draw->viewport = {0, 0, dev->targets[0]->subWidth(dev->targetSubresources[0]), dev->targets[0]->subHeight(dev->targetSubresources[0])};
       dev->draw->scissor = dev->targets[0]->bounds(dev->targetSubresources[0]);
       dev->draw->depthRange = {0, 1};
+      fixed_viewport_constants(*dev->draw);
    }
 }
 
@@ -181,20 +202,13 @@ static DrawState *draw_state(LegacyDevice *dev)
    if (!dev->draw)
       return nullptr;
    auto &s = *dev->draw;
+   s.fixedPixel.stages[0].color[0] = D3DTOP_MODULATE;
+   s.fixedPixel.stages[0].alpha[0] = D3DTOP_SELECTARG1;
+   std::fill_n(s.fixedConstants[1].data(), 4, 1.0f);
    s.raster.desc.FillMode = D3D10_DDI_FILL_SOLID;
    s.raster.desc.CullMode = D3D10_DDI_CULL_BACK; // D3D9 defaults to culling counter-clockwise triangles
    s.raster.desc.DepthClipEnable = TRUE;
    draw_depth_changed(dev);
-   s.layout.count = 2;
-   s.layout.registerMask = 3;
-   s.layout.elements[0] = {0, 0, DXGI_FORMAT_R32G32B32A32_FLOAT, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, 0};
-   s.layout.elements[1] = {0, offsetof(ColorVertex, rgba), DXGI_FORMAT_R8G8B8A8_UNORM,
-                           D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, 1};
-   s.textureLayout = s.layout;
-   s.textureLayout.count = 3;
-   s.textureLayout.registerMask = 7;
-   s.textureLayout.elements[2] = {0, offsetof(ColorVertex, uv), DXGI_FORMAT_R32G32_FLOAT,
-                                  D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, 2};
    draw_target_changed(dev);
    return &s;
 }
@@ -280,6 +294,8 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
          const auto format = declaration_format(element->Type);
          if (!format.bytes) return D3DERR_NOTAVAILABLE;
          auto &layout = next->layout;
+         next->sourceOffset[layout.count] = element->Offset;
+         next->elementBytes[layout.count] = format.bytes;
          next->formats[layout.count] = format.vk;
          const UINT divisor = state.divisors[element->Stream];
          layout.elements[layout.count++] = {element->Stream, element->Offset, format.dxgi,
@@ -305,6 +321,19 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
       }
       if (next->layout.registerMask != vertex->inputRegisters) return D3DERR_NOTAVAILABLE;
       next->streamMask = usedSlots;
+      next->uploadExtent = next->extent;
+      for (UINT slot = 0; slot < max_vertex_streams; ++slot) {
+         if (next->extent[slot] <= 2048) continue;
+         next->packedStreams |= 1u << slot;
+         UINT offset = 0;
+         for (UINT i = 0; i < next->layout.count; ++i) {
+            auto &element = next->layout.elements[i];
+            if (element.InputSlot != slot) continue;
+            element.AlignedByteOffset = offset;
+            offset += next->elementBytes[i];
+         }
+         next->uploadExtent[slot] = offset;
+      }
       auto *created = next.get();
       decl.layouts.push_back(std::move(next));
       *out = created;
@@ -334,16 +363,10 @@ static HRESULT APIENTRY create_decl(HANDLE handle, D3DDDIARG_CREATEVERTEXSHADERD
          if (input.elements[j].Usage == e.Usage && input.elements[j].UsageIndex == e.UsageIndex) return E_INVALIDARG;
       input.elements[input.elementCount++] = e;
       input.extent[e.Stream] = std::max(input.extent[e.Stream], UINT(e.Offset) + format.bytes);
-      if (e.Stream) { input.fixedCompatible = false; continue; }
-      if (e.UsageIndex) continue;
-      if ((e.Usage == D3DDECLUSAGE_COLOR && e.Type != D3DDECLTYPE_D3DCOLOR) ||
-          (e.Usage == D3DDECLUSAGE_TEXCOORD && e.Type > D3DDECLTYPE_FLOAT4)) input.fixedCompatible = false;
-      if (e.Usage == D3DDECLUSAGE_POSITIONT && e.Type == D3DDECLTYPE_FLOAT4) input.position = e.Offset;
-      if (e.Usage == D3DDECLUSAGE_COLOR && e.Type == D3DDECLTYPE_D3DCOLOR) input.diffuse = e.Offset;
-      if (e.Usage == D3DDECLUSAGE_TEXCOORD && e.Type <= D3DDECLTYPE_FLOAT4) {
-         input.texcoord = e.Offset;
-         input.coordFloats = 1 + e.Type - D3DDECLTYPE_FLOAT1;
-      }
+      if (e.Usage == D3DDECLUSAGE_POSITIONT && !e.UsageIndex && e.Type == D3DDECLTYPE_FLOAT4) input.positionT = true;
+      if (e.Usage == D3DDECLUSAGE_COLOR && e.UsageIndex < 2) input.fixedVertex.colors |= 1u << e.UsageIndex;
+      if (e.Usage == D3DDECLUSAGE_TEXCOORD && e.UsageIndex < 8) input.fixedVertex.coordinates |= 1u << e.UsageIndex;
+
    }
    if (!input.elementCount) return E_INVALIDARG;
    auto *s = draw_state(dev);
@@ -370,7 +393,10 @@ static HRESULT APIENTRY bind_decl(HANDLE handle, HANDLE object)
    Declaration *decl = dev->draw ? dev->draw->declarations : nullptr;
    while (decl && decl != object) decl = decl->next;
    if (object && !decl) return E_INVALIDARG;
-   if (dev->draw) dev->draw->decl = decl;
+   if (dev->draw) {
+      dev->draw->decl = decl;
+      dev->draw->fixedVertexDirty = true;
+   }
    return S_OK;
 }
 
@@ -525,6 +551,7 @@ static HRESULT APIENTRY set_viewport(HANDLE handle, const D3DDDIARG_VIEWPORTINFO
    if (!s)
       return E_OUTOFMEMORY;
    s->viewport = *viewport;
+   fixed_viewport_constants(*s);
    return S_OK;
 }
 
@@ -553,6 +580,7 @@ static HRESULT APIENTRY set_depth_range(HANDLE handle, const D3DDDIARG_ZRANGE *r
    if (!s)
       return E_OUTOFMEMORY;
    s->depthRange = *range;
+   fixed_viewport_constants(*s);
    return S_OK;
 }
 
@@ -637,6 +665,15 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    case BlendUpdate::Unhandled: break;
    }
    switch (static_cast<D3DRENDERSTATETYPE>(args->State)) {
+   case D3DRS_TEXTUREFACTOR:
+      fixed_color_constant(*s, fixed_factor_register, args->Value);
+      return S_OK;
+   case D3DRS_SPECULARENABLE:
+      if (s->fixedPixel.specular != bool(args->Value)) {
+         s->fixedPixel.specular = args->Value != 0;
+         s->fixedPixelDirty = true;
+      }
+      return S_OK;
    case D3DRS_MULTISAMPLEMASK:
       if (s->sampleMask != args->Value) {
          s->sampleMask = args->Value;
@@ -689,37 +726,6 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    }
 }
 
-template<size_t Inputs, size_t Outputs>
-static HRESULT create_color_shader(LegacyDevice *dev, Stage stage, const UINT *code, BYTE *storage,
-                                  const D3D10DDIARG_SIGNATURE_ENTRY (&inputs)[Inputs],
-                                  const D3D10DDIARG_SIGNATURE_ENTRY (&outputs)[Outputs])
-{
-   // The WDK's legacy signature structure takes writable arrays.
-   std::array<D3D10DDIARG_SIGNATURE_ENTRY, Inputs> in;
-   std::array<D3D10DDIARG_SIGNATURE_ENTRY, Outputs> out;
-   std::copy_n(inputs, Inputs, in.begin());
-   std::copy_n(outputs, Outputs, out.begin());
-   D3D10DDIARG_STAGE_IO_SIGNATURES sig{in.data(), UINT(Inputs), out.data(), UINT(Outputs)};
-   const auto create = stage == STAGE_VS ? dev->graphics.pfnCreateVertexShader : dev->graphics.pfnCreatePixelShader;
-   create(dev->handle(), code, {storage}, {}, &sig);
-   return dev->error;
-}
-
-static HRESULT color_shaders(LegacyDevice *dev, DrawState &s)
-{
-   if (!s.vsReady) {
-      if (FAILED(create_color_shader(dev, STAGE_VS, color_vs, s.vs, color_vs_in, color_vs_out)))
-         return dev->error;
-      s.vsReady = true;
-   }
-   if (!s.psReady) {
-      if (FAILED(create_color_shader(dev, STAGE_PS, color_ps, s.ps, color_ps_in, color_ps_out)))
-         return dev->error;
-      s.psReady = true;
-   }
-   return S_OK;
-}
-
 static_assert(D3DDMAPSAMPLER == api_displacement_sampler && D3DVERTEXTEXTURESAMPLER0 == api_vertex_sampler_first);
 static_assert(D3DVERTEXTEXTURESAMPLER3 == api_vertex_sampler_first + vertex_sampler_count - 1);
 
@@ -759,22 +765,23 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    auto &sampling = s->samplers[index];
    const UINT value = args->Value;
    UINT *field = nullptr;
+   bool fixedField = false;
    switch (args->State) {
    case D3DDDITSS_COLOROP: case D3DDDITSS_ALPHAOP:
-      // Extra fixed-function combiners stay disabled. Native shaders ignore
-      // these combiner states; sampler/filter states below are per slot.
-      if (args->Stage)
-         return args->State == D3DDDITSS_COLOROP && value != D3DTOP_DISABLE ? D3DERR_NOTAVAILABLE : S_OK;
-      if (value < D3DTOP_DISABLE || value > D3DTOP_MODULATE) return D3DERR_NOTAVAILABLE;
-      if (args->State == D3DDDITSS_ALPHAOP && value == D3DTOP_DISABLE) return D3DERR_NOTAVAILABLE;
-      field = args->State == D3DDDITSS_COLOROP ? s->stage.color : s->stage.alpha;
+      if (!fixed_operation_valid(value, args->State == D3DDDITSS_ALPHAOP)) return D3DERR_NOTAVAILABLE;
+      // Slots above the eight combiners are programmable samplers only. Keep
+      // their inert alpha-state initialization compatible with the old path.
+      if (args->Stage >= fixed_texture_stages)
+         return args->State == D3DDDITSS_ALPHAOP || value == D3DTOP_DISABLE ? S_OK : D3DERR_NOTAVAILABLE;
+      field = args->State == D3DDDITSS_COLOROP ? s->fixedPixel.stages[index].color.data() : s->fixedPixel.stages[index].alpha.data();
+      fixedField = true;
       break;
    case D3DDDITSS_COLORARG1: case D3DDDITSS_COLORARG2: case D3DDDITSS_ALPHAARG1: case D3DDDITSS_ALPHAARG2:
-      if (value & ~(D3DTA_SELECTMASK | D3DTA_COMPLEMENT | D3DTA_ALPHAREPLICATE) ||
-          (value & D3DTA_SELECTMASK) > D3DTA_TEXTURE) return D3DERR_NOTAVAILABLE;
-      if (args->Stage) return S_OK;
-      field = args->State <= D3DDDITSS_COLORARG2 ? &s->stage.color[1 + args->State - D3DDDITSS_COLORARG1]
-                                                 : &s->stage.alpha[1 + args->State - D3DDDITSS_ALPHAARG1];
+      if (!fixed_argument_valid(value)) return E_INVALIDARG;
+      if (args->Stage >= fixed_texture_stages) return (value & D3DTA_SELECTMASK) <= D3DTA_TEXTURE ? S_OK : D3DERR_NOTAVAILABLE;
+      field = args->State <= D3DDDITSS_COLORARG2 ? &s->fixedPixel.stages[index].color[1 + args->State - D3DDDITSS_COLORARG1]
+                                                 : &s->fixedPixel.stages[index].alpha[1 + args->State - D3DDDITSS_ALPHAARG1];
+      fixedField = true;
       break;
    case D3DDDITSS_ADDRESSU: case D3DDDITSS_ADDRESSV: case D3DDDITSS_ADDRESSW:
       if (!sampler_address_valid(value)) return E_INVALIDARG;
@@ -793,12 +800,31 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
       break;
    case D3DDDITSS_BUMPENVMAT00: case D3DDDITSS_BUMPENVMAT01:
    case D3DDDITSS_BUMPENVMAT10: case D3DDDITSS_BUMPENVMAT11:
-   case D3DDDITSS_BUMPENVLSCALE: case D3DDDITSS_BUMPENVLOFFSET:
+   case D3DDDITSS_BUMPENVLSCALE: case D3DDDITSS_BUMPENVLOFFSET: {
+      if (args->Stage >= fixed_texture_stages) return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
+      const float number = sampler_float(value);
+      if (!std::isfinite(number)) return E_INVALIDARG;
+      const bool matrix = args->State <= D3DDDITSS_BUMPENVMAT11;
+      const UINT slot = 4 * ((matrix ? fixed_bump_register : fixed_luminance_register) + index) +
+         UINT(args->State - (matrix ? D3DDDITSS_BUMPENVMAT00 : D3DDDITSS_BUMPENVLSCALE));
+      if (s->fixedConstants[1][slot] != number) {
+         s->fixedConstants[1][slot] = number;
+         ++s->fixedVersions[1];
+      }
+      return S_OK;
+   }
    case D3DDDITSS_CONSTANT:
+      if (args->Stage >= fixed_texture_stages) return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
+      fixed_color_constant(*s, fixed_stage_register + index, value);
+      return S_OK;
    case D3DDDITSS_DMAPOFFSET: case D3DDDITSS_ELEMENTINDEX:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDITSS_COLORARG0: case D3DDDITSS_ALPHAARG0:
-      return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
+      if (!fixed_argument_valid(value)) return E_INVALIDARG;
+      if (args->Stage >= fixed_texture_stages) return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
+      field = args->State == D3DDDITSS_COLORARG0 ? &s->fixedPixel.stages[index].color[3] : &s->fixedPixel.stages[index].alpha[3];
+      fixedField = true;
+      break;
    case D3DDDITSS_MAXANISOTROPY:
       if (!value || value > std::max(1u, UINT(dev->slot.state->caps->maxSamplerAnisotropy))) return E_INVALIDARG;
       field = &sampling.maxAnisotropy;
@@ -807,14 +833,38 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    case D3DDDITSS_SRGBTEXTURE:
       sampling.srgb = value != 0; // View choice, not a different VkSampler.
       return S_OK;
-   case D3DDDITSS_TEXCOORDINDEX: case D3DDDITSS_TEXTURETRANSFORMFLAGS:
-      return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDITSS_RESULTARG: return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
+   case D3DDDITSS_TEXCOORDINDEX:
+      if (args->Stage >= fixed_texture_stages) return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
+      if (value >= fixed_texture_stages) return D3DERR_NOTAVAILABLE;
+      if (s->coordinateIndex[index] != value) { s->coordinateIndex[index] = value; s->fixedVertexDirty = true; }
+      return S_OK;
+   case D3DDDITSS_TEXTURETRANSFORMFLAGS:
+      if (args->Stage >= fixed_texture_stages) return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
+      if ((value & ~0x107u) || (value & 7) > 4 ||
+          ((value & D3DTTFF_PROJECTED) && (value & 7) == 1)) return D3DERR_NOTAVAILABLE;
+      if (s->textureTransforms[index] != value) {
+         s->textureTransforms[index] = value;
+         s->fixedPixelDirty = true;
+         s->fixedVertexDirty = true;
+         const uint32_t mask = 1u << index;
+         const uint32_t projected = (value & D3DTTFF_PROJECTED) ? mask : 0u;
+         if ((dev->projectedSamplers & mask) != projected) {
+            dev->projectedSamplers = (dev->projectedSamplers & ~mask) | projected;
+            dev->samplerBindingDirty[uint32_t(ShaderStage::Pixel)] |= mask;
+         }
+      }
+      return S_OK;
+   case D3DDDITSS_RESULTARG:
+      if (args->Stage >= fixed_texture_stages) return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
+      if (value != D3DTA_CURRENT && value != D3DTA_TEMP) return D3DERR_NOTAVAILABLE;
+      field = &s->fixedPixel.stages[index].result;
+      fixedField = true;
+      break;
    default: return D3DERR_NOTAVAILABLE;
    }
    if (*field != value) {
       *field = value;
-      if (args->State <= D3DDDITSS_ALPHAARG2) s->constantsDirty = true;
+      if (fixedField) s->fixedPixelDirty = true;
       else sampling.dirty = true;
    }
    return S_OK;
@@ -899,50 +949,6 @@ static HRESULT programmable_textures(LegacyDevice *dev, DrawState &s, Shader *ve
    return S_OK;
 }
 
-static HRESULT texture_pipeline(LegacyDevice *dev, DrawState &s)
-{
-   HRESULT hr = texture_sampler(dev, s.samplers[0], dev->sampled[0], STAGE_PS, 0);
-   if (FAILED(hr)) return hr;
-   if (!s.textureVsReady) {
-      if (FAILED(create_color_shader(dev, STAGE_VS, texture_vs, s.textureVs, texture_vs_in, texture_vs_out)))
-         return dev->error;
-      s.textureVsReady = true;
-   }
-   if (!s.texturePsReady) {
-      if (FAILED(create_color_shader(dev, STAGE_PS, texture_ps, s.texturePs, texture_ps_in, texture_ps_out)))
-         return dev->error;
-      s.texturePsReady = true;
-   }
-   auto &table = dev->graphics;
-   const auto h = dev->handle();
-   if (!s.constantsReady) {
-      constexpr UINT bytes = sizeof(s.stage);
-      D3D10DDI_MIPINFO mip{bytes, 1, 1, bytes, 1, 1};
-      D3D10DDIARG_CREATERESOURCE desc{};
-      desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
-      desc.Usage = D3D10_DDI_USAGE_DYNAMIC;
-      desc.BindFlags = D3D10_DDI_BIND_CONSTANT_BUFFER;
-      desc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE;
-      desc.pMipInfoList = &mip;
-      desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
-      table.pfnCreateResource(h, &desc, {s.constants}, {});
-      if (FAILED(dev->error)) return dev->error;
-      s.constantsReady = true;
-   }
-   D3D10DDI_HRESOURCE constants{s.constants};
-   if (s.constantsDirty) {
-      D3D10DDI_MAPPED_SUBRESOURCE mapped{};
-      table.pfnDynamicConstantBufferMapDiscard(h, constants, 0, D3D10_DDI_MAP_WRITE_DISCARD, 0, &mapped);
-      if (FAILED(dev->error)) return dev->error;
-      std::memcpy(mapped.pData, &s.stage, sizeof(s.stage));
-      table.pfnDynamicConstantBufferUnmap(h, constants, 0);
-      if (FAILED(dev->error)) return dev->error;
-      s.constantsDirty = false;
-   }
-   table.pfnPsSetConstantBuffers(h, 0, 1, &constants);
-   return dev->error;
-}
-
 static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes)
 {
    if (bytes <= s.capacity)
@@ -967,27 +973,6 @@ static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes)
    return dev->error;
 }
 
-static ColorVertex transform(const BYTE *source, const DrawState &s)
-{
-   float position[4];
-   std::memcpy(position, source + s.decl->position, sizeof(position));
-   const auto &v = s.viewport;
-   const float w = position[3] == 0.0f ? 1.0f : 1.0f / position[3];
-   // D3D9 sample centers lie on integers; Vulkan centers lie half a pixel further in.
-   const float x = (position[0] - float(v.X) + 0.5f) * (2.0f / float(v.Width)) - 1.0f;
-   const float y = 1.0f - (position[1] - float(v.Y) + 0.5f) * (2.0f / float(v.Height));
-   const float interval = s.depthRange.MaxZ - s.depthRange.MinZ;
-   const float z = interval > 0 ? (position[2] - s.depthRange.MinZ) / interval : 0.0f;
-   uint32_t argb = UINT32_MAX;
-   if (s.decl->diffuse != UINT_MAX)
-      std::memcpy(&argb, source + s.decl->diffuse, sizeof(argb));
-   const uint32_t rgba = (argb & 0xff00ff00u) | ((argb >> 16) & 0xffu) | ((argb & 0xffu) << 16);
-   ColorVertex result{x*w, y*w, z*w, w, rgba, {}};
-   if (s.decl->texcoord != UINT_MAX)
-      std::memcpy(result.uv, source + s.decl->texcoord, sizeof(float) * std::min(2u, s.decl->coordFloats));
-   return result;
-}
-
 struct IndexSpan {
    const BYTE *data;
    uint64_t start;
@@ -995,6 +980,55 @@ struct IndexSpan {
    UINT size, minimum, vertices;
    Surface *buffer = nullptr; // Only owned resource indices can reuse GPU storage.
 };
+
+static HRESULT prepare_fixed_sources(LegacyDevice *dev, DrawState &s, UINT shaderMask)
+{
+   try {
+      const auto snapshot = [](FixedShader &fixed, const std::vector<uint32_t> &code, ShaderStage stage) {
+         if (fixed.source && fixed.source->code() == code) return S_OK;
+         ShaderError error;
+         auto source = ShaderSource::snapshot(code.data(), code.size() * sizeof(uint32_t), stage, error);
+         if (!source) return D3DERR_NOTAVAILABLE;
+         fixed.source = std::move(source);
+         return S_OK;
+      };
+      s.fixedPixelDirty |= ((s.previousFixedMask ^ shaderMask) & 1u) != 0;
+      s.previousFixedMask = shaderMask;
+      const bool legacyProjection = legacy_pixel_projection(dev);
+      s.fixedVertexDirty |= s.previousLegacyProjection != legacyProjection;
+      s.previousLegacyProjection = legacyProjection;
+      if (!(shaderMask & 1) && s.fixedVertexDirty) {
+         auto key = s.decl->fixedVertex;
+         key.coordinateIndex = s.coordinateIndex;
+         if (legacyProjection)
+            for (UINT i = 0; i < fixed_texture_stages; ++i)
+               if (s.textureTransforms[i] & D3DTTFF_PROJECTED)
+                  key.projected[i] = (s.textureTransforms[i] & 7u) ? s.textureTransforms[i] & 7u : 4u;
+         const HRESULT hr = snapshot(s.fixedShaders[0], fixed_transformed_vertex_code(key), ShaderStage::Vertex);
+         if (FAILED(hr)) return hr;
+         s.fixedVertexDirty = false;
+      }
+      if (!(shaderMask & 2) && s.fixedPixelDirty) {
+         auto key = s.fixedPixel;
+         for (UINT i = 0; i < fixed_texture_stages; ++i) {
+            const auto *texture = dev->sampled[i];
+            key.stages[i].dimension = texture ? texture->textureDimension() + 2 : 0;
+            const UINT count = s.textureTransforms[i] & 7u;
+            key.stages[i].projected = (s.textureTransforms[i] & D3DTTFF_PROJECTED) ?
+               ((shaderMask & 1) || !count ? 4u : count) : 0;
+         }
+         const HRESULT hr = snapshot(s.fixedShaders[1], fixed_pixel_code(key), ShaderStage::Pixel);
+         if (FAILED(hr)) return hr;
+         s.fixedPixelDirty = false;
+      }
+      for (UINT stage = 0; stage < 2; ++stage) {
+         s.fixedShaders[stage].constants = s.fixedConstants[stage].data();
+         s.fixedShaders[stage].constantBytes = sizeof(s.fixedConstants[stage]);
+         s.fixedShaders[stage].constantVersion = s.fixedVersions[stage];
+      }
+      return S_OK;
+   } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
+}
 
 static bool valid_span(const BYTE *data, uint64_t bytes, uint64_t start, uint64_t length)
 {
@@ -1010,8 +1044,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    // Keep all stream lookups, snapshots and bindings under the caller's DDI scope.
    if (!primitives) return S_OK;
    const UINT shaderMask = programmable_shader_mask(dev);
-   if (shaderMask && shaderMask != 3) return D3DERR_NOTAVAILABLE;
-   const bool programmable = shaderMask == 3;
+   const bool nativeVertex = (shaderMask & 1) != 0;
    DrawState *s = dev->draw;
    if (!dev->targets[0] || dev->targets[0]->subLocked(dev->targetSubresources[0]) || !s || !s->decl) return D3DERR_INVALIDCALL;
    // Bindings may be changed one at a time; validate the assembled draw set.
@@ -1024,8 +1057,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->targets[0]->subWidth(dev->targetSubresources[0]) ||
        dev->depthTarget->height < dev->targets[0]->subHeight(dev->targetSubresources[0]) ||
        dev->depthTarget->samples != dev->targets[0]->samples)) return D3DERR_INVALIDCALL;
-   if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
-   if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
+   if (s->indexedInstances && (!nativeVertex || !indices)) return D3DERR_NOTAVAILABLE;
+   if (s->decl->positionT == nativeVertex)
       return D3DERR_NOTAVAILABLE;
    if (primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
       return D3DERR_NOTAVAILABLE;
@@ -1043,23 +1076,21 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    }
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
-   const bool textured = !programmable && dev->sampled[0] && s->stage.color[0] != D3DTOP_DISABLE;
-   ElementLayout *layout = textured ? &s->textureLayout : &s->layout;
-   UINT nullSlot = UINT_MAX;
-   uint32_t streamMask = 1;
-   const std::array<UINT, max_vertex_streams> *extents = &s->decl->extent;
-   HRESULT hr;
-   if (programmable) {
-      Shader *vertex, *pixel;
-      NativeLayout *native = nullptr;
-      hr = prepare_programmable_shaders(dev, &vertex, &pixel);
-      if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
+   if (shaderMask != 3) {
+      const HRESULT hr = prepare_fixed_sources(dev, *s, shaderMask);
       if (FAILED(hr)) return hr;
-      layout = &native->layout; nullSlot = native->nullSlot;
-      streamMask = native->streamMask; extents = &native->extent;
-      if ((streamMask & s->instanceMask) && !s->indexedInstances) return D3DERR_INVALIDCALL;
-      hr = programmable_textures(dev, *s, vertex, pixel);
-   } else hr = textured ? texture_pipeline(dev, *s) : color_shaders(dev, *s);
+   }
+   Shader *vertex, *pixel;
+   NativeLayout *native = nullptr;
+   HRESULT hr = prepare_programmable_shaders(dev, &vertex, &pixel, shaderMask == 3 ? nullptr : s->fixedShaders);
+   if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
+   if (FAILED(hr)) return hr;
+   auto *layout = &native->layout;
+   const UINT nullSlot = native->nullSlot;
+   const uint32_t streamMask = native->streamMask;
+   const auto *extents = &native->extent;
+   if ((streamMask & s->instanceMask) && !s->indexedInstances) return D3DERR_INVALIDCALL;
+   hr = programmable_textures(dev, *s, vertex, pixel);
    if (FAILED(hr)) return hr;
 
    struct Source {
@@ -1067,14 +1098,13 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       UINT offset = 0, records = 0;
       bool resident = false, instance = false;
    } sources[max_vertex_streams];
-   bool allResident = programmable;
+   bool allResident = true;
    for (uint32_t mask = streamMask; mask; mask &= mask - 1) {
       const UINT slot = __builtin_ctz(mask), extent = (*extents)[slot];
       auto &stream = s->streams[slot]; auto &source = sources[slot];
       source.instance = (s->instanceMask & (1u << slot)) != 0;
       source.records = source.instance ? (s->instances - 1) / s->divisors[slot] + 1 : count;
       if (stream.stride && stream.stride < extent) return D3DERR_INVALIDCALL;
-      if (programmable && extent > 2048) return D3DERR_NOTAVAILABLE;
       source.data = stream.stream;
       uint64_t bytes = UINT64_MAX; // SetStreamSourceUm has no allocation size.
       Surface *buffer = dev->vertexStreams[slot];
@@ -1094,7 +1124,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       if (offset < 0 || !valid_span(source.data, bytes, uint64_t(offset), span)) return E_INVALIDARG;
       source.data += size_t(offset);
       const uint64_t residentOffset = uint64_t(stream.streamOffset) + uint64_t(offset);
-      source.resident = programmable && buffer && !buffer->external && !buffer->locked &&
+      source.resident = !(native->packedStreams & (1u << slot)) && buffer && !buffer->external && !buffer->locked &&
          resident_vertex_range(buffer->width, stream.stride, residentOffset);
       if (source.resident) source.offset = UINT(residentOffset);
       if (!source.instance) allResident &= source.resident;
@@ -1117,7 +1147,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    D3D10DDI_HRESOURCE vertices[max_vertex_streams]{};
    UINT strides[max_vertex_streams]{}, starts[max_vertex_streams]{};
    for (uint32_t mask = streamMask; mask; mask &= mask - 1) {
-      const UINT slot = __builtin_ctz(mask), extent = (*extents)[slot];
+      const UINT slot = __builtin_ctz(mask);
       auto &stream = s->streams[slot]; const auto &source = sources[slot];
       if (source.resident && (source.instance || !indices || residentIndexed)) {
          Surface *buffer = dev->vertexStreams[slot];
@@ -1127,7 +1157,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       } else {
          // Borrowed/locked/wide-stride data retains per-draw ownership. An
          // indexed fallback snapshots every used stream in the same index order.
-         const UINT uploadStride = programmable ? extent : sizeof(ColorVertex);
+         const UINT uploadStride = native->uploadExtent[slot];
          const uint64_t uploadBytes = uint64_t(source.records) * uploadStride;
          if (uploadBytes > UINT_MAX) return E_OUTOFMEMORY;
          if (FAILED(vertex_buffer(dev, stream, UINT(uploadBytes)))) return dev->error;
@@ -1146,8 +1176,15 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
                vertex = value - minimum;
             }
             const BYTE *input = source.data + size_t(vertex) * stream.stride;
-            if (programmable) std::memcpy(out + size_t(i) * uploadStride, input, uploadStride);
-            else reinterpret_cast<ColorVertex *>(out)[i] = transform(input, *s);
+            auto *destination = out + size_t(i) * uploadStride;
+            if (!(native->packedStreams & (1u << slot))) std::memcpy(destination, input, uploadStride);
+            else {
+               for (UINT element = 0; element < layout->count; ++element) {
+                  const auto &attribute = layout->elements[element];
+                  if (attribute.InputSlot != slot) continue;
+                  std::memcpy(destination + attribute.AlignedByteOffset, input + native->sourceOffset[element], native->elementBytes[element]);
+               }
+            }
          }
          table.pfnDynamicIABufferUnmap(h, vertices[slot], 0);
          if (FAILED(dev->error)) return dev->error;
@@ -1157,10 +1194,6 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (residentIndexed) {
       hr = prepare_buffer(indexBuffer);
       if (FAILED(hr)) return hr;
-   }
-   if (!programmable) {
-      table.pfnVsSetShader(h, {textured ? s->textureVs : s->vs});
-      table.pfnPsSetShader(h, {textured ? s->texturePs : s->ps});
    }
    table.pfnIaSetInputLayout(h, {layout});
    // Missing inputs use a spare zero binding; real stream zero is not reserved.
@@ -1177,14 +1210,14 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const auto &v = s->viewport;
    // D3D9 pixel centers differ by half a pixel. Shift the viewport, not every
    // vertex shader: no correction instructions, private CBV, or VS recompile.
-   // POSITIONT already receives this shift in the existing CPU transform.
-   const float center = programmable ? 0.5f : 0.0f;
+   // Generated POSITIONT shaders undo the viewport without another half-pixel shift.
+   const float center = 0.5f;
    D3D10_DDI_VIEWPORT viewport{float(v.X) + center, float(v.Y) + center, float(v.Width), float(v.Height),
                                s->depthRange.MinZ, s->depthRange.MaxZ};
    table.pfnSetViewports(h, 1, 0, &viewport);
    RECT area = s->scissor;
    RasterizerState *raster = &s->raster;
-   if (programmable) {
+   {
       // Preserve integer viewport bounds even when API scissoring is disabled;
       // the shifted Vulkan viewport must not cover an extra edge pixel.
       area = {LONG(v.X), LONG(v.Y), LONG(v.X + v.Width), LONG(v.Y + v.Height)};
@@ -1273,13 +1306,6 @@ void destroy_draw_state(LegacyDevice *dev)
       if (stream.capacity) table.pfnDestroyResource(h, {stream.vertices});
    for (auto &sampler : s->samplers)
       if (sampler.ready) table.pfnDestroySampler(h, {&sampler.sampler});
-   if (s->constantsReady) table.pfnDestroyResource(h, {s->constants});
-   if (s->texturePsReady) table.pfnDestroyShader(h, {s->texturePs});
-   if (s->textureVsReady) table.pfnDestroyShader(h, {s->textureVs});
-   if (s->psReady)
-      table.pfnDestroyShader(h, {s->ps});
-   if (s->vsReady)
-      table.pfnDestroyShader(h, {s->vs});
    while (s->declarations)
       delete_decl(dev, s->declarations);
    delete s;

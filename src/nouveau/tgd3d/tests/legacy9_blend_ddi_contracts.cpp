@@ -16,32 +16,60 @@ template<typename T> struct Noop;
 template<typename R, typename... A> struct Noop<R(APIENTRY *)(A...)> {
    static R APIENTRY call(A...) { if constexpr (!std::is_void_v<R>) return R{}; }
 };
-alignas(16) BYTE mappedVertices[512];
+alignas(16) BYTE mappedVertices[4096];
 UINT drawCalls;
 }
 
 void legacy9_blend_ddi_contracts()
 {
+   Adapter adapter;
    Device device;
+   device.adapter = &adapter;
+   device.caps = &adapter.vk.caps;
+   adapter.vk.caps.cbSlots = D3D_CB_SLOTS;
+   adapter.vk.caps.scalarBlockLayout = true;
+   adapter.vk.shaderProgramInterning = true;
+   adapter.vk.graphicsShaderShortcut = true;
+   device.vkdev = (VkDevice)(uintptr_t)1;
+   device.fence = (VkSemaphore)(uintptr_t)1;
+   device.vk.CreateShadersEXT = [](VkDevice, uint32_t count, const VkShaderCreateInfoEXT *info,
+                                  const VkAllocationCallbacks *, VkShaderEXT *out) VKAPI_CALL {
+      CHECK(count == 1 && info->codeType == VK_SHADER_CODE_TYPE_SPIRV_EXT && info->codeSize > 20);
+      *out = (VkShaderEXT)(uintptr_t)1; return VK_SUCCESS;
+   };
+   device.vk.DestroyShaderEXT = [](VkDevice, VkShaderEXT, const VkAllocationCallbacks *) VKAPI_CALL {};
+   device.vk.GetShaderBinaryDataEXT = [](VkDevice, VkShaderEXT, size_t *, void *) VKAPI_CALL { return VK_ERROR_FEATURE_NOT_PRESENT; };
+   device.vk.GetSemaphoreCounterValue = [](VkDevice, VkSemaphore, uint64_t *value) VKAPI_CALL { *value = 0; return VK_SUCCESS; };
    LegacyDevice legacy;
    legacy.slot.state = &device;
    state_fill_table(&legacy.graphics);
+   shader_fill_table(&legacy.graphics);
    D3DDDI_DEVICEFUNCS table{};
    install_draw_functions(&table);
    auto &graphics = legacy.graphics;
 #define NOOP(n) graphics.n = Noop<decltype(graphics.n)>::call
-   NOOP(pfnCreateVertexShader);
-   NOOP(pfnCreatePixelShader);
-   NOOP(pfnDestroyShader);
    NOOP(pfnVsSetShader);
    NOOP(pfnPsSetShader);
-   NOOP(pfnCreateResource);
-   NOOP(pfnDestroyResource);
    NOOP(pfnIaSetVertexBuffers);
    NOOP(pfnDynamicIABufferUnmap);
+   NOOP(pfnDynamicConstantBufferUnmap);
 #undef NOOP
+   graphics.pfnCreateResource = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_CREATERESOURCE *desc,
+                                   D3D10DDI_HRESOURCE out, D3D10DDI_HRTRESOURCE) APIENTRY {
+      CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_BUFFER && desc->pMipInfoList[0].TexelWidth <= sizeof(mappedVertices));
+      auto *res = new (out.pDrvPrivate) Resource{};
+      res->dev = D(h); res->kind = ResKind::Buffer; res->dim = D3D10DDIRESOURCE_BUFFER;
+      res->size = desc->pMipInfoList[0].TexelWidth; res->bind = desc->BindFlags;
+   };
+   graphics.pfnDestroyResource = [](D3D10DDI_HDEVICE h, D3D10DDI_HRESOURCE handle) APIENTRY {
+      auto *res = static_cast<Resource *>(handle.pDrvPrivate);
+      for (auto &stage : D(h)->stage)
+         for (auto &cb : stage.cb) if (cb == res) cb = nullptr;
+      res->~Resource();
+   };
    graphics.pfnDynamicIABufferMapDiscard = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE, UINT,
       D3D10_DDI_MAP, UINT, D3D10DDI_MAPPED_SUBRESOURCE *mapped) APIENTRY { mapped->pData = mappedVertices; };
+   graphics.pfnDynamicConstantBufferMapDiscard = graphics.pfnDynamicIABufferMapDiscard;
    graphics.pfnDraw = [](D3D10DDI_HDEVICE handle, UINT count, UINT first) APIENTRY {
       CHECK(D(handle)->blend && count == 3 && first == 0);
       ++drawCalls;
@@ -167,7 +195,10 @@ void legacy9_blend_ddi_contracts()
    legacy.targets[1] = nullptr;
    draw_target_changed(&legacy, 1);
    CHECK(bound->desc.RenderTargetWriteMask[1] == 1); // Inactive target state survives unbinding.
+   destroy_shader_state(&legacy);
    destroy_draw_state(&legacy);
+   retire(&device, true);
+   CHECK(device.shaderPrograms.empty() && !device.retiredShaderPrograms);
    CHECK(!legacy.draw && !device.blend && !device.rasterizer && !device.depthStencil && !device.inputLayout);
    std::puts("PASS: D3D9 blend DDI mutation, draw binding, dedup, rejection and teardown (CPU substitutes)");
 }

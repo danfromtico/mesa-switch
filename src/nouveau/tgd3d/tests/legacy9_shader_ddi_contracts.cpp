@@ -901,7 +901,10 @@ void native_draw_controls()
    CHECK(t.pfnSetVertexShaderDecl(device, (HANDLE)(uintptr_t)0xdead) == E_INVALIDARG);
    CHECK(t.pfnDeleteVertexShaderDecl(device, (HANDLE)(uintptr_t)0xdead) == E_INVALIDARG);
    CHECK(t.pfnSetPixelShader(device, nullptr) == S_OK);
-   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE);
+   f.io.expected = source;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK); // Native VS + generated fixed PS.
+   CHECK(f.device.stage[STAGE_VS].cb[UINT(ShaderBuffer::Float)] == vsFloat &&
+      !std::memcmp(f.io.memory.at(vsFloat).data(), scale, sizeof(scale)));
    CHECK(t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK && !f.device.inputLayout);
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL);
@@ -912,10 +915,12 @@ void native_draw_controls()
    CHECK(t.pfnCreateVertexShaderDecl(device, &wideDecl, &wide) == S_OK);
    CHECK(t.pfnSetVertexShaderDecl(device, wideDecl.ShaderHandle) == S_OK);
    std::vector<BYTE> wideSource(3 * 8192);
+   for (UINT i = 0; i < 3; ++i) std::memcpy(wideSource.data() + 8192 * i + 4096, source.data() + 3 * i, 12);
    D3DDDIARG_SETSTREAMSOURCEUM wideStream{0, 8192};
    CHECK(t.pfnSetStreamSourceUm(device, &wideStream, wideSource.data()) == S_OK);
    const UINT beforeWide = f.io.draws;
-   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE && f.io.draws == beforeWide);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.draws == beforeWide + 1);
+   CHECK(f.device.inputLayout->elements[0].AlignedByteOffset == 0 && f.device.vb[0].stride == 12);
    CHECK(t.pfnDeleteVertexShaderDecl(device, wideDecl.ShaderHandle) == S_OK);
 }
 
@@ -1959,6 +1964,111 @@ void native_triangle_fans()
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_INVALIDCALL && f.io.draws==draws);
 }
 
+void native_fixed_stages()
+{
+   NativeFixture f;
+   auto &t=f.table;const HANDLE device=&f.legacy;
+   const FLOAT positions[][4]{{8,8,.5f,1},{8,48,.5f,.5f},{64,8,.5f,2}};
+   auto *vb=native_buffer(f,positions,sizeof(positions));
+   D3DDDIARG_SETSTREAMSOURCE stream{0,vb,0,16};CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
+   f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT count,UINT start) APIENTRY {
+      auto *d=D(h);CHECK(count==3 && !start && d->stage[STAGE_VS].shader && d->stage[STAGE_PS].shader);
+      CHECK(d->stage[STAGE_VS].shader->legacy && d->stage[STAGE_PS].shader->legacy);
+      CHECK(d->inputLayout && d->inputLayout->count==1 && d->vb[0].stride==16 && !d->vb[0].offset);
+      ++nativeIo->draws;
+   };
+   HANDLE declarations[2]{};
+   for(UINT transformed=0;transformed<2;++transformed) {
+      const D3DDDIVERTEXELEMENT e{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,
+         BYTE(transformed?D3DDECLUSAGE_POSITIONT:D3DDECLUSAGE_POSITION),0};
+      D3DDDIARG_CREATEVERTEXSHADERDECL c{};c.NumVertexElements=1;
+      CHECK(t.pfnCreateVertexShaderDecl(device,&c,&e)==S_OK);declarations[transformed]=c.ShaderHandle;
+   }
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x03000005,0xc00f0000,0x90e40000,0xa0e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&p,ps)==S_OK);
+   FLOAT vData[]{1,2,3,4},pData[]{.25f,.5f,.75f,1};
+   const D3DDDIARG_SETVERTEXSHADERCONST vc{0,1};const D3DDDIARG_SETPIXELSHADERCONST pc{0,1};
+   CHECK(t.pfnSetVertexShaderConst(device,&vc,vData)==S_OK && t.pfnSetPixelShaderConst(device,&pc,pData)==S_OK);
+   const auto bind=[&](bool nativeVs,bool nativePs) {
+      CHECK(t.pfnSetVertexShaderDecl(device,declarations[nativeVs?0:1])==S_OK);
+      CHECK(t.pfnSetVertexShaderFunc(device,nativeVs?v.ShaderHandle:nullptr)==S_OK);
+      CHECK(t.pfnSetPixelShader(device,nativePs?p.ShaderHandle:nullptr)==S_OK);
+   };
+   const auto stage=[&](UINT index,D3DDDITEXTURESTAGESTATETYPE state,UINT value) {
+      const D3DDDIARG_TEXTURESTAGESTATE s{index,state,value};return t.pfnSetTextureStageState(device,&s);
+   };
+   const auto factor=[&](UINT color) {const D3DDDIARG_RENDERSTATE s{D3DDDIRS_TEXTUREFACTOR,color};return t.pfnSetRenderState(device,&s);};
+   const D3DDDIARG_DRAWPRIMITIVE draw{D3DPT_TRIANGLELIST,0,1};
+   const auto render=[&] {return t.pfnDrawPrimitive(device,&draw,nullptr);};
+   bind(true,true);CHECK(render()==S_OK);
+   auto *nativeVs=f.device.stage[STAGE_VS].shader;
+   auto *appV=f.device.stage[STAGE_VS].cb[0],*appP=f.device.stage[STAGE_PS].cb[0];
+   CHECK(appV && appP && !std::memcmp(f.io.memory.at(appV).data(),vData,sizeof(vData)));
+   CHECK(!std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
+   CHECK(stage(0,D3DDDITSS_COLOROP,D3DTOP_SELECTARG1)==S_OK && stage(0,D3DDDITSS_COLORARG1,D3DTA_TFACTOR)==S_OK);
+   CHECK(stage(0,D3DDDITSS_ALPHAOP,D3DTOP_SELECTARG1)==S_OK && stage(0,D3DDDITSS_ALPHAARG1,D3DTA_TFACTOR)==S_OK);
+   CHECK(factor(0xff804020)==S_OK);bind(true,false);CHECK(render()==S_OK);
+   auto *fixedP=f.device.stage[STAGE_PS].cb[0];
+   const FLOAT firstFactor[]{128.f/255,64.f/255,32.f/255,1};
+   CHECK(fixedP && fixedP!=appP && !std::memcmp(f.io.memory.at(fixedP).data(),firstFactor,sizeof(firstFactor)));
+   CHECK(f.device.stage[STAGE_VS].shader==nativeVs && f.device.stage[STAGE_VS].cb[0]==appV);
+   bind(false,true);CHECK(render()==S_OK);
+   auto *fixedV=f.device.stage[STAGE_VS].cb[0];
+   CHECK(fixedV && fixedV!=appV && f.device.stage[STAGE_PS].cb[0]==appP);
+   const FLOAT inverse[]{2.f/96,-2.f/64,1,0,-1,1,0,0};
+   CHECK(!std::memcmp(f.io.memory.at(fixedV).data(),inverse,sizeof(inverse)));
+   CHECK(!std::memcmp(f.io.memory.at(appV).data(),vData,sizeof(vData)) && !std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
+   bind(false,false);CHECK(render()==S_OK && f.device.stage[STAGE_PS].cb[0]==fixedP && f.device.stage[STAGE_VS].cb[0]==fixedV);
+   CHECK(!f.io.vertexMaps && f.device.vb[0].buffer==static_cast<Resource *>(vb->resource().pDrvPrivate));
+   CHECK(!std::memcmp(f.io.memory.at(f.device.vb[0].buffer).data(),positions,sizeof(positions))); // No CPU position/vertex expansion.
+   const UINT compiled=creates,maps=f.io.cbMapAttempts;
+   CHECK(render()==S_OK && creates==compiled && f.io.cbMapAttempts==maps && !f.io.vertexMaps);
+   CHECK(stage(7,D3DDDITSS_COLOROP,D3DTOP_ADD)==S_OK && render()==S_OK && creates==compiled && f.io.cbMapAttempts==maps);
+   // Application float registers remain stored and dirty while a fixed stage
+   // binds its own CB0. Restoring the app must upload the saved new values.
+   vData[0]=9;pData[0]=.875f;
+   CHECK(t.pfnSetVertexShaderConst(device,&vc,vData)==S_OK && t.pfnSetPixelShaderConst(device,&pc,pData)==S_OK);
+   CHECK(render()==S_OK && f.io.cbMapAttempts==maps && creates==compiled);
+   CHECK(factor(0xff102030)==S_OK);f.io.failConstantMap=true;
+   const UINT before=f.io.draws;
+   CHECK(render()==E_OUTOFMEMORY && f.io.draws==before && f.io.cbMapAttempts==maps+1);
+   CHECK(render()==S_OK && f.io.cbMapAttempts==maps+2 && creates==compiled);
+   bind(true,true);CHECK(render()==S_OK && f.io.cbMapAttempts==maps+4);
+   CHECK(f.device.stage[STAGE_VS].cb[0]==appV && f.device.stage[STAGE_PS].cb[0]==appP);
+   CHECK(!std::memcmp(f.io.memory.at(appV).data(),vData,sizeof(vData)) && !std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
+   bind(false,false);CHECK(render()==S_OK && f.io.cbMapAttempts==maps+4 && creates==compiled);
+   const D3DDDIARG_VIEWPORTINFO viewport{4,3,48,32};CHECK(t.pfnSetViewport(device,&viewport)==S_OK && render()==S_OK);
+   CHECK(f.io.cbMapAttempts==maps+5 && creates==compiled && !f.io.vertexMaps);
+   // Eight independent combiner constants share the fixed PS bank, including
+   // TEMP writes. State-only changes must not alter the application's bank.
+   for(UINT i=0;i<8;++i) {
+      CHECK(stage(i,D3DDDITSS_COLOROP,D3DTOP_MULTIPLYADD)==S_OK);
+      CHECK(stage(i,D3DDDITSS_COLORARG0,D3DTA_CURRENT)==S_OK && stage(i,D3DDDITSS_COLORARG1,D3DTA_CONSTANT)==S_OK);
+      CHECK(stage(i,D3DDDITSS_COLORARG2,D3DTA_TFACTOR)==S_OK && stage(i,D3DDDITSS_ALPHAOP,D3DTOP_SELECTARG1)==S_OK);
+      CHECK(stage(i,D3DDDITSS_ALPHAARG1,D3DTA_CONSTANT)==S_OK && stage(i,D3DDDITSS_CONSTANT,0xff000000u|(i+1u)*0x10203u)==S_OK);
+      CHECK(stage(i,D3DDDITSS_RESULTARG,i%2?D3DTA_CURRENT:D3DTA_TEMP)==S_OK);
+   }
+   CHECK(render()==S_OK && !f.io.vertexMaps);
+   fixedP=f.device.stage[STAGE_PS].cb[0];
+   for(UINT i=0;i<8;++i) {
+      const FLOAT color[]{float(i+1)/255,float(2*(i+1))/255,float(3*(i+1))/255,1};
+      CHECK(!std::memcmp(f.io.memory.at(fixedP).data()+16*(i+1),color,sizeof(color)));
+   }
+   const UINT warmCreates=creates,warmMaps=f.io.cbMapAttempts;
+   CHECK(render()==S_OK && creates==warmCreates && f.io.cbMapAttempts==warmMaps);
+   CHECK(stage(7,D3DDDITSS_COLORARG0,7)==E_INVALIDARG);
+   CHECK(stage(7,D3DDDITSS_ALPHAOP,D3DTOP_BUMPENVMAP)==D3DERR_NOTAVAILABLE);
+   CHECK(stage(7,D3DDDITSS_RESULTARG,D3DTA_TFACTOR)==D3DERR_NOTAVAILABLE);
+   CHECK(stage(7,D3DDDITSS_TEXTURETRANSFORMFLAGS,D3DTTFF_PROJECTED|D3DTTFF_COUNT1)==D3DERR_NOTAVAILABLE);
+   CHECK(stage(7,D3DDDITSS_BUMPENVMAT00,0x7f800000)==E_INVALIDARG);
+   CHECK(stage(8,D3DDDITSS_COLOROP,D3DTOP_DISABLE)==S_OK && stage(8,D3DDDITSS_ALPHAOP,D3DTOP_SELECTARG1)==S_OK);
+   CHECK(render()==S_OK && creates==warmCreates && f.io.cbMapAttempts==warmMaps);
+   CHECK(!std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
+   for(HANDLE declaration:declarations) CHECK(t.pfnDeleteVertexShaderDecl(device,declaration)==S_OK);
+}
+
 void native_all_streams()
 {
    NativeFixture f;
@@ -2628,6 +2738,14 @@ void native_dynamic_textures()
       CHECK(render() == S_OK && f.io.samplerCreates == 1);
       bound(nullptr);
       const UINT compiled = creates;
+      CHECK(legacy_pixel_projection(&f.legacy) == (minor <= 3));
+      const UINT projectionMaps = f.io.cbMapAttempts;
+      D3DDDIARG_TEXTURESTAGESTATE projection{slot,D3DDDITSS_TEXTURETRANSFORMFLAGS,D3DTTFF_PROJECTED};
+      CHECK(t.pfnSetTextureStageState(device,&projection)==S_OK && f.legacy.projectedSamplers==(1u<<slot));
+      CHECK(render()==S_OK && word(2)==1 && f.io.cbMapAttempts==projectionMaps+1 && creates==compiled);
+      CHECK(t.pfnSetTextureStageState(device,&projection)==S_OK && render()==S_OK && f.io.cbMapAttempts==projectionMaps+1);
+      projection.Value=0;CHECK(t.pfnSetTextureStageState(device,&projection)==S_OK && render()==S_OK);
+      CHECK(!word(2) && !f.legacy.projectedSamplers && f.io.cbMapAttempts==projectionMaps+2 && creates==compiled);
       for (UINT i = 0; i < 4; ++i) {
          const UINT maps = f.io.cbMapAttempts;
          CHECK(t.pfnSetTexture(device, slot, textures[i]) == S_OK);
@@ -3106,6 +3224,7 @@ void legacy9_shader_ddi_contracts()
    native_vertex_formats();
    native_multiple_streams();
    native_triangle_fans();
+   native_fixed_stages();
    native_all_streams();
    native_instancing();
    native_depth_states();
