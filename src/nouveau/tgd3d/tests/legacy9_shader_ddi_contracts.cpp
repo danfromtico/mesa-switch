@@ -69,7 +69,8 @@ struct NativeIo {
    std::unordered_map<Resource *, std::vector<BYTE>> memory;
    std::unordered_map<Resource *, std::vector<std::vector<BYTE>>> images;
    std::unordered_map<View *, UINT> imageViews;
-   std::vector<UINT> imageUpdateSubresources;
+   std::vector<UINT> imageUpdateSubresources, imageUpdateDepthPitches;
+   std::vector<D3D10_DDI_BOX> imageUpdateBoxes;
    UINT imageCreateAttempts = 0, imageCreates = 0, imageDestroys = 0, viewCreates = 0, viewDestroys = 0;
    bool failImageCreate = false, failViewCreate = false;
    std::array<float, 9> expected{};
@@ -154,12 +155,14 @@ struct NativeFixture : Fixture {
       target.height = 64;
       target.format = DXGI_FORMAT_R8G8B8A8_UNORM;
       adapter.vk.caps.maxImageDimension2D = 16384;
+      adapter.vk.caps.maxImageDimension3D = 2048;
       legacy.target = &target;
       state_fill_table(&legacy.graphics);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
                                              D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE) APIENTRY {
          if (desc->ResourceDimension != D3D10DDIRESOURCE_BUFFER) {
-            CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE2D || desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE);
+            CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE2D || desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE ||
+                  desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE3D);
             CHECK(desc->Usage == D3D10_DDI_USAGE_DEFAULT && desc->BindFlags == D3D10_DDI_BIND_SHADER_RESOURCE);
             CHECK(desc->ArraySize == (desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE ? 6u : 1u));
             CHECK(desc->MipLevels && desc->pInitialDataUP && !desc->MapFlags && desc->SampleDesc.Count == 1);
@@ -178,6 +181,7 @@ struct NativeFixture : Fixture {
             r->kind = ResKind::Image;
             r->width = desc->pMipInfoList[0].TexelWidth;
             r->height = desc->pMipInfoList[0].TexelHeight;
+            r->depth = desc->pMipInfoList[0].TexelDepth;
             r->mips = desc->MipLevels;
             r->arraySize = desc->ArraySize;
             r->format = desc->Format;
@@ -187,9 +191,13 @@ struct NativeFixture : Fixture {
                CHECK(desc->pMipInfoList[mip].TexelWidth == width && desc->pMipInfoList[mip].TexelHeight == height);
                const auto &up = desc->pInitialDataUP[sub];
                CHECK(up.pSysMem && up.SysMemPitch >= width * 4);
-               contents[sub].resize(width * height * 4);
-               for (UINT y = 0; y < height; ++y)
-                  std::memcpy(contents[sub].data() + y * width * 4, static_cast<const BYTE *>(up.pSysMem) + y * up.SysMemPitch, width * 4);
+               const UINT depth = r->dim == D3D10DDIRESOURCE_TEXTURE3D ? std::max(1u, r->depth >> mip) : 1;
+               CHECK(desc->pMipInfoList[mip].TexelDepth == depth && (depth == 1 || up.SysMemSlicePitch >= width * height * 4));
+               contents[sub].resize(width * height * depth * 4);
+               for (UINT z = 0; z < depth; ++z)
+                  for (UINT y = 0; y < height; ++y)
+                     std::memcpy(contents[sub].data() + (z * height + y) * width * 4,
+                        static_cast<const BYTE *>(up.pSysMem) + z * up.SysMemSlicePitch + y * up.SysMemPitch, width * 4);
             }
             CHECK(nativeIo->images.emplace(r, std::move(contents)).second);
             ++nativeIo->imageCreates;
@@ -243,7 +251,9 @@ struct NativeFixture : Fixture {
          CHECK(nativeIo->images.count(r) && desc->Format == r->format && desc->ResourceDimension == r->dim);
          CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE ?
             desc->TexCube.MipLevels == r->mips && !desc->TexCube.MostDetailedMip :
-            desc->Tex2D.MipLevels == r->mips && desc->Tex2D.ArraySize == 1);
+            desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE3D ?
+               desc->Tex3D.MipLevels == r->mips && !desc->Tex3D.MostDetailedMip :
+               desc->Tex2D.MipLevels == r->mips && desc->Tex2D.ArraySize == 1);
          if (nativeIo->failViewCreate) {
             nativeIo->failViewCreate = false;
             nativeIo->owner->error = E_OUTOFMEMORY;
@@ -294,7 +304,7 @@ struct NativeFixture : Fixture {
          ++nativeIo->samplerDestroys;
       };
       legacy.graphics.pfnResourceUpdateSubresourceUP = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE h, UINT subresource,
-            const D3D10_DDI_BOX *box, const void *data, UINT pitch, UINT) APIENTRY {
+            const D3D10_DDI_BOX *box, const void *data, UINT pitch, UINT depthPitch) APIENTRY {
          const auto *r = static_cast<Resource *>(h.pDrvPrivate);
          if (r->dim == D3D10DDIRESOURCE_BUFFER) {
             CHECK(r->usage == D3D10_DDI_USAGE_DEFAULT && (r->bind == D3D10_DDI_BIND_VERTEX_BUFFER || r->bind == D3D10_DDI_BIND_INDEX_BUFFER));
@@ -320,14 +330,19 @@ struct NativeFixture : Fixture {
             return;
          }
          if (auto image = nativeIo->images.find(const_cast<Resource *>(r)); image != nativeIo->images.end()) {
-            CHECK(subresource < r->subresources() && box && data && !box->front && box->back == 1);
+            CHECK(subresource < r->subresources() && box && data);
             const UINT mip = subresource % r->mips, width = std::max(1u, r->width >> mip), height = std::max(1u, r->height >> mip);
-            CHECK(box->left >= 0 && box->top >= 0 && box->right <= LONG(width) && box->bottom <= LONG(height));
-            CHECK(box->right > box->left && box->bottom > box->top && pitch >= UINT(box->right - box->left) * 4);
-            for (LONG y = 0; y < box->bottom - box->top; ++y)
-               std::memcpy(image->second[subresource].data() + (box->top + y) * width * 4 + box->left * 4,
-                           static_cast<const BYTE *>(data) + y * pitch, (box->right - box->left) * 4);
+            const UINT depth = r->dim == D3D10DDIRESOURCE_TEXTURE3D ? std::max(1u, r->depth >> mip) : 1;
+            CHECK(box->left >= 0 && box->top >= 0 && box->front >= 0 && box->right <= LONG(width) && box->bottom <= LONG(height) && box->back <= LONG(depth));
+            CHECK(box->right > box->left && box->bottom > box->top && box->back > box->front && pitch >= UINT(box->right - box->left) * 4);
+            CHECK(box->back - box->front == 1 || depthPitch >= UINT(box->bottom - box->top - 1) * pitch + UINT(box->right - box->left) * 4);
+            for (LONG z = 0; z < box->back - box->front; ++z)
+               for (LONG y = 0; y < box->bottom - box->top; ++y)
+                  std::memcpy(image->second[subresource].data() + ((box->front + z) * height + box->top + y) * width * 4 + box->left * 4,
+                     static_cast<const BYTE *>(data) + z * depthPitch + y * pitch, (box->right - box->left) * 4);
             nativeIo->imageUpdateSubresources.push_back(subresource);
+            nativeIo->imageUpdateBoxes.push_back(*box);
+            nativeIo->imageUpdateDepthPitches.push_back(depthPitch);
             return;
          }
          CHECK(r->dim == D3D10DDIRESOURCE_TEXTURE2D && !subresource && box && data);
@@ -940,7 +955,7 @@ void native_texture_controls()
       CHECK(t.pfnCreatePixelShader(device, &unsupported, other.data()) == S_OK);
       CHECK(t.pfnSetPixelShader(device, unsupported.ShaderHandle) == S_OK);
       const UINT before = f.io.draws;
-      const HRESULT expected = dimension == 3 ? D3DERR_INVALIDCALL : D3DERR_NOTAVAILABLE;
+      const HRESULT expected = D3DERR_INVALIDCALL;
       CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == expected && f.io.draws == before);
       CHECK(t.pfnDeletePixelShader(device, unsupported.ShaderHandle) == S_OK);
    }
@@ -1145,6 +1160,268 @@ void native_cube_controls()
    CHECK(t.pfnDestroyResource(device, cube) == S_OK && !f.legacy.sampled[15] && !f.legacy.sampled[19]);
    CHECK(!f.device.stage[STAGE_PS].srv[46] && !f.device.stage[STAGE_VS].srv[10]);
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK); // Null after destruction, not a stale cube view.
+   CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+}
+
+void native_volume_controls()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   HANDLE device = &f.legacy;
+   std::array<D3DDDI_SURFACEINFO, 3> info{};
+   std::array<std::vector<BYTE>, 3> initial;
+   for (UINT mip = 0; mip < 3; ++mip) {
+      const UINT w = std::max(1u, 4u >> mip), h = std::max(1u, 3u >> mip), d = std::max(1u, 5u >> mip);
+      const UINT row = w * 4 + 4, slice = (h - 1) * row + w * 4 + 8;
+      initial[mip].assign(slice * d, 0xcc);
+      for (UINT z = 0; z < d; ++z)
+         for (UINT y = 0; y < h; ++y)
+            for (UINT x = 0; x < w; ++x)
+               std::memset(initial[mip].data() + z * slice + y * row + x * 4, BYTE(0x10 + mip * 0x20 + z * 3 + y + x), 4);
+      info[mip] = {w, h, d, initial[mip].data(), row, slice};
+   }
+   D3DDDIARG_CREATERESOURCE2 desc{};
+   desc.Format = D3DDDIFMT_A8R8G8B8;
+   desc.Pool = D3DDDIPOOL_VIDEOMEMORY;
+   desc.Flags.Texture = desc.Flags.Volume = 1;
+   desc.MipLevels = desc.SurfCount = 3;
+   desc.pSurfList = info.data();
+   desc.Flags.CubeMap = 1;
+   CHECK(t.pfnCreateResource2(device, &desc) == E_INVALIDARG && !f.io.imageCreateAttempts);
+   desc.Flags.CubeMap = 0;
+   --desc.SurfCount;
+   CHECK(t.pfnCreateResource2(device, &desc) == E_INVALIDARG && !f.io.imageCreateAttempts);
+   ++desc.SurfCount;
+   info[2].Depth = 2;
+   CHECK(t.pfnCreateResource2(device, &desc) == E_INVALIDARG && !f.io.imageCreateAttempts);
+   info[2].Depth = 1;
+   info[0].SysMemSlicePitch = 55; // Last addressed row needs 56 bytes, excluding trailing row padding.
+   CHECK(t.pfnCreateResource2(device, &desc) == E_INVALIDARG && !f.io.imageCreateAttempts);
+   info[0].SysMemSlicePitch = 64;
+   f.io.failImageCreate = true;
+   CHECK(t.pfnCreateResource2(device, &desc) == E_OUTOFMEMORY && f.io.images.empty() && !f.legacy.surfaces);
+   f.io.failViewCreate = true;
+   CHECK(t.pfnCreateResource2(device, &desc) == E_OUTOFMEMORY && f.io.images.empty() && f.io.imageCreates == f.io.imageDestroys);
+   CHECK(t.pfnCreateResource2(device, &desc) == S_OK);
+   auto *volume = static_cast<Surface *>(desc.hResource);
+   auto *image = static_cast<Resource *>(volume->resource().pDrvPrivate);
+   auto *view = reinterpret_cast<View *>(volume->view);
+   auto &pixels = f.io.images.at(image);
+   CHECK(volume->volume && !volume->cube && volume->subresources() == 3 && image->arraySize == 1 && image->depth == 5);
+   CHECK(f.io.imageViews.at(view) == D3D10DDIRESOURCE_TEXTURE3D);
+   for (UINT mip = 0; mip < 3; ++mip) {
+      const auto &level = volume->texture[mip];
+      CHECK(level.depth == std::max(1u, 5u >> mip) && level.slicePitch == level.pitch * level.height && level.owned);
+      for (UINT z = 0; z < level.depth; ++z)
+         for (UINT y = 0; y < level.height; ++y)
+            CHECK(!std::memcmp(pixels[mip].data() + z * level.slicePitch + y * level.pitch,
+               initial[mip].data() + z * info[mip].SysMemSlicePitch + y * info[mip].SysMemPitch, level.pitch));
+      CHECK(!std::memcmp(level.bytes, pixels[mip].data(), pixels[mip].size()));
+   }
+   initial[0][0] = 0;
+   CHECK(volume->texture[0].bytes[0] == 0x10 && pixels[0][0] == 0x10); // Owned VIDEO storage.
+
+   const UINT vs[]{0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x80000005, 0xe00f0001,
+      0x0200001f, 0xa0000000, 0xa00f0803,
+      0x0300005f, 0x800f0000, 0xa0e40000, 0xa0e40803,
+      0x02000001, 0xe00f0000, 0x90e40000, 0x02000001, 0xe00f0001, 0x80e40000, 0xffff};
+   const UINT ps[]{0xffff0300,
+      0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, 0xa0000000, 0xa00f080f,
+      0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
+      0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   const D3DDDIVERTEXELEMENT element{0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
+   decl.NumVertexElements = 1;
+   CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK && t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   f.io.expected = {-1, -1, 0.5f, 1, -1, 0.5f, 0, 1, 0.5f};
+   const auto vertices = f.io.expected;
+   D3DDDIARG_SETSTREAMSOURCEUM stream{0, 12};
+   CHECK(t.pfnSetStreamSourceUm(device, &stream, vertices.data()) == S_OK);
+   const FLOAT coordinates[]{0.25f, 0.5f, 0.75f, 0}, tint[]{0.5f, 0.25f, 0.75f, 1};
+   D3DDDIARG_SETVERTEXSHADERCONST vc{0, 1};
+   D3DDDIARG_SETPIXELSHADERCONST pc{0, 1};
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, coordinates) == S_OK && t.pfnSetPixelShaderConst(device, &pc, tint) == S_OK);
+   D3DDDIARG_DRAWPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.PrimitiveCount = 1;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && !f.device.stage[STAGE_PS].srv[47]);
+   CHECK(t.pfnSetTexture(device, 15, volume) == S_OK && t.pfnSetTexture(device, 20, volume) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.device.stage[STAGE_PS].srv[47] == view && f.device.stage[STAGE_VS].srv[11] == view);
+   CHECK(!f.device.stage[STAGE_PS].srv[45] && !f.device.stage[STAGE_PS].srv[46] && !f.device.stage[STAGE_VS].srv[9] && !f.device.stage[STAGE_VS].srv[10]);
+   auto *floatBank = f.device.stage[STAGE_PS].cb[UINT(ShaderBuffer::Float)];
+   CHECK(floatBank && !std::memcmp(f.io.memory.at(floatBank).data(), tint, sizeof(tint)));
+   const UINT compiled = creates, maps = f.io.cbMapAttempts, uploads = f.io.textureUploads, samplers = f.io.samplerCreates;
+   CHECK(t.pfnSetTexture(device, D3DVERTEXTEXTURESAMPLER3, volume) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(creates == compiled && f.io.cbMapAttempts == maps && f.io.textureUploads == uploads && f.io.samplerCreates == samplers);
+   for (UINT type : {0x90000000u, 0x98000000u}) {
+      std::vector<UINT> wrong(std::begin(ps), std::end(ps));
+      wrong[5] = type;
+      D3DDDIARG_CREATEPIXELSHADER other{UINT(wrong.size() * 4)};
+      CHECK(t.pfnCreatePixelShader(device, &other, wrong.data()) == S_OK && t.pfnSetPixelShader(device, other.ShaderHandle) == S_OK);
+      const UINT before = f.io.draws;
+      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL && f.io.draws == before);
+      CHECK(t.pfnDeletePixelShader(device, other.ShaderHandle) == S_OK);
+   }
+   CHECK(t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+
+   D3DDDIARG_LOCK lock{};
+   lock.hResource = volume;
+   lock.SubResourceIndex = 1;
+   lock.Flags.ReadOnly = 1;
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   auto write = lock;
+   write.SubResourceIndex = 0;
+   write.Flags.ReadOnly = 0;
+   write.Flags.BoxValid = 1;
+   write.Box = {1, 1, 3, 3, 2, 5};
+   CHECK(t.pfnLock(device, &write) == S_OK && volume->lockedLevels == 2 && write.Pitch == 16 && write.SlicePitch == 48);
+   CHECK(write.pSurfData == volume->texture[0].bytes + 2 * 48 + 16 + 4);
+   for (UINT z = 0; z < 3; ++z)
+      for (UINT y = 0; y < 2; ++y)
+         std::memset(static_cast<BYTE *>(write.pSurfData) + z * write.SlicePitch + y * write.Pitch, 0xe4, 8);
+   const auto beforePending = pixels[0];
+   const UINT beforeLocked = f.io.draws;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL && f.io.draws == beforeLocked);
+   D3DDDIARG_UNLOCK unlock{};
+   unlock.hResource = volume;
+   f.io.failTextureUpload = true;
+   CHECK(t.pfnUnlock(device, &unlock) == E_OUTOFMEMORY && volume->needsTextureUpload && pixels[0] == beforePending);
+   unlock.SubResourceIndex = 1;
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK);
+   write.Box = {0, 0, 1, 1, 0, 1};
+   CHECK(t.pfnLock(device, &write) == S_OK);
+   std::memset(write.pSurfData, 0xd1, 4);
+   unlock.SubResourceIndex = 0;
+   f.io.failTextureUpload = true;
+   CHECK(t.pfnUnlock(device, &unlock) == E_OUTOFMEMORY && pixels[0] == beforePending);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && !volume->needsTextureUpload);
+   const auto &unionBox = f.io.imageUpdateBoxes.back();
+   CHECK(!unionBox.left && !unionBox.top && !unionBox.front && unionBox.right == 3 && unionBox.bottom == 3 && unionBox.back == 5);
+   CHECK(f.io.imageUpdateDepthPitches.back() == 48 && !volume->texture[0].pendingVolumeUpload.back);
+   CHECK(!std::memcmp(pixels[0].data(), volume->texture[0].bytes, pixels[0].size()));
+   const UINT beforeReadonly = f.io.textureUploads;
+   lock.SubResourceIndex = 2;
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   unlock.SubResourceIndex = 2;
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK && f.io.textureUploads == beforeReadonly);
+   lock.Flags.AreaValid = 1;
+   CHECK(t.pfnLock(device, &lock) == E_INVALIDARG);
+   lock.Flags.AreaValid = 0;
+   write.Box = {0, 0, 1, 1, 5, 5};
+   CHECK(t.pfnLock(device, &write) == E_INVALIDARG);
+
+   std::array<BYTE, 72> replacement{};
+   for (UINT z = 0; z < 3; ++z)
+      for (UINT y = 0; y < 2; ++y)
+         std::memset(replacement.data() + z * 24 + y * 12, BYTE(0xa0 + z * 4 + y), 8);
+   D3DDDIARG_UPDATESUBRESOURCEUP up{};
+   up.hResource = volume;
+   up.Flags.BoxValid = 1;
+   up.DstBox = {1, 0, 3, 2, 1, 4};
+   up.pSysMemUP = replacement.data();
+   up.RowPitch = 12;
+   up.DepthPitch = 24;
+   CHECK(t.pfnUpdateSubresourceUP(device, &up) == S_OK);
+   for (UINT z = 0; z < 3; ++z)
+      for (UINT y = 0; y < 2; ++y)
+         CHECK(!std::memcmp(pixels[0].data() + (z + 1) * 48 + y * 16 + 4, replacement.data() + z * 24 + y * 12, 8));
+   const auto beforeUpFailure = pixels[0];
+   replacement[0] ^= 0xff;
+   f.io.failTextureUpload = true;
+   CHECK(t.pfnUpdateSubresourceUP(device, &up) == E_OUTOFMEMORY && pixels[0] == beforeUpFailure);
+   CHECK(!std::memcmp(volume->texture[0].bytes, beforeUpFailure.data(), beforeUpFailure.size()));
+   up.DepthPitch = 19;
+   CHECK(t.pfnUpdateSubresourceUP(device, &up) == E_INVALIDARG);
+   up.DepthPitch = 24;
+   up.pSysMemUP = reinterpret_cast<const void *>(UINTPTR_MAX - 3);
+   CHECK(t.pfnUpdateSubresourceUP(device, &up) == E_INVALIDARG);
+   // Overlapping z slabs must snapshot before either the GPU transfer or CPU
+   // mirror update; forward per-row copies alone would feed back earlier z.
+   const auto beforeAlias = pixels[0];
+   up.DstBox = {0, 0, 4, 3, 1, 5};
+   up.pSysMemUP = volume->texture[0].bytes;
+   up.RowPitch = 16;
+   up.DepthPitch = 48;
+   CHECK(t.pfnUpdateSubresourceUP(device, &up) == S_OK);
+   CHECK(!std::memcmp(pixels[0].data() + 48, beforeAlias.data(), 4 * 48));
+   CHECK(!std::memcmp(pixels[0].data(), volume->texture[0].bytes, pixels[0].size()));
+
+   std::array<D3DDDI_SURFACEINFO, 4> sourceInfo{};
+   std::array<std::vector<BYTE>, 4> sourceData;
+   for (UINT mip = 0; mip < 4; ++mip) {
+      const UINT w = std::max(1u, 8u >> mip), h = std::max(1u, 6u >> mip), d = std::max(1u, 10u >> mip);
+      const UINT row = w * 4 + 4, slice = (h - 1) * row + w * 4;
+      sourceData[mip].assign(slice * d, 0xcc);
+      for (UINT z = 0; z < d; ++z)
+         for (UINT y = 0; y < h; ++y)
+            for (UINT x = 0; x < w; ++x)
+               std::memset(sourceData[mip].data() + z * slice + y * row + x * 4, BYTE(0x60 + mip * 7 + z * 3 + y + x), 4);
+      sourceInfo[mip] = {w, h, d, sourceData[mip].data(), row, slice};
+   }
+   D3DDDIARG_CREATERESOURCE2 system = desc;
+   system.hResource = nullptr;
+   system.Pool = D3DDDIPOOL_SYSTEMMEM;
+   system.MipLevels = system.SurfCount = 4;
+   system.pSurfList = sourceInfo.data();
+   CHECK(t.pfnCreateResource2(device, &system) == S_OK);
+   auto *source = static_cast<Surface *>(system.hResource);
+   CHECK(source->volume && source->system && !source->texture[0].owned && source->texture[0].slicePitch == 212);
+   CHECK(t.pfnSetTexture(device, 0, source) == D3DERR_INVALIDCALL);
+   D3DDDIARG_VOLUMEBLT1 blt{};
+   blt.hSrcResource = source;
+   blt.hDstResource = volume;
+   blt.SrcBox = {0, 0, 8, 6, 0, 10};
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   const UINT beforeBltLocked = f.io.textureUploads;
+   CHECK(t.pfnVolBlt1(device, &blt) == D3DERR_INVALIDCALL && f.io.textureUploads == beforeBltLocked);
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK);
+   CHECK(t.pfnVolBlt1(device, &blt) == S_OK);
+   for (UINT mip = 0; mip < 3; ++mip) {
+      const auto &level = volume->texture[mip];
+      for (UINT z = 0; z < level.depth; ++z)
+         for (UINT y = 0; y < level.height; ++y)
+            CHECK(!std::memcmp(pixels[mip].data() + z * level.slicePitch + y * level.pitch,
+               sourceData[mip + 1].data() + z * sourceInfo[mip + 1].SysMemSlicePitch + y * sourceInfo[mip + 1].SysMemPitch, level.pitch));
+      CHECK(!std::memcmp(pixels[mip].data(), level.bytes, pixels[mip].size()));
+   }
+   const auto beforeEdge = pixels;
+   blt.SrcBox = {7, 5, 8, 6, 9, 10}; // Last NPOT y/z would round outside smaller mips without clamping.
+   CHECK(t.pfnVolBlt1(device, &blt) == S_OK);
+   for (UINT mip = 0; mip < 3; ++mip) {
+      const auto &from = sourceInfo[mip + 1];
+      const BYTE expected = BYTE(0x60 + (mip + 1) * 7 + (from.Depth - 1) * 3 + from.Height - 1 + from.Width - 1);
+      CHECK(pixels[mip][0] == expected);
+      if (pixels[mip].size() > 4)
+         CHECK(!std::memcmp(pixels[mip].data() + 4, beforeEdge[mip].data() + 4, pixels[mip].size() - 4));
+   }
+   blt.DstZ = UINT_MAX;
+   CHECK(t.pfnVolBlt1(device, &blt) == D3DERR_INVALIDCALL);
+   blt.DstZ = 0;
+   blt.SrcBox.Back = 11;
+   CHECK(t.pfnVolBlt1(device, &blt) == E_INVALIDARG);
+   blt.SrcBox.Back = 10;
+   D3DDDIARG_TEXBLT1 twoDBlt{};
+   twoDBlt.hSrcResource = source;
+   twoDBlt.hDstResource = volume;
+   twoDBlt.SrcRect = {0, 0, 8, 6};
+   CHECK(t.pfnTexBlt1(device, &twoDBlt) == D3DERR_INVALIDCALL);
+   blt.hSrcResource = &native_texture(f);
+   CHECK(t.pfnVolBlt1(device, &blt) == D3DERR_INVALIDCALL);
+   blt.hSrcResource = reinterpret_cast<HANDLE>(uintptr_t(1));
+   CHECK(t.pfnVolBlt1(device, &blt) == D3DERR_INVALIDCALL);
+   CHECK(t.pfnDestroyResource(device, source) == S_OK);
+   blt.hSrcResource = source;
+   CHECK(t.pfnVolBlt1(device, &blt) == D3DERR_INVALIDCALL);
+   CHECK(t.pfnDestroyResource(device, volume) == S_OK && !f.legacy.sampled[15] && !f.legacy.sampled[19]);
+   CHECK(!f.device.stage[STAGE_PS].srv[47] && !f.device.stage[STAGE_VS].srv[11]);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
 }
 
@@ -1357,6 +1634,7 @@ void legacy9_shader_ddi_contracts()
    CHECK(destroys == creates);
    native_texture_controls();
    native_cube_controls();
+   native_volume_controls();
    CHECK(destroys == creates);
    native_sampler_slots();
    CHECK(destroys == creates);

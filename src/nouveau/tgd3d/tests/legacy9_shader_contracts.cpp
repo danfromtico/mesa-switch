@@ -92,6 +92,16 @@ const std::vector<Fixture> fixtures = {
       0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, 0x98000000, 0xa00f080f,
       0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
       0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff}},
+   {"vs_3_0_volume_sampler3", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x80000005, 0xe00f0001,
+      0x0200001f, 0xa0000000, 0xa00f0803,
+      0x0300005f, 0x800f0000, 0xa0e40000, 0xa0e40803,
+      0x02000001, 0xe00f0000, 0x90e40000, 0x02000001, 0xe00f0001, 0x80e40000, 0xffff}},
+   {"ps_3_0_volume_sampler15", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, 0xa0000000, 0xa00f080f,
+      0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
+      0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff}},
    {"ps_3_0_multi_sampler", ShaderStage::Pixel, {0xffff0300,
       0x0200001f, 0x80000005, 0x900f0000,
       0x0200001f, 0x90000000, 0xa00f0800, 0x0200001f, 0x90000000, 0xa00f080f,
@@ -297,7 +307,7 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       std::set<uint32_t> expectedTextures;
       uint32_t samplerMask = 0, srvMask[4]{};
       for (auto i : expectedSamplers) {
-         const auto slot = shader_texture_slot(i, std::strstr(f.name, "cube") ? 1 : 0);
+         const auto slot = shader_texture_slot(i, std::strstr(f.name, "cube") ? 1 : std::strstr(f.name, "volume") ? 2 : 0);
          expectedTextures.insert(slot);
          samplerMask |= 1u << i;
          srvMask[slot / 32] |= 1u << (slot % 32);
@@ -313,16 +323,17 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
    }
    if (!std::strcmp(f.name, "ps_2_0_cube"))
       require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 1)}, "cube resource slot");
-   if (std::strstr(f.name, "cube")) {
-      bool cubeImage = false;
+   if (std::strstr(f.name, "cube") || std::strstr(f.name, "volume")) {
+      bool typedImage = false;
+      const uint32_t expectedDim = std::strstr(f.name, "cube") ? 3 : 2;
       for (size_t i = 5; i < binary.size();) {
          const uint32_t words = binary[i] >> 16;
          require(words && words <= binary.size() - i, "bounded SPIR-V instructions");
-         if ((binary[i] & 0xffff) == 25 && words >= 9 && binary[i + 3] == 3)
-            cubeImage = true; // OpTypeImage Dim=Cube, not a 2D descriptor alias.
+         if ((binary[i] & 0xffff) == 25 && words >= 9 && binary[i + 3] == expectedDim)
+            typedImage = true; // Actual OpTypeImage cube/3D dimension, not a 2D alias.
          i += words;
       }
-      require(cubeImage, "actual SPIR-V cube image type emitted");
+      require(typedImage, "actual SPIR-V cube/volume image type emitted");
    }
    if (!std::strcmp(f.name, "ps_2_0_volume"))
       require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 2)}, "volume resource slot");
@@ -445,22 +456,26 @@ void sampler_controls() {
          require(shader_native_bindings(stage, 1u << i, srv), "every stage-valid 2D sampler accepted");
          require(shader_texture_dimension(i, srv) == 0 && shader_texture_dimension(i, unused) == 3,
             "2D and unused reflection remain distinct");
-         const uint32_t mixedSlot = shader_texture_slot(i, i & 1);
+         const uint32_t mixedSlot = shader_texture_slot(i, i % 3);
          mixedSrv[mixedSlot / 32] |= 1u << (mixedSlot % 32);
          require(!shader_native_bindings(stage, 0, srv), "orphan SRV rejected");
          for (uint32_t dimension : {1u, 2u}) {
             uint32_t other[4]{};
             const auto index = shader_texture_slot(i, dimension);
             other[index / 32] = 1u << (index % 32);
-            require(shader_native_bindings(stage, 1u << i, other) == (dimension == 1),
-               "static cube accepted and volume rejected at every slot");
+            require(shader_native_bindings(stage, 1u << i, other), "static cube/volume accepted at every slot");
             require(shader_texture_dimension(i, other) == dimension, "actual immutable dimension lookup");
             other[slot / 32] |= 1u << (slot % 32);
             require(!shader_native_bindings(stage, 1u << i, other), "dynamic/multiple dimensions rejected");
          }
+         for (uint32_t bits : {3u, 5u, 6u, 7u}) {
+            const uint64_t mask = uint64_t(bits) << slot;
+            const uint32_t bad[4]{uint32_t(mask), uint32_t(mask >> 32), 0, 0};
+            require(!shader_native_bindings(stage, 1u << i, bad), "all multi-dimension masks rejected");
+         }
       }
       require(shader_native_bindings(stage, shader_sampler_mask(stage), allSrv), "all stage samplers simultaneously fit");
-      require(shader_native_bindings(stage, shader_sampler_mask(stage), mixedSrv), "mixed static 2D/cube slots fit");
+      require(shader_native_bindings(stage, shader_sampler_mask(stage), mixedSrv), "mixed static 2D/cube/volume slots fit");
       require(!shader_native_bindings(stage, 1u << count, allSrv), "stage sampler overflow rejected");
       allSrv[3] = 1;
       require(!shader_native_bindings(stage, shader_sampler_mask(stage), allSrv), "unmapped high SRV rejected");
@@ -493,6 +508,43 @@ void texture_layout_controls() {
    require(!texture_shape_valid(UINT32_MAX, UINT32_MAX, 32, 192, true, UINT32_MAX), "row byte overflow rejected");
    require(!texture_shape_valid(1, UINT32_MAX, 32, 32, false, UINT32_MAX), "signed rectangle height checked");
    require(!texture_shape_valid(4, 4, UINT32_MAX, 0, true, 16384), "invalid level count cannot alias empty storage");
+}
+
+void texture_volume_controls() {
+   require(texture_shape_valid(1, 1, 4, 4, false, 2048, 8), "depth determines legal volume mip count");
+   require(texture_shape_valid(7, 3, 3, 3, false, 2048, 5), "NPOT volume chain is not a mip array of slices");
+   require(!texture_shape_valid(7, 3, 4, 4, false, 2048, 5), "excess volume mips rejected");
+   require(!texture_shape_valid(4, 4, 3, 18, true, 2048, 4), "cube and volume dimensions cannot mix");
+   require(!texture_shape_valid(4, 4, 3, 3, false, 2048, 0) &&
+           !texture_shape_valid(4, 4, 3, 3, false, 2048, 2049), "empty/out-of-limit depth rejected");
+   require(!texture_shape_valid(1, 1, 32, 32, false, UINT32_MAX, UINT32_MAX), "signed box depth bounded");
+   // Independent small-address arithmetic covers padded rows and slice gaps,
+   // exact last texel, one-too-short pitch and modeled x86 pointer wrapping.
+   for (uint32_t bytes : {4u, 8u})
+      for (uint32_t rows : {1u, 2u, 3u})
+         for (uint32_t slices : {1u, 2u, 3u})
+            for (uint32_t rowPitch : {bytes - 1, bytes, bytes + 4}) {
+               const uint32_t rowSpan = (rows - 1) * rowPitch + bytes;
+               for (uint32_t slicePitch : {0u, rowSpan - 1, rowSpan, rowSpan + 8})
+                  for (uint64_t address : {uint64_t(0x1000), uint64_t(UINT32_MAX) - 31}) {
+                     const uint64_t last = address + uint64_t(slices - 1) * slicePitch + rowSpan - 1;
+                     const bool valid = rowPitch >= bytes && (slices == 1 || slicePitch >= rowSpan) && last <= UINT32_MAX;
+                     require(texture_memory_valid(bytes, rows, slices, rowPitch, slicePitch, address, UINT32_MAX) == valid,
+                        "actual production span helper matches independent x86 address oracle");
+                  }
+            }
+   require(texture_memory_valid(8, 2, 2, 16, 24, 0x1000, 0x102f), "last addressed byte, not trailing padding");
+   require(!texture_memory_valid(8, 2, 2, 16, 24, 0x1000, 0x102e), "one missing byte rejected");
+   require(texture_memory_valid(4, 1, 1, 4, 0, UINT64_MAX - 3, UINT64_MAX), "exact 64-bit last byte accepted");
+   require(!texture_memory_valid(4, 1, 1, 4, 0, UINT64_MAX - 2, UINT64_MAX), "64-bit pointer wrap rejected");
+   require(texture_memory_valid(4, 1, 2, 4, 4, UINT64_MAX - 7, UINT64_MAX), "exact 64-bit last slice accepted");
+   require(!texture_memory_valid(4, 1, 2, 4, 4, UINT64_MAX - 6, UINT64_MAX), "64-bit slice wrap rejected");
+   require(!texture_memory_valid(4, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, 1, UINT64_MAX), "huge row/slice products cannot wrap");
+   require(!texture_memory_valid(0, 1, 1, 4, 4, 1, UINT64_MAX) &&
+           !texture_memory_valid(4, 0, 1, 4, 4, 1, UINT64_MAX) &&
+           !texture_memory_valid(4, 1, 0, 4, 4, 1, UINT64_MAX), "empty memory extents rejected");
+   require(!texture_memory_valid(4, 1, 1, 4, 0, 0, UINT64_MAX) &&
+           !texture_memory_valid(4, 1, 1, 4, 0, uint64_t(UINT32_MAX) + 1, UINT32_MAX), "null/out-of-model pointer rejected");
 }
 
 void link_controls(const char *out) {
@@ -568,6 +620,13 @@ void link_controls(const char *out) {
    auto cubeLinked = ShaderSource::link_pixel(snapshot(cube), cubeProducer->outputs);
    require(bool(cubeLinked), "cube VS to cube PS semantic link");
    compile_fixture(cube, out, cubeLinked);
+   const auto volumeProducer = snapshot(fixture("vs_3_0_volume_sampler3"))->reflection();
+   require(volumeProducer && volumeProducer->outputs, "volume vertex sampling producer interface");
+   Fixture volume = fixture("ps_3_0_volume_sampler15");
+   volume.name = "ps_3_0_volume_sampler15_linked";
+   auto volumeLinked = ShaderSource::link_pixel(snapshot(volume), volumeProducer->outputs);
+   require(bool(volumeLinked), "volume VS to volume PS semantic link");
+   compile_fixture(volume, out, volumeLinked);
 }
 
 void invalid_controls() {
@@ -636,6 +695,7 @@ void legacy9_shader_contracts() {
    sampler_controls();
    buffer_controls();
    texture_layout_controls();
+   texture_volume_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
@@ -650,6 +710,7 @@ int main(int argc, char **argv) {
    sampler_controls();
    buffer_controls();
    texture_layout_controls();
+   texture_volume_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);

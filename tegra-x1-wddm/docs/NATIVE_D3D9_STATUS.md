@@ -385,6 +385,69 @@ destruction. **These DDI controls are cross-compiled only, not Windows-executed.
 Renderable cubes, fixed-function cube coordinates/stages, additional formats,
 volume textures, dynamic SM1 dimensions and remaining sampler states stay open.
 
+## Local ninth implementation: sampled native volume textures
+
+This increment adds sampled A8/X8 volume textures to the same resource and
+shader bridge. It does not introduce another backend, enable renderable volumes
+or claim ordinary-runtime, Windows/GPU/game acceptance or improved FPS.
+
+- The Volume resource flag routes into texture creation independently of the
+  2D/cube paths; CubeMap+Volume is rejected. Width, height **and depth** determine
+  legal mip count and use the common device's 3D limit. One subresource is an
+  entire 3D mip, not each z slice. Every mip depth/row/slice/address span is checked
+  before GPU creation, including a one-texel-depth volume. The actual portable
+  shape/span helpers are executed by the host controls, including modeled x86
+  and 64-bit address wrapping and padded slices without unused final row padding.
+- Owned CPU mips have dense row/slice storage; borrowed SYSTEMMEM volumes retain
+  the application's separate row/slice pitches and remain CPU-only. GPU images
+  use TEXTURE3D with ArraySize=1, per-mip depth, initial slice pitches and a 3D SRV.
+  Existing resource/SRV failure cleanup, common upload queue/barriers and view/
+  image retirement are reused. No board-specific initialization is changed.
+- Volume Lock selects BoxValid instead of AreaValid and returns a z/y/x-offset
+  pointer plus real row/slice pitches. Locks remain per mip. Unlock unions pending
+  boxes in **all three axes**, preserves failed CPU writes, and retries before
+  draw. Readonly/system locks do not upload. UP now shares dimension-aware row/
+  slice span checking, GPU-acceptance-before-CPU-mirror commit and overlapping
+  z-slab snapshots with the unchanged one-slice 2D/cube cases.
+- VolBlt1 resolves registered source/destination handles under one whole-operation
+  DDI scope. It validates volume/type/format/pool/bounds/affected locks, matches
+  source/destination mip sizes including depth, projects/clamps all three NPOT
+  axes and reuses the already-locked UP body. TexBlt explicitly rejects volumes
+  instead of silently copying only slice zero. As with existing TexBlt, a later
+  mip upload failure can leave earlier completed mip updates; it is not an atomic
+  multi-mip transaction. Copy hints retain the existing stronger/default upload
+  ordering rather than skipping synchronization.
+- Shader qualification accepts exactly one static 2D/cube/volume dimension per
+  declared stage-valid sampler, still rejecting all multiple/dynamic/orphan/high
+  masks. Reflection chooses volume slots `3*s+2`, including PS15=47 and VS3=11,
+  independently of adjacent cube/2D slots. Null handling and cached creation/
+  import qualification remain; wrong-dimensional non-null textures fail before
+  that texture's upload/binding. Static DCL already encodes dimension in shader
+  source/cache identity. Compiler pin, shader ABI 2, separate constants, linking,
+  viewport rules and inherited resident VB/IB draw paths are not rewritten.
+
+Official references:
+[resource Volume flag](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dukmdt/ns-d3dukmdt-_d3dddi_resourceflags)
+(the ordinary DDI requires Texture with Volume),
+[surface row/slice layout](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dukmdt/ns-d3dukmdt-_d3dddi_surfaceinfo),
+[VolBlt1 parameters](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_volumeblt1)
+and [callback](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_volblt1).
+Permissive flag-only/VIDEO initial-data controls test driver-private robustness;
+they are not evidence that ordinary runtime entry has been accepted.
+
+Optimized and full-compiler ASan/UBSan host-v17 runs each pass **37 SPIR-V fixtures /
+72,855 CPU assertions**, including actual 3D OpTypeImage, high VS/PS volume shaders,
+semantic linking, dimension masks and production shape/address helpers. Native
+DDI controls add NPOT 4x3x5 mips, padded initial rows/slices, layout/type/resource/
+SRV failures, null/volume/mismatched-2D-or-cube binding, warm state reuse, independent
+locks, disjoint-z pending-box union/failure retry, nonzero-z partial UP and overlap
+snapshots, GPU-failure mirror preservation and bad pitches/pointers, padded borrowed
+8x6x10 four-mip -> 4x3x5 three-mip VolBlt, last-NPOT-texel projection, locked/type/
+bounds/stale rejection and cross-stage destruction/null redraw. **These DDI
+controls are cross-compiled only; they have not been executed on Windows.**
+Remaining sampler states, dynamic SM1 dimensions, renderable textures, full fixed
+function and the rest of the required Q35 capability map remain mandatory.
+
 ## Validation boundaries
 
 - [Portable controls](../../src/nouveau/tgd3d/tests/legacy9_blend_contracts.cpp)
@@ -441,21 +504,23 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube samplers exist; 34 portable compiler fixtures pass. Volume/dynamic dimensions and further states, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
+| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist; 37 portable compiler fixtures pass. Dynamic dimensions and further states, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Five formats, implicit VS1/missing-input defaults, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
-| Resources/formats | Sampled A8/X8 2D/cube textures/mips, buffers and face/mip lock/upload/TexBlt paths exist. Other required formats, volume, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
+| Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
 | Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 build separately; complete ARM64X, Windows execution, hardware acceptance and release are later gates. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next capability implementation is native volume texture resource/sampling
-wiring, followed by remaining sampler states rather than stopping at the
-existing static 2D/cube route. Mixed-stage draws, complete input/default/stream
+The next capability implementation is remaining native sampler-state wiring:
+addressing modes, LOD bias/anisotropy and sRGB where supported by the existing
+common sampler/image path, without disabling existing state/cache reuse. Dynamic
+SM1 dimensions remain after those static-state gaps; do not stop at static
+2D/cube/volume sampling. Mixed-stage draws, complete input/default/stream
 handling, instructions, fixed-function and resource/state requirements stay mandatory. Device
 access requires new explicit authorization for this chat; local implementation
 is not blocked by that restriction.

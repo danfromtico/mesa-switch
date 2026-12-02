@@ -121,7 +121,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    if (!h || !args || !args->pSurfList || !args->SurfCount) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
-   if (args->Flags.Texture || args->Flags.CubeMap)
+   if (args->Flags.Texture || args->Flags.CubeMap || args->Flags.Volume)
       return create_texture(dev, args, displayable);
    if (args->Flags.VertexBuffer || args->Flags.IndexBuffer || args->Format == D3DDDIFMT_VERTEXDATA ||
        args->Format == D3DDDIFMT_INDEX16 || args->Format == D3DDDIFMT_INDEX32)
@@ -460,13 +460,6 @@ HRESULT APIENTRY buffer_blt(HANDLE h, const D3DDDIARG_BUFFERBLT1 *args)
       dst->bufferUpload.written(args->Offset, size);
    }
    return S_OK;
-}
-
-HRESULT APIENTRY volume_blt(HANDLE h, const D3DDDIARG_VOLUMEBLT1 *args)
-{
-   if (!h || !args || !args->hSrcResource || !args->hDstResource) return E_INVALIDARG;
-   // Volume textures are rejected at creation and D3DPTEXTURECAPS_VOLUMEMAP is clear.
-   return D3DERR_NOTAVAILABLE;
 }
 
 HRESULT APIENTRY flush_device(HANDLE h)

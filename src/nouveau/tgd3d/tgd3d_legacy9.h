@@ -41,10 +41,11 @@ struct LegacyDevice {
 };
 
 struct TextureLevel {
-   UINT width, height, pitch;
+   UINT width, height, pitch, depth = 1, slicePitch = 0;
    std::unique_ptr<BYTE[]> owned;
    BYTE *bytes = nullptr;
    RECT area{}, pendingUpload{};
+   D3D10_DDI_BOX volumeArea{}, pendingVolumeUpload{};
    bool locked = false, write = false;
 };
 
@@ -56,7 +57,8 @@ struct Surface {
    std::unique_ptr<BYTE[]> ownedBytes;
    std::unique_ptr<TextureLevel[]> texture;
    UINT levels = 0, lockedLevels = 0;
-   bool needsTextureUpload = false, cube = false;
+   bool needsTextureUpload = false, cube = false, volume = false;
+   UINT textureDimension() const { return volume ? 2 : cube ? 1 : 0; }
    UINT subresources() const { return texture ? texture_subresource_count(levels, cube) : 1; }
    UINT indexSize = 0; // Zero for vertex buffers, two or four bytes for index buffers.
    BufferUploadState bufferUpload;
@@ -81,6 +83,7 @@ struct Surface {
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable);
 HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);
 HRESULT APIENTRY texture_blt(HANDLE handle, const D3DDDIARG_TEXBLT1 *args);
+HRESULT APIENTRY volume_blt(HANDLE handle, const D3DDDIARG_VOLUMEBLT1 *args);
 HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args);
 HRESULT prepare_texture(Surface *surface);
 HRESULT prepare_buffer(Surface *buffer);

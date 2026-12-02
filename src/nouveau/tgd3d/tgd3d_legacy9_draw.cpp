@@ -644,7 +644,7 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
 static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *texture, Stage stage, UINT index,
                                UINT dimension = 0)
 {
-   if (texture && UINT(texture->cube) != dimension) return D3DERR_INVALIDCALL;
+   if (texture && texture->textureDimension() != dimension) return D3DERR_INVALIDCALL;
    if (texture) {
       const HRESULT hr = prepare_texture(texture);
       if (FAILED(hr)) return hr;
