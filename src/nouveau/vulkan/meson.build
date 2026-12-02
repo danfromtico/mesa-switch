@@ -382,7 +382,7 @@ if host_machine.system() == 'horizon'
     output : 'libvulkan.a',
     command : [
       prog_python, files('nvk_archive_merge.py'),
-      '--ar', 'ar',
+      '--ar', find_program('ar', native : false),
       '--output', '@OUTPUT@',
       # libnvk also contains its runtime, WSI, header and cubin objects.
       '--whole-archive', libnvk.full_path(),
