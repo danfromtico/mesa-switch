@@ -1,0 +1,241 @@
+{
+  "source_content": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+  "source_files": {
+    "src/nouveau/tgd3d/tests/device_contracts.cpp": "b1bf2f041932527282095c285955c03f02117a7d83af5b131ebdf0d71b3f970d",
+    "src/nouveau/tgd3d/tests/legacy9_shader_contracts.cpp": "43bf6acf919fc309d765e2d4201c16c7af6c7f68af4978523eb72a3e37f879db",
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "3ce39014c3aac317af99d40119eef9648e1c0cc6f8008436518e1a6ca0a80dd9",
+    "src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp": "4e52cf8c4f58cdd17ca156904ab6e326cbfec0a9a1ca3ff63dde65a045b7042b",
+    "src/nouveau/tgd3d/tests/resource_contracts.cpp": "47fefd41d3eba715145b5be1cb5936f8b74eac1d60532eb07e26cfd04bafa709",
+    "src/nouveau/tgd3d/tgd3d_device.cpp": "fb836a82af0533efbf102f76e961489f883a5f3c5545123acffee5c8ab374398",
+    "src/nouveau/tgd3d/tgd3d_format.cpp": "67a4bff00ebf5946bf383ff4af07c56cbf007b3da7f2afe51b0ec77327c37d5d",
+    "src/nouveau/tgd3d/tgd3d_legacy9.cpp": "fc14896b68ca17787844cf7c64936908e870dd4c2cd29ee6a0b9a37ee1611aa8",
+    "src/nouveau/tgd3d/tgd3d_legacy9.h": "a10168db0333f18c8688ca5da3d7d83c17673f216d9edde6c1d02b09a3878f3a",
+    "src/nouveau/tgd3d/tgd3d_legacy9_device.cpp": "1d87954b66bfc9b99e22b69e271b8e77c02e7035acdfcd761c0c31ab66a71abb",
+    "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "e35d0eaf1e9edff6cdbf02299e78e8be775362296edbe396a66a564d283de364",
+    "src/nouveau/tgd3d/tgd3d_legacy9_formats.h": "dfd457b8c2ea67b92d116e7a3838a3a93bcc0b754545adafe3b5f851d3f18958",
+    "src/nouveau/tgd3d/tgd3d_legacy9_texture.cpp": "870144ee8c414d5caa708eccb9f9d27210b664c1013e44c9156efe4602053129",
+    "src/nouveau/tgd3d/tgd3d_legacy9_texture.h": "d3dce893eafd916c96057a1e39ff2ee7d0d8005c8531b81d406b9428ff90a0a5",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp": "4a62078334e4068cdf2ff0f468f91b84c681cdf3e0c50386410bfbc036a769e4",
+    "src/nouveau/tgd3d/tgd3d_vk.h": "ab6458144739fa0920a110b473b7c7aa05cd7c91e787a6694465650b0004a4aa"
+  },
+  "cpu_qualification": {
+    "status": "passed",
+    "source_content": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+    "builds": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/resources-v2-qualified.json",
+      "sha256": "288bc30a9a6ebc8431dc0572e4236d11dac3ee97009d73e78720092742e77928"
+    },
+    "windows": [
+      {
+        "abi": "x86",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-x86-result.json",
+          "sha256": "f206396fdcd3e9e8582788b679be940cd50baebf115413278e9ba9c208787e3d"
+        },
+        "stdout": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-x86.stdout",
+          "sha256": "fcade50556823325f1f315e0db59810fc17f9a8616f4292fd83517e568c7845c"
+        },
+        "stderr": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-x86.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "portable_checks": 82126,
+        "native_shader_checks": 36051
+      },
+      {
+        "abi": "arm64",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-arm64-result.json",
+          "sha256": "08a702e6d95d462f323025de9cf6b183d41cba7d28e00e9de6458cfc210a90eb"
+        },
+        "stdout": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-arm64.stdout",
+          "sha256": "fcade50556823325f1f315e0db59810fc17f9a8616f4292fd83517e568c7845c"
+        },
+        "stderr": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-arm64.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "portable_checks": 82126,
+        "native_shader_checks": 36051
+      },
+      {
+        "abi": "arm64ec",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-arm64ec-result.json",
+          "sha256": "ccc38527982efe91b6a7bfa1654e89b2cc5f7cc6d53efcb47b93b6a7ee4decf6"
+        },
+        "stdout": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-arm64ec.stdout",
+          "sha256": "fcade50556823325f1f315e0db59810fc17f9a8616f4292fd83517e568c7845c"
+        },
+        "stderr": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v2-arm64ec.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "portable_checks": 82126,
+        "native_shader_checks": 36051
+      }
+    ],
+    "portable_host": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/resources-v1-host-qualified.json",
+      "sha256": "475783b16d9fa00da326d4a3ed97bb0b94fc5683e0fc2d4a56d6da07bc931524"
+    },
+    "reuse": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/resources-v2-reuse.json",
+      "sha256": "bf2fecfa222d19d75fb1dfa6dd57dea0c142916c93ef6359bdcac50b9e3ae0c3"
+    },
+    "boot": 141932,
+    "driver_changed": false,
+    "permission_changed": false,
+    "cleanup_pending": true,
+    "scope": "Full Windows CPU contracts and cross-builds only; combined resources GPU batch pending",
+    "original_failure": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v1-x86-7568.analysis.json",
+      "sha256": "ab2f185dcfe32f588de06ea7f9bdad6bb20efd325946fbeb1e12fadaa09f7299"
+    }
+  },
+  "cpu_runs": [
+    {
+      "abi": "x86",
+      "exe": "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v2\\x86\\tgd3d-contracts.exe",
+      "sha256": "ea4c30167707d649a8aed960312b940742b5d3c800714981ee8fe4732f881d3d",
+      "pid": 540,
+      "source_content": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+      "utc_start": "2026-12-02T13:45:45.1035079Z",
+      "utc_end": "2026-12-02T13:46:04.9230397Z",
+      "exit_code": 0,
+      "timed_out": false,
+      "boot_before": 141932,
+      "boot_after": 141932,
+      "passed": true,
+      "arguments": "",
+      "scope": "Full Windows CPU contracts, no actual Vulkan/WDDM device or GPU execution"
+    },
+    {
+      "abi": "arm64",
+      "exe": "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v2\\arm64\\tgd3d-contracts.exe",
+      "sha256": "bcfa119fe3f47835866321fd628dad2d1a58e30ca9a8e5c3c79b0b333cd947d0",
+      "pid": 4356,
+      "source_content": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+      "utc_start": "2026-12-02T13:46:09.0187376Z",
+      "utc_end": "2026-12-02T13:46:14.5605428Z",
+      "exit_code": 0,
+      "timed_out": false,
+      "boot_before": 141932,
+      "boot_after": 141932,
+      "passed": true,
+      "arguments": "",
+      "scope": "Full Windows CPU contracts, no actual Vulkan/WDDM device or GPU execution"
+    },
+    {
+      "abi": "arm64ec",
+      "exe": "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v2\\arm64ec\\tgd3d-contracts.exe",
+      "sha256": "76ab64b60ccdabb6669622fa8dc3c2e606d2a9f51d05ef3da20d18f5db73b5c1",
+      "pid": 6536,
+      "source_content": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+      "utc_start": "2026-12-02T13:46:18.5460109Z",
+      "utc_end": "2026-12-02T13:46:24.1507282Z",
+      "exit_code": 0,
+      "timed_out": false,
+      "boot_before": 141932,
+      "boot_after": 141932,
+      "passed": true,
+      "arguments": "",
+      "scope": "Full Windows CPU contracts, no actual Vulkan/WDDM device or GPU execution"
+    }
+  ],
+  "reuse": {
+    "status": "passed",
+    "from_source_content": "2e67afde18d64819bc94fc0de92e685cf0e2efe7f461917d491322def52cc542",
+    "to_source_content": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+    "only_source_change": "tests/device_contracts.cpp initializes existing texture format before first Lock",
+    "artifact_changes": [
+      {
+        "abi": "x86",
+        "changed": [
+          "tgd3d-contracts.exe"
+        ],
+        "elapsed_seconds": 12.89045999996597
+      },
+      {
+        "abi": "arm64",
+        "changed": [
+          "tgd3d-contracts.exe"
+        ],
+        "elapsed_seconds": 12.051201166003011
+      },
+      {
+        "abi": "arm64ec",
+        "changed": [
+          "tgd3d-contracts.exe"
+        ],
+        "elapsed_seconds": 12.301473708997946
+      }
+    ],
+    "driver_bytes_unchanged": true,
+    "client_source": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp",
+      "sha256": "4e52cf8c4f58cdd17ca156904ab6e326cbfec0a9a1ca3ff63dde65a045b7042b"
+    },
+    "clients": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-v1-builds-qualified.json",
+      "sha256": "059d28cd385a0d1be8867e1ce32e4fb781e1933c9b05d8c20fefef821f3a08c7"
+    },
+    "host_runs": [
+      {
+        "manifest": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/resource-formats-host-v2/manifest.json",
+          "sha256": "f7abbd4c6d07c6111a33d56c161ed1966bb791ae77b4f0d0f01e002d3887127f"
+        },
+        "source_files_verified": 283,
+        "fixtures": 53,
+        "reused": true
+      },
+      {
+        "manifest": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/resource-formats-host-asan-v2/manifest.json",
+          "sha256": "a0009c50f55406306a458184d295c09269a54301266d21284b05953f8f7dfc10"
+        },
+        "source_files_verified": 283,
+        "fixtures": 53,
+        "reused": true
+      }
+    ],
+    "scope": "Input and artifact identity; original client build receipts remain v1, not rebuilt or relabelled."
+  },
+  "failure": {
+    "status": "diagnosed-fixture-error",
+    "pid": 7568,
+    "exception": "c0000005",
+    "fault_rva": "0x134727",
+    "symbol": "tgd3d::legacy9::lock_texture+503",
+    "cause": "legacy9_retry_contract constructed a manual RGBA Surface with DXGI_FORMAT_UNKNOWN, then called Lock before assigning B8G8R8A8_UNORM. Block-aware addressing now needs the format at the first Lock. The full resource creation path already assigns it.",
+    "fix": "Move the existing format assignment to fixture initialization; no production fallback or renderer change.",
+    "dump": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v1-x86-7568.dmp",
+      "sha256": "c50b72c703945f5d6a5283dcad9ce656bb545a93e3757fd03d7f964e41bce194"
+    },
+    "lldb": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v1-x86-7568.lldb.txt",
+      "sha256": "d8a87771b2e3863de6a914f7ae5aa57d2b5253e42c5ba791a397bb3ad92209d4"
+    },
+    "callsite": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v1-x86-7568.callsite.txt",
+      "sha256": "ce4519935dfccb7232dc0acd3e8adcfb8e0ef620de4c8dedab63235243714110"
+    },
+    "result": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v1-x86-result.json",
+      "sha256": "1e6e72c36ab896c47b65ddfbadb9751183ee6d4cea806a0517de492156061083"
+    },
+    "boot_before_after": 141932,
+    "gpu_driver_changed": false,
+    "other_abis_executed": false,
+    "selected_legacy9_suite_previously_passed": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resource-formats-dev-v3-x86-result.json",
+      "sha256": "a8c2d0aa27101edffe63b5d13e24db00f2ef934fce66182dea2d74d577e6eadb"
+    }
+  },
+  "gpu_pending": true
+}

@@ -269,6 +269,7 @@ struct VulkanCaps {
    bool instanceDivisor = false;
    bool instanceZeroDivisor = false;
    bool formatA4B4G4R4 = false;
+   bool formatA4R4G4B4 = false;
    bool maintenance5 = false;
    bool formatA8 = false;
    bool externalSemaphoreWin32 = false;

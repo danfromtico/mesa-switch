@@ -19,7 +19,7 @@ static HRESULT upload(Surface *surface, UINT subresource, const D3D10_DDI_BOX &b
 {
    const auto &level = surface->texture[subresource];
    LegacyDevice *dev = surface->owner;
-   const BYTE *source = level.bytes + size_t(box.front) * level.slicePitch + size_t(box.top) * level.pitch + size_t(box.left) * 4;
+   const BYTE *source = level.bytes + size_t(box.front) * level.slicePitch + size_t(box.top / surface->blockSize()) * level.pitch + surface->byteColumn(box.left);
    dev->graphics.pfnResourceUpdateSubresourceUP(dev->handle(), surface->resource(), subresource,
                                                &box, source, level.pitch, level.slicePitch);
    return dev->error;
@@ -72,14 +72,21 @@ static HRESULT create_view(Surface *surface, DXGI_FORMAT format, BYTE *storage)
       srv.Tex2D.ArraySize = 1;
    }
    surface->owner->graphics.pfnCreateShaderResourceView(surface->owner->handle(), &srv, {storage}, {});
+   if (SUCCEEDED(surface->owner->error) && surface->colorFormat) {
+      auto &mapping = reinterpret_cast<View *>(storage)->info.components;
+      const auto &legacy = surface->colorFormat->components;
+      if (legacy.r != VK_COMPONENT_SWIZZLE_IDENTITY) mapping.r = legacy.r;
+      if (legacy.g != VK_COMPONENT_SWIZZLE_IDENTITY) mapping.g = legacy.g;
+      if (legacy.b != VK_COMPONENT_SWIZZLE_IDENTITY) mapping.b = legacy.b;
+      if (legacy.a != VK_COMPONENT_SWIZZLE_IDENTITY) mapping.a = legacy.a;
+   }
    return surface->owner->error;
 }
 
 HRESULT texture_view(Surface *surface, bool srgb, D3D10DDI_HSHADERRESOURCEVIEW *view)
 {
    if (srgb && !surface->srgbReady) {
-      const DXGI_FORMAT format = surface->format == DXGI_FORMAT_B8G8R8A8_UNORM ? DXGI_FORMAT_B8G8R8A8_UNORM_SRGB :
-                                 surface->format == DXGI_FORMAT_B8G8R8X8_UNORM ? DXGI_FORMAT_B8G8R8X8_UNORM_SRGB : DXGI_FORMAT_UNKNOWN;
+      const DXGI_FORMAT format = color_srgb_format(surface->format);
       if (format == DXGI_FORMAT_UNKNOWN) return D3DERR_NOTAVAILABLE;
       const HRESULT hr = create_view(surface, format, surface->srgbView);
       if (FAILED(hr)) return hr;
@@ -111,6 +118,7 @@ HRESULT texture_target_view(Surface *surface, UINT subresource)
    auto *dev = surface->owner;
    dev->graphics.pfnCreateRenderTargetView(dev->handle(), &desc, {storage->bytes}, {});
    if (FAILED(dev->error)) return dev->error;
+   if (surface->alphaOne()) reinterpret_cast<View *>(storage->bytes)->formatFlags |= FMT_ALPHA_ONE;
    view = std::move(storage);
    return S_OK;
 }
@@ -130,12 +138,16 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    if (!system && args->Pool != D3DDDIPOOL_VIDEOMEMORY && args->Pool != D3DDDIPOOL_LOCALVIDMEM &&
        args->Pool != D3DDDIPOOL_NONLOCALVIDMEM)
       return D3DERR_NOTAVAILABLE;
-   DXGI_FORMAT format;
-   switch (args->Format) {
-   case D3DDDIFMT_A8R8G8B8: format = DXGI_FORMAT_B8G8R8A8_UNORM; break;
-   case D3DDDIFMT_X8R8G8B8: format = DXGI_FORMAT_B8G8R8X8_UNORM; break;
-   default: return D3DERR_NOTAVAILABLE;
-   }
+   const auto *description = color_format(args->Format);
+   if (!description || (target && (!description->target ||
+       (description->format == DXGI_FORMAT_A8_UNORM && !dev->slot.state->hasA8))) ||
+       (description->format == DXGI_FORMAT_B4G4R4A4_UNORM && !dev->slot.state->caps->formatA4R4G4B4))
+      return D3DERR_NOTAVAILABLE;
+   const DXGI_FORMAT format = description->format;
+   const auto *nativeFormat = format_info(format);
+   const UINT texelBytes = nativeFormat->bytes, block = (nativeFormat->flags & FMT_BC) ? 4 : 1;
+   if (block > 1 && (!dev->slot.state->caps->textureCompressionBC ||
+       args->pSurfList[0].Width % block || args->pSurfList[0].Height % block)) return D3DERR_NOTAVAILABLE;
    const UINT width = args->pSurfList[0].Width, height = args->pSurfList[0].Height;
    const bool cube = args->Flags.CubeMap, volume = args->Flags.Volume;
    if (cube && volume) return E_INVALIDARG;
@@ -154,6 +166,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    surface->height = height;
    surface->levels = args->MipLevels;
    surface->format = format;
+   surface->colorFormat = description;
    surface->target = target;
    surface->lockable = !target && !args->Flags.NotLockable;
    surface->system = system;
@@ -171,16 +184,18 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
       level.width = std::max(1u, width >> mip);
       level.height = std::max(1u, height >> mip);
       level.depth = std::max(1u, depth >> mip);
-      level.pitch = level.width * 4;
+      const UINT columns = texture_blocks(level.width, block), rows = texture_blocks(level.height, block);
+      if (columns > UINT_MAX / texelBytes) return E_INVALIDARG;
+      level.pitch = columns * texelBytes;
       if (src.Width != level.width || src.Height != level.height || (volume ? src.Depth != level.depth : src.Depth > 1))
          return E_INVALIDARG;
-      const uint64_t sliceSize = uint64_t(level.pitch) * level.height;
+      const uint64_t sliceSize = uint64_t(level.pitch) * rows;
       if (volume && sliceSize > UINT_MAX) return E_INVALIDARG;
       level.slicePitch = volume ? UINT(sliceSize) : 0;
       const uint64_t size = sliceSize * level.depth;
       if (size > SIZE_MAX) return E_OUTOFMEMORY;
       const UINT srcSlicePitch = volume ? src.SysMemSlicePitch : 0;
-      if (src.pSysMem && !texture_memory_valid(level.pitch, level.height, level.depth,
+      if (src.pSysMem && !texture_memory_valid(level.pitch, rows, level.depth,
             src.SysMemPitch, srcSlicePitch, reinterpret_cast<uintptr_t>(src.pSysMem), UINTPTR_MAX))
          return E_INVALIDARG;
       if (target) {
@@ -196,7 +211,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
          if (src.pSysMem) {
             const auto *input = static_cast<const BYTE *>(src.pSysMem);
             for (UINT z = 0; z < level.depth; ++z)
-               for (UINT y = 0; y < level.height; ++y)
+               for (UINT y = 0; y < rows; ++y)
                   std::memcpy(level.bytes + size_t(z) * level.slicePitch + size_t(y) * level.pitch,
                      input + size_t(z) * srcSlicePitch + size_t(y) * src.SysMemPitch, level.pitch);
          }
@@ -210,7 +225,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
       desc.ResourceDimension = volume ? D3D10DDIRESOURCE_TEXTURE3D : cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
       // Both linear and sRGB views must be legal on sampled-only images too.
       // The common typeless family enables mutable format creation explicitly.
-      desc.Format = format == DXGI_FORMAT_B8G8R8A8_UNORM ? DXGI_FORMAT_B8G8R8A8_TYPELESS : DXGI_FORMAT_B8G8R8X8_TYPELESS;
+      desc.Format = color_resource_format(format);
       desc.Usage = D3D10_DDI_USAGE_DEFAULT;
       desc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE;
       if (target) desc.BindFlags |= D3D10_DDI_BIND_RENDER_TARGET;
@@ -260,8 +275,10 @@ HRESULT update_subresource_locked(LegacyDevice *dev, const D3DDDIARG_UPDATESUBRE
    if (box.Left == box.Right || box.Top == box.Bottom || box.Front == box.Back) return S_OK;
    if (!args->pSysMemUP) return E_INVALIDARG;
 
-   const UINT rowBytes = (box.Right - box.Left) * (buffer ? 1 : 4);
-   const UINT rows = box.Bottom - box.Top, slices = box.Back - box.Front;
+   const UINT block = buffer ? 1 : surface->blockSize();
+   if (!texture_region_valid(box.Left, box.Top, box.Right, box.Bottom, width, height, block)) return E_INVALIDARG;
+   const UINT rowBytes = buffer ? box.Right - box.Left : surface->rowBytes(box.Right - box.Left);
+   const UINT rows = texture_blocks(box.Bottom - box.Top, block), slices = box.Back - box.Front;
    UINT srcPitch = rows == 1 ? rowBytes : args->RowPitch;
    UINT srcSlicePitch = surface->volume ? args->DepthPitch : 0;
    const BYTE *src = static_cast<const BYTE *>(args->pSysMemUP);
@@ -283,7 +300,7 @@ HRESULT update_subresource_locked(LegacyDevice *dev, const D3DDDIARG_UPDATESUBRE
    const UINT dstSlicePitch = level ? level->slicePitch : 0;
    std::unique_ptr<BYTE[]> snapshot;
    if (dst) {
-      dst += size_t(box.Front) * dstSlicePitch + size_t(box.Top) * dstPitch + size_t(box.Left) * 4;
+      dst += size_t(box.Front) * dstSlicePitch + size_t(box.Top / block) * dstPitch + surface->byteColumn(box.Left);
       const uintptr_t dstAddress = reinterpret_cast<uintptr_t>(dst);
       const uint64_t dstBytes = uint64_t(slices - 1) * dstSlicePitch + uint64_t(rows - 1) * dstPitch + rowBytes;
       // External SYSTEMMEM surfaces may be initialized from overlapping rows
@@ -341,7 +358,7 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
       if (surface == args->hDstResource) dst = surface;
    }
    if (!src || !dst || !src->texture || !dst->texture || dst->system ||
-       src == dst || src->format != dst->format || src->cube != dst->cube || src->volume || dst->volume ||
+       src == dst || !src->sameFormat(*dst) || src->cube != dst->cube || src->volume || dst->volume ||
        args->CubeMapFace >= (src->cube ? texture_cube_faces : 1)) return D3DERR_INVALIDCALL;
    const UINT srcFace = args->CubeMapFace * src->levels;
    const UINT dstFace = args->CubeMapFace * dst->levels;
@@ -371,19 +388,26 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
       return D3DERR_INVALIDCALL;
 
    const UINT count = std::min(src->levels - first, dst->levels);
-   for (UINT i = 0; i < count; ++i)
-      if (src->texture[srcFace + first + i].locked || dst->texture[dstFace + i].locked) return D3DERR_INVALIDCALL;
-   dev->begin();
+   struct Region { UINT sx, sy, x, y, width, height; } regions[texture_max_levels];
    for (UINT i = 0; i < count; ++i) {
       const auto &from = src->texture[srcFace + first + i];
       const auto &to = dst->texture[dstFace + i];
+      if (from.locked || to.locked) return D3DERR_INVALIDCALL;
       const RECT r = sourceRect(first + i);
-      const UINT x = std::min(startX >> i, to.width - 1);
-      const UINT y = std::min(startY >> i, to.height - 1);
-      // Independently rounded source and destination origins can leave one
-      // fewer texel at the destination edge than in the projected source.
-      const UINT width = std::min(UINT(r.right - r.left), to.width - x);
-      const UINT height = std::min(UINT(r.bottom - r.top), to.height - y);
+      auto &region = regions[i];
+      region.sx = r.left; region.sy = r.top;
+      region.x = std::min(startX >> i, to.width - 1); region.y = std::min(startY >> i, to.height - 1);
+      region.width = std::min(UINT(r.right - r.left), to.width - region.x);
+      region.height = std::min(UINT(r.bottom - r.top), to.height - region.y);
+      if (!texture_align_copy(from.width, from.height, to.width, to.height, src->blockSize(),
+          region.sx, region.sy, region.x, region.y, region.width, region.height)) return D3DERR_NOTAVAILABLE;
+   }
+   dev->begin();
+   for (UINT i = 0; i < count; ++i) {
+      const auto &from = src->texture[srcFace + first + i];
+      const auto &region = regions[i];
+      const UINT x = region.x, y = region.y, width = region.width, height = region.height;
+      const RECT r{LONG(region.sx), LONG(region.sy), LONG(region.sx + width), LONG(region.sy + height)};
       if (src->target || !from.cpuCurrent) {
          const RECT a{r.left, r.top, r.left + LONG(width), r.top + LONG(height)};
          const RECT b{LONG(x), LONG(y), LONG(x + width), LONG(y + height)};
@@ -396,7 +420,7 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
       update.SubResourceIndex = dstFace + i;
       update.DstBox = {x, y, x + width, y + height, 0, 1};
       update.Flags.BoxValid = 1;
-      update.pSysMemUP = from.bytes + size_t(r.top) * from.pitch + size_t(r.left) * 4;
+      update.pSysMemUP = from.bytes + size_t(r.top / src->blockSize()) * from.pitch + src->byteColumn(r.left);
       update.RowPitch = from.pitch;
       HRESULT hr = update_subresource_locked(dev, &update);
       if (FAILED(hr)) return hr;
@@ -417,7 +441,7 @@ HRESULT APIENTRY volume_blt(HANDLE h, const D3DDDIARG_VOLUMEBLT1 *args)
       if (src && dst) break;
    }
    if (!src || !dst || !src->texture || !dst->texture || !src->volume || !dst->volume ||
-       dst->system || src == dst || src->format != dst->format) return D3DERR_INVALIDCALL;
+       dst->system || src == dst || !src->sameFormat(*dst)) return D3DERR_INVALIDCALL;
    if (FAILED(dev->slot.state->lost)) return dev->slot.state->lost;
    UINT first = 0;
    const UINT depth = dst->texture[0].depth;
@@ -445,24 +469,31 @@ HRESULT APIENTRY volume_blt(HANDLE h, const D3DDDIARG_VOLUMEBLT1 *args)
        top.Right - top.Left > dst->width - startX || top.Bottom - top.Top > dst->height - startY ||
        top.Back - top.Front > depth - startZ) return D3DERR_INVALIDCALL;
    const UINT count = std::min(src->levels - first, dst->levels);
-   for (UINT i = 0; i < count; ++i)
-      if (src->texture[first + i].locked || dst->texture[i].locked) return D3DERR_INVALIDCALL;
+   struct Region { UINT sx, sy, sz, x, y, z, width, height, slices; } regions[texture_max_levels];
+   for (UINT i = 0; i < count; ++i) {
+      const auto &from = src->texture[first + i]; const auto &to = dst->texture[i];
+      if (from.locked || to.locked) return D3DERR_INVALIDCALL;
+      const auto box = sourceBox(first + i); auto &r = regions[i];
+      r.sx = box.Left; r.sy = box.Top; r.sz = box.Front;
+      r.x = std::min(startX >> i, to.width - 1); r.y = std::min(startY >> i, to.height - 1);
+      r.z = std::min(startZ >> i, to.depth - 1);
+      r.width = std::min(box.Right - box.Left, to.width - r.x);
+      r.height = std::min(box.Bottom - box.Top, to.height - r.y);
+      r.slices = std::min(box.Back - box.Front, to.depth - r.z);
+      if (!texture_align_copy(from.width, from.height, to.width, to.height, src->blockSize(),
+          r.sx, r.sy, r.x, r.y, r.width, r.height)) return D3DERR_NOTAVAILABLE;
+   }
    dev->begin();
    for (UINT i = 0; i < count; ++i) {
-      const auto &from = src->texture[first + i];
-      const auto &to = dst->texture[i];
-      const auto box = sourceBox(first + i);
-      const UINT x = std::min(startX >> i, to.width - 1), y = std::min(startY >> i, to.height - 1);
-      const UINT z = std::min(startZ >> i, to.depth - 1);
-      const UINT width = std::min(box.Right - box.Left, to.width - x);
-      const UINT height = std::min(box.Bottom - box.Top, to.height - y);
-      const UINT slices = std::min(box.Back - box.Front, to.depth - z);
+      const auto &from = src->texture[first + i]; const auto &r = regions[i];
+      const UINT x = r.x, y = r.y, z = r.z, width = r.width, height = r.height, slices = r.slices;
+      const D3DDDIBOX box{r.sx, r.sy, r.sx + width, r.sy + height, r.sz, r.sz + slices};
       D3DDDIARG_UPDATESUBRESOURCEUP update{};
       update.hResource = dst;
       update.SubResourceIndex = i;
       update.DstBox = {x, y, x + width, y + height, z, z + slices};
       update.Flags.BoxValid = 1;
-      update.pSysMemUP = from.bytes + size_t(box.Front) * from.slicePitch + size_t(box.Top) * from.pitch + size_t(box.Left) * 4;
+      update.pSysMemUP = from.bytes + size_t(box.Front) * from.slicePitch + size_t(box.Top / src->blockSize()) * from.pitch + src->byteColumn(box.Left);
       update.RowPitch = from.pitch;
       update.DepthPitch = from.slicePitch;
       HRESULT hr = update_subresource_locked(dev, &update);
@@ -488,17 +519,17 @@ HRESULT lock_texture(Surface *surface, D3DDDIARG_LOCK *args)
    if (surface->volume) {
       const D3DDDIBOX full{0, 0, level.width, level.height, 0, level.depth};
       const auto &box = args->Flags.BoxValid ? args->Box : full;
-      if (box.Left >= box.Right || box.Top >= box.Bottom || box.Front >= box.Back ||
-          box.Right > level.width || box.Bottom > level.height || box.Back > level.depth)
+      if (!texture_region_valid(box.Left, box.Top, box.Right, box.Bottom, level.width, level.height, surface->blockSize()) ||
+          box.Front >= box.Back || box.Back > level.depth)
          return E_INVALIDARG;
-      offset = size_t(box.Front) * level.slicePitch + size_t(box.Top) * level.pitch + size_t(box.Left) * 4;
+      offset = size_t(box.Front) * level.slicePitch + size_t(box.Top / surface->blockSize()) * level.pitch + surface->byteColumn(box.Left);
       level.volumeArea = {LONG(box.Left), LONG(box.Top), LONG(box.Front), LONG(box.Right), LONG(box.Bottom), LONG(box.Back)};
    } else {
       const RECT area = args->Flags.AreaValid ? args->Area : RECT{0, 0, LONG(level.width), LONG(level.height)};
-      if (area.left < 0 || area.top < 0 || area.right <= area.left || area.bottom <= area.top ||
-          UINT(area.right) > level.width || UINT(area.bottom) > level.height)
+      if (area.left < 0 || area.top < 0 || !texture_region_valid(area.left, area.top, area.right, area.bottom,
+          level.width, level.height, surface->blockSize()))
          return E_INVALIDARG;
-      offset = size_t(area.top) * level.pitch + size_t(area.left) * 4;
+      offset = size_t(area.top / surface->blockSize()) * level.pitch + surface->byteColumn(area.left);
       level.area = area;
    }
    // Retain a complete mirror even for partial WriteOnly locks: a failed

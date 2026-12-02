@@ -1198,3 +1198,47 @@ RVA 0xc4898. The fixture now uses CreateResource2, matching the actual WDDM2.0
 callback table; the production table was not relaxed. All runs kept boot 141712
 and the daily driver unchanged. Hardware pixels, ordinary D3D9 runtime, games,
 full Q35 and baseline promotion/publication remain pending.
+
+## Combined resource batch — 32 color formats, CPU qualified
+
+The legacy resource bridge now maps 32 color formats to existing common storage:
+packed RGB/RGBA, A8 and luminance, UNORM/SNORM, half/full float, and DXT1–5.
+Raw D3D9 bytes are preserved. SRV mappings implement luminance replication,
+missing channels, X-format alpha and A2R10G10B10 channel order; A8 retains zero
+RGB. Nineteen formats have render-target implementations. Format enumeration
+queries the physical image support separately for 2D, cube, volume, render-target
+and available sRGB views. Sample-only formats are not advertised as targets.
+
+Uncompressed uploads/copies/readback use the actual 1/2/4/8/16-byte stride.
+Compressed textures use block rows and byte columns, including sub-block mip
+tails. Top-level DXT dimensions and update origins are validated; projected dirty
+mip copies may expand to matching block boundaries. Unrepresentable translated
+sub-block copies fail before writing. TexBlt/VolBlt prevalidate the mip regions;
+an allocation failure during later GPU work is not claimed to be atomic.
+GPU-written CPU mirrors remain invalid until the existing synchronized readback
+refreshes them. No new copy engine, resource retirement or submission path is
+introduced.
+
+The shared format layer enables the already-supported EXT_4444 A4R4G4B4 feature
+and maps DXGI B4G4R4A4 to that exact Vulkan bit layout. The feature-disabled path
+continues to reject it. NVK and KMD source are unchanged. Other four-model common
+paths remain intact; no additional hardware model is claimed as tested.
+
+The frozen `resources-v2` ARM64, ARM64EC and x86 full builds and complete Windows
+CPU contracts pass on unchanged daily boot 141932. Each CPU run includes 82,126
+portable and 36,051 native shader-DDI checks. Both optimized and instrumented
+host runs pass 53 shader fixtures; their 283 input files and compiler archives
+match and are reused. The original full x86 run failed because an old fixture
+set its texture format after the first Lock; dump 7568 and the callsite are kept.
+Moving that existing initialization before Lock changes only the three contract
+EXEs. Every other exported executable and driver remains byte-identical.
+
+Four architecture-specific pixel clients are built for a single resource batch:
+188 render-target texture images, 257 format/upload/sample images and 111 MRT
+binding images per client. Their original build receipts are retained; the
+test-only fixture fix does not trigger a client rebuild. **These 556 images per
+client have not yet been executed on the GPU.** The batch will use one candidate
+boot and one final restoration/archive. Ordinary D3D9/9Ex entry, presentation,
+games, remaining required capabilities and full Q35 publication remain pending.
+Raw build, CPU, reuse and failure records are indexed in
+[the resource CPU qualification](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/resources-v2-windows-qualified.json).

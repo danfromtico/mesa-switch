@@ -34,7 +34,8 @@ HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool 
    desc.Usage = staging ? D3D10_DDI_USAGE_STAGING : D3D10_DDI_USAGE_DEFAULT;
    desc.BindFlags = !staging && res->target ? D3D10_DDI_BIND_RENDER_TARGET : 0;
    if (!staging && res->depthTarget) desc.BindFlags |= D3D10_DDI_BIND_DEPTH_STENCIL;
-   if (!staging && (shared || displayable || (res->target && runtime))) {
+   const bool presentable = res->format == DXGI_FORMAT_B8G8R8A8_UNORM || res->format == DXGI_FORMAT_B8G8R8X8_UNORM;
+   if (!staging && (shared || displayable || (res->target && runtime && presentable))) {
       // A standalone D3D9 render target may become the source of a windowed
       // Present. Keep its real allocation associated with the runtime handle.
       // The runtime controls whether that resource can be opened by another process.
@@ -63,6 +64,7 @@ HRESULT finish_surface(std::unique_ptr<Surface> &res, HANDLE &output)
          dev->graphics.pfnDestroyResource(dev->handle(), res->resource());
          return hr;
       }
+      if (res->alphaOne()) reinterpret_cast<View *>(res->view)->formatFlags |= FMT_ALPHA_ONE;
    }
    if (res->depthTarget) {
       D3D10DDIARG_CREATEDEPTHSTENCILVIEW view{};
@@ -155,16 +157,22 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    supported.SharedResource = 1;
    supported.ZBuffer = 1;
    if (args->Flags.Value & ~supported.Value) return D3DERR_NOTAVAILABLE;
-   DXGI_FORMAT format;
+   const auto *description = color_format(args->Format);
+   DXGI_FORMAT format = description ? description->format : DXGI_FORMAT_UNKNOWN;
    switch (args->Format) {
-   case D3DDDIFMT_X8R8G8B8: format = DXGI_FORMAT_B8G8R8X8_UNORM; break;
-   case D3DDDIFMT_A8R8G8B8: format = DXGI_FORMAT_B8G8R8A8_UNORM; break;
    case D3DDDIFMT_D16: case D3DDDIFMT_D16_LOCKABLE: format = DXGI_FORMAT_D16_UNORM; break;
    case D3DDDIFMT_D24S8: case D3DDDIFMT_D24X8: format = DXGI_FORMAT_D24_UNORM_S8_UINT; break;
    case D3DDDIFMT_D32F_LOCKABLE: format = DXGI_FORMAT_D32_FLOAT; break;
-   default: return D3DERR_NOTAVAILABLE;
+   default: if (!description) return D3DERR_NOTAVAILABLE; break;
    }
+   if (description && ((args->Flags.RenderTarget && (!description->target ||
+       (format == DXGI_FORMAT_A8_UNORM && !dev->slot.state->hasA8))) ||
+       (format == DXGI_FORMAT_B4G4R4A4_UNORM && !dev->slot.state->caps->formatA4R4G4B4)))
+      return D3DERR_NOTAVAILABLE;
+   if (displayable && format != DXGI_FORMAT_B8G8R8A8_UNORM && format != DXGI_FORMAT_B8G8R8X8_UNORM)
+      return D3DERR_NOTAVAILABLE;
    const bool system = args->Pool == D3DDDIPOOL_SYSTEMMEM || args->Pool == D3DDDIPOOL_STAGINGMEM;
+   if (format_info(format)->flags & FMT_BC) return D3DERR_NOTAVAILABLE; // DXT is provided by texture resources.
    const bool depth = (format_info(format)->flags & FMT_DEPTH) != 0;
    if (bool(args->Flags.ZBuffer) != depth || (depth && (system || args->Flags.RenderTarget ||
        args->Flags.SharedResource || displayable))) return D3DERR_NOTAVAILABLE;
@@ -173,6 +181,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
       return D3DERR_NOTAVAILABLE;
    if ((args->Flags.SharedResource || displayable) && !args->hResource) return E_INVALIDARG;
    const UINT pixelBytes = format_info(format)->bytes;
+   if (first.Width > UINT_MAX / pixelBytes) return E_INVALIDARG;
    if (first.pSysMem && (first.SysMemPitch < first.Width * pixelBytes ||
        uint64_t(first.SysMemPitch) * (first.Height - 1) + first.Width * pixelBytes >
           UINTPTR_MAX - reinterpret_cast<uintptr_t>(first.pSysMem))) return E_INVALIDARG;
@@ -182,6 +191,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    res->width = first.Width;
    res->height = first.Height;
    res->format = format;
+   res->colorFormat = description;
    res->system = system;
    res->target = args->Flags.RenderTarget != 0;
    res->depthTarget = depth;
@@ -250,6 +260,7 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    res->width = image->width;
    res->height = image->height;
    res->format = image->format;
+   res->colorFormat = color_format(image->format == DXGI_FORMAT_B8G8R8A8_UNORM ? D3DDDIFMT_A8R8G8B8 : D3DDDIFMT_X8R8G8B8);
    res->target = (image->bind & D3D10_DDI_BIND_RENDER_TARGET) != 0;
    return finish_surface(res, args->hResource);
 }
@@ -405,10 +416,10 @@ HRESULT external_rows(Surface *res, const RECT &r, bool to_external)
    dev->graphics.pfnResourceMap(dev->handle(), res->resource(), 0,
       to_external ? D3D10_DDI_MAP_READ : D3D10_DDI_MAP_WRITE, 0, &map);
    if (FAILED(dev->error)) return dev->error;
-   const size_t width = size_t(r.right - r.left) * 4;
+   const size_t width = size_t(r.right - r.left) * res->pixelBytes();
    for (LONG y = r.top; y < r.bottom; ++y) {
-      BYTE *external = res->external + size_t(y) * res->externalPitch + size_t(r.left) * 4;
-      BYTE *buffer = static_cast<BYTE *>(map.pData) + size_t(y) * map.RowPitch + size_t(r.left) * 4;
+      BYTE *external = res->external + size_t(y) * res->externalPitch + size_t(r.left) * res->pixelBytes();
+      BYTE *buffer = static_cast<BYTE *>(map.pData) + size_t(y) * map.RowPitch + size_t(r.left) * res->pixelBytes();
       if (to_external) std::memcpy(external, buffer, width);
       else std::memcpy(buffer, external, width);
    }
@@ -726,9 +737,9 @@ HRESULT tgd3d::legacy9::sync_texture_level(Surface *surface, UINT sub, UINT mapF
    D3D10DDI_MAPPED_SUBRESOURCE map{};
    HRESULT hr = read_color(surface, sub, mapFlags, &map);
    if (FAILED(hr)) return hr;
-   for (UINT y = 0; y < level.height; ++y)
+   for (UINT y = 0; y < surface->rowCount(level.height); ++y)
       std::memcpy(level.bytes + size_t(y) * level.pitch,
-         static_cast<const BYTE *>(map.pData) + size_t(y) * map.RowPitch, size_t(level.width) * 4);
+         static_cast<const BYTE *>(map.pData) + size_t(y) * map.RowPitch, surface->rowBytes(level.width));
    auto *dev = surface->owner;
    dev->graphics.pfnResourceUnmap(dev->handle(), surface->staging(), sub);
    if (SUCCEEDED(dev->error)) level.cpuCurrent = true;
@@ -743,9 +754,12 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
        src->subLocked(srcSub) || dst->subLocked(dstSub) ||
        !valid_rect(src, a, srcSub) || !valid_rect(dst, b, dstSub)) return E_INVALIDARG;
    if (src->isBuffer() || dst->isBuffer() || src->depthTarget || dst->depthTarget ||
-       src->volume || dst->volume || src->format != dst->format ||
+       src->volume || dst->volume || !src->sameFormat(*dst) ||
        a.right - a.left != b.right - b.left || a.bottom - a.top != b.bottom - b.top)
       return D3DERR_NOTAVAILABLE;
+   if (!texture_region_valid(a.left, a.top, a.right, a.bottom, src->subWidth(srcSub), src->subHeight(srcSub), src->blockSize()) ||
+       !texture_region_valid(b.left, b.top, b.right, b.bottom, dst->subWidth(dstSub), dst->subHeight(dstSub), dst->blockSize()))
+      return E_INVALIDARG;
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    if (src->system && dst->system) {
@@ -768,7 +782,7 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
       up.hResource = dst; up.SubResourceIndex = dstSub;
       up.DstBox = {UINT(b.left), UINT(b.top), UINT(b.right), UINT(b.bottom), 0, 1};
       up.Flags.BoxValid = 1; up.RowPitch = level.pitch;
-      up.pSysMemUP = level.bytes + size_t(a.top) * level.pitch + size_t(a.left) * 4;
+      up.pSysMemUP = level.bytes + size_t(a.top / src->blockSize()) * level.pitch + src->byteColumn(a.left);
       return update_subresource_locked(dev, &up);
    }
    if (src->external && FAILED(external_rows(src, a, false))) return dev->error;
@@ -777,10 +791,10 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
       hr = read_color(src, srcSub, 0, &map);
       if (FAILED(hr)) return hr;
       auto &level = dst->texture[dstSub];
-      for (LONG y = 0; y < a.bottom - a.top; ++y)
-         std::memcpy(level.bytes + size_t(b.top + y) * level.pitch + size_t(b.left) * 4,
-            static_cast<const BYTE *>(map.pData) + size_t(a.top + y) * map.RowPitch + size_t(a.left) * 4,
-            size_t(a.right - a.left) * 4);
+      for (UINT y = 0; y < src->rowCount(a.bottom - a.top); ++y)
+         std::memcpy(level.bytes + (size_t(b.top / dst->blockSize()) + y) * level.pitch + dst->byteColumn(b.left),
+            static_cast<const BYTE *>(map.pData) + (size_t(a.top / src->blockSize()) + y) * map.RowPitch + src->byteColumn(a.left),
+            src->rowBytes(a.right - a.left));
       dev->graphics.pfnResourceUnmap(dev->handle(), src->staging(), srcSub);
       return dev->error;
    }

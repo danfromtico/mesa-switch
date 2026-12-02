@@ -96,6 +96,7 @@ static const struct { DXGI_FORMAT dxgi; FormatInfo info; } table[] = {
    {DXGI_FORMAT_BC5_SNORM, {VK_FORMAT_BC5_SNORM_BLOCK, U, 16, FMT_BC, 18}},
    {DXGI_FORMAT_B5G6R5_UNORM, {VK_FORMAT_R5G6B5_UNORM_PACK16, U, 2, 0, 0}},
    {DXGI_FORMAT_B5G5R5A1_UNORM, {VK_FORMAT_A1R5G5B5_UNORM_PACK16, U, 2, 0, 0}},
+   {DXGI_FORMAT_B4G4R4A4_UNORM, {VK_FORMAT_A4R4G4B4_UNORM_PACK16, U, 2, 0, 0}},
    {DXGI_FORMAT_B8G8R8A8_UNORM, {VK_FORMAT_B8G8R8A8_UNORM, U, 4, 0, 19}},
    {DXGI_FORMAT_B8G8R8X8_UNORM, {VK_FORMAT_B8G8R8A8_UNORM, U, 4, FMT_ALPHA_ONE, 20}},
    {DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM, {VK_FORMAT_A2B10G10R10_UNORM_PACK32, U, 4, FMT_NO_VIEW, 0}},
@@ -127,6 +128,8 @@ static bool is_depth_resource(const FormatInfo *info, UINT bind)
 
 VkFormat resource_vk_format(const Device *dev, DXGI_FORMAT format, UINT bind)
 {
+   if (format == DXGI_FORMAT_B4G4R4A4_UNORM && !dev->caps->formatA4R4G4B4)
+      return VK_FORMAT_UNDEFINED;
    const FormatInfo *info = format_info(format);
    if (!info)
       return VK_FORMAT_UNDEFINED;

@@ -211,6 +211,38 @@ static void msaa_resource_contract()
    std::puts("PASS: ordinary2/4/8 MSAA resource and quality negotiation, standard/center/depth flags, allocation failure cleanup and invalid input rejection before allocation (CPU substitutes)");
 }
 
+static void rgba4444_feature_contract()
+{
+   static UINT queries;
+   for (bool enabled : {false, true}) {
+      Adapter adapter; Device dev; init(&dev, &adapter);
+      adapter.vk.caps.formatA4R4G4B4 = enabled; queries = 0;
+      adapter.vk.vk.GetPhysicalDeviceFormatProperties = [](VkPhysicalDevice, VkFormat format, VkFormatProperties *out) VKAPI_CALL {
+         CHECK(format == VK_FORMAT_A4R4G4B4_UNORM_PACK16); ++queries;
+         out->optimalTilingFeatures = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+            VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT;
+      };
+      adapter.vk.vk.GetPhysicalDeviceImageFormatProperties2 = [](VkPhysicalDevice, const VkPhysicalDeviceImageFormatInfo2 *in,
+            VkImageFormatProperties2 *out) VKAPI_CALL {
+         CHECK(in->format == VK_FORMAT_A4R4G4B4_UNORM_PACK16); ++queries;
+         out->imageFormatProperties.sampleCounts = VK_SAMPLE_COUNT_1_BIT; return VK_SUCCESS;
+      };
+      CHECK(resource_vk_format(&dev, DXGI_FORMAT_B4G4R4A4_UNORM, D3D10_DDI_BIND_RENDER_TARGET) ==
+         (enabled ? VK_FORMAT_A4R4G4B4_UNORM_PACK16 : VK_FORMAT_UNDEFINED));
+      D3D10DDI_DEVICEFUNCS table{}; device_fill_table(&table); UINT support = ~0u;
+      table.pfnCheckFormatSupport({&dev}, DXGI_FORMAT_B4G4R4A4_UNORM, &support);
+      if (!enabled) CHECK(support == D3D10_DDI_FORMAT_SUPPORT_NOT_SUPPORTED && !queries);
+      else {
+         CHECK(queries && (support & D3D10_DDI_FORMAT_SUPPORT_SHADER_SAMPLE) &&
+            (support & D3D10_DDI_FORMAT_SUPPORT_RENDERTARGET) && (support & D3D10_DDI_FORMAT_SUPPORT_BLENDABLE));
+         VkFormat format; VkImageAspectFlags aspect; VkComponentMapping mapping;
+         CHECK(view_vk_format(&dev, DXGI_FORMAT_B4G4R4A4_UNORM, D3D10_DDI_BIND_RENDER_TARGET,
+            DXGI_FORMAT_B4G4R4A4_UNORM, &format, &aspect, &mapping) && format == VK_FORMAT_A4R4G4B4_UNORM_PACK16);
+      }
+   }
+   std::puts("PASS: RGBA4444 storage and format queries require the enabled native4444 feature (CPU control)");
+}
+
 static void a8_render_target_contract()
 {
    static VkFormat queriedFormat, createdFormat;
@@ -348,6 +380,7 @@ void resource_creation_contracts()
    }
    dynamic_unmap_failure_contract();
    a8_render_target_contract();
+   rgba4444_feature_contract();
    msaa_format_contract();
    msaa_resource_contract();
    std::puts("PASS: image/buffer/staging allocation and map failures report OOM after cleanup; removed devices allocate nothing; view errors retain their class (CPU control)");

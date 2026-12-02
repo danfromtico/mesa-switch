@@ -4,6 +4,7 @@
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_buffer.h"
 #include "tgd3d_legacy9_texture.h"
+#include "tgd3d_legacy9_formats.h"
 #include <d3d9.h>
 #include <memory>
 namespace tgd3d::legacy9 {
@@ -55,6 +56,7 @@ struct Surface {
    Surface *next = nullptr;
    UINT width, height;
    DXGI_FORMAT format;
+   const ColorFormat *colorFormat = nullptr;
    std::unique_ptr<BYTE[]> ownedBytes;
    std::unique_ptr<TextureLevel[]> texture;
    UINT levels = 0, lockedLevels = 0;
@@ -81,6 +83,14 @@ struct Surface {
    D3D10DDI_HRENDERTARGETVIEW rtv(UINT sub = 0) { return {texture ? texture[sub].colorView->bytes : view}; }
    D3D10DDI_HDEPTHSTENCILVIEW dsv() { return {view}; }
    UINT pixelBytes() const { return format_info(format)->bytes; }
+   UINT blockSize() const { return (format_info(format)->flags & FMT_BC) ? 4 : 1; }
+   UINT rowBytes(UINT width) const { return texture_blocks(width, blockSize()) * pixelBytes(); }
+   UINT rowCount(UINT height) const { return texture_blocks(height, blockSize()); }
+   size_t byteColumn(UINT x) const { return size_t(x / blockSize()) * pixelBytes(); }
+   bool alphaOne() const { return (colorFormat && colorFormat->opaque) || (format_info(format)->flags & FMT_ALPHA_ONE); }
+   bool sameFormat(const Surface &other) const {
+      return format == other.format && (!colorFormat || !other.colorFormat || colorFormat == other.colorFormat);
+   }
    UINT subWidth(UINT sub = 0) const { return texture ? texture[sub].width : width; }
    UINT subHeight(UINT sub = 0) const { return texture ? texture[sub].height : height; }
    bool subLocked(UINT sub = 0) const { return texture ? texture[sub].locked : locked; }

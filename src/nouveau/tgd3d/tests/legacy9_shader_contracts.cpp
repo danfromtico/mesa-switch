@@ -75,6 +75,18 @@ const std::vector<Fixture> fixtures = {
    {"ps_2_0_mrt", ShaderStage::Pixel, {0xffff0200,
       0x02000001,0x800f0800,0xa0e40000,0x02000001,0x800f0801,0xa0e40001,
       0x02000001,0x800f0802,0xa0e40002,0x02000001,0x800f0803,0xa0e40003,0xffff}},
+   {"ps_3_0_resource_2d", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f,0x80000005,0x900f0000,0x0200001f,0x90000000,0xa00f0800,
+      0x0300005f,0x800f0000,0x90e40000,0xa0e40800,
+      0x04000004,0x800f0800,0x80e40000,0xa0e40000,0xa0e40001,0xffff}},
+   {"ps_3_0_resource_cube", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f,0x80000005,0x900f0000,0x0200001f,0x98000000,0xa00f0800,
+      0x0300005f,0x800f0000,0x90e40000,0xa0e40800,
+      0x04000004,0x800f0800,0x80e40000,0xa0e40000,0xa0e40001,0xffff}},
+   {"ps_3_0_resource_volume", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f,0x80000005,0x900f0000,0x0200001f,0xa0000000,0xa00f0800,
+      0x0300005f,0x800f0000,0x90e40000,0xa0e40800,
+      0x04000004,0x800f0800,0x80e40000,0xa0e40000,0xa0e40001,0xffff}},
    {"ps_3_0_rt1", ShaderStage::Pixel, {0xffff0300,0x02000001,0x800f0801,0xa0e40000,0xffff}},
    {"ps_3_0_rt2", ShaderStage::Pixel, {0xffff0300,0x02000001,0x800f0802,0xa0e40000,0xffff}},
    {"ps_3_0_rt3", ShaderStage::Pixel, {0xffff0300,0x02000001,0x800f0803,0xa0e40000,0xffff}},
@@ -706,6 +718,35 @@ void texture_layout_controls() {
    require(!texture_shape_valid(4, 4, UINT32_MAX, 0, true, 16384), "invalid level count cannot alias empty storage");
 }
 
+void texture_block_controls()
+{
+   require(texture_blocks(1, 4) == 1 && texture_blocks(4, 4) == 1 && texture_blocks(5, 4) == 2 &&
+      texture_blocks(UINT32_MAX, 4) == 1073741824u, "encoded rows include mip tails without addition overflow");
+   require(texture_region_valid(4, 0, 12, 8, 12, 8, 4), "aligned compressed region");
+   require(texture_region_valid(0, 0, 3, 2, 3, 2, 4), "full sub-block mip tail");
+   require(texture_region_valid(4, 0, 6, 4, 6, 4, 4), "right-edge partial encoded block");
+   require(!texture_region_valid(1, 0, 4, 4, 8, 8, 4) && !texture_region_valid(0, 1, 4, 4, 8, 8, 4) &&
+      !texture_region_valid(0, 0, 6, 4, 8, 8, 4) && !texture_region_valid(0, 0, 4, 6, 8, 8, 4), "interior partial blocks rejected");
+   require(!texture_region_valid(0, 0, 0, 4, 8, 8, 4) && !texture_region_valid(0, 0, 12, 4, 8, 8, 4), "empty/out-of-range compressed region");
+   uint32_t sx = 2, sy = 0, dx = 2, dy = 0, width = 4, height = 4;
+   require(texture_align_copy(6, 4, 6, 4, 4, sx, sy, dx, dy, width, height) &&
+      sx == 0 && dx == 0 && width == 6 && height == 4, "scaled NPOT dirty region expands to matching blocks");
+   sx = dx = 1; sy = dy = 1; width = 2; height = 1;
+   require(texture_align_copy(3, 2, 3, 2, 4, sx, sy, dx, dy, width, height) &&
+      !sx && !sy && !dx && !dy && width == 3 && height == 2, "dirty tail covers its one physical block");
+   sx = 2; sy = dx = dy = 0; width = height = 4;
+   require(!texture_align_copy(8, 8, 8, 8, 4, sx, sy, dx, dy, width, height), "unaligned translated encoded texels cannot be silently relocated");
+   sx = 4; dx = 8; sy = dy = 0; width = height = 4;
+   require(texture_align_copy(16, 8, 16, 8, 4, sx, sy, dx, dy, width, height) &&
+      sx == 4 && dx == 8 && width == 4 && height == 4, "aligned block translation preserved");
+   sx = dx = UINT32_MAX - 7; sy = dy = 0; width = 7; height = 1;
+   require(texture_align_copy(UINT32_MAX, 1, UINT32_MAX, 1, 4, sx, sy, dx, dy, width, height) &&
+      width == 7 && sx == UINT32_MAX - 7, "large last block rounds without uint32 wrap");
+   sx = 1; dx = 3; sy = dy = 0; width = 2; height = 1;
+   require(texture_align_copy(5, 2, 5, 2, 1, sx, sy, dx, dy, width, height) &&
+      sx == 1 && dx == 3 && width == 2, "uncompressed copy remains texel exact");
+}
+
 void texture_volume_controls() {
    require(texture_shape_valid(1, 1, 4, 4, false, 2048, 8), "depth determines legal volume mip count");
    require(texture_shape_valid(7, 3, 3, 3, false, 2048, 5), "NPOT volume chain is not a mip array of slices");
@@ -911,6 +952,7 @@ void legacy9_shader_contracts() {
    buffer_controls();
    texture_layout_controls();
    texture_volume_controls();
+   texture_block_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
@@ -928,6 +970,7 @@ int main(int argc, char **argv) {
    buffer_controls();
    texture_layout_controls();
    texture_volume_controls();
+   texture_block_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);

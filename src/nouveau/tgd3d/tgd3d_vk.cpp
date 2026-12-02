@@ -385,6 +385,7 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    caps.instanceDivisor = has_divisor && have.divisor.vertexAttributeInstanceRateDivisor;
    caps.instanceZeroDivisor = has_divisor && have.divisor.vertexAttributeInstanceRateZeroDivisor;
    caps.formatA4B4G4R4 = has_4444 && have.fmt4444.formatA4B4G4R4;
+   caps.formatA4R4G4B4 = has_4444 && have.fmt4444.formatA4R4G4B4;
    caps.maintenance5 = has_maintenance5 && have.maintenance5.maintenance5;
    caps.nonSeamlessCubeMap = has_non_seamless_cube && have.nonSeamlessCube.nonSeamlessCubeMap;
    caps.exactUnormDepthBias = has_depth_bias && have.depthBias.depthBiasControl &&
@@ -451,7 +452,7 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    have.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5,
              caps.nonSeamlessCubeMap, caps.exactUnormDepthBias);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
-   want.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5,
+   want.link(caps.instanceDivisor, caps.formatA4B4G4R4 || caps.formatA4R4G4B4, caps.transformFeedback, caps.maintenance5,
              caps.nonSeamlessCubeMap, caps.exactUnormDepthBias);
    const VkPhysicalDeviceFeatures &hf = have.core.features;
    VkPhysicalDeviceFeatures &f = want.core.features;
@@ -494,6 +495,7 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    want.divisor.vertexAttributeInstanceRateDivisor = caps.instanceDivisor;
    want.divisor.vertexAttributeInstanceRateZeroDivisor = caps.instanceZeroDivisor;
    want.fmt4444.formatA4B4G4R4 = caps.formatA4B4G4R4;
+   want.fmt4444.formatA4R4G4B4 = caps.formatA4R4G4B4;
 
    std::vector<const char *> extensions = {
       VK_EXT_SHADER_OBJECT_EXTENSION_NAME,
@@ -508,7 +510,7 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
       extensions.push_back(VK_EXT_VERTEX_ATTRIBUTE_DIVISOR_EXTENSION_NAME);
    if (caps.sampleLocations)
       extensions.push_back(VK_EXT_SAMPLE_LOCATIONS_EXTENSION_NAME);
-   if (caps.formatA4B4G4R4)
+   if (caps.formatA4B4G4R4 || caps.formatA4R4G4B4)
       extensions.push_back(VK_EXT_4444_FORMATS_EXTENSION_NAME);
    if (caps.maintenance5) {
       want.maintenance5.maintenance5 = VK_TRUE;

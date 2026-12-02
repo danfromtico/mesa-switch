@@ -48,8 +48,7 @@ UINT color_formats(Adapter *adapter, FORMATOP *formats)
    if (adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &image, &props) != VK_SUCCESS ||
        !(props.imageFormatProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT))
       return 0;
-   const DWORD surface = FORMATOP_OFFSCREENPLAIN | FORMATOP_OFFSCREEN_RENDERTARGET |
-      FORMATOP_TEXTURE | FORMATOP_SAME_FORMAT_RENDERTARGET;
+   const DWORD surface = FORMATOP_OFFSCREENPLAIN | FORMATOP_OFFSCREEN_RENDERTARGET;
    if (formats) {
       formats[0] = {D3DDDIFMT_X8R8G8B8, surface | FORMATOP_DISPLAYMODE | FORMATOP_3DACCELERATION, 0, 0, 0};
       formats[1] = {D3DDDIFMT_A8R8G8B8, surface, 0, 0, 0};
@@ -57,9 +56,55 @@ UINT color_formats(Adapter *adapter, FORMATOP *formats)
    return 2;
 }
 
+UINT texture_color_formats(Adapter *adapter, FORMATOP *formats, UINT count)
+{
+   const UINT presentCount = count;
+   for (UINT i = 0; i < std::size(legacy9::color_formats); ++i) {
+      const auto &entry = legacy9::color_formats[i];
+      if (entry.format == DXGI_FORMAT_B4G4R4A4_UNORM && !adapter->vk.caps.formatA4R4G4B4) continue;
+      const auto *info = format_info(entry.format);
+      if ((info->flags & FMT_BC) && !adapter->vk.caps.textureCompressionBC) continue;
+      VkPhysicalDeviceImageFormatInfo2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2};
+      query.format = entry.format == DXGI_FORMAT_A8_UNORM && !adapter->vk.caps.formatA8 ? VK_FORMAT_R8_UNORM : info->vk;
+      query.type = VK_IMAGE_TYPE_2D; query.tiling = VK_IMAGE_TILING_OPTIMAL;
+      const VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+      query.usage = usage;
+      const auto supported = [&]() {
+         VkImageFormatProperties2 properties{VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2};
+         return adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &query, &properties) == VK_SUCCESS &&
+            (properties.imageFormatProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT);
+      };
+      if (!supported()) continue;
+      DWORD operations = FORMATOP_TEXTURE;
+      if (!(info->flags & FMT_BC)) operations |= FORMATOP_OFFSCREENPLAIN;
+      query.flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+      if (supported()) operations |= FORMATOP_CUBETEXTURE;
+      query.flags = 0; query.type = VK_IMAGE_TYPE_3D;
+      if (supported()) operations |= FORMATOP_VOLUMETEXTURE;
+      query.type = VK_IMAGE_TYPE_2D;
+      if (entry.target && (entry.format != DXGI_FORMAT_A8_UNORM || adapter->vk.caps.formatA8)) {
+         query.usage = usage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+         if (supported()) operations |= FORMATOP_OFFSCREEN_RENDERTARGET | FORMATOP_SAME_FORMAT_RENDERTARGET;
+      }
+      const DXGI_FORMAT srgb = legacy9::color_srgb_format(entry.format);
+      if (srgb != DXGI_FORMAT_UNKNOWN) {
+         query.usage = usage; query.format = format_info(srgb)->vk;
+         if (supported()) operations |= FORMATOP_SRGBREAD;
+      }
+      if (i < presentCount) {
+         if (formats) formats[i].Operations |= operations;
+      } else {
+         if (formats) formats[count] = {entry.legacy, operations, 0, 0, 0};
+         ++count;
+      }
+   }
+   return count;
+}
+
 UINT display_formats(Adapter *adapter, FORMATOP *formats)
 {
    UINT count = color_formats(adapter, formats);
+   count = texture_color_formats(adapter, formats, count);
    const struct { D3DDDIFORMAT legacy; VkFormat native; } depth[] = {
       {D3DDDIFMT_D16, VK_FORMAT_D16_UNORM}, {D3DDDIFMT_D16_LOCKABLE, VK_FORMAT_D16_UNORM},
       {D3DDDIFMT_D24S8, VK_FORMAT_D24_UNORM_S8_UINT}, {D3DDDIFMT_D24X8, VK_FORMAT_D24_UNORM_S8_UINT},
@@ -88,7 +133,7 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       result = write(*query, display_formats(adapter, nullptr));
       break;
    case D3DDDICAPS_GETFORMATDATA: {
-      FORMATOP formats[7]{};
+      FORMATOP formats[std::size(legacy9::color_formats) + 5]{};
       const UINT count = display_formats(adapter, formats);
       const size_t size = count * sizeof(FORMATOP);
       if (!count)

@@ -418,6 +418,7 @@ static void legacy9_retry_contract()
    device.slot.state = &graphics;
    Surface texture{};
    texture.owner = &device;
+   texture.format = DXGI_FORMAT_B8G8R8A8_UNORM;
    device.surfaces = &texture; // Public update DDI resolves registered resource handles.
    texture.lockable = true;
    texture.levels = 1;
@@ -463,7 +464,6 @@ static void legacy9_retry_contract()
    CHECK(prepare_texture(&texture) == S_OK && backend.accepted == 1);
 
    UINT replacement = 51;
-   texture.format = DXGI_FORMAT_B8G8R8A8_UNORM;
    D3DDDIARG_UPDATESUBRESOURCEUP up{};
    up.hResource = &texture; up.SubResourceIndex = 0; up.Flags.BoxValid = 1;
    up.DstBox = {1,0,2,1,0,1}; up.pSysMemUP = &replacement;

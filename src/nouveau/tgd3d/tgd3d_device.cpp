@@ -46,7 +46,8 @@ static void APIENTRY CheckFormatSupport(D3D10DDI_HDEVICE hDevice, DXGI_FORMAT fo
                                           D3D10_DDI_FORMAT_SUPPORT_NOT_SUPPORTED;
       return;
    }
-   if (!info || ((info->flags & FMT_BC) && !dev->caps->textureCompressionBC)) {
+   if (!info || ((info->flags & FMT_BC) && !dev->caps->textureCompressionBC) ||
+       (format == DXGI_FORMAT_B4G4R4A4_UNORM && !dev->caps->formatA4R4G4B4)) {
       *out = D3D10_DDI_FORMAT_SUPPORT_NOT_SUPPORTED;
       return;
    }

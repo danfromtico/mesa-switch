@@ -38,6 +38,7 @@ struct Run {
    std::vector<HANDLE> resources, declarations, vertexShaders, pixelShaders;
    HANDLE target = nullptr;
    HANDLE lockedResource = nullptr;
+   UINT lockedSubresource = 0;
    unsigned contexts = 0, contextsClosed = 0, queues = 0, queuesClosed = 0, cleanupErrors = 0;
    unsigned fences = 0, fencesClosed = 0;
    unsigned images = 0;
@@ -197,34 +198,34 @@ struct Run {
       require(saved && written == size, "save pixel artifact");
    }
    void read(const std::string &name, const std::array<BYTE,4> &expected, const RECT *inside = nullptr,
-             const std::array<BYTE,4> &outside = {0,0,0,0}, UINT compareMask = 15) {
-      D3DDDIARG_LOCK lock{}; lock.hResource = target; lock.Flags.ReadOnly = 1;
-      check(api.pfnLock(device, &lock), "readback lock"); lockedResource = target;
-      require(lock.pSurfData && lock.Pitch >= 32 * 4, "readback layout");
-      std::array<BYTE,32 * 32 * 4> image{}; unsigned mismatches = 0;
+             const std::array<BYTE,4> &outside = {0,0,0,0}, UINT compareMask = 15, UINT side = 32, UINT subresource = 0) {
+      D3DDDIARG_LOCK lock{}; lock.hResource = target; lock.Flags.ReadOnly = 1; lock.SubResourceIndex = subresource;
+      check(api.pfnLock(device, &lock), "readback lock"); lockedResource = target; lockedSubresource = subresource;
+      require(lock.pSurfData && lock.Pitch >= side * 4, "readback layout");
+      std::vector<BYTE> image(size_t(side) * side * 4); unsigned mismatches = 0;
       const unsigned bgra[]{2,1,0,3};
-      for (UINT y = 0; y < 32; ++y) {
+      for (UINT y = 0; y < side; ++y) {
          const auto *row = static_cast<const BYTE *>(lock.pSurfData) + y * size_t(lock.Pitch);
-         std::memcpy(image.data() + y * 128, row, 128);
-         for (UINT x = 0; x < 32; ++x) {
+         std::memcpy(image.data() + y * size_t(side) * 4, row, size_t(side) * 4);
+         for (UINT x = 0; x < side; ++x) {
             const auto &value = !inside || (LONG(x) >= inside->left && LONG(x) < inside->right &&
                LONG(y) >= inside->top && LONG(y) < inside->bottom) ? expected : outside;
             for (UINT c = 0; c < 4; ++c)
                if (compareMask & (1u << bgra[c])) mismatches += std::abs(int(row[4*x+c]) - int(value[bgra[c]])) > 1;
          }
       }
-      D3DDDIARG_UNLOCK unlock{}; unlock.hResource = target;
-      check(api.pfnUnlock(device, &unlock), "readback unlock"); lockedResource = nullptr;
+      D3DDDIARG_UNLOCK unlock{}; unlock.hResource = target; unlock.SubResourceIndex = subresource;
+      check(api.pfnUnlock(device, &unlock), "readback unlock"); lockedResource = nullptr; lockedSubresource = 0;
       save(name+".bgra",image.data(),DWORD(image.size()));
-      std::printf("pixels\t%s\t32x32\tRGBA=%u,%u,%u,%u\tcompare-mask=%u\tmismatches=%u\n", name.c_str(),
-         expected[0],expected[1],expected[2],expected[3],compareMask,mismatches);
+      std::printf("pixels\t%s\t%ux%u\tRGBA=%u,%u,%u,%u\tcompare-mask=%u\tmismatches=%u\n", name.c_str(),
+         side,side,expected[0],expected[1],expected[2],expected[3],compareMask,mismatches);
       require(!mismatches, "GPU pixel mismatch");
       ++images;
    }
    void closed(HRESULT hr) { if (FAILED(hr)) { ++cleanupErrors; std::fprintf(stderr,"cleanup: %08lx\n",(unsigned long)hr); } }
    void close() {
       if (device) {
-         if (lockedResource) { D3DDDIARG_UNLOCK a{}; a.hResource = lockedResource; closed(api.pfnUnlock(device, &a)); lockedResource = nullptr; }
+         if (lockedResource) { D3DDDIARG_UNLOCK a{}; a.hResource = lockedResource; a.SubResourceIndex = lockedSubresource; closed(api.pfnUnlock(device, &a)); lockedResource = nullptr; }
          for (auto x : declarations) closed(api.pfnDeleteVertexShaderDecl(device,x)); declarations.clear();
          for (auto x : pixelShaders) closed(api.pfnDeletePixelShader(device,x)); pixelShaders.clear();
          for (auto x : vertexShaders) closed(api.pfnDeleteVertexShaderFunc(device,x)); vertexShaders.clear();
@@ -1066,9 +1067,293 @@ static void mrt_pixels(Run &r) {
    require(r.images-firstImage==111,"MRT image count");
 }
 
+static void render_texture_pixels(Run &r) {
+   auto &a = r.api; const HANDLE d = r.device; const unsigned first = r.images;
+   using Color = std::array<BYTE,4>;
+   const auto argb = [](Color c) { return UINT(c[3]) << 24 | UINT(c[0]) << 16 | UINT(c[1]) << 8 | c[2]; };
+   const auto bind = [&](UINT slot, HANDLE h, UINT sub = 0) {
+      const D3DDDIARG_SETRENDERTARGET v{slot,h,sub}; return a.pfnSetRenderTarget(d,&v);
+   };
+   const auto make = [&](bool cube, bool opaque, bool target, bool system) {
+      std::vector<D3DDDI_SURFACEINFO> info(cube ? 18 : 3);
+      for (UINT i = 0; i < info.size(); ++i) { info[i].Width = info[i].Height = 32 >> (i % 3); info[i].Depth = 1; }
+      D3DDDIARG_CREATERESOURCE2 c{}; c.Format = opaque ? D3DDDIFMT_X8R8G8B8 : D3DDDIFMT_A8R8G8B8;
+      c.Pool = system ? D3DDDIPOOL_SYSTEMMEM : D3DDDIPOOL_VIDEOMEMORY;
+      c.Flags.Texture = 1; c.Flags.CubeMap = cube; c.Flags.RenderTarget = target;
+      c.SurfCount = UINT(info.size()); c.MipLevels = 3; c.pSurfList = info.data();
+      check(a.pfnCreateResource2(d,&c),"render-texture resource"); r.resources.push_back(c.hResource); return c.hResource;
+   };
+   const auto shader = [&](std::vector<UINT> code) {
+      D3DDDIARG_CREATEPIXELSHADER c{UINT(code.size()*4)};
+      check(a.pfnCreatePixelShader(d,&c,code.data()),"render-texture PS"); r.pixelShaders.push_back(c.ShaderHandle); return c.ShaderHandle;
+   };
+   const UINT vs[]{0xfffe0300,0x0200001f,0x80000000,0x900f0000,
+      0x0200001f,0x80000000,0xe00f0000,0x0200001f,0x80000005,0xe00f0001,
+      0x02000001,0xe00f0000,0x90e40000,0x02000001,0xe00f0001,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vertex{sizeof(vs)}; check(a.pfnCreateVertexShaderFunc(d,&vertex,vs),"render-texture VS");
+   r.vertexShaders.push_back(vertex.ShaderHandle); check(a.pfnSetVertexShaderFunc(d,vertex.ShaderHandle),"render-texture bind VS");
+   const HANDLE solid = shader({0xffff0300,0x02000001,0x800f0800,0xa0e40000,0xffff});
+   const HANDLE multi = shader({0xffff0300,0x02000001,0x800f0800,0xa0e40000,0x02000001,0x800f0801,0xa0e40001,
+      0x02000001,0x800f0802,0xa0e40002,0x02000001,0x800f0803,0xa0e40003,0xffff});
+   HANDLE sampled[2];
+   for (UINT i=0;i<2;++i) sampled[i]=shader({0xffff0300,0x0200001f,0x80000005,0x900f0000,
+      0x0200001f,i?0x98000000u:0x90000000u,0xa00f0800,0x0300005f,0x800f0000,0x90e40000,0xa0e40800,
+      0x02000001,0x800f0800,0x80e40000,0xffff});
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{}; decl.NumVertexElements=1;
+   check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"render-texture declaration"); r.declarations.push_back(decl.ShaderHandle);
+   check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"render-texture bind declaration");
+   const FLOAT vertices[][4]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};
+   const D3DDDIARG_SETSTREAMSOURCEUM stream{0,16}; check(a.pfnSetStreamSourceUm(d,&stream,vertices),"render-texture vertices");
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE); r.state(D3DDDIRS_ZENABLE,FALSE); r.state(D3DDDIRS_STENCILENABLE,FALSE);
+   r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE); r.state(D3DDDIRS_SCISSORTESTENABLE,FALSE);
+   for (auto state : {D3DDDIRS_COLORWRITEENABLE,D3DDDIRS_COLORWRITEENABLE1,D3DDDIRS_COLORWRITEENABLE2,D3DDDIRS_COLORWRITEENABLE3}) r.state(state,15);
+   const auto sampler = [&](D3DDDITEXTURESTAGESTATETYPE name,UINT value) {
+      const D3DDDIARG_TEXTURESTAGESTATE s{0,name,value}; check(a.pfnSetTextureStageState(d,&s),"render-texture sampler");
+   };
+   for (auto state : {D3DDDITSS_MINFILTER,D3DDDITSS_MAGFILTER,D3DDDITSS_MIPFILTER}) sampler(state,D3DTEXF_POINT);
+   for (auto state : {D3DDDITSS_ADDRESSU,D3DDDITSS_ADDRESSV,D3DDDITSS_ADDRESSW}) sampler(state,D3DTADDRESS_CLAMP);
+   sampler(D3DDDITSS_MAXMIPLEVEL,0); sampler(D3DDDITSS_SRGBTEXTURE,0);
+   const auto paint = [&]() { D3DDDIARG_DRAWPRIMITIVE v{}; v.PrimitiveType=D3DPT_TRIANGLELIST; v.PrimitiveCount=1; return a.pfnDrawPrimitive(d,&v,nullptr); };
+   const auto constant = [&](UINT slot,Color c) {
+      FLOAT values[4]; for(UINT i=0;i<4;++i) values[i]=c[i]/255.f;
+      const D3DDDIARG_SETPIXELSHADERCONST v{slot,1}; check(a.pfnSetPixelShaderConst(d,&v,values),"render-texture color");
+   };
+   const auto clear = [&](Color c,const RECT *rect=nullptr) {
+      D3DDDIARG_CLEAR v{}; v.Flags=D3DCLEAR_TARGET|(rect?0:8); v.FillColor=argb(c);
+      check(a.pfnClear(d,&v,rect?1:0,rect),"render-texture clear");
+   };
+   const auto copy = [&](HANDLE dst,UINT ds,HANDLE src,UINT ss,RECT b,RECT c) {
+      D3DDDIARG_BLT v{}; v.hSrcResource=src; v.hDstResource=dst; v.SrcSubResourceIndex=ss; v.DstSubResourceIndex=ds;
+      v.SrcRect=c; v.DstRect=b; check(a.pfnBlt(d,&v),"render-texture Blt");
+   };
+   const FLOAT directions[6][3]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+   for (bool opaque : {false,true}) for (bool cube : {false,true}) {
+      const std::string name=std::string("rttex-")+(opaque?"x8-":"a8-")+(cube?"cube":"2d");
+      const HANDLE src=make(cube,opaque,true,false), back=make(cube,opaque,false,true), copied=make(cube,opaque,false,false);
+      const HANDLE output=r.resource(D3DDDIFMT_A8R8G8B8,32,32);
+      const auto color = [&](UINT face,UINT mip) { return Color{BYTE(24+face*24),BYTE(48+mip*48),BYTE(180-face*20),opaque?BYTE(255):BYTE(96+face*16+mip*8)}; };
+      const auto read = [&](const std::string &suffix,UINT sub,Color expected,const RECT *inside=nullptr,Color outside=Color{}) {
+         const UINT side=32>>(sub%3); const RECT area{0,0,LONG(side),LONG(side)};
+         copy(back,sub,src,sub,area,area); r.target=back; r.read(name+suffix,expected,inside,outside,opaque?7:15,side,sub);
+      };
+      const auto sample = [&](const std::string &suffix,UINT face,UINT mip,Color expected) {
+         check(bind(0,output),"render-texture sample output"); check(a.pfnSetTexture(d,0,src),"render-texture sample input");
+         check(a.pfnSetPixelShader(d,sampled[cube]),"render-texture sample shader");
+         FLOAT coord[]{.5f,.5f,0,FLOAT(mip)}; if(cube) std::copy(directions[face],directions[face]+3,coord);
+         const D3DDDIARG_SETVERTEXSHADERCONST c{0,1}; check(a.pfnSetVertexShaderConst(d,&c,coord),"render-texture coordinates");
+         check(paint(),"render-texture sample cold"); check(paint(),"render-texture sample warm");
+         r.target=output; r.read(name+suffix,expected);
+         check(a.pfnSetTexture(d,0,nullptr),"render-texture detach sampling");
+      };
+      for(UINT face=0;face<(cube?6u:1u);++face) for(UINT mip=0;mip<3;++mip) {
+         const UINT sub=face*3+mip; const std::string suffix="-f"+std::to_string(face)+"-m"+std::to_string(mip);
+         check(bind(0,src,sub),"render-texture bind subresource"); check(bind(0,src,sub),"render-texture warm view");
+         D3DDDIARG_LOCK lock{}; lock.hResource=src; lock.SubResourceIndex=sub; lock.Flags.ReadOnly=1;
+         require(a.pfnLock(d,&lock)==D3DERR_INVALIDCALL,"render-texture cannot Lock");
+         const Color base{16,32,64,128}; clear(base); read(suffix+"-clear",sub,base);
+         check(a.pfnSetPixelShader(d,solid),"render-texture solid shader"); constant(0,color(face,mip));
+         check(paint(),"render-texture mip draw"); read(suffix+"-draw",sub,color(face,mip));
+         check(a.pfnSetTexture(d,0,src),"render-texture feedback bind"); check(a.pfnSetPixelShader(d,sampled[cube]),"render-texture feedback shader");
+         require(paint()==D3DERR_INVALIDCALL,"render-texture feedback rejected");
+         check(a.pfnSetTexture(d,0,nullptr),"render-texture feedback detach");
+         sample(suffix+"-sample",face,mip,color(face,mip));
+      }
+      require(FAILED(bind(0,src,cube?18:3)),"render-texture invalid subresource");
+      for(UINT face=0;face<(cube?6u:1u);++face) {
+         D3DDDIARG_TEXBLT1 v{}; v.hSrcResource=src; v.hDstResource=copied; v.CubeMapFace=face; v.SrcRect={0,0,32,32};
+         check(a.pfnTexBlt1(d,&v),"rendered texture mip-chain copy");
+         for(UINT mip=0;mip<3;++mip) {
+            r.target=copied; r.read(name+"-copy-f"+std::to_string(face)+"-m"+std::to_string(mip),color(face,mip),nullptr,{},opaque?7:15,32>>mip,face*3+mip);
+         }
+      }
+      check(bind(0,src,2),"render-texture partial target"); const RECT left{0,0,4,8}; const Color partial{220,60,100,255};
+      clear(partial,&left); read("-partial-m2",2,partial,&left,color(0,2));
+      if(cube) {
+         check(a.pfnSetPixelShader(d,multi),"render-texture cube MRT shader");
+         for(UINT slot=0;slot<4;++slot) {check(bind(slot,src,slot*3+1),"render-texture cube MRT face");constant(slot,color(slot,1));}
+         require(bind(3,src,1)==D3DERR_INVALIDCALL,"render-texture duplicate face rejected");
+         check(paint(),"render-texture cube MRT draw");
+         for(UINT slot=0;slot<4;++slot) read("-mrt-face"+std::to_string(slot),slot*3+1,color(slot,1));
+         for(UINT slot=1;slot<4;++slot) check(bind(slot,nullptr),"render-texture detach MRT");
+      }
+      check(bind(0,src,0),"render-texture overlap target"); const Color black{0,0,0,255},red{200,40,80,255}; clear(black);
+      D3DDDIARG_COLORFILL fill{}; fill.hResource=src; fill.DstRect={0,0,16,32}; fill.Color=argb(red); check(a.pfnColorFill(d,&fill),"render-texture color fill");
+      copy(src,0,src,0,{8,0,24,32},{0,0,16,32}); const RECT retained{0,0,24,32}; read("-overlap",0,red,&retained,black);
+      D3DDDIARG_LOCK lock{}; lock.hResource=back; lock.SubResourceIndex=2; lock.Flags.WriteOnly=1;
+      check(a.pfnLock(d,&lock),"render-texture upload source lock"); r.lockedResource=back; r.lockedSubresource=2;
+      const Color blue{20,80,220,255}; const UINT packed=argb(blue);
+      for(UINT y=0;y<8;++y) for(UINT x=0;x<8;++x) std::memcpy(static_cast<BYTE *>(lock.pSurfData)+size_t(y)*lock.Pitch+4*x,&packed,4);
+      D3DDDIARG_UNLOCK unlock{}; unlock.hResource=back; unlock.SubResourceIndex=2; check(a.pfnUnlock(d,&unlock),"render-texture upload source unlock");
+      r.lockedResource=nullptr; r.lockedSubresource=0; copy(src,2,back,2,{0,0,8,8},{0,0,8,8}); sample("-system-upload",0,2,blue);
+   }
+   require(r.images-first==188,"render-texture image count");
+}
+
+template<typename T> static std::vector<BYTE> format_bytes(std::initializer_list<T> values) {
+   std::vector<BYTE> bytes(values.size()*sizeof(T)); std::memcpy(bytes.data(),values.begin(),bytes.size()); return bytes;
+}
+
+static void resource_format_pixels(Run &r) {
+   using Color=std::array<BYTE,4>;
+   struct Case {const char *name; D3DDDIFORMAT format; std::vector<BYTE> bytes; Color value,zero; bool signedValues=false,srgb=false;};
+   const auto u8=[](std::initializer_list<BYTE> v){return format_bytes(v);};
+   const auto u16=[](std::initializer_list<UINT16> v){return format_bytes(v);};
+   const auto u32=[](std::initializer_list<UINT> v){return format_bytes(v);};
+   const auto fp=[](std::initializer_list<float> v){return format_bytes(v);};
+   const Case cases[]{
+      {"x8r8g8b8",D3DDDIFMT_X8R8G8B8,u32({0x004080c0}),{64,128,192,255},{0,0,0,255},false,true},
+      {"a8r8g8b8",D3DDDIFMT_A8R8G8B8,u32({0xff4080c0}),{64,128,192,255},{0,0,0,0},false,true},
+      {"r5g6b5",D3DDDIFMT_R5G6B5,u16({UINT16((8<<11)|(32<<5)|24)}),{66,130,197,255},{0,0,0,255}},
+      {"a1r5g5b5",D3DDDIFMT_A1R5G5B5,u16({UINT16(0x8000|(8<<10)|(16<<5)|24)}),{66,132,197,255},{0,0,0,0}},
+      {"x1r5g5b5",D3DDDIFMT_X1R5G5B5,u16({UINT16((8<<10)|(16<<5)|24)}),{66,132,197,255},{0,0,0,255}},
+      {"a4r4g4b4",D3DDDIFMT_A4R4G4B4,u16({0xf48c}),{68,136,204,255},{0,0,0,0}},
+      {"x4r4g4b4",D3DDDIFMT_X4R4G4B4,u16({0x048c}),{68,136,204,255},{0,0,0,255}},
+      {"a8b8g8r8",D3DDDIFMT_A8B8G8R8,u32({0xffc08040}),{64,128,192,255},{0,0,0,0},false,true},
+      {"x8b8g8r8",D3DDDIFMT_X8B8G8R8,u32({0x00c08040}),{64,128,192,255},{0,0,0,255},false,true},
+      {"a2b10g10r10",D3DDDIFMT_A2B10G10R10,u32({(2u<<30)|(768u<<20)|(512u<<10)|256u}),{64,128,191,170},{0,0,0,0}},
+      {"a2r10g10b10",D3DDDIFMT_A2R10G10B10,u32({(2u<<30)|(256u<<20)|(512u<<10)|768u}),{64,128,191,170},{0,0,0,0}},
+      {"g16r16",D3DDDIFMT_G16R16,u16({16384,32768}),{64,128,255,255},{0,0,255,255}},
+      {"rgba16",D3DDDIFMT_A16B16G16R16,u16({16384,32768,49152,65535}),{64,128,191,255},{0,0,0,0}},
+      {"a8",D3DDDIFMT_A8,u8({128}),{0,0,0,128},{0,0,0,0}},
+      {"l8",D3DDDIFMT_L8,u8({128}),{128,128,128,255},{0,0,0,255}},
+      {"l16",D3DDDIFMT_L16,u16({32768}),{128,128,128,255},{0,0,0,255}},
+      {"a8l8",D3DDDIFMT_A8L8,u8({128,64}),{128,128,128,64},{0,0,0,0}},
+      {"r16f",D3DDDIFMT_R16F,u16({0x3400}),{64,255,255,255},{0,255,255,255}},
+      {"rg16f",D3DDDIFMT_G16R16F,u16({0x3400,0x3800}),{64,128,255,255},{0,0,255,255}},
+      {"rgba16f",D3DDDIFMT_A16B16G16R16F,u16({0x3400,0x3800,0x3a00,0x3c00}),{64,128,191,255},{0,0,0,0}},
+      {"r32f",D3DDDIFMT_R32F,fp({.25f}),{64,255,255,255},{0,255,255,255}},
+      {"rg32f",D3DDDIFMT_G32R32F,fp({.25f,.5f}),{64,128,255,255},{0,0,255,255}},
+      {"rgba32f",D3DDDIFMT_A32B32G32R32F,fp({.25f,.5f,.75f,1}),{64,128,191,255},{0,0,0,0}},
+      {"v8u8",D3DDDIFMT_V8U8,u8({0xc0,0x20}),{63,160,255,255},{128,128,255,255},true},
+      {"v16u16",D3DDDIFMT_V16U16,u16({0xc000,0x2000}),{64,159,255,255},{128,128,255,255},true},
+      {"q8w8v8u8",D3DDDIFMT_Q8W8V8U8,u8({0xc0,0x20,0xe0,0x7f}),{63,160,95,255},{128,128,128,128},true},
+      {"q16w16v16u16",D3DDDIFMT_Q16W16V16U16,u16({0xc000,0x2000,0xe000,0x7fff}),{64,159,96,255},{128,128,128,128},true},
+      {"dxt1",D3DDDIFMT_DXT1,u32({0x001ff800,0}),{255,0,0,255},{0,0,0,255},false,true},
+      {"dxt2",D3DDDIFMT_DXT2,u32({0x88888888,0x88888888,0x001f8000,0}),{132,0,0,136},{0,0,0,0},false,true},
+      {"dxt3",D3DDDIFMT_DXT3,u32({0x88888888,0x88888888,0x001ff800,0}),{255,0,0,136},{0,0,0,0},false,true},
+      {"dxt4",D3DDDIFMT_DXT4,u32({0x00004080,0,0x001f7800,0}),{123,0,0,128},{0,0,0,0},false,true},
+      {"dxt5",D3DDDIFMT_DXT5,u32({0x00004080,0,0x001ff800,0}),{255,0,0,128},{0,0,0,0},false,true},
+   };
+   static_assert(std::size(cases)==32); const unsigned first=r.images; auto &a=r.api;const HANDLE d=r.device;
+   UINT count=0;D3DDDIARG_GETCAPS query{};query.Type=D3DDDICAPS_GETFORMATCOUNT;query.DataSize=sizeof(count);query.pData=&count;
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&query),"resource format count");require(count>=32 && count<=128,"resource format count range");
+   std::vector<FORMATOP> formats(count);query.Type=D3DDDICAPS_GETFORMATDATA;query.DataSize=count*sizeof(FORMATOP);query.pData=formats.data();
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&query),"resource format operations");
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);const HANDLE output=r.target;const D3DDDIARG_SETRENDERTARGET rt{0,r.target,0};check(a.pfnSetRenderTarget(d,&rt),"format output");
+   const D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"format viewport");
+   r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);
+   r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SCISSORTESTENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   const UINT vs[]{0xfffe0300,0x0200001f,0x80000000,0x900f0000,0x0200001f,0x80000000,0xe00f0000,
+      0x0200001f,0x80000005,0xe00f0001,0x02000001,0xe00f0000,0x90e40000,0x02000001,0xe00f0001,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vc{sizeof(vs)};check(a.pfnCreateVertexShaderFunc(d,&vc,vs),"format VS");r.vertexShaders.push_back(vc.ShaderHandle);
+   check(a.pfnSetVertexShaderFunc(d,vc.ShaderHandle),"format bind VS");
+   const UINT types[]{0x90000000,0x98000000,0xa0000000};HANDLE ps[3];
+   for(UINT dim=0;dim<3;++dim) {
+      const UINT code[]{0xffff0300,0x0200001f,0x80000005,0x900f0000,0x0200001f,types[dim],0xa00f0800,
+         0x0300005f,0x800f0000,0x90e40000,0xa0e40800,0x04000004,0x800f0800,0x80e40000,0xa0e40000,0xa0e40001,0xffff};
+      D3DDDIARG_CREATEPIXELSHADER pc{sizeof(code)};check(a.pfnCreatePixelShader(d,&pc,code),"format PS");ps[dim]=pc.ShaderHandle;r.pixelShaders.push_back(ps[dim]);
+   }
+   const UINT solidCode[]{0xffff0300,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEPIXELSHADER solid{sizeof(solidCode)};check(a.pfnCreatePixelShader(d,&solid,solidCode),"format target PS");
+   r.pixelShaders.push_back(solid.ShaderHandle);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"format declaration");
+   r.declarations.push_back(decl.ShaderHandle);check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"format bind declaration");
+   const FLOAT vertices[][4]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};const HANDLE vb=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(vertices),1,vertices);
+   D3DDDIARG_SETSTREAMSOURCE stream{};stream.hVertexBuffer=vb;stream.Stride=16;check(a.pfnSetStreamSource(d,&stream),"format resident vertices");
+   const auto state=[&](D3DDDITEXTURESTAGESTATETYPE n,UINT v){const D3DDDIARG_TEXTURESTAGESTATE s{0,n,v};check(a.pfnSetTextureStageState(d,&s),"format sampler state");};
+   for(auto s:{D3DDDITSS_MINFILTER,D3DDDITSS_MAGFILTER,D3DDDITSS_MIPFILTER}) state(s,D3DTEXF_POINT);
+   for(auto s:{D3DDDITSS_ADDRESSU,D3DDDITSS_ADDRESSV,D3DDDITSS_ADDRESSW}) state(s,D3DTADDRESS_CLAMP);
+   state(D3DDDITSS_MAXMIPLEVEL,0);state(D3DDDITSS_MIPMAPLODBIAS,0);
+   for(const auto &c:cases) for(UINT dim=0;dim<3;++dim) {
+      const auto found=std::find_if(formats.begin(),formats.end(),[&](const FORMATOP &f){return f.Format==c.format;});
+      const UINT operation=dim==2?FORMATOP_VOLUMETEXTURE:dim==1?FORMATOP_CUBETEXTURE:FORMATOP_TEXTURE;
+      require(found!=formats.end() && (found->Operations&operation),"declared resource format/dimension");
+      if(c.srgb) require(found->Operations&FORMATOP_SRGBREAD,"declared sRGB texture read");
+      const bool compressed=c.format==D3DDDIFMT_DXT1 || c.format==D3DDDIFMT_DXT2 || c.format==D3DDDIFMT_DXT3 || c.format==D3DDDIFMT_DXT4 || c.format==D3DDDIFMT_DXT5;
+      const UINT block=compressed?4:1, levels=3, surfaces=dim==1?18:3;
+      std::vector<D3DDDI_SURFACEINFO> info(surfaces);std::vector<std::vector<BYTE>> data(surfaces);
+      for(UINT sub=0;sub<surfaces;++sub) {
+         const UINT mip=sub%levels, side=8>>mip, depth=dim==2?4>>mip:1;
+         const UINT columns=(side+block-1)/block,rows=(side+block-1)/block,pitch=columns*UINT(c.bytes.size())+16,slice=pitch*(rows+1);
+         data[sub].assign(slice*depth,0x6d);
+         for(UINT z=0;z<depth;++z) for(UINT y=0;y<rows;++y) for(UINT x=0;x<columns;++x) {
+            BYTE *dst=data[sub].data()+z*slice+y*pitch+x*c.bytes.size();
+            if(mip==2) std::memset(dst,0,c.bytes.size());else std::memcpy(dst,c.bytes.data(),c.bytes.size());
+         }
+         info[sub]={side,side,depth,data[sub].data(),pitch,dim==2?slice:0};
+      }
+      D3DDDIARG_CREATERESOURCE2 create{};create.Format=c.format;create.Pool=D3DDDIPOOL_SYSTEMMEM;
+      create.Flags.Texture=1;create.Flags.CubeMap=dim==1;create.Flags.Volume=dim==2;create.SurfCount=surfaces;create.MipLevels=levels;create.pSurfList=info.data();
+      check(a.pfnCreateResource2(d,&create),"format system source");const HANDLE source=create.hResource;r.resources.push_back(source);
+      for(auto &v:info) v.pSysMem=nullptr;
+      create.hResource=nullptr;create.Pool=D3DDDIPOOL_VIDEOMEMORY;check(a.pfnCreateResource2(d,&create),"format GPU texture");
+      const HANDLE texture=create.hResource;r.resources.push_back(texture);
+      if(dim==2) {
+         D3DDDIARG_VOLUMEBLT1 copy{};copy.hSrcResource=source;copy.hDstResource=texture;copy.SrcBox={0,0,8,8,0,4};
+         check(a.pfnVolBlt1(d,&copy),"format volume upload");
+      } else for(UINT face=0;face<(dim==1?6u:1u);++face) {
+         D3DDDIARG_TEXBLT1 copy{};copy.hSrcResource=source;copy.hDstResource=texture;copy.CubeMapFace=face;copy.SrcRect={0,0,8,8};
+         check(a.pfnTexBlt1(d,&copy),"format texture upload");
+      }
+      check(a.pfnDestroyResource(d,source),"format CPU source lifetime");r.resources.erase(std::remove(r.resources.begin(),r.resources.end(),source),r.resources.end());
+      check(a.pfnSetTexture(d,0,texture),"format bind texture");check(a.pfnSetPixelShader(d,ps[dim]),"format bind PS");
+      FLOAT constants[8];for(UINT i=0;i<4;++i) {constants[i]=c.signedValues?.5f:1.f;constants[4+i]=c.signedValues?.5f:0.f;}
+      const D3DDDIARG_SETPIXELSHADERCONST pc{0,2};check(a.pfnSetPixelShaderConst(d,&pc,constants),"format signed normalization oracle");
+      const std::string name=std::string("format-")+c.name+"-dim"+std::to_string(dim);
+      const auto sample=[&](UINT mip,bool srgb,Color expected,const char *suffix=nullptr) {
+         FLOAT coord[]{.5f,.5f,.5f,FLOAT(mip)};if(dim==1) {coord[0]=1;coord[1]=coord[2]=0;}
+         const D3DDDIARG_SETVERTEXSHADERCONST v{0,1};check(a.pfnSetVertexShaderConst(d,&v,coord),"format explicit LOD");
+         state(D3DDDITSS_SRGBTEXTURE,srgb);D3DDDIARG_DRAWPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;
+         check(a.pfnDrawPrimitive(d,&draw,nullptr),"format sample cold");check(a.pfnDrawPrimitive(d,&draw,nullptr),"format sample warm");
+         r.read(name+(suffix?std::string(suffix):srgb?"-srgb":"-m"+std::to_string(mip)),expected);
+      };
+      sample(0,false,c.value);sample(2,false,c.zero);
+      if(c.srgb) {const UINT packed=UINT(c.value[3])<<24|UINT(c.value[0])<<16|UINT(c.value[1])<<8|c.value[2];sample(0,true,rgba(packed,false,true));}
+      const bool renderable=!c.signedValues && !compressed && c.format!=D3DDDIFMT_A2R10G10B10 &&
+         c.format!=D3DDDIFMT_L8 && c.format!=D3DDDIFMT_L16 && c.format!=D3DDDIFMT_A8L8;
+      require(bool(found->Operations&FORMATOP_SAME_FORMAT_RENDERTARGET)==renderable,"format target capability");
+      if(!dim && renderable) {
+         create.hResource=nullptr;create.Flags.RenderTarget=1;
+         check(a.pfnCreateResource2(d,&create),"typed render texture");const HANDLE target=create.hResource;r.resources.push_back(target);
+         const D3DDDIARG_SETRENDERTARGET bindTarget{0,target,0},bindOutput{0,output,0};
+         check(a.pfnSetTexture(d,0,nullptr),"typed target detach source");check(a.pfnSetRenderTarget(d,&bindTarget),"typed target bind");
+         D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET|8;
+         clear.FillColor=UINT(c.value[3])<<24|UINT(c.value[0])<<16|UINT(c.value[1])<<8|c.value[2];
+         check(a.pfnClear(d,&clear,0,nullptr),"typed target clear");
+         const auto show=[&](const char *label,Color expected) {
+            check(a.pfnSetRenderTarget(d,&bindOutput),"typed target sample output");check(a.pfnSetTexture(d,0,target),"typed target sample input");
+            check(a.pfnSetPixelShader(d,ps[0]),"typed target sampler shader");check(a.pfnSetPixelShaderConst(d,&pc,constants),"typed target sample constants");
+            sample(0,false,expected,label);check(a.pfnSetTexture(d,0,nullptr),"typed target sampling done");
+         };
+         show("-rt-clear",c.value);
+         Color changed{};
+         for(UINT i=0;i<3;++i) changed[i]=c.format==D3DDDIFMT_A8?0:(c.zero[i]==255 && c.value[i]==255)?255:BYTE(255-c.value[i]);
+         changed[3]=c.zero[3]==255?255:0;
+         FLOAT color[4];for(UINT i=0;i<4;++i) color[i]=changed[i]/255.f;
+         const bool floating=c.format==D3DDDIFMT_R16F || c.format==D3DDDIFMT_G16R16F || c.format==D3DDDIFMT_A16B16G16R16F ||
+            c.format==D3DDDIFMT_R32F || c.format==D3DDDIFMT_G32R32F || c.format==D3DDDIFMT_A32B32G32R32F;
+         if(floating) {
+            color[0]=-1; color[1]=2; color[2]=.5f; color[3]=1;
+            for(UINT i=0;i<4;++i) {constants[i]=.25f;constants[4+i]=.5f;}
+            const bool redOnly=c.format==D3DDDIFMT_R16F || c.format==D3DDDIFMT_R32F;
+            const bool two=redOnly || c.format==D3DDDIFMT_G16R16F || c.format==D3DDDIFMT_G32R32F;
+            changed={64,redOnly?BYTE(191):BYTE(255),two?BYTE(191):BYTE(159),191};
+         }
+         check(a.pfnSetRenderTarget(d,&bindTarget),"typed target redraw bind");check(a.pfnSetPixelShader(d,solid.ShaderHandle),"typed target solid shader");
+         const D3DDDIARG_SETPIXELSHADERCONST colorSlot{0,1};check(a.pfnSetPixelShaderConst(d,&colorSlot,color),"typed target color");
+         D3DDDIARG_DRAWPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;
+         check(a.pfnDrawPrimitive(d,&draw,nullptr),"typed target draw");show("-rt-draw",changed);
+      }
+      check(a.pfnSetTexture(d,0,nullptr),"format unbind");
+   }
+   state(D3DDDITSS_SRGBTEXTURE,0);require(r.images-first==257,"resource format image count");
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
@@ -1076,23 +1361,27 @@ int wmain(int argc, wchar_t **argv) {
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
    const bool depth=argc==4 && !lstrcmpW(argv[3],L"depth");
    const bool bias=argc==4 && !lstrcmpW(argv[3],L"bias");
+   const bool resources=argc==4 && !lstrcmpW(argv[3],L"resources");
+   const bool rttex=argc==4 && !lstrcmpW(argv[3],L"rttex");
    const bool mrt=argc==4 && !lstrcmpW(argv[3],L"mrt");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (mrt) {mrt_pixels(run);depth_pixels(run);}
+      if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
+      else if (rttex) {render_texture_pixels(run);mrt_pixels(run);}
+      else if (mrt) {mrt_pixels(run);depth_pixels(run);}
       else if (bias) {bias_pixels(run);depth_pixels(run);}
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(resources?556u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }

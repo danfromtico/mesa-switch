@@ -161,10 +161,10 @@ RECT clear_bounds(const LegacyDevice *dev)
 static void encode_blend(const LegacyDevice *dev, DrawState &s)
 {
    for (UINT i = 0; i < max_render_targets; ++i) {
-      const FormatInfo *format = dev->targets[i] ? format_info(dev->targets[i]->format) : nullptr;
+      const bool opaque = dev->targets[i] && dev->targets[i]->alphaOne();
       s.blend.desc.BlendEnable[i] = s.blendParameters.enabled;
       s.blend.desc.RenderTargetWriteMask[i] = s.blendParameters.writeMask[i];
-      s.blend.equations[i] = s.blendParameters.equation(format && (format->flags & FMT_ALPHA_ONE));
+      s.blend.equations[i] = s.blendParameters.equation(opaque);
    }
    s.blend.usesBlendFactor = s.blendParameters.uses_constant();
    s.blend.dualSource = false;
