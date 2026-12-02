@@ -145,6 +145,9 @@ struct FixedInputs {
    uint32_t projectedSamplers=0;
    std::array<uint32_t,3> alphaWords{7,0,0};
    std::array<uint32_t,9> fogWords{};
+   std::array<uint32_t,4> pointWords{0,0x3f800000,0x3f800000,0x3f800000};
+   Color pointCoordinate{.125f,.875f,0,0};
+   float pointSize=4;
    FixedInputs() {
       constants[0]={.5f,.25f,.875f,.625f};
       for(uint32_t i=0;i<8;++i) {
@@ -173,10 +176,12 @@ void bind_reference_inputs(ir::Builder &module,const FixedInputs &values) {
                else if(semantic.name=="texcoord") {require(semantic.index<8,"reference texture coordinate index");value=values.coordinates[semantic.index];}
                else if(semantic.name=="position_t" || semantic.name=="position") value=values.position;
                else if(semantic.name=="fog") value[0]=values.specular[3];
+               else if(semantic.name=="psize") value[0]=values.pointSize;
                else {std::fprintf(stderr,"reference semantic=%s index=%u\n",semantic.name.c_str(),semantic.index);require(false,"known generated shader input semantic");}
             }
             require(found,"generated shader input has semantics");
          } else if(ir::BuiltIn(decl.getOperand(1))==ir::BuiltIn::ePosition)value=values.position;
+         else if(ir::BuiltIn(decl.getOperand(1))==ir::BuiltIn::ePointCoord)value=values.pointCoordinate;
       } else if(op.getOpCode()==ir::OpCode::eBufferLoad) {
          const auto &descriptor=module.getOpForOperand(op,0),&decl=module.getOpForOperand(descriptor,0),&address=module.getOpForOperand(op,1);
          require(decl.getOpCode()==ir::OpCode::eDclCbv && address.isConstant(),"bound reference uniform address");
@@ -187,7 +192,7 @@ void bind_reference_inputs(ir::Builder &module,const FixedInputs &values) {
             const uint32_t offset=index<4?index:index+2;require(offset<9,"reference fog word");integer=values.fogWords[offset];
             for(uint32_t i=0;i<(index==3?3u:1u);++i)value[i]=number(values.fogWords[offset+i]);
          }
-         else if(bank==uint32_t(ShaderBuffer::Point)) value.fill(index?1.0f:0.0f);
+         else if(bank==uint32_t(ShaderBuffer::Point)) {require(index<4,"reference point word");integer=values.pointWords[index];value[0]=number(integer);}
          else if(bank==uint32_t(ShaderBuffer::Sampler)) {
             const auto member=uint32_t(address.getOperand(address.getOperandCount()-1));
             if(member==6)value.fill(1);

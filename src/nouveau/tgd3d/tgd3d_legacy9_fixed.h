@@ -223,6 +223,7 @@ inline std::vector<uint32_t> fixed_pixel_code(const FixedPixelKey &key) {
 
 struct FixedTransformedKey {
    uint32_t colors = 0, coordinates = 0;
+   bool pointSize = false;
    std::array<uint32_t, fixed_texture_stages> coordinateIndex{0,1,2,3,4,5,6,7};
    std::array<uint32_t, fixed_texture_stages> projected{}; // PS 1.1..1.3 expects the divisor in W.
 };
@@ -241,6 +242,7 @@ inline std::vector<uint32_t> fixed_transformed_vertex_code(const FixedTransforme
       if (key.colors & (1u << i)) w.op(31, {0x8000000au | (i << 16), dst(1, i + 1)});
    for (uint32_t i = 0; i < 8; ++i)
       if (key.coordinates & (1u << i)) w.op(31, {0x80000005u | (i << 16), dst(1, i + 3)});
+   if (key.pointSize) w.op(31, {0x80000004, dst(1, 11)});
    w.op(81, {dst(2, 254), 0, 0, 0, 0});
    w.op(81, {dst(2, 255), 0x3f800000, 0x3f800000, 0x3f800000, 0x3f800000});
    w.op(41 | (2u << 16), {alpha(v(0)), c(254, 0)}); // IFC_EQ: retain existing RHW=0 behavior.
@@ -254,6 +256,7 @@ inline std::vector<uint32_t> fixed_transformed_vertex_code(const FixedTransforme
    w.mov(dst(5, 0), key.colors & 1 ? v(1) : c(255));
    w.mov(dst(5, 1), key.colors & 2 ? v(2) : c(254));
    w.mov(dst(4, 1, 1), key.colors & 2 ? alpha(v(2)) : c(255, 0)); // TL fog comes from specular alpha.
+   if (key.pointSize) w.mov(dst(4, 2, 1), v(11, 0));
    for (uint32_t i = 0; i < 8; ++i) {
       const auto source = key.coordinateIndex[i];
       const auto projected = key.projected[i];

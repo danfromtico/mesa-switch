@@ -53,7 +53,7 @@ enum class ShaderBuffer : uint32_t {
 };
 constexpr uint32_t shader_buffer_count = uint32_t(ShaderBuffer::Count);
 constexpr size_t max_shader_bytes = 4 * 1024 * 1024;
-constexpr uint32_t shader_abi = 2;
+constexpr uint32_t shader_abi = 3;
 
 struct ShaderInput {
    uint32_t usage = 0, index = 0, location = 0;

@@ -594,7 +594,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages are connected by the later fixed-stage increment; complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | Generated native POSITIONT stages and eight pixel combiners now support all 26 texture operations, arguments/TEMP/constants, projection and bump offsets/luminance; fixed/application stages can mix. The later fragment-state increment wires alpha test and Z/vertex fog. Untransformed T&L/material/transforms/texgen use the Windows runtime converter route, still requiring shader-capability activation and ordinary-runtime acceptance; bump formats and W-fog remain gaps. These additions are local candidates with host evidence; public caps and GPU acceptance remain incomplete. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Point/line modes remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
+| Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Point lists now have a local implementation below; line modes and endpoint rules remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
 | Resources/formats | Thirty-two color formats support sampled 2D/cube/volume textures and mips; seventeen physically supported formats have tested render targets. The four-client resource subset covers render-target mip/face binding, upload/copy/readback, cached sRGB views and compressed layouts. Buffers retain resident upload reuse. Remaining formats, autogen mips, sharing and pool/usage gaps remain. | Ordinary runtime/resource lifetime, remaining lock/usage combinations, mip generation and sharing; reuse the qualified resource subset. |
@@ -1607,3 +1607,59 @@ ASan+UBSan mode. Both modes emit identical SPIR-V/IR and reference rows. The oth
 observed results. Full ARM64X assembly and staging wait for reconciliation with
 the latest accepted baseline once this chat has device permission. No Windows
 execution, GPU acceptance, ordinary-runtime result, promotion or push occurred.
+
+
+## Native point lists, size and sprites — local candidate (2026-12-02)
+
+Legacy nonindexed draws now route POINTLIST to the existing common Vulkan point
+path with the correct vertex count. Indexed point lists are rejected as required
+by D3D9. Original owned vertex data stays resident; the same bounded snapshots
+serve borrowed data. POINTSIZE/MIN/MAX and POINTSPRITEENABLE are stored separately
+from application shader constants and uploaded only when effective stage data
+changes. PS sprite replacement is active only for POINTLIST; returning to triangles
+restores the original texture coordinates. POSITIONT declarations can carry PSIZE,
+which is passed to the compiler's clamped point-size output. The system T&L
+converter owns distance scaling; POSITIONT sizes are already expressed in pixels.
+
+The Vulkan adapter now enables the reported largePoints feature and queries its
+point limit and clipping behavior. The D3D9 point path requires user-plane-only
+point clipping and at least seven supported clip distances. MaxPointSize and FVF
+PSIZE reflect that support; no Lite-specific or hardcoded hardware size is used.
+The common NVK implementation already supplies these features; NVK/KMD are unchanged.
+
+Two compiler gaps were fixed by a third ordered patch over pinned dxbc-spirv.
+Read-only Texture registers were excluded from point-coordinate replacement,
+which affected PS1.4 and PS2 (including generated fixed pixel shaders). The first
+point host run demonstrated the PS1.4 failure; the fixed suite now checks PS1.1,
+PS1.4, PS2 and PS3. Also, D3D9 zero-size points must disappear whereas Vulkan
+requires positive PointSize. The compiler now writes a positive raster size and
+reserves clip distance 6 after the six application planes. For point draws that
+plane rejects nonpositive sizes and centers outside the homogeneous depth interval;
+XY can remain outside the viewport so overlapping enlarged points stay visible.
+The VS private point flag means POINTLIST; the PS flag remains sprite-and-point.
+Triangles get a positive private clip distance. This changes legacy shader code
+and private state meaning, so the shader cache ABI advances from 2 to 3. Modern
+DXBC/D3D10/11 shader identity is unchanged.
+
+Semantics follow Microsoft's [point sprite rules](https://learn.microsoft.com/en-us/windows/win32/direct3d9/point-sprites),
+[Vulkan point clipping](https://docs.vulkan.org/refpages/latest/refpages/source/VkPointClippingBehavior.html)
+and [point rasterization](https://github.khronos.org/Vulkan-Site/spec/latest/chapters/primsrast.html).
+The Wine native D3D9 point-size tests were also inspected; the retrieved source
+and its URL are retained externally. Projected-point combinations and exact GPU
+coverage/orientation remain pending hardware validation, not assumed from IR.
+
+[Local qualification](q35-points-20261202/local.json) records the nine new point
+fixtures, 5,010 checks and 45 numerical point-size/clip/coordinate oracles in each
+optimized and full-compiler ASan/UBSan mode. The affected 107 application, 127 fixed
+and three fragment-state fixtures also pass in both modes; this extra check is
+required by the compiler/ABI change. SPIR-V and IR are identical between modes.
+The three dependency patches reproduce current source exactly; reversing only
+the point patch restores the preceding dependency without removing its older
+fixes. The original failed run and intermediate pre-depth-clipping run are kept.
+
+Native DDI controls cover topology/count, point flags across triangle transitions,
+state/map failure/retry, unchanged resident data, PSIZE layouts and indexed-point
+rejection. They are compiled in the three ABI targets, not Windows-executed.
+Point GPU cases still need to join the existing combined client. No device access,
+full ARM64X assembly, GPU acceptance, ordinary runtime result or publication is
+claimed. Lines/LASTPIXEL and the remaining full Q35 scope continue locally.

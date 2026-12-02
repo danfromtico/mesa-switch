@@ -238,6 +238,8 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       caps.Caps2 = D3DCAPS2_DYNAMICTEXTURES;
       caps.TextureCaps = D3DPTEXTURECAPS_ALPHA | D3DPTEXTURECAPS_MIPMAP;
       caps.FVFCaps = 1; // One set of texture coordinates.
+      if (adapter->vk.caps.pointClippingUserOnly) caps.FVFCaps |= D3DFVFCAPS_PSIZE;
+      caps.MaxPointSize = adapter->vk.caps.maxPointSize;
       caps.MaxTextureWidth = caps.MaxTextureHeight = adapter->vk.caps.maxImageDimension2D;
       caps.MaxTextureAspectRatio = caps.MaxTextureWidth;
       caps.MaxTextureBlendStages = caps.MaxSimultaneousTextures = 1;

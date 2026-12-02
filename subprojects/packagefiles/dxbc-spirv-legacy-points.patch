@@ -1,0 +1,90 @@
+--- a/sm3/sm3_io_map.cpp
++++ b/sm3/sm3_io_map.cpp
+@@ -675,7 +675,8 @@
+ 
+ ir::SsaDef IoMap::emitTexCoordPointSpriteAdjustment(ir::Builder& builder, const IoVarInfo& ioVar, ir::SsaDef texCoordComponent, uint32_t componentIndex) const {
+   if (m_converter.getShaderInfo().getType() != ShaderType::ePixel
+-    || (ioVar.registerType != RegisterType::eInput && ioVar.registerType != RegisterType::ePixelTexCoord)
++    || (ioVar.registerType != RegisterType::eInput && ioVar.registerType != RegisterType::ePixelTexCoord
++        && ioVar.registerType != RegisterType::eTexture)
+     || ioVar.semantic.usage != SemanticUsage::eTexCoord)
+     return texCoordComponent;
+ 
+@@ -1103,6 +1104,7 @@
+ 
+ void IoMap::flushOutputs(ir::Builder& builder) {
+   bool needsPointSize = m_converter.getShaderInfo().getType() == ShaderType::eVertex;
++  ir::SsaDef actualPointSize, positionZ, positionW;
+ 
+   for (const auto& variable : m_variables) {
+     if (!variable.tempDefs[0u])
+@@ -1114,14 +1116,23 @@
+         op.getOpCode() != ir::OpCode::eDclOutputBuiltIn)
+       continue;
+ 
+-    if (op.getOpCode() == ir::OpCode::eDclOutputBuiltIn &&
+-        ir::BuiltIn(op.getOperand(op.getFirstLiteralOperandIndex())) == ir::BuiltIn::ePointSize)
++    const bool pointSize = op.getOpCode() == ir::OpCode::eDclOutputBuiltIn &&
++        ir::BuiltIn(op.getOperand(op.getFirstLiteralOperandIndex())) == ir::BuiltIn::ePointSize;
++    const bool position = op.getOpCode() == ir::OpCode::eDclOutputBuiltIn &&
++        ir::BuiltIn(op.getOperand(op.getFirstLiteralOperandIndex())) == ir::BuiltIn::ePosition;
++    if (pointSize)
+       needsPointSize = false;
+ 
+     auto baseType = variable.baseType.getBaseType(0u);
+ 
+     for (uint32_t i = 0u; i < baseType.getVectorSize(); i++) {
+       auto temp = builder.add(ir::Op::TmpLoad(variable.baseType, variable.tempDefs[i]));
++      if (position && i == 2u) positionZ = temp;
++      if (position && i == 3u) positionW = temp;
++      if (pointSize) {
++        actualPointSize = temp;
++        temp = builder.add(ir::Op::FMax(ir::ScalarType::eF32, temp, builder.makeConstant(1.0f)));
++      }
+       builder.add(ir::Op::OutputStore(op.getDef(), baseType.getVectorSize() > 1u ? builder.makeConstant(i) : ir::SsaDef(), temp));
+     }
+   }
+@@ -1130,7 +1141,33 @@
+   if (needsPointSize) {
+     auto pointSize = builder.add(ir::Op::DclOutputBuiltIn(ir::ScalarType::eF32,
+       m_converter.getEntryPoint(), ir::BuiltIn::ePointSize));
+-    builder.add(ir::Op::OutputStore(pointSize, ir::SsaDef(), emitDefaultPointSize(builder)));
++    actualPointSize = emitDefaultPointSize(builder);
++    auto positiveSize = builder.add(ir::Op::FMax(ir::ScalarType::eF32, actualPointSize, builder.makeConstant(1.0f)));
++    builder.add(ir::Op::OutputStore(pointSize, ir::SsaDef(), positiveSize));
++  }
++  if (actualPointSize) {
++    // tgd3d legacy ABI 3 supplies POINTLIST in the VS point-state flag (the
++    // PS flag remains POINTSPRITEENABLE && POINTLIST). D3D9 zero-size points
++    // disappear. Vulkan requires positive PointSize, so reserve one private
++    // clip distance after the six application planes to discard these points.
++    // USER_CLIP_PLANES_ONLY preserves partially visible XY points; D3D9 still
++    // requires their center to lie inside the homogeneous depth interval.
++    auto pointList = builder.add(ir::Op::InputLoad(ir::ScalarType::eBool, m_pointArgs,
++      builder.makeConstant(uint32_t(ir::LegacyPointArgsLayout::eIsPointSprite))));
++    auto visible = builder.add(ir::Op::FGt(ir::ScalarType::eBool, actualPointSize, builder.makeConstant(0.0f)));
++    if (positionZ && positionW) {
++      auto zNear = builder.add(ir::Op::FGe(ir::ScalarType::eBool, positionZ, builder.makeConstant(0.0f)));
++      auto zFar = builder.add(ir::Op::FLe(ir::ScalarType::eBool, positionZ, positionW));
++      auto wPositive = builder.add(ir::Op::FGt(ir::ScalarType::eBool, positionW, builder.makeConstant(0.0f)));
++      visible = builder.add(ir::Op::BAnd(ir::ScalarType::eBool, visible, zNear));
++      visible = builder.add(ir::Op::BAnd(ir::ScalarType::eBool, visible, zFar));
++      visible = builder.add(ir::Op::BAnd(ir::ScalarType::eBool, visible, wPositive));
++    }
++    auto clipped = builder.add(ir::Op::BAnd(ir::ScalarType::eBool, pointList,
++      builder.add(ir::Op::BNot(ir::ScalarType::eBool, visible))));
++    auto distance = builder.add(ir::Op::Select(ir::ScalarType::eF32, clipped,
++      builder.makeConstant(-1.0f), builder.makeConstant(1.0f)));
++    builder.add(ir::Op::OutputStore(m_clipDistances, builder.makeConstant(MaxClipPlanes), distance));
+   }
+ }
+ 
+@@ -1147,7 +1184,7 @@
+ 
+   /* Declare output array for clip distances */
+   auto clipDistanceArrayType = ir::Type(ir::ScalarType::eF32);
+-  clipDistanceArrayType.addArrayDimension(MaxClipPlanes);
++  clipDistanceArrayType.addArrayDimension(MaxClipPlanes + 1u);
+   auto clipDistancesArrayOp = ir::Op::DclOutputBuiltIn(clipDistanceArrayType,
+     m_converter.getEntryPoint(), ir::BuiltIn::eClipDistance);
+   clipDistancesArrayOp.setFlags(ir::OpFlag::eInvariant);

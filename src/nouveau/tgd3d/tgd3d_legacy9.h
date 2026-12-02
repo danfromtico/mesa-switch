@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #pragma once
 #include "tgd3d_legacy9_fragment.h"
+#include "tgd3d_legacy9_point.h"
 #include "tgd3d.h"
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_buffer.h"
@@ -47,6 +48,7 @@ struct LegacyDevice {
    uint32_t samplerBindingDirty[2]{};
    uint32_t projectedSamplers = 0; // D3DTTFF_PROJECTED; consumed by PS 1.1..1.3.
    FragmentParameters fragment;
+   PointParameters points;
    void bind_texture(UINT index, Surface *texture);
    DrawState *draw = nullptr;
    ShaderState *shaderState = nullptr;

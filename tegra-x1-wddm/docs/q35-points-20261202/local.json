@@ -1,0 +1,82 @@
+{
+  "status": "local-qualified",
+  "parent": "df97025efb860b49583de0d98cfa7eaae3b79e67",
+  "source_content": "ba9486e51f24814151cfae41dc0072c957a881f62a1f5598e617c0756942ce5f",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/point-state-v1-source.json",
+    "sha256": "e6ea1053e0acb13dcff70c9cdc3631419b5f437cf8a8bbbdf4c823dcc4cd4f9d"
+  },
+  "targets": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/point-state-v1-qualified.json",
+    "sha256": "f4dfe20b8fbe887cd360a2db2f88ecd27d3aecf381f2ec2fe4a93af3ac9a1470"
+  },
+  "verified": [
+    {
+      "abi": "x86",
+      "artifacts": 15,
+      "cache_hit": true,
+      "elapsed_seconds": 3.803393208014313
+    },
+    {
+      "abi": "arm64",
+      "artifacts": 15,
+      "cache_hit": false,
+      "elapsed_seconds": 21.848448500037193
+    },
+    {
+      "abi": "arm64ec",
+      "artifacts": 15,
+      "cache_hit": false,
+      "elapsed_seconds": 22.496060042001773
+    }
+  ],
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/point-host-qualified.json",
+    "sha256": "00db55fda6de58f9816f1a983cd6961e8a679d8db906c60acfe6bde295996084"
+  },
+  "shader_abi": 3,
+  "semantics": "Native POINTLIST;state or vertex PSIZE;effective per-stage point CBV and topology gate;reported largePoints and USER_CLIP_PLANES_ONLY with7 clip slots. Ordered compiler patch fixes Texture-register point replacement and uses private clip slot6 for zero/negative size or out-of-depth point center while emitting positive Vulkan PointSize. Native buffers/snapshot lifetime retained.",
+  "source_review": "Single-agent implementation/review. No new NVK/KMD code. Modern DXBC identity unchanged. ABI3 prevents cached old legacy code being reused after point semantics change. Point CPU/old legacy suites verified in both compiler modes.",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "nvk_or_kmd_changed": false,
+  "full_arm64x_assembled": false,
+  "published": false,
+  "compiled_ddi_controls": "Point/triangle topology,count,VS/PS point bits,buffer deduplication/failure retry,PSIZE declaration,raw resident source bytes,indexed rejection,unsupported point clipping mode. Compiled only.",
+  "references": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/direct3d9/point-sprites"
+    },
+    {
+      "url": "https://docs.vulkan.org/refpages/latest/refpages/source/VkPointClippingBehavior.html"
+    },
+    {
+      "url": "https://github.khronos.org/Vulkan-Site/spec/latest/chapters/primsrast.html"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/wine-mirror/wine/master/dlls/d3d9/tests/visual.c",
+      "snapshot": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/point-reference-wine-visual.c",
+        "sha256": "e175d42d4e5441ede6b69a9e87b48786c5471c5a1dbfafe6bc128da915deb271"
+      }
+    }
+  ],
+  "remaining": "Point hardware coverage/zero-size/clipping/sprite orientation/projected combinations;full ARM64X/current-baseline reconciliation;line raster/endpoint rules;remaining full Q35 ordinary runtime,resources,state,9Ex,games and publication.",
+  "next": "Add point GPU cases to existing combined batch, then native lines/LASTPIXEL. No SSH or staging until explicit device return to this chat.",
+  "whitespace_validation": {
+    "source_diff_passed": true,
+    "literal_patch_context_blank_lines": [
+      4,
+      12,
+      14,
+      18,
+      24,
+      33,
+      35,
+      81,
+      83
+    ],
+    "note": "Plain git diff --check reports standard unified-diff blank context markers as whitespace in the newly added .patch file. All flagged lines are exactly one context-marker space; source diff excluding that literal patch passes. Patch application and inverse were separately verified."
+  }
+}

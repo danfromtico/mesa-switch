@@ -121,9 +121,10 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
       } else if (slot < 3) {
          if (bytes > state.constants.bytes(stage, bank)) return E_INVALIDARG;
          data = state.constants.data(stage, bank);
-      } else if (bank == ShaderBuffer::AlphaTest || bank == ShaderBuffer::Fog) {
+      } else if (bank == ShaderBuffer::AlphaTest || bank == ShaderBuffer::Fog || bank == ShaderBuffer::Point) {
          const bool alpha = bank == ShaderBuffer::AlphaTest;
-         const uint64_t version = alpha ? dev->fragment.alphaVersion : dev->fragment.fogVersion;
+         const bool point = bank == ShaderBuffer::Point;
+         const uint64_t version = point ? dev->points.version : alpha ? dev->fragment.alphaVersion : dev->fragment.fogVersion;
          if (p.stateVersion != version) {
             const auto update = [&](const auto &words) {
                if (bytes != words.size() * sizeof(uint32_t)) return false;
@@ -133,17 +134,15 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
                }
                return true;
             };
-            if (!(alpha ? update(dev->fragment.alpha_words()) : update(dev->fragment.fog_words()))) return E_INVALIDARG;
+            const bool valid = point ? update(dev->points.words(stage == ShaderStage::Pixel, dev->slot.state->caps->maxPointSize)) :
+               alpha ? update(dev->fragment.alpha_words()) : update(dev->fragment.fog_words());
+            if (!valid) return E_INVALIDARG;
             p.stateVersion = version; // CPU snapshot; p.dirty retains any failed GPU upload.
          }
          data = p.values.data();
       } else {
          if (p.values.empty()) {
             p.values.resize((bytes + 3) / 4);
-            if (bank == ShaderBuffer::Point) {
-               if (p.values.size() != 4) return E_INVALIDARG;
-               p.values[1] = p.values[2] = p.values[3] = float_bits(1.0f);
-            }
             if (bank == ShaderBuffer::Sampler) {
                if (p.values.size() != 7 * shader_sampler_count(stage)) return E_INVALIDARG;
                dev->samplerBindingDirty[uint32_t(stage)] |= shader_sampler_mask(stage);

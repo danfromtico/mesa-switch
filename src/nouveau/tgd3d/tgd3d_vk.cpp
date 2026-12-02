@@ -326,14 +326,19 @@ HRESULT VulkanAdapter::open(uint64_t luid)
       FAIL(DXGI_ERROR_UNSUPPORTED, "missing feature scalarBlockLayout");
    caps.scalarBlockLayout = true;
    caps.occlusionQueryPrecise = f.occlusionQueryPrecise;
+   VkPhysicalDeviceVulkan11Properties props11 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES};
    VkPhysicalDeviceVulkan12Properties props12 = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES};
    VkPhysicalDeviceVulkan13Properties props13 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES};
    VkPhysicalDeviceTransformFeedbackPropertiesEXT xfb = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_PROPERTIES_EXT};
    props13.pNext = has_xfb ? &xfb : nullptr;
    props12.pNext = &props13;
-   props.pNext = &props12;
+   props11.pNext = &props12;
+   props.pNext = &props11;
    vk.GetPhysicalDeviceProperties2(pdev, &props);
+   caps.pointClippingUserOnly = props11.pointClippingBehavior == VK_POINT_CLIPPING_BEHAVIOR_USER_CLIP_PLANES_ONLY &&
+      f.shaderClipDistance && limits.maxClipDistances >= 7;
+   caps.maxPointSize = f.largePoints && caps.pointClippingUserOnly ? limits.pointSizeRange[1] : 1.f;
    caps.storageTexelAlignment = props13.storageTexelBufferOffsetAlignmentBytes;
    caps.uniformTexelAlignment = props13.uniformTexelBufferOffsetAlignmentBytes;
    caps.storageSingleTexel = props13.storageTexelBufferOffsetSingleTexelAlignment;
@@ -476,6 +481,7 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    f.shaderCullDistance = hf.shaderCullDistance;
    f.imageCubeArray = hf.imageCubeArray;
    f.sampleRateShading = hf.sampleRateShading;
+   f.largePoints = hf.largePoints;
    f.shaderImageGatherExtended = hf.shaderImageGatherExtended;
    want.v11.shaderDrawParameters = VK_TRUE;
    want.v12.timelineSemaphore = want.v12.hostQueryReset = VK_TRUE;

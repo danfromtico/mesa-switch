@@ -366,6 +366,7 @@ static HRESULT APIENTRY create_decl(HANDLE handle, D3DDDIARG_CREATEVERTEXSHADERD
       if (e.Usage == D3DDECLUSAGE_POSITIONT && !e.UsageIndex && e.Type == D3DDECLTYPE_FLOAT4) input.positionT = true;
       if (e.Usage == D3DDECLUSAGE_COLOR && e.UsageIndex < 2) input.fixedVertex.colors |= 1u << e.UsageIndex;
       if (e.Usage == D3DDECLUSAGE_TEXCOORD && e.UsageIndex < 8) input.fixedVertex.coordinates |= 1u << e.UsageIndex;
+      if (e.Usage == D3DDECLUSAGE_PSIZE && !e.UsageIndex) input.fixedVertex.pointSize = true;
 
    }
    if (!input.elementCount) return E_INVALIDARG;
@@ -601,8 +602,8 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_VERTEXBLEND: case D3DDDIRS_LINEPATTERN: case D3DDDIRS_DITHERENABLE: case D3DDDIRS_SPECULARENABLE:
    case D3DDDIRS_ZVISIBLE: case D3DDDIRS_EDGEANTIALIAS: case D3DDDIRS_COLORKEYENABLE:
    case D3DDDIRS_OLDALPHABLENDENABLE: case D3DDDIRS_ZBIAS: case D3DDDIRS_RANGEFOGENABLE:
-   case D3DDDIRS_COLORKEYBLENDENABLE: case D3DDDIRS_CLIPPLANEENABLE: case D3DDDIRS_POINTSPRITEENABLE:
-   case D3DDDIRS_POINTSCALEENABLE: case D3DDDIRS_INDEXEDVERTEXBLENDENABLE:
+   case D3DDDIRS_COLORKEYBLENDENABLE: case D3DDDIRS_CLIPPLANEENABLE:
+   case D3DDDIRS_INDEXEDVERTEXBLENDENABLE:
    case D3DDDIRS_ENABLEADAPTIVETESSELLATION: case D3DDDIRS_TWOSIDEDSTENCILMODE:
    case D3DDDIRS_ANTIALIASEDLINEENABLE: case D3DDDIRS_SRGBWRITEENABLE:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
@@ -621,7 +622,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_NORMALIZENORMALS: case D3DDDIRS_DIFFUSEMATERIALSOURCE:
    case D3DDDIRS_SPECULARMATERIALSOURCE: case D3DDDIRS_AMBIENTMATERIALSOURCE:
    case D3DDDIRS_EMISSIVEMATERIALSOURCE: case D3DDDIRS_SOFTWAREVERTEXPROCESSING:
-   case D3DDDIRS_POINTSIZE: case D3DDDIRS_POINTSIZE_MIN: case D3DDDIRS_POINTSIZE_MAX:
+   case D3DDDIRS_POINTSCALEENABLE: // Converted by system T&L; POSITIONT sizes are already in pixels.
    case D3DDDIRS_POINTSCALE_A: case D3DDDIRS_POINTSCALE_B: case D3DDDIRS_POINTSCALE_C:
    case D3DDDIRS_PATCHEDGESTYLE: case D3DDDIRS_PATCHSEGMENTS: case D3DDDIRS_TWEENFACTOR:
    case D3DDDIRS_POSITIONDEGREE: case D3DDDIRS_NORMALDEGREE: case D3DDDIRS_MINTESSELLATIONLEVEL:
@@ -647,6 +648,11 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    case FragmentUpdate::Invalid: return E_INVALIDARG;
    case FragmentUpdate::Changed: case FragmentUpdate::Unchanged: return S_OK;
    case FragmentUpdate::Unhandled: break;
+   }
+   switch (dev->points.update(UINT(args->State), args->Value)) {
+   case PointUpdate::Invalid: return E_INVALIDARG;
+   case PointUpdate::Changed: case PointUpdate::Unchanged: return S_OK;
+   case PointUpdate::Unhandled: break;
    }
    switch (s->depthParameters.update(UINT(args->State), args->Value)) {
    case DepthUpdate::Invalid: return E_INVALIDARG;
@@ -1061,10 +1067,12 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (s->indexedInstances && (!nativeVertex || !indices)) return D3DERR_NOTAVAILABLE;
    if (s->decl->positionT == nativeVertex)
       return D3DERR_NOTAVAILABLE;
-   if (primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
+   if (primitive != D3DPT_POINTLIST && primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
       return D3DERR_NOTAVAILABLE;
+   if (primitive == D3DPT_POINTLIST && indices) return D3DERR_INVALIDCALL;
+   if (primitive == D3DPT_POINTLIST && !dev->slot.state->caps->pointClippingUserOnly) return D3DERR_NOTAVAILABLE;
    if (primitives > max_primitives) return D3DERR_INVALIDCALL;
-   const UINT count = primitive == D3DPT_TRIANGLELIST ? primitives * 3 : primitives + 2;
+   const UINT count = primitive == D3DPT_POINTLIST ? primitives : primitive == D3DPT_TRIANGLELIST ? primitives * 3 : primitives + 2;
    UINT minimum = 0, verticesInRange = count;
    if (indices) {
       if (!indices->vertices || indices->minimum > max_vertex_index ||
@@ -1077,6 +1085,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    }
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
+   dev->points.topology(primitive == D3DPT_POINTLIST);
    if (shaderMask != 3) {
       const HRESULT hr = prepare_fixed_sources(dev, *s, shaderMask);
       if (FAILED(hr)) return hr;

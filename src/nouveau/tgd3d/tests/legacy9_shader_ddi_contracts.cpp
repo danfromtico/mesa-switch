@@ -2120,6 +2120,73 @@ void native_fragment_states()
    CHECK(prepare()==S_OK && f.io.cbMapAttempts==sm3Maps+5);encoded();
 }
 
+void native_points()
+{
+   NativeFixture f;
+   auto &t=f.table;const HANDLE device=&f.legacy;
+   f.adapter.vk.caps.maxPointSize=64;f.adapter.vk.caps.pointClippingUserOnly=true;
+   static UINT expectedCount,expectedStride,expectedTopology;
+   f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT count,UINT start) APIENTRY {
+      auto *d=D(h);CHECK(count==expectedCount && !start && UINT(d->topology)==expectedTopology);
+      CHECK(d->stage[STAGE_VS].shader && d->stage[STAGE_PS].shader && d->vb[0].stride==expectedStride);
+      ++nativeIo->draws;
+   };
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,
+      0x02000001,0xc0010002,0xa0000000,0x02000001,0xe00f0000,0xa0e40001,0xffff};
+   const UINT ps[]{0xffff0200,0x0200001f,0x80000000,0xb00f0000,0x02000001,0x800f0800,0xb0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&v,vs)==S_OK && t.pfnCreatePixelShader(device,&p,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(device,p.ShaderHandle)==S_OK);
+   const FLOAT constants[]{6,6,6,6,.25f,.5f,.75f,1};const D3DDDIARG_SETVERTEXSHADERCONST vc{0,2};
+   CHECK(t.pfnSetVertexShaderConst(device,&vc,constants)==S_OK);
+   const FLOAT positions[][4]{{0,0,.5f,1},{.5f,.5f,.5f,1},{-.5f,-.5f,.5f,1}};
+   auto *buffer=native_buffer(f,positions,sizeof(positions));const D3DDDIARG_SETSTREAMSOURCE stream{0,buffer,0,16};
+   CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,&element)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   const auto state=[&](D3DDDIRENDERSTATETYPE name,UINT value){const D3DDDIARG_RENDERSTATE s{name,value};return t.pfnSetRenderState(device,&s);};
+   const auto bits=[](FLOAT f){UINT value;std::memcpy(&value,&f,4);return value;};
+   const auto render=[&](D3DPRIMITIVETYPE topology,UINT primitives){
+      expectedCount=topology==D3DPT_POINTLIST?primitives:primitives*3;expectedTopology=UINT(topology);
+      const D3DDDIARG_DRAWPRIMITIVE draw{topology,0,primitives};return t.pfnDrawPrimitive(device,&draw,nullptr);
+   };
+   const auto words=[&](Stage stage) {
+      std::array<UINT,4> value{};auto *resource=f.device.stage[stage].cb[UINT(ShaderBuffer::Point)];
+      CHECK(resource && f.io.memory.count(resource));std::memcpy(value.data(),f.io.memory.at(resource).data(),sizeof(value));return value;
+   };
+   CHECK(state(D3DDDIRS_POINTSIZE,bits(8))==S_OK && state(D3DDDIRS_POINTSIZE_MIN,bits(2))==S_OK && state(D3DDDIRS_POINTSIZE_MAX,bits(16))==S_OK);
+   CHECK(state(D3DDDIRS_POINTSPRITEENABLE,1)==S_OK);expectedStride=16;
+   CHECK(render(D3DPT_POINTLIST,2)==S_OK && !f.io.vertexMaps);
+   CHECK(words(STAGE_VS)==(std::array<UINT,4>{1,bits(8),bits(2),bits(16)}));CHECK(words(STAGE_PS)[0]==1);
+   const UINT compiled=creates,maps=f.io.cbMapAttempts;
+   CHECK(render(D3DPT_POINTLIST,2)==S_OK && creates==compiled && f.io.cbMapAttempts==maps);
+   CHECK(state(D3DDDIRS_POINTSPRITEENABLE,0)==S_OK && render(D3DPT_POINTLIST,2)==S_OK);
+   CHECK(words(STAGE_VS)[0]==1 && !words(STAGE_PS)[0] && f.io.cbMapAttempts==maps+1);
+   CHECK(state(D3DDDIRS_POINTSPRITEENABLE,1)==S_OK && render(D3DPT_TRIANGLELIST,1)==S_OK);
+   CHECK(!words(STAGE_VS)[0] && !words(STAGE_PS)[0] && f.io.cbMapAttempts==maps+2 && creates==compiled);
+   CHECK(state(D3DDDIRS_POINTSIZE_MIN,bits(4))==S_OK);f.io.failConstantMap=true;const UINT draws=f.io.draws;
+   CHECK(render(D3DPT_POINTLIST,2)==E_OUTOFMEMORY && f.io.draws==draws);
+   CHECK(render(D3DPT_POINTLIST,2)==S_OK && words(STAGE_VS)[2]==bits(4) && words(STAGE_PS)[0]==1);
+   const UINT warmMaps=f.io.cbMapAttempts;CHECK(state(D3DDDIRS_POINTSIZE_MAX,bits(3))==E_INVALIDARG && state(D3DDDIRS_POINTSIZE,0x7f800000)==E_INVALIDARG);
+   CHECK(render(D3DPT_POINTLIST,2)==S_OK && f.io.cbMapAttempts==warmMaps && creates==compiled);
+   const UINT16 indices[]{0,1};CHECK(t.pfnSetIndicesUm(device,2,indices)==S_OK);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{};indexed.PrimitiveType=D3DPT_POINTLIST;indexed.PrimitiveCount=2;indexed.NumVertices=3;
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==D3DERR_INVALIDCALL);
+   const D3DDDIVERTEXELEMENT elements[]{
+      {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITIONT,0},
+      {0,16,D3DDECLTYPE_FLOAT1,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_PSIZE,0}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL tl{};tl.NumVertexElements=2;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&tl,elements)==S_OK && t.pfnSetVertexShaderDecl(device,tl.ShaderHandle)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device,nullptr)==S_OK);
+   const FLOAT pointData[][5]{{8,8,.5f,1,0},{16,16,.5f,1,8},{24,24,.5f,1,32}};
+   auto *tlBuffer=native_buffer(f,pointData,sizeof(pointData));const D3DDDIARG_SETSTREAMSOURCE tlStream{0,tlBuffer,0,20};
+   CHECK(t.pfnSetStreamSource(device,&tlStream)==S_OK);expectedStride=20;
+   CHECK(render(D3DPT_POINTLIST,3)==S_OK && f.device.inputLayout->count==2 && !f.io.vertexMaps);
+   CHECK(!std::memcmp(f.io.memory.at(f.device.vb[0].buffer).data(),pointData,sizeof(pointData)));
+   f.adapter.vk.caps.pointClippingUserOnly=false;CHECK(render(D3DPT_POINTLIST,3)==D3DERR_NOTAVAILABLE);
+}
+
 void native_all_streams()
 {
    NativeFixture f;
@@ -3277,6 +3344,7 @@ void legacy9_shader_ddi_contracts()
    native_triangle_fans();
    native_fixed_stages();
    native_fragment_states();
+   native_points();
    native_all_streams();
    native_instancing();
    native_depth_states();
