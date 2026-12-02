@@ -53,8 +53,10 @@ struct SamplerParameters {
          d.maxAnisotropy = std::max(1u, std::min(maxAnisotropy, anisotropyLimit));
       }
       d.bias = std::clamp(sampler_float(lodBias), -biasLimit, biasLimit);
-      d.minLOD = float(maxMip);
-      d.maxLOD = mipFilter ? std::numeric_limits<float>::max() : d.minLOD;
+      // MAXMIPLEVEL only restricts an enabled mip chain. Retain the raw value
+      // for a later filter change, but NONE always samples the base view level.
+      d.minLOD = mipFilter ? float(maxMip) : 0.0f;
+      d.maxLOD = mipFilter ? std::numeric_limits<float>::max() : 0.0f;
       if (addressU == 4 || addressV == 4 || addressW == 4)
          d.border = {float((borderColor >> 16) & 255) / 255, float((borderColor >> 8) & 255) / 255,
                      float(borderColor & 255) / 255, float(borderColor >> 24) / 255};

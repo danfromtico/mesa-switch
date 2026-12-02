@@ -597,3 +597,19 @@ static 2D/cube/volume sampling or the sampler subset above. Mixed-stage draws, c
 handling, instructions, fixed-function and resource/state requirements stay mandatory. Device
 access requires new explicit authorization for this chat; local implementation
 is not blocked by that restriction.
+
+## Review follow-up R1: disabled mipmapping
+
+The local review of `7279f1585198` found that `MAXMIPLEVEL` still changed
+`MinLOD/MaxLOD` with `MIPFILTER=NONE`. The effective sampler now uses LOD zero
+in that mode, retaining the raw maximum level for subsequent POINT/LINEAR
+mip filtering. Changing the inactive value does not recreate the sampler.
+The former host assertion expecting LOD 3 while disabled was corrected against
+the Wine D3D9 visual compatibility test (MAXMIPLEVEL 0/1/2/3 all use level zero
+when mipmapping is off). Added controls cover the inactive identity and re-enable
+transition, plus the actual DDI setter/draw route in all six texture cases.
+
+Thirty-seven compiler/SPIR-V fixtures passed and ARM64, ARM64EC and x86 complete
+UMD/contract/tool builds passed. DDI controls are cross-compiled, not executed on
+Windows. This is a local correctness fix, with no device or FPS claim. Review R2
+(non-seamless cube filtering) and the full capability map above remain pending.

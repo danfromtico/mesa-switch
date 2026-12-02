@@ -1507,6 +1507,10 @@ void native_sampler_states()
       CHECK(f.device.stage[STAGE_PS].srv[psSlot] == linear && f.device.stage[STAGE_VS].srv[vsSlot] == linear);
       CHECK(set(D3DDDITSS_MAXANISOTROPY, 8) == S_OK && set(D3DDDITSS_BORDERCOLOR, 0x80402010) == S_OK);
       CHECK(render() == S_OK && f.io.samplerCreates == 2 && !f.io.samplerDestroys); // Stored but inactive.
+      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 3) == S_OK && render() == S_OK && f.io.samplerCreates == 2);
+      CHECK(sampler(STAGE_PS, 15).MinLOD == 0 && sampler(STAGE_PS, 15).MaxLOD == 0);
+      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 1) == S_OK && render() == S_OK && f.io.samplerCreates == 2);
+      CHECK(sampler(STAGE_PS, 15).MinLOD == 0 && sampler(STAGE_PS, 15).MaxLOD == 0);
       CHECK(set(D3DDDITSS_ADDRESSU, D3DTADDRESS_MIRROR) == S_OK && set(D3DDDITSS_ADDRESSV, D3DTADDRESS_BORDER) == S_OK);
       CHECK(set(D3DDDITSS_ADDRESSW, D3DTADDRESS_MIRRORONCE) == S_OK && set(D3DDDITSS_MINFILTER, D3DTEXF_ANISOTROPIC) == S_OK);
       CHECK(set(D3DDDITSS_MIPFILTER, D3DTEXF_POINT) == S_OK && set(D3DDDITSS_MIPMAPLODBIAS, bits(-2.5f)) == S_OK);

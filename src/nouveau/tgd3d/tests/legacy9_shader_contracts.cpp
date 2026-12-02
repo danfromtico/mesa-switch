@@ -550,13 +550,19 @@ void sampler_state_controls() {
    p.maxMip = 3;
    p.lodBias = bits(20.f);
    auto d = p.description(4, 16);
-   require(d.maxAnisotropy == 4 && d.bias == 16 && d.minLOD == 3 && d.maxLOD == 3, "physical aniso/bias limits and no-mip max level");
+   require(d.maxAnisotropy == 4 && d.bias == 16 && d.minLOD == 0 && d.maxLOD == 0, "physical aniso/bias limits and disabled mip chain");
+   for (uint32_t level : {0u, 1u, 2u, 3u, UINT32_MAX}) {
+      auto noMip = p;
+      noMip.maxMip = level;
+      require(noMip.description(4, 16) == d, "NONE ignores MAXMIPLEVEL without changing the effective sampler");
+   }
    p.lodBias = bits(30.f);
    require(p.description(4, 16) == d, "different raw clamped bias retains sampler identity");
    p.lodBias = bits(-20.f);
    require(p.description(4, 16).bias == -16, "negative bias clamp");
    p.mipFilter = 1;
-   require(p.description(4, 16).maxLOD == std::numeric_limits<float>::max(), "point mip re-enables complete chain");
+   require(p.description(4, 16).minLOD == 3 && p.description(4, 16).maxLOD == std::numeric_limits<float>::max(),
+      "point mip re-enables the chain with the retained MAXMIPLEVEL");
    require(p.description(0, 0).maxAnisotropy == 1 && p.description(0, 0).bias == 0, "unit anisotropy lower bound even in zero-cap fixture");
 }
 
