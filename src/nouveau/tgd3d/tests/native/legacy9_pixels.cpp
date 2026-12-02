@@ -12,6 +12,7 @@
 #include <wincrypt.h>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -39,6 +40,7 @@ struct Run {
    bool locked = false;
    unsigned contexts = 0, contextsClosed = 0, queues = 0, queuesClosed = 0, cleanupErrors = 0;
    unsigned fences = 0, fencesClosed = 0;
+   unsigned images = 0;
    std::wstring output;
 
    template<typename T> T proc(const char *name) {
@@ -209,6 +211,7 @@ struct Run {
       std::printf("pixels\t%s\t32x32\tRGBA=%u,%u,%u,%u\tmismatches=%u\n", name.c_str(),
          expected[0],expected[1],expected[2],expected[3],mismatches);
       require(!mismatches, "GPU pixel mismatch");
+      ++images;
    }
    void closed(HRESULT hr) { if (FAILED(hr)) { ++cleanupErrors; std::fprintf(stderr,"cleanup: %08lx\n",(unsigned long)hr); } }
    void close() {
@@ -326,20 +329,191 @@ static void pixels(Run &r) {
    }
 }
 
+static std::array<BYTE,4> rgba(UINT argb, bool opaque = false, bool srgb = false) {
+   std::array<BYTE,4> value{BYTE(argb >> 16), BYTE(argb >> 8), BYTE(argb), opaque ? BYTE(255) : BYTE(argb >> 24)};
+   if (srgb) for (unsigned i = 0; i < 3; ++i) {
+      const double c = value[i] / 255.0;
+      value[i] = BYTE(std::lround(255.0 * (c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4))));
+   }
+   return value;
+}
+
+static constexpr UINT mipColors[]{0x608040c0, 0x6020c860, 0x60e01030};
+static constexpr UINT faceColors[]{0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffff00, 0xff00ffff, 0xffff00ff};
+
+// Padded rows/slices make the physical upload exercise the source pitches too.
+static HANDLE texture(Run &r, unsigned dimension, bool opaque = false, unsigned levels = 3,
+                      bool faces = false, bool checker = false) {
+   const unsigned count = levels * (dimension == 1 ? 6 : 1);
+   std::vector<D3DDDI_SURFACEINFO> info(count);
+   std::vector<std::vector<BYTE>> data(count);
+   for (unsigned sub = 0; sub < count; ++sub) {
+      const unsigned level = sub % levels, side = (checker ? 2 : 4) >> level;
+      const unsigned depth = dimension == 2 ? side : 1, pitch = side * 4 + 8, slice = pitch * side + 16;
+      data[sub].assign(slice * depth, 0xcd);
+      for (unsigned z = 0; z < depth; ++z) for (unsigned y = 0; y < side; ++y) for (unsigned x = 0; x < side; ++x) {
+         const UINT quad[]{0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff};
+         const UINT color = checker ? quad[y * 2 + x] : faces ? faceColors[sub / levels] : mipColors[level];
+         std::memcpy(data[sub].data() + z * slice + y * pitch + x * 4, &color, 4);
+      }
+      info[sub] = {side, side, depth, data[sub].data(), pitch, slice};
+   }
+   D3DDDIARG_CREATERESOURCE2 create{};
+   create.Format = opaque ? D3DDDIFMT_X8R8G8B8 : D3DDDIFMT_A8R8G8B8;
+   create.Pool = D3DDDIPOOL_VIDEOMEMORY; create.Flags.Texture = 1;
+   create.Flags.CubeMap = dimension == 1; create.Flags.Volume = dimension == 2;
+   create.MipLevels = levels; create.SurfCount = count; create.pSurfList = info.data();
+   check(r.api.pfnCreateResource2(r.device, &create), "create sampled texture");
+   r.resources.push_back(create.hResource); return create.hResource;
+}
+
+static void sampler_pixels(Run &r) {
+   auto &a = r.api; const HANDLE d = r.device;
+   r.target = r.resource(D3DDDIFMT_A8R8G8B8,32,32);
+   D3DDDIARG_SETRENDERTARGET rt{}; rt.hRenderTarget = r.target; check(a.pfnSetRenderTarget(d,&rt),"sampler target");
+   D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32}; check(a.pfnSetViewport(d,&viewport),"sampler viewport");
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE); r.state(D3DDDIRS_ZENABLE,FALSE); r.state(D3DDDIRS_ZWRITEENABLE,FALSE);
+   const FLOAT vertices[][4]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};
+   HANDLE vb = r.resource(D3DDDIFMT_VERTEXDATA,sizeof(vertices),1,vertices);
+   D3DDDIARG_SETSTREAMSOURCE stream{}; stream.hVertexBuffer = vb; stream.Stride = sizeof(vertices[0]);
+   check(a.pfnSetStreamSource(d,&stream),"sampler vertex buffer");
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{}; decl.NumVertexElements = 1;
+   check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"sampler declaration"); r.declarations.push_back(decl.ShaderHandle);
+   check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"sampler bind declaration");
+   const auto vs = [&](const std::vector<UINT> &code) {
+      D3DDDIARG_CREATEVERTEXSHADERFUNC c{UINT(code.size()*4)}; check(a.pfnCreateVertexShaderFunc(d,&c,code.data()),"sampler VS");
+      r.vertexShaders.push_back(c.ShaderHandle); return c.ShaderHandle;
+   };
+   const auto ps = [&](const std::vector<UINT> &code) {
+      D3DDDIARG_CREATEPIXELSHADER c{UINT(code.size()*4)}; check(a.pfnCreatePixelShader(d,&c,code.data()),"sampler PS");
+      r.pixelShaders.push_back(c.ShaderHandle); return c.ShaderHandle;
+   };
+   const auto bind = [&](HANDLE vertex, HANDLE pixel) {
+      check(a.pfnSetVertexShaderFunc(d,vertex),"sampler bind VS"); check(a.pfnSetPixelShader(d,pixel),"sampler bind PS");
+   };
+   const auto set = [&](UINT slot, D3DDDITEXTURESTAGESTATETYPE name, UINT value) {
+      const D3DDDIARG_TEXTURESTAGESTATE state{slot,name,value}; check(a.pfnSetTextureStageState(d,&state),"sampler state");
+   };
+   const auto reset = [&](UINT slot) {
+      for (auto name : {D3DDDITSS_ADDRESSU,D3DDDITSS_ADDRESSV,D3DDDITSS_ADDRESSW}) set(slot,name,D3DTADDRESS_CLAMP);
+      set(slot,D3DDDITSS_MINFILTER,D3DTEXF_POINT); set(slot,D3DDDITSS_MAGFILTER,D3DTEXF_POINT);
+      set(slot,D3DDDITSS_MIPFILTER,D3DTEXF_NONE); set(slot,D3DDDITSS_MAXMIPLEVEL,0);
+      set(slot,D3DDDITSS_MIPMAPLODBIAS,0); set(slot,D3DDDITSS_SRGBTEXTURE,0);
+   };
+   const auto coords = [&](std::array<FLOAT,4> value) {
+      D3DDDIARG_SETVERTEXSHADERCONST c{0,1}; check(a.pfnSetVertexShaderConst(d,&c,value.data()),"sampler coordinates");
+   };
+   const auto sample = [&](const std::string &name, std::array<BYTE,4> expected) {
+      D3DDDIARG_DRAWPRIMITIVE draw{}; draw.PrimitiveType=D3DPT_TRIANGLELIST; draw.PrimitiveCount=1;
+      r.clear(); check(a.pfnDrawPrimitive(d,&draw,nullptr),"sampler draw");
+      check(a.pfnDrawPrimitive(d,&draw,nullptr),"sampler warm draw"); r.read(name,expected);
+   };
+   const UINT types[]{0x90000000,0x98000000,0xa0000000};
+   const HANDLE passVs = vs({0xfffe0300,0x0200001f,0x80000000,0x900f0000,
+      0x0200001f,0x80000000,0xe00f0000,0x0200001f,0x80000005,0xe00f0001,
+      0x02000001,0xe00f0000,0x90e40000,0x02000001,0xe00f0001,0xa0e40000,0xffff});
+   const HANDLE copyPs = ps({0xffff0300,0x0200001f,0x80000005,0x900f0000,
+      0x02000001,0x800f0800,0x90e40000,0xffff});
+   const auto samplingPs = [&](unsigned dim, unsigned slot, bool lod = false) {
+      return ps({0xffff0300,0x0200001f,0x80000005,0x900f0000,0x0200001f,types[dim],0xa00f0800u|slot,
+         lod ? 0x0300005fu : 0x03000042u,0x800f0000,0x90e40000,0xa0e40800u|slot,
+         0x02000001,0x800f0800,0x80e40000,0xffff});
+   };
+   HANDLE textures[6], staticPs[3];
+   for (unsigned dim=0;dim<3;++dim) staticPs[dim]=samplingPs(dim,15);
+   // Linear/sRGB view switches and MIPFILTER=NONE versus MAXMIPLEVEL.
+   for (unsigned kind=0;kind<6;++kind) {
+      const unsigned dim=kind%3; const bool opaque=kind>=3;
+      textures[kind]=texture(r,dim,opaque); bind(passVs,staticPs[dim]); reset(15); coords({.25f,.5f,.75f,0});
+      check(a.pfnSetTexture(d,15,textures[kind]),"bind sampled texture"); const std::string name="static-"+std::to_string(kind);
+      sample(name+"-linear",rgba(mipColors[0],opaque));
+      set(15,D3DDDITSS_SRGBTEXTURE,1); sample(name+"-srgb",rgba(mipColors[0],opaque,true));
+      set(15,D3DDDITSS_SRGBTEXTURE,0); sample(name+"-linear-again",rgba(mipColors[0],opaque));
+      set(15,D3DDDITSS_MAXMIPLEVEL,2); sample(name+"-none-max2",rgba(mipColors[0],opaque));
+      set(15,D3DDDITSS_MIPFILTER,D3DTEXF_POINT); set(15,D3DDDITSS_MAXMIPLEVEL,1);
+      sample(name+"-point-max1",rgba(mipColors[1],opaque));
+      set(15,D3DDDITSS_MAXMIPLEVEL,2); sample(name+"-point-max2",rgba(mipColors[2],opaque));
+      set(15,D3DDDITSS_MIPFILTER,D3DTEXF_NONE); sample(name+"-none-again",rgba(mipColors[0],opaque));
+   }
+   bind(passVs,samplingPs(0,15,true)); reset(15); check(a.pfnSetTexture(d,15,textures[0]),"bind LOD texture");
+   set(15,D3DDDITSS_MIPFILTER,D3DTEXF_POINT); coords({.25f,.5f,.75f,1}); sample("explicit-lod1",rgba(mipColors[1]));
+   set(15,D3DDDITSS_MIPFILTER,D3DTEXF_LINEAR); coords({.25f,.5f,.75f,1.5f}); sample("explicit-lod1-5",{128,108,72,96});
+   // Every vertex sampler, using the public API aliases for binding and DDI
+   // aliases for state. Sampling happens in VS, then PS copies its result.
+   for (unsigned dim=0;dim<3;++dim) for (unsigned slot=0;slot<4;++slot) {
+      HANDLE vertex=vs({0xfffe0300,0x0200001f,0x80000000,0x900f0000,
+         0x0200001f,0x80000000,0xe00f0000,0x0200001f,0x80000005,0xe00f0001,
+         0x0200001f,types[dim],0xa00f0800u|slot,
+         0x0300005f,0x800f0000,0xa0e40000,0xa0e40800u|slot,
+         0x02000001,0xe00f0000,0x90e40000,0x02000001,0xe00f0001,0x80e40000,0xffff});
+      bind(vertex,copyPs); reset(17+slot); coords({.25f,.5f,.75f,0});
+      check(a.pfnSetTexture(d,D3DVERTEXTEXTURESAMPLER0+slot,textures[dim]),"bind VS texture");
+      sample("vs-"+std::to_string(dim)+"-"+std::to_string(slot),rgba(mipColors[0]));
+   }
+   // PS15 was exercised above; prove the remaining fifteen real bindings.
+   for (unsigned slot=0;slot<15;++slot) {
+      bind(passVs,samplingPs(0,slot)); reset(slot); coords({.25f,.5f,.75f,0});
+      check(a.pfnSetTexture(d,slot,textures[0]),"bind PS slot"); sample("ps-slot-"+std::to_string(slot),rgba(mipColors[0]));
+   }
+   // These SM1 tokens are also exercised by native_dynamic_textures. Keep the
+   // shader fixed while null/type/sRGB changes are delivered through constants.
+   for (unsigned minor=1;minor<=4;++minor) {
+      const unsigned slot=minor==4?5:3;
+      HANDLE vertex=vs({0xfffe0200,0x0200001f,0x80000000,0x900f0000,
+         0x02000001,0xc00f0000,0x90e40000,0x02000001,0xe00f0000u|slot,0xa0e40000,0xffff});
+      HANDLE pixel=ps(minor==4 ? std::vector<UINT>{0xffff0104,0x42,0x800f0005,0xb0e40005,1,0x800f0000,0x80e40005,0xffff} :
+         std::vector<UINT>{0xffff0100u|minor,0x42,0xb00f0003,1,0x800f0000,0xb0e40003,0xffff});
+      bind(vertex,pixel); reset(slot); coords({.25f,.5f,.75f,1});
+      check(a.pfnSetTexture(d,slot,nullptr),"SM1 null binding"); const std::string name="sm1-"+std::to_string(minor);
+      sample(name+"-null",{0,0,0,255});
+      for (unsigned dim=0;dim<3;++dim) {
+         set(slot,D3DDDITSS_SRGBTEXTURE,0); check(a.pfnSetTexture(d,slot,textures[dim]),"SM1 dynamic dimension");
+         sample(name+"-dim-"+std::to_string(dim),rgba(mipColors[0]));
+         set(slot,D3DDDITSS_SRGBTEXTURE,1); sample(name+"-srgb-"+std::to_string(dim),rgba(mipColors[0],false,true));
+      }
+      check(a.pfnSetTexture(d,slot,nullptr),"SM1 null after dimension"); sample(name+"-null-again",{0,0,0,255});
+   }
+   HANDLE cube=texture(r,1,false,1,true); bind(passVs,staticPs[1]); reset(15);
+   check(a.pfnSetTexture(d,15,cube),"bind face-colored cube");
+   set(15,D3DDDITSS_MINFILTER,D3DTEXF_LINEAR); set(15,D3DDDITSS_MAGFILTER,D3DTEXF_LINEAR);
+   for (unsigned face=0;face<6;++face) for (unsigned edge=0;edge<2;++edge) {
+      std::array<FLOAT,4> direction{}; direction[face/2]=(face&1)?-1.f:1.f;
+      if(edge) direction[(face/2+1)%3]=.999f;
+      coords(direction); sample("cube-face-"+std::to_string(face)+(edge?"-edge":"-center"),rgba(faceColors[face]));
+   }
+   HANDLE quad=texture(r,0,false,1,false,true); bind(passVs,staticPs[0]); reset(15);
+   check(a.pfnSetTexture(d,15,quad),"bind address quad"); const UINT border=0x802d63b1; set(15,D3DDDITSS_BORDERCOLOR,border);
+   for (UINT mode : {D3DTADDRESS_WRAP,D3DTADDRESS_MIRROR,D3DTADDRESS_CLAMP,D3DTADDRESS_BORDER,D3DTADDRESS_MIRRORONCE}) {
+      set(15,D3DDDITSS_ADDRESSU,mode);
+      for (unsigned side=0;side<2;++side) {
+         coords({side?1.25f:-.25f,.25f,0,0});
+         const UINT color=mode==D3DTADDRESS_BORDER?border:mode==D3DTADDRESS_WRAP?(side?faceColors[0]:faceColors[1]):(side?faceColors[1]:faceColors[0]);
+         sample("address-"+std::to_string(mode)+"-"+std::to_string(side),rgba(color));
+      }
+   }
+   set(15,D3DDDITSS_ADDRESSU,D3DTADDRESS_CLAMP); set(15,D3DDDITSS_MINFILTER,D3DTEXF_LINEAR); set(15,D3DDDITSS_MAGFILTER,D3DTEXF_LINEAR);
+   coords({.5f,.5f,0,0}); sample("bilinear-center",{128,128,128,255});
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc != 3) { std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY\n"); return 2; }
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers]\n"); return 2;
+   }
+   const bool samplers=argc==4;
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      pixels(run);
+      if (samplers) sampler_pixels(run); else pixels(run);
+      require(run.images==(samplers?126u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
-      std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed);
+      std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }

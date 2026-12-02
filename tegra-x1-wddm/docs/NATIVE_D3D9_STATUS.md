@@ -776,7 +776,7 @@ and 10,356 native shader-DDI assertions; all exit zero without a boot change.
 These CPU checks do not execute physical vertex fetch or prove conversion
 pixels, ordinary-runtime support, games or performance. Those remain required.
 
-## GPU pixel client prepared; hardware execution pending
+## Native GPU pixel client and hardware validation
 
 [legacy9_pixels.cpp](../../src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp)
 opens the specified UMD through its real legacy adapter/device DDIs. It creates
@@ -798,21 +798,45 @@ including EC metadata. Its [build entry](../tools/build_legacy9_pixels.py) uses
 the existing Q34 content cache and Ninja dependency files. A repeat ARM64 build
 hit the cache. The UMD candidate was separately linked from the already-tested
 ARM64/EC objects into a signed complete ARM64X DLL with distinct direct exports
-in both views; it has not been installed or physically qualified.
+in both views. Its first attempt and qualified vertex subset are recorded below.
 
 The first controlled trial reached boot 138975, Code 0, and the expected
 ARM64X/NVK desktop modules. The ARM64 pixel client then returned
 `DXGI_ERROR_UNSUPPORTED` from legacy device creation, before drawing any image.
 Its before/after boot, desktop processes and Code 0 were unchanged and no
 abnormal system event was recorded. Other ABI tests were stopped and restoration
-to the owner-selected `5d45f201a2f4` profile was started.
+to the owner-selected `5d45f201a2f4` profile completed on boot 139153, with
+Code 0, exact desktop module hashes and the prior permanent grant restored.
 
 Source inspection found that the new client omitted the four synchronization
 callbacks required by existing `sync_create`, even for an independent NVK queue.
 The client now provides real KMT monitored-fence creation/destruction and CPU/GPU
 wait/signal callbacks, preserving the driver's fence import and synchronization
 contract. It also checks both fence objects are destroyed. Four corrected
-clients build and pass PE inspection; their hardware execution remains pending.
+clients build and pass PE inspection; the corrected vertex suite now passes
+on all four client ABIs as detailed below.
 See Microsoft's [KMT synchronization-object creation](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtcreatesynchronizationobject2)
 and [GPU monitored-fence wait](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtwaitforsynchronizationobjectfromgpu).
 The production driver payload is unchanged by this client correction.
+
+
+On the second one-time candidate boot, 139332, ARM64, x64→ARM64EC, ARM64EC
+and x86 each passed all 48 vertex-format images (192 total). Full loaded UMD/NVK
+hashes match the frozen plan; all processes exit zero with 1/1 contexts,
+1/1 paging queues and 2/2 monitored fences released. The boot, desktop processes
+and Code 0 remain unchanged, with no abnormal system events. The signed 64-bit
+UMD is the complete ARM64X implementation; x64 and EC clients both load EC NVK,
+and x86 uses its separately built private UMD/NVK. See the
+[vertex hardware receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/trial-v2/vertex-pixels-qualified.json).
+This qualifies only those offscreen vertex/shader cases, not ordinary runtime,
+presentation, all Q35 capabilities, games, performance or baseline promotion.
+
+The client also has a separate `samplers` mode, avoiding repetition of the
+qualified vertex cases. Its 126 planned images cover A8/X8 2D/cube/volume
+linear/sRGB switching, MIPFILTER NONE versus MAXMIPLEVEL, explicit integer and
+fractional LOD, all four VS and sixteen PS slots, SM1.1–1.4 null/dimension/sRGB
+changes, six cube faces and nonseamless linear edges, address modes and a
+bilinear reference. Uploads use padded source rows/slices; each image repeats
+a warm draw. These new sampler checks have not yet run on hardware. The driver
+payload is unchanged, and the active one-time candidate is retained for this
+next subset; final recovery to the selected owner baseline is still pending.
