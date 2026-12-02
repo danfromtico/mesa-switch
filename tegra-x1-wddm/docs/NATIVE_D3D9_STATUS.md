@@ -1052,7 +1052,7 @@ See the [bias closure receipt](../../../switch-gm20b-perf-evidence-20261127/foll
 Full Q35 ordinary runtime/game/promotion acceptance remains incomplete.
 
 
-## Multiple render targets — CPU-qualified local candidate
+## Multiple render targets — hardware-qualified offscreen subset
 
 Legacy9 now owns four color attachment slots and reports four simultaneous
 render targets with independent write masks. Each binding updates the existing
@@ -1078,8 +1078,8 @@ clear validation, independent blend and destruction checks. The changed blend
 translator passes 691,417 assertions in each optimized and ASan/UBSan host run.
 The first compile attempt retained an obsolete no-padding assertion of ten
 scalar words; the four masks require thirteen, and the corrected attempt passes.
-Actual MRT pixels, render-target textures/subresources, additional formats,
-MSAA and ordinary runtime/game acceptance remain pending. The general
+The corrected MRT hardware subset below passes. Render-target textures/subresources,
+additional formats, MSAA and ordinary runtime/game acceptance remain pending. The general
 MRTPOSTPIXELSHADERBLENDING cap is not claimed while alpha-test/fog work remains.
 Semantics follow Microsoft [Multiple Render Targets](https://learn.microsoft.com/en-us/windows/win32/direct3d9/multiple-render-targets).
 
@@ -1091,8 +1091,7 @@ was run; boot, Code 0 and desktop PIDs stay unchanged, with no abnormal events.
 The original images/stdout/stderr and failed result are retained. A targeted
 follow-up admits the four wired color slots and adds real DDI draws for SM2
 contiguous and SM3 sparse outputs, warm compile/upload reuse and invalid oC4
-rejection. Corrected GPU acceptance is still pending; the new CPU results are
-detailed below. This is a missing readiness check update, not a GPU reset.
+rejection. Corrected CPU and GPU results are detailed below. This is a missing readiness check update, not a GPU reset.
 See the [original failure analysis](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/mrt-trial-v1/failure-analysis.json).
 
 
@@ -1100,7 +1099,7 @@ The first added x86 CPU test used invalid SM2 output oC1 without oC0, exposing
 a missing snapshot precondition and the pinned compiler
 `IoMap::getColorValue` assumption. Dump5016 has RVA0x2dd053 in that function,
 called by `Converter::finalize`; boot141346 remains unchanged. SM2 snapshots
-now require a nonempty contiguous color-output mask. SM3 sparse outputs remain
+now reject nonempty color-output masks that are not contiguous from oC0. SM3 sparse outputs remain
 supported: an absent oC0 yields an undefined alpha value without declaring or
 writing RT0; SM3 has no compiler-generated fixed-function fog. The small
 compiler change is a tracked Meson wrap diff against pinned bf14419e5fa7, with
@@ -1114,7 +1113,30 @@ fixtures pass optimized and full-compiler ASan/UBSan runs (81,271 assertions
 each), and the prior46 SPIR-V binaries and IR files remain byte-identical.
 All three complete target builds and Windows CPU suites pass:81,171 portable
 and12,614 native shader-DDI assertions per ABI.144 attempt files are archived
-and five temporary roots removed, preserving the failed dump. The device stays
-on the original daily boot141346. Four237-image clients now include sparse
-SM3 RT1/2/3 writes that must leave the other targets unchanged; GPU execution
-of this corrected candidate remains pending.
+and five temporary roots removed, preserving the failed dump. That CPU-only phase left the device on daily boot 141346. The four 237-image
+clients include sparse SM3 RT1/2/3 writes that must leave other targets unchanged.
+
+
+The corrected source/client commit `5c7102a4b7ee` passes all four client ABIs
+under one-time boot 141535: 237 images and two raw depth files each, totaling
+948 images and eight raw depth files. Each client verifies real loaded module
+paths/full hashes and normal context/queue/fence teardown. Boot and DWM/Explorer
+PIDs remain unchanged during testing, with no abnormal events. The production
+ARM64X contains both complete implementations; the x64 client executes its
+ARM64EC implementation. The pinned compiler patch's final text-only packaging
+change produces byte-identical exported binaries and clients, so prior matching
+Windows CPU evidence is reused rather than rerun.
+
+Controlled closure at 141620 and exact restoration at 141712 pass, with Code 0,
+original owner-selected 5d45 components and permanent permission. The close
+command's SSH reply timed out; the existing remote receipt and resulting state
+were read back, then observation resumed without replaying the action. All
+979 controller files were archived and hash-verified before deleting that
+completed root and two remote archive copies. Candidates, valid shader caches,
+the original GPU rejection and CPU dump remain retained. The cleanup manifest
+counts 4,413,045 logical controller bytes; the post-cleanup free-space query
+returned null, so physical space reclaimed is not measured.
+See the [MRT closure receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/mrt-v2-gpu-batch-closed.json).
+This is Lite offscreen acceptance only. Q35 ordinary runtime, presentation,
+games, remaining functionality and promotion/publication remain incomplete;
+there is no FPS improvement or other-model hardware acceptance claim.
