@@ -3321,10 +3321,45 @@
         "windows_cpu_passed": true,
         "hardware_fix_validated": false,
         "cpu_boot": 145281,
-        "status": "source fix local-qualified; hardware pending",
+        "status": "ARM64 BeginScene/Draw/EndScene now return success; public completion blocked by separate SYSTEMMEM LockRect failure, four-entry scope remains pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-local.json",
           "sha256": "d6a60c0339370ba27e1bce6e30ad84f71f7ac3ae9cb70c82a433088b38513fad"
+        },
+        "arm64_scene_calls_passed_boot": 145468,
+        "next_fault": "Q35-SYSTEM-D3D9-SURFACE-LOCK-145468"
+      }
+    },
+    {
+      "id": "Q35-SYSTEM-D3D9-SURFACE-LOCK-145468",
+      "status": "open",
+      "kind": "ordinary-runtime-required-notification-rejection",
+      "affected_scopes": [
+        "native-d3d9",
+        "d3d9-systemmem-readback",
+        "q35"
+      ],
+      "trigger": "Classic HAL/HWVP creation, fixed ValidateDevice, Clear, BeginScene, DrawPrimitiveUP, EndScene and GetRenderTargetData return success. Read-only LockRect on the SYSTEMMEM copy returns8876086a NOTAVAILABLE;handled exit6,zero verified pixels. No other GPU clients launched.",
+      "cause": "Standalone color/depth surface Lock flags omit NotifyOnly and Unlock rejects any flags. Buffers and textures already support eligible NotifyOnly. Public preallocated SYSTEMMEM locking requires this notification. Actual DDI flags were not captured; link to this failed call is based on the documented preallocated SYSTEMMEM path.",
+      "daily_workaround": "Stop remaining candidate suites and restore exact owner-selected5d45.",
+      "close_when": "Support eligible NotifyOnly Lock/Unlock and pass actual public readback pixels, presentation and normal release across applicable ABI entries with loaded identities.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/surface-notify-diagnosis.json",
+          "sha256": "a5f419df4e3775ca29afe8cfa5504485dad3e4732df664fa29ed34e99f253d3c"
+        }
+      ],
+      "continuity": "Client interval remained145468/Code0 without System faults. Controlled close145558 followed by exact5d45 daily restore145650/Code0/permanent; native/WOW registration and loaded component hashes verified.",
+      "latest_follow_up": {
+        "target_builds_passed": true,
+        "windows_cpu_passed": true,
+        "hardware_fix_validated": false,
+        "cpu_boot": 145650,
+        "status": "local-qualified; actual public readback acceptance pending",
+        "local_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/surface-notify-local.json",
+          "sha256": "32f95236ccbe99d37f64462b12beeddd9c86d1a37e879af975358aaa23f6ad5c"
         }
       }
     }

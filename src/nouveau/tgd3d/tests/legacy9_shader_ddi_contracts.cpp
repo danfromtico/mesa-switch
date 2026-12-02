@@ -75,7 +75,7 @@ struct NativeIo {
    std::vector<D3D10_DDI_BOX> imageUpdateBoxes;
    UINT imageCreateAttempts = 0, imageCreates = 0, imageDestroys = 0, viewCreates = 0, viewDestroys = 0;
    bool failImageCreate = false, failViewCreate = false, failCopy = false, failReadMap = false;
-   UINT imageCopies = 0, readMaps = 0, targetViews = 0;
+   UINT imageCopies = 0, readMaps = 0, writeMaps = 0, targetViews = 0;
    HANDLE lastRuntimeResource = nullptr;
    UINT lastMisc = 0;
    Resource *openedSource = nullptr;
@@ -358,14 +358,16 @@ struct NativeFixture : Fixture {
       };
       legacy.graphics.pfnResourceMap = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE res, UINT sub,
             D3D10_DDI_MAP mode, UINT flags, D3D10DDI_MAPPED_SUBRESOURCE *out) APIENTRY {
-         auto *r = R(res); CHECK(r->usage == D3D10_DDI_USAGE_STAGING && mode == D3D10_DDI_MAP_READ);
+         auto *r = R(res); CHECK(r->usage == D3D10_DDI_USAGE_STAGING &&
+            (mode == D3D10_DDI_MAP_READ || mode == D3D10_DDI_MAP_WRITE));
          if (nativeIo->failReadMap) {
             CHECK(flags == D3D10_DDI_MAP_FLAG_DONOTWAIT);
             nativeIo->failReadMap = false; nativeIo->owner->error = DXGI_ERROR_WAS_STILL_DRAWING; return;
          }
          const auto *format = format_info(r->format); const UINT block = (format->flags & FMT_BC) ? 4 : 1;
          out->pData = nativeIo->images.at(r).at(sub).data(); out->RowPitch = texture_blocks(r->mipWidth(sub % r->mips), block) * format->bytes;
-         out->DepthPitch = out->RowPitch * texture_blocks(r->mipHeight(sub % r->mips), block); ++nativeIo->readMaps;
+         out->DepthPitch = out->RowPitch * texture_blocks(r->mipHeight(sub % r->mips), block);
+         if (mode == D3D10_DDI_MAP_READ) ++nativeIo->readMaps; else ++nativeIo->writeMaps;
       };
       legacy.graphics.pfnResourceUnmap = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE res, UINT sub) APIENTRY {
          CHECK(nativeIo->images.count(R(res)) && sub < R(res)->subresources());
@@ -2820,6 +2822,60 @@ void native_shared_textures()
    std::puts("PASS: legacy9 shared texture runtime handle/layout, reopen SRV/RTV, failed view cleanup and independent wrapper lifetime (CPU model, no shared GPU pixels)");
 }
 
+void native_system_surface_notifications()
+{
+   NativeFixture f;auto &t=f.table;const HANDLE d=&f.legacy;
+   std::array<BYTE,48> pixels;for(UINT i=0;i<pixels.size();++i)pixels[i]=BYTE(3*i+7);
+   D3DDDI_SURFACEINFO gpuInfo{4,3,1,pixels.data(),16,48};
+   D3DDDIARG_CREATERESOURCE2 desc{};desc.Format=D3DDDIFMT_A8R8G8B8;
+   desc.Pool=D3DDDIPOOL_VIDEOMEMORY;desc.pSurfList=&gpuInfo;desc.SurfCount=desc.MipLevels=1;desc.Flags.Texture=1;
+   CHECK(t.pfnCreateResource2(d,&desc)==S_OK);auto *gpu=static_cast<Surface *>(desc.hResource);
+   std::array<BYTE,72> external;external.fill(0xa5);
+   D3DDDI_SURFACEINFO systemInfo{4,3,1,external.data(),24,72};
+   desc.hResource=nullptr;desc.Pool=D3DDDIPOOL_SYSTEMMEM;desc.Flags.Value=0;desc.pSurfList=&systemInfo;
+   CHECK(t.pfnCreateResource2(d,&desc)==S_OK);auto *system=static_cast<Surface *>(desc.hResource);
+   CHECK(system->system && system->external==external.data() && system->externalPitch==24);
+   D3DDDIARG_BLT copy{};copy.hSrcResource=gpu;copy.hDstResource=system;
+   copy.SrcRect=copy.DstRect={0,0,4,3};copy.Flags.Point=1;
+   CHECK(t.pfnBlt(d,&copy)==S_OK && f.io.readMaps==1 && f.io.imageCopies==1);
+   for(UINT y=0;y<3;++y) {
+      CHECK(!std::memcmp(external.data()+24*y,pixels.data()+16*y,16));
+      for(UINT x=16;x<24;++x)CHECK(external[24*y+x]==0xa5);
+   }
+   D3DDDIARG_LOCK lock{};lock.hResource=system;lock.Flags.NotifyOnly=lock.Flags.ReadOnly=lock.Flags.AreaValid=1;
+   lock.Area={1,1,3,3};CHECK(t.pfnLock(d,&lock)==S_OK && system->locked && !system->write);
+   CHECK(lock.pSurfData==external.data()+28 && lock.Pitch==24 && f.io.readMaps==1 && !f.io.writeMaps);
+   CHECK(t.pfnLock(d,&lock)==E_INVALIDARG && system->locked);
+   D3DDDIARG_UNLOCK unlock{};unlock.hResource=system;unlock.Flags.NotifyOnly=1;
+   CHECK(t.pfnUnlock(d,&unlock)==S_OK && !system->locked);
+   CHECK(t.pfnUnlock(d,&unlock)==E_INVALIDARG);
+   lock.Flags.ReadOnly=0;lock.Flags.WriteOnly=1;
+   CHECK(t.pfnLock(d,&lock)==S_OK && system->write);
+   std::memset(lock.pSurfData,0x6c,8);CHECK(t.pfnUnlock(d,&unlock)==S_OK);
+   // A later GPU copy must consume updated borrowed bytes, including untouched
+   // rows, while never retaining the application's pointer in a GPU command.
+   copy.hSrcResource=system;copy.hDstResource=gpu;
+   CHECK(t.pfnBlt(d,&copy)==S_OK && f.io.writeMaps==1 && f.io.imageCopies==2);
+   const auto &updated=f.io.images.at(R(gpu->resource()))[0];
+   for(UINT y=0;y<3;++y)CHECK(!std::memcmp(updated.data()+16*y,external.data()+24*y,16));
+   lock.Flags.ReadOnly=1;CHECK(t.pfnLock(d,&lock)==D3DERR_NOTAVAILABLE && !system->locked);
+   lock.Flags.WriteOnly=0;f.device.lost=D3DDDIERR_DEVICEREMOVED;
+   CHECK(t.pfnLock(d,&lock)==D3DDDIERR_DEVICEREMOVED && !system->locked);
+   f.device.lost=S_OK; // CPU fixture only.
+   CHECK(t.pfnLock(d,&lock)==S_OK);f.device.lost=D3DDDIERR_DEVICEREMOVED;
+   CHECK(t.pfnUnlock(d,&unlock)==D3DDDIERR_DEVICEREMOVED && !system->locked);
+   f.device.lost=S_OK;
+   // NotifyOnly is limited to preallocated SYSTEMMEM, not driver-owned staging.
+   systemInfo.pSysMem=nullptr;desc.hResource=nullptr;
+   CHECK(t.pfnCreateResource2(d,&desc)==S_OK);auto *owned=static_cast<Surface *>(desc.hResource);
+   lock.hResource=owned;CHECK(t.pfnLock(d,&lock)==D3DERR_NOTAVAILABLE && !owned->locked);
+   lock.Flags.NotifyOnly=0;CHECK(t.pfnLock(d,&lock)==S_OK);
+   unlock.hResource=owned;CHECK(t.pfnUnlock(d,&unlock)==E_INVALIDARG && owned->locked);
+   unlock.Flags.NotifyOnly=0;CHECK(t.pfnUnlock(d,&unlock)==S_OK && !owned->locked);
+   CHECK(t.pfnDestroyResource(d,gpu)==S_OK && t.pfnDestroyResource(d,system)==S_OK && t.pfnDestroyResource(d,owned)==S_OK);
+   std::puts("PASS: preallocated SYSTEMMEM notify Lock/Unlock, readback padding, CPU write snapshot, owned rejection and loss cleanup");
+}
+
 void native_color_formats()
 {
    for (const auto &format : color_formats) for (UINT dim = 0; dim < 3; ++dim) {
@@ -3696,6 +3752,7 @@ void legacy9_shader_ddi_contracts()
    native_render_target_textures();
    native_shared_textures();
    native_color_formats();
+   native_system_surface_notifications();
    native_compressed_updates();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);

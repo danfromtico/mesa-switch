@@ -1,0 +1,53 @@
+{
+  "utc": "2026-12-02T21:22:47.885087+00:00",
+  "status": "source-confirmed missing preallocated surface notification;3 ABI builds passed; CPU and hardware validation pending",
+  "fault_id": "Q35-SYSTEM-D3D9-SURFACE-LOCK-145468",
+  "boot": 145468,
+  "process": 3932,
+  "source_commit": "186e35ed52a25a111b431c14681a5f50c5c70436",
+  "driver_sha256": "03a720dcdd54f81ebf17bb4ad082a965f2fe2a8f5793529eecfe00eb93757796",
+  "actual_modules_verified": true,
+  "observed": "Classic HAL/HWVP creation, fixed ValidateDevice, Clear, BeginScene, DrawPrimitiveUP, EndScene and GetRenderTargetData return success. Read-only LockRect on the SYSTEMMEM copy returns8876086a NOTAVAILABLE;handled exit6,zero verified pixels. No other GPU clients launched.",
+  "scope": "API success and trace are not verified pixels or presentation. Earlier UpdateWInfo/SCENECAPTURE failures did not recur on this ARM64 entry; full four-entry fault closure remains pending.",
+  "source_defect": "Standalone color/depth surface Lock flags omit NotifyOnly and Unlock rejects any flags. Buffers and textures already support eligible NotifyOnly. Public preallocated SYSTEMMEM locking requires this notification.",
+  "inference_boundary": "The failed API, full loaded module identities and public-client source order were recorded; actual DDI lock flags were not separately traced. NotifyOnly is inferred from the documented preallocated SYSTEMMEM contract and matches the deterministic unsupported-flag branch. The missing required path is confirmed by source; its device fix is not yet accepted.",
+  "synchronization": "create_surface keeps the runtime-owned CPU pointer plus separate owned staging. copy_color uses external_rows with common ResourceMap/Unmap to copy to/from that pointer before returning. GPU commands retain staging, not borrowed CPU bytes. NotifyOnly must not introduce an allocation lock for a nonexistent imported application buffer or skip the existing map/copy synchronization.",
+  "fix": "Allow NotifyOnly only when surface.system && surface.external, for both Lock/Unlock. Keep pointer/area/pitch, lock pairing, read/write conflicts, owned-surface rejection and device-loss cleanup. No resource format, shader, NVK/KMD or board path change.",
+  "evidence": {
+    "result": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/scene-capture-trial-v1/runtime-v2-arm64/result.json",
+      "sha256": "cc52b77284d2b3498c8c0d43401a9bd2e8b2f98a0642bf23825aa42dcb0bcb9a"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/scene-capture-trial-v1/runtime-v2-arm64/archive-verified.json",
+      "sha256": "a25a54c09de64a4e985cc0b3e1feed6ef036c94f1a2a142aeac1da7c81db2e2c"
+    },
+    "journal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/scene-capture-trial-v1/runtime-v2-arm64/analysis/journal.tsv",
+      "sha256": "b6eba25906106ecc6117256de146f875caba43d5dad07010a831ebcedc770450"
+    },
+    "client_trace": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/scene-capture-trial-v1/runtime-v2-arm64/analysis/client-native.json",
+      "sha256": "dbdfa699274f127d2f53ad3461e734232c17e88e3ed564e7911c19eaa406c98d"
+    },
+    "stats": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/scene-capture-trial-v1/runtime-v2-arm64/analysis/native-stats.txt",
+      "sha256": "e539f2c6ab54042f9515c0ecf3ce0e6eac80ef6a8477687b198d71fd9c0306fe"
+    },
+    "public_client_source": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/src/nouveau/tgd3d/tests/native/legacy9_runtime_scenes.h",
+      "sha256": "fbef8ea38cd54782b06fe16454c08edcf5f932735efed23e71de9f1ad7d1ff70"
+    }
+  },
+  "primary_docs": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_lock",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddi_lockflags",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_unlock"
+  ],
+  "source_content": "90c115e1ad3fdb8b86e9ed4f24e9383e27c5fc5afb06285b69449921042d3278",
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/surface-notify-v1-qualified.json",
+    "sha256": "a391cd3d4ed9a9dec60e19e1d52a0fd936c4bc1f4daf592fcb0feef8cf26f83d"
+  },
+  "hardware_fix_validated": false
+}

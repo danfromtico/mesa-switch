@@ -32,7 +32,7 @@ modules; previous metadata/history were retained. Only policy/restoration
 metadata changed. Boot 138783, driver files, desktop processes and the existing
 permanent grant remained unchanged; automatic qualification is still unpassed.
 
-## Latest implementation checkpoint — 943c59d7 (2026-12-02)
+## Latest public-runtime checkpoints (2026-12-02)
 
 The sections below retain chronological implementation and failure evidence;
 their earlier “pending” statements describe those checkpoints. The capability
@@ -54,6 +54,17 @@ validation remains pending. See
 [scene notification qualification](q35-runtime-hal-20261202/scene-capture-local.json),
 [the root cause](q35-runtime-hal-20261202/update-winfo-root-cause.json) and
 [local qualification](q35-runtime-hal-20261202/runtime-callbacks-local.json).
+
+The next once boot145468 passed the ARM64 BeginScene, DrawPrimitiveUP,
+EndScene and GetRenderTargetData calls. Readback LockRect on its preallocated
+SYSTEMMEM surface returned NOTAVAILABLE before any image was verified. The
+standalone surface path omitted the NotifyOnly support already present for
+buffers and textures. Its fix now passes complete three-ABI builds and Windows
+CPU readback/write-copy, padded-row, ownership, pairing and loss controls. The
+existing eight clients and shader evidence are reused; hardware pixels and
+presentation remain pending. See
+[surface notification diagnosis](q35-runtime-hal-20261202/surface-notify-diagnosis.json)
+and [local qualification](q35-runtime-hal-20261202/surface-notify-local.json).
 
 ## First local implementation: framebuffer blending
 
@@ -616,7 +627,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 | Area | Implemented and qualified scope | Remaining acceptance / boundary |
 | --- | --- | --- |
-| Ordinary runtime / caps | SM3, runtime fixed T&L route and FOGINFVF are exposed with implementations. ARM64 system classic/Ex HAL caps/type queries pass. UpdateWInfo and ValidateDevice now have production implementations and three-ABI Windows CPU checks. | ARM64 ordinary CreateDevice and fixed ValidateDevice now pass; first BeginScene is blocked by the separately diagnosed SCENECAPTURE62 rejection. The complete system D3D9/9Ex suite still needs all four entries with LUID and full loaded hashes. |
+| Ordinary runtime / caps | SM3, runtime fixed T&L route and FOGINFVF are exposed with implementations. ARM64 system classic/Ex HAL caps/type queries pass. UpdateWInfo and ValidateDevice now have production implementations and three-ABI Windows CPU checks. | ARM64 ordinary CreateDevice, fixed ValidateDevice, Begin/Draw/End and GetRenderTargetData now return success. SYSTEMMEM LockRect blocked image verification; its NotifyOnly fix is CPU-qualified. Complete system D3D9/9Ex acceptance still needs all four entries with LUID/full loaded hashes, verified pixels and presentation. |
 | SM1.x / 2.x / 3.0 | Native compiler, constants, semantic linking, predicate/control flow, packed inputs, SM2 extended instructions and static/dynamic sampler dimensions are implemented. Compiler/oracle and CPU DDI evidence is retained. | The frozen combined private batch has442 images per entry including extended shader/fixed/fragment cases; it has not yet passed hardware. Ordinary-runtime shader and game scenes remain. |
 | Fixed function | Runtime converter handles untransformed T&L/material/transforms/texgen. Generated POSITIONT and mixed stages,26 combiner operations, bump operations, projection, alpha test, Z/vertex fog and separate FOG0 are connected. Signed bump formats are in the color-format table. | Accept combined pixels and actual runtime converter scenes. W fog and W buffering are unadvertised; UpdateWInfo state storage does not enable them. |
 | Vertex/index input | All17 ordinary declaration formats,16 streams, resident VB/IB reuse and indexed instancing passed applicable four-client subsets. Triangle fans, point lists/sprites, inclusive/exclusive line endpoints and line-AA state have later implementations and CPU/reference evidence. | Later topology and mixed-stage cases are in the pending combined batch. Preserve accepted stream/instancing results without rerunning their full historical subsets. |

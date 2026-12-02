@@ -623,6 +623,10 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
       return S_OK;
    }
    D3DDDI_LOCKFLAGS allowed{}; allowed.ReadOnly=allowed.WriteOnly=allowed.Discard=allowed.AreaValid=allowed.DoNotWait=1;
+   // Runtime-owned SYSTEMMEM uses notify-only Lock/Unlock. copy_color copies
+   // between this CPU memory and mapped staging before returning; GPU commands
+   // retain the staging storage, never the borrowed pointer itself.
+   allowed.NotifyOnly = res->system && res->external;
    if ((args->Flags.Value & ~allowed.Value) || (args->Flags.ReadOnly && (args->Flags.WriteOnly || args->Flags.Discard)))
       return D3DERR_NOTAVAILABLE;
    const RECT r = args->Flags.AreaValid ? args->Area : res->bounds();
@@ -674,7 +678,9 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
       res->locked = res->allowLockedDraw = false;
       return dev->slot.state->lost;
    }
-   if (args->Flags.Value) return E_INVALIDARG;
+   D3DDDI_UNLOCKFLAGS allowed{};
+   allowed.NotifyOnly = res->system && res->external;
+   if (args->Flags.Value & ~allowed.Value) return E_INVALIDARG;
    dev->begin();
    if (!res->external) dev->graphics.pfnResourceUnmap(dev->handle(),res->staging(),0);
    if (SUCCEEDED(dev->error) && !res->system && res->write) {
