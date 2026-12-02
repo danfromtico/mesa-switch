@@ -54,6 +54,9 @@ struct LegacyDevice {
    FragmentParameters fragment;
    PointParameters points;
    ClipParameters clip;
+   // Projection-derived runtime state, updated even when W buffering is off.
+   // Our advertised Z-buffer path does not consume this as a ZRange or fog input.
+   D3DDDIARG_WINFO wInfo{1.f, 1.f};
    void bind_texture(UINT index, Surface *texture);
    DrawState *draw = nullptr;
    ShaderState *shaderState = nullptr;

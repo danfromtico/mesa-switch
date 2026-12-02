@@ -227,7 +227,9 @@ struct Scene {
       D3DCAPS9 caps{};check(device->GetDeviceCaps(&caps),"GetDeviceCaps");require(caps.VertexShaderVersion>=D3DVS_VERSION(3,0) && caps.PixelShaderVersion>=D3DPS_VERSION(3,0) &&
          (caps.DevCaps&D3DDEVCAPS_HWTRANSFORMANDLIGHT) && caps.MaxStreams>=16 && caps.MaxTextureBlendStages>=8 && caps.MaxUserClipPlanes>=6,"native SM3 hardware caps");
       require(row("caps\t%s\tvs=%08lx\tps=%08lx\tstreams=%u\tstages=%lu\tclip=%lu",api,caps.VertexShaderVersion,caps.PixelShaderVersion,caps.MaxStreams,caps.MaxTextureBlendStages,caps.MaxUserClipPlanes),"caps journal");
-      fixed();paint("fixed-red",[&]{fixed_triangle(0xffff0000);});read("fixed-red",0xffff0000);
+      fixed();DWORD passes=0;check(device->ValidateDevice(&passes),"ValidateDevice fixed");require(passes==1,"one fixed-function hardware pass");
+      require(row("validation\t%s\tfixed\tpasses=%lu",api,passes),"fixed validation journal");
+      paint("fixed-red",[&]{fixed_triangle(0xffff0000);});read("fixed-red",0xffff0000);
       auto world=identity();world._41=.5f;check(device->SetTransform(D3DTS_WORLD,&world),"translated world");paint("world-shift",[&]{fixed_triangle(0xffff0000);});read("world-shift",0xffff0000,width/4);
       fixed();D3DMATERIAL9 material{};material.Diffuse={0,1,0,1};check(device->SetMaterial(&material),"SetMaterial");D3DLIGHT9 light{};light.Type=D3DLIGHT_DIRECTIONAL;light.Diffuse={1,1,1,1};light.Direction={0,0,-1};
       check(device->SetLight(0,&light),"SetLight");check(device->LightEnable(0,TRUE),"LightEnable");state(D3DRS_AMBIENT,0);state(D3DRS_COLORVERTEX,FALSE);state(D3DRS_LIGHTING,TRUE);
@@ -236,7 +238,9 @@ struct Scene {
       auto matrix=identity();matrix._31=.75f;matrix._32=.25f;check(device->SetTransform(D3DTS_TEXTURE0,&matrix),"texture matrix");stage(D3DTSS_TEXCOORDINDEX,D3DTSS_TCI_CAMERASPACENORMAL);stage(D3DTSS_TEXTURETRANSFORMFLAGS,D3DTTFF_COUNT2);
       paint("texgen-matrix",[&]{fixed_triangle(0xffff0000);});read("texgen-matrix",0xff00ff00);
       stage(D3DTSS_TEXCOORDINDEX,0);stage(D3DTSS_TEXTURETRANSFORMFLAGS,D3DTTFF_DISABLE);paint("texgen-passthrough",[&]{fixed_triangle(0xffff0000);});read("texgen-passthrough",0xff0000ff);
-      defaults();programs();paint("shader-blue",[&]{shader_triangle();});read("shader-blue",0xff0000ff);
+      defaults();programs();passes=0;check(device->ValidateDevice(&passes),"ValidateDevice shader");require(passes==1,"one programmable hardware pass");
+      require(row("validation\t%s\tshader\tpasses=%lu",api,passes),"shader validation journal");
+      paint("shader-blue",[&]{shader_triangle();});read("shader-blue",0xff0000ff);
       check(device->CreateStateBlock(D3DSBT_ALL,block.put()),"CreateStateBlock");const float red[]{1,0,0,1};check(device->SetPixelShaderConstantF(0,red,1),"mutate shader constant");check(block->Apply(),"Apply state block");
       paint("stateblock-blue",[&]{shader_triangle();});read("stateblock-blue",0xff0000ff);
       const float plane[]{1,0,0,0};check(device->SetClipPlane(5,plane),"SetClipPlane5");state(D3DRS_CLIPPLANEENABLE,32);paint("clip-half",[&]{shader_triangle();});read("clip-half",0xff0000ff,width/2);

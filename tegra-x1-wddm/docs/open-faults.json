@@ -3265,7 +3265,7 @@
         "q35"
       ],
       "trigger": "ARM64 ordinary System32 D3D9 classic HAL/HWVP CreateDevice on frozen18c9ab8de0a, once boot144373. Public caps/type now S_OK; native UMD CreateDevice S_OK once, then process4460 exits0xc0000005 before returning to the client, zero pixels.",
-      "cause": "Not yet located. Lossless native ETW and journal preserved, but no WER event/dump found. Do not infer a null callback or GPU reset solely from this exception.",
+      "cause": "Confirmed by ARM64 minidump on once boot144739 with exact driver/runtime hashes: system d3d9 UpdateWInfo during identity-projection initialization loads the missing second DDI table pointer (offset8), then executes zero atRVA0xf7894. WNear/WFar are1/1. tgd3d did not install pfnUpdateWInfo; this is a CPU null callback, not evidence of a GPU reset.",
       "daily_workaround": "Keep Q35 candidate unaccepted; stop the remaining batch and restore exact owner-selected5d45. Existing daily component selection and unrelated open faults are unchanged.",
       "close_when": "Identify the exception boundary and fix the underlying initialization error; verify the affected ordinary D3D9/9Ex creation/scenes and normal release across applicable process ABIs with exact loaded component identities.",
       "resolution": null,
@@ -3273,9 +3273,23 @@
         {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/create-device-av.json",
           "sha256": "95a43a7ffcb011496d5239801b7623dc3f9f6762bec05eeb8537dfeb5c25a803"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/update-winfo-root-cause.json",
+          "sha256": "72227b801a56cb77c2c89af084cfe08d8f65a6f4aed94d2c99a05b6699542ef8"
         }
       ],
-      "continuity": "Boot144373 and Code0 unchanged; DWM1428/explorer5828 unchanged; no recorded System fault/reboot events in this client interval. This is an application failure, not evidence of a system reboot."
+      "continuity": "Boot144373 and Code0 unchanged; DWM1428/explorer5828 unchanged; no recorded System fault/reboot events in this client interval. This is an application failure, not evidence of a system reboot.",
+      "latest_follow_up": {
+        "root_cause_confirmed": true,
+        "source_fix": "UpdateWInfo preserves supplied W range, rejects null/lost device, leaves ZRange/fog/GPU state unchanged; also installs statically confirmed missing ValidateDevice using the existing combiner generator.",
+        "hardware_fix_validated": false,
+        "status": "open; three ABI complete builds/Windows CPU passed at boot144921; ordinary runtime hardware validation pending",
+        "local_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/runtime-callbacks-local.json",
+          "sha256": "2a38c5a7ec9dd7a6bb95c14f9bb7f154a1c1edc7dbd94e822f0d15090cb905b3"
+        }
+      }
     }
   ],
   "independent_qualifications": [

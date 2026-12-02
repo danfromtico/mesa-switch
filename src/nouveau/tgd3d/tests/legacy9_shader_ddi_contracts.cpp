@@ -2114,6 +2114,61 @@ void native_inclusive_lines()
    texgen.Value=0x10008;CHECK(t.pfnSetTextureStageState(d,&texgen)==D3DERR_NOTAVAILABLE);
 }
 
+void native_w_info()
+{
+   NativeFixture f;
+   auto &t=f.table;const HANDLE d=&f.legacy;
+   CHECK(t.pfnUpdateWInfo);
+   const D3DDDIARG_WINFO initial{1,1};
+   CHECK(!std::memcmp(&f.legacy.wInfo,&initial,sizeof(initial)));
+   CHECK(t.pfnUpdateWInfo(nullptr,&initial)==E_INVALIDARG && t.pfnUpdateWInfo(d,nullptr)==E_INVALIDARG);
+   const auto dirty=f.device.dirty;
+   const UINT compiled=creates,maps=f.io.cbMapAttempts,draws=f.io.draws;
+   const UINT words[][2]{{0x3f800000,0x3f800000},{0x3e000000,0x44000000},
+      {0x41000000,0xc0000000},{0,0x80000000},{0x7fc01234,0x7f800000}};
+   for(const auto &pair:words) {
+      D3DDDIARG_WINFO info;std::memcpy(&info,pair,sizeof(info));
+      CHECK(t.pfnUpdateWInfo(d,&info)==S_OK && !std::memcmp(&f.legacy.wInfo,pair,sizeof(info)));
+      CHECK(t.pfnUpdateWInfo(d,&info)==S_OK && f.device.dirty==dirty);
+   }
+   const auto before=f.legacy.wInfo;
+   f.device.lost=D3DDDIERR_DEVICEREMOVED;
+   CHECK(t.pfnUpdateWInfo(d,&initial)==D3DDDIERR_DEVICEREMOVED && !std::memcmp(&f.legacy.wInfo,&before,sizeof(before)));
+   f.device.lost=S_OK; // CPU fixture only; not a device recovery.
+   const D3DDDIARG_RENDERSTATE wBuffer{D3DDDIRS_ZENABLE,D3DZB_USEW};
+   CHECK(t.pfnSetRenderState(d,&wBuffer)==D3DERR_NOTAVAILABLE);
+   CHECK(creates==compiled && f.io.cbMapAttempts==maps && f.io.draws==draws && f.device.dirty==dirty);
+}
+
+void native_validate_device()
+{
+   NativeFixture f;
+   f.legacy.targets.fill(nullptr);
+   auto &t=f.table;const HANDLE d=&f.legacy;
+   CHECK(t.pfnValidateDevice);
+   D3DDDIARG_VALIDATETEXTURESTAGESTATE result{99};
+   CHECK(t.pfnValidateDevice(nullptr,&result)==E_INVALIDARG && t.pfnValidateDevice(d,nullptr)==E_INVALIDARG && result.NumPasses==99);
+   const UINT compiled=creates,maps=f.io.cbMapAttempts,draws=f.io.draws;
+   CHECK(t.pfnValidateDevice(d,&result)==S_OK && result.NumPasses==1);
+   // No declarations, streams or target resources are needed to validate the
+   // eight-stage combiner. All supported D3DTOP variants still use one shader.
+   for(UINT operation=1;operation<=26;++operation) {
+      const D3DDDIARG_TEXTURESTAGESTATE arg{0,D3DDDITSS_COLORARG1,D3DTA_DIFFUSE};
+      const D3DDDIARG_TEXTURESTAGESTATE op{0,D3DDDITSS_COLOROP,operation};
+      CHECK(t.pfnSetTextureStageState(d,&arg)==S_OK && t.pfnSetTextureStageState(d,&op)==S_OK);
+      result.NumPasses=99;CHECK(t.pfnValidateDevice(d,&result)==S_OK && result.NumPasses==1);
+   }
+   CHECK(creates==compiled && f.io.cbMapAttempts==maps && f.io.draws==draws);
+   const UINT shader[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEPIXELSHADER pixel{sizeof(shader)};CHECK(t.pfnCreatePixelShader(d,&pixel,shader)==S_OK);
+   CHECK(t.pfnSetPixelShader(d,pixel.ShaderHandle)==S_OK);const UINT ready=creates;
+   result.NumPasses=99;CHECK(t.pfnValidateDevice(d,&result)==S_OK && result.NumPasses==1 && creates==ready && f.io.draws==draws);
+   f.device.lost=D3DDDIERR_DEVICEREMOVED;result.NumPasses=99;
+   CHECK(t.pfnValidateDevice(d,&result)==D3DDDIERR_DEVICEREMOVED && result.NumPasses==99);
+   f.device.lost=S_OK; // CPU fixture only.
+   CHECK(t.pfnDeletePixelShader(d,pixel.ShaderHandle)==S_OK);
+}
+
 void native_fixed_stages()
 {
    NativeFixture f;
@@ -2177,6 +2232,9 @@ void native_fixed_stages()
    std::printf("fixed viewport exact numeric constants passed; depth-offset bits=%08x\n",depthOffsetBits);
    CHECK(!std::memcmp(f.io.memory.at(appV).data(),vData,sizeof(vData)) && !std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
    bind(false,false);CHECK(render()==S_OK && f.device.stage[STAGE_PS].cb[0]==fixedP && f.device.stage[STAGE_VS].cb[0]==fixedV);
+   const D3DDDIARG_WINFO unrelatedW{.125f,512.f};
+   CHECK(t.pfnUpdateWInfo(device,&unrelatedW)==S_OK && render()==S_OK);
+   CHECK(!std::memcmp(f.io.memory.at(fixedV).data(),actualInverse,sizeof(actualInverse)));
    CHECK(!f.io.vertexMaps && f.device.vb[0].buffer==static_cast<Resource *>(vb->resource().pDrvPrivate));
    CHECK(!std::memcmp(f.io.memory.at(f.device.vb[0].buffer).data(),positions,sizeof(positions))); // No CPU position/vertex expansion.
    const UINT compiled=creates,maps=f.io.cbMapAttempts;
@@ -3596,6 +3654,8 @@ void legacy9_shader_ddi_contracts()
    native_small_topology(D3DPT_LINELIST);
    native_small_topology(D3DPT_LINESTRIP);
    native_inclusive_lines();
+   native_w_info();
+   native_validate_device();
    native_fixed_stages();
    native_fragment_states();
    native_points();

@@ -542,6 +542,21 @@ static HRESULT APIENTRY set_indices_um(HANDLE handle, UINT size, const void *ind
    return S_OK;
 }
 
+static HRESULT APIENTRY update_w_info(HANDLE handle, const D3DDDIARG_WINFO *info)
+{
+   if (!handle || !info) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   // The runtime calls this during state initialization, including WNear ==
+   // WFar == 1 for the identity projection. Preserve the supplied range bits;
+   // infinite/reversed projections do not require W buffering. W buffering
+   // stays unadvertised and D3DZB_USEW is rejected by the existing depth state.
+   std::memcpy(&dev->wInfo, info, sizeof(*info));
+   return S_OK;
+}
+
 static HRESULT APIENTRY set_viewport(HANDLE handle, const D3DDDIARG_VIEWPORTINFO *viewport)
 {
    if (!handle || !viewport || !viewport->Width || !viewport->Height)
@@ -1014,6 +1029,40 @@ struct IndexSpan {
    Surface *buffer = nullptr; // Only owned resource indices can reuse GPU storage.
 };
 
+static FixedPixelKey fixed_pixel_key(LegacyDevice *dev, const DrawState &s, UINT shaderMask)
+{
+   auto key = s.fixedPixel;
+   for (UINT i = 0; i < fixed_texture_stages; ++i) {
+      const auto *texture = dev->sampled[i];
+      key.stages[i].dimension = texture ? texture->textureDimension() + 2 : 0;
+      const UINT count = s.textureTransforms[i] & 7u;
+      key.stages[i].projected = (s.textureTransforms[i] & D3DTTFF_PROJECTED) ?
+         ((shaderMask & 1) || !count ? 4u : count) : 0;
+   }
+   return key;
+}
+
+static HRESULT APIENTRY validate_device(HANDLE handle, D3DDDIARG_VALIDATETEXTURESTAGESTATE *result)
+{
+   if (!handle || !result) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   auto *s = draw_state(dev);
+   if (!s) return E_OUTOFMEMORY;
+   try {
+      const UINT mask = programmable_shader_mask(dev);
+      // Every accepted combiner is lowered to one pixel shader by the same
+      // generator used for drawing. Validate without requiring a vertex buffer,
+      // compiling a GPU shader, changing bindings or submitting work.
+      if (!(mask & 2) && fixed_pixel_code(fixed_pixel_key(dev, *s, mask)).empty())
+         return D3DERR_NOTAVAILABLE;
+      result->NumPasses = 1;
+      return S_OK;
+   } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
+}
+
 static HRESULT prepare_fixed_sources(LegacyDevice *dev, DrawState &s, UINT shaderMask)
 {
    try {
@@ -1042,14 +1091,7 @@ static HRESULT prepare_fixed_sources(LegacyDevice *dev, DrawState &s, UINT shade
          s.fixedVertexDirty = false;
       }
       if (!(shaderMask & 2) && s.fixedPixelDirty) {
-         auto key = s.fixedPixel;
-         for (UINT i = 0; i < fixed_texture_stages; ++i) {
-            const auto *texture = dev->sampled[i];
-            key.stages[i].dimension = texture ? texture->textureDimension() + 2 : 0;
-            const UINT count = s.textureTransforms[i] & 7u;
-            key.stages[i].projected = (s.textureTransforms[i] & D3DTTFF_PROJECTED) ?
-               ((shaderMask & 1) || !count ? 4u : count) : 0;
-         }
+         const auto key = fixed_pixel_key(dev, s, shaderMask);
          const HRESULT hr = snapshot(s.fixedShaders[1], fixed_pixel_code(key), ShaderStage::Pixel);
          if (FAILED(hr)) return hr;
          s.fixedPixelDirty = false;
@@ -1400,6 +1442,8 @@ void install_draw_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnSetStreamSource = set_buffer_stream;
    table->pfnSetStreamSourceUm = set_stream;
    table->pfnSetStreamSourceFreq = set_stream_frequency;
+   table->pfnUpdateWInfo = update_w_info;
+   table->pfnValidateDevice = validate_device;
    table->pfnSetViewport = set_viewport;
    table->pfnSetScissorRect = set_scissor;
    table->pfnSetZRange = set_depth_range;
