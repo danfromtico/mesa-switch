@@ -23,6 +23,13 @@ driver was installed or selected for those tests. Future deployment/restoration 
 and the actual current component state, not restore the older KMD bundled in
 this source checkout.
 
+The device's stale `87a` restoration registration was subsequently aligned with
+the already-published owner-selected `5d45f201a2f4` profile. The exact registered
+owner-selection check passed against current component hashes and desktop
+modules; previous metadata/history were retained. Only policy/restoration
+metadata changed. Boot 138783, driver files, desktop processes and the existing
+permanent grant remained unchanged; automatic qualification is still unpassed.
+
 ## First local implementation: framebuffer blending
 
 Previously, enabling blending or changing its factors/operations returned
@@ -768,3 +775,27 @@ Windows CPU suite on boot 138783, including 80,885 portable shader assertions
 and 10,356 native shader-DDI assertions; all exit zero without a boot change.
 These CPU checks do not execute physical vertex fetch or prove conversion
 pixels, ordinary-runtime support, games or performance. Those remain required.
+
+## GPU pixel client prepared; hardware execution pending
+
+[legacy9_pixels.cpp](../../src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp)
+opens the specified UMD through its real legacy adapter/device DDIs. It creates
+real KMT context and paging-queue objects; unshared offscreen allocations and
+rendering use NVK's existing independent queue. Unused runtime allocation/VA
+callbacks return errors instead of fabricated handles. This deliberately scoped
+client cannot establish ordinary D3D9/9Ex runtime, sharing or presentation support.
+
+The planned 48 BGRA readbacks cover all seventeen ordinary declaration formats,
+all four stored alpha encodings of both packed XYZ formats, and a VS2 missing
+input, each through UP and resident indexed drawing. Scale/bias shaders map
+known signed and unsigned endpoints to explicit color references. Each path
+also repeats a warm draw; the client records full hashes of its loaded UMD/NVK
+modules and checks context/paging teardown. These are expected checks, not
+hardware results yet.
+
+The client builds for ARM64, x64, ARM64EC and x86; PE inspection verifies all four,
+including EC metadata. Its [build entry](../tools/build_legacy9_pixels.py) uses
+the existing Q34 content cache and Ninja dependency files. A repeat ARM64 build
+hit the cache. The UMD candidate was separately linked from the already-tested
+ARM64/EC objects into a signed complete ARM64X DLL with distinct direct exports
+in both views; it has not been installed or physically qualified.
