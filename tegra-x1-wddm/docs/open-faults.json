@@ -3227,6 +3227,33 @@
       "daily_workaround": "Do not select this unqualified combination; retain registered87a recovery and prior measured5ad/e5 artifacts. WebGL remains deferred.",
       "close_when": "Locate the actual failing contract and validate the repaired default desktop and affected rendering/resource paths on the exact component set.",
       "resolution": null
+    },
+    {
+      "id": "OWNER-5D45-EDGE-WEBGL-RESTARTS-141932",
+      "status": "open",
+      "kind": "browser-webgl-crash-with-unclean-restart",
+      "affected_scopes": [
+        "webgl",
+        "browser-graphics",
+        "runtime-continuity"
+      ],
+      "trigger": "Three unclean boot groups141788/141862/141932 observed on the owner-selected5d45 daily profile after Q35 MRT restoration and CPU cleanup. Owner identified Edge/WebGL crashes and said to disregard them for this task.",
+      "cause": "Owner-reported Edge/WebGL trigger; technical root cause not established. Resource-format candidate was not installed or run. This record does not qualify the browser path or invalidate earlier scoped offscreen receipts.",
+      "daily_workaround": "Keep the owner-selected daily profile; exclude Edge/WebGL from this Q35 resource batch. Continue native D3D9 work with scoped acceptance; do not use its results to close this browser fault.",
+      "close_when": "A separately authorized investigation explains and verifies the Edge/WebGL failure; no closure from Code0, CPU contracts or unrelated native D3D9 pixels.",
+      "resolution": null,
+      "related_boots": [
+        141788,
+        141862,
+        141932
+      ],
+      "investigation_deferred_by_owner": true,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-resource-batch-20261202/owner-webgl-events.json",
+          "sha256": "a941ec77f539526f34bc28d62ef2e99b4693c9c6f9277afe31d6c53e863cf3f0"
+        }
+      ]
     }
   ],
   "independent_qualifications": [

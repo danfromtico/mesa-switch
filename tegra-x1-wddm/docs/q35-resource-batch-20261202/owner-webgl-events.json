@@ -1,0 +1,175 @@
+{
+  "state": {
+    "utc": "2026-12-02T12:57:51.4829768Z",
+    "computer": "DESKTOP-5RCUK3G",
+    "boot": 141932,
+    "boot_time": "2026-12-02T12:38:04.3295754Z",
+    "code": 0,
+    "kmd_disk_hash": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+    "permanent": true,
+    "one_time": false,
+    "hardware_status": 0,
+    "start_gate": 0,
+    "modules": [
+      {
+        "path": "C:\\Windows\\system32\\D3D10Warp.dll",
+        "pid": 1420,
+        "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+        "pid": 1420,
+        "sha256": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\libvulkan_nouveau.dll",
+        "pid": 1420,
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\tg_nvk_arm64.DLL",
+        "pid": 1420,
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "process": "dwm"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+        "pid": 5732,
+        "sha256": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+        "process": "explorer"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\libvulkan_nouveau.dll",
+        "pid": 5732,
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "process": "explorer"
+      },
+      {
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\tg_nvk_arm64.DLL",
+        "pid": 5732,
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "process": "explorer"
+      },
+      {
+        "path": "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+        "pid": 5732,
+        "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+        "process": "explorer"
+      }
+    ],
+    "last_accepted": {
+      "schema": 1,
+      "source_commit": "5d45f201a2f440faf9414209b0b20f5091855f7a",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+        "TegraGpuD3DVk.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+        "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "tg_d3d_arm64.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad"
+      },
+      "qualification": "tegra-x1-wddm/docs/mpo-disabled-20261201/qualification.json",
+      "qualification_sha256": "bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c",
+      "boot_record": 138783,
+      "qualification_boot_record": 138783,
+      "acceptance": {
+        "mode": "owner-manual",
+        "evidence_file": "owner-acceptance.json",
+        "evidence_sha256": "4ff156c3f9f10039dc71f986eba24e980a96c7c64f01bb7cb55eaf594f0eabd6",
+        "automated_gate_passed": false,
+        "selection_scope": "owner-confirmed-desktop-permanent"
+      }
+    }
+  },
+  "state_source_sha256": "910381e132671bca83ea3980d2b5ba0496e482aa945928cd2940fcb837b421ef",
+  "events": [
+    {
+      "record": 141950,
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "time": "2026-12-02T12:38:09.1260251Z",
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。"
+    },
+    {
+      "record": 141941,
+      "provider": "EventLog",
+      "time": "2026-12-02T12:55:22.4853721Z",
+      "id": 6008,
+      "message": "上一次系统的 20:36:10 在 ‎2026/‎12/‎2 上的关闭是意外的。"
+    },
+    {
+      "record": 141932,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "time": "2026-12-02T12:38:04.3295754Z",
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎02T12:38:02.149225000Z 启动。"
+    },
+    {
+      "record": 141880,
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "time": "2026-12-02T12:34:39.3451810Z",
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。"
+    },
+    {
+      "record": 141871,
+      "provider": "EventLog",
+      "time": "2026-12-02T12:36:03.3735204Z",
+      "id": 6008,
+      "message": "上一次系统的 20:30:27 在 ‎2026/‎12/‎2 上的关闭是意外的。"
+    },
+    {
+      "record": 141862,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "time": "2026-12-02T12:34:34.8565050Z",
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎02T12:34:32.660138500Z 启动。"
+    },
+    {
+      "record": 141806,
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "time": "2026-12-02T12:01:05.2978585Z",
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。"
+    },
+    {
+      "record": 141797,
+      "provider": "EventLog",
+      "time": "2026-12-02T12:30:22.0800991Z",
+      "id": 6008,
+      "message": "上一次系统的 20:25:42 在 ‎2026/‎12/‎2 上的关闭是意外的。"
+    },
+    {
+      "record": 141788,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "time": "2026-12-02T12:01:01.4539328Z",
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎02T12:00:59.250689500Z 启动。"
+    }
+  ],
+  "events_source_sha256": "dca582f41a8585fc769933840ef3c091d0d626f43aceb798622c93b7a19243c8",
+  "owner_report": {
+    "utc_recorded": "2026-12-02T13:03:16.540912+00:00",
+    "user_statement": "webgl，edge崩溃，不用在意",
+    "supersedes_pending_attribution": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resource-user-window-unclean-boots-analysis.json",
+      "sha256": "571a2e89cb2e52031682ca325e6008ec4c09abded6c603eaf7aa3bd52b03d160"
+    },
+    "classification": "user-reported Edge/WebGL crashes on the selected daily profile",
+    "scope_decision": "Do not investigate Edge/WebGL in this Q35 resource batch. Retain observed unclean events as known fault evidence; do not claim technical root cause fixed or close existing WebGL faults. Continue authorized Q35 work.",
+    "observed_boots": [
+      141788,
+      141862,
+      141932
+    ],
+    "candidate_driver_deployed": false
+  },
+  "owner_report_source_sha256": "1b43ccc59fe9f91dbe770fb5b49d30e3e7522cb906a5fe682734cd7211fd2868"
+}
