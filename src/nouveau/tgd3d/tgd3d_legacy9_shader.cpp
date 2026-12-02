@@ -110,7 +110,7 @@ bool replicated(sm3::Swizzle swizzle)
 // Check the operand roles on which the converter relies. An index can be in
 // range yet belong to the wrong register file (e.g. sampling through r31).
 bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
-                   const std::set<uint32_t> &declarations, ShaderError &error)
+                   const std::set<uint32_t> &declarations)
 {
    const auto opcode = op.getOpCode();
    const auto [major, minor] = info.getVersion();
@@ -120,17 +120,17 @@ bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
       const auto &src = op.getSrc(i);
       const auto type = src.getRegisterType();
       const auto modifier = src.getModifier();
-      const bool boolean = opcode == OpCode::eIf || (opcode == OpCode::eCallNz && i == 1);
+      const bool boolean = opcode == OpCode::eIf || opcode == OpCode::eBreakP || (opcode == OpCode::eCallNz && i == 1);
       if ((opcode == OpCode::eCall || opcode == OpCode::eCallNz) && !i) {
          if (type != RegisterType::eLabel || modifier != sm3::OperandModifier::eNone || src.hasRelativeAddressing()) return false;
          continue;
       }
       if (boolean) {
-         // The pinned front-end cannot yet load p0 as a regular IF/CALLNZ
-         // operand. Reject explicitly instead of reaching an invalid SSA def.
-         if (type == RegisterType::ePredicate) { error = ShaderError::Unsupported; return false; }
-         if (type != RegisterType::eConstBool || (modifier != sm3::OperandModifier::eNone && modifier != sm3::OperandModifier::eNot))
+         if ((type != RegisterType::eConstBool && type != RegisterType::ePredicate) ||
+             (modifier != sm3::OperandModifier::eNone && modifier != sm3::OperandModifier::eNot))
             return false;
+         if (opcode == OpCode::eBreakP && type != RegisterType::ePredicate) return false;
+         if (type == RegisterType::ePredicate && !replicated(src.getSwizzle(info))) return false;
       } else if (opcode == OpCode::eLoop || opcode == OpCode::eRep) {
          if (type != RegisterType::eConstInt || modifier != sm3::OperandModifier::eNone) return false;
       } else if (sample && major >= 2 && i == 1) {
@@ -183,7 +183,7 @@ bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
 // The upstream parser assumes a runtime-validated stream and asserts on extra
 // instruction words. Bound and count every operand before invoking it. This is
 // not a replacement for the runtime's complete shader-model semantic validator.
-bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError &error,
+bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
               bool &explicitVertexInputs, bool &withoutColor0)
 {
    util::ByteReader reader(code.data(), code.size() * sizeof(uint32_t));
@@ -220,9 +220,6 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
       }
       if (op == OpCode::ePhase && (vs || major != 1 || minor != 4 || ++phases > 1)) return false;
       if (!opcode_stage(op, vs, major, minor)) return false;
-      // BREAKP in this pinned converter accesses a missing predicate extension
-      // token. Keep it unavailable until the native adapter supplies its lowering.
-      if (op == OpCode::eBreakP) { error = ShaderError::Unsupported; return false; }
       const bool declaration = op == OpCode::eDcl || op == OpCode::eDef || op == OpCode::eDefI || op == OpCode::eDefB;
       if (declaration && executable) return false;
       executable |= !declaration;
@@ -291,7 +288,7 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
       if (pos != end || (shape.isPredicated() && !hasDst)) return false;
       util::ByteReader bounded(code.data() + start, (end - start) * sizeof(uint32_t));
       const sm3::Instruction parsed(bounded, info);
-      if (!parsed || !operand_roles(parsed, info, declarations, error)) return false;
+      if (!parsed || !operand_roles(parsed, info, declarations)) return false;
       if (!vs && hasDst && parsed.getDst().getRegisterType() == RegisterType::eColorOut)
          colorOutputs |= 1u << parsed.getDst().getIndex();
       if (vs && major == 1)
@@ -514,7 +511,7 @@ std::shared_ptr<const ShaderSource> ShaderSource::snapshot(const void *code, siz
    source->m_stage = expected;
    source->m_code.resize(bytes / 4);
    std::memcpy(source->m_code.data(), code, bytes);
-   if (!validate(source->m_code, expected, error, source->m_explicitVertexInputs, source->m_withoutColor0)) return {};
+   if (!validate(source->m_code, expected, source->m_explicitVertexInputs, source->m_withoutColor0)) return {};
    error = ShaderError::None;
    return source;
 }

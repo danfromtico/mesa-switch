@@ -4,7 +4,7 @@ directory = dxbc-spirv
 url = https://github.com/doitsujin/dxbc-spirv.git
 revision = bf14419e5fa7eacb817b7b632f03cb61d61bbad7
 clone-recursive = true
-diff_files = dxbc-spirv-missing-color0.patch
+diff_files = dxbc-spirv-missing-color0.patch, dxbc-spirv-predicate-flow.patch
 
 [provide]
 dxbc-spirv = dxbc_spv_dep

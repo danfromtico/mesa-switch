@@ -14,6 +14,7 @@
 #include "spirv/spirv_mapping.h"
 #include "util/util_log.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -52,6 +53,42 @@ struct Mapping : spirv::ResourceMapping {
 };
 
 struct Fixture { const char *name; ShaderStage stage; std::vector<uint32_t> code; };
+
+// Dynamic constants keep the control flow alive through legalization. The
+// constant variant is used separately to check the actual selected branches.
+Fixture predicate_flow(const char *name, ShaderStage stage, uint32_t opcode,
+                       uint32_t component, bool negate, bool constants = false) {
+   const bool vs = stage == ShaderStage::Vertex;
+   Fixture f{name, stage, {vs ? 0xfffe0300u : 0xffff0300u}};
+   auto emit = [&](std::initializer_list<uint32_t> words) { f.code.insert(f.code.end(), words); };
+   if (vs) emit({0x0200001f, 0x80000000, 0xe00f0000}); // dcl_position o0
+   if (constants) {
+      emit({0x05000051, 0xa00f0000, 0x3f800000, 0, 0x3f800000, 0}); // c0=(1,0,1,0)
+      emit({0x05000051, 0xa00f0001, 0x3f000000, 0x3f000000, 0x3f000000, 0x3f000000});
+      emit({0x05000051, 0xa00f0002, 0x40000000, 0x40000000, 0x40000000, 0x40000000}); // 2
+      emit({0x05000051, 0xa00f0003, 0x40400000, 0x40400000, 0x40400000, 0x40400000}); // 3
+   }
+   emit({0x05000030, 0xf00f0000, 3, 0, 1, 0}); // defi i0,3,0,1,0
+   emit({0x0301005e, 0xb00f1000, 0xa0e40000, 0xa0e40001}); // setp_gt p0,c0,c1
+   emit({0x02000001, 0x800f0000, 0xa0e40002}); // mov r0,c2
+   const uint32_t predicate = 0xb0001000 | (component * 0x55 << 16) | (negate ? 0x0d000000 : 0);
+   if (opcode == 0x28) {
+      emit({0x01000028, predicate, 0x02000001, 0x800f0000, 0xa0e40003, 0x2b});
+   } else if (opcode == 0x1a) {
+      emit({0x0200001a, 0xa0e41000, predicate}); // callnz l0,p0.component
+   } else {
+      emit({0x01000026, 0xf0e40000}); // rep i0
+      emit({0x01000026, 0xf0e40000}); // nested rep: break must target the inner loop
+      emit({0x01000060, predicate, 0x02000001, 0x800f0000, 0xa0e40003, 0x27, 0x27});
+   }
+   emit({0x02000001, vs ? 0xe00f0000u : 0x800f0800u, 0x80e40000});
+   if (opcode == 0x1a) {
+      emit({0x1c, 0x0100001e, 0xa0001000, 0x02000001, 0x800f0000, 0xa0e40003, 0x1c});
+   }
+   emit({0xffff});
+   return f;
+}
+
 const std::vector<Fixture> fixtures = {
    {"vs_1_1", ShaderStage::Vertex, {0xfffe0101, 1, 0xc00f0000, 0x90e40000, 0xffff}},
    {"vs_1_1_declared", ShaderStage::Vertex, {0xfffe0101,
@@ -198,6 +235,12 @@ const std::vector<Fixture> fixtures = {
       0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0xa0000000, 0xa00f0800,
       0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
       0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
+   predicate_flow("vs_3_0_if_pred", ShaderStage::Vertex, 0x28, 1, true),
+   predicate_flow("ps_3_0_if_pred", ShaderStage::Pixel, 0x28, 2, false),
+   predicate_flow("vs_3_0_callnz_pred", ShaderStage::Vertex, 0x1a, 3, true),
+   predicate_flow("ps_3_0_callnz_pred", ShaderStage::Pixel, 0x1a, 0, false),
+   predicate_flow("vs_3_0_breakp", ShaderStage::Vertex, 0x60, 2, true),
+   predicate_flow("ps_3_0_breakp", ShaderStage::Pixel, 0x60, 1, false),
 };
 
 const Fixture &fixture(const char *name) {
@@ -208,23 +251,33 @@ const Fixture &fixture(const char *name) {
 
 using ScalarArgs = std::vector<std::pair<ir::SsaDef, uint32_t>>;
 
-uint32_t evaluate_scalar(const ir::Builder &module, ir::SsaDef def, const ScalarArgs &args = {}, uint32_t depth = 0) {
+uint32_t evaluate_scalar(const ir::Builder &module, ir::SsaDef def, const ScalarArgs &args = {}, uint32_t depth = 0,
+                         uint32_t component = UINT32_MAX) {
    // Deliberately small independent evaluator for this numerical fixture. It
    // evaluates emitted operations, not an assumed host version of legacy MUL.
    require(depth < 64, "bounded scalar expression");
+   for (const auto &[value, bits] : args)
+      if (value == def) return bits;
    const auto &op = module.getOp(def);
-   require(op.getType().isScalarType(), "scalar numerical expression");
+   require(op.getType().isScalarType() || component != UINT32_MAX, "scalar or selected composite numerical expression");
    auto eval = [&](uint32_t operand) {
       return evaluate_scalar(module, ir::SsaDef(op.getOperand(operand)), args, depth + 1);
    };
    auto as_float = [](uint32_t bits) { float value; std::memcpy(&value, &bits, 4); return value; };
    switch (op.getOpCode()) {
-   case ir::OpCode::eConstant: return uint32_t(op.getOperand(0));
+   case ir::OpCode::eConstant: return uint32_t(op.getOperand(component == UINT32_MAX ? 0 : component));
+   case ir::OpCode::eCompositeConstruct:
+      require(component < op.getOperandCount(), "composite selection is in range");
+      return eval(component);
+   case ir::OpCode::eCompositeExtract:
+      return evaluate_scalar(module, ir::SsaDef(op.getOperand(0)), args, depth + 1, eval(1));
    case ir::OpCode::eParamLoad:
       for (const auto &[param, value] : args)
          if (param == ir::SsaDef(op.getOperand(1))) return value;
       break;
    case ir::OpCode::eFEq: return as_float(eval(0)) == as_float(eval(1));
+   case ir::OpCode::eIEq: return eval(0) == eval(1);
+   case ir::OpCode::eISub: return eval(0) - eval(1);
    case ir::OpCode::eSelect: return eval(0) ? eval(1) : eval(2);
    case ir::OpCode::eFMul: {
       const float value = as_float(eval(0)) * as_float(eval(1));
@@ -241,7 +294,7 @@ uint32_t evaluate_scalar(const ir::Builder &module, ir::SsaDef def, const Scalar
          call.emplace_back(ir::SsaDef(function.getOperand(i)), eval(i + 1));
       for (auto it = module.iter(function.getDef()); it != module.end(); ++it) {
          if (it->getOpCode() == ir::OpCode::eReturn)
-            return evaluate_scalar(module, ir::SsaDef(it->getOperand(0)), call, depth + 1);
+            return evaluate_scalar(module, ir::SsaDef(it->getOperand(0)), call, depth + 1, component);
          if (it->getOpCode() == ir::OpCode::eFunctionEnd) break;
       }
       break;
@@ -287,7 +340,71 @@ std::shared_ptr<const ShaderSource> snapshot(const Fixture &f) {
    return source;
 }
 
-void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const ShaderSource> source = {}, uint32_t classes = 0) {
+void predicate_output_oracle(const ir::Builder &module, ShaderStage stage, uint32_t expected) {
+   // Interpret only the scalar branch/phi subset emitted by these constant
+   // fixtures. This follows the actual IR edges (including nested loop exits),
+   // not the bytecode's expected branch structure. Unrelated clip/point work
+   // and alpha-test coverage are not evaluated; all four main output values
+   // are checked, independently of whether the fragment would be discarded.
+   ir::SsaDef entry;
+   for (auto [it, end] = module.getDeclarations(); it != end; ++it)
+      if (it->getOpCode() == ir::OpCode::eEntryPoint) entry = ir::SsaDef(it->getOperand(0));
+   require(bool(entry), "predicate oracle entry point");
+   ScalarArgs values;
+   ir::SsaDef label, previous;
+   uint32_t found = 0, steps = 0;
+   for (auto it = module.iter(entry); it != module.end(); ++it) {
+      require(++steps < 2048, "predicate oracle has a finite control-flow trace");
+      const auto eval = [&](ir::SsaDef def) { return evaluate_scalar(module, def, values); };
+      if (it->getOpCode() == ir::OpCode::eLabel) {
+         label = it->getDef();
+         ScalarArgs updates;
+         auto next = it;
+         for (++next; next != module.end() && next->getOpCode() == ir::OpCode::ePhi; ++next) {
+            bool matched = false;
+            for (uint32_t i = 0; i < next->getOperandCount(); i += 2) {
+               if (ir::SsaDef(next->getOperand(i)) != previous) continue;
+               updates.emplace_back(next->getDef(), eval(ir::SsaDef(next->getOperand(i + 1))));
+               matched = true;
+            }
+            require(matched, "phi has an incoming value for the executed edge");
+         }
+         // Phi values are simultaneous; evaluate all incoming values first.
+         for (const auto &update : updates) {
+            const auto old = std::find_if(values.begin(), values.end(), [&](const auto &v) { return v.first == update.first; });
+            if (old == values.end()) values.push_back(update); else *old = update;
+         }
+      } else if (it->getOpCode() == ir::OpCode::eBranch || it->getOpCode() == ir::OpCode::eBranchConditional) {
+         uint32_t target = 0;
+         if (it->getOpCode() == ir::OpCode::eBranchConditional) {
+            auto discarded = module.iter(ir::SsaDef(it->getOperand(1)));
+            ++discarded;
+            const bool demote = discarded->getOpCode() == ir::OpCode::eDemote;
+            ++discarded;
+            // The compiler's alpha-test branch only demotes then rejoins; it
+            // cannot change a color value. No application branch is skipped.
+            const bool coverageOnly = stage == ShaderStage::Pixel && demote &&
+               discarded->getOpCode() == ir::OpCode::eBranch && discarded->getOperand(0) == it->getOperand(2);
+            target = coverageOnly ? 2 : eval(ir::SsaDef(it->getOperand(0))) ? 1 : 2;
+         }
+         previous = label;
+         it = module.iter(ir::SsaDef(it->getOperand(target)));
+         --it; // Process the target label and its phis on the next iteration.
+      } else if (it->getOpCode() == ir::OpCode::eOutputStore) {
+         const auto &decl = module.getOpForOperand(*it, 0);
+         if (stage == ShaderStage::Vertex ?
+             (decl.getOpCode() != ir::OpCode::eDclOutputBuiltIn || ir::BuiltIn(decl.getOperand(1)) != ir::BuiltIn::ePosition) :
+             decl.getOpCode() != ir::OpCode::eDclOutput) continue;
+         require(eval(ir::SsaDef(it->getOperand(2))) == expected,
+            "predicate component/negation selects the specified branch value");
+         ++found;
+      } else if (it->getOpCode() == ir::OpCode::eReturn) break;
+   }
+   require(found == 4, "predicate oracle observes all four scalar output components");
+}
+
+void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const ShaderSource> source = {}, uint32_t classes = 0,
+                     uint32_t expectedOutput = 0) {
    if (!source) source = snapshot(f);
    ShaderInterface reflection;
    auto module = source->convert(&reflection);
@@ -312,6 +429,7 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       require(file.good(), "legalized IR evidence write");
    }
    if (!std::strcmp(f.name, "vs_2_0_legacy_zero")) constant_position_oracle(*module);
+   if (expectedOutput) predicate_output_oracle(*module, f.stage, expectedOutput);
    for (auto [it, end] = module->getDeclarations(); it != end; ++it)
       if (it->getOpCode() == ir::OpCode::eDclInputBuiltIn)
          require(uint32_t(it->getOperand(1)) < uint32_t(ir::BuiltIn::eLegacyAlphaTest), "no legacy inputs escape lowering");
@@ -867,6 +985,46 @@ void link_controls(const char *out) {
    compile_fixture(volume, out, volumeLinked);
 }
 
+void predicate_controls(const char *out) {
+   for (auto stage : {ShaderStage::Vertex, ShaderStage::Pixel}) {
+      for (uint32_t opcode : {0x28u, 0x1au, 0x60u}) {
+         for (uint32_t component = 0; component < 4; ++component) {
+            for (bool negate : {false, true}) {
+               const std::string name = std::string(stage == ShaderStage::Vertex ? "vs" : "ps") +
+                  "_3_0_pred_oracle_" + std::to_string(opcode) + "_" + std::to_string(component) + (negate ? "_not" : "");
+               const auto f = predicate_flow(name.c_str(), stage, opcode, component, negate, true);
+               // SETP has the known vector (true,false,true,false). IF/CALLNZ
+               // select 3 when taken; BREAKP retains 2 when taken before MOV.
+               const bool taken = (!(component & 1)) != negate;
+               const bool wroteThree = opcode == 0x60 ? !taken : taken;
+               compile_fixture(f, out, {}, 0, wroteThree ? 0x40400000 : 0x40000000);
+               const auto source = snapshot(f);
+               require(source->identity().size() == 20 + f.code.size() * 4,
+                  "newly accepted predicate sources use the exact bytecode identity; no older successful cache entry exists");
+            }
+         }
+         const auto original = predicate_flow("predicate_invalid", stage, opcode, 0, false);
+         const auto position = std::find(original.code.begin(), original.code.end(), 0xb0001000u);
+         require(position != original.code.end(), "flow predicate operand located");
+         const auto offset = size_t(position - original.code.begin());
+         for (uint32_t invalid : {0xb0e41000u, 0xb0001001u, 0xb1001000u, 0xb0003000u,
+                                 0xa0000000u, 0x90000000u, 0xb0005000u}) {
+            auto bad = original;
+            bad.code[offset] = invalid;
+            ShaderError error;
+            require(!ShaderSource::snapshot(bad.code.data(), bad.code.size() * 4, stage, error) &&
+               error == ShaderError::Invalid, "bad predicate swizzle/index/modifier/relative/type/reserved bits rejected");
+         }
+         if (opcode == 0x60) {
+            auto bad = original;
+            bad.code[offset] = 0xe0e40800; // b0 is legal for IF/CALLNZ, never BREAKP.
+            ShaderError error;
+            require(!ShaderSource::snapshot(bad.code.data(), bad.code.size() * 4, stage, error), "BREAKP requires p0");
+         }
+      }
+   }
+}
+
 void invalid_controls() {
    QuietLog log;
    ShaderError error;
@@ -912,9 +1070,7 @@ void invalid_controls() {
    reject({0xfffe0300, 0x02000001, 0x800f0000, 0x90e42000, 0xb0000000, 0xffff}); // undeclared relative input
    reject({0xfffe0300, 0x02000001, 0x800f0000, 0xa0e40000,
                        0x0200001f, 0x80000000, 0x900f0000, 0xffff}); // late declaration
-   const uint32_t unsupported[]{0xfffe0300, 0x01000060, 0xb0001000, 0xffff};
-   require(!ShaderSource::snapshot(unsupported, sizeof(unsupported), ShaderStage::Vertex, error) &&
-      error == ShaderError::Unsupported, "pinned BREAKP limitation is explicit");
+   reject({0xfffe0300, 0x01000060, 0xb0001000, 0xffff}); // breakp outside loop
    // Probe all opcode values with a zero-operand stream. Only structural
    // snapshots are requested; this is not a complete semantic shader verifier.
    for (uint32_t opcode = 0; opcode < 65536; ++opcode) {
@@ -969,6 +1125,7 @@ static void multisample_controls() {
 
 void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
+   predicate_controls(nullptr);
    vertex_input_controls(nullptr);
    link_controls(nullptr);
    sampler_controls();
@@ -988,6 +1145,7 @@ int main(int argc, char **argv) {
    std::setvbuf(stdout, nullptr, _IONBF, 0);
    const char *out = argc == 2 ? argv[1] : nullptr;
    for (const auto &fixture : fixtures) compile_fixture(fixture, out);
+   predicate_controls(out);
    vertex_input_controls(out);
    link_controls(out);
    sampler_controls();

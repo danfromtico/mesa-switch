@@ -92,10 +92,10 @@ shader compiler. The dependency source is unchanged. New production code:
 - **At this second increment, programmable drawing remained guarded.** Non-null
   binds retained compiled objects but nonempty programmable draws returned
   `D3DERR_NOTAVAILABLE`. The third increment below supersedes this blanket guard
-  only for a narrow native draw path. General SM2.x/SWVP, `BREAKP`, and
-  predicate-register `IF`/`CALLNZ` are still incomplete; the latter two pinned
-  converter limitations remain explicitly rejected. No complete SM3/D3D9
-  capability claim is made.
+  only for a narrow native draw path. General SM2.x/SWVP remains incomplete.
+  The `BREAKP` and predicate-register `IF`/`CALLNZ` limitations were subsequently
+  removed by the local predicate-flow increment below; hardware acceptance is
+  still pending. No complete SM3/D3D9 capability claim is made.
 
 ## Third local implementation: native programmable draw plumbing
 
@@ -1383,3 +1383,36 @@ data or S_FALSE with untouched output, and records the actual pending count.
 These are compiled test definitions, **not executed GPU evidence**. Existing
 resource/Q27 acceptance is retained. Candidate packaging against a live baseline
 must wait for the device to be explicitly returned and its latest state reread.
+
+## SM3 predicate flow — local implementation (2026-12-02)
+
+The pinned SM3 converter incorrectly described BREAKP's predicate as a destination
+operand and read a nonexistent predication extension. It also rejected a predicate
+as the boolean source for IF/CALLNZ. A separate ordered Meson patch fixes the source
+layout, boolean predicate loading, selected component and optional NOT. The adapter
+now accepts these SM3 instructions while requiring p0, a replicate swizzle, legal
+modifiers and structured loop scope; BREAKP cannot use b0. Existing malformed-token,
+register bounds, call graph and source snapshot checks remain in place.
+
+The existing compiler and control-flow lowering are reused. There is no new runtime
+shader variant, per-draw token scan or change to the SM4/5 converter, NVK or KMD.
+Shader ABI 2 and exact bytecode keys remain: these newly accepted streams could not
+previously create successful shader/cache entries. Both ordered dependency patches
+reproduce the modified pinned files exactly, including the earlier absent-oC0 fix.
+
+[Local qualification](q35-predicate-flow-20261202/local.json) records optimized and
+full compiler ASan/UBSan runs: each passes 107 SPIR-V fixtures and 93,778 assertions.
+Six dynamic VS/PS fixtures retain their conditions; 48 constant cases independently
+check the actual emitted IR output for IF/CALLNZ/BREAKP, all four components, NOT,
+subroutine returns and nested REP. The small reference evaluator follows branch/phi
+edges, excludes unrelated alpha-test coverage and clip/point work, and checks all
+four main output values. Original 53 SPIR-V/IR pairs remain byte-identical in each
+mode. Intermediate test-evaluator failures and the custom-iterator compile failure
+are retained in the host qualification; they were not device failures.
+
+ARM64, ARM64EC and x86 complete UMD/contracts/tool builds pass with verified hashes
+and PE/EC metadata. These new contracts have **not run on Windows or the GPU**.
+The device remains outside this chat's authorized window. Full ARM64X assembly and
+hardware predicate pixels will join a later combined frozen batch; the earlier
+signed MSAA/query candidate still identifies its original 716cc source, not this
+new source. No baseline promotion, GitHub publication or performance claim is made.

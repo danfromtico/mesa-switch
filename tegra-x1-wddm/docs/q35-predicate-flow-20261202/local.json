@@ -1,0 +1,63 @@
+{
+  "status": "local-qualified",
+  "parent": "320bb767781aaa4525fc1cf366f403d458bbf95f",
+  "source_content": "c80db2d20e774d5dd94aa449fa94296df4dcca24dc3166d1c37dbdd51f46cc9f",
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/predicate-host-qualified.json",
+    "sha256": "fc86bc4734da3f79dc57b5f5baa896eb89ec74bdd307ab942bf3a4bd89c9d0cd"
+  },
+  "targets": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/predicate-v1-qualified.json",
+    "sha256": "197cfa382cc80330bb9455c02003a3e7207b4de5a3678e4c95ca8bbb1f7b93f9"
+  },
+  "wrap": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/predicate-wrap-verified.json",
+    "sha256": "f5fe381d7f8a318035306e8c7da05a598d22b09fd3adf24b09d6d5a4b0e192a9"
+  },
+  "verified_targets": [
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/predicate-v1-x86/build-result.json",
+        "sha256": "9ffc81aba54dd85c095d5e6d111988f425823978974ee6282d6b1bcdb2408776"
+      },
+      "verified_artifacts": 15
+    },
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/predicate-v1-arm64/build-result.json",
+        "sha256": "c1a3876d3d7b3ad095ce627254588b885a9b476ccb3a79609eaea90e89a2f2ee"
+      },
+      "verified_artifacts": 15
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/predicate-v1-arm64ec/build-result.json",
+        "sha256": "211d91ac664a210bc18c2d47ea10773f9ca5731979c416194394e93f6dc482b2"
+      },
+      "verified_artifacts": 15
+    }
+  ],
+  "changed_files": {
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader.cpp": "b36ef19ef9f23e9de7c6ed7974b062f3ea96bb05dfd3a49279573a0e248037e9",
+    "src/nouveau/tgd3d/tests/legacy9_shader_contracts.cpp": "edcd4afc546cec3b94f82b3d852e56dcf7f1659a320eddd4a37822c915008cf4",
+    "subprojects/dxbc-spirv.wrap": "64c91fdb99aed322e5d3bcdb725e855f03e43a14908118b692e60d4ae4c5de71",
+    "subprojects/packagefiles/dxbc-spirv-predicate-flow.patch": "16c7a28f1fab7b25f2da4e7ec8f95bdd548bdef1678ea448d576736b273c2f2e"
+  },
+  "source_provenance": "parent320bb767781 plus dirty source; commit follows without rebuilding identical inputs",
+  "scope": "SM3 predicate IF/CALLNZ and BREAKP lowering and validation; no changes to common NVK/KMD/SM4/5",
+  "shader_abi": 2,
+  "cache_reason": "Newly accepted streams were explicitly rejected before shader creation. Old successful streams follow unchanged lowering;all53 existing fixture SPIR-V/IR hashes unchanged in each host mode. Exact bytecode identity retained.",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "full_arm64x": "deferred to next combined frozen hardware batch; prior MSAA/query signed716cc candidate remains separately identified",
+  "device_access": false,
+  "published": false,
+  "sources": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3d9types/ne-d3d9types-_d3dshader_instruction_opcode_type",
+    "https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/if-pred---ps",
+    "https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/callnz-pred---ps"
+  ]
+}

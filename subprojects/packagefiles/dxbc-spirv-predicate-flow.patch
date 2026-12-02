@@ -1,0 +1,43 @@
+diff --git a/sm3/sm3_converter.cpp b/sm3/sm3_converter.cpp
+index 81a3bf3..b62f1a6 100644
+--- a/sm3/sm3_converter.cpp
++++ b/sm3/sm3_converter.cpp
+@@ -1371,7 +1371,10 @@ ir::SsaDef Converter::loadSrc(ir::Builder& builder, const Instruction& op, const
+       break;
+ 
+     case RegisterType::ePredicate:
+-      logOpError(op, "Predicate cannot be loaded as a regular source register.");
++      if (type != ir::ScalarType::eBool)
++        logOpError(op, "Predicate can only be loaded as a boolean source register.");
++      else
++        loadDef = m_regFile.emitPredicateLoad(builder, swizzle, mask);
+       break;
+ 
+     case RegisterType::eConst:
+@@ -1844,7 +1847,12 @@ bool Converter::handleBreak(ir::Builder& builder, const Instruction& op) {
+   } else if (op.getOpCode() == OpCode::eBreakP) {
+     /* Break if the predicate is true */
+     /* It **must** have a replicate swizzle, so just load X. */
+-    auto cond = m_regFile.emitPredicateLoad(builder, op.getDst().getPredicateSwizzle(), ComponentBit::eX);
++    const auto& src = op.getSrc(0u);
++    auto cond = loadSrc(builder, op, src, ComponentBit::eX, src.getSwizzle(getShaderInfo()), ir::ScalarType::eBool);
++    if (src.getModifier() == OperandModifier::eNot)
++      cond = builder.add(ir::Op::BNot(ir::ScalarType::eBool, cond));
++    else if (src.getModifier() != OperandModifier::eNone)
++      return logOpError(op, "Unknown breakp condition modifier: ", uint32_t(src.getModifier()));
+     auto breakIf = builder.add(ir::Op::ScopedIf(ir::SsaDef(), cond));
+     builder.add(ir::Op::ScopedLoopBreak(construct->def));
+     auto breakEndIf = builder.add(ir::Op::ScopedEndIf(breakIf));
+diff --git a/sm3/sm3_parser.cpp b/sm3/sm3_parser.cpp
+index fa58856..93bdc17 100644
+--- a/sm3/sm3_parser.cpp
++++ b/sm3/sm3_parser.cpp
+@@ -421,7 +421,7 @@ static const std::array<InstructionLayout, 100> g_instructionLayouts = {{
+   }} },
+   /* BreakP */
+   { {{
+-    { OperandKind::eDstReg, ir::ScalarType::eBool },
++    { OperandKind::eSrcReg, ir::ScalarType::eBool },
+   }} },
+   /* Phase */
+   { },
