@@ -38,6 +38,7 @@ jobs:
           ./tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1 -Action CheckLedger
           ./tegra-x1-wddm/tools/tgd3d-default/tests/Test-BaselinePromotion.ps1
           ./tegra-x1-wddm/tools/tgd3d-default/tests/Test-OwnerApproval.ps1
+          ./tegra-x1-wddm/tools/tgd3d-default/tests/Test-OwnerDesktopSelection.ps1
           python ./tegra-x1-wddm/tools/tgd3d-default/tests/test_baseline_publication.py
           if ($LASTEXITCODE) { throw 'Baseline Git publication contracts failed' }
       - name: Verify any newly selected baseline

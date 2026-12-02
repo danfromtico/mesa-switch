@@ -86,7 +86,52 @@ function Assert-SwitchArm64xImplementation($Evidence,$Candidate,[string]$Directo
     }
 }
 
+# This exact owner selection uses a permanent boot, not a new automatic trial.
+# It retains the missing ABI/complete-event interval as explicit limitations.
+function Test-SwitchOwnerDesktopSelection($Evidence) {
+    return ($Evidence.source_commit -ceq '5d45f201a2f440faf9414209b0b20f5091855f7a' -and
+        $Evidence.acceptance.mode -ceq 'owner-manual' -and
+        $Evidence.acceptance.selection_scope -ceq 'owner-confirmed-desktop-permanent' -and
+        $Evidence.acceptance.evidence_sha256 -ceq '4ff156c3f9f10039dc71f986eba24e980a96c7c64f01bb7cb55eaf594f0eabd6')
+}
+
+function Assert-SwitchOwnerDesktopSelection($Ledger,$Evidence,[string]$Hash,$Candidate,[string]$Directory,$Previous,[string]$Qualification) {
+    if ($Hash -cne 'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c' -or !(Test-SwitchOwnerDesktopSelection $Evidence)) { throw 'No registered owner desktop selection' }
+    $saved=Read-SwitchEvidence $Qualification
+    if ($saved.Sha256 -cne $Hash -or ($saved.Data|ConvertTo-Json -Depth 50 -Compress) -cne ($Evidence|ConvertTo-Json -Depth 50 -Compress)) { throw 'Owner-selected qualification bytes changed' }
+    Assert-SwitchFaultLedger $Ledger
+    Assert-SwitchCaseFiles $Evidence $Qualification
+    $ownerFile=Join-Path (Split-Path $Qualification) 'owner-acceptance.json'
+    $owner=Read-SwitchEvidence $ownerFile
+    if ($owner.Sha256 -cne '4ff156c3f9f10039dc71f986eba24e980a96c7c64f01bb7cb55eaf594f0eabd6' -or
+        $owner.Data.decision -cne 'accept-baseline-and-publish' -or
+        $owner.Data.source_commit -cne $Evidence.source_commit -or
+        $owner.Data.previous_source_commit -cne $Evidence.base_commit -or
+        !$Previous -or $Previous.source_commit -cne $Evidence.base_commit -or
+        $Directory -cne $Evidence.directory -or $owner.Data.directory -cne $Directory -or
+        !(Test-SwitchSameProfile $Candidate $Evidence.components) -or
+        !(Test-SwitchSameProfile $owner.Data.components $Candidate)) { throw 'Owner selection source or component identity differs' }
+    foreach ($fault in @($Ledger.faults|Where-Object status -ceq 'open')) {
+        if ($fault.id -cnotin $owner.Data.open_faults_retained) { throw 'Owner selection does not cover new open fault' }
+    }
+    $live=Read-SwitchPolicyJson (Join-Path (Split-Path $Qualification) 'post-restart-live.json')
+    if ($live.code -ne 0 -or !$live.permanent -or $live.one_time -or
+        $live.boot -ne $Evidence.trial.boot_record -or
+        $live.directory -cne $Directory -or $live.kmd_disk_hash -cne $Candidate.'tegragpurender.sys') { throw 'Owner selection lacks matching permanent desktop readback' }
+    foreach ($process in @('dwm','explorer')) {
+        foreach ($name in @('TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_nvk_arm64.dll')) {
+            $matches=@($live.modules|Where-Object {$_.process -ceq $process -and
+                $_.path -ieq ($Directory+'\app\'+$name) -and $_.sha256 -ceq $Candidate.$name})
+            if ($matches.Count -ne 1) { throw 'Owner selection loaded user-mode identity differs' }
+        }
+    }
+}
+
 function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
+    if (Test-SwitchOwnerDesktopSelection $Evidence) {
+        if (!(Test-SwitchSameProfile $Candidate $Evidence.components)) { throw 'Owner selection components changed' }
+        return # Exact selection was checked by Assert-SwitchOwnerDesktopSelection.
+    }
     if ($Accepted -and $Accepted.PSObject.Properties['nv_acr_ucode_prod.bin'] -and !$Candidate.PSObject.Properties['nv_acr_ucode_prod.bin']) {
         throw 'The candidate must identify the already tracked ACR firmware'
     }
@@ -403,6 +448,10 @@ function Assert-SwitchOwnerApproval($Ledger, $Evidence, [string]$EvidenceSha256,
 }
 
 function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Candidate, [string]$Directory, $Previous, [string]$PreviousQualification, [string]$Qualification) {
+    if ($EvidenceSha256 -ceq 'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c') {
+        Assert-SwitchOwnerDesktopSelection $Ledger $Evidence $EvidenceSha256 $Candidate $Directory $Previous $Qualification
+        return
+    }
     if ($Evidence.PSObject.Properties['legacy_predecessor_sha256']) {
         $Previous=Resolve-SwitchLegacyPredecessor $Previous $Evidence.legacy_predecessor_sha256 $PreviousQualification
     }

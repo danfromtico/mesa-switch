@@ -1,0 +1,88 @@
+{
+    "utc":  "2026-12-02T07:39:17.8102138Z",
+    "computer":  "DESKTOP-5RCUK3G",
+    "boot":  138783,
+    "boot_time":  "2026-12-02T07:32:30.6283307Z",
+    "code":  0,
+    "kmd_disk_hash":  "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+    "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+    "permanent":  true,
+    "one_time":  false,
+    "hardware_status":  0,
+    "start_gate":  0,
+    "modules":  [
+                    {
+                        "path":  "C:\\Windows\\system32\\D3D10Warp.dll",
+                        "pid":  1412,
+                        "sha256":  "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+                        "process":  "dwm"
+                    },
+                    {
+                        "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+                        "pid":  1412,
+                        "sha256":  "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+                        "process":  "dwm"
+                    },
+                    {
+                        "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\libvulkan_nouveau.dll",
+                        "pid":  1412,
+                        "sha256":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                        "process":  "dwm"
+                    },
+                    {
+                        "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\tg_nvk_arm64.DLL",
+                        "pid":  1412,
+                        "sha256":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                        "process":  "dwm"
+                    },
+                    {
+                        "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+                        "pid":  5724,
+                        "sha256":  "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+                        "process":  "explorer"
+                    },
+                    {
+                        "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\libvulkan_nouveau.dll",
+                        "pid":  5724,
+                        "sha256":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                        "process":  "explorer"
+                    },
+                    {
+                        "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\tg_nvk_arm64.DLL",
+                        "pid":  5724,
+                        "sha256":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                        "process":  "explorer"
+                    },
+                    {
+                        "path":  "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+                        "pid":  5724,
+                        "sha256":  "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+                        "process":  "explorer"
+                    }
+                ],
+    "last_accepted":  {
+                          "schema":  1,
+                          "source_commit":  "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+                          "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c",
+                          "components":  {
+                                             "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+                                             "tegragpurender.sys":  "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+                                             "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                             "tg_d3d_x64.dll":  "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+                                             "tg_nvk_x64.dll":  "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+                                             "TegraGpuD3DVk.dll":  "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+                                             "tg_nvk_arm64.dll":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                                             "tg_d3d_arm64.dll":  "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd"
+                                         },
+                          "qualification":  "tegra-x1-wddm/docs/nvk-portability-20261201/qualification.json",
+                          "qualification_sha256":  "8de331799e5715a4c176468e186ebc92c1e68aa04a84b8abae884e2bd328cc89",
+                          "boot_record":  135149,
+                          "qualification_boot_record":  134966,
+                          "acceptance":  {
+                                             "mode":  "owner-manual",
+                                             "evidence_file":  "owner-acceptance.json",
+                                             "evidence_sha256":  "40d00235fcaa440c4b49a69bd6ab364d6d97d29c7907d58ab65a35df98d7bfe5",
+                                             "automated_gate_passed":  false
+                                         }
+                      }
+}

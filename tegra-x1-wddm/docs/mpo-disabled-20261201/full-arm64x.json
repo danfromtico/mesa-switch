@@ -1,0 +1,16 @@
+{
+  "sha256": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+  "native_machine": "0xaa64",
+  "ec_machine": "0x8664",
+  "native_exports": {
+    "OpenAdapter": 106664,
+    "OpenAdapter10": 106320,
+    "OpenAdapter10_2": 106508
+  },
+  "ec_exports": {
+    "OpenAdapter": 4538384,
+    "OpenAdapter10": 4538400,
+    "OpenAdapter10_2": 4538416
+  },
+  "forwarders": false
+}
