@@ -845,29 +845,128 @@ static void depth_pixels(Run &r) {
    bind(nullptr);reset();
 }
 
+static void bias_pixels(Run &r) {
+   auto &a=r.api;const HANDLE d=r.device;
+   D3DCAPS9 publicCaps{};D3DDDIARG_GETCAPS query{};query.Type=D3DDDICAPS_GETD3D9CAPS;query.DataSize=sizeof(publicCaps);query.pData=&publicCaps;
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&query),"bias caps");
+   require((publicCaps.RasterCaps&(D3DPRASTERCAPS_DEPTHBIAS|D3DPRASTERCAPS_SLOPESCALEDEPTHBIAS))==
+           (D3DPRASTERCAPS_DEPTHBIAS|D3DPRASTERCAPS_SLOPESCALEDEPTHBIAS),"constant and slope bias exposed");
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);D3DDDIARG_SETRENDERTARGET rt{};rt.hRenderTarget=r.target;
+   check(a.pfnSetRenderTarget(d,&rt),"bias target");
+   const D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"bias viewport");
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SCISSORTESTENABLE,FALSE);
+   r.state(D3DDDIRS_ZENABLE,TRUE);r.state(D3DDDIRS_ZWRITEENABLE,TRUE);r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);
+   r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vc{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER pc{sizeof(ps)};
+   check(a.pfnCreateVertexShaderFunc(d,&vc,vs),"bias VS");r.vertexShaders.push_back(vc.ShaderHandle);
+   check(a.pfnCreatePixelShader(d,&pc,ps),"bias PS");r.pixelShaders.push_back(pc.ShaderHandle);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"bias declaration");
+   r.declarations.push_back(decl.ShaderHandle);
+   const D3DDDIVERTEXELEMENT fixedElements[]{
+      {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITIONT,0},
+      {0,16,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL fixedDecl{};fixedDecl.NumVertexElements=2;
+   check(a.pfnCreateVertexShaderDecl(d,&fixedDecl,fixedElements),"bias fixed declaration");r.declarations.push_back(fixedDecl.ShaderHandle);
+   const auto shaders=[&](bool fixed) {
+      check(a.pfnSetVertexShaderFunc(d,fixed?nullptr:vc.ShaderHandle),"bias bind VS");
+      check(a.pfnSetPixelShader(d,fixed?nullptr:pc.ShaderHandle),"bias bind PS");
+      check(a.pfnSetVertexShaderDecl(d,fixed?fixedDecl.ShaderHandle:decl.ShaderHandle),"bias bind declaration");
+   };shaders(false);
+   const auto bits=[](float f){UINT u;std::memcpy(&u,&f,4);return u;};
+   const auto bias=[&](float constant,float slope=0.f) {r.state(D3DDDIRS_DEPTHBIAS,bits(constant));r.state(D3DDDIRS_SLOPESCALEDEPTHBIAS,bits(slope));};
+   const auto bind=[&](HANDLE surface){const D3DDDIARG_SETDEPTHSTENCIL b{surface};check(a.pfnSetDepthStencil(d,&b),"bias depth binding");};
+   const RECT full{0,0,32,32};
+   const auto clear=[&](float z=.5f,bool attached=true){D3DDDIARG_CLEAR c{};c.Flags=D3DCLEAR_TARGET|(attached?D3DCLEAR_ZBUFFER:0);c.FillDepth=z;check(a.pfnClear(d,&c,1,&full),"bias clear");};
+   const auto draw=[&](float z,UINT color,float gradient=0.f,bool fixed=false) {
+      const auto bytes=rgba(color);const FLOAT c[]{bytes[0]/255.f,bytes[1]/255.f,bytes[2]/255.f,bytes[3]/255.f};
+      const D3DDDIARG_SETPIXELSHADERCONST constant{0,1};check(a.pfnSetPixelShaderConst(d,&constant,c),"bias color");
+      FLOAT vertices[][4]{{-1,-1,z,1},{-1,3,z,1},{3,-1,z+gradient,1}};
+      struct Fixed {FLOAT x,y,z,w;UINT color;};
+      Fixed transformed[]{{-1,-1,z,1,color},{-1,65,z,1,color},{65,-1,z,1,color}};
+      const D3DDDIARG_SETSTREAMSOURCEUM stream{0,fixed?UINT(sizeof(Fixed)):16};
+      check(a.pfnSetStreamSourceUm(d,&stream,fixed?static_cast<const void *>(transformed):vertices),"bias vertices");
+      D3DDDIARG_DRAWPRIMITIVE p{};p.PrimitiveType=D3DPT_TRIANGLELIST;p.PrimitiveCount=1;
+      check(a.pfnDrawPrimitive(d,&p,nullptr),"bias draw");
+   };
+   constexpr UINT red=0xffff0000,blue=0xff0000ff;
+   bias(.125f);
+   for(D3DDDIFORMAT format : {D3DDDIFMT_D16_LOCKABLE,D3DDDIFMT_D24S8,D3DDDIFMT_D32F_LOCKABLE}) {
+      D3DDDI_SURFACEINFO info{};info.Width=info.Height=32;info.Depth=1;
+      D3DDDIARG_CREATERESOURCE2 create{};create.Format=format;create.Pool=D3DDDIPOOL_VIDEOMEMORY;create.Flags.ZBuffer=1;
+      create.SurfCount=create.MipLevels=1;create.pSurfList=&info;check(a.pfnCreateResource2(d,&create),"bias depth resource");
+      const HANDLE surface=create.hResource;r.resources.push_back(surface);bind(surface);
+      const std::string name="bias-"+std::to_string(UINT(format));
+      clear();draw(.4375f,red);r.read(name+"-format-positive",rgba(0));
+      bias(-.125f);clear();draw(.5625f,red);r.read(name+"-negative",rgba(red));
+      bias(0);clear();draw(.4375f,red);r.read(name+"-zero",rgba(red));
+      bias(.125f);clear();draw(.4375f,red);bias(.125f);draw(.4375f,red);r.read(name+"-warm",rgba(0));
+      bias(0,16);clear();draw(.4375f,red);r.read(name+"-flat-slope",rgba(red));
+      bias(.125f);bind(nullptr);clear(.5f,false);draw(.4375f,red);r.read(name+"-detached",rgba(red));
+      bind(surface);clear();draw(.4375f,red);r.read(name+"-reattached",rgba(0));
+      bias(0);clear();draw(.4375f,red);r.read(name+"-zero-restored",rgba(red));
+      struct Slope {float constant,slope;bool closer;};
+      const Slope slopes[]{{0,16,false},{0,-16,true},{.0625f,-16,true},{-.1875f,16,true},{-.1875f,32,false}};
+      for(UINT i=0;i<std::size(slopes);++i) {
+         bias(0);r.state(D3DDDIRS_ZWRITEENABLE,TRUE);clear(1);draw(.25f,blue,.5f);
+         r.state(D3DDDIRS_ZWRITEENABLE,FALSE);bias(slopes[i].constant,slopes[i].slope);draw(.25f,red,.5f);
+         r.read(name+"-slope-"+std::to_string(i),rgba(slopes[i].closer?red:blue));
+      }
+      r.state(D3DDDIRS_ZWRITEENABLE,TRUE);bias(.125f);
+      const D3DDDIARG_RENDERSTATE bad{D3DDDIRS_DEPTHBIAS,0x7fc00000};
+      require(a.pfnSetRenderState(d,&bad)==E_INVALIDARG,"nonfinite bias rejected");
+      clear();draw(.4375f,red);r.read(name+"-invalid-preserves",rgba(0));
+      shaders(true);bias(.125f);clear();draw(.4375f,red,0,true);r.read(name+"-fixed-positive",rgba(0));
+      bias(-.125f);clear();draw(.5625f,red,0,true);r.read(name+"-fixed-negative",rgba(red));shaders(false);
+      if(format!=D3DDDIFMT_D24S8) for(float offset : {.125f,-.125f}) {
+         bias(offset);r.state(D3DDDIRS_ZFUNC,D3DCMP_ALWAYS);clear();draw(.5f,red);
+         const std::string rawName=name+(offset>0?"-raw-positive":"-raw-negative");
+         D3DDDIARG_LOCK lock{};lock.hResource=surface;lock.Flags.ReadOnly=1;check(a.pfnLock(d,&lock),"bias depth readback");r.lockedResource=surface;
+         const UINT bytes=format==D3DDDIFMT_D16_LOCKABLE?2:4;require(lock.pSurfData && lock.Pitch>=32*bytes,"bias depth pitch");
+         std::vector<BYTE> raw(32*32*bytes);UINT mismatches=0;const float expected=.5f+offset;
+         for(UINT y=0;y<32;++y) for(UINT x=0;x<32;++x) {
+            const BYTE *value=static_cast<const BYTE *>(lock.pSurfData)+size_t(y)*lock.Pitch+x*bytes;
+            std::memcpy(raw.data()+(y*32+x)*bytes,value,bytes);
+            if(bytes==2) {uint16_t actual;std::memcpy(&actual,value,2);mismatches+=std::abs(int(actual)-int(std::lround(expected*65535)))>1;}
+            else {float actual;std::memcpy(&actual,value,4);mismatches+=!std::isfinite(actual)||std::abs(actual-expected)>1e-7f;}
+         }
+         D3DDDIARG_UNLOCK unlock{};unlock.hResource=surface;check(a.pfnUnlock(d,&unlock),"bias depth unlock");r.lockedResource=nullptr;
+         r.save(rawName+".depth",raw.data(),DWORD(raw.size()));
+         std::printf("bias-readback\t%s\texpected=%.9g\tmismatches=%u\n",rawName.c_str(),expected,mismatches);
+         require(!mismatches,"absolute bias depth value");r.read(rawName,rgba(red));
+      }
+      r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);bias(.125f); // Carry the value across a real format change.
+   }
+   bias(0);bind(nullptr);
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
    const bool instancing=argc==4 && !lstrcmpW(argv[3],L"instancing");
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
    const bool depth=argc==4 && !lstrcmpW(argv[3],L"depth");
+   const bool bias=argc==4 && !lstrcmpW(argv[3],L"bias");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (samplers) sampler_pixels(run); else {
+      if (bias) {bias_pixels(run);depth_pixels(run);}
+      else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
