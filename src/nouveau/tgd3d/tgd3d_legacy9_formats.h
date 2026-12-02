@@ -66,6 +66,19 @@ inline const ColorFormat *color_format(D3DDDIFORMAT format) {
    return nullptr;
 }
 
+// Unambiguous native layouts accepted by the common WDDM shared-image ABI.
+// Swizzled/opaque aliases must not lose their meaning across OpenResource.
+inline const ColorFormat *shared_color_format(DXGI_FORMAT format) {
+   switch (format) {
+   case DXGI_FORMAT_B8G8R8X8_UNORM: return color_format(D3DDDIFMT_X8R8G8B8);
+   case DXGI_FORMAT_B8G8R8A8_UNORM: return color_format(D3DDDIFMT_A8R8G8B8);
+   case DXGI_FORMAT_R8G8B8A8_UNORM: return color_format(D3DDDIFMT_A8B8G8R8);
+   case DXGI_FORMAT_R10G10B10A2_UNORM: return color_format(D3DDDIFMT_A2B10G10R10);
+   case DXGI_FORMAT_R16G16B16A16_FLOAT: return color_format(D3DDDIFMT_A16B16G16R16F);
+   default: return nullptr;
+   }
+}
+
 inline DXGI_FORMAT color_srgb_format(DXGI_FORMAT format) {
    switch (format) {
    case DXGI_FORMAT_B8G8R8A8_UNORM: return DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;

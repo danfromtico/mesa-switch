@@ -875,8 +875,9 @@ HRESULT runtime_shared_tiled_validate(Device *dev, const Resource *res)
 {
    const bool displayable = res && (res->misc & D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE) != 0;
    if (!dev || !res || !dev->nvk || !dev->caps || !dev->adapter ||
-       dev->interfaceVersion < (displayable ? D3DWDDM2_0_DDI_INTERFACE_VERSION :
-                                              D3D11_1_DDI_INTERFACE_VERSION) ||
+       (dev->interfaceVersion < (displayable ? D3DWDDM2_0_DDI_INTERFACE_VERSION :
+                                              D3D11_1_DDI_INTERFACE_VERSION) &&
+        (displayable || dev->interfaceVersion != D3D9_RUNTIME_INTERFACE)) ||
        !dev->adapter->luid ||
        !nonzero_uuid(dev->caps->deviceUUID) || !nonzero_uuid(dev->caps->driverUUID) ||
        res->dim != D3D10DDIRESOURCE_TEXTURE2D || res->primary || res->depth != 1 ||

@@ -136,6 +136,7 @@ inline void LegacyDevice::bind_texture(UINT index, Surface *texture) {
 }
 
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable);
+HRESULT open_texture_view(Surface *surface);
 HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);
 HRESULT APIENTRY texture_blt(HANDLE handle, const D3DDDIARG_TEXBLT1 *args);
 HRESULT APIENTRY volume_blt(HANDLE handle, const D3DDDIARG_VOLUMEBLT1 *args);

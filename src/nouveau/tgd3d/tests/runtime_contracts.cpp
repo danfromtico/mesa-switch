@@ -2,6 +2,7 @@
  * Real runtime owner implementation with two independent callback devices.
  */
 #include "tgd3d.h"
+#include "tgd3d_legacy9.h"
 #include "vulkan/util/vk_internal_exts.h"
 #include "vulkan/util/vk_wsi_win32_memory.h"
 #include "nouveau/vulkan/nvkmd/windows/allocation_abi.h"
@@ -951,9 +952,11 @@ static PFN_vkAllocateMemory tiledImportBase;
 
 static void shared_tiled_contracts()
 {
+   for (bool legacy9 : {false, true})
    for (bool displayable : {false, true})
    for (DXGI_FORMAT format : {DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_B8G8R8X8_UNORM_SRGB,
                              DXGI_FORMAT_R10G10B10A2_UNORM, DXGI_FORMAT_R16G16B16A16_FLOAT}) {
+      if (legacy9 && displayable) continue;
       Adapter adapter; Device producer, consumer;
       ignoreImport = false; tiledFailBind = tiledMismatch = false; tiledErrors = tiledImages = 0;
       tiledMapped[0] = tiledMapped[1] = false;
@@ -968,7 +971,8 @@ static void shared_tiled_contracts()
             VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT;
       };
       for (Device *dev : {&producer, &consumer}) {
-         dev->caps = &adapter.vk.caps; dev->interfaceVersion = D3DWDDM2_0_DDI_INTERFACE_VERSION;
+         dev->caps = &adapter.vk.caps;
+         dev->interfaceVersion = legacy9 ? D3D9_RUNTIME_INTERFACE : D3DWDDM2_0_DDI_INTERFACE_VERSION;
          dev->vk.AllocateMemory = [](VkDevice device, const VkMemoryAllocateInfo *a,
                                     const VkAllocationCallbacks *cb, VkDeviceMemory *out) VKAPI_CALL {
             VkResult result = tiledImportBase(device, a, cb, out);
@@ -1254,6 +1258,83 @@ static void displayable_owner_contract(UINT interface_version)
    consumer.runtimeQueueAccepted = producer.runtimeQueueAccepted = false;
    runtime_device_destroy(&consumer); runtime_device_destroy(&producer);
    std::puts("PASS: guarded v1/v2 ABI, v2 alias/v3 runtime owner handshake without kernel-resource export, foreign/ignored acknowledgement rejection, shared reopen and residency protection");
+}
+
+static void legacy9_residency_contract()
+{
+   using namespace tgd3d::legacy9;
+   Adapter adapter; Device dev; init(&dev, &adapter, 0);
+   LegacyDevice legacy; legacy.slot.state = &dev;
+   D3DDDI_DEVICEFUNCS table{}; install_resource_functions(&table);
+   CHECK(table.pfnQueryResourceResidency && table.pfnSetPriority);
+   Surface surface{}, cpu{}, privateImage{};
+   surface.owner = cpu.owner = privateImage.owner = &legacy;
+   surface.format = privateImage.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+   cpu.format = DXGI_FORMAT_UNKNOWN;
+   surface.next = &cpu; cpu.next = &privateImage; legacy.surfaces = &surface;
+   auto *res = new (surface.image) Resource(); res->dev = &dev; res->kind = ResKind::Image;
+   auto *pinned = new (privateImage.image) Resource(); pinned->dev = &dev; pinned->kind = ResKind::Image;
+   D3D10DDI_MIPINFO mip{65,17,1,65,17,1};
+   D3D10DDIARG_CREATERESOURCE desc{};
+   desc.pMipInfoList = &mip; desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+   desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D; desc.Usage = D3D10_DDI_USAGE_DEFAULT;
+   desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM; desc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE;
+   desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
+   UINT pitch = 0;
+   CHECK(runtime_shared_create(&dev, &desc, {rt_resource(0)}, &res->storage.runtime, &pitch) == S_OK);
+   static UINT queries, priorities, status;
+   static HRESULT callbackResult;
+   queries = priorities = 0; status = D3DDDI_RESIDENCYSTATUS_RESIDENTINGPUMEMORY; callbackResult = S_OK;
+   dev.kt.pfnQueryResidencyCb = [](HANDLE h, const D3DDDICB_QUERYRESIDENCY *a) APIENTRY -> HRESULT {
+      CHECK(h == rt_device(0) && !a->hResource && a->NumAllocations == 1 && a->HandleList[0] == 0x60);
+      ++queries; *a->pResidencyStatus = static_cast<D3DDDI_RESIDENCYSTATUS>(status); return callbackResult;
+   };
+   dev.kt.pfnSetPriorityCb = [](HANDLE h, D3DDDICB_SETPRIORITY *a) APIENTRY -> HRESULT {
+      CHECK(h == rt_device(0) && !a->hResource && a->NumAllocations == 1 && a->HandleList[0] == 0x60 && *a->pPriorities == 0x87654321);
+      ++priorities; return callbackResult;
+   };
+   HANDLE handles[]{&surface, &cpu, &privateImage};
+   D3DDDIARG_QUERYRESOURCERESIDENCY query{handles, 1};
+   CHECK(table.pfnQueryResourceResidency(nullptr, &query) == E_INVALIDARG);
+   CHECK(table.pfnQueryResourceResidency(&legacy, nullptr) == E_INVALIDARG);
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == S_OK && queries == 1);
+   status = D3DDDI_RESIDENCYSTATUS_RESIDENTINSHAREDMEMORY;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == S_RESIDENT_IN_SHARED_MEMORY);
+   status = D3DDDI_RESIDENCYSTATUS_NOTRESIDENT;
+   query.NumResources = 3;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == S_NOT_RESIDENT);
+   query.pHandleList = handles + 1; query.NumResources = 2;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == S_RESIDENT_IN_SHARED_MEMORY && queries == 3);
+   query.pHandleList = handles + 2; query.NumResources = 1;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == S_OK && queries == 3);
+   query = {handles, 3}; handles[2] = reinterpret_cast<HANDLE>(uintptr_t(0xdead));
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == E_INVALIDARG && queries == 3);
+   handles[2] = &privateImage;
+   query = {nullptr, 0}; CHECK(table.pfnQueryResourceResidency(&legacy, &query) == S_OK);
+   query.NumResources = 1; CHECK(table.pfnQueryResourceResidency(&legacy, &query) == E_INVALIDARG);
+   query = {handles, 1}; status = 99;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == E_FAIL);
+   callbackResult = E_OUTOFMEMORY;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == E_OUTOFMEMORY);
+   D3DDDIARG_SETPRIORITY priority{&surface, 0x87654321};
+   CHECK(table.pfnSetPriority(&legacy, &priority) == E_OUTOFMEMORY && priorities == 1);
+   callbackResult = S_OK;
+   CHECK(table.pfnSetPriority(&legacy, &priority) == S_OK && priorities == 2);
+   priority.hResource = &cpu; CHECK(table.pfnSetPriority(&legacy, &priority) == S_OK && priorities == 2);
+   priority.hResource = &privateImage; CHECK(table.pfnSetPriority(&legacy, &priority) == S_OK && priorities == 2);
+   priority.hResource = reinterpret_cast<HANDLE>(uintptr_t(0xdead));
+   CHECK(table.pfnSetPriority(&legacy, &priority) == E_INVALIDARG && priorities == 2);
+   priority.hResource = &surface;
+   dev.kt.pfnQueryResidencyCb = nullptr; dev.kt.pfnSetPriorityCb = nullptr;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == D3DERR_NOTAVAILABLE);
+   CHECK(table.pfnSetPriority(&legacy, &priority) == D3DERR_NOTAVAILABLE);
+   dev.lost = D3DDDIERR_DEVICEREMOVED;
+   CHECK(table.pfnQueryResourceResidency(&legacy, &query) == dev.lost);
+   CHECK(table.pfnSetPriority(&legacy, &priority) == dev.lost);
+   dev.lost = S_OK;
+   CHECK(runtime_destroy(res->storage.runtime) == S_OK); res->storage.runtime = nullptr;
+   res->~Resource(); pinned->~Resource(); runtime_device_destroy(&dev);
+   std::puts("PASS: native legacy9 residency/priority uses real runtime allocation; CPU/pinned storage, invalid handles, status aggregation and callback/loss failures");
 }
 
 static void pending_destroy_contract()
@@ -1684,4 +1765,5 @@ void runtime_contracts()
    pending_destroy_contract();
    ordinary_backbuffer_contracts();
    shared_offer_contracts();
+   legacy9_residency_contract();
 }

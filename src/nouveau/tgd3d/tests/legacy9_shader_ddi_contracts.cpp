@@ -76,6 +76,9 @@ struct NativeIo {
    UINT imageCreateAttempts = 0, imageCreates = 0, imageDestroys = 0, viewCreates = 0, viewDestroys = 0;
    bool failImageCreate = false, failViewCreate = false, failCopy = false, failReadMap = false;
    UINT imageCopies = 0, readMaps = 0, targetViews = 0;
+   HANDLE lastRuntimeResource = nullptr;
+   UINT lastMisc = 0;
+   Resource *openedSource = nullptr;
    std::array<float, 9> expected{};
    UINT cbMapAttempts = 0, vertexMaps = 0, draws = 0;
    UINT samplerCreates = 0, samplerDestroys = 0, textureUploads = 0;
@@ -175,7 +178,7 @@ struct NativeFixture : Fixture {
       legacy.targets[0] = &target;
       state_fill_table(&legacy.graphics);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
-                                             D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE) APIENTRY {
+                                             D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE rt) APIENTRY {
          if (desc->ResourceDimension != D3D10DDIRESOURCE_BUFFER) {
             CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE2D || desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE ||
                   desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE3D);
@@ -185,6 +188,8 @@ struct NativeFixture : Fixture {
             CHECK(desc->MipLevels && desc->SampleDesc.Count == 1 &&
                (desc->Usage == D3D10_DDI_USAGE_STAGING ? desc->MapFlags != 0 : !desc->MapFlags));
             ++nativeIo->imageCreateAttempts;
+            nativeIo->lastRuntimeResource = rt.handle;
+            nativeIo->lastMisc = desc->MiscFlags;
             if (nativeIo->failImageCreate) {
                nativeIo->failImageCreate = false;
                nativeIo->owner->error = E_OUTOFMEMORY;
@@ -272,7 +277,8 @@ struct NativeFixture : Fixture {
          CHECK(nativeIo->images.count(r) && desc->ResourceDimension == r->dim);
          const auto *resourceFormat = format_info(r->format), *viewFormat = format_info(desc->Format);
          CHECK(resourceFormat && viewFormat && !(viewFormat->flags & FMT_TYPELESS) &&
-               (r->format == desc->Format || ((resourceFormat->flags & FMT_TYPELESS) && resourceFormat->family == viewFormat->family)));
+               (r->format == desc->Format || ((resourceFormat->flags & FMT_TYPELESS ||
+                  r->bind & D3D10_DDI_BIND_RENDER_TARGET) && resourceFormat->family == viewFormat->family)));
          CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE ?
             desc->TexCube.MipLevels == r->mips && !desc->TexCube.MostDetailedMip :
             desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE3D ?
@@ -2626,6 +2632,68 @@ void native_depth_states()
    f.legacy.surfaces=depth.next;reinterpret_cast<View *>(depth.view)->~View();
 }
 
+void native_shared_textures()
+{
+   for (D3DDDIFORMAT format : {D3DDDIFMT_X8R8G8B8, D3DDDIFMT_A8R8G8B8, D3DDDIFMT_A8B8G8R8,
+                              D3DDDIFMT_A2B10G10R10, D3DDDIFMT_A16B16G16R16F}) {
+      NativeFixture f; auto &t = f.table; const HANDLE device = &f.legacy;
+      const HANDLE original = reinterpret_cast<HANDLE>(uintptr_t(0x210));
+      D3DDDI_SURFACEINFO info{}; info.Width = info.Height = 4; info.Depth = 1;
+      D3DDDIARG_CREATERESOURCE2 desc{}; desc.Format = format; desc.Pool = D3DDDIPOOL_VIDEOMEMORY;
+      desc.pSurfList = &info; desc.SurfCount = desc.MipLevels = 1;
+      desc.Flags.Texture = desc.Flags.RenderTarget = desc.Flags.SharedResource = 1;
+      desc.hResource = original;
+      desc.Flags.RenderTarget = 0;
+      CHECK(t.pfnCreateResource2(device, &desc) == D3DERR_NOTAVAILABLE && !f.io.imageCreateAttempts && desc.hResource == original);
+      desc.Flags.RenderTarget = 1; desc.Flags.CubeMap = 1;
+      CHECK(t.pfnCreateResource2(device, &desc) == D3DERR_NOTAVAILABLE && !f.io.imageCreateAttempts);
+      desc.Flags.CubeMap = 0; desc.MipLevels = 2;
+      CHECK(t.pfnCreateResource2(device, &desc) == D3DERR_NOTAVAILABLE && !f.io.imageCreateAttempts);
+      desc.MipLevels = 1; desc.hResource = nullptr;
+      CHECK(t.pfnCreateResource2(device, &desc) == E_INVALIDARG && !f.io.imageCreateAttempts);
+      desc.hResource = original; f.io.failViewCreate = true;
+      CHECK(t.pfnCreateResource2(device, &desc) == E_OUTOFMEMORY && desc.hResource == original && f.io.images.empty());
+      CHECK(f.io.imageCreates == f.io.imageDestroys);
+      CHECK(t.pfnCreateResource2(device, &desc) == S_OK);
+      auto *source = static_cast<Surface *>(desc.hResource);
+      f.io.openedSource = R(source->resource());
+      CHECK(source->externallyWritable && source->texture && source->levels == 1 && !source->lockable);
+      CHECK(f.io.lastRuntimeResource == original && f.io.lastMisc == D3D10_DDI_RESOURCE_MISC_SHARED &&
+            f.io.openedSource->format == color_format(format)->format);
+      f.legacy.graphics.pfnOpenResource = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_OPENRESOURCE *a,
+                                           D3D10DDI_HRESOURCE out, D3D10DDI_HRTRESOURCE rt) APIENTRY {
+         CHECK(a->hKMResource.handle == 0x53 && a->NumAllocations == 1 && rt.handle == reinterpret_cast<HANDLE>(uintptr_t(0x211)));
+         const auto *in = nativeIo->openedSource;
+         auto *r = new (out.pDrvPrivate) Resource();
+         r->dev = D(h); r->format = in->format; r->width = in->width; r->height = in->height;
+         r->depth = r->mips = r->arraySize = 1; r->bind = in->bind; r->kind = ResKind::Image;
+         r->dim = D3D10DDIRESOURCE_TEXTURE2D; r->usage = D3D10_DDI_USAGE_DEFAULT;
+         CHECK(nativeIo->images.emplace(r, nativeIo->images.at(const_cast<Resource *>(in))).second);
+         ++nativeIo->imageCreates;
+      };
+      D3DDDI_OPENALLOCATIONINFO2 allocation{};
+      D3DDDIARG_OPENRESOURCE open{}; open.NumAllocations = 1; open.pOpenAllocationInfo2 = &allocation;
+      open.hKMResource = 0x53; open.PrivateDriverDataSize = 1;
+      const HANDLE consumer = reinterpret_cast<HANDLE>(uintptr_t(0x211)); open.hResource = consumer;
+      f.io.failViewCreate = true;
+      CHECK(t.pfnOpenResource(device, &open) == E_OUTOFMEMORY && open.hResource == consumer && f.io.images.size() == 1);
+      CHECK(f.legacy.surfaces == source && !source->next);
+      CHECK(t.pfnOpenResource(device, &open) == S_OK);
+      auto *opened = static_cast<Surface *>(open.hResource);
+      CHECK(opened != source && opened->texture && opened->levels == 1 && opened->target &&
+            opened->externallyWritable && !opened->lockable && opened->colorFormat == color_format(format));
+      CHECK(t.pfnSetTexture(device, 0, opened) == S_OK);
+      D3D10DDI_HSHADERRESOURCEVIEW view{};
+      if (color_srgb_format(opened->format) != DXGI_FORMAT_UNKNOWN)
+         CHECK(texture_view(opened, true, &view) == S_OK && opened->srgbReady);
+      CHECK(texture_target_view(opened, 0) == S_OK && opened->texture[0].colorView);
+      CHECK(t.pfnDestroyResource(device, source) == S_OK && f.legacy.sampled[0] == opened && f.io.images.size() == 1);
+      CHECK(t.pfnDestroyResource(device, opened) == S_OK && !f.legacy.sampled[0] && f.io.images.empty());
+      CHECK(f.io.imageCreates == f.io.imageDestroys && f.io.viewCreates == f.io.viewDestroys);
+   }
+   std::puts("PASS: legacy9 shared texture runtime handle/layout, reopen SRV/RTV, failed view cleanup and independent wrapper lifetime (CPU model, no shared GPU pixels)");
+}
+
 void native_color_formats()
 {
    for (const auto &format : color_formats) for (UINT dim = 0; dim < 3; ++dim) {
@@ -3497,6 +3565,7 @@ void legacy9_shader_ddi_contracts()
    native_depth_states();
    native_mrt_outputs();
    native_render_target_textures();
+   native_shared_textures();
    native_color_formats();
    native_compressed_updates();
    CHECK(destroys == creates);

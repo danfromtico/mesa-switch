@@ -123,16 +123,31 @@ HRESULT texture_target_view(Surface *surface, UINT subresource)
    return S_OK;
 }
 
+HRESULT open_texture_view(Surface *surface)
+{
+   // Shared D3D9 render-target textures have one level and no lockable mirror.
+   // Reuse the opened allocation; creating a fresh texture would lose aliasing.
+   surface->levels = 1;
+   surface->texture.reset(new (std::nothrow) TextureLevel[1]());
+   if (!surface->texture) return E_OUTOFMEMORY;
+   auto &level = surface->texture[0];
+   level.width = surface->width; level.height = surface->height;
+   level.pitch = surface->width * surface->pixelBytes();
+   level.cpuCurrent = false;
+   return create_view(surface, surface->format, surface->view);
+}
+
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable)
 {
    D3DDDI_RESOURCEFLAGS allowed{};
    allowed.CpuOptimized = allowed.Texture = allowed.CubeMap = allowed.Volume = allowed.Dynamic = allowed.HintStatic = allowed.WriteOnly = allowed.NotLockable = 1;
-   allowed.RenderTarget = allowed.DiscardRenderTarget = 1;
+   allowed.RenderTarget = allowed.DiscardRenderTarget = allowed.SharedResource = 1;
    if (displayable || (args->Flags.Value & ~allowed.Value) ||
        args->MultisampleType != D3DDDIMULTISAMPLE_NONE || args->MultisampleQuality)
       return D3DERR_NOTAVAILABLE;
    const bool system = args->Pool == D3DDDIPOOL_SYSTEMMEM || args->Pool == D3DDDIPOOL_STAGINGMEM;
    const bool target = args->Flags.RenderTarget;
+   const bool shared = args->Flags.SharedResource;
    if ((target && (system || args->Flags.Volume || args->Flags.Dynamic)) ||
        (args->Flags.DiscardRenderTarget && !target)) return D3DERR_NOTAVAILABLE;
    if (!system && args->Pool != D3DDDIPOOL_VIDEOMEMORY && args->Pool != D3DDDIPOOL_LOCALVIDMEM &&
@@ -144,6 +159,10 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
        (description->format == DXGI_FORMAT_B4G4R4A4_UNORM && !dev->slot.state->caps->formatA4R4G4B4))
       return D3DERR_NOTAVAILABLE;
    const DXGI_FORMAT format = description->format;
+   if (shared && (system || !target || args->Flags.CubeMap || args->Flags.Volume ||
+       args->MipLevels != 1 || args->SurfCount != 1 || shared_color_format(format) != description))
+      return D3DERR_NOTAVAILABLE;
+   if (shared && !args->hResource) return E_INVALIDARG;
    const auto *nativeFormat = format_info(format);
    const UINT texelBytes = nativeFormat->bytes, block = (nativeFormat->flags & FMT_BC) ? 4 : 1;
    if (block > 1 && (!dev->slot.state->caps->textureCompressionBC ||
@@ -172,6 +191,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    surface->system = system;
    surface->cube = cube;
    surface->volume = volume;
+   surface->externallyWritable = shared;
    surface->texture.reset(new (std::nothrow) TextureLevel[count]());
    if (!surface->texture) return E_OUTOFMEMORY;
 
@@ -225,16 +245,17 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
       desc.ResourceDimension = volume ? D3D10DDIRESOURCE_TEXTURE3D : cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
       // Both linear and sRGB views must be legal on sampled-only images too.
       // The common typeless family enables mutable format creation explicitly.
-      desc.Format = color_resource_format(format);
+      desc.Format = shared ? format : color_resource_format(format);
       desc.Usage = D3D10_DDI_USAGE_DEFAULT;
       desc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE;
       if (target) desc.BindFlags |= D3D10_DDI_BIND_RENDER_TARGET;
+      if (shared) desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
       desc.SampleDesc.Count = 1;
       desc.ArraySize = cube ? texture_cube_faces : 1;
       desc.MipLevels = surface->levels;
       desc.pMipInfoList = mips.data();
       desc.pInitialDataUP = initial.data();
-      dev->graphics.pfnCreateResource(dev->handle(), &desc, surface->resource(), {});
+      dev->graphics.pfnCreateResource(dev->handle(), &desc, surface->resource(), {shared ? args->hResource : nullptr});
       if (FAILED(dev->error)) return dev->error;
       if (FAILED(create_view(surface.get(), format, surface->view))) {
          dev->graphics.pfnDestroyResource(dev->handle(), surface->resource());

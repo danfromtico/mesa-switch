@@ -53,7 +53,7 @@ HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool 
 HRESULT finish_surface(std::unique_ptr<Surface> &res, HANDLE &output)
 {
    LegacyDevice *dev = res->owner;
-   if (res->target) {
+   if (res->target && !res->texture) {
       D3D10DDIARG_CREATERENDERTARGETVIEW view{};
       view.hDrvResource = res->resource();
       view.Format = res->format;
@@ -248,6 +248,7 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    if (!h || !args || !args->hResource || !args->hKMResource || !args->pOpenAllocationInfo2) return E_INVALIDARG;
    if (args->NumAllocations != 1 || args->Flags.Value) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
    std::unique_ptr<Surface> res(new (std::nothrow) Surface{});
    if (!res) return E_OUTOFMEMORY;
    res->owner = dev;
@@ -263,17 +264,108 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    dev->graphics.pfnOpenResource(dev->handle(), &open, res->resource(), {args->hResource});
    if (FAILED(dev->error)) return dev->error;
    auto *image = R(res->resource());
-   if (image->mips != 1 || image->arraySize != 1 ||
-       (image->format != DXGI_FORMAT_B8G8R8A8_UNORM && image->format != DXGI_FORMAT_B8G8R8X8_UNORM)) {
+   const bool texture = args->PrivateDriverDataSize && !image->primary &&
+      (image->bind & D3D10_DDI_BIND_SHADER_RESOURCE) != 0;
+   const auto *description = shared_color_format(image->format);
+   if (image->mips != 1 || image->arraySize != 1 || !description ||
+       (texture && !(image->bind & D3D10_DDI_BIND_RENDER_TARGET)) ||
+       (!texture && image->format != DXGI_FORMAT_B8G8R8A8_UNORM && image->format != DXGI_FORMAT_B8G8R8X8_UNORM)) {
       dev->graphics.pfnDestroyResource(dev->handle(), res->resource());
       return D3DERR_NOTAVAILABLE;
    }
    res->width = image->width;
    res->height = image->height;
    res->format = image->format;
-   res->colorFormat = color_format(image->format == DXGI_FORMAT_B8G8R8A8_UNORM ? D3DDDIFMT_A8R8G8B8 : D3DDDIFMT_X8R8G8B8);
+   res->colorFormat = description;
    res->target = (image->bind & D3D10_DDI_BIND_RENDER_TARGET) != 0;
+   if (texture) {
+      const HRESULT hr = open_texture_view(res.get());
+      if (FAILED(hr)) {
+         dev->graphics.pfnDestroyResource(dev->handle(), res->resource());
+         return hr;
+      }
+   }
    return finish_surface(res, args->hResource);
+}
+
+Surface *find_surface(LegacyDevice *dev, HANDLE handle)
+{
+   for (auto *res = dev->surfaces; res; res = res->next)
+      if (res == handle) return res;
+   return nullptr;
+}
+
+Resource *resident_storage(Surface *res)
+{
+   // CPU-only textures and buffers not yet uploaded have no constructed
+   // common Resource. A residency query must not allocate or upload them.
+   if ((res->texture && res->system) || (res->isBuffer() && !res->bufferUpload.ready))
+      return nullptr;
+   return R(res->resource());
+}
+
+HRESULT APIENTRY query_residency(HANDLE h, const D3DDDIARG_QUERYRESOURCERESIDENCY *args)
+{
+   if (!h || !args || (args->NumResources && !args->pHandleList)) return E_INVALIDARG;
+   auto *legacy = static_cast<LegacyDevice *>(h);
+   auto *dev = legacy->slot.state;
+   DeviceDdiScope scope(dev);
+   if (FAILED(dev->lost)) return dev->lost;
+   // Validate the entire list before callbacks, including entries following
+   // an evicted allocation. Handles from another device are not accepted.
+   for (UINT i = 0; i < args->NumResources; ++i)
+      if (!find_surface(legacy, args->pHandleList[i])) return E_INVALIDARG;
+   HRESULT result = S_OK;
+   for (UINT i = 0; i < args->NumResources; ++i) {
+      auto *res = resident_storage(find_surface(legacy, args->pHandleList[i]));
+      D3DDDI_RESIDENCYSTATUS status = res ? D3DDDI_RESIDENCYSTATUS_RESIDENTINGPUMEMORY :
+                                         D3DDDI_RESIDENCYSTATUS_RESIDENTINSHAREDMEMORY;
+      auto *owner = res ? resource_runtime(res) : nullptr;
+      // Private NVK allocations retain residency throughout their lifetime.
+      // Runtime-owned/shared storage can be evicted; ask its real allocation.
+      if (owner) {
+         const D3DKMT_HANDLE allocation = runtime_allocation(owner);
+         if (!allocation) return D3DDDIERR_DEVICEREMOVED;
+         if (!dev->kt.pfnQueryResidencyCb) return D3DERR_NOTAVAILABLE;
+         D3DDDICB_QUERYRESIDENCY query{};
+         query.NumAllocations = 1; query.HandleList = &allocation; query.pResidencyStatus = &status;
+         const HRESULT hr = dev->kt.pfnQueryResidencyCb(dev->hRTDevice.handle, &query);
+         if (FAILED(hr)) return hr;
+      }
+      switch (status) {
+      case D3DDDI_RESIDENCYSTATUS_NOTRESIDENT: result = S_NOT_RESIDENT; break;
+      case D3DDDI_RESIDENCYSTATUS_RESIDENTINSHAREDMEMORY:
+         if (result == S_OK) result = S_RESIDENT_IN_SHARED_MEMORY;
+         break;
+      case D3DDDI_RESIDENCYSTATUS_RESIDENTINGPUMEMORY: break;
+      default: return E_FAIL;
+      }
+   }
+   return result;
+}
+
+HRESULT APIENTRY set_priority(HANDLE h, const D3DDDIARG_SETPRIORITY *args)
+{
+   if (!h || !args) return E_INVALIDARG;
+   auto *legacy = static_cast<LegacyDevice *>(h);
+   auto *dev = legacy->slot.state;
+   DeviceDdiScope scope(dev);
+   if (FAILED(dev->lost)) return dev->lost;
+   auto *surface = find_surface(legacy, args->hResource);
+   if (!surface) return E_INVALIDARG;
+   auto *res = resident_storage(surface);
+   auto *owner = res ? resource_runtime(res) : nullptr;
+   // No eviction order exists for CPU stores or lifetime-resident NVK memory.
+   // The runtime maintains the application's hint; do not manufacture storage.
+   if (!owner) return S_OK;
+   const D3DKMT_HANDLE allocation = runtime_allocation(owner);
+   if (!allocation) return D3DDDIERR_DEVICEREMOVED;
+   if (!dev->kt.pfnSetPriorityCb) return D3DERR_NOTAVAILABLE;
+   resource_slice_detach(res);
+   if (FAILED(dev->lost)) return dev->lost;
+   D3DDDICB_SETPRIORITY priority{};
+   priority.NumAllocations = 1; priority.HandleList = &allocation; priority.pPriorities = &args->Priority;
+   return dev->kt.pfnSetPriorityCb(dev->hRTDevice.handle, &priority);
 }
 
 static HRESULT bind_color_targets(LegacyDevice *dev, const std::array<Surface *, max_render_targets> &targets,
@@ -1036,6 +1128,8 @@ void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnTexBlt1 = texture_blt;
    table->pfnVolBlt1 = volume_blt;
    table->pfnOpenResource = open_resource;
+   table->pfnQueryResourceResidency = query_residency;
+   table->pfnSetPriority = set_priority;
    table->pfnUpdateSubresourceUP = update_subresource;
    table->pfnDestroyResource = destroy_resource;
    table->pfnLock = lock_surface;

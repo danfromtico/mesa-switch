@@ -1,0 +1,52 @@
+{
+  "parent": "c401e2d24609b481abb5021b5b0a69399dc5c820",
+  "source_content": "c872ea7c746679a12998fc2c33454ea48e985bde28fd334809d4f6ea3c1a35c8",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/ex-resources-v2-source.json",
+    "sha256": "61d7b71b8633060904e0a83f4a1d297c7a6a0069b524344c638bf2da9411fb08"
+  },
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/ex-resources-v2-qualified.json",
+    "sha256": "11291600b9d80c08a57db59e0f787ac77f16cf4e16526720d66f24ddbf98a065"
+  },
+  "full_artifact_hashes": 45,
+  "pe_images": 21,
+  "shader_host_reused_unchanged": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-io-host-dev-v5/manifest.json",
+      "sha256": "4ad297ff1c096e8f11cddd4da6f756341b09265360ba2fb167f17453d07e4232"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-io-host-asan-v1/manifest.json",
+      "sha256": "28773ece4f2abc9928536394b31663099b3f2461bd4e995a41197738d77dbe85"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-app-host-v1/manifest.json",
+      "sha256": "7244e3ab4820aeceab54da2a88c0108193f59b84c23dd5ba28c88710f168733d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-app-host-asan-v1/manifest.json",
+      "sha256": "9b4e8e7c8cc0fd758aceafc77ece1796846f83375a4421f32b03b4c2af0f0d26"
+    }
+  ],
+  "changes": [
+    "D3D9 residency validates owned handles and uses actual runtime allocation query callbacks; CPU-only stores report shared memory and private NVK allocations retain lifetime residency. Aggregate evicted/shared/accessible status; propagate loss, callback and malformed-status failures.",
+    "Priority forwards the exact shared allocation and priority to WDDM; CPU-only and lifetime-resident private storage need no eviction order or allocation.",
+    "Shared single-level non-MSAA 2D render-target textures use existing WDDM runtime owners, linear BGRA/RGBA and versioned tiled R10/R16F storage; typed format metadata preserves reopen identity. Five unambiguous layouts, no swizzled/opaque aliases.",
+    "Open reconstructs native SRV and lazy RTV over the actual opened allocation; failed view creation destroys the opened common Resource. Standard primary/shadow opens remain standalone.",
+    "Existing shared tiled ownership implementation accepts native D3D9 for non-displayable sharing; displayable interface guards unchanged. CPU common-owner controls additionally cover native D3D9."
+  ],
+  "shared_constraints": "DEFAULT video memory, render-target use, 2D, one mip, one sample, no dynamic/cube/volume. Formats X8R8G8B8,A8R8G8B8,A8B8G8R8,A2B10G10R10,A16B16G16R16F. Other sharing requests rejected explicitly.",
+  "primary_references": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_queryresidencycb",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_setpriority",
+    "https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3ddevice9ex-checkresourceresidency",
+    "https://learn.microsoft.com/en-us/windows/win32/direct3darticles/surface-sharing-between-windows-graphics-apis"
+  ],
+  "first_build_failure": "v1 stopped in test callback: PFND3DDDI_SETPRIORITYCB requires non-const parameter. Corrected fixture signature only; retained original failed output.",
+  "windows_cpu": "running ex-resources-v2; collect existing invocation, never replay",
+  "gpu_execution": false,
+  "candidate_staged": false,
+  "promoted": false,
+  "published": false
+}
