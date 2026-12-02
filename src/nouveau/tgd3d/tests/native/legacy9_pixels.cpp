@@ -197,7 +197,7 @@ struct Run {
       require(saved && written == size, "save pixel artifact");
    }
    void read(const std::string &name, const std::array<BYTE,4> &expected, const RECT *inside = nullptr,
-             const std::array<BYTE,4> &outside = {0,0,0,0}) {
+             const std::array<BYTE,4> &outside = {0,0,0,0}, UINT compareMask = 15) {
       D3DDDIARG_LOCK lock{}; lock.hResource = target; lock.Flags.ReadOnly = 1;
       check(api.pfnLock(device, &lock), "readback lock"); lockedResource = target;
       require(lock.pSurfData && lock.Pitch >= 32 * 4, "readback layout");
@@ -209,14 +209,15 @@ struct Run {
          for (UINT x = 0; x < 32; ++x) {
             const auto &value = !inside || (LONG(x) >= inside->left && LONG(x) < inside->right &&
                LONG(y) >= inside->top && LONG(y) < inside->bottom) ? expected : outside;
-            for (UINT c = 0; c < 4; ++c) mismatches += std::abs(int(row[4*x+c]) - int(value[bgra[c]])) > 1;
+            for (UINT c = 0; c < 4; ++c)
+               if (compareMask & (1u << bgra[c])) mismatches += std::abs(int(row[4*x+c]) - int(value[bgra[c]])) > 1;
          }
       }
       D3DDDIARG_UNLOCK unlock{}; unlock.hResource = target;
       check(api.pfnUnlock(device, &unlock), "readback unlock"); lockedResource = nullptr;
       save(name+".bgra",image.data(),DWORD(image.size()));
-      std::printf("pixels\t%s\t32x32\tRGBA=%u,%u,%u,%u\tmismatches=%u\n", name.c_str(),
-         expected[0],expected[1],expected[2],expected[3],mismatches);
+      std::printf("pixels\t%s\t32x32\tRGBA=%u,%u,%u,%u\tcompare-mask=%u\tmismatches=%u\n", name.c_str(),
+         expected[0],expected[1],expected[2],expected[3],compareMask,mismatches);
       require(!mismatches, "GPU pixel mismatch");
       ++images;
    }
@@ -942,9 +943,124 @@ static void bias_pixels(Run &r) {
    bias(0);bind(nullptr);
 }
 
+static void mrt_pixels(Run &r) {
+   auto &a=r.api;const HANDLE d=r.device;const unsigned firstImage=r.images;
+   using Color=std::array<BYTE,4>;using Colors=std::array<Color,4>;
+   const Colors colors{{{64,128,192,255},{32,96,160,224},{16,80,144,208},{48,112,176,240}}};
+   const Colors alternate{{{192,128,64,255},{160,96,32,224},{144,80,16,208},{176,112,48,240}}};
+   const auto uniform=[](Color c){return Colors{c,c,c,c};};
+   const auto argb=[](Color c){return UINT(c[3])<<24|UINT(c[0])<<16|UINT(c[1])<<8|c[2];};
+   D3DCAPS9 caps{};D3DDDIARG_GETCAPS query{};query.Type=D3DDDICAPS_GETD3D9CAPS;query.DataSize=sizeof(caps);query.pData=&caps;
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&query),"MRT caps");
+   require(caps.NumSimultaneousRTs==4 && (caps.PrimitiveMiscCaps&D3DPMISCCAPS_INDEPENDENTWRITEMASKS),"four targets with independent masks");
+   const auto surface=[&](D3DDDIFORMAT format,UINT width=32) {
+      D3DDDI_SURFACEINFO info{};info.Width=width;info.Height=32;info.Depth=1;
+      D3DDDIARG_CREATERESOURCE2 create{};create.Format=format;create.Pool=D3DDDIPOOL_VIDEOMEMORY;
+      if(format==D3DDDIFMT_D24S8) create.Flags.ZBuffer=1;else create.Flags.RenderTarget=1;
+      create.SurfCount=create.MipLevels=1;create.pSurfList=&info;check(a.pfnCreateResource2(d,&create),"MRT resource");
+      r.resources.push_back(create.hResource);return create.hResource;
+   };
+   std::array<HANDLE,4> targets{};
+   const auto bind=[&](UINT index,HANDLE handle) {
+      D3DDDIARG_SETRENDERTARGET target{};target.RenderTargetIndex=index;target.hRenderTarget=handle;
+      return a.pfnSetRenderTarget(d,&target);
+   };
+   for(UINT i=0;i<4;++i) {targets[i]=surface(D3DDDIFMT_A8R8G8B8);check(bind(i,targets[i]),"MRT bind");}
+   r.target=targets[0];
+   const auto viewport=[&](UINT width){const D3DDDIARG_VIEWPORTINFO v{0,0,width,32};check(a.pfnSetViewport(d,&v),"MRT viewport");};viewport(32);
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SCISSORTESTENABLE,FALSE);
+   r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);
+   const D3DDDIRENDERSTATETYPE maskStates[]{D3DDDIRS_COLORWRITEENABLE,D3DDDIRS_COLORWRITEENABLE1,D3DDDIRS_COLORWRITEENABLE2,D3DDDIRS_COLORWRITEENABLE3};
+   const auto masks=[&](UINT value){for(auto state:maskStates) r.state(state,value);};masks(15);
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0x02000001,0x800f0801,0xa0e40001,
+      0x02000001,0x800f0802,0xa0e40002,0x02000001,0x800f0803,0xa0e40003,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vc{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER pc{sizeof(ps)};
+   check(a.pfnCreateVertexShaderFunc(d,&vc,vs),"MRT VS");r.vertexShaders.push_back(vc.ShaderHandle);
+   check(a.pfnCreatePixelShader(d,&pc,ps),"MRT four-output PS");r.pixelShaders.push_back(pc.ShaderHandle);
+   check(a.pfnSetVertexShaderFunc(d,vc.ShaderHandle),"MRT bind VS");check(a.pfnSetPixelShader(d,pc.ShaderHandle),"MRT bind PS");
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"MRT declaration");
+   r.declarations.push_back(decl.ShaderHandle);check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"MRT bind declaration");
+   const auto constants=[&](const Colors &values) {
+      FLOAT v[16];for(UINT i=0;i<4;++i) for(UINT c=0;c<4;++c) v[4*i+c]=values[i][c]/255.f;
+      const D3DDDIARG_SETPIXELSHADERCONST set{0,4};check(a.pfnSetPixelShaderConst(d,&set,v),"MRT colors");
+   };
+   const auto draw=[&](float z=.5f) {
+      FLOAT v[][4]{{-1,-1,z,1},{-1,3,z,1},{3,-1,z,1}};const D3DDDIARG_SETSTREAMSOURCEUM stream{0,16};
+      check(a.pfnSetStreamSourceUm(d,&stream,v),"MRT vertices");D3DDDIARG_DRAWPRIMITIVE p{};p.PrimitiveType=D3DPT_TRIANGLELIST;p.PrimitiveCount=1;
+      return a.pfnDrawPrimitive(d,&p,nullptr);
+   };
+   const auto paint=[&](){check(draw(),"MRT draw");};
+   const RECT full{0,0,32,32},left{0,0,16,32};
+   const auto clear=[&](Color color,UINT flags=D3DCLEAR_TARGET,const RECT *area=nullptr,UINT count=1) {
+      D3DDDIARG_CLEAR c{};c.Flags=flags;c.FillColor=argb(color);c.FillDepth=.25f;c.FillStencil=0;
+      return a.pfnClear(d,&c,count,area?area:count?&full:nullptr);
+   };
+   const auto reads=[&](const std::string &name,const Colors &expected,const RECT *inside=nullptr,Color outside=Color{},int opaque=-1) {
+      for(UINT i=0;i<4;++i) if(targets[i]) {r.target=targets[i];r.read(name+"-rt"+std::to_string(i),expected[i],inside,outside,int(i)==opaque?7:15);}
+      r.target=targets[0];
+   };
+   const auto drop=[&](HANDLE handle){check(a.pfnDestroyResource(d,handle),"MRT resource destruction");r.resources.erase(std::remove(r.resources.begin(),r.resources.end(),handle),r.resources.end());};
+   const Color base{64,32,16,128},second{20,40,60,80},black{};
+   check(clear(base),"MRT clear");reads("mrt-clear",uniform(base));
+   constants(colors);paint();reads("mrt-cold",colors);paint();reads("mrt-warm",colors);
+   constants(alternate);paint();reads("mrt-constant-update",alternate);
+   check(clear(base),"MRT mask setup");constants(colors);Colors masked=uniform(base);
+   for(UINT i=0;i<4;++i) {r.state(maskStates[i],1u<<i);masked[i][i]=colors[i][i];}
+   paint();reads("mrt-masks",masked);
+   check(clear(second),"MRT clear ignores masks");reads("mrt-clear-ignores-masks",uniform(second));masks(15);
+   check(clear(black),"MRT partial setup");const Color partial{16,32,48,64};check(clear(partial,D3DCLEAR_TARGET,&left),"MRT partial clear");
+   reads("mrt-partial",uniform(partial),&left,black);
+   viewport(16);check(bind(3,targets[3]),"MRT secondary rebind");check(clear({255,255,255,255},8|D3DCLEAR_TARGET,nullptr,0),"MRT computed clear");
+   reads("mrt-computed",uniform({255,255,255,255}),&left,black);viewport(32);
+   check(clear(base),"MRT hole setup");check(bind(1,nullptr),"MRT hole");check(clear(black),"MRT hole clear");paint();
+   Colors hole=colors;hole[1]=base;reads("mrt-hole",hole);check(bind(1,targets[1]),"MRT restore hole");
+   constants(alternate);paint();reads("mrt-hole-restored",alternate);
+   require(bind(2,targets[0])==D3DERR_INVALIDCALL && bind(4,targets[2])==E_INVALIDARG && bind(1,(HANDLE)(uintptr_t)1)==E_INVALIDARG,"MRT invalid bindings");
+   constants(colors);paint();reads("mrt-rejected-binding",colors);
+   D3DDDIARG_LOCK lock{};lock.hResource=targets[3];lock.Flags.ReadOnly=1;check(a.pfnLock(d,&lock),"MRT lock bound target");r.lockedResource=targets[3];
+   require(draw()==D3DERR_INVALIDCALL && clear(black)==E_INVALIDARG,"MRT locked draw and clear rejection");
+   D3DDDIARG_UNLOCK unlock{};unlock.hResource=targets[3];check(a.pfnUnlock(d,&unlock),"MRT unlock");r.lockedResource=nullptr;
+   reads("mrt-locked-rejected",colors);
+   HANDLE small=surface(D3DDDIFMT_A8R8G8B8,16);check(bind(1,small),"MRT undersized binding");require(draw()==D3DERR_INVALIDCALL,"MRT mismatched draw rejected");
+   check(bind(1,targets[1]),"MRT dimension restore");reads("mrt-size-rejected",colors);
+   check(bind(0,nullptr),"MRT detach RT0");require(draw()==D3DERR_INVALIDCALL,"MRT requires RT0");check(bind(0,targets[0]),"MRT restore RT0");
+   constants(alternate);paint();reads("mrt-rt0-restored",alternate);
+   r.state(D3DDDIRS_ALPHABLENDENABLE,TRUE);r.state(D3DDDIRS_SRCBLEND,D3DBLEND_ONE);r.state(D3DDDIRS_DESTBLEND,D3DBLEND_ONE);
+   r.state(D3DDDIRS_SEPARATEALPHABLENDENABLE,FALSE);constants(colors);check(clear(second),"MRT blend setup");paint();Colors blended=colors;
+   for(UINT i=0;i<4;++i) for(UINT c=0;c<4;++c) blended[i][c]=BYTE(std::min(255,INT(colors[i][c])+second[c]));
+   reads("mrt-additive",blended);
+   r.state(D3DDDIRS_SEPARATEALPHABLENDENABLE,TRUE);r.state(D3DDDIRS_SRCBLENDALPHA,D3DBLEND_ZERO);r.state(D3DDDIRS_DESTBLENDALPHA,D3DBLEND_ONE);
+   check(clear(second),"MRT separate alpha setup");paint();for(auto &color:blended) color[3]=second[3];reads("mrt-separate-alpha",blended);
+   HANDLE original=targets[2];targets[2]=surface(D3DDDIFMT_X8R8G8B8);check(bind(2,targets[2]),"MRT opaque attachment");
+   r.state(D3DDDIRS_SEPARATEALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SRCBLEND,D3DBLEND_DESTALPHA);r.state(D3DDDIRS_DESTBLEND,D3DBLEND_ZERO);
+   check(clear({0,0,0,64}),"MRT opaque setup");paint();Colors opaque=colors;
+   for(UINT i=0;i<4;++i) if(i!=2) for(UINT c=0;c<4;++c) opaque[i][c]=BYTE(std::lround(colors[i][c]*64.f/255));
+   reads("mrt-opaque-destination",opaque,nullptr,black,2);targets[2]=original;check(bind(2,original),"MRT restore alpha attachment");
+   r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);HANDLE depth=surface(D3DDDIFMT_D24S8);
+   const D3DDDIARG_SETDEPTHSTENCIL ds{depth};check(a.pfnSetDepthStencil(d,&ds),"MRT depth");
+   check(clear(black,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER|D3DCLEAR_STENCIL),"MRT all-plane clear");
+   r.state(D3DDDIRS_ZENABLE,TRUE);r.state(D3DDDIRS_ZWRITEENABLE,TRUE);r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);paint();reads("mrt-depth-rejected",uniform(black));
+   r.state(D3DDDIRS_ZFUNC,D3DCMP_GREATER);paint();reads("mrt-depth-passed",colors);
+   r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,TRUE);r.state(D3DDDIRS_STENCILFUNC,D3DCMP_EQUAL);r.state(D3DDDIRS_STENCILREF,7);
+   check(clear(black),"MRT stencil setup");paint();reads("mrt-stencil-rejected",uniform(black));
+   r.state(D3DDDIRS_STENCILFUNC,D3DCMP_ALWAYS);r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_REPLACE);masks(0);paint();
+   masks(15);r.state(D3DDDIRS_STENCILFUNC,D3DCMP_EQUAL);paint();reads("mrt-stencil-passed",colors);
+   drop(depth);check(clear(black),"MRT after depth destruction");paint();reads("mrt-depth-destroyed",colors);
+   check(clear(black),"MRT pending destruction setup");constants(alternate);paint();drop(targets[2]);targets[2]=nullptr;
+   reads("mrt-target-destroyed",alternate);
+   drop(targets[0]);targets[0]=nullptr;require(draw()==D3DERR_INVALIDCALL,"destroyed RT0 rejects draw");
+   targets[0]=surface(D3DDDIFMT_A8R8G8B8);check(bind(0,targets[0]),"MRT new RT0");constants(colors);paint();reads("mrt-rt0-recreated",colors);
+   targets[2]=surface(D3DDDIFMT_A8R8G8B8);check(bind(2,targets[2]),"MRT new RT2");constants(alternate);paint();reads("mrt-rt2-recreated",alternate);
+   for(UINT i=1;i<4;++i) check(bind(i,nullptr),"MRT final secondary detach");
+   r.target=targets[0];constants(colors);paint();r.read("mrt-single-restored",colors[0]);
+   require(r.images-firstImage==99,"MRT image count");
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
@@ -952,21 +1068,23 @@ int wmain(int argc, wchar_t **argv) {
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
    const bool depth=argc==4 && !lstrcmpW(argv[3],L"depth");
    const bool bias=argc==4 && !lstrcmpW(argv[3],L"bias");
+   const bool mrt=argc==4 && !lstrcmpW(argv[3],L"mrt");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (bias) {bias_pixels(run);depth_pixels(run);}
+      if (mrt) {mrt_pixels(run);depth_pixels(run);}
+      else if (bias) {bias_pixels(run);depth_pixels(run);}
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(mrt?225u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
