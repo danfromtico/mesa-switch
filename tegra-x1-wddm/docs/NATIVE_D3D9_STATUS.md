@@ -1025,6 +1025,28 @@ CPU boundary and shared-emitter tests cover supported formats, detach/rebind,
 negative/zero values, duplicate states, unsupported capability, packed/rejected/
 ordinary emission and public integer units. Complete ARM64, ARM64EC and x86 builds and Windows CPU suites pass,
 including 12,089 native shader-DDI assertions per ABI and the shared raster
-emitter checks. Hardware bias pixels remain pending. Semantics follow Microsoft
+emitter checks. The four-client hardware subset below also passes. Semantics follow Microsoft
 [Depth Bias](https://learn.microsoft.com/en-us/windows/win32/direct3d9/depth-bias)
 and the Vulkan [depth-bias computation](https://docs.vulkan.org/spec/latest/chapters/primsrast.html#primsrast-depthbias-computation).
+
+
+The bias client passes 178 images and six raw depth files per ABI (712 images
+and 24 depth files total) under one-time boot 140802. It covers positive/negative
+absolute offsets, slope and combined terms, format transitions, detach/rebind,
+zero restoration, duplicate and rejected states, fixed/programmed drawing and
+126 affected depth/stencil regressions. D16 numeric values are 40959/24576;
+D32F values are 0.625/0.3749999702, within the expected format precision.
+All four clients load the exact ARM64X/x86 UMD and ABI-specific NVK hashes and
+exit normally. Restoration passes at boot 140985 with the original selected
+owner baseline/permanent permission; 766 files are archived before cleaning
+the completed controller root. Candidate and valid caches remain.
+
+Before GPU execution, the Trial policy correctly rejected stale nested UMD
+hashes in the first package manifest. The device stayed closed at 140710 with
+no grant or reboot. Original metadata/package and failure receipts remain; the
+corrected nested metadata is verified against all actual files, then a distinct
+guarded continuation resumes from the already selected candidate. No boot
+policy or binary was bypassed/changed for this repair. A preceding local linker
+input-name check and transport argument-length failure are also retained.
+See the [bias closure receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/bias-gpu-batch-closed.json).
+Full Q35 ordinary runtime/game/promotion acceptance remains incomplete.
