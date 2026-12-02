@@ -34,6 +34,7 @@ def main():
     suite_options.add_argument('--fragment-state', action='store_true', help='run alpha-test/fog state and numeric IR references')
     suite_options.add_argument('--fixed-client', action='store_true', help='qualify fixed-stage GPU client cases and shaders')
     suite_options.add_argument('--point-state', action='store_true', help='run point-size and point-coordinate controls')
+    suite_options.add_argument('--point-client', action='store_true', help='qualify point GPU-client shaders and reference grids')
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[4]
     dependency = source / 'subprojects/dxbc-spirv'
@@ -42,7 +43,7 @@ def main():
         'tests/test-legacy9-shader-host.py', 'tgd3d_legacy9_constants.h', 'tgd3d_legacy9_buffer.h',
         'tgd3d_legacy9_texture.h', 'tgd3d_legacy9_multisample.h', 'tgd3d_legacy9_sampler.h', 'tgd3d_sampler.h')]
     suite = files[2]
-    if args.fixed_function or args.fragment_state or args.fixed_client or args.point_state:
+    if args.fixed_function or args.fragment_state or args.fixed_client or args.point_state or args.point_client:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_fixed.h']
     if args.fragment_state:
@@ -51,10 +52,13 @@ def main():
     if args.fixed_client:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_client_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h']
-    if args.point_state:
+    if args.point_state or args.point_client:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_point_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_point.h',
                   source / 'src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h']
+    if args.point_client:
+        suite = source / 'src/nouveau/tgd3d/tests/legacy9_point_client_host.cpp'
+        files += [suite, source / 'src/nouveau/tgd3d/tests/native/legacy9_point_cases.h']
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
     initial = {str(p.relative_to(source)): digest(p) for p in files}
     build = args.compiler_build.resolve()
@@ -94,7 +98,7 @@ def main():
             '-I' + str(source / 'src/nouveau/tgd3d'), files[1], suite, build / 'libdxbc_spv.a', '-o', out / 'contracts'])
         run('controls', [out / 'contracts', out])
         names = re.findall(r'^compiled (\S+) ', (out / 'controls.stdout').read_text(), re.M)
-        assert len(names) >= (3 if args.fragment_state or args.point_state else 37) and len(set(names)) == len(names), 'fixture output missing'
+        assert len(names) >= (3 if args.fragment_state or args.point_state or args.point_client else 37) and len(set(names)) == len(names), 'fixture output missing'
         for name in names:
             run('validate-' + name, [args.spirv_val, '--target-env', 'vulkan1.3', '--scalar-block-layout', out / (name + '.spv')])
         assert initial == {str(p.relative_to(source)): digest(p) for p in files}, 'inputs changed while testing'
@@ -102,7 +106,7 @@ def main():
     finally:
         (out / 'manifest.json').write_text(json.dumps({
             'status': status, 'mode': 'ASan+UBSan' if args.sanitize else 'optimized CPU controls',
-            'suite': 'point states' if args.point_state else 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
+            'suite': 'point GPU client' if args.point_client else 'point states' if args.point_state else 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
             'validation': 'Native host translation and SPIR-V validation only; not Windows/DDI/GPU/rendering/FPS acceptance',
             'leak_detection': 'disabled; unsupported by macOS ASan',
             'source_files': initial, 'compiler_build': str(build), 'compiler_options': options,

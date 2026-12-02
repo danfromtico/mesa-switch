@@ -1660,6 +1660,33 @@ fixes. The original failed run and intermediate pre-depth-clipping run are kept.
 Native DDI controls cover topology/count, point flags across triangle transitions,
 state/map failure/retry, unchanged resident data, PSIZE layouts and indexed-point
 rejection. They are compiled in the three ABI targets, not Windows-executed.
-Point GPU cases still need to join the existing combined client. No device access,
+Point GPU cases have now joined the existing combined client (see below). No device access,
 full ARM64X assembly, GPU acceptance, ordinary runtime result or publication is
 claimed. Lines/LASTPIXEL and the remaining full Q35 scope continue locally.
+
+## Point GPU client — local preparation (2026-12-02)
+
+The existing `fixed-fragment` batch now contains 336 images per client, adding
+42 point cases and three point/triangle transitions to the previous 291. It uses
+the original resident vertex data and checks every pixel against a saved BGRA
+reference grid. Cases cover state and per-vertex sizes, zero sizes, clamps,
+VS1/2/3 PSIZE, depth and homogeneous clipping, partial viewport overlap,
+fractional sizes, fixed and SM1/2/3 sprite coordinates, and multiple texture
+stages. The triangle transition checks that a zero point size and sprite state
+do not affect triangle coverage or texture coordinates.
+
+[Local qualification](q35-point-client-20261202/local.json) records four client
+builds, full file hashes and PE/ARM64EC metadata. The point host runs each validate
+20 shader/link fixtures, 54,926 checks and 50 numerical IR oracles; the existing
+fixed client was also checked against shader ABI3 (91 fixtures, 19,667 checks,
+82 numerical oracles). Optimized and ASan/UBSan runs have identical SPIR-V, IR
+and point reference grids. These references describe expected output; no GPU
+rasterization, Windows execution, ordinary-runtime behavior or performance has
+been measured. Production driver source remains the point implementation at
+`9ba43a9577ff7b9bf274ce25f416b25442828503`.
+
+The device qualifier must accept `RGBA=grid` and the additional `.reference.bgra`
+files. Final full ARM64X assembly and four-entry execution remain pending until
+this chat receives device access again. No device call, staging, promotion or
+publication was performed. Continue with line topology and LASTPIXEL locally;
+the full Q35 goal remains open.

@@ -1,0 +1,133 @@
+{
+  "driver_commit": "9ba43a9577ff7b9bf274ce25f416b25442828503",
+  "driver_source_content": "ba9486e51f24814151cfae41dc0072c957a881f62a1f5598e617c0756942ce5f",
+  "driver_sources_unchanged": true,
+  "client_source_content": "5e9243a02cd8a1b117f43893d45f0bc66776d3c3d01a189c488db94f795477a8",
+  "client_changed_files": {
+    "src/nouveau/tgd3d/tests/legacy9_point_client_host.cpp": "e7f6678919f19868e304557ac45fa51259ed8112f331d8cd8baa53760bd51ff5",
+    "src/nouveau/tgd3d/tests/legacy9_point_host.cpp": "f594c1b6c06fca3b5e1fb0f9c4cec4c9fa9e698d7c5709eb6347ab15910e607a",
+    "src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp": "2f95a21c79e5a8178833761667b275af2c3207ac7252a74e09a2175f768eab69",
+    "src/nouveau/tgd3d/tests/native/legacy9_point_cases.h": "5258366ef2d56bf51d9eb4cdcbd4a02f485cf2b83c3d1686823f30f5d816e76b",
+    "src/nouveau/tgd3d/tests/test-legacy9-shader-host.py": "b659f070c7e56d249e8e2f295817927fee949d0f2c6f231ff1b0c201fdf58297"
+  },
+  "builds": [
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-arm64-v1/build-result.json",
+        "sha256": "39e4245bc473008592fc5f15a2d9d856ad77b12417553eabd71c37655121f3fe"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-arm64-v1/legacy9-pixels.exe",
+        "sha256": "9d9ba80927d491b520336f8977ac3b2228480bdd215363a989b1a5befd148a50"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-arm64-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "34f4100adb4cd0213468fb1ad02596260bbdb93d191430b04e8c2c325b18dad6"
+      },
+      "raw_machine": "0xaa64",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 4.391110458003823
+    },
+    {
+      "abi": "x64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-x64-v1/build-result.json",
+        "sha256": "a644216984e8a9a2c86c50ec02e069286de80bd07ba7a8a3291c0251c031fed3"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-x64-v1/legacy9-pixels.exe",
+        "sha256": "7b848c6e4391ec6797bc7a36242edb9a4f894ffcb6c2caafc0ef492cd6e4c3e6"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-x64-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "2844d00620439d502f5bf34ce92f630616ba5a2479023e514a1d88bf1c6f0d0c"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 4.4225562090286985
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-arm64ec-v1/build-result.json",
+        "sha256": "e58503cfdb9738aefa1cb126bbd974f535e2f4bd6b3f12e0914095932b6e0944"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-arm64ec-v1/legacy9-pixels.exe",
+        "sha256": "3a3e6a4db05e367abe9f3945c68dbad2b1bbbc3c527a99be1ad7cef6f82382e6"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-arm64ec-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "7672a5922d89d8c1b723b7c29be26491195dacae6954b49e7ebbcbc09f48c5d5"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": true,
+      "elapsed_seconds": 4.426217625034042
+    },
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-x86-v1/build-result.json",
+        "sha256": "26884a808d69cbb1912b0cfdd3446f2395cc14c79e99706194fa0473a5034fa1"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-x86-v1/legacy9-pixels.exe",
+        "sha256": "9d86ca77c21dbc1286dd6549ebeb83113f1622f993cccd934e37eaca924380fa"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-x86-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "2c7f650b622edc4f16858fc182bb5a8fb6e3a4df53b50e9caceb53378f7e521b"
+      },
+      "raw_machine": "0x14c",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 3.834979042003397
+    }
+  ],
+  "host": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-host-v1/manifest.json",
+      "sha256": "e2a11ed7431d8cf9ef305eb3220dc7b1e70e189dc9df1440971f9ab17f9f89cc"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-host-asan-v1/manifest.json",
+      "sha256": "3e2624c3c91660fd3cf5b1d43ce88441797e936e807bb7e77c5a6e842a524c28"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-fixed-client-host-v1/manifest.json",
+      "sha256": "6ab091ccb6f4f406763a5f848fccd08342f3435c1af72c3a823c4d3f14651607"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-fixed-client-host-asan-v1/manifest.json",
+      "sha256": "8c1f17c6baf6c286544719cf9283338286ef28f413fb2930f837c035ccab368b"
+    }
+  ],
+  "point_host_counts_per_mode": {
+    "fixtures": 20,
+    "checks": 54926,
+    "numeric_oracles": 50
+  },
+  "fixed_client_host_counts_per_mode": {
+    "fixtures": 91,
+    "checks": 19667,
+    "numeric_oracles": 82
+  },
+  "host_spirv_and_ir_identical_between_modes": true,
+  "reference_grids_identical_between_modes": true,
+  "qualifier_correction": "The first collector expected the nonexistent label CHPEMetadataARM64EC. LLVM reports CHPEMetadata plus an ARM64EC range. The parser was corrected; binaries were unchanged and no build or GPU test failed.",
+  "reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/point-client-reference-v1.json",
+    "sha256": "bfa44ab04ed8c895ca4ab705a8923ca891f75b9c0d385a6c928e15053b2a29e8"
+  },
+  "images_per_entry": 336,
+  "new_images_per_entry": 45,
+  "planned_total_four_entries": 1344,
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "candidate_staged": false,
+  "full_arm64x_assembled": false,
+  "published": false,
+  "scope": "42 point cases plus 3 point/triangle transitions, sharing the existing fixed-fragment batch. Linked shaders compile and validate; numerical IR math and expected grids are host controls, not GPU rasterization evidence.",
+  "remaining": "Line modes/LASTPIXEL, ordinary runtime/converter/caps and full Q35 resource/shader/9Ex gaps. Device requires explicit return to this chat, latest baseline reconciliation, final ARM64X and four-entry combined acceptance."
+}

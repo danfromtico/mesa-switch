@@ -24,6 +24,7 @@ void size_oracle(const Fixture &f,FixedInputs input,float expected,bool clipped=
    require(found==1 && clipFound==1,"one point-size and private clip output");++numericalOracles;
 }
 }
+#ifndef TGD3D_LEGACY9_POINT_HELPERS_ONLY
 int main(int argc,char **argv) {
    std::setvbuf(stdout,nullptr,_IONBF,0);const char *out=argc==2?argv[1]:nullptr;
    PointParameters state;require(state.update(154,bits(9))==PointUpdate::Changed,"point size state");
@@ -72,3 +73,4 @@ int main(int argc,char **argv) {
    }
    std::printf("point host: %zu checks;%u numeric IR oracles;zero-size rasterization and projected sprites not GPU qualified\n",checks,numericalOracles);
 }
+#endif
