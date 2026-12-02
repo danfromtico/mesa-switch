@@ -1006,6 +1006,14 @@ static void mrt_pixels(Run &r) {
    check(clear(base),"MRT clear");reads("mrt-clear",uniform(base));
    constants(colors);paint();reads("mrt-cold",colors);paint();reads("mrt-warm",colors);
    constants(alternate);paint();reads("mrt-constant-update",alternate);
+   for (UINT output=1;output<4;++output) {
+      const UINT sparse[]{0xffff0300,0x02000001,0x800f0800|output,0xa0e40000|output,0xffff};
+      D3DDDIARG_CREATEPIXELSHADER shader{sizeof(sparse)};check(a.pfnCreatePixelShader(d,&shader,sparse),"MRT sparse SM3 PS");
+      r.pixelShaders.push_back(shader.ShaderHandle);check(a.pfnSetPixelShader(d,shader.ShaderHandle),"MRT bind sparse PS");
+      check(clear(base),"MRT sparse setup");constants(colors);paint();Colors expected=uniform(base);expected[output]=colors[output];
+      reads("mrt-sparse-sm3-"+std::to_string(output),expected);
+   }
+   check(a.pfnSetPixelShader(d,pc.ShaderHandle),"MRT restore contiguous PS");
    check(clear(base),"MRT mask setup");constants(colors);Colors masked=uniform(base);
    for(UINT i=0;i<4;++i) {r.state(maskStates[i],1u<<i);masked[i][i]=colors[i][i];}
    paint();reads("mrt-masks",masked);
@@ -1055,7 +1063,7 @@ static void mrt_pixels(Run &r) {
    targets[2]=surface(D3DDDIFMT_A8R8G8B8);check(bind(2,targets[2]),"MRT new RT2");constants(alternate);paint();reads("mrt-rt2-recreated",alternate);
    for(UINT i=1;i<4;++i) check(bind(i,nullptr),"MRT final secondary detach");
    r.target=targets[0];constants(colors);paint();r.read("mrt-single-restored",colors[0]);
-   require(r.images-firstImage==99,"MRT image count");
+   require(r.images-firstImage==111,"MRT image count");
 }
 
 int wmain(int argc, wchar_t **argv) {
@@ -1079,7 +1087,7 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(mrt?225u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");

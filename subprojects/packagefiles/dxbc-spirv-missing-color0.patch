@@ -1,0 +1,21 @@
+diff --git a/sm3/sm3_io_map.cpp b/sm3/sm3_io_map.cpp
+index 9201180..24c6de4 100644
+--- a/sm3/sm3_io_map.cpp
++++ b/sm3/sm3_io_map.cpp
+@@ -873,10 +873,13 @@ bool IoMap::emitColorStore(ir::Builder& builder, ir::SsaDef value) {
+
+ ir::SsaDef IoMap::getColorValue(ir::Builder& builder) {
+-  /* The color register 0 is only guaranteed to exist for pixel shaders. (Assuming this only gets called after r0 gets
+-   * flushed to oC0 on shader model 1) */
++  /* SM1 flushes r0 to oC0, and SM2 requires oC0. SM3 may omit it. */
+   dxbc_spv_assert(m_converter.getShaderInfo().getType() == ShaderType::ePixel);
+
+   const IoVarInfo* ioVar = findIoVar(RegisterType::eColorOut, 0u);
+-  dxbc_spv_assert(ioVar != nullptr);
++  if (ioVar == nullptr) {
++    /* Alpha is undefined without oC0. Do not declare an output: the unwritten
++     * render target must stay untouched. Fixed-function fog is disabled in SM3. */
++    return builder.add(ir::Op::Undef(ir::BasicType(ir::ScalarType::eF32, 4u)));
++  }
+
+   auto componentType = ioVar->baseType.getBaseType(0u).getBaseType();

@@ -2083,6 +2083,43 @@ void native_depth_states()
    f.legacy.surfaces=depth.next;reinterpret_cast<View *>(depth.view)->~View();
 }
 
+void native_mrt_outputs()
+{
+   NativeFixture f;auto &t=f.table;HANDLE device=&f.legacy;
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vertex{sizeof(vs)};
+   CHECK(t.pfnCreateVertexShaderFunc(device,&vertex,vs)==S_OK && t.pfnSetVertexShaderFunc(device,vertex.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT3,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&decl,&element)==S_OK && t.pfnSetVertexShaderDecl(device,decl.ShaderHandle)==S_OK);
+   f.io.expected={-1,-1,.5f,-1,3,.5f,3,-1,.5f};const D3DDDIARG_SETSTREAMSOURCEUM stream{0,12};
+   CHECK(t.pfnSetStreamSourceUm(device,&stream,f.io.expected.data())==S_OK);
+   Surface targets[3]{};
+   for(UINT i=0;i<3;++i) {
+      targets[i].owner=&f.legacy;targets[i].target=true;targets[i].width=96;targets[i].height=64;
+      targets[i].format=DXGI_FORMAT_B8G8R8A8_UNORM;f.legacy.targets[i+1]=&targets[i];
+   }
+   D3DDDIARG_DRAWPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;
+   for(UINT version:{0xffff0200u,0xffff0300u}) for(UINT mask:{1u,2u,3u,4u,7u,8u,15u}) {
+      std::vector<UINT> ps{version};
+      for(UINT i=0;i<4;++i) if(mask&(1u<<i)) ps.insert(ps.end(),{0x02000001,0x800f0800|i,0xa0e40000|i});
+      ps.push_back(0xffff);D3DDDIARG_CREATEPIXELSHADER pixel{UINT(ps.size()*4)};
+      if(version==0xffff0200u && (mask&(mask+1u))) {
+         CHECK(t.pfnCreatePixelShader(device,&pixel,ps.data())==E_INVALIDARG && !pixel.ShaderHandle);
+         continue;
+      }
+      CHECK(t.pfnCreatePixelShader(device,&pixel,ps.data())==S_OK && t.pfnSetPixelShader(device,pixel.ShaderHandle)==S_OK);
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK);
+      CHECK(f.device.stage[STAGE_PS].shader && f.device.stage[STAGE_PS].shader->outputRegisters==mask);
+      const UINT compiled=creates,maps=f.io.cbMapAttempts,draws=f.io.draws;
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.cbMapAttempts==maps && f.io.draws==draws+1);
+   }
+   const UINT invalid[]{0xffff0200,0x02000001,0x800f0804,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEPIXELSHADER rejected{sizeof(invalid)};
+   CHECK(t.pfnCreatePixelShader(device,&rejected,invalid)==E_INVALIDARG && !rejected.ShaderHandle);
+   for(UINT i=1;i<4;++i) f.legacy.targets[i]=nullptr;
+}
+
 void native_dynamic_textures()
 {
    for (UINT minor : {1u, 2u, 3u, 4u}) {
@@ -2636,6 +2673,7 @@ void legacy9_shader_ddi_contracts()
    native_all_streams();
    native_instancing();
    native_depth_states();
+   native_mrt_outputs();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

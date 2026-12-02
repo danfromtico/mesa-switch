@@ -100,6 +100,7 @@ private:
    std::shared_ptr<const ShaderSource> m_original;
    std::shared_ptr<const dxbc_spv::ir::IoMap> m_producerOutputs;
    bool m_explicitVertexInputs = true;
+   bool m_withoutColor0 = false;
    mutable std::shared_ptr<const ShaderInterface> m_reflection;
 };
 

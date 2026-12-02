@@ -72,6 +72,12 @@ const std::vector<Fixture> fixtures = {
       0x02000001, 0xc00f0000, 0x90e40000,
       0x02000001, 0xe00f0000, 0xa0e40000, 0xffff}},
    {"ps_2_0", ShaderStage::Pixel, {0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff}},
+   {"ps_2_0_mrt", ShaderStage::Pixel, {0xffff0200,
+      0x02000001,0x800f0800,0xa0e40000,0x02000001,0x800f0801,0xa0e40001,
+      0x02000001,0x800f0802,0xa0e40002,0x02000001,0x800f0803,0xa0e40003,0xffff}},
+   {"ps_3_0_rt1", ShaderStage::Pixel, {0xffff0300,0x02000001,0x800f0801,0xa0e40000,0xffff}},
+   {"ps_3_0_rt2", ShaderStage::Pixel, {0xffff0300,0x02000001,0x800f0802,0xa0e40000,0xffff}},
+   {"ps_3_0_rt3", ShaderStage::Pixel, {0xffff0300,0x02000001,0x800f0803,0xa0e40000,0xffff}},
    {"ps_2_0_texture_modulate", ShaderStage::Pixel, {0xffff0200,
       0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x90000000, 0xa00f0800,
       0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
@@ -831,6 +837,14 @@ void invalid_controls() {
       for (size_t bytes = 0; bytes < fixture.code.size() * 4; ++bytes)
          require(!ShaderSource::snapshot(fixture.code.data(), bytes, fixture.stage, error), "all truncated prefixes rejected");
    }
+   for (uint32_t mask : {0u, 2u, 4u, 5u, 8u, 9u, 13u}) {
+      std::vector<uint32_t> words{0xffff0200};
+      for (uint32_t i = 0; i < 4; ++i)
+         if (mask & (1u << i)) words.insert(words.end(), {0x02000001, 0x800f0800 | i, 0xa0e40000});
+      words.push_back(0xffff);
+      require(!ShaderSource::snapshot(words.data(), words.size() * 4, ShaderStage::Pixel, error) &&
+              error == ShaderError::Invalid, "SM2 requires contiguous outputs starting at oC0");
+   }
    auto reject = [&](std::vector<uint32_t> code) {
       require(!ShaderSource::snapshot(code.data(), code.size() * 4, ShaderStage::Vertex, error), "malformed source rejected");
       require(error == ShaderError::Invalid, "invalid result classified");
@@ -873,6 +887,15 @@ void invalid_controls() {
    original.code[0] = 0;
    require(owned->code() == f.code && owned->identity() == identity, "owned snapshot stable");
    require(identity.size() == 20 + f.code.size() * 4 && !std::memcmp(identity.data(), "TGSM3", 5), "typed cache identity");
+   auto sparse = snapshot(fixture("ps_3_0_rt3"));
+   const auto sparseIdentity = sparse->identity();
+   const size_t tag = 20 + sparse->code().size() * 4;
+   require(sparseIdentity.size() == tag + 8 && !std::memcmp(sparseIdentity.data() + tag, "NOC0", 4),
+      "absent oC0 compiler fix has a scoped cache identity");
+   auto sparseLinked = ShaderSource::link_pixel(sparse, owned->reflection()->outputs);
+   const auto linkedIdentity = sparseLinked->identity();
+   require(linkedIdentity.size() > sparseIdentity.size() &&
+      !std::memcmp(linkedIdentity.data(), sparseIdentity.data(), sparseIdentity.size()), "linked source retains no-color0 cache revision");
    auto changed = f;
    changed.code[changed.code.size() - 2] ^= 1; // different valid source constant
    require(snapshot(changed)->identity() != identity, "bytecode changes cache identity");

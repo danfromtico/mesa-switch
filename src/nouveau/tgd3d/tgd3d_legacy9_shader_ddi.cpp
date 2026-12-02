@@ -297,10 +297,10 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
    auto &ps = *state->bound[1];
    // Stage-valid static 2D/cube/volume samplers share the existing resource path.
    // Immutable slot/dimension qualification is cached, including on imports.
-   // Complete SM1 pixel dynamic trios are qualified once; MRT and mixed stages
-   // remain gaps.
+   // Complete SM1 pixel dynamic trios are qualified once. Color output locations
+   // map directly to the four legacy attachment slots; mixed stages remain a gap.
    if (!vs.shader()->legacy->explicit_vertex_inputs() || !vs.samplersNative || !ps.samplersNative ||
-       (ps.shader()->outputRegisters & ~1u))
+       (ps.shader()->outputRegisters & ~((1u << max_render_targets) - 1u)))
       return D3DERR_NOTAVAILABLE;
    try {
       HRESULT hr;

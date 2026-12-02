@@ -183,7 +183,8 @@ bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
 // The upstream parser assumes a runtime-validated stream and asserts on extra
 // instruction words. Bound and count every operand before invoking it. This is
 // not a replacement for the runtime's complete shader-model semantic validator.
-bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError &error, bool &explicitVertexInputs)
+bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError &error,
+              bool &explicitVertexInputs, bool &withoutColor0)
 {
    util::ByteReader reader(code.data(), code.size() * sizeof(uint32_t));
    const sm3::ShaderInfo info(reader);
@@ -195,7 +196,7 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
    std::vector<std::pair<OpCode, bool>> flow;
    std::set<uint32_t> declarations, definitions, semantics, labels;
    std::map<uint32_t, std::vector<uint32_t>> calls;
-   uint32_t function = UINT32_MAX, phases = 0;
+   uint32_t function = UINT32_MAX, phases = 0, colorOutputs = 0;
    bool ended = false, executable = false, positionOutput = vs && major < 3;
    size_t pos = 1;
    while (pos < code.size()) {
@@ -291,6 +292,8 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
       util::ByteReader bounded(code.data() + start, (end - start) * sizeof(uint32_t));
       const sm3::Instruction parsed(bounded, info);
       if (!parsed || !operand_roles(parsed, info, declarations, error)) return false;
+      if (!vs && hasDst && parsed.getDst().getRegisterType() == RegisterType::eColorOut)
+         colorOutputs |= 1u << parsed.getDst().getIndex();
       if (vs && major == 1)
          for (uint32_t i = 0; i < parsed.getSrcCount(); ++i)
             if (parsed.getSrc(i).getRegisterType() == RegisterType::eInput &&
@@ -353,6 +356,9 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
    // The converter consumes the declared vertex position for clip planes and
    // point processing; VS3 must not reach it without a POSITION0 output.
    if (!ended || (vs && !positionOutput)) return false;
+   // SM2 requires oC0 and contiguous color outputs. Reject malformed streams
+   // before the compiler's pixel finalization; SM3 permits sparse outputs.
+   if (!vs && major == 2 && (!colorOutputs || (colorOutputs & (colorOutputs + 1u)))) return false;
    // Reject missing labels and recursive call graphs before IR inlining.
    std::map<uint32_t, uint32_t> incoming;
    incoming[UINT32_MAX] = 0;
@@ -366,7 +372,9 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
    for (auto [label, count] : incoming) if (!count) ready.push_back(label);
    for (size_t i = 0; i < ready.size(); ++i)
       for (auto target : calls[ready[i]]) if (!--incoming[target]) ready.push_back(target);
-   return ready.size() == incoming.size();
+   if (ready.size() != incoming.size()) return false;
+   withoutColor0 = !vs && major >= 3 && !(colorOutputs & 1u);
+   return true;
 }
 
 ir::Type buffer_type(const ir::Type &input)
@@ -506,7 +514,7 @@ std::shared_ptr<const ShaderSource> ShaderSource::snapshot(const void *code, siz
    source->m_stage = expected;
    source->m_code.resize(bytes / 4);
    std::memcpy(source->m_code.data(), code, bytes);
-   if (!validate(source->m_code, expected, error, source->m_explicitVertexInputs)) return {};
+   if (!validate(source->m_code, expected, error, source->m_explicitVertexInputs, source->m_withoutColor0)) return {};
    error = ShaderError::None;
    return source;
 }
@@ -548,6 +556,12 @@ std::vector<uint8_t> ShaderSource::identity() const
    append_u32(out, uint32_t(m_stage));
    append_u32(out, uint32_t(tokens.size()));
    for (uint32_t word : tokens) append_u32(out, word);
+   if ((m_original ? m_original.get() : this)->m_withoutColor0) {
+      // Earlier compiler finalization assumed oC0 existed. Isolate only these
+      // newly supported sources from old cache entries; preserve other keys.
+      append_u32(out, 0x30434f4e); // NOC0
+      append_u32(out, 1u);
+   }
    if (m_producerOutputs) {
       append_u32(out, 0x4b4e494c); // LINK, after the exact bounded token stream.
       append_u32(out, 1u); // Full I/O signature serialization ABI.

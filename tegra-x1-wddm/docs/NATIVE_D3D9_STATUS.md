@@ -1082,3 +1082,39 @@ Actual MRT pixels, render-target textures/subresources, additional formats,
 MSAA and ordinary runtime/game acceptance remain pending. The general
 MRTPOSTPIXELSHADERBLENDING cap is not claimed while alpha-test/fog work remains.
 Semantics follow Microsoft [Multiple Render Targets](https://learn.microsoft.com/en-us/windows/win32/direct3d9/multiple-render-targets).
+
+
+The first MRT hardware attempt on ARM64 boot 141168 passes four target clears,
+then returns D3DERR_NOTAVAILABLE on the first draw. The shader preparation
+function still had its earlier oC0-only output-register predicate. No other ABI
+was run; boot, Code 0 and desktop PIDs stay unchanged, with no abnormal events.
+The original images/stdout/stderr and failed result are retained. A targeted
+follow-up admits the four wired color slots and adds real DDI draws for SM2
+contiguous and SM3 sparse outputs, warm compile/upload reuse and invalid oC4
+rejection. Corrected GPU acceptance is still pending; the new CPU results are
+detailed below. This is a missing readiness check update, not a GPU reset.
+See the [original failure analysis](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/mrt-trial-v1/failure-analysis.json).
+
+
+The first added x86 CPU test used invalid SM2 output oC1 without oC0, exposing
+a missing snapshot precondition and the pinned compiler
+`IoMap::getColorValue` assumption. Dump5016 has RVA0x2dd053 in that function,
+called by `Converter::finalize`; boot141346 remains unchanged. SM2 snapshots
+now require a nonempty contiguous color-output mask. SM3 sparse outputs remain
+supported: an absent oC0 yields an undefined alpha value without declaring or
+writing RT0; SM3 has no compiler-generated fixed-function fog. The small
+compiler change is a tracked Meson wrap diff against pinned bf14419e5fa7, with
+fresh-source patch reproduction checked. The original dump and failed CPU
+results are retained. These distinctions follow Microsoft
+[Output Color Register](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx9-graphics-reference-asm-ps-registers-output-color).
+
+Only SM3 sources without oC0 append NOC0 revision1 to their cache identity,
+including linked variants; all other source keys stay unchanged. Fifty native
+fixtures pass optimized and full-compiler ASan/UBSan runs (81,271 assertions
+each), and the prior46 SPIR-V binaries and IR files remain byte-identical.
+All three complete target builds and Windows CPU suites pass:81,171 portable
+and12,614 native shader-DDI assertions per ABI.144 attempt files are archived
+and five temporary roots removed, preserving the failed dump. The device stays
+on the original daily boot141346. Four237-image clients now include sparse
+SM3 RT1/2/3 writes that must leave the other targets unchanged; GPU execution
+of this corrected candidate remains pending.
