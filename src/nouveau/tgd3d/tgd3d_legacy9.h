@@ -73,6 +73,8 @@ HRESULT unlock_texture(Surface *texture, const D3DDDIARG_UNLOCK *args);
 void install_draw_functions(D3DDDI_DEVICEFUNCS *table);
 void install_shader_functions(D3DDDI_DEVICEFUNCS *table);
 bool has_programmable_shaders(const LegacyDevice *dev);
+UINT programmable_shader_mask(const LegacyDevice *dev);
+HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel);
 void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
 void draw_target_changed(LegacyDevice *dev);

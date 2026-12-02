@@ -4,6 +4,8 @@
  */
 #include "tgd3d_legacy9.h"
 #include "tgd3d_shader_shortcut.h"
+#include "tgd3d_legacy9_shader.h"
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 
@@ -59,6 +61,184 @@ struct Fixture {
       adapter.vk.close();
    }
 };
+
+// CPU transport substitutes only allocation/map and the final GPU dispatch.
+// Keep the production legacy DDI, shader compiler, and common state setters.
+struct NativeIo {
+   LegacyDevice *owner = nullptr;
+   std::unordered_map<Resource *, std::vector<BYTE>> memory;
+   std::array<float, 9> expected{};
+   UINT cbMapAttempts = 0, vertexMaps = 0, draws = 0;
+   bool failConstantMap = false;
+};
+NativeIo *nativeIo;
+
+void APIENTRY cpu_map(D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE handle, UINT subresource,
+                     D3D10_DDI_MAP mode, UINT, D3D10DDI_MAPPED_SUBRESOURCE *out)
+{
+   auto *r = static_cast<Resource *>(handle.pDrvPrivate);
+   CHECK(subresource == 0 && mode == D3D10_DDI_MAP_WRITE_DISCARD && nativeIo->memory.count(r));
+   if (r->bind == D3D10_DDI_BIND_CONSTANT_BUFFER) {
+      ++nativeIo->cbMapAttempts;
+      if (nativeIo->failConstantMap) {
+         nativeIo->failConstantMap = false;
+         nativeIo->owner->error = E_OUTOFMEMORY;
+         return;
+      }
+   } else ++nativeIo->vertexMaps;
+   out->pData = nativeIo->memory.at(r).data();
+}
+
+struct NativeFixture : Fixture {
+   NativeIo io;
+   Surface target{};
+   NativeFixture() {
+      nativeIo = &io;
+      io.owner = &legacy;
+      target.owner = &legacy;
+      target.width = 96;
+      target.height = 64;
+      target.format = DXGI_FORMAT_R8G8B8A8_UNORM;
+      legacy.target = &target;
+      state_fill_table(&legacy.graphics);
+      legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
+                                             D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE) APIENTRY {
+         CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_BUFFER && desc->Usage == D3D10_DDI_USAGE_DYNAMIC);
+         auto *r = new (h.pDrvPrivate) Resource();
+         r->dev = D(d);
+         r->bind = desc->BindFlags;
+         r->size = r->width = desc->pMipInfoList[0].TexelWidth;
+         CHECK(r->bind == D3D10_DDI_BIND_CONSTANT_BUFFER || r->bind == D3D10_DDI_BIND_VERTEX_BUFFER);
+         CHECK(nativeIo->memory.emplace(r, std::vector<BYTE>(r->width)).second);
+      };
+      legacy.graphics.pfnDestroyResource = [](D3D10DDI_HDEVICE d, D3D10DDI_HRESOURCE h) APIENTRY {
+         auto *dev = D(d);
+         auto *r = static_cast<Resource *>(h.pDrvPrivate);
+         CHECK(nativeIo->memory.erase(r) == 1);
+         for (auto &stage : dev->stage)
+            for (UINT i = 0; i < D3D_CB_SLOTS; ++i)
+               if (stage.cb[i] == r) { stage.cb[i] = nullptr; stage.cbDirty |= 1u << i; }
+         for (auto &vb : dev->vb) if (vb.buffer == r) vb.buffer = nullptr;
+         r->~Resource();
+      };
+      legacy.graphics.pfnDynamicConstantBufferMapDiscard = cpu_map;
+      legacy.graphics.pfnDynamicIABufferMapDiscard = cpu_map;
+      legacy.graphics.pfnDynamicConstantBufferUnmap = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE h, UINT) APIENTRY {
+         CHECK(nativeIo->memory.count(static_cast<Resource *>(h.pDrvPrivate)));
+      };
+      legacy.graphics.pfnDynamicIABufferUnmap = legacy.graphics.pfnDynamicConstantBufferUnmap;
+      legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT start) APIENTRY {
+         auto *d = D(h);
+         CHECK(count == 3 && !start && d->inputLayout && d->inputLayout->count == 1);
+         CHECK(d->inputLayout->elements[0].Format == DXGI_FORMAT_R32G32B32_FLOAT && d->inputLayout->registerMask == 1);
+         CHECK(d->stage[STAGE_VS].shader && d->stage[STAGE_PS].shader && d->stage[STAGE_VS].shader->legacy);
+         const auto &source = d->stage[STAGE_VS].shader->legacy;
+         CHECK(source->identity().size() == 20 + source->code().size() * 4); // No viewport shader variant/private CBV.
+         CHECK(d->viewports[0].TopLeftX == 0.5f && d->viewports[0].TopLeftY == 0.5f);
+         CHECK(d->rasterizer && d->rasterizer->desc.ScissorEnable);
+         CHECK(d->vb[0].stride == 12 && nativeIo->memory.count(d->vb[0].buffer));
+         CHECK(!std::memcmp(nativeIo->memory.at(d->vb[0].buffer).data(), nativeIo->expected.data(), sizeof(nativeIo->expected)));
+         ++nativeIo->draws;
+      };
+   }
+   ~NativeFixture() {
+      destroy_shader_state(&legacy);
+      destroy_draw_state(&legacy);
+      CHECK(io.memory.empty());
+      nativeIo = nullptr;
+   }
+};
+
+void native_draw_controls()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   HANDLE device = &f.legacy;
+   const UINT vs[]{0xfffe0200, 0x0200001f, 0x80000000, 0x900f0000,
+      0x03000005, 0xc00f0000, 0x90e40000, 0xa0e40000, 0xffff};
+   const UINT ps[]{0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   const D3DDDIVERTEXELEMENT element{0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
+   decl.NumVertexElements = 1;
+   CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK);
+   CHECK(t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   f.io.expected = {-1, -1, 0.5f, 1, -1, 0.5f, 0, 1, 0.5f};
+   const auto source = f.io.expected;
+   D3DDDIARG_SETSTREAMSOURCEUM stream{0, 12};
+   CHECK(t.pfnSetStreamSourceUm(device, &stream, source.data()) == S_OK);
+   FLOAT scale[]{1, 1, 1, 1}, color[]{0.25f, 0.5f, 0.75f, 1};
+   D3DDDIARG_SETVERTEXSHADERCONST vc{0, 1};
+   D3DDDIARG_SETPIXELSHADERCONST pc{0, 1};
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, scale) == S_OK && t.pfnSetPixelShaderConst(device, &pc, color) == S_OK);
+   const INT integers[]{-1, 2, -3, 4};
+   const BOOL booleans[]{2, -1};
+   D3DDDIARG_SETVERTEXSHADERCONSTI vi{15, 1};
+   D3DDDIARG_SETVERTEXSHADERCONSTB vb{14, 2};
+   D3DDDIARG_SETPIXELSHADERCONSTI pi{15, 1};
+   D3DDDIARG_SETPIXELSHADERCONSTB pb{14, 2};
+   CHECK(t.pfnSetVertexShaderConstI(device, &vi, integers) == S_OK && t.pfnSetPixelShaderConstI(device, &pi, integers) == S_OK);
+   CHECK(t.pfnSetVertexShaderConstB(device, &vb, booleans) == S_OK && t.pfnSetPixelShaderConstB(device, &pb, booleans) == S_OK);
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, nullptr) == E_INVALIDARG);
+   D3DDDIARG_SETPIXELSHADERCONST invalid{224, 1};
+   CHECK(t.pfnSetPixelShaderConst(device, &invalid, color) == E_INVALIDARG);
+   D3DDDIARG_DRAWPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.PrimitiveCount = 1;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.draws == 1);
+   auto *vsFloat = f.device.stage[STAGE_VS].cb[UINT(ShaderBuffer::Float)];
+   auto *psFloat = f.device.stage[STAGE_PS].cb[UINT(ShaderBuffer::Float)];
+   CHECK(vsFloat && psFloat && !std::memcmp(f.io.memory.at(vsFloat).data(), scale, sizeof(scale)));
+   CHECK(!std::memcmp(f.io.memory.at(psFloat).data(), color, sizeof(color)));
+   const UINT compiled = creates, maps = f.io.cbMapAttempts;
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, scale) == S_OK && t.pfnSetPixelShaderConst(device, &pc, color) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && creates == compiled && f.io.cbMapAttempts == maps);
+   scale[0] = 0.5f;
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, scale) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.cbMapAttempts == maps + 1 && creates == compiled);
+   scale[1] = 0.5f;
+   CHECK(t.pfnSetVertexShaderConst(device, &vc, scale) == S_OK);
+   f.io.failConstantMap = true;
+   const UINT beforeFailure = f.io.draws;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && f.io.draws == beforeFailure);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.cbMapAttempts == maps + 3);
+   CHECK(!std::memcmp(f.io.memory.at(vsFloat).data(), scale, sizeof(scale))); // Failed upload stayed dirty.
+   D3DDDIARG_VIEWPORTINFO viewport{0, 0, 48, 32};
+   CHECK(t.pfnSetViewport(device, &viewport) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.cbMapAttempts == maps + 3);
+   CHECK(f.device.viewports[0].Width == 48 && f.device.viewports[0].Height == 32 && creates == compiled);
+   CHECK(f.device.scissors[0].left == 0 && f.device.scissors[0].top == 0 &&
+      f.device.scissors[0].right == 48 && f.device.scissors[0].bottom == 32);
+   const uint16_t indices[]{2, 0, 1};
+   f.io.expected = {0, 1, 0.5f, -1, -1, 0.5f, 1, -1, 0.5f};
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE2 indexed{};
+   indexed.PrimitiveType = D3DPT_TRIANGLELIST;
+   indexed.PrimitiveCount = 1;
+   indexed.NumVertices = 3;
+   CHECK(t.pfnDrawIndexedPrimitive2(device, &indexed, 2, indices, nullptr) == S_OK && creates == compiled);
+   CHECK(t.pfnSetVertexShaderDecl(device, (HANDLE)(uintptr_t)0xdead) == E_INVALIDARG);
+   CHECK(t.pfnDeleteVertexShaderDecl(device, (HANDLE)(uintptr_t)0xdead) == E_INVALIDARG);
+   CHECK(t.pfnSetPixelShader(device, nullptr) == S_OK);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE);
+   CHECK(t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK && !f.device.inputLayout);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL);
+   auto wide = element;
+   wide.Offset = 4096;
+   D3DDDIARG_CREATEVERTEXSHADERDECL wideDecl{};
+   wideDecl.NumVertexElements = 1;
+   CHECK(t.pfnCreateVertexShaderDecl(device, &wideDecl, &wide) == S_OK);
+   CHECK(t.pfnSetVertexShaderDecl(device, wideDecl.ShaderHandle) == S_OK);
+   std::vector<BYTE> wideSource(3 * 8192);
+   D3DDDIARG_SETSTREAMSOURCEUM wideStream{0, 8192};
+   CHECK(t.pfnSetStreamSourceUm(device, &wideStream, wideSource.data()) == S_OK);
+   const UINT beforeWide = f.io.draws;
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE && f.io.draws == beforeWide);
+   CHECK(t.pfnDeleteVertexShaderDecl(device, wideDecl.ShaderHandle) == S_OK);
+}
 }
 
 void legacy9_shader_ddi_contracts()
@@ -99,8 +279,9 @@ void legacy9_shader_ddi_contracts()
       D3DDDIARG_DRAWPRIMITIVE draw{};
       draw.PrimitiveType = D3DPT_TRIANGLELIST;
       draw.PrimitiveCount = 1;
-      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_NOTAVAILABLE);
-      // Current candidate must not render fixed function in place of a bound PS/VS.
+      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL);
+      CHECK(!f.device.stage[STAGE_VS].shader && !f.device.stage[STAGE_PS].shader);
+      // Missing target/stream/declaration must not invoke a fixed-function substitute.
       const UINT different[]{0xffff0200, 0x02000001, 0x800f0800, 0xa0e40001, 0xffff};
       D3DDDIARG_CREATEPIXELSHADER retry{sizeof(different), (HANDLE)(uintptr_t)0x333};
       backendResult = VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -126,6 +307,8 @@ void legacy9_shader_ddi_contracts()
       retire(&f.device);
       CHECK(destroys == creates);
    }
+   CHECK(destroys == creates);
+   native_draw_controls();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

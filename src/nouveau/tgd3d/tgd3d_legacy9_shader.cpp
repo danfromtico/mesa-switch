@@ -2,10 +2,12 @@
 #include "tgd3d_legacy9_shader.h"
 
 #include "ir/ir_builder.h"
+#include "ir/passes/ir_pass_lower_io.h"
 #include "sm3/sm3_converter.h"
 #include "sm3/sm3_parser.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <map>
 #include <set>
@@ -85,7 +87,8 @@ bool opcode_stage(OpCode op, bool vs, uint32_t major, uint32_t minor)
    case OpCode::eDsX: case OpCode::eDsY: case OpCode::eTexLdd: return !vs && major >= 2;
    case OpCode::eTexLdl: case OpCode::eSetP: case OpCode::eBreakP: return major >= 3;
    case OpCode::eMova: return vs && major >= 2;
-   case OpCode::eDcl: case OpCode::eDefI: case OpCode::eDefB:
+   case OpCode::eDcl: return vs || major >= 2;
+   case OpCode::eDefI: case OpCode::eDefB:
    case OpCode::eCall: case OpCode::eCallNz: case OpCode::eLoop: case OpCode::eRet: case OpCode::eEndLoop:
    case OpCode::eLabel: case OpCode::eRep: case OpCode::eEndRep: case OpCode::eIf: case OpCode::eIfC:
    case OpCode::eElse: case OpCode::eEndIf: case OpCode::eBreak: case OpCode::eBreakC:
@@ -176,7 +179,7 @@ bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
 // The upstream parser assumes a runtime-validated stream and asserts on extra
 // instruction words. Bound and count every operand before invoking it. This is
 // not a replacement for the runtime's complete shader-model semantic validator.
-bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError &error)
+bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError &error, bool &explicitVertexInputs)
 {
    util::ByteReader reader(code.data(), code.size() * sizeof(uint32_t));
    const sm3::ShaderInfo info(reader);
@@ -189,7 +192,7 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
    std::set<uint32_t> declarations, definitions, semantics, labels;
    std::map<uint32_t, std::vector<uint32_t>> calls;
    uint32_t function = UINT32_MAX, phases = 0;
-   bool ended = false, executable = false;
+   bool ended = false, executable = false, positionOutput = vs && major < 3;
    size_t pos = 1;
    while (pos < code.size()) {
       const size_t start = pos;
@@ -284,6 +287,11 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
       util::ByteReader bounded(code.data() + start, (end - start) * sizeof(uint32_t));
       const sm3::Instruction parsed(bounded, info);
       if (!parsed || !operand_roles(parsed, info, declarations, error)) return false;
+      if (vs && major == 1)
+         for (uint32_t i = 0; i < parsed.getSrcCount(); ++i)
+            if (parsed.getSrc(i).getRegisterType() == RegisterType::eInput &&
+                !declarations.count((uint32_t(RegisterType::eInput) << 16) | parsed.getSrc(i).getIndex()))
+               explicitVertexInputs = false;
       if (parsed.hasImm() && !definitions.insert((uint32_t(parsed.getDst().getRegisterType()) << 16) | parsed.getDst().getIndex()).second)
          return false;
       if (op == OpCode::eDcl) {
@@ -302,6 +310,8 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
             const uint32_t semantic = (type == RegisterType::eOutput ? 1u << 16 : 0) |
                (uint32_t(dcl.getSemanticUsage()) << 8) | dcl.getSemanticIndex();
             if (type != RegisterType::eMiscType && !semantics.insert(semantic).second) return false;
+            positionOutput |= vs && type == RegisterType::eOutput && dcl.getSemanticUsage() == sm3::SemanticUsage::ePosition &&
+               !dcl.getSemanticIndex();
          }
       }
       switch (op) {
@@ -336,7 +346,9 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage, ShaderError 
       default: break;
       }
    }
-   if (!ended) return false;
+   // The converter consumes the declared vertex position for clip planes and
+   // point processing; VS3 must not reach it without a POSITION0 output.
+   if (!ended || (vs && !positionOutput)) return false;
    // Reject missing labels and recursive call graphs before IR inlining.
    std::map<uint32_t, uint32_t> incoming;
    incoming[UINT32_MAX] = 0;
@@ -379,6 +391,11 @@ uint32_t buffer_slot(ir::BuiltIn builtin)
    case ir::BuiltIn::eLegacyTextureStage: return uint32_t(ShaderBuffer::TextureStage);
    default: return UINT32_MAX;
    }
+}
+
+void append_u32(std::vector<uint8_t> &out, uint32_t value)
+{
+   for (uint32_t i = 0; i < 4; ++i) out.push_back(uint8_t(value >> (8 * i)));
 }
 
 bool lower_inputs(ir::Builder &builder, ShaderInterface &reflection)
@@ -438,34 +455,105 @@ std::shared_ptr<const ShaderSource> ShaderSource::snapshot(const void *code, siz
    source->m_stage = expected;
    source->m_code.resize(bytes / 4);
    std::memcpy(source->m_code.data(), code, bytes);
-   if (!validate(source->m_code, expected, error)) return {};
+   if (!validate(source->m_code, expected, error, source->m_explicitVertexInputs)) return {};
    error = ShaderError::None;
    return source;
 }
 
+std::vector<uint8_t> shader_link_identity(const dxbc_spv::ir::IoMap &outputs)
+{
+   using namespace dxbc_spv;
+   std::vector<uint8_t> out{'T', 'G', 'I', 'O', 1, 0, 0, 0};
+   append_u32(out, outputs.getCount());
+   for (const auto &entry : outputs) {
+      append_u32(out, uint32_t(entry.getType()));
+      append_u32(out, entry.getType() == ir::IoEntryType::eBuiltIn ? uint32_t(entry.getBuiltIn()) : entry.getLocationIndex());
+      append_u32(out, entry.getComponentMask());
+      const auto semantic = outputs.getSemanticForEntry(entry);
+      append_u32(out, semantic.index);
+      append_u32(out, uint32_t(semantic.name.size()));
+      out.insert(out.end(), semantic.name.begin(), semantic.name.end());
+   }
+   return out;
+}
+
+std::shared_ptr<const ShaderSource> ShaderSource::link_pixel(const std::shared_ptr<const ShaderSource> &source,
+   const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs)
+{
+   if (!source || source->stage() != ShaderStage::Pixel || !producerOutputs) return {};
+   auto linked = std::shared_ptr<ShaderSource>(new ShaderSource());
+   linked->m_stage = ShaderStage::Pixel;
+   linked->m_original = source->m_original ? source->m_original : source;
+   linked->m_producerOutputs = producerOutputs;
+   return linked;
+}
+
 std::vector<uint8_t> ShaderSource::identity() const
 {
+   const auto &tokens = code();
    std::vector<uint8_t> out{'T', 'G', 'S', 'M', '3', 0, 0, 0};
-   auto put = [&](uint32_t value) {
-      for (uint32_t i = 0; i < 4; ++i) out.push_back(uint8_t(value >> (8 * i)));
-   };
-   put(shader_abi);
-   put(uint32_t(m_stage));
-   put(uint32_t(m_code.size()));
-   for (uint32_t word : m_code) put(word);
+   out.reserve(20 + tokens.size() * sizeof(uint32_t));
+   append_u32(out, shader_abi);
+   append_u32(out, uint32_t(m_stage));
+   append_u32(out, uint32_t(tokens.size()));
+   for (uint32_t word : tokens) append_u32(out, word);
+   if (m_producerOutputs) {
+      append_u32(out, 0x4b4e494c); // LINK, after the exact bounded token stream.
+      append_u32(out, 1u); // Full I/O signature serialization ABI.
+      const auto signature = shader_link_identity(*m_producerOutputs);
+      out.insert(out.end(), signature.begin(), signature.end());
+   }
    return out;
+}
+
+std::shared_ptr<const ShaderInterface> ShaderSource::reflection() const
+{
+   auto result = std::atomic_load(&m_reflection);
+   if (!result) {
+      const auto ir = convert();
+      result = std::atomic_load(&m_reflection);
+   }
+   return result;
 }
 
 std::unique_ptr<dxbc_spv::ir::Builder> ShaderSource::convert(ShaderInterface *reflection) const
 {
-   auto builder = std::make_unique<dxbc_spv::ir::Builder>();
-   dxbc_spv::sm3::Converter::Options options{};
+   using namespace dxbc_spv;
+   auto builder = std::make_unique<ir::Builder>();
+   sm3::Converter::Options options{};
    options.name = "main";
    // Preserve exact legacy zero/NaN multiplication and full 32-bit semantics.
-   dxbc_spv::sm3::Converter converter({m_code.data(), m_code.size() * sizeof(uint32_t)}, options);
+   const auto &tokens = code();
+   sm3::Converter converter({tokens.data(), tokens.size() * sizeof(uint32_t)}, options);
    ShaderInterface result{};
    if (!converter.convertShader(*builder) || !lower_inputs(*builder, result)) return {};
-   if (reflection) *reflection = result;
+   if (m_producerOutputs) {
+      ir::LowerIoPass pass(*builder);
+      pass.resolveSemanticIo(*m_producerOutputs);
+      pass.resolveMismatchedIo(ir::ShaderStage::eVertex, *m_producerOutputs);
+   }
+   auto known = std::atomic_load(&m_reflection);
+   if (!known) {
+      result.inputs = std::make_shared<const ir::IoMap>(ir::IoMap::forInputs(*builder));
+      result.outputs = std::make_shared<const ir::IoMap>(ir::IoMap::forOutputs(*builder, 0));
+      result.outputIdentity = shader_link_identity(*result.outputs);
+      if (m_stage == ShaderStage::Vertex) {
+         static const char *const names[]{"position", "weight", "blend", "normal", "psize", "texcoord", "tangent",
+            "binormal", "tessfactor", "position_t", "color", "fog", "depth", "sample"};
+         for (const auto &input : *result.inputs) {
+            if (input.getType() == ir::IoEntryType::eBuiltIn) continue;
+            const auto semantic = result.inputs->getSemanticForEntry(input);
+            uint32_t usage = 0;
+            while (usage < std::size(names) && semantic.name != names[usage]) ++usage;
+            if (usage == std::size(names) || input.getLocationIndex() >= 16 || result.attributeCount == 16) return {};
+            result.attributes[result.attributeCount++] = {usage, semantic.index, input.getLocationIndex()};
+         }
+      }
+      std::shared_ptr<const ShaderInterface> metadata = std::make_shared<const ShaderInterface>(std::move(result));
+      std::atomic_compare_exchange_strong(&m_reflection, &known, metadata);
+      known = std::atomic_load(&m_reflection);
+   }
+   if (reflection) *reflection = *known;
    return builder;
 }
 } // namespace tgd3d::legacy9

@@ -62,7 +62,8 @@ shader compiler. The dependency source is unchanged. New production code:
   nonzero comparison, not illegal Boolean Uniform members. Loads use scalar
   alignment; relative indices do not falsely promise `InBounds`. Distinct
   2D/cube/volume SRV slots preserve SM1's dynamic texture-dimension selection.
-  This is compiler lowering; the D3D9 constant/state upload setters are still open.
+  This second increment supplied compiler lowering; the upload implementation
+  is described in the third increment below.
 - [Common shader integration](../../src/nouveau/tgd3d/tgd3d_shader.cpp) accepts
   the owned legacy source and keeps the existing reflection, IR legalization,
   SPIR-V, program interning, binary import/cache and completion-safe retirement.
@@ -73,14 +74,71 @@ shader compiler. The dependency source is unchanged. New production code:
   failure without publishing a handle, retry and device teardown. Logical binding
   is serialized with the existing device mutex; destruction uses the common last
   submission sequence. It does not introduce another submission/lifetime system.
-- **Programmable drawing is not wired yet.** Non-null binds now retain real
-  compiled objects, but a nonempty draw while either application stage is bound
-  returns `D3DERR_NOTAVAILABLE` instead of drawing fixed function in its place.
-  Declarations, semantic stage linking, constant/state uploads and D3D9 coordinate
-  conventions must be integrated before that guard can be removed or shader caps
-  exposed. General SM2.x/SWVP, `BREAKP`, and predicate-register `IF`/`CALLNZ` are not
-  complete; the latter two pinned-converter limitations are explicitly rejected.
-  No complete SM3/D3D9 capability claim is made by this increment.
+- **At this second increment, programmable drawing remained guarded.** Non-null
+  binds retained compiled objects but nonempty programmable draws returned
+  `D3DERR_NOTAVAILABLE`. The third increment below supersedes this blanket guard
+  only for a narrow native draw path. General SM2.x/SWVP, `BREAKP`, and
+  predicate-register `IF`/`CALLNZ` are still incomplete; the latter two pinned
+  converter limitations remain explicitly rejected. No complete SM3/D3D9
+  capability claim is made.
+
+## Third local implementation: native programmable draw plumbing
+
+The [draw path](../../src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp) now dispatches
+nonempty, untextured triangle lists/strips with both application VS and PS bound
+through the common native graphics draw DDI. This is implemented production
+plumbing, **not Windows execution, GPU pixel acceptance, or a public SM3 cap**.
+
+- Stream zero accepts FLOAT1–4, D3DCOLOR, UBYTE4N, SHORT2N/4N, USHORT2N/4N and
+  FLOAT16_2/4 declarations. GPU formats decode raw attributes; the CPU uploads
+  bounded raw vertex spans instead of executing the application's vertex shader
+  or converting every attribute to float4. Existing indexed expansion remains.
+  Raw declaration prefixes above NVK's 2048-byte binding-stride limit are rejected
+  pending compact layouts; larger source strides with a fitting prefix still work.
+  Layouts are cached by real input semantics/locations and live input mask, not
+  declaration order or `v#`. Foreign/stale declaration handles are checked against
+  the device registry, and deleting a current layout unbinds it before freeing.
+- [Source metadata and stage linking](../../src/nouveau/tgd3d/tgd3d_legacy9_shader.cpp)
+  reuse the pinned compiler's `IoMap`/`LowerIoPass`. Linked pixel variants share
+  their original immutable token snapshot, use the actual producer map (including
+  custom varying locations), and append its full serialized identity to ABI2
+  cache inputs. Metadata and serialized producer signatures are cached, with a
+  producer-pointer fast path and full-signature reuse on VS changes. An imported
+  GPU binary can still require one lazy frontend conversion to recover metadata;
+  the warm path is not claimed to be entirely frontend-free on first use.
+- [Constant storage](../../src/nouveau/tgd3d/tgd3d_legacy9_constants.h) and the
+  [six constant DDIs](../../src/nouveau/tgd3d/tgd3d_legacy9_shader_ddi.cpp) retain
+  independent VS/PS float4/int4/scalar-BOOL banks. Range errors do not mutate the
+  banks, floats/ints retain exact bits, and BOOL truth values canonicalize to U32
+  zero/one. Only statically used CBVs allocate, and only dirty banks map/discard;
+  identical updates do not dirty them. Failed uploads stay dirty for retry. The
+  existing completion-safe resource allocator/retirement is reused. Disabled
+  alpha/fog/clip and one-pixel point defaults are supplied; enabling their full
+  state machines is not implied by uploading defaults.
+- Half-pixel correction uses a +0.5 viewport origin with integer viewport/scissor
+  intersection, not a VS rewrite, new VS variant, extra vertex instructions or
+  private CBV. The original POSITIONT CPU transform is unchanged and is not
+  shifted twice. Mutable legacy raster state keeps the inherited dirty-state
+  handling. The pinned SM3 converter already adjusts pixel `vPos` loads.
+- VS1 DCL is now accepted; VS3 without declared POSITION0 output is rejected before
+  the upstream position assertion. Undeclared VS1 register-to-declaration mapping
+  is not guessed during drawing. Samplers, MRT outputs, mixed fixed/programmed
+  stages, absent required vertex attributes, extra streams, instancing and the
+  five remaining packed/scaled declaration types remain explicitly unavailable
+  in this path. Shader caps remain unadvertised until full Q35 is qualified.
+
+The current [optimized host receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v10/manifest.json)
+and [ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v10-asan/manifest.json)
+each cover 24 emitted/validated SPIR-V fixtures and 68,015 CPU assertions, including
+custom varying permutation, input declaration order, missing producer inputs,
+immutable link identity, constant units, exact-bit dedup and BOOL normalization.
+The compiler dependency itself is instrumented in the sanitized run. Expanded
+[DDI contracts](../../src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp)
+exercise production draw/state/compiler logic with CPU allocation/map/final-draw
+transport substitutes, including duplicate uploads, failed-upload retry, viewport
+bounds, indexed raw copies and cleanup. They still require Windows execution.
+Source-matched per-ABI build receipts are retained with the same evidence set;
+no cross-build or CPU control is presented as GPU/game/FPS acceptance.
 
 ## Validation boundaries
 
@@ -138,9 +196,9 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler adapter and VS/PS create/bind/delete now exist; sixteen compiler fixtures and three-ABI builds pass. Programmable draw integration, full instruction/semantic validation and GPU acceptance remain; shader caps are not yet exposed. | Complete register/constants/flow/texture/derivative semantics, declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
+| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow untextured VS+PS triangle draw path exist; 24 portable compiler fixtures pass. Texturing, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | Transformed stream zero, CPU-expanded triangle list/strip, 16/32-bit index inputs. General declarations, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime. |
+| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; CPU-expanded triangle list/strip and 16/32-bit indices. Five formats, implicit VS1/missing-input defaults, streams, instancing, GPU-resident/indexed reuse and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
 | Resources/formats | A8/X8 2D textures/mips, buffers and basic lock/upload paths exist. Other required formats, cube/volume, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
@@ -150,8 +208,8 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next implementation focus is programmable declarations, semantic linking,
-constant/render-state upload and actual native draw integration, followed by the
+The next implementation focus is textured and mixed-stage native draws, complete
+input/default/stream handling and GPU-resident geometry reuse, alongside the
 remaining instruction, fixed-function and resource/state requirements. Device
 access requires new explicit authorization for this chat; local implementation
 is not blocked by that restriction.

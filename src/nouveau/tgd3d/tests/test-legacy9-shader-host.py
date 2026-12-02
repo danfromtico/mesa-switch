@@ -34,7 +34,7 @@ def main():
     dependency = source / 'subprojects/dxbc-spirv'
     files = [source / 'src/nouveau/tgd3d' / name for name in (
         'tgd3d_legacy9_shader.h', 'tgd3d_legacy9_shader.cpp', 'tests/legacy9_shader_contracts.cpp',
-        'tests/test-legacy9-shader-host.py')]
+        'tests/test-legacy9-shader-host.py', 'tgd3d_legacy9_constants.h')]
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
     initial = {str(p.relative_to(source)): digest(p) for p in files}
     build = args.compiler_build.resolve()
@@ -74,7 +74,7 @@ def main():
             '-I' + str(source / 'src/nouveau/tgd3d'), files[1], files[2], build / 'libdxbc_spv.a', '-o', out / 'contracts'])
         run('controls', [out / 'contracts', out])
         names = re.findall(r'^compiled (\S+) ', (out / 'controls.stdout').read_text(), re.M)
-        assert len(names) >= 16 and len(set(names)) == len(names), 'fixture output missing'
+        assert len(names) >= 24 and len(set(names)) == len(names), 'fixture output missing'
         for name in names:
             run('validate-' + name, [args.spirv_val, '--target-env', 'vulkan1.3', '--scalar-block-layout', out / (name + '.spv')])
         assert initial == {str(p.relative_to(source)): digest(p) for p in files}, 'inputs changed while testing'
@@ -89,6 +89,7 @@ def main():
             'cxx': str(Path(shutil.which(args.cxx) or args.cxx).resolve()),
             'spirv_val_sha256': digest(args.spirv_val), 'commands': commands,
             'binaries': {p.name: digest(p) for p in sorted(out.glob('*.spv'))},
+            'intermediate_ir': {p.name: digest(p) for p in sorted(out.glob('*.ir'))},
         }, indent=2) + '\n')
     print(f'{status}: {len(names)} native bytecode fixtures + bounds/identity controls; all SPIR-V binaries valid')
     return 0

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace dxbc_spv::ir { class Builder; }
+namespace dxbc_spv::ir { class Builder; class IoMap; }
 
 namespace tgd3d::legacy9 {
 
@@ -24,10 +24,21 @@ enum class ShaderBuffer : uint32_t {
 };
 constexpr uint32_t shader_buffer_count = uint32_t(ShaderBuffer::Count);
 constexpr size_t max_shader_bytes = 4 * 1024 * 1024;
-constexpr uint32_t shader_abi = 1;
+constexpr uint32_t shader_abi = 2;
+
+struct ShaderInput {
+   uint32_t usage = 0, index = 0, location = 0;
+   bool operator==(const ShaderInput &other) const {
+      return usage == other.usage && index == other.index && location == other.location;
+   }
+};
 
 struct ShaderInterface {
    std::array<uint32_t, shader_buffer_count> bufferBytes{};
+   std::shared_ptr<const dxbc_spv::ir::IoMap> inputs, outputs;
+   std::vector<uint8_t> outputIdentity; // Serialize once, not on each VS switch/draw.
+   std::array<ShaderInput, 16> attributes{};
+   uint32_t attributeCount = 0;
 };
 
 // Snapshot once, validate that snapshot, and compile/hash only its owned bytes.
@@ -36,10 +47,17 @@ class ShaderSource {
 public:
    static std::shared_ptr<const ShaderSource> snapshot(const void *code, size_t bytes,
       ShaderStage expected, ShaderError &error);
+   // Specializations share the immutable snapshot, never copy/rewrite its tokens.
+   static std::shared_ptr<const ShaderSource> link_pixel(const std::shared_ptr<const ShaderSource> &source,
+      const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs);
    ShaderStage stage() const { return m_stage; }
-   uint32_t major() const { return (m_code[0] >> 8) & 0xff; }
-   uint32_t minor() const { return m_code[0] & 0xff; }
-   const std::vector<uint32_t> &code() const { return m_code; }
+   bool explicit_vertex_inputs() const { return m_original ? m_original->explicit_vertex_inputs() : m_explicitVertexInputs; }
+   uint32_t major() const { return (code()[0] >> 8) & 0xff; }
+   uint32_t minor() const { return code()[0] & 0xff; }
+   const std::vector<uint32_t> &code() const { return m_original ? m_original->code() : m_code; }
+   // Derived immutable I/O metadata is retained after conversion, or generated
+   // lazily if creation took the existing persistent binary shortcut.
+   std::shared_ptr<const ShaderInterface> reflection() const;
 
    // Includes the adapter ABI and exact bytecode. Not a DXBC/SM4 container.
    std::vector<uint8_t> identity() const;
@@ -50,7 +68,15 @@ private:
    ShaderSource() = default;
    ShaderStage m_stage{};
    std::vector<uint32_t> m_code;
+   std::shared_ptr<const ShaderSource> m_original;
+   std::shared_ptr<const dxbc_spv::ir::IoMap> m_producerOutputs;
+   bool m_explicitVertexInputs = true;
+   mutable std::shared_ptr<const ShaderInterface> m_reflection;
 };
+
+// Full semantic/location/component identity, not an owning shader pointer or a
+// truncated hash. Used for linked shader reuse and appended to the cache source.
+std::vector<uint8_t> shader_link_identity(const dxbc_spv::ir::IoMap &outputs);
 
 // Each logical texture has 2D/cube/volume descriptor slots. SM1 can select a
 // dimension dynamically, so aliasing all three declarations to one slot is wrong.

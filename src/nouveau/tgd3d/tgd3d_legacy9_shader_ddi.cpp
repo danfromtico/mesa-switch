@@ -3,6 +3,8 @@
  */
 #include "tgd3d_legacy9.h"
 #include "tgd3d_legacy9_shader.h"
+#include "tgd3d_legacy9_constants.h"
+#include <cstring>
 
 namespace tgd3d::legacy9 {
 namespace {
@@ -11,15 +13,37 @@ struct ShaderObject {
    ShaderStage stage;
    bool ready = false;
    alignas(Shader) BYTE storage[sizeof(Shader)];
+   std::vector<std::unique_ptr<ShaderObject>> links;
+   std::vector<uint8_t> linkIdentity;
+   std::shared_ptr<const dxbc_spv::ir::IoMap> activeOutputs;
+   ShaderObject *activeLink = nullptr;
+   Shader *shader() { return reinterpret_cast<Shader *>(storage); }
    ~ShaderObject() {
       if (ready) owner->graphics.pfnDestroyShader(owner->handle(), {storage});
    }
 };
 }
 
+namespace {
+struct UniformBuffer {
+   LegacyDevice *owner;
+   bool ready = false;
+   UINT capacity = 0;
+   alignas(Resource) BYTE storage[sizeof(Resource)];
+   ~UniformBuffer() { if (ready) owner->graphics.pfnDestroyResource(owner->handle(), {storage}); }
+};
+struct Parameters {
+   std::unique_ptr<UniformBuffer> gpu;
+   std::vector<uint32_t> values;
+   bool dirty = true;
+};
+}
+
 struct ShaderState {
    std::unordered_map<HANDLE, std::unique_ptr<ShaderObject>> objects;
    ShaderObject *bound[2]{};
+   ShaderConstants constants;
+   std::array<std::array<Parameters, shader_buffer_count>, 2> parameters;
 };
 
 namespace {
@@ -45,6 +69,139 @@ HRESULT create(LegacyDevice *dev, const UINT *code, UINT bytes, ShaderStage stag
    } catch (const std::bad_alloc &) {
       return E_OUTOFMEMORY;
    }
+}
+
+HRESULT compile_object(LegacyDevice *dev, const std::shared_ptr<const ShaderSource> &source,
+                       std::unique_ptr<ShaderObject> &result)
+{
+   if (!source) return D3DERR_NOTAVAILABLE;
+   auto object = std::unique_ptr<ShaderObject>(new ShaderObject{dev, source->stage()});
+   const HRESULT hr = create_legacy9_shader(dev->slot.state, source, object->shader());
+   if (FAILED(hr)) return hr;
+   object->ready = true;
+   result = std::move(object);
+   return S_OK;
+}
+
+uint32_t float_bits(float value)
+{
+   uint32_t result;
+   std::memcpy(&result, &value, sizeof(result));
+   return result;
+}
+
+HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, Shader *shader)
+{
+   const auto reflection = shader->legacy->reflection();
+   if (!reflection) return D3DERR_NOTAVAILABLE;
+   if (shader->cbMask & ~((1u << shader_buffer_count) - 1)) return E_INVALIDARG;
+   std::array<D3D10DDI_HRESOURCE, shader_buffer_count> buffers{};
+   for (uint32_t slot = 0; slot < shader_buffer_count; ++slot) {
+      if (!(shader->cbMask & (1u << slot))) continue;
+      auto &p = state.parameters[uint32_t(stage)][slot];
+      const auto bank = ShaderBuffer(slot);
+      const UINT bytes = reflection->bufferBytes[slot];
+      if (!bytes || bytes > 65536) return E_INVALIDARG;
+      const void *data;
+      if (slot < 3) {
+         if (bytes > state.constants.bytes(stage, bank)) return E_INVALIDARG;
+         data = state.constants.data(stage, bank);
+      } else {
+         if (p.values.empty()) {
+            p.values.resize((bytes + 3) / 4);
+            if (bank == ShaderBuffer::AlphaTest) p.values[0] = 7; // sm3::AlphaTestComparisonMode::eAlways
+            if (bank == ShaderBuffer::Point) {
+               if (p.values.size() != 4) return E_INVALIDARG;
+               p.values[1] = p.values[2] = p.values[3] = float_bits(1.0f);
+            }
+            if (bank == ShaderBuffer::Sampler) {
+               if (p.values.size() % 7) return E_INVALIDARG;
+               for (size_t i = 0; i < p.values.size(); i += 7) {
+                  p.values[i] = 2; // sm3::TextureType::eTexture2D
+                  p.values[i + 3] = 1; // Null texture until the sampler path is bound.
+                  p.values[i + 5] = 1; // Scalar U32 bool: depth reference clamp.
+                  p.values[i + 6] = float_bits(1.0f);
+               }
+            }
+         }
+         if (p.values.size() * 4 < bytes) return E_INVALIDARG;
+         data = p.values.data();
+      }
+      if (!p.gpu || p.gpu->capacity < bytes) {
+         auto next = std::unique_ptr<UniformBuffer>(new UniformBuffer{dev});
+         next->capacity = (bytes + 15) & ~15u;
+         D3D10DDI_MIPINFO mip{next->capacity, 1, 1, next->capacity, 1, 1};
+         D3D10DDIARG_CREATERESOURCE desc{};
+         desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
+         desc.Usage = D3D10_DDI_USAGE_DYNAMIC;
+         desc.BindFlags = D3D10_DDI_BIND_CONSTANT_BUFFER;
+         desc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE;
+         desc.pMipInfoList = &mip;
+         desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
+         dev->graphics.pfnCreateResource(dev->handle(), &desc, {next->storage}, {});
+         if (FAILED(dev->error)) return dev->error;
+         next->ready = true;
+         p.gpu.swap(next); // Failure before this point preserves the old allocation.
+         p.dirty = true;
+      }
+      if (p.dirty || state.constants.dirty(stage, bank)) {
+         D3D10DDI_MAPPED_SUBRESOURCE mapped{};
+         dev->graphics.pfnDynamicConstantBufferMapDiscard(dev->handle(), {p.gpu->storage}, 0,
+            D3D10_DDI_MAP_WRITE_DISCARD, 0, &mapped);
+         if (FAILED(dev->error)) return dev->error;
+         if (!mapped.pData) {
+            dev->graphics.pfnDynamicConstantBufferUnmap(dev->handle(), {p.gpu->storage}, 0);
+            return E_OUTOFMEMORY;
+         }
+         std::memcpy(mapped.pData, data, bytes);
+         if (p.gpu->capacity > bytes) std::memset(static_cast<BYTE *>(mapped.pData) + bytes, 0, p.gpu->capacity - bytes);
+         dev->graphics.pfnDynamicConstantBufferUnmap(dev->handle(), {p.gpu->storage}, 0);
+         if (FAILED(dev->error)) return dev->error;
+         p.dirty = false;
+         state.constants.uploaded(stage, bank); // Never clear a failed upload.
+      }
+      buffers[slot] = {p.gpu->storage};
+   }
+   const auto bind = stage == ShaderStage::Vertex ? dev->graphics.pfnVsSetConstantBuffers : dev->graphics.pfnPsSetConstantBuffers;
+   bind(dev->handle(), 0, shader_buffer_count, buffers.data());
+   return dev->error;
+}
+
+template<typename Args>
+HRESULT set_constants(HANDLE handle, const Args *args, const void *data, ShaderStage stage, ShaderBuffer bank)
+{
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   if (!dev || !args) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   const uint32_t limit = ShaderConstants::register_limit(stage, bank);
+   if (args->Register > limit || args->Count > limit - args->Register || (args->Count && !data)) return E_INVALIDARG;
+   if (!args->Count) return S_OK;
+   try {
+      if (!dev->shaderState) dev->shaderState = new ShaderState();
+      const auto update = dev->shaderState->constants.update(stage, bank, args->Register, args->Count, data);
+      return update == ConstantUpdate::Invalid ? E_INVALIDARG : S_OK;
+   } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
+}
+
+HRESULT APIENTRY set_vsf(HANDLE d, const D3DDDIARG_SETVERTEXSHADERCONST *a, const void *v) {
+   return set_constants(d, a, v, ShaderStage::Vertex, ShaderBuffer::Float);
+}
+HRESULT APIENTRY set_vsi(HANDLE d, const D3DDDIARG_SETVERTEXSHADERCONSTI *a, const INT *v) {
+   return set_constants(d, a, v, ShaderStage::Vertex, ShaderBuffer::Int);
+}
+HRESULT APIENTRY set_vsb(HANDLE d, const D3DDDIARG_SETVERTEXSHADERCONSTB *a, const BOOL *v) {
+   return set_constants(d, a, v, ShaderStage::Vertex, ShaderBuffer::Bool);
+}
+HRESULT APIENTRY set_psf(HANDLE d, const D3DDDIARG_SETPIXELSHADERCONST *a, const FLOAT *v) {
+   return set_constants(d, a, v, ShaderStage::Pixel, ShaderBuffer::Float);
+}
+HRESULT APIENTRY set_psi(HANDLE d, const D3DDDIARG_SETPIXELSHADERCONSTI *a, const INT *v) {
+   return set_constants(d, a, v, ShaderStage::Pixel, ShaderBuffer::Int);
+}
+HRESULT APIENTRY set_psb(HANDLE d, const D3DDDIARG_SETPIXELSHADERCONSTB *a, const BOOL *v) {
+   return set_constants(d, a, v, ShaderStage::Pixel, ShaderBuffer::Bool);
 }
 
 ShaderObject *lookup(LegacyDevice *dev, HANDLE handle, ShaderStage stage)
@@ -94,10 +251,60 @@ HRESULT APIENTRY destroy_vs(HANDLE dev, HANDLE shader) { return destroy(static_c
 HRESULT APIENTRY destroy_ps(HANDLE dev, HANDLE shader) { return destroy(static_cast<LegacyDevice *>(dev), shader, ShaderStage::Pixel); }
 }
 
-bool has_programmable_shaders(const LegacyDevice *dev)
+UINT programmable_shader_mask(const LegacyDevice *dev)
 {
    DeviceDdiScope scope(dev->slot.state);
-   return dev->shaderState && (dev->shaderState->bound[0] || dev->shaderState->bound[1]);
+   return dev->shaderState ? (dev->shaderState->bound[0] ? 1u : 0u) | (dev->shaderState->bound[1] ? 2u : 0u) : 0;
+}
+
+bool has_programmable_shaders(const LegacyDevice *dev) { return programmable_shader_mask(dev) != 0; }
+
+HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel)
+{
+   if (!dev || !vertex || !pixel) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
+   auto *state = dev->shaderState;
+   if (!state || !state->bound[0] || !state->bound[1]) return D3DERR_NOTAVAILABLE;
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   auto &vs = *state->bound[0];
+   auto &ps = *state->bound[1];
+   // Texture, MRT and mixed fixed/programmed-stage integration follow this
+   // increment. Do not silently ignore a statically used sampler or output.
+   if (!vs.shader()->legacy->explicit_vertex_inputs() || vs.shader()->samplerMask || ps.shader()->samplerMask ||
+       (ps.shader()->outputRegisters & ~1u))
+      return D3DERR_NOTAVAILABLE;
+   try {
+      HRESULT hr;
+      auto *v = vs.shader();
+      const auto signature = v->legacy->reflection();
+      if (!signature) return D3DERR_NOTAVAILABLE;
+      ShaderObject *linked = ps.activeLink;
+      if (!linked || ps.activeOutputs != signature->outputs) {
+         const auto &identity = signature->outputIdentity;
+         linked = nullptr;
+         for (const auto &candidate : ps.links)
+            if (candidate->linkIdentity == identity) { linked = candidate.get(); break; }
+         if (!linked) {
+            std::unique_ptr<ShaderObject> next;
+            if (FAILED(hr = compile_object(dev, ShaderSource::link_pixel(ps.shader()->legacy, signature->outputs), next))) return hr;
+            next->linkIdentity = identity;
+            linked = next.get();
+            ps.links.push_back(std::move(next));
+         }
+         ps.activeLink = linked;
+         ps.activeOutputs = signature->outputs;
+      }
+      auto *p = linked->shader();
+      if (FAILED(hr = upload_stage(dev, *state, ShaderStage::Vertex, v))) return hr;
+      if (FAILED(hr = upload_stage(dev, *state, ShaderStage::Pixel, p))) return hr;
+      dev->graphics.pfnVsSetShader(dev->handle(), {v});
+      dev->graphics.pfnPsSetShader(dev->handle(), {p});
+      if (FAILED(dev->error)) return dev->error;
+      *vertex = v;
+      *pixel = p;
+      return S_OK;
+   } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
 }
 
 void destroy_shader_state(LegacyDevice *dev)
@@ -115,5 +322,11 @@ void install_shader_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnSetPixelShader = bind_ps;
    table->pfnDeleteVertexShaderFunc = destroy_vs;
    table->pfnDeletePixelShader = destroy_ps;
+   table->pfnSetVertexShaderConst = set_vsf;
+   table->pfnSetVertexShaderConstI = set_vsi;
+   table->pfnSetVertexShaderConstB = set_vsb;
+   table->pfnSetPixelShaderConst = set_psf;
+   table->pfnSetPixelShaderConstI = set_psi;
+   table->pfnSetPixelShaderConstB = set_psb;
 }
 } // namespace tgd3d::legacy9

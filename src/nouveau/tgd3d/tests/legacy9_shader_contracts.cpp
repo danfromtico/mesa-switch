@@ -2,8 +2,10 @@
  * Runs the native front-end and shared IR/SPIR-V compiler, never a GPU/runtime.
  */
 #include "tgd3d_legacy9_shader.h"
+#include "tgd3d_legacy9_constants.h"
 #include "ir/ir_legalize.h"
 #include "ir/ir_disasm.h"
+#include "ir/passes/ir_pass_lower_io.h"
 #include "spirv/spirv_builder.h"
 #include "spirv/spirv_mapping.h"
 #include "util/util_log.h"
@@ -48,6 +50,8 @@ struct Mapping : spirv::ResourceMapping {
 struct Fixture { const char *name; ShaderStage stage; std::vector<uint32_t> code; };
 const std::vector<Fixture> fixtures = {
    {"vs_1_1", ShaderStage::Vertex, {0xfffe0101, 1, 0xc00f0000, 0x90e40000, 0xffff}},
+   {"vs_1_1_declared", ShaderStage::Vertex, {0xfffe0101,
+      0x1f, 0x80000000, 0x900f0000, 1, 0xc00f0000, 0x90e40000, 0xffff}},
    {"ps_1_1", ShaderStage::Pixel, {0xffff0101, 1, 0x800f0000, 0xa0e40000, 0xffff}},
    {"ps_1_4_texture", ShaderStage::Pixel, {0xffff0104, 0x42, 0x800f0000, 0xb0e40000, 0xffff}},
    {"vs_2_0", ShaderStage::Vertex, {0xfffe0200,
@@ -66,6 +70,23 @@ const std::vector<Fixture> fixtures = {
    {"ps_3_0", ShaderStage::Pixel, {0xffff0300,
       0x0200001f, 0x8000000a, 0x900f0000,
       0x02000001, 0x800f0800, 0x90e40000, 0xffff}},
+   {"vs_3_0_custom", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x80000000, 0xe00f0000,
+      0x0200001f, 0x80000006, 0xe00f0002, 0x0200001f, 0x80000007, 0xe00f0001,
+      0x02000001, 0xe00f0000, 0x90e40000,
+      0x02000001, 0xe00f0002, 0xa0e40000, 0x02000001, 0xe00f0001, 0xa0e40001, 0xffff}},
+   {"vs_3_0_custom_reordered", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x80000000, 0xe00f0000,
+      0x0200001f, 0x80000007, 0xe00f0001, 0x0200001f, 0x80000006, 0xe00f0002,
+      0x02000001, 0xe00f0000, 0x90e40000,
+      0x02000001, 0xe00f0002, 0xa0e40000, 0x02000001, 0xe00f0001, 0xa0e40001, 0xffff}},
+   {"ps_3_0_custom", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f, 0x80000007, 0x900f0000, 0x0200001f, 0x80000006, 0x900f0001,
+      0x03000003, 0x800f0800, 0x90e40000, 0x90e40001, 0xffff}},
+   {"vs_3_0_input_order", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x8000000a, 0x900f0005, 0x0200001f, 0x80000000, 0x900f0003,
+      0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x8000000a, 0xe00f0001,
+      0x02000001, 0xe00f0000, 0x90e40003, 0x02000001, 0xe00f0001, 0x90e40005, 0xffff}},
    {"vs_3_0_relative", ShaderStage::Vertex, {0xfffe0300,
       0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x80000000, 0xe00f0000,
       0x0200002e, 0xb0010000, 0x90000000,
@@ -105,6 +126,12 @@ const std::vector<Fixture> fixtures = {
       0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
       0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
 };
+
+const Fixture &fixture(const char *name) {
+   for (const auto &f : fixtures) if (!std::strcmp(f.name, name)) return f;
+   require(false, "named bytecode fixture exists");
+   return fixtures.front();
+}
 
 using ScalarArgs = std::vector<std::pair<ir::SsaDef, uint32_t>>;
 
@@ -187,8 +214,8 @@ std::shared_ptr<const ShaderSource> snapshot(const Fixture &f) {
    return source;
 }
 
-void compile_fixture(const Fixture &f, const char *out) {
-   auto source = snapshot(f);
+void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const ShaderSource> source = {}) {
+   if (!source) source = snapshot(f);
    ShaderInterface reflection;
    auto module = source->convert(&reflection);
    require(bool(module), f.name);
@@ -205,6 +232,11 @@ void compile_fixture(const Fixture &f, const char *out) {
       if (it->getOpCode() == ir::OpCode::eBufferLoad)
          require(uint32_t(it->getOperand(2)) == 4, "scalar-layout load alignment, not vector size");
    ir::legalizeIr(*module, {});
+   if (out) {
+      std::ofstream file(std::string(out) + "/" + f.name + ".ir");
+      ir::Disassembler(*module, {}).disassemble(file);
+      require(file.good(), "legalized IR evidence write");
+   }
    if (!std::strcmp(f.name, "vs_2_0_legacy_zero")) constant_position_oracle(*module);
    for (auto [it, end] = module->getDeclarations(); it != end; ++it)
       if (it->getOpCode() == ir::OpCode::eDclInputBuiltIn)
@@ -241,10 +273,93 @@ void compile_fixture(const Fixture &f, const char *out) {
    std::printf("compiled %s (%zu SPIR-V words)\n", f.name, binary.size());
 }
 
+void constant_controls() {
+   ShaderConstants values;
+   for (auto stage : {ShaderStage::Vertex, ShaderStage::Pixel}) {
+      for (auto bank : {ShaderBuffer::Float, ShaderBuffer::Int, ShaderBuffer::Bool}) {
+         const uint32_t limit = ShaderConstants::register_limit(stage, bank);
+         uint32_t bits[4]{0x7fc01234, 0x80000000, 0, 0xffffffff};
+         require(values.dirty(stage, bank), "initial constants require upload");
+         values.uploaded(stage, bank);
+         require(!values.dirty(stage, bank), "only completed upload clears bank");
+         require(values.update(stage, bank, limit, 0, nullptr) == ConstantUpdate::Unchanged, "empty boundary update");
+         require(values.update(stage, bank, limit, 1, bits) == ConstantUpdate::Invalid, "constant end bound");
+         require(values.update(stage, bank, UINT32_MAX, 1, bits) == ConstantUpdate::Invalid, "constant first overflow");
+         require(values.update(stage, bank, 0, UINT32_MAX, bits) == ConstantUpdate::Invalid, "constant count overflow");
+         require(values.update(stage, bank, 0, 1, nullptr) == ConstantUpdate::Invalid && !values.dirty(stage, bank),
+            "invalid update leaves bank unchanged");
+         require(values.update(stage, bank, limit - 1, 1, bits) == ConstantUpdate::Changed, "last legal register");
+         values.uploaded(stage, bank);
+         require(values.update(stage, bank, limit - 1, 1, bits) == ConstantUpdate::Unchanged && !values.dirty(stage, bank),
+            "exact duplicate does not trigger another GPU upload");
+         require(values.bytes(stage, bank) == limit * (bank == ShaderBuffer::Bool ? 4 : 16), "API units match scalar CBV layout");
+      }
+   }
+   const uint32_t raw[]{0, 2, 0xffffffff, 0x80000000};
+   const uint32_t normalized[]{0, 1, 1, 1};
+   require(values.update(ShaderStage::Vertex, ShaderBuffer::Bool, 0, 4, raw) == ConstantUpdate::Changed, "boolean truth values");
+   require(!std::memcmp(values.data(ShaderStage::Vertex, ShaderBuffer::Bool), normalized, sizeof(raw)), "normalized scalar U32 bool bank");
+   values.uploaded(ShaderStage::Vertex, ShaderBuffer::Bool);
+   require(values.update(ShaderStage::Vertex, ShaderBuffer::Bool, 0, 4, normalized) == ConstantUpdate::Unchanged &&
+      !values.dirty(ShaderStage::Vertex, ShaderBuffer::Bool), "equivalent BOOL encodings do not upload");
+   uint32_t exact[]{0x7fc01234, 0x80000000, 0xff800000, 0x3f800001};
+   require(values.update(ShaderStage::Vertex, ShaderBuffer::Float, 0, 1, exact) == ConstantUpdate::Changed, "float payload snapshot");
+   const auto *stored = static_cast<const uint32_t *>(values.data(ShaderStage::Vertex, ShaderBuffer::Float));
+   require(!std::memcmp(stored, exact, sizeof(exact)), "NaN payload, signed zero and precision are not normalized");
+   exact[0] = 0;
+   require(stored[0] == 0x7fc01234 && !values.dirty(ShaderStage::Pixel, ShaderBuffer::Float), "owned data and stage isolation");
+   require(values.update(ShaderStage(2), ShaderBuffer::Float, 0, 1, raw) == ConstantUpdate::Invalid &&
+      values.update(ShaderStage::Vertex, ShaderBuffer::Fog, 0, 1, raw) == ConstantUpdate::Invalid, "typed bank validation");
+}
+
+void link_controls(const char *out) {
+   auto vs = snapshot(fixture("vs_3_0_custom"));
+   auto ps = snapshot(fixture("ps_3_0_custom"));
+   auto vs2 = snapshot(fixture("vs_3_0_custom_reordered"));
+   const auto ordered = snapshot(fixture("vs_3_0_input_order"))->reflection();
+   require(ordered && ordered->attributeCount == 2, "vertex input semantic metadata");
+   for (const auto &input : {ordered->attributes[0], ordered->attributes[1]})
+      require((input.usage == 10 && input.location == 0) || (input.usage == 0 && input.location == 1),
+         "vertex declaration links semantic to actual location, not v-register index");
+   const auto producer = vs->reflection(); // Covers lazy metadata after a cache shortcut.
+   const auto producer2 = vs2->reflection();
+   require(bool(producer) && bool(producer2), "producer interfaces");
+   require(vs->reflection() == producer && producer->outputIdentity == shader_link_identity(*producer->outputs),
+      "stable cached full output identity avoids serialization on each draw");
+   auto linked = ShaderSource::link_pixel(ps, producer->outputs);
+   auto linked2 = ShaderSource::link_pixel(ps, producer2->outputs);
+   require(bool(linked) && bool(linked2) && linked->code().data() == ps->code().data(), "links share immutable tokens");
+   require(linked->identity() != ps->identity() && linked->identity() != linked2->identity(), "semantic source identity");
+   const auto inputs = linked->reflection();
+   const auto inputs2 = linked2->reflection();
+   require(bool(inputs) && bool(inputs2), "linked interfaces");
+   for (const char *name : {"tangent", "binormal"}) {
+      const auto semantic = ir::IoSemantic{name, 0};
+      const auto a = producer->outputs->getLocationForSemantic(semantic);
+      const auto b = inputs->inputs->getLocationForSemantic(semantic);
+      const auto c = producer2->outputs->getLocationForSemantic(semantic);
+      const auto d = inputs2->inputs->getLocationForSemantic(semantic);
+      require(a && b && c && d && a->getLocationIndex() == b->getLocationIndex() &&
+         c->getLocationIndex() == d->getLocationIndex() && a->getLocationIndex() != c->getLocationIndex(),
+         "semantic linking is independent of declaration order");
+   }
+   require(!snapshot(fixture("vs_1_1"))->explicit_vertex_inputs() &&
+      snapshot(fixture("vs_1_1_declared"))->explicit_vertex_inputs(), "implicit VS1 register semantics are not guessed at draw time");
+   require(ShaderSource::link_pixel(linked, producer2->outputs)->identity() == linked2->identity(), "relink canonicalizes the base snapshot");
+   require(!ShaderSource::link_pixel(vs, producer->outputs), "pixel-only link specialization");
+   auto missing = ShaderSource::link_pixel(ps, std::make_shared<const ir::IoMap>());
+   require(missing && missing->reflection()->inputs->getCount() == 0, "absent producer semantics lower to zero, not undefined locations");
+   Fixture a = fixture("ps_3_0_custom"), b = a, c = a;
+   a.name = "ps_3_0_linked"; b.name = "ps_3_0_linked_reordered"; c.name = "ps_3_0_linked_missing";
+   compile_fixture(a, out, linked);
+   compile_fixture(b, out, linked2);
+   compile_fixture(c, out, missing);
+}
+
 void invalid_controls() {
    QuietLog log;
    ShaderError error;
-   const auto &f = fixtures[6];
+   const auto &f = fixture("vs_3_0");
    require(!ShaderSource::snapshot(nullptr, 8, f.stage, error), "null bytes");
    require(!ShaderSource::snapshot(f.code.data(), max_shader_bytes + 4, f.stage, error), "size budget before copy");
    require(!ShaderSource::snapshot(f.code.data(), f.code.size() * 4 - 1, f.stage, error), "unaligned byte length");
@@ -267,6 +382,7 @@ void invalid_controls() {
                        0x0200001f, 0x80000000, 0x900f0000, 0xffff});
    reject({0xfffe0300, 0x02000001, 0xe00f0000, 0xa0e40100, 0xffff}); // c256
    reject({0xfffe0300, 0x03000001, 0xe00f0000, 0xa0e40000, 0, 0xffff}); // extra operand
+   reject({0xfffe0300, 0xffff}); // missing declared POSITION0 would assert in the converter
    reject({0xfffe0300, 0xffff, 0}); // trailing bytes
    reject({0xfffe0300, 0x03000042, 0x800f0000, 0xa0e40000, 0x80e4001f, 0xffff}); // sample through r31
    reject({0xfffe0300, 0x0200001b, 0xf0000800, 0xa0e40000, 0x1d, 0xffff}); // loop needs i0, not c0
@@ -302,6 +418,8 @@ void invalid_controls() {
 
 void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
+   link_controls(nullptr);
+   constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
 }
@@ -311,6 +429,8 @@ int main(int argc, char **argv) {
    std::setvbuf(stdout, nullptr, _IONBF, 0);
    const char *out = argc == 2 ? argv[1] : nullptr;
    for (const auto &fixture : fixtures) compile_fixture(fixture, out);
+   link_controls(out);
+   constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
 }
