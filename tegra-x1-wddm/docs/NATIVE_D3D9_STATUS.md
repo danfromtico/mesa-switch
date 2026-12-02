@@ -596,8 +596,8 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable sixteen-stream input with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Indexed instancing now uses real common instanced draws and per-stream divisors, with matching four-client offscreen pixels. Other primitive topologies and fixed-function multi-stream integration remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
-| Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state and two-sided stencil pass the four-client offscreen subset below. Four-target MRT is CPU-qualified below; no legacy multisampling yet. | Additional formats/depth textures, MRT, MSAA/resolve and ordinary runtime coverage. |
-| Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips with cached linear/sRGB views, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
+| Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
+| Resources/formats | Thirty-two color formats support sampled 2D/cube/volume textures and mips; seventeen physically supported formats have tested render targets. The four-client resource subset covers render-target mip/face binding, upload/copy/readback, cached sRGB views and compressed layouts. Buffers retain resident upload reuse. Remaining formats, autogen mips, sharing and pool/usage gaps remain. | Ordinary runtime/resource lifetime, remaining lock/usage combinations, mip generation and sharing; reuse the qualified resource subset. |
 | Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
@@ -1261,3 +1261,28 @@ sampling coverage remains; the four impossible 4444 clear/draw expectations are
 removed. The batch is now 188 RTT + 253 format + 111 MRT = 552 images per client.
 Production sources, driver binaries and full CPU qualification are unchanged.
 Corrected client GPU execution and the complete Q35 scope remain pending.
+
+## Resource batch — four-client offscreen subset passed
+
+Production `f70e5460c1f1` and corrected client `a010e38b5092`
+pass all four entry points on one-time boot 142492: ARM64, x64 loading the
+ARM64EC implementation, ARM64EC and x86. Each produces 552 matching reference
+images (188 RTT, 253 format/upload/sample and 111 MRT), totaling 2,208. Actual
+loaded paths/full hashes match; all exit normally and desktop PIDs/boot remain
+continuous with no abnormal events. This includes all 32 sampled formats and
+the 17 physically supported render-target formats. The first client's 4444
+capability-expectation failure and raw files remain retained.
+
+Controlled closure 142582 and exact daily restoration 142674 pass. The
+owner-selected 5d45 KMD disk hash and desktop component hashes match with Code 0
+and permanent permission. Both GPU attempts and the three CPU stages, including
+PID/time-matched temporary CPU caches, were archived together: 2629 files,
+8 temporary roots removed. Candidate packages, valid caches and the CPU failure
+dump remain. The user's transient black screen occurred during the controlled
+GPU-disabled restart; the desktop subsequently returned and SSH/boot/permission
+were verified, without claiming instrumented screen-pixel acceptance. Known
+Edge/WebGL faults remain open.
+
+This is a Lite offscreen resource subset. Ordinary D3D9/9Ex entry, presentation,
+games, remaining functionality and Q35 promotion/publication are still pending.
+See [portable resource evidence](q35-resource-batch-20261202/gpu-qualified.json).

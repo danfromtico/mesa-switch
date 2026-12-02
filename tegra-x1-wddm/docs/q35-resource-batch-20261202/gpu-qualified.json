@@ -1,0 +1,384 @@
+{
+  "closure": {
+    "utc": "2026-12-02T14:19:03.525034+00:00",
+    "status": "hardware-subset-passed-closed-and-restored",
+    "source_commit": "f70e5460c1f1ea45e5213662cf9c8add6bc7e5d9",
+    "source_content_digest": "fdeb71f753717c08d18da9404a9bb2649db2f95bab04ad935168ee0cb2276cc4",
+    "client_commit": "a010e38b509272b35c210b496583e37c36c8084f",
+    "gpu_passed": true,
+    "images": 2208,
+    "raw_depth_files": 0,
+    "trial_boot": 142492,
+    "closed_boot": 142582,
+    "restored_boot": 142674,
+    "scope": "Lite native offscreen render-target textures,32 color-format sampling/upload/copy/readback and MRT binding subset; not ordinary D3D9 runtime,presentation,games,other-model hardware or FPS acceptance",
+    "gpu": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/resources-pixels-qualified.json",
+      "sha256": "929cbc3b09fb892f7b8917304a759ee4e61bb51a11eb2df2eaa527310f630522"
+    },
+    "close": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/verified-close-candidate.json",
+      "sha256": "055cf0bccb59011c1b04501a5a58f6b508b9ee9e4644cbf425cad489385968c0"
+    },
+    "restore": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/verified-restore.json",
+      "sha256": "a6952295ba7932def58bdf451111db664405ec189e83a1475831b4f4d47327c3"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/hardware-archive-resources-v2/verified.json",
+      "sha256": "0f100e47aaf17ebf65a371c492858ac1e03f64c9fc9104b49da56afdcb230389"
+    },
+    "cleanup": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/hardware-archive-resources-v2/cleanup.json",
+      "sha256": "f7459b20379dc152892bdcd1eb2c1c5484d721cb2a3b6fec7c750b3edba11e16"
+    },
+    "final_state": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/hardware-archive-resources-v2/final-state.json",
+      "sha256": "e4bf04ecbb95e3fdc8014426bf2f5c8a8b548798852bf6ad0c51168e02637b90"
+    },
+    "earlier_gpu_failure": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v1/failure-analysis.json",
+      "sha256": "5d4aae0bd4fbe46ac6763c8c46aead4e84b2ee348d2bab9998665161f473054f"
+    },
+    "earlier_gpu_restoration": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v1/verified-restore.json",
+      "sha256": "7234c31ff93bd48f7ffe7230d0f4ba4633c505e115e209d4e03ce2102c5109ca"
+    },
+    "earlier_cpu_failure": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-v1-x86-7568.analysis.json",
+      "sha256": "ab2f185dcfe32f588de06ea7f9bdad6bb20efd325946fbeb1e12fadaa09f7299"
+    },
+    "user_display_observation": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/resources-user-desktop-v2-report.json",
+      "sha256": "2b1cb8d2b27327596e342888194a54ef8c6c43d6cf5d7c4f203941d6a220ef32"
+    },
+    "promoted": false,
+    "Q35_complete": false,
+    "candidate_and_valid_caches_retained": true,
+    "logical_archived_bytes": 72060333,
+    "observed_free_space_delta_bytes": null,
+    "disk_space_note": "Logical archived file sizes and observed volume free-space change are separate; concurrent system activity may affect the latter."
+  },
+  "gpu_qualification": {
+    "status": "passed",
+    "boot": 142492,
+    "driver_commit": "f70e5460c1f1ea45e5213662cf9c8add6bc7e5d9",
+    "client_commit": "a010e38b509272b35c210b496583e37c36c8084f",
+    "images": 2208,
+    "clients": [
+      {
+        "abi": "arm64",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-arm64/result.json",
+          "sha256": "45d73be2c1c1fca51c65e389268f042d7d7436f17107bc1644b47fd0830b5208"
+        },
+        "archive_verified": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-arm64/archive-verified.json",
+          "sha256": "66dc1329ba7bc04404656aa27820a3c4ca0d6e657f0a47504c650a542b6842c5"
+        },
+        "images": 552
+      },
+      {
+        "abi": "x64",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-x64/result.json",
+          "sha256": "8afe0f9728553e81fd06e3e5a703d7e5403fd2f762417eee78f27c0c311c85b0"
+        },
+        "archive_verified": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-x64/archive-verified.json",
+          "sha256": "caa7633348e7d780bf4841cf3398048b09faf75242a4d4d31751f7f054798cc0"
+        },
+        "images": 552
+      },
+      {
+        "abi": "arm64ec",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-arm64ec/result.json",
+          "sha256": "e5c353e1222cac98b6327c204c773adde34e9763d43fddf398cb44ea1ad5980a"
+        },
+        "archive_verified": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-arm64ec/archive-verified.json",
+          "sha256": "8e3d53be1c10d7c73536d1ba47e13c299d1445c7452749768d6775c20b4a2384"
+        },
+        "images": 552
+      },
+      {
+        "abi": "x86",
+        "result": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-x86/result.json",
+          "sha256": "0ae6a3d80c00944a3d9e499108c4c9b387ef0889a0e23b29744189e7255ec4c5"
+        },
+        "archive_verified": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v2/pixels-x86/archive-verified.json",
+          "sha256": "f67cc866a89113b5dcdc56e15aa806f450f68c3ff8a89c51e14d2de448539225"
+        },
+        "images": 552
+      }
+    ],
+    "scope": "Lite native offscreen render-target textures,32 color-format sampling/upload/copy/readback and MRT binding subset; not ordinary D3D9 runtime,presentation,games,other-model hardware or FPS acceptance",
+    "promoted": false
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "1c7bb33389d327da8d9bbd4b2dff88bca91e378d36c3ab43f0b31267e7739afd",
+    "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+    "TegraGpuD3DVk.dll": "1c7bb33389d327da8d9bbd4b2dff88bca91e378d36c3ab43f0b31267e7739afd",
+    "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+    "tg_d3d_arm64.dll": "1c7bb33389d327da8d9bbd4b2dff88bca91e378d36c3ab43f0b31267e7739afd"
+  },
+  "clients": [
+    {
+      "abi": "arm64",
+      "pid": 7924,
+      "exe": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\clients\\arm64\\legacy9-pixels.exe",
+      "exe_sha256": "c2fdff9dffff1733b539d5cd4d7cbc3b699b0e64e4a7b1f8a0006ecc2d28f98d",
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\tg_nvk_arm64.DLL": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\TegraGpuD3DVk.dll": "1c7bb33389d327da8d9bbd4b2dff88bca91e378d36c3ab43f0b31267e7739afd"
+      },
+      "pixel_images": 552,
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "events": []
+    },
+    {
+      "abi": "x64",
+      "pid": 2932,
+      "exe": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\clients\\x64\\legacy9-pixels.exe",
+      "exe_sha256": "0b1cf8c567b5fb9d0d953cc0e4583600792b352fbede00a2f78b91ea4b1620a7",
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\tg_nvk_x64.DLL": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\TegraGpuD3DVk.dll": "1c7bb33389d327da8d9bbd4b2dff88bca91e378d36c3ab43f0b31267e7739afd"
+      },
+      "pixel_images": 552,
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "events": []
+    },
+    {
+      "abi": "arm64ec",
+      "pid": 7940,
+      "exe": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\clients\\arm64ec\\legacy9-pixels.exe",
+      "exe_sha256": "a14d7fc1f7b6f3d76bfd6e89d33d4814cf82f39cd97e7b64230c1a82a4fbf68d",
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\tg_nvk_x64.DLL": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\app\\TegraGpuD3DVk.dll": "1c7bb33389d327da8d9bbd4b2dff88bca91e378d36c3ab43f0b31267e7739afd"
+      },
+      "pixel_images": 552,
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "events": []
+    },
+    {
+      "abi": "x86",
+      "pid": 1832,
+      "exe": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\clients\\x86\\legacy9-pixels.exe",
+      "exe_sha256": "0eec98dfcf40bd4598681d45ec9c8ac881d0352fdcf29c6ee44e9ed2c64fb698",
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\private-x86\\TegraGpuD3DVk.dll": "25102df3094bd3484e47704938ff55b3d6373898abdad1e11708473453295203",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092\\private-x86\\libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+      },
+      "pixel_images": 552,
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "events": []
+    }
+  ],
+  "recovery": {
+    "mode": "restore",
+    "state": {
+      "boot": 142674,
+      "code": 0,
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+      "slots": [
+        "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+        "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+      ],
+      "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\nvk_windows_icd.json",
+      "permanent": true,
+      "one_time": false,
+      "token": null,
+      "latest_system": 142742,
+      "dwm": [
+        1432
+      ],
+      "explorer": [
+        5876
+      ]
+    },
+    "full_state": {
+      "utc": "2026-12-02T14:16:59.0068158Z",
+      "computer": "DESKTOP-5RCUK3G",
+      "boot": 142674,
+      "boot_time": "2026-12-02T14:15:06.2806907Z",
+      "code": 0,
+      "kmd_disk_hash": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+      "permanent": true,
+      "one_time": false,
+      "hardware_status": 0,
+      "start_gate": 0,
+      "modules": [
+        {
+          "path": "C:\\Windows\\system32\\D3D10Warp.dll",
+          "pid": 1432,
+          "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+          "pid": 1432,
+          "sha256": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\libvulkan_nouveau.dll",
+          "pid": 1432,
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\tg_nvk_arm64.DLL",
+          "pid": 1432,
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "process": "dwm"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\TegraGpuD3DVk.dll",
+          "pid": 5876,
+          "sha256": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\libvulkan_nouveau.dll",
+          "pid": 5876,
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4\\app\\tg_nvk_arm64.DLL",
+          "pid": 5876,
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "process": "explorer"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+          "pid": 5876,
+          "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+          "process": "explorer"
+        }
+      ],
+      "last_accepted": {
+        "schema": 1,
+        "source_commit": "5d45f201a2f440faf9414209b0b20f5091855f7a",
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+        "components": {
+          "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+          "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+          "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "tg_d3d_x64.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+          "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+          "TegraGpuD3DVk.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+          "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "tg_d3d_arm64.dll": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad"
+        },
+        "qualification": "tegra-x1-wddm/docs/mpo-disabled-20261201/qualification.json",
+        "qualification_sha256": "bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c",
+        "boot_record": 138783,
+        "qualification_boot_record": 138783,
+        "acceptance": {
+          "mode": "owner-manual",
+          "evidence_file": "owner-acceptance.json",
+          "evidence_sha256": "4ff156c3f9f10039dc71f986eba24e980a96c7c64f01bb7cb55eaf594f0eabd6",
+          "automated_gate_passed": false,
+          "selection_scope": "owner-confirmed-desktop-permanent"
+        }
+      }
+    },
+    "events": [
+      {
+        "record": 142674,
+        "provider": "Microsoft-Windows-Kernel-General",
+        "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎02T14:15:04.080827600Z 启动。",
+        "id": 12
+      },
+      {
+        "record": 142653,
+        "provider": "User32",
+        "message": "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA Q35 pixel trial restore",
+        "id": 1074
+      }
+    ]
+  },
+  "archive_verification": {
+    "status": "passed",
+    "archive_sha256": "e4d9b52553b0ad89ee86796de2843c4387f0e4d3b5c8dd00f8f2ae8e9cffa38f",
+    "files": 2629,
+    "roots": [
+      "C:\\ProgramData\\SwitchWOA\\Q35GpuResources-v2",
+      "C:\\ProgramData\\SwitchWOA\\Q35GpuResources-v1",
+      "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resource-formats-dev-v3",
+      "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v1",
+      "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v2",
+      "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-4356-3108859",
+      "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-540-3091484",
+      "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-6536-3118421"
+    ],
+    "logical_bytes": 72060333,
+    "candidate_directory_retained": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-resources-v2-a010e38b5092",
+    "cpu_inventory": {
+      "active": [],
+      "temp": "C:\\Users\\ruje\\AppData\\Local\\Temp",
+      "caches": [
+        {
+          "reparse": false,
+          "path": "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-540-3091484",
+          "pid": 540,
+          "created": "2026-12-02T13:45:55.5545982Z"
+        },
+        {
+          "reparse": false,
+          "path": "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-4356-3108859",
+          "pid": 4356,
+          "created": "2026-12-02T13:46:12.8870853Z"
+        },
+        {
+          "reparse": false,
+          "path": "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-6536-3118421",
+          "pid": 6536,
+          "created": "2026-12-02T13:46:22.4460355Z"
+        }
+      ]
+    },
+    "scope": "Combined resource CPU and GPU raw evidence; only PID/time-matched temporary CPU caches removed"
+  },
+  "cleanup": {
+    "root_file_bytes": 72060333,
+    "free_bytes_after": null,
+    "boot": 142674,
+    "baseline": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\mpo-disabled-5d45f201a2f4",
+    "removed_files": 2631,
+    "free_bytes_before": 28864557056,
+    "removed_roots": [
+      "C:\\ProgramData\\SwitchWOA\\Q35GpuResources-v2",
+      "C:\\ProgramData\\SwitchWOA\\Q35GpuResources-v1",
+      "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resource-formats-dev-v3",
+      "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v1",
+      "C:\\ProgramData\\SwitchWOA\\Q35Cpu-resources-v2",
+      "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-4356-3108859",
+      "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-540-3091484",
+      "C:\\Users\\ruje\\AppData\\Local\\Temp\\tgd3d-cache-6536-3118421"
+    ]
+  }
+}
