@@ -1,0 +1,151 @@
+{
+  "window_filetime": [
+    134403654704953537,
+    134403654768719810
+  ],
+  "scope": "B0 session 1 ARM64 offscreen. Counts cover all recorded processes; selected records are probe messages.",
+  "counts": {
+    "16": 366,
+    "30": 212,
+    "11": 23,
+    "6": 366,
+    "17": 40,
+    "8": 17,
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "33": 2,
+    "14": 20,
+    "7": 10,
+    "4": 2,
+    "15": 72,
+    "18": 26,
+    "13": 18,
+    "21": 13,
+    "5": 2
+  },
+  "invalid": 0,
+  "events_lost": 0,
+  "buffers_lost": 0,
+  "key_records": [
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654756455637,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654756514316,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654756571768,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654756820801,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654756882364,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654756970074,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654757721093,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654757721180,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 744,
+      "tid": 748,
+      "process_start": 134403654753005926,
+      "time": 134403654757721247,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 688,
+      "tid": 456,
+      "process_start": 134403654762690483,
+      "time": 134403654764944899,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 688,
+      "tid": 456,
+      "process_start": 134403654762690483,
+      "time": 134403654765003836,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 688,
+      "tid": 456,
+      "process_start": 134403654762690483,
+      "time": 134403654765165649,
+      "message": "Forced multisampling with an attachment is unsupported"
+    },
+    {
+      "id": 21,
+      "pid": 688,
+      "tid": 456,
+      "process_start": 134403654762690483,
+      "time": 134403654765223739,
+      "message": "Forced multisampling with an attachment is unsupported"
+    }
+  ],
+  "records_total": 1195,
+  "sources": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/color.etl",
+      "sha256": "4a31f15c1946c66051145d076ddd2c797b49f604447db4cf212bb7127d6ba4e0"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/color-events.stdout",
+      "sha256": "bd7167ac19047022f3a3938f6e73151f4a07896adb0c4e35adccdb8603ea61b8"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/color-events.stderr",
+      "sha256": "1646049c62f328839581fe58022b62b2ab7b09c24ab3c5070d7f37de53f26275"
+    }
+  ]
+}

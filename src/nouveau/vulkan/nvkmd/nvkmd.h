@@ -61,6 +61,9 @@ enum nvkmd_mem_flags {
     * CPU/GPU snooping may also require this for coherent host memory.
     */
    NVKMD_MEM_GPU_UNCACHED = 1 << 6,
+
+   /** Restrict GPU mappings to reads while allowing CPU uploads. */
+   NVKMD_MEM_GPU_READ_ONLY = 1 << 7,
 };
 
 #define NVKMD_MEM_PLACEMENT_FLAGS \
@@ -121,6 +124,7 @@ enum nvkmd_bind_op {
 
 struct nvkmd_info {
    bool has_dma_buf;
+   bool has_win32_memory;
    bool has_host_ptr_import;
    bool has_get_vram_used;
    bool has_alloc_tiled;
@@ -164,6 +168,8 @@ struct nvkmd_pdev {
    const struct vk_sync_type *const *sync_types;
 };
 
+struct wsi_win32_memory;
+
 struct nvkmd_dev_ops {
    void (*destroy)(struct nvkmd_dev *dev);
 
@@ -189,6 +195,19 @@ struct nvkmd_dev_ops {
                               struct vk_object_base *log_obj,
                               int fd, struct nvkmd_mem **mem_out);
 
+   VkResult (*import_win32_handle)(struct nvkmd_dev *dev,
+                                  struct vk_object_base *log_obj,
+                                  void *handle, uint64_t size_B, uint64_t align_B,
+                                  uint8_t pte_kind, enum nvkmd_mem_flags flags,
+                                  struct nvkmd_mem **mem_out);
+
+   VkResult (*import_wsi_win32_memory)(struct nvkmd_dev *dev,
+                                      struct vk_object_base *log_obj,
+                                      const struct wsi_win32_memory *memory,
+                                      uint64_t size_B, uint64_t align_B,
+                                      uint8_t pte_kind, enum nvkmd_mem_flags flags,
+                                      struct nvkmd_mem **mem_out);
+
    /* Optional (may be NULL): wrap caller-owned page-aligned host memory in a
     * GPU-mapped nvkmd_mem.  Backs VK_EXT_external_memory_host.
     */
@@ -208,6 +227,18 @@ struct nvkmd_dev_ops {
                           struct vk_object_base *log_obj,
                           enum nvkmd_engines engines,
                           struct nvkmd_ctx **ctx_out);
+
+   /* Optional VA lookup index.  All three callbacks run with mems_mutex held
+    * and must not allocate, perform KMD calls, or drop memory references.
+    * add/remove mirror publication in dev->mems.  lookup returns a borrowed
+    * first point match (not a range match); core acquires a nonzero reference
+    * before unlocking.  The indexed VA must stay stable until removal.
+    */
+   void (*add_mem_locked)(struct nvkmd_dev *dev, struct nvkmd_mem *mem);
+   void (*remove_mem_locked)(struct nvkmd_dev *dev, struct nvkmd_mem *mem);
+   struct nvkmd_mem *(*lookup_mem_by_va_locked)(struct nvkmd_dev *dev,
+                                               uint64_t addr,
+                                               uint64_t *offset_out);
 };
 
 struct nvkmd_dev {
@@ -319,6 +350,10 @@ struct nvkmd_ctx_exec {
     */
    bool incomplete;
    bool no_prefetch;
+#ifdef _WIN32
+   uint32_t written_count;
+   const uint32_t *written_allocations;
+#endif
 };
 
 struct nvkmd_ctx_bind {
@@ -485,6 +520,21 @@ VkResult MUST_CHECK
 nvkmd_dev_import_dma_buf(struct nvkmd_dev *dev,
                          struct vk_object_base *log_obj,
                          int fd, struct nvkmd_mem **mem_out);
+
+VkResult MUST_CHECK
+nvkmd_dev_import_wsi_win32_memory(struct nvkmd_dev *dev,
+                                 struct vk_object_base *log_obj,
+                                 const struct wsi_win32_memory *memory,
+                                 uint64_t size_B, uint64_t align_B,
+                                 uint8_t pte_kind, enum nvkmd_mem_flags flags,
+                                 struct nvkmd_mem **mem_out);
+
+VkResult MUST_CHECK
+nvkmd_dev_import_win32_handle(struct nvkmd_dev *dev,
+                             struct vk_object_base *log_obj,
+                             void *handle, uint64_t size_B, uint64_t align_B,
+                             uint8_t pte_kind, enum nvkmd_mem_flags flags,
+                             struct nvkmd_mem **mem_out);
 
 VkResult MUST_CHECK
 nvkmd_dev_import_host_ptr(struct nvkmd_dev *dev,

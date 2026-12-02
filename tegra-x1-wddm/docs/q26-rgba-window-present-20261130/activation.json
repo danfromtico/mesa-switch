@@ -1,0 +1,66 @@
+{
+  "source_commit": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "selection_commit": "317ee6036aa9428d1765f310c45d14382c451790",
+  "accepted_boot": 122785,
+  "permanent_boot": 122878,
+  "permanent": true,
+  "one_time": false,
+  "accepted_receipt_sha256": "0c966ee20a5a00fdeaa32208cffda3519a68d998026ddd75d1514dc0fc210249",
+  "receipts": {
+    "raw-accept.stdout": {
+      "file": "raw-accept.stdout",
+      "sha256": "2237f676628dc2398472f05ad97d9252d40ca5f68c4bb01a2873fbbb8bea98ca"
+    },
+    "raw-installed-policy.stdout": {
+      "file": "raw-installed-policy.stdout",
+      "sha256": "c7e9d77e6e5d35f150889f464c1b8b107fcb6c310ad2ecd59cf51d014ae0791e"
+    },
+    "raw-permanent.json": {
+      "file": "raw-permanent.json",
+      "sha256": "285a8b0ab543c52eeb1122d6a715221a41a0434e18bb7ddf8eeaf8250e977f51"
+    },
+    "raw-final-selected.json": {
+      "file": "raw-final-selected.json",
+      "sha256": "85bac120eff6520bea8e88af3ebfa74ccbf21023361e046bfdceed63e47d7e4d"
+    },
+    "activation-cleanup.json": {
+      "file": "activation-cleanup.json",
+      "sha256": "221158f557e4fb2d44f032de807420dd8c3bb00a1957e6572a3f0cc0cd2f0a6e"
+    },
+    "native-stage-cleanup.json": {
+      "file": "native-stage-cleanup.json",
+      "sha256": "08885b731778f8d49eb65d5fcabdff280151e5a04b30bb1010fbfbda29f5dca1"
+    }
+  },
+  "archives": {
+    "candidate": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/device-final.zip",
+      "sha256": "05b0574092dc533ef43fb434503ac2877ea49c4098ed92f5fefe04c68fd2c915"
+    },
+    "original_observation": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/device-native-final.zip",
+      "sha256": "8c08964e33cfcd80bbd1a0a7e2348168276c0a415cac233315933940c9b16c2b"
+    }
+  },
+  "rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/rollback.zip",
+    "sha256": "0486b9238c7b54fa3555c14b775a37de7479ce0801fe5b555de870930bd0da80"
+  },
+  "shader_cache_account": {
+    "sid": "S-1-5-90-0-1",
+    "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+    "registry_key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+    "state": {
+      "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+      "mapped": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "directory_sddl": "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+      "registry_sddl": "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+    },
+    "helper_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\ShaderCache-Account.ps1",
+    "helper_sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70",
+    "install_receipt_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\account-reinstalled.json",
+    "install_receipt_sha256": "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+  },
+  "power_prerequisite": "Battery allowed by explicit owner instruction; actual measured status retained."
+}

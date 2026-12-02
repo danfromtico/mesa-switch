@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "updated_utc": "2026-11-30T03:38:10.191273+00:00",
+  "accepted_runtime_source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "published_before_this_docs_update": "c2f65cf9370f465d545f719b7b0533cc4e6d81e9",
+  "boot": 122138,
+  "permanent": true,
+  "one_time": false,
+  "current_selection": {
+    "file": "../q32-dwm-account-cache-20261129/daily-selection.json",
+    "sha256": "d42ee8ecc3debef5831b0ad0aabdf6f027e59ebe42321c8ed67738e0426a89a3"
+  },
+  "gpu_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+  },
+  "peripherals": {
+    "audio": {
+      "sha256": "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+      "version": "1.0.0.11",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0C01\\0",
+      "inf": "oem4.inf",
+      "loaded_path": "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+    },
+    "wifi": {
+      "sha256": "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+      "version": "0.5.8.0",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0D01\\0",
+      "inf": "oem5.inf",
+      "loaded_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+    }
+  },
+  "private_x86_umd": {
+    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\TegraGpuD3DVk.dll",
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/x86/TegraGpuD3DVk.dll",
+    "sha256": "e3de0ffff0125c2ded90b66f3e115f5a9b4168c28e6c3e9706689befbf6e9a14",
+    "abi": "I386 private DDI"
+  },
+  "private_x86_nvk": {
+    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+    "sha256": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+    "abi": "I386 private ICD"
+  },
+  "rounds": {
+    "Q20": {
+      "index": {
+        "file": "../gm20b-q20-shader-cache-20261128/README.md",
+        "sha256": "0aebba8340e06aeccd6033dd5cd54a875f661cfc3dbb0091f5a67e76870d1146"
+      },
+      "build": {
+        "file": "../gm20b-q20-shader-cache-20261128/build.json",
+        "sha256": "42d980f9e1c43d0473690cf59b798a77213dacfed1073d494cfb76d56728c808"
+      },
+      "qualification": {
+        "file": "../gm20b-q20-shader-cache-20261128/qualification.json",
+        "sha256": "71e0df009a1189695d19cdd5481aa27c2a00142647f07e0aaebf69df5a3bfa60"
+      },
+      "hardware": {
+        "file": "../gm20b-q20-shader-cache-20261128/hardware-results.json",
+        "sha256": "26dfbc847d54015f9c5a58cd4ef5e15226e7646ffd9d3e8587d24950396cec4b"
+      },
+      "cleanup": {
+        "file": "../gm20b-q20-shader-cache-20261128/cleanup.json",
+        "sha256": "de478bf682b29a44e915a5d52720a6020a41873bd05f377269d89c8d326cc361"
+      },
+      "trace": {
+        "file": "../gm20b-q20-shader-cache-20261128/etw-summary.json",
+        "sha256": "061679d06912733227cf8dc83c0da7aa1a90af1eba81657c8509a24e65fce5a9"
+      }
+    },
+    "Q24": {
+      "index": {
+        "file": "../gm20b-q24-state-20261128/README.md",
+        "sha256": "b5584cb803bf09567826c8880f1c0da6dd30530c335937f7671751ef4bf24fb0"
+      },
+      "qualification": {
+        "file": "../gm20b-q24-state-20261128/qualification.json",
+        "sha256": "1cb7fadaefb5429ff3849fa257a08f72b5feb3c067cfc50d256f8ccaea56ee31"
+      },
+      "hardware": {
+        "file": "../gm20b-q24-state-20261128/hardware.json",
+        "sha256": "f268317d8f796df2028db5d2dc3941b71822547cb075952b850b88a975deed8f"
+      },
+      "cleanup": {
+        "file": "../gm20b-q24-state-20261128/cleanup.json",
+        "sha256": "1f3633d627b325ac3f0fc510fc30968f141c630a87f2c6bdee19b96e21ed5da5"
+      }
+    },
+    "Q21-raster": {
+      "index": {
+        "file": "../gm20b-q21-packed-state-20261128/README.md",
+        "sha256": "395a067e3ec609ec113bc17c5d5ec1dcc3af04a0eb17346525f92f71111d612d"
+      },
+      "qualification": {
+        "file": "../gm20b-q21-packed-state-20261128/raster-qualification.json",
+        "sha256": "5432f84f0be272c8c81f67971488f8d2a575c7925bc04628f433a430bd7bb407"
+      },
+      "hardware": {
+        "file": "../gm20b-q21-packed-state-20261128/raster-hardware.json",
+        "sha256": "a6fcf7d4efc62457e3b07e6f6f0f2c99c654fd33cd8f0944d786600de78662dc"
+      },
+      "cleanup": {
+        "file": "../gm20b-q21-packed-state-20261128/raster-cleanup.json",
+        "sha256": "906ab6a857cafa0605f674b0275858a580a100826fc4094aaaf513630af89545"
+      }
+    },
+    "Q21-additional": {
+      "index": {
+        "file": "../gm20b-q21-additional-state-20261128/README.md",
+        "sha256": "8926ca1a7b6b504b613956d3c1dc5afec362d48f6a1816c320cd3aae730f3ef7"
+      },
+      "qualification": {
+        "file": "../gm20b-q21-additional-state-20261128/qualification.json",
+        "sha256": "c76c983807c7e6671179dbcebfbe94e8a64bccb5bee59bdeef6c8c63474a5aaa"
+      }
+    },
+    "Q22a": {
+      "build_and_cpu": {
+        "file": "../q22a-program-intern-baseline-20261129/source-build-validation.json",
+        "sha256": "ef4382cffdf2efa4f784b6cf819c0a62f176aa4ea5962b1da13affebb3c55380"
+      },
+      "qualification": {
+        "file": "../q22a-program-intern-baseline-20261129/qualification.json",
+        "sha256": "7825eb60935959216d56bc27266513c92b49ae31220fdf95e26cb9dd55896779"
+      },
+      "hardware": {
+        "file": "../q22a-program-intern-baseline-20261129/raw-hardware.json",
+        "sha256": "88fd8438f2787f0a0ac4391b6a846fb7af73732707fb32eb5233ae1b07d272d6"
+      },
+      "activation": {
+        "file": "../q22a-program-intern-baseline-20261129/activation.json",
+        "sha256": "32b09b8461d7dfe649a5fbf892bc66c7c40522e4fcf47743411eb11c59b72adc"
+      },
+      "cleanup": {
+        "file": "../q22a-program-intern-baseline-20261129/activation-cleanup.json",
+        "sha256": "522c6aaf70b644a4c8ebe8b33a7ce80f4cf8c9cb3c34d0f7a9a8a9c62f9dbf1d"
+      },
+      "selection": {
+        "file": "../q22a-program-intern-baseline-20261129/daily-selection.json",
+        "sha256": "95d6c4a71ed0f093880294158e0c15f5430679213a68b2b8eb79c19c019dc8e5"
+      },
+      "work_and_limits": {
+        "file": "../q22a-program-intern-baseline-20261129/work-reduction.json",
+        "sha256": "281ac6ef56b4af0ca847bd15f9f2fdfd6ffa0c7bb1e6e93d1be92165bf00eab2"
+      }
+    },
+    "Q22b": {
+      "build_and_cpu": {
+        "file": "../q22b-native-import-baseline-20261129/source-build-validation.json",
+        "sha256": "dc037c46156c454d4c44253e178ed84b1fe1a0399749f71d4a1570b605c17773"
+      },
+      "qualification": {
+        "file": "../q22b-native-import-baseline-20261129/qualification.json",
+        "sha256": "f0a47d9e3f98fce80a004a06512738132b2678cfba3a58cd0f104085afc6746d"
+      },
+      "hardware": {
+        "file": "../q22b-native-import-baseline-20261129/raw-hardware.json",
+        "sha256": "b2411b4464e9608eb177460b47bb5c33cafbd3379cb9870e67fc7d65dfb9dd8a"
+      },
+      "activation": {
+        "file": "../q22b-native-import-baseline-20261129/activation.json",
+        "sha256": "9ae418e8f7b5236a53575f36f2e3e260d36c799e90f1a030570666cf91c3969a"
+      },
+      "cleanup": {
+        "file": "../q22b-native-import-baseline-20261129/activation-cleanup.json",
+        "sha256": "69a84e761efde9567190e6168aaf3f8a64beec7e12fb733c9a7dec170c963599"
+      },
+      "selection": {
+        "file": "../q22b-native-import-baseline-20261129/daily-selection.json",
+        "sha256": "a5251f7fed14758aaff0483c094b7cb15f1341f2bd29c86623fa09099ddd2900"
+      },
+      "work_and_limits": {
+        "file": "../q22b-native-import-baseline-20261129/work-reduction.json",
+        "sha256": "958143d7aff10dbb38567054711cd8fcf8cc9f3139be637e83356675f563a9a1"
+      }
+    },
+    "Q23a-raster": {
+      "build_and_cpu": {
+        "file": "../q23a-raster-template-baseline-20261129/source-build-validation.json",
+        "sha256": "63f346f782d904d3e39d920e605c15e8a97fc7995ecf184dd4b66a3be7c6ab79"
+      },
+      "qualification": {
+        "file": "../q23a-raster-template-baseline-20261129/qualification.json",
+        "sha256": "0f2793686796a71105012aabf6680993c9ccec310c6ed576027da79b05e8092a"
+      },
+      "hardware": {
+        "file": "../q23a-raster-template-baseline-20261129/raw-hardware.json",
+        "sha256": "d012a082aae1b2196c4d91e93ad52a6da2f721c43c4a4ec3ece73291f8fb173c"
+      },
+      "activation": {
+        "file": "../q23a-raster-template-baseline-20261129/activation.json",
+        "sha256": "ebb457335a4783c85fe4713bd131f3cca6ef4602e86d6d4fbecd0f4daf3902c2"
+      },
+      "cleanup": {
+        "file": "../q23a-raster-template-baseline-20261129/activation-cleanup.json",
+        "sha256": "65d0b4f1f7ad670c0f60614c680a142ce68cac137352c9f54235025d50aa2a3a"
+      },
+      "selection": {
+        "file": "../q23a-raster-template-baseline-20261129/daily-selection.json",
+        "sha256": "f1180944a226f27bc011ee12347ef1d19d66a6c2cc0a48401336832de649bf64"
+      },
+      "work_and_limits": {
+        "file": "../q23a-raster-template-baseline-20261129/work-reduction.json",
+        "sha256": "a625a09a67bc03b5315f18fd6f2e224425d1798df7b74823c6f66d75910ace08"
+      }
+    },
+    "Q23a-depth-blend": {
+      "build_and_cpu": {
+        "file": "../q23a-state-templates-baseline-20261129/source-build-validation.json",
+        "sha256": "00f73060be07512ba4cbf10c282448799930c71d0a58ae5f04875e0ac9daca88"
+      },
+      "qualification": {
+        "file": "../q23a-state-templates-baseline-20261129/qualification.json",
+        "sha256": "c3d204841a4e222003ba007000d5b028f5d30ac3b82c59143dedb8ad0982a196"
+      },
+      "hardware": {
+        "file": "../q23a-state-templates-baseline-20261129/raw-hardware.json",
+        "sha256": "c02f3dfc4dd8fb452be65b6fa732d8561c0668a727a0063d0b4208ec3edcdb81"
+      },
+      "activation": {
+        "file": "../q23a-state-templates-baseline-20261129/activation.json",
+        "sha256": "8fac6fc749ba41e474725616993020304242bb01cfe2e4b1cfa0157e233dbdee"
+      },
+      "cleanup": {
+        "file": "../q23a-state-templates-baseline-20261129/activation-cleanup.json",
+        "sha256": "0eba14168711407cec14f4733f791ae05607c6ad646c169fb5844935d130e589"
+      },
+      "selection": {
+        "file": "../q23a-state-templates-baseline-20261129/daily-selection.json",
+        "sha256": "8223742013a372b957a74479dbb5e50273f5aeb5278c772b1b5fb8f732065f10"
+      },
+      "work_and_limits": {
+        "file": "../q23a-state-templates-baseline-20261129/work-reduction.json",
+        "sha256": "fe326014945f6b665e81fac8fea642d55c6d4fe1ac0b19e82702bad4baac6341"
+      }
+    },
+    "Q23b": {
+      "decision": {
+        "file": "../q23b-read-serial-assessment-20261129/decision.json",
+        "sha256": "10139ed387bc3ebba295eb3f39aa5ec2d32cdfed597034e70cc106d5af8cfab4"
+      },
+      "control": {
+        "file": "../q23b-read-serial-assessment-20261129/control-qualified.json",
+        "sha256": "e96e12b5e0fafac940f0045659d7c1153854b0e2f4003dc073546ca6222d6e61"
+      },
+      "cleanup": {
+        "file": "../q23b-read-serial-assessment-20261129/cleanup-qualified.json",
+        "sha256": "a0f0aaf8db8341ffb2c47996086d7a361ea5b637859ef9b4b7dcb9a13a96d07a"
+      },
+      "raw": {
+        "file": "../q23b-read-serial-assessment-20261129/raw-windows-control.stdout",
+        "sha256": "eaa060102784fc09210361fec219ecfec63c9ce858f43a94befaecc9d729e64c"
+      }
+    },
+    "Q32": {
+      "index": {
+        "file": "../q32-dwm-account-cache-20261129/README.md",
+        "sha256": "1078fd5b49e6a3cac5222e11b44e839bdfd6cf11d326a43d743a81765daead95"
+      },
+      "qualification": {
+        "file": "../q32-dwm-account-cache-20261129/qualification.json",
+        "sha256": "c3285c7166f209411925511a4a57fb27dbd8a7b82df3e7b4e2a9753949af3d5c"
+      },
+      "persistence": {
+        "file": "../q32-dwm-account-cache-20261129/persistence-qualified.json",
+        "sha256": "d0eaf20062588456d6c5b81d4790adf60bb0b6bcb217543a28a176a197be632f"
+      },
+      "builds": {
+        "file": "../q32-dwm-account-cache-20261129/source-build-validation.json",
+        "sha256": "86d8e27381e948ea4678396ba66b7dd5dd4dae930defb5d08ba1279194999388"
+      },
+      "activation": {
+        "file": "../q32-dwm-account-cache-20261129/activation.json",
+        "sha256": "237c4b3150febde61575bfa3c07df3a6d802231d446ef7478beea326b1ad7147"
+      },
+      "cleanup": {
+        "file": "../q32-dwm-account-cache-20261129/activation-cleanup.json",
+        "sha256": "3f7068588ce9ad2a294f4ebb02c9f6b2e68a63fb138990212fb8e9a5a486beb4"
+      },
+      "rollback": {
+        "file": "../q32-dwm-account-cache-20261129/account-rollback-qualified.json",
+        "sha256": "19e60d992a24d0c042459cb86cc6ca76917f609efbd622f07c2021a668cc1017"
+      }
+    }
+  },
+  "scope_notes": [
+    "Q23 work counts and pixels establish bounded correctness/work reduction, not FPS gains.",
+    "Q23a and Q23b collected no new ETW trace; no zero-loss ETW claim is made for these rounds. Existing Q20/Q21/Q22 receipts retain their actual trace scopes.",
+    "Q23b does not change production behavior; repeat reads were already coalesced. Wide-barrier narrowing remains blocked on alias/access facts.",
+    "All original logs remain at their recorded evidence paths; no rejected Q7 source branch is published."
+  ],
+  "remaining": "Q32 source/device selection complete; publication/CI recorded by external NEXT_QUEUE. ContinueQ25–Q31; original paused items reviewed without automatic long-test replay.",
+  "queue": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md",
+  "shader_cache_account": {
+    "sid": "S-1-5-90-0-1",
+    "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+    "registry_key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+    "state": {
+      "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+      "mapped": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "directory_sddl": "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+      "registry_sddl": "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+    },
+    "helper_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\ShaderCache-Account.ps1",
+    "helper_sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70",
+    "install_receipt_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\account-reinstalled.json",
+    "install_receipt_sha256": "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+  }
+}

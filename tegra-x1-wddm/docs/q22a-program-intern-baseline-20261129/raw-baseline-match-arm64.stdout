@@ -1,0 +1,8 @@
+hardware-adapter	000000000000602c	10de	12e	53
+runtime	hardware	b100	414f5753	31304630	0	000000000000602c
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\program-intern-597482defc98\app\TegraGpuD3DVk.dll
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\program-intern-597482defc98\app\libvulkan_nouveau.dll
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\program-intern-597482defc98\app\tg_d3d_arm64.DLL
+hardware-module	C:\ProgramData\SwitchWOA\GpuUpdate\program-intern-597482defc98\app\tg_nvk_arm64.DLL
+triangle-readback	280	309
+complete	1

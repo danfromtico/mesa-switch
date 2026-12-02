@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "scope": "Local correction of prior metadata interpretation. No original evidence changed and no new Switch run.",
+  "affected_boots": [
+    134176,
+    134606
+  ],
+  "cause": "Executed collectors cached source FileInfo.Length before copying/hash reading. Their recorded zero metadata length did not match the nonempty retained bytes, whose SHA256 matches the recorded source hash.",
+  "prior134176": {
+    "error_etl_actual_bytes": 196608,
+    "functional_etl_actual_bytes": 786432,
+    "error_etl_records": 2,
+    "functional_umd_records": 618,
+    "unsealed_headers": true,
+    "loss_not_proven_zero": true,
+    "kmd_event12": {
+      "version": 1,
+      "operation": 11,
+      "status": "0x0",
+      "site": 0,
+      "page_table_level": 1,
+      "update_mode": 2,
+      "has_allocation": 0,
+      "update_fields_valid": 1,
+      "detail": 254,
+      "meaning": "First accepted GPU_PHYSICAL level1 directory carrying a nonzero leaf kind; not a failure.",
+      "source_contract": "tegra-x1-wddm/windows/diagnostic_events.h"
+    },
+    "visible_webview_device": "PID1888/interface0xb0020/S_OK",
+    "blue_screen_cause_known": false
+  },
+  "current134606": {
+    "kernel_etl_actual_bytes": 82837504,
+    "user_etl_actual_bytes": 11272192,
+    "unsealed_headers": true,
+    "host_last_kernel_events_lost": 1334
+  },
+  "collector_repair": "Read retained destination length after copy/hash validation, keep old enumeration length separately. Prepared locally only; failed candidates will not be replayed.",
+  "evidence": {
+    "prior_analysis": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/previous134176-etl-recovered.json",
+      "sha256": "74b663e60c784142639764e6b4d64c2ecbe7ad4d1005022b35bea7cbcd816cb2"
+    },
+    "prior_parser": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/decode-previous-watchdog.py",
+      "sha256": "bdf822cd2f1905d15a3a2d2bc60fd1c919a3fbb012aca30f1621d57de0ca0681"
+    },
+    "current_collection_validation": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/trial/resume134679-collection-verified.json",
+      "sha256": "5a995829bf1e2b8ceb83f6b0e1d243231fc615d2dbc73f3b4f953667d1575a00"
+    },
+    "executed_collector": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/collect-watchdog134679.ps1",
+      "sha256": "7e98bd3541ac451802457b325dbe97438cf2011e72859ef9a67d95dec389a157"
+    },
+    "corrected_reference_collector": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/collect-watchdog-content-length-reference.ps1",
+      "sha256": "1ce79e4b7eea16a20e133eeb0a163058e7e540a80012a1e13f2bd0f714a391fb"
+    },
+    "browser_process_binding": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nak-isolation/observed-edge-default1/browser-identity-from-etl.json",
+      "sha256": "590c4f801d1700b8bbc4c4f0de91ddbb20fd7807beb190158af48d3b493e8d4d"
+    }
+  },
+  "qualification": "This corrects evidence availability only. Neither watchdog is closed or qualified for promotion."
+}

@@ -1,0 +1,32 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "base": "abe4a235ed3440f933b074ac5b13306d583db1e9",
+  "preserved_runtime_ancestor": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "excluded_failed_candidate": "fb4c1680bcdf281378ebbb1146e4992a64fe837d",
+  "findings": [
+    "Only ERROR_FILE_NOT_FOUND from Known Folder enters fallback; existing MESA override and working profiles remain authoritative.",
+    "Uses current thread token; process token only after ERROR_NO_TOKEN. HKLM64 setting is keyed by the returned TokenUser SID, not environment or another account.",
+    "Only REG_SZ absolute local path accepted. Length/type/race failures remain misses; no identity/key/binary import/writer changes.",
+    "Provisioning only creates a new root and mapping. Existing roots/mappings refused; no permission or ownership changes to existing paths. DWM may modify cache descendants, not delete or change permissions on the private root.",
+    "Current tests retain real token queries, writes/workers and fresh-process reads; mocked configuration alone cannot prove DWM filesystem permission. Actual DWM miss/publication/reuse is mandatory."
+  ],
+  "files": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/src/util/disk_cache_win32.c",
+      "sha256": "aa9e7c58fa57629e5cabc2e7c9f9e43132daa15721189e31be6741da371d094d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/src/util/tests/cache_win32_account_test.c",
+      "sha256": "848a9957305694ae31ee97808a02e355e520b73e06d1d3cc365c431a4d59d35d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/tegra-x1-wddm/tools/ShaderCache-Account.ps1",
+      "sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70"
+    }
+  ],
+  "references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew",
+    "https://learn.microsoft.com/en-us/windows/win32/secbp/creating-a-dacl"
+  ],
+  "hardware_status": "not yet run; current8a baseline unchanged"
+}

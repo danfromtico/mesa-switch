@@ -1,0 +1,4 @@
+*.json -text
+*.stdout -text -whitespace
+*.stderr -text -whitespace
+raw-*.json -whitespace

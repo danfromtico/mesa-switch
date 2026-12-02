@@ -1,0 +1,47 @@
+{
+  "valid": true,
+  "boot": 123063,
+  "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/game-candidate-pacing.zip",
+    "sha256": "7e927e08a9ed51c46fb5d090f74d59623de136981ade04daf09ad77c08d9b1c3"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-candidate-pacing/result.json",
+    "sha256": "95ad1c908c0255a7af22f96de4491be724299aad0c634b241802c3a8c3194a6a"
+  },
+  "screenshot": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-candidate-pacing/warmup-client.png",
+    "sha256": "187a2e0b8660dab210a12a90b7ac7356b6800d7aaf0a20e8e2d18147f36d35bb"
+  },
+  "fps": [
+    26.6,
+    26.5,
+    24.6
+  ],
+  "median": 26.5,
+  "clock_samples": 104,
+  "cpu_khz": 1497600,
+  "gpu_khz": 460800,
+  "ram_khz": 1331200,
+  "etw": {
+    "events_lost": 0,
+    "buffers_lost": 0,
+    "invalid": 0
+  },
+  "visual_review_pending": false,
+  "scope": "Complete engine timings and exact actual modules. ETW loss retained; no speedup claim. Compare only same conditions.",
+  "visual_review": {
+    "actual_scene_visible": true,
+    "phonehome_prompt": false,
+    "artifact": "warmup-client.png",
+    "scope": "OSclientcapture, no new physicalpanelclaim"
+  },
+  "driver_pacing_disabled": {
+    "actual_present_events": 2044,
+    "fps_limit": 0,
+    "wait_ns": 0,
+    "all_status_s_ok": true
+  },
+  "next": "Actual8fcrollback then same1331200RAM baseline; no compare toearlier2500000RAM."
+}

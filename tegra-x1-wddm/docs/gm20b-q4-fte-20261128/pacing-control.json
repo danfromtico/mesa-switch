@@ -1,0 +1,185 @@
+{
+  "boot": 110870,
+  "raw": [
+    {
+      "file": "confirmed-benchmark-prepared.stderr",
+      "sha256": "cdc4721257fcf2aa0498379f56a525409c808757d0672dfaec3e6a2e93412947"
+    },
+    {
+      "file": "bench-control-unbound1.stdout",
+      "sha256": "0737c2f16806e1f86566946f6a1a5c7bb738d26a0686d5e5f26009e4c5991700"
+    },
+    {
+      "file": "pacing-clock-real1.stdout",
+      "sha256": "e4ade29f9bbe6eea6c061150fffd0452045def7b1d8eed60d5870802fdf4d619"
+    },
+    {
+      "file": "pacing-clock-delayed1.stdout",
+      "sha256": "7a561c0ed8e131b4d03af351a8b1de618c593ee5c3d7cbe43ab9588092edfc69"
+    },
+    {
+      "file": "pacing-clock-build.json",
+      "sha256": "1bda35eebe31cc566dc6d4342e824c08d8b39a43b9f6014d1e2fb8b6cef6991d"
+    },
+    {
+      "file": "pacing-clock-delayed-build.json",
+      "sha256": "54d5415117c00b31d208fdbd7b6f6bb05a173420661da90bbc78273474c3bafb"
+    }
+  ],
+  "nominal_120Hz_ms": 8.333333333333334,
+  "threshold_ms": 14.583333333333334,
+  "natural_measured_intervals": 126,
+  "natural_at_threshold": 0,
+  "natural_max_ms": 10.367916666666666,
+  "intentionally_delayed_intervals": [
+    {
+      "beat": 16,
+      "inserted_ms": 10,
+      "observed_interval_ms": 34.23171875,
+      "classified": true
+    },
+    {
+      "beat": 32,
+      "inserted_ms": 10,
+      "observed_interval_ms": 23.43390625,
+      "classified": true
+    },
+    {
+      "beat": 48,
+      "inserted_ms": 10,
+      "observed_interval_ms": 25.7175,
+      "classified": true
+    }
+  ],
+  "trial_failure": "Line 188 establishes that the original run classified one observed beat at or above its threshold. The historical timing value and cause of that delay were not recorded.",
+  "first_failure": "The first unbound control A failure had no diagnostic stderr from the child. Its exact failed assertion is unknown.",
+  "full_cases": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/benchmark-control-qualified.json",
+    "sha256": "bde34f7185aa47e2c8713d84f455f3517ccabd6d5b37b4e6348eb185f84d1b6f"
+  },
+  "late_samples_in_delayed_fixture": [
+    {
+      "beat": 10,
+      "qpc_interval": 353777,
+      "hz": 19200000,
+      "requested_extra_sleep": false
+    },
+    {
+      "beat": 16,
+      "qpc_interval": 657249,
+      "hz": 19200000,
+      "requested_extra_sleep": true
+    },
+    {
+      "beat": 32,
+      "qpc_interval": 449931,
+      "hz": 19200000,
+      "requested_extra_sleep": true
+    },
+    {
+      "beat": 48,
+      "qpc_interval": 493776,
+      "hz": 19200000,
+      "requested_extra_sleep": true
+    }
+  ],
+  "windows_control_results": [
+    {
+      "abi": "arm64",
+      "role": "control",
+      "name": "test-win32-pacing.exe",
+      "sha": "1221f50c435033c865e3b43da6cb139a9aed715a6bdb877e498674774f0666c5",
+      "pid": 5524,
+      "exit": 0
+    },
+    {
+      "abi": "arm64",
+      "role": "control",
+      "name": "test-win32-image-flags.exe",
+      "sha": "7f6ca825b0edebc75a6c9b2171b44bf738e448763541b6c1f7a1f97b8164482e",
+      "pid": 4828,
+      "exit": 0
+    },
+    {
+      "abi": "arm64ec",
+      "role": "control",
+      "name": "test-win32-pacing.exe",
+      "sha": "0c86d89f7952bbeef62cf48583c2ffe653e9e43a94e6ade9dc61e4f7e0effd64",
+      "pid": 1148,
+      "exit": 0
+    },
+    {
+      "abi": "arm64ec",
+      "role": "control",
+      "name": "test-win32-image-flags.exe",
+      "sha": "d693c4ab086849e21ce73e968a46d17c1f8c57e5bdd52db72c7822fa4c436cc0",
+      "pid": 3620,
+      "exit": 0
+    },
+    {
+      "abi": "x86",
+      "role": "control",
+      "name": "test-win32-pacing.exe",
+      "sha": "c57c3dc451eafcdb82d5a1127de165200f6e3d9b28d6ecb7b467a4917e1ca69f",
+      "pid": 3640,
+      "exit": 0
+    },
+    {
+      "abi": "x86",
+      "role": "control",
+      "name": "test-win32-image-flags.exe",
+      "sha": "375054fea066bcc217384a923d1a1c61f14ee753c230ceb30d36d17e00823ed3",
+      "pid": 2352,
+      "exit": 0
+    },
+    {
+      "abi": "arm64",
+      "role": "trial",
+      "name": "test-win32-pacing.exe",
+      "sha": "bea66c54c1525e18acf942636e9b920cfbbe2db0b4c1b36fc01c433f2f8466ed",
+      "pid": 2376,
+      "exit": 0
+    },
+    {
+      "abi": "arm64",
+      "role": "trial",
+      "name": "test-win32-image-flags.exe",
+      "sha": "ac966397d4ceb0e90ea093e0da558cd6630b27eb1bca79226a5c671ba0dc1ac7",
+      "pid": 3808,
+      "exit": 0
+    },
+    {
+      "abi": "arm64ec",
+      "role": "trial",
+      "name": "test-win32-pacing.exe",
+      "sha": "58bc9d1af51ad6a046e21353e499160adbf0998b37ce5ef438c410bcc33736d0",
+      "pid": 3040,
+      "exit": 0
+    },
+    {
+      "abi": "arm64ec",
+      "role": "trial",
+      "name": "test-win32-image-flags.exe",
+      "sha": "77793f359323db217c6970a1e921f2a322a14cd70fa1e231dea77bc33eeacee7",
+      "pid": 4620,
+      "exit": 0
+    },
+    {
+      "abi": "x86",
+      "role": "trial",
+      "name": "test-win32-pacing.exe",
+      "sha": "04b6b8432d0d2c1408c60cb7f3a8cbfde0573e45d4162140fa6a7e24e0660f75",
+      "pid": 1852,
+      "exit": 0
+    },
+    {
+      "abi": "x86",
+      "role": "trial",
+      "name": "test-win32-image-flags.exe",
+      "sha": "0f178f5053883c3e49e42af7d41160b0011e997ef7f46e311dbb5ac7189f32e1",
+      "pid": 2540,
+      "exit": 0
+    }
+  ],
+  "scope": "Independent CPU timing controls on permanent B0 before selecting the benchmark ICDs. Both EC PEs have identical .text and .rdata. This CPU classifier does not run FTEQW or the ICD."
+}

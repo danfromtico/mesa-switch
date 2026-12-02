@@ -1,0 +1,107 @@
+{
+  "utc": "2026-12-01T20:46:08.281843+00:00",
+  "fault": "DPC-PREEMPT-RESERVE-EDGE-REUSE-135785",
+  "cause_confirmed": false,
+  "classification": "User-confirmed display freeze, not a confirmed new bugcheck",
+  "first_browser": {
+    "gpu_pid": 2152,
+    "main_pid": 5648,
+    "process_exit_codes_all_zero": true,
+    "contexts_successfully_destroyed": [
+      36,
+      37,
+      38
+    ],
+    "process_exit_evidence": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/browser-process-exits-summary.json",
+      "sha256": "82fe715dd6867fd56a4df95b29a584394915db6690c1b68e0a2686953972665d"
+    }
+  },
+  "failed_browser": {
+    "gpu_pid": 1784,
+    "contexts": [
+      42,
+      43,
+      44
+    ],
+    "file_has_extra_events_after_live": 31,
+    "last_completed_preempt_fences": [
+      1133,
+      1134
+    ],
+    "last_visible_gpu_work": {
+      "qpc_stamp": 8777460301,
+      "pid": 4,
+      "tid": 904,
+      "sequence": 9125,
+      "Kind": 3,
+      "Fence": 10489,
+      "ContextId": 44,
+      "Flags": 0,
+      "Bytes": 2684,
+      "Polls": 0,
+      "Status": 259,
+      "Reserved": 0,
+      "ticks": [
+        8777455489,
+        8777455507,
+        8777455528,
+        8777456187,
+        8777456486,
+        8777457979,
+        8777459790,
+        8777460227,
+        0,
+        0,
+        0,
+        8777460254
+      ],
+      "total_us": 248.17708333333334,
+      "deltas_us": {
+        "0-1": 0.9375,
+        "1-2": 1.09375,
+        "2-3": 34.322916666666664,
+        "3-4": 15.572916666666666,
+        "4-5": 77.76041666666667,
+        "5-6": 94.32291666666667,
+        "6-7": 22.760416666666668
+      }
+    },
+    "last_work_interpretation": "Worker timing proves submit call and first observation returned STATUS_PENDING. Pending is a normal intermediate state, not an error or proof that this command caused the freeze. No subsequent worker records survived. Work flags do not identify the exact shader or command."
+  },
+  "trace_limits": {
+    "kernel": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/reuse-kernel-intervals135785-summary.json",
+      "sha256": "f5950995c8ff9847cb9d745f9fb652bfcb11db1346e20b584dbc411adfb491d5"
+    },
+    "file_vs_live": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/reuse-file-extraction.json",
+      "sha256": "3448047f75e637bd95f8f7299f0eca7fe56242b30956952390cb3bd432292044"
+    },
+    "phase_comparison": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/storage-phase-comparison.json",
+      "sha256": "1575e335c89568ed5ca9bfbeae6e5bb9f8f99317e78adbcc6c41eacac31e5c63"
+    },
+    "note": "Unsealed failure traces have no final loss/completion proof. File extraction sequence numbers describe buffer enumeration; QPC orders events."
+  },
+  "recovery": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/recovery-cleanup-qualified.json",
+    "sha256": "ed8e0fe4a5f5993ae47a07dd8b671582635b009f7806f1420b90bab2b65971b3"
+  },
+  "current_baseline": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "current_boot": 135958,
+  "candidate_promoted": false,
+  "candidate_pushed": false,
+  "requested_audit": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/requested-audit-status.json",
+    "sha256": "7a76ffbef5bea7f45902937292d67b57ac98c696de81e5191ce6261a404be8b6"
+  },
+  "independent_review": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/hydrogen-reuse/adjudication.json",
+    "sha256": "cfc68d04835808e75f8c58aa64a16df597bcfd45cf395991f75e0f0684b4eb8e"
+  },
+  "contracts": {
+    "preemption": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmdt/ne-d3dkmdt-_d3dkmdt_graphics_preemption_granularity",
+    "destroy_allocation": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_destroyallocation"
+  }
+}

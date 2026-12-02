@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "utc": "2026-12-02T01:49:56.124283+00:00",
+  "scope": "Offline reanalysis of boot129968; no Switch connection, new capture, deployment, or physical acceptance",
+  "current_source": "f1137f0b5327c0538bec833af6b65f8648fb399b",
+  "current_sources": {
+    "src/nouveau/tgd3d/tgd3d_runtime.cpp": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201/src/nouveau/tgd3d/tgd3d_runtime.cpp",
+      "sha256": "e31ecdd269ba391e3dd05160906d72fe35d1115e509743e4ca480400ec5cd690"
+    },
+    "src/nouveau/tgd3d/tgd3d_resource.cpp": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201/src/nouveau/tgd3d/tgd3d_resource.cpp",
+      "sha256": "e711235cad0ecb76601253188f4787db6de81a4b8dcac417920c283f43005d57"
+    },
+    "src/nouveau/tgd3d/tgd3d_dxgi.cpp": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201/src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+      "sha256": "54080230eab00f77ab2c33456bb8683375e001efed3cb395068e54f5fd62d797"
+    },
+    "tegra-x1-wddm/windows/panel_scanout.c": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201/tegra-x1-wddm/windows/panel_scanout.c",
+      "sha256": "0061ef84787eff517fbc6821829a514c8f339d320012281b01ae5e7a6dff33ba"
+    },
+    "tegra-x1-wddm/windows/allocation.c": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201/tegra-x1-wddm/windows/allocation.c",
+      "sha256": "590a14ada13d633daadfb0a43f4e51d5c2c48a51f453596153f414dbcdd33d47"
+    },
+    "tegra-x1-wddm/windows/panel_vidpn.c": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201/tegra-x1-wddm/windows/panel_vidpn.c",
+      "sha256": "ee688c70a18e4879a942c577104af71eedd4d0e0b61a5bf68d31d185115ff9b2"
+    }
+  },
+  "recorded_boot": 129968,
+  "recorded_kmd": "43b386f264ef8e1fd7770ec714f2ebd85162299b389c4ba9baed12d1ad9a14af",
+  "recorded_dwm_umd": "923a455daf26815c4845b0df7bf360b2a55aea019a63a536041590929e43b45b",
+  "dwm_identity": {
+    "pid": 1432,
+    "process_start": 134405669922383545
+  },
+  "trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-feaf-cold/column-startup.etl",
+    "sha256": "baa12e5efeb56157216e0aac27fde439f72d267140e824e70fc5587a080efa3d"
+  },
+  "trace_header": {
+    "BootTime": 134405669400380749,
+    "StartTime": 134405669419672893,
+    "EndTime": 134405672811935451,
+    "PerfFreq": 19200000,
+    "EventsLost": 0,
+    "BufferLost": 3
+  },
+  "raw_startup_identity": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-feaf-cold/verified-feaf-start.stdout",
+    "sha256": "09f8dfc1080aa91ae7c05d06877f1c4570cb76967009c51bd80012baa742dad6"
+  },
+  "decoded_calls": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/desktop-ddi10-column-local/dwm-primary-call-chain-129968.json",
+    "sha256": "96cd0ae2241291eed22298c933e779661e7bee1c93b605fa73846994dca02d64"
+  },
+  "primary_calls": [
+    {
+      "begin_qpc": 1151058771,
+      "end_qpc": 1151166431,
+      "resource": "0x1fadb2edab0",
+      "flags": 2,
+      "mode_rotation": 2,
+      "width": 720,
+      "height": 1280,
+      "result": "0x0",
+      "allocations": [
+        "0x40001500"
+      ],
+      "memory_events": [
+        {
+          "stage": 1,
+          "allocation": "0x0",
+          "hr": "0x0",
+          "value": 3686400
+        },
+        {
+          "stage": 2,
+          "allocation": "0x40001500",
+          "hr": "0x8000000a",
+          "value": 7043
+        },
+        {
+          "stage": 3,
+          "allocation": "0x40001500",
+          "hr": "0x0",
+          "value": 7043
+        },
+        {
+          "stage": 4,
+          "allocation": "0x40001500",
+          "hr": "0x8000000a",
+          "value": 3686400
+        },
+        {
+          "stage": 3,
+          "allocation": "0x40001500",
+          "hr": "0x0",
+          "value": 7044
+        }
+      ]
+    },
+    {
+      "begin_qpc": 1155958482,
+      "end_qpc": 1156084307,
+      "resource": "0x1fadb2ee930",
+      "flags": 3,
+      "mode_rotation": 2,
+      "width": 720,
+      "height": 1280,
+      "result": "0x0",
+      "allocations": [
+        "0x40001580"
+      ],
+      "memory_events": [
+        {
+          "stage": 1,
+          "allocation": "0x0",
+          "hr": "0x0",
+          "value": 3686400
+        },
+        {
+          "stage": 2,
+          "allocation": "0x40001580",
+          "hr": "0x0",
+          "value": 0
+        },
+        {
+          "stage": 3,
+          "allocation": "0x40001580",
+          "hr": "0x0",
+          "value": 0
+        },
+        {
+          "stage": 4,
+          "allocation": "0x40001580",
+          "hr": "0x8000000a",
+          "value": 3686400
+        },
+        {
+          "stage": 3,
+          "allocation": "0x40001580",
+          "hr": "0x0",
+          "value": 7045
+        }
+      ]
+    },
+    {
+      "begin_qpc": 1156085844,
+      "end_qpc": 1156155793,
+      "resource": "0x1fadb2eedb0",
+      "flags": 3,
+      "mode_rotation": 2,
+      "width": 720,
+      "height": 1280,
+      "result": "0x0",
+      "allocations": [
+        "0x40001600"
+      ],
+      "memory_events": [
+        {
+          "stage": 1,
+          "allocation": "0x0",
+          "hr": "0x0",
+          "value": 3686400
+        },
+        {
+          "stage": 2,
+          "allocation": "0x40001600",
+          "hr": "0x0",
+          "value": 0
+        },
+        {
+          "stage": 3,
+          "allocation": "0x40001600",
+          "hr": "0x0",
+          "value": 0
+        },
+        {
+          "stage": 4,
+          "allocation": "0x40001600",
+          "hr": "0x8000000a",
+          "value": 3686400
+        },
+        {
+          "stage": 3,
+          "allocation": "0x40001600",
+          "hr": "0x0",
+          "value": 7046
+        }
+      ]
+    }
+  ],
+  "set_display_mode": [
+    {
+      "qpc": 1155765673,
+      "allocation": "0x40001500",
+      "result": "0x0"
+    },
+    {
+      "qpc": 1156168169,
+      "allocation": "0x40001500",
+      "result": "0x0"
+    }
+  ],
+  "device_negotiation": [
+    {
+      "id": 43,
+      "pid": 1432,
+      "tid": 2416,
+      "qpc": 1130823231,
+      "process_start": 134405669922383545,
+      "status": "00000000",
+      "arg0": 25291,
+      "arg1": 1
+    },
+    {
+      "id": 43,
+      "pid": 1432,
+      "tid": 2416,
+      "qpc": 1135093622,
+      "process_start": 134405669922383545,
+      "status": "00000000",
+      "arg0": 25291,
+      "arg1": 1
+    },
+    {
+      "id": 4,
+      "pid": 1432,
+      "tid": 2416,
+      "qpc": 1135804114,
+      "process_start": 134405669922383545,
+      "status": "00000000",
+      "arg0": 720928,
+      "arg1": 0
+    }
+  ],
+  "observed_conclusions": [
+    "All three complete retained CreateResource calls explicitly request NONPREROTATED and720x1280 while ModeRotation=90deg; their matching returns areS_OK.",
+    "The primary allocations are0x40001500,0x40001580,0x40001600. Both retained SetDisplayMode calls select0x40001500 and returnS_OK.",
+    "These retained requests use the explicit DXGI primary path, rather than proving a landscape standard-primary allocation rejection. The driver obeys the supplied NONPREROTATED contract.",
+    "The same process had successfully created a WDDM2.0 device. Merely exposing modern DDI had not caused its own swap chain to use horizontal storage."
+  ],
+  "limits": [
+    "EventsLost=0 but BufferLost=3. These retained calls cannot prove that no other allocation request occurred.",
+    "The later90/270 snapshots are distinct observations; no invented allocation-to-physical-address correlation across unrecorded resource-identity rotations.",
+    "DWM source-path analysis of a cached symbol-matched DLL is static evidence only; no new instruction-pointer observation or current-system binary identity is claimed.",
+    "No causal conclusion for the WebGL watchdog/freezes; no physical column-scan or performance acceptance."
+  ],
+  "contract_sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/dxgiddi/ns-dxgiddi-dxgi_ddi_primary_desc",
+      "finding": "NONPREROTATED represents identity storage even in a rotated mode because the application handles orientation."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/supporting-rotation-in-a-display-miniport-driver",
+      "finding": "Shared primary uses unrotated dimensions; honor explicit Present Rotate without inventing rotation when the flag is absent."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/ns-d3dkmddi-_dxgk_multiplaneoverlaycaps",
+      "finding": "Rotation and RotationWithoutIndependentFlip are mutually exclusive. Existing second-bit-only reporting is not a missing-first-bit bug."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3d10umddi/nc-d3d10umddi-pfnd3d11_1ddi_checkdirectflipsupport",
+      "finding": "DirectFlip requires seamless compatible managed-primary switching; layout/swizzle change limited toVSync cannot advertise immediate support."
+    }
+  ],
+  "next_required_work": [
+    "Trace DWM swap-chain construction and the supported route for selecting a horizontal primary. Preserve current requested desktop DDI10 policy.",
+    "Assess the complete DirectFlip/SharedPrimaryTransition/private-format contract before considering cross-layout support; current UMD and KMD intentionally reject a layout mismatch.",
+    "Do not clear NONPREROTATED, relabel an existing720x1280 backing as1280x720, delete requested Rotate work, or advertise independent rotation without implementing its contract."
+  ]
+}

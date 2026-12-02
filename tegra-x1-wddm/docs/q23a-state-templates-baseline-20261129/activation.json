@@ -1,0 +1,39 @@
+{
+  "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "selection_commit": "34e0b8e61da5a52086f64bb85e62707d51dae96e",
+  "accepted_boot": 120276,
+  "permanent_boot": 120366,
+  "permanent": true,
+  "one_time": false,
+  "accepted_receipt_sha256": "b9bcbabc7ed0af439417fea969c801f4780a908e61de591dbdd86c31e27247a1",
+  "receipts": {
+    "raw-accept.stdout": {
+      "file": "raw-accept.stdout",
+      "sha256": "9362e8817ee40077ab3fdc3518ce23bb95b19ffa996f4e0ca4d0049144bf6307"
+    },
+    "raw-installed-policy.stdout": {
+      "file": "raw-installed-policy.stdout",
+      "sha256": "703060b759263f330812843ba2698231af685a7dd4bfd409c06b3da77271b627"
+    },
+    "raw-permanent.json": {
+      "file": "raw-permanent.json",
+      "sha256": "1a0a604f004ed049c0b6fd62c366d7669b6e3e3936ce3d4e5326670387ae32f5"
+    },
+    "raw-final-selected.json": {
+      "file": "raw-final-selected.json",
+      "sha256": "0f875c101679b94b7dc661aa09fde1e1c3ea1af4c46429c9084d82b86c547774"
+    },
+    "activation-cleanup.json": {
+      "file": "activation-cleanup.json",
+      "sha256": "0eba14168711407cec14f4733f791ae05607c6ad646c169fb5844935d130e589"
+    }
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/device-final.zip",
+    "sha256": "6f77aa22f1490931d16eb71d4ae61ad4e2a8c8aa3080bbf676fe81566b6b1584"
+  },
+  "rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/rollback.zip",
+    "sha256": "a55895d327556f74d385c51435c0020cf849605ebf156fd5e41883229080728c"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "boot": 121673,
+  "sid": "S-1-5-90-0-1",
+  "key": "b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf",
+  "namespace": "tgd3d-layout-1-e51b9759231314c46523003a4c879c70-0",
+  "result": "pass: controlled missing key → real header/payload writes and atomic rename → same-build/SID/key native import in subsequent DWM process",
+  "miss_writer": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/miss-writer-qualified.json",
+    "sha256": "5a9419a79119bb1a031dca670c7b6730f2e4727e5e8564277dd58049f934f92c"
+  },
+  "later_dwm": {
+    "owner": "Window Manager\\DWM-1",
+    "pid": 7280,
+    "sid_result": 0,
+    "session": 1,
+    "start": "2026-11-30T02:42:20.0319604Z",
+    "owner_result": 0,
+    "sid": "S-1-5-90-0-1"
+  },
+  "successful_imports": [
+    {
+      "read": {
+        "opcode": 67,
+        "qpc": 11844866130,
+        "pid": 7280,
+        "tid": 3360,
+        "irp": 18446680351538752648,
+        "object": 18446680351558531584,
+        "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf.bin",
+        "properties": {
+          "Offset": 80,
+          "IrpPtr": 18446680351538752648,
+          "FileObject": 18446680351558531584,
+          "FileKey": 18446707826684472256,
+          "TTID": 3360,
+          "IoSize": 1670,
+          "IoFlags": 0
+        },
+        "end_qpc": 11844866300,
+        "status": 0,
+        "extra_info": 1670
+      },
+      "native_import": {
+        "id": 39,
+        "qpc": 11844869342,
+        "pid": 7280,
+        "tid": 3360,
+        "status": 0,
+        "arg0": 0,
+        "arg1": 1670,
+        "process_start": 134404801400319604
+      },
+      "hit": {
+        "id": 18,
+        "qpc": 11844957009,
+        "pid": 7280,
+        "tid": 3360,
+        "status": 0,
+        "arg0": 1,
+        "arg1": 1670,
+        "process_start": 134404801400319604
+      }
+    }
+  ],
+  "later_file": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/native-key-after-hit-qualified.json",
+    "sha256": "4a48d675498a65beba312c97b6a1e9ea774d681373672c5e49136955253c206f"
+  },
+  "same_file_sha256": "43fbcce74671da27d38a7b0c360554569f6f3308aa06317435b503ea9431ff9d",
+  "reproduced_original_bytes": true,
+  "hit_observation": {
+    "auxiliary_unparsed": {
+      "84": 670,
+      "83": 73,
+      "86": 4
+    },
+    "dwm_unparsed": 0,
+    "dwm_pair_conflicts": 0,
+    "cache_events": {
+      "1": 45
+    }
+  },
+  "raw_fileio": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/hit-file.etl",
+    "sha256": "a8ae6814a5adbc7aa066118326061cc08d4e5a4b6ea859dd8abf9728dded5439"
+  },
+  "raw_shader": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/dwm-hit.etl",
+    "sha256": "a2812e5807791fe19c0ea575494bc43c128de1981351b3bdf85f2a6d4ba1eddf"
+  },
+  "hardware_entries": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/functional-diagnostic.json",
+    "sha256": "fd5c05ea6ccb245f3f14cbd46265881e01e7d285d9278707f5ff2a01fc421728"
+  },
+  "cpu_contracts": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/windows-qualified-diag.json",
+    "sha256": "b56a76054b568dd016557f7c195890002145075be4c1415b2482dcf20d21c7d0"
+  },
+  "permission_boundary": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/account-provision-qualified.json",
+    "sha256": "71e38c371e349ee7f8ee9e2e323e73d59dfacce1e284a6305247bb29ecf9e513"
+  },
+  "limits": [
+    "One-key cold/reuse proof under the actual DWM account; no continuous-game FPS or cross-power-loss durability claim.",
+    "Global auxiliary FileIo events without metadata retained; target DWM operations have no unknowns/conflicts/loss."
+  ],
+  "candidate_promoted": false,
+  "candidate_published": false
+}

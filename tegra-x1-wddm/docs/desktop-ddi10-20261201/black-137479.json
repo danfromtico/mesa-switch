@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-02T03:49:33.824407+00:00",
+  "boot": 137479,
+  "user_report": "Screen remains black",
+  "runtime": {
+    "kmd": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+    "tgd3d": "834c90d175377a490d5ff377d7481d244e666350efbdfe1c6f455d88b0994881",
+    "dwm_pid": 1052,
+    "dwm_start": "2026-12-02T03:33:24.6996962Z",
+    "source": "79447c572eb6bbe05c82fc1a580bbc233c04c14a"
+  },
+  "observations": {
+    "input_desktop": "Default",
+    "logonui_observed": false,
+    "source_visible": false,
+    "target_active": true,
+    "win_options": 0,
+    "width": 720,
+    "height": 1280,
+    "pitch": 2880,
+    "physical_rotation": 0,
+    "address": "e9c8c000",
+    "completed_submission": 225,
+    "displayed_present": 0,
+    "pixels": [
+      "00000000",
+      "00000000",
+      "00000000",
+      "00000000"
+    ],
+    "boot_unchanged_during_checks": true,
+    "dwm_recreated_after_initial_read": true,
+    "normal_idle_timer_wake_restored_output": false,
+    "trace_events_lost": 0,
+    "trace_buffers_lost": 0
+  },
+  "cause": "Not determined; SourceVisible0 and disabled scan window prove output state, not which caller or driver caused it. DWM recreation observed without corresponding Application1000/1001/1002; WER service126 errors present.",
+  "preboot_shutdown": {
+    "event41_record": 137497,
+    "event6008_record": 137488,
+    "bugcheck_code": 0,
+    "initiator": "unknown; no agent reboot this round"
+  },
+  "column_scan_accepted": false,
+  "stability_accepted": false,
+  "new_render_workload_run": false,
+  "evidence": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/desktop-ddi10-column-local/black-137479.etl",
+      "sha256": "fd0e6d1b40a6a6604ba671c0eacb752f2fc8ef7509ed969e2193a4df6375f5fa"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/desktop-ddi10-column-local/black-137479-selection-decoded.json",
+      "sha256": "cebdff903db0a9a43bb6c820a490b47d08c9e3b14863116a3d8543b1df440a1d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/desktop-ddi10-column-local/poll-desktop-read-20261202T034605Z.stdout",
+      "sha256": "ae3c87c73348c35ab4382a1dcb8298185c05b4bde9102624044aacf314c203d7"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/desktop-ddi10-column-local/black-errors-fixed-20261202T034432Z.stdout",
+      "sha256": "87484d0cc94cacb9754732b460632d194836d7b8ddab97edc9b5dbeb09246cf8"
+    }
+  ],
+  "next": "One Windows SetDisplayConfig reapply of unchanged active paths; keep current KMD/DDI policy and do not reboot."
+}

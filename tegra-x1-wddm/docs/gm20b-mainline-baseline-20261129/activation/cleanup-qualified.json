@@ -1,0 +1,27 @@
+{
+  "state": {
+    "stage_present": false,
+    "archive_present": false,
+    "selected_core_present": true,
+    "boot": 118559,
+    "gpu": 0,
+    "permanent": true,
+    "one_time": false
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/activation/cleanup-activation.stdout",
+    "sha256": "96825e9e2bd627ff63ba0d15770dcf9a11971dc20cf67a065227fb5ffd17bd7b"
+  },
+  "archived_files": 110,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/activation/device-final.zip",
+    "sha256": "7b861caa59f5e9a5d1d2328b0c23a42ca637f022acea2d6c47150664e365a95c"
+  },
+  "final_state": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/activation/device-final/final-selected.json",
+    "sha256": "0bc3d03ec10b9c986ff81b210d28fdfcb00ffe8f66205a7a9debca423bb249fd"
+  },
+  "selected_core_retained": true,
+  "original_b0_retained": true,
+  "private_original_dlls_retained": true
+}

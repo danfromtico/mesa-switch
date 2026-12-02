@@ -1,0 +1,9 @@
+{
+    "stage_present":  false,
+    "archive_present":  false,
+    "selected_core_present":  true,
+    "boot":  118559,
+    "gpu":  0,
+    "permanent":  true,
+    "one_time":  false
+}

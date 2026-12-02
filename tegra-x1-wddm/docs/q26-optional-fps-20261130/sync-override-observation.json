@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-30T08:59:53.433181+00:00",
+  "source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/window-baseline-qualified.json",
+    "sha256": "867ef7bbbde326eb08488b3d789dc147a98182a56ff41077f42176afbec3fa1d"
+  },
+  "rates": [
+    {
+      "case": "arm64-sync0",
+      "fps": 219.059217
+    },
+    {
+      "case": "arm64-sync1",
+      "fps": 59.116528
+    },
+    {
+      "case": "x64-sync0",
+      "fps": 242.077911
+    },
+    {
+      "case": "x64-sync1",
+      "fps": 60.014538
+    }
+  ],
+  "finding": "The current publicordinarywindow path is not capped60 atappSyncInterval0:219.059/242.078presentreturnspersecond vs59.117/60.015 atinterval1. The source-level0-to1 override exists butdoesnotprove an effective60cap onthisruntimeBlt path. Earlier inference thattestVSync-offwasineffective wasoverstated andcorrected to theuser.",
+  "scope": "Lightweightclear/Presentreturn throughput, notphysicaldisplay orgameFPS. All4casesGPUreadback57600 andscreen57564 correct with exactUMD/NVK hashes.",
+  "next": "Keep requestpreservation assemantic fix and optionalcap asrequestedfeature. Measuregame/boundaries beforeclaiminganyperformancegain; noassertedhalving."
+}

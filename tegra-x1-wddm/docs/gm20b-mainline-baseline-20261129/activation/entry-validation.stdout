@@ -1,0 +1,492 @@
+{
+    "start":  {
+                  "utc":  "2026-11-29T18:02:04.4009081Z",
+                  "boot":  118472,
+                  "code":  0,
+                  "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                  "inf":  "oem0.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T18:00:32.3390536Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T18:00:32.3390536Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+                                  },
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T18:00:32.3390536Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1472,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T18:00:32.3390536Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                  },
+                                  {
+                                      "pid":  5404,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T18:01:03.1974837Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5404,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T18:01:03.1974837Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+                                  },
+                                  {
+                                      "pid":  5404,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T18:01:03.1974837Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5404,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T18:01:03.1974837Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                  }
+                              ],
+                  "latest_system":  118541
+              },
+    "end":  {
+                "utc":  "2026-11-29T18:02:41.8321229Z",
+                "boot":  118472,
+                "code":  0,
+                "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                "inf":  "oem0.inf",
+                "uptime":  0,
+                "startGate":  0,
+                "persistent":  false,
+                "oneTime":  true,
+                "token":  0,
+                "dir":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline",
+                "slots":  [
+                              "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                              "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                              "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                              "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                          ],
+                "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\nvk_windows_icd.json",
+                "modules":  [
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-29T18:00:32.3390536Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                },
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-29T18:00:32.3390536Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_d3d_arm64.DLL",
+                                    "sha":  "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+                                },
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-29T18:00:32.3390536Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\libvulkan_nouveau.dll",
+                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                },
+                                {
+                                    "pid":  1472,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-29T18:00:32.3390536Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.DLL",
+                                    "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                },
+                                {
+                                    "pid":  5404,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-29T18:01:03.1974837Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\TegraGpuD3DVk.dll",
+                                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                },
+                                {
+                                    "pid":  5404,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-29T18:01:03.1974837Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_d3d_arm64.DLL",
+                                    "sha":  "874e776535b2cc23ace6188ff56d2be414ba05e207dcfc45719e470d9249f105"
+                                },
+                                {
+                                    "pid":  5404,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-29T18:01:03.1974837Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\libvulkan_nouveau.dll",
+                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                },
+                                {
+                                    "pid":  5404,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-29T18:01:03.1974837Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.DLL",
+                                    "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                }
+                            ],
+                "latest_system":  118541
+            },
+    "passed":  true,
+    "failure":  "",
+    "rows":  [
+                 {
+                     "name":  "matrix-x64",
+                     "abi":  "x64",
+                     "case":  {
+                                  "name":  "matrix-x64",
+                                  "abi":  "x64",
+                                  "directory":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64",
+                                  "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\dxvk-x64.exe",
+                                  "exe_leaf":  "dxvk-x64.exe",
+                                  "exe_sha":  "969a240517d28cfdde2f49f149b77f525d89d28d7badf3d8ee7d3bf277f578cc",
+                                  "arguments":  "d3d11 --indirect --explicit-so",
+                                  "source":  "C:\\ProgramData\\SwitchWOA\\DxvkGames-01a1ec52\\ec\\app",
+                                  "dependencies":  {
+                                                       "d3d11.dll":  "c86da9ad9f59dec24f49a691fa7994e179321bc2b8916ba3586ce028e2ce9d54",
+                                                       "dxgi.dll":  "b34ff0e03995c34d64cf0e800236590c9099e47cd38c913490059166b8867e6f",
+                                                       "vulkan-1.dll":  "4f0e5e0ca9458d4d9542baae219c74816840cb90d7c15c224cabb37742ac45ca"
+                                                   },
+                                  "expected":  {
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\d3d11.dll":  "c86da9ad9f59dec24f49a691fa7994e179321bc2b8916ba3586ce028e2ce9d54",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\dxgi.dll":  "b34ff0e03995c34d64cf0e800236590c9099e47cd38c913490059166b8867e6f",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\vulkan-1.dll":  "4f0e5e0ca9458d4d9542baae219c74816840cb90d7c15c224cabb37742ac45ca",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea"
+                                               },
+                                  "manifest":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json",
+                                  "manifest_sha":  "deeab104f9d3ed0710e921d6321c4490826666d21ea683f29a302990275933a7",
+                                  "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll",
+                                  "icd_sha":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea"
+                              },
+                     "pid":  7508,
+                     "birth":  134404489322056640,
+                     "finished":  true,
+                     "exit":  0,
+                     "identity":  true,
+                     "output_ok":  true,
+                     "modules":  [
+                                     {
+                                         "sha":  "c86da9ad9f59dec24f49a691fa7994e179321bc2b8916ba3586ce028e2ce9d54",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\d3d11.dll"
+                                     },
+                                     {
+                                         "sha":  "b34ff0e03995c34d64cf0e800236590c9099e47cd38c913490059166b8867e6f",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\dxgi.dll"
+                                     },
+                                     {
+                                         "sha":  "4f0e5e0ca9458d4d9542baae219c74816840cb90d7c15c224cabb37742ac45ca",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\vulkan-1.dll"
+                                     },
+                                     {
+                                         "sha":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll"
+                                     }
+                                 ],
+                     "stdout":  "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 SO source: explicit triangle GS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: PASS\r\nSTAGE d3d11 stream-output vertices: PASS (6/6)\r\nSTAGE d3d11 indirect dispatch: PASS\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\d3d11.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\dxgi.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x64\\vulkan-1.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll\r\nRESULT d3d11: PASS (exit 0)\r\n",
+                     "stderr":  "[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayers\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll\r\nWARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n[Vulkan Loader] DRIVER:         vkCreateDevice layer callstack setup to:\r\n[Vulkan Loader] DRIVER:            \u003cApplication\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cLoader\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cDevice\u003e\r\n[Vulkan Loader] DRIVER:                Using \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" with driver: \"C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll\"\r\n"
+                 },
+                 {
+                     "name":  "matrix-x86",
+                     "abi":  "x86",
+                     "case":  {
+                                  "name":  "matrix-x86",
+                                  "abi":  "x86",
+                                  "directory":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86",
+                                  "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\dxvk-x86.exe",
+                                  "exe_leaf":  "dxvk-x86.exe",
+                                  "exe_sha":  "1ee9f4b6c5872e57940106cae7f6bd90dd8d7d88f6359b1adfd6ee1b12b3cbe5",
+                                  "arguments":  "d3d11 --indirect --explicit-so",
+                                  "source":  "C:\\ProgramData\\SwitchWOA\\DxvkGames-01a1ec52\\x86\\app",
+                                  "dependencies":  {
+                                                       "d3d11.dll":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                                       "dxgi.dll":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                                       "vulkan-1.dll":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af"
+                                                   },
+                                  "expected":  {
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\d3d11.dll":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\dxgi.dll":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\vulkan-1.dll":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+                                               },
+                                  "manifest":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json",
+                                  "manifest_sha":  "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+                                  "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+                                  "icd_sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+                              },
+                     "pid":  1748,
+                     "birth":  134404489477575803,
+                     "finished":  true,
+                     "exit":  0,
+                     "identity":  true,
+                     "output_ok":  true,
+                     "modules":  [
+                                     {
+                                         "sha":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\d3d11.dll"
+                                     },
+                                     {
+                                         "sha":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\dxgi.dll"
+                                     },
+                                     {
+                                         "sha":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\vulkan-1.dll"
+                                     },
+                                     {
+                                         "sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll"
+                                     }
+                                 ],
+                     "stdout":  "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 SO source: explicit triangle GS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: PASS\r\nSTAGE d3d11 stream-output vertices: PASS (6/6)\r\nSTAGE d3d11 indirect dispatch: PASS\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\d3d11.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\dxgi.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-matrix-x86\\vulkan-1.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\nRESULT d3d11: PASS (exit 0)\r\n",
+                     "stderr":  "[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\nWARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n[Vulkan Loader] DRIVER:         vkCreateDevice layer callstack setup to:\r\n[Vulkan Loader] DRIVER:            \u003cApplication\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cLoader\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cDevice\u003e\r\n[Vulkan Loader] DRIVER:                Using \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" with driver: \"C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\"\r\n"
+                 },
+                 {
+                     "name":  "native-arm64",
+                     "abi":  "arm64",
+                     "case":  {
+                                  "name":  "native-arm64",
+                                  "abi":  "arm64",
+                                  "directory":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-native-arm64",
+                                  "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-native-arm64\\nvk-windows-check.exe",
+                                  "native_identity_only":  true,
+                                  "copy_native_from":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-default-3dc62b5a\\arm64\\nvk-windows-check.exe",
+                                  "loader_candidates":  [
+                                                            "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-default-3dc62b5a\\arm64\\vulkan-1.dll",
+                                                            "C:\\Windows\\System32\\vulkan-1.dll"
+                                                        ],
+                                  "expected":  {
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.dll":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                               },
+                                  "manifest":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json",
+                                  "manifest_sha":  "0ab21bf2ec8e37efa933f82bd4aa41c52c3f474681b33c432d22bce7bfe0fe26",
+                                  "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.dll",
+                                  "icd_sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+                                  "exe_sha":  "427c869a84237b92126c4c11636a3d30516d8cf2deb25d73037ad6310dd8952f",
+                                  "arguments":  "--loader \"C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-default-3dc62b5a\\arm64\\vulkan-1.dll\"",
+                                  "native_loader":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-default-3dc62b5a\\arm64\\vulkan-1.dll",
+                                  "native_loader_sha":  "59f237fa06e955cdefbeeaf9e79b127629336cb941473c2c6d9d04a1e7e30408"
+                              },
+                     "pid":  2504,
+                     "birth":  134404489539955557,
+                     "finished":  true,
+                     "exit":  0,
+                     "identity":  true,
+                     "output_ok":  true,
+                     "modules":  [
+
+                                 ],
+                     "stdout":  "{\"scope\":\"NVK Windows ICD identity\",\"loader\":true,\"icd_interface\":0,\"api_version\":4211042,\"kmt_adapters\":2,\"private_queries_ok\":2,\"matching_kmd\":1,\"native_ready_kmd\":1,\"enumerate_result\":0,\"physical_devices\":1,\"kmt_luid\":\"0000000000005abd\",\"matching_luid\":true}\r\n",
+                     "stderr":  "[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayers\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayers\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.dll\r\nWARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n"
+                 },
+                 {
+                     "name":  "pal4",
+                     "abi":  "x86",
+                     "case":  {
+                                  "name":  "pal4",
+                                  "abi":  "x86",
+                                  "directory":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4",
+                                  "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\dxvk-x86.exe",
+                                  "exe_leaf":  "dxvk-x86.exe",
+                                  "exe_sha":  "1ee9f4b6c5872e57940106cae7f6bd90dd8d7d88f6359b1adfd6ee1b12b3cbe5",
+                                  "arguments":  "d3d11 --indirect --explicit-so",
+                                  "source":  "C:\\ProgramData\\SwitchWOA\\DxvkGames-01a1ec52\\x86\\app",
+                                  "dependencies":  {
+                                                       "d3d11.dll":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                                       "dxgi.dll":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                                       "vulkan-1.dll":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af"
+                                                   },
+                                  "expected":  {
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\d3d11.dll":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\dxgi.dll":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\vulkan-1.dll":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+                                               },
+                                  "manifest":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json",
+                                  "manifest_sha":  "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+                                  "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+                                  "icd_sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+                              },
+                     "pid":  1836,
+                     "birth":  134404489549934644,
+                     "finished":  true,
+                     "exit":  0,
+                     "identity":  true,
+                     "output_ok":  true,
+                     "modules":  [
+                                     {
+                                         "sha":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\d3d11.dll"
+                                     },
+                                     {
+                                         "sha":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\dxgi.dll"
+                                     },
+                                     {
+                                         "sha":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\vulkan-1.dll"
+                                     },
+                                     {
+                                         "sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll"
+                                     }
+                                 ],
+                     "stdout":  "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 SO source: explicit triangle GS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: PASS\r\nSTAGE d3d11 stream-output vertices: PASS (6/6)\r\nSTAGE d3d11 indirect dispatch: PASS\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\d3d11.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\dxgi.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-pal4\\vulkan-1.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\nRESULT d3d11: PASS (exit 0)\r\n",
+                     "stderr":  "[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\nWARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n[Vulkan Loader] DRIVER:         vkCreateDevice layer callstack setup to:\r\n[Vulkan Loader] DRIVER:            \u003cApplication\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cLoader\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cDevice\u003e\r\n[Vulkan Loader] DRIVER:                Using \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" with driver: \"C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\"\r\n"
+                 },
+                 {
+                     "name":  "warcraft-neon-x86",
+                     "abi":  "x86",
+                     "case":  {
+                                  "name":  "warcraft-neon-x86",
+                                  "abi":  "x86",
+                                  "directory":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86",
+                                  "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\dxvk-x86.exe",
+                                  "exe_leaf":  "dxvk-x86.exe",
+                                  "exe_sha":  "1ee9f4b6c5872e57940106cae7f6bd90dd8d7d88f6359b1adfd6ee1b12b3cbe5",
+                                  "arguments":  "d3d11 --indirect --explicit-so",
+                                  "source":  "C:\\ProgramData\\SwitchWOA\\DxvkGames-01a1ec52\\x86\\app",
+                                  "dependencies":  {
+                                                       "d3d11.dll":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                                       "dxgi.dll":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                                       "vulkan-1.dll":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af"
+                                                   },
+                                  "expected":  {
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\d3d11.dll":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\dxgi.dll":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\vulkan-1.dll":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+                                                   "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+                                               },
+                                  "manifest":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json",
+                                  "manifest_sha":  "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+                                  "icd":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+                                  "icd_sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394"
+                              },
+                     "pid":  1804,
+                     "birth":  134404489581778538,
+                     "finished":  true,
+                     "exit":  0,
+                     "identity":  true,
+                     "output_ok":  true,
+                     "modules":  [
+                                     {
+                                         "sha":  "ec217fcc19f848c82bd8086eb7e8a495b2d669a2356841f8713589c3b4b96e35",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\d3d11.dll"
+                                     },
+                                     {
+                                         "sha":  "c04539bcc5077fdd42df46b5a5ea9d8d48675676fcb537a7cecf89879bf7c6e0",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\dxgi.dll"
+                                     },
+                                     {
+                                         "sha":  "0cb8619a4a4ba0acceba1f75a2dc0c8e251ab75d4a3c3e9640262c4c650c18af",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\vulkan-1.dll"
+                                     },
+                                     {
+                                         "sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+                                         "path":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll"
+                                     }
+                                 ],
+                     "stdout":  "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 SO source: explicit triangle GS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: PASS\r\nSTAGE d3d11 stream-output vertices: PASS (6/6)\r\nSTAGE d3d11 indirect dispatch: PASS\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\d3d11.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\dxgi.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineActivation-20261129\\entry-warcraft-neon-x86\\vulkan-1.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\nRESULT d3d11: PASS (exit 0)\r\n",
+                     "stderr":  "[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanImplicitLayersWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanExplicitLayersWow\"\r\n[Vulkan Loader] DRIVER:         Checking for Driver Manifest files in Registry at HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: opening device ACPI\\SWOA0F01\\0\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_entry: Device ID(1) Does not contain a value for \"VulkanDriverNameWow\"\r\n[Vulkan Loader] INFO | DRIVER:  windows_get_device_registry_files: Opening child device 2 - DISPLAY\\DEFAULT_MONITOR\\3\u00261EF10C3B\u00260\u0026UID0\r\n[Vulkan Loader] DEBUG | DRIVER: windows_get_device_registry_files: GUID for 2 is not SoftwareComponent skipping\r\n[Vulkan Loader] DRIVER:         windows_get_device_registry_files: found no registry files\r\n[Vulkan Loader] DRIVER:         Found no registry files in HKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\Drivers\r\n[Vulkan Loader] ERROR | DRIVER: windows_read_data_files_in_registry: Registry lookup failed to get ICD manifest files.  Possibly missing Vulkan driver?\r\n[Vulkan Loader] DRIVER:         Found ICD manifest file C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json, version 1.0.0\r\n[Vulkan Loader] DEBUG | DRIVER: Searching for ICD drivers named C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\r\nWARNING: NVK is not a conformant Vulkan implementation, testing use only.\r\n[Vulkan Loader] DRIVER:         vkCreateDevice layer callstack setup to:\r\n[Vulkan Loader] DRIVER:            \u003cApplication\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cLoader\u003e\r\n[Vulkan Loader] DRIVER:              ||\r\n[Vulkan Loader] DRIVER:            \u003cDevice\u003e\r\n[Vulkan Loader] DRIVER:                Using \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" with driver: \"C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll\"\r\n"
+                 }
+             ],
+    "entries":  {
+                    "value":  [
+                                  {
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json",
+                                      "sha":  "d8462269bcb4a9fb6e340bc985379b3d327c828655d4652c48ab6dd4db0ec3cb",
+                                      "backup":  "selector-1.json",
+                                      "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x64\\libvulkan_nouveau.dll",
+                                      "dll_sha":  "e200a5635c98f8624bf836f1d4f2ad8e6c1a307c30e22f73a5868f5360ca5554",
+                                      "selected_file":  "selected-selector-1.json",
+                                      "selected_sha":  "deeab104f9d3ed0710e921d6321c4490826666d21ea683f29a302990275933a7",
+                                      "selected_dll":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll",
+                                      "selected_dll_sha":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+                                      "abi":  "x64"
+                                  },
+                                  {
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json",
+                                      "sha":  "fef85ef0ac9773a3e96192e762a7d91adf1a38dbd64249fb1d3341930187fccf",
+                                      "backup":  "selector-2.json",
+                                      "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+                                      "dll_sha":  "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+                                      "selected_file":  "selected-selector-2.json",
+                                      "selected_sha":  "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+                                      "selected_dll":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+                                      "selected_dll_sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+                                      "abi":  "x86"
+                                  },
+                                  {
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json",
+                                      "sha":  "7a1e61a6afea493ec56d5b6721d78f84ce1541d0a9ddf58f3ac7487bc8e44a57",
+                                      "backup":  "selector-3.json",
+                                      "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\arm64\\libvulkan_nouveau.dll",
+                                      "dll_sha":  "c381a78178b13fb26e09f266248b8351f25053edb9ded2854f6279cfc17d1024",
+                                      "selected_file":  "selected-selector-3.json",
+                                      "selected_sha":  "0ab21bf2ec8e37efa933f82bd4aa41c52c3f474681b33c432d22bce7bfe0fe26",
+                                      "selected_dll":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.dll",
+                                      "selected_dll_sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+                                      "abi":  "arm64"
+                                  },
+                                  {
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json",
+                                      "sha":  "fef85ef0ac9773a3e96192e762a7d91adf1a38dbd64249fb1d3341930187fccf",
+                                      "backup":  "selector-4.json",
+                                      "dll":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+                                      "dll_sha":  "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+                                      "selected_file":  "selected-selector-4.json",
+                                      "selected_sha":  "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+                                      "selected_dll":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+                                      "selected_dll_sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+                                      "abi":  "x86"
+                                  },
+                                  {
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json",
+                                      "sha":  "f8db087e80e633b90eeed628da102774a36c85dc4475c7ed3a2d0afe9cf866d3",
+                                      "backup":  "selector-5.json",
+                                      "dll":  "C:\\Program Files\\SwitchWOA-GpuBoot\\NeonAcceptance-01a20660\\private-x86\\libvulkan_nouveau.dll",
+                                      "dll_sha":  "5ac50269abb761c9e77dabfb71da035f211263c9609adff056dd6a1cec79cd69",
+                                      "selected_file":  "selected-selector-5.json",
+                                      "selected_sha":  "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+                                      "selected_dll":  "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+                                      "selected_dll_sha":  "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+                                      "abi":  "x86"
+                                  }
+                              ],
+                    "Count":  5
+                },
+    "loader_restored":  "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "events":  [
+
+               ],
+    "manifest_changes_kept":  true
+}

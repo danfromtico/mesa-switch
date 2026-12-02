@@ -1,0 +1,37 @@
+{
+  "plan": {
+    "source_daily": "70f0e7245e7ef40c1ced3430f37adf051910615a",
+    "diag_head": "713da5a0998923532e20bad33bd97f8e54ca889e",
+    "source_tree": "9563915d415bcb1db80d9021cabb1205047a9b83",
+    "original_signed": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+    "original_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+    "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\daily-x86\\libvulkan_nouveau.dll",
+    "unsigned_sha256": "8f1194cd7f774f46ae327f2532fab7fc8b50c360bb4547f871ed8131b8803082",
+    "signed_sha256": "761f1eb64ecdd7cade8c81abee17be17072fb5b57fbab52d3a10d928a1cbc153",
+    "build": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/daily-x86-frame-f1/result.json",
+    "build_sha256": "0f5ae76e8cb6ef0967196d3f1dc219b362890e81b1af7873d697257e5d469d47",
+    "controls": {
+      "test-win32-pacing.exe": "5e61014401ca2936a9096f59e892affa57942a2fbfff0d24183b8e9f127a3f39",
+      "test-win32-image-flags.exe": "1a0d66f8eca17ef4e61666f7270396c196979b39ca450726b7663568dcc06893"
+    },
+    "default_scope": "Daily I386 renderer retains the original CPU row copy, StretchBlt, authoritative GPU fence, GdiFlush and DwmFlush. The visible benchmark suppresses the producer timer and records matched QPC fields."
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/daily-x86-observer.zip",
+    "sha256": "d0de5b15d345ead8b34a30a99aa312afd61ac1e0407dfa5b305eaac086cc9ab0"
+  },
+  "pe": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/daily-x86-image/pe.txt",
+    "sha256": "e1b9e3ffaddef4fd15eb36f715a52d45e7e755851dc4e3ba9d3b0286ba9aaa12"
+  },
+  "patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/daily-x86-frame-observer.patch",
+    "sha256": "35ba0e1fbbcadd5d6a767560ada8bc3a7f37f54fc67ba623e7c00637f3033ab9"
+  },
+  "signed_image": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/daily-x86-image/libvulkan_nouveau.dll",
+    "sha256": "761f1eb64ecdd7cade8c81abee17be17072fb5b57fbab52d3a10d928a1cbc153"
+  },
+  "new_package_bound": false,
+  "scope": "Complete I386-only target from the source registered for the private B0 application ICD. The daily native and EC implementations use the later source lineage and have separate complete diagnostic builds."
+}

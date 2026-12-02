@@ -1,0 +1,535 @@
+{
+  "schema": 1,
+  "change_kind": "presentation",
+  "source_commit": "9d81680b4751d1155d6a8649ba335bef1ddadb28",
+  "base_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "changed_paths": [
+    ".github/workflows/switch-graphics-baseline.yml",
+    "src/nouveau/tgd3d/tests/contracts.cpp",
+    "src/nouveau/tgd3d/tests/test-amortized-retirement.py",
+    "src/nouveau/tgd3d/tests/test-device-ddi-serialization.py",
+    "src/nouveau/tgd3d/tests/test-device-routing.py",
+    "src/nouveau/tgd3d/tgd3d.h",
+    "src/nouveau/tgd3d/tgd3d_blit.cpp",
+    "src/nouveau/tgd3d/tgd3d_cmd.cpp",
+    "src/nouveau/tgd3d/tgd3d_device.cpp",
+    "src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+    "src/nouveau/tgd3d/tgd3d_query.cpp",
+    "src/nouveau/tgd3d/tgd3d_resource.cpp",
+    "src/nouveau/tgd3d/tgd3d_shader.cpp",
+    "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+    "src/nouveau/tgd3d/tgd3d_state.cpp",
+    "src/nouveau/tgd3d/tgd3d_upload.cpp",
+    "src/nouveau/tgd3d/tgd3d_video.cpp",
+    "src/util/tests/cache_win32_test.c",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/README.md",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-deferred-work-135344.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-preempt-reserve-reuse-135785.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-dpc-resubmission-watchdog-136146.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176-recovery.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/dpc-reuse-135785-followup.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/pre-isolation-poweroff-134418.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/primary-selection-129968.json",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/watchdog-etl-length-correction-20261201.json",
+    "tegra-x1-wddm/docs/ddi-q27-policy-20261202/failed-138082.json",
+    "tegra-x1-wddm/docs/ddi-q27-policy-20261202/selection-request.json",
+    "tegra-x1-wddm/docs/desktop-ddi10-20261201/black-137479.json",
+    "tegra-x1-wddm/docs/desktop-ddi10-20261201/preselection-shutdowns-137312.json",
+    "tegra-x1-wddm/docs/desktop-ddi10-20261201/selected-137403.json",
+    "tegra-x1-wddm/docs/graphics-baseline.json",
+    "tegra-x1-wddm/docs/modern-retirement-20261202/integration-source-proof.json",
+    "tegra-x1-wddm/docs/modern-retirement-20261202/request.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/.gitattributes",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/README.md",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/accepted-baseline.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/arm64x-pe-proof.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/artifact-sha256.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/automatic-gate-result.txt",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/ci-history-review.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/ci-owner-approval.md",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/controlled-candidate-boot.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/first-candidate-system-interval.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/fps-measure-1.txt",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/fps-measure-2.txt",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/fps-warmup.txt",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/game-desktop-after.png",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/game-desktop-before.png",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/game-menu-after-F8.png",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/game-resized.png",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/game-scene.png",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/game-window-restored.png",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/hardware-arm64.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/hardware-arm64ec.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/hardware-x64.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/hardware-x86.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/librequake-fps-controller.ps1",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/librequake-fps-qualified.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/librequake-fps-result.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/librequake-functional-qualified.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/librequake-result.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/local-validation.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/native-wsi.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/owner-acceptance-action.ps1",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/owner-acceptance.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/owner-permanent-result.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/owner-policy-package.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/previous-baseline.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/qualification.json",
+    "tegra-x1-wddm/docs/nvk-portability-20261201/windows-controls-qualified.json",
+    "tegra-x1-wddm/docs/open-faults.json",
+    "tegra-x1-wddm/tests/test_context_windows.c",
+    "tegra-x1-wddm/tests/test_dispatch_wait_threads.c",
+    "tegra-x1-wddm/tests/test_fault_work_threads.c",
+    "tegra-x1-wddm/tests/test_fault_work_threads.py",
+    "tegra-x1-wddm/tests/test_hardware_windows.c",
+    "tegra-x1-wddm/tests/test_worker_windows.c",
+    "tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1",
+    "tegra-x1-wddm/tools/build.py",
+    "tegra-x1-wddm/tools/check_graphics_baseline_push.py",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/Native-Boot.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/Test-OwnerApproval.ps1",
+    "tegra-x1-wddm/windows/adapter.c",
+    "tegra-x1-wddm/windows/context.c",
+    "tegra-x1-wddm/windows/context.h",
+    "tegra-x1-wddm/windows/diagnostic_backend.c",
+    "tegra-x1-wddm/windows/diagnostic_events.h",
+    "tegra-x1-wddm/windows/reset_backend.c",
+    "tegra-x1-wddm/windows/submit_ddi.c",
+    "tegra-x1-wddm/windows/work_queue.c",
+    "tegra-x1-wddm/windows/work_queue.h",
+    "tegra-x1-wddm/windows/worker.c"
+  ],
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+    "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+    "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+    "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+    "tg_d3d_arm64.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35"
+  },
+  "trial": {
+    "one_time": true,
+    "gpu_code": 0,
+    "power": "Online",
+    "boot_record": 138254,
+    "loaded": {
+      "tegragpurender.sys": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+      "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+    },
+    "arm64x_implementation": {
+      "sha256": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+      "native_machine": "0xa64e",
+      "ec_machine": "0xa641",
+      "native_exports": {
+        "OpenAdapter": 106544,
+        "OpenAdapter10": 106200,
+        "OpenAdapter10_2": 106388
+      },
+      "ec_exports": {
+        "OpenAdapter": 4538384,
+        "OpenAdapter10": 4538400,
+        "OpenAdapter10_2": 4538416
+      },
+      "forwarder": false,
+      "build_source": "e6c121f2faf55d4ddc77ca564744e7c04ec6ca28",
+      "pe": {
+        "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/signed/full-arm64x-pe.txt",
+        "sha256": "e5293b8bfa76aa2e9a44a787d0d86baaf09b07bc27577fee12ee8af2377496c4"
+      },
+      "evidence_file": "full-arm64x.json",
+      "evidence_sha256": "448d2f423e0c4376a5e038a45e49e14fe81cfabf850c825755f8926fbe7de525"
+    }
+  },
+  "system_log": {
+    "complete": true,
+    "first_record": 138237,
+    "last_record": 138323,
+    "boot_records": [
+      138254
+    ],
+    "abnormal_events": [],
+    "restarts": [
+      {
+        "boot_record": 138254,
+        "kind": "controlled",
+        "explained": true,
+        "cause": "Explicit one-use UMD selection from closed138156, preserving original5ad; agent shutdown command succeeded and matching User32/Kernel-General events retained.",
+        "system_records": [
+          138237,
+          138254
+        ],
+        "evidence_file": "system-interval.json",
+        "evidence_sha256": "95d4395e5e34769de1607d482f44ccf054684bc7e3dbe8ea4ad11c1cf75ec2e4"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "offscreen offscreen-arm64",
+      "scenario": "hardware-draw-arm64",
+      "client_abi": "arm64",
+      "client_sha256": "7159e7ad38b19972a5ce527f042ae17e4eb02de3ed833445aa47ec5180efef7d",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_arm64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.dll"
+      },
+      "evidence_file": "offscreen-offscreen-arm64.json",
+      "evidence_sha256": "97bf66e511c0cffa459858eacfe264b5e60167084a72d4282549f4fc43c2e55e"
+    },
+    {
+      "name": "offscreen offscreen-x64",
+      "scenario": "hardware-draw-x64",
+      "client_abi": "x64",
+      "client_sha256": "20efaacc6495c23ba1b355ece52dfa819758a5f026ad1b5991888947c80338dc",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "offscreen-offscreen-x64.json",
+      "evidence_sha256": "d411c6bcd7b53a6ac6d8c3362acffc57f93a64c92c7e6dbf62b1f1ecd6c8fb05"
+    },
+    {
+      "name": "offscreen offscreen-arm64ec",
+      "scenario": "hardware-draw-arm64ec",
+      "client_abi": "arm64ec",
+      "client_sha256": "fc852d65610490c3dae529628f2e8f43a965e321457a069a08580fc2f5c397c2",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "offscreen-offscreen-arm64ec.json",
+      "evidence_sha256": "5617863292b626bc9f5b4318f2d64895cb6236dccb85387808fd6d8f9586fdac"
+    },
+    {
+      "name": "offscreen offscreen-x86",
+      "scenario": "hardware-draw-x86",
+      "client_abi": "x86",
+      "client_sha256": "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "307bcfdb26cf24cd4bc786df7dae8570e70218b213285c10cb5ffc9957899c31",
+        "libvulkan_nouveau.dll": "d9f47ec31f7948cb3a513255c85c7f05d5f270d93068f155cf967c6c169797cf"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\replacement\\x86\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\replacement\\x86\\libvulkan_nouveau.dll"
+      },
+      "evidence_file": "offscreen-offscreen-x86.json",
+      "evidence_sha256": "8b588f735179c2ad4781dd47b36dbff307e73e7b04e5ac254a307650dc35d108"
+    },
+    {
+      "name": "shared shared-arm64",
+      "scenario": "shared-resource-retirement-arm64",
+      "client_abi": "arm64",
+      "client_sha256": "8e140579a224efc9331c2769c3e803d08f8c78ad77a1850dfd393a6a74543ba7",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_arm64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.dll"
+      },
+      "evidence_file": "shared-shared-arm64.json",
+      "evidence_sha256": "6f16ed083775c9dca8d6a20a2b2a39d0577eef35a7490f8fd7311d824fc8b15c"
+    },
+    {
+      "name": "shared shared-x64",
+      "scenario": "shared-resource-retirement-x64",
+      "client_abi": "x64",
+      "client_sha256": "3cdf9f505077e2716648b6fe04df5c7c5cc24df1cbedc30ccf417060da1749fd",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "shared-shared-x64.json",
+      "evidence_sha256": "b4f687791f075a7ef37093d90b936903c0f2c3d6803be39f43854e80f7d19c65"
+    },
+    {
+      "name": "shared shared-arm64ec",
+      "scenario": "shared-resource-retirement-arm64ec",
+      "client_abi": "arm64ec",
+      "client_sha256": "e96c54bf5d52fc1039f450a73621b09b8b0e13b8292ce93a511a565b3e2fa5fc",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "shared-shared-arm64ec.json",
+      "evidence_sha256": "02c3d74c9cdf67a15745199614f4f0ca75cb336f479b91a6558023ce44d16337"
+    },
+    {
+      "name": "window arm64-sync0",
+      "scenario": "window-present-resize-retirement-arm64-sync0",
+      "client_abi": "arm64",
+      "client_sha256": "8e58408c929a9b583dd2910c6ec746e26addc45c49287bc7b082bf8de962cb28",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_arm64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.dll"
+      },
+      "evidence_file": "window-arm64-sync0.json",
+      "evidence_sha256": "ea7d274a20f072adc56485276af82e631b7e4f2ae600576b034a6df470c6537f"
+    },
+    {
+      "name": "window arm64-sync1",
+      "scenario": "window-present-resize-retirement-arm64-sync1",
+      "client_abi": "arm64",
+      "client_sha256": "8e58408c929a9b583dd2910c6ec746e26addc45c49287bc7b082bf8de962cb28",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_arm64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.dll"
+      },
+      "evidence_file": "window-arm64-sync1.json",
+      "evidence_sha256": "e654c86b0f195311141a6e26ccdc489fd6d7bb85519534d3e8db924a4920f7c5"
+    },
+    {
+      "name": "window x64-sync0",
+      "scenario": "window-present-resize-retirement-x64-sync0",
+      "client_abi": "x64",
+      "client_sha256": "ba644bd076dbb4a953f0ba2017ffa278c538057a5616e0fae559afe1ab0341cd",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "window-x64-sync0.json",
+      "evidence_sha256": "434501ab7ad391d65c1e660a6fe1139bd869bf2aa355e76426c9622e9e2b02f6"
+    },
+    {
+      "name": "window x64-sync1",
+      "scenario": "window-present-resize-retirement-x64-sync1",
+      "client_abi": "x64",
+      "client_sha256": "ba644bd076dbb4a953f0ba2017ffa278c538057a5616e0fae559afe1ab0341cd",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "window-x64-sync1.json",
+      "evidence_sha256": "0bbf8659e59007e30dc533d74fcdfbe163f2a7e1b373937944a3bae9afa1dd87"
+    },
+    {
+      "name": "window arm64ec-sync0",
+      "scenario": "window-present-resize-retirement-arm64ec-sync0",
+      "client_abi": "arm64ec",
+      "client_sha256": "d6c71010b03dfb78c3d2f5655d2382e49d604db4d4747653868dec10a9f0981a",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "window-arm64ec-sync0.json",
+      "evidence_sha256": "4731b2a979ebad155bc5354def77b8b3f5a27fbbcd8d3bd8b0d78f9e496288af"
+    },
+    {
+      "name": "window arm64ec-sync1",
+      "scenario": "window-present-resize-retirement-arm64ec-sync1",
+      "client_abi": "arm64ec",
+      "client_sha256": "d6c71010b03dfb78c3d2f5655d2382e49d604db4d4747653868dec10a9f0981a",
+      "before_boot": 138254,
+      "after_boot": 138254,
+      "passed": true,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_x64.dll"
+      },
+      "evidence_file": "window-arm64ec-sync1.json",
+      "evidence_sha256": "460ea0a909ae5fc19aa61ec58c35e3c983a93608e80bd97bf63285e1929c4551"
+    }
+  ],
+  "acceptance": {
+    "mode": "automatic-check-pending",
+    "automated_gate_passed": false
+  },
+  "artifact_sources": {
+    "kmd": "2b50d2bfc92e421ce51ff4205517237699d8ddb5",
+    "umd": "e6c121f2faf55d4ddc77ca564744e7c04ec6ca28",
+    "nvk": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+    "integration": "9d81680b4751d1155d6a8649ba335bef1ddadb28",
+    "integration_vs_umd_source_changed_paths": [
+      "src/nouveau/tgd3d/tests/contracts.cpp"
+    ]
+  },
+  "excluded_claims": [
+    "WebGL/browser stability: explicitly deferred; fault and concurrency hypothesis remain open",
+    "physical DC column scan",
+    "game performance uplift"
+  ],
+  "test_input_corrections": [
+    {
+      "kind": "pre-execution client hash rejection",
+      "gpu_work_started": false,
+      "evidence": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/trial/hardware/result.json"
+    },
+    {
+      "kind": "shared client missing required LUID argument",
+      "driver_loaded": false,
+      "evidence": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/trial/shared/result.json"
+    },
+    {
+      "kind": "36 pixels in bottom rounded window corners; full backbuffer correct",
+      "driver_fault_proven": false,
+      "evidence": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/modern-retirement-integrated-20261202/trial/windows/arm64-sync0/pixel-differences.json",
+      "control": "DWMWCP_DONOTROUND only for the fixture HWND; exact whole-frame matching retained; subsequent six cases passed"
+    }
+  ]
+}

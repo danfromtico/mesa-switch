@@ -1,0 +1,114 @@
+{
+    "before_boot":  124892,
+    "after_boot":  124892,
+    "state":  {
+                  "utc":  "2026-11-30T12:56:17.1987854Z",
+                  "boot":  124892,
+                  "code":  0,
+                  "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                  "inf":  "oem1.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  true,
+                  "oneTime":  false,
+                  "token":  null,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:54:51.7183882Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:54:51.7183882Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:54:51.7183882Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:54:51.7183882Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  },
+                                  {
+                                      "pid":  5648,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:55:23.0187463Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5648,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:55:23.0187463Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                  },
+                                  {
+                                      "pid":  5648,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:55:23.0187463Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5648,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:55:23.0187463Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  }
+                              ],
+                  "latest_system":  124960
+              },
+    "source":  "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "loaded_kmd":  {
+                       "kernel_reported_path":  "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+                       "path":  "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+                       "sha256":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                       "service_path":  "C:\\Windows\\system32\\drivers\\tegragpurender.sys",
+                       "state":  "Running"
+                   },
+    "core_files":  92,
+    "selectors":  5,
+    "peripherals":  {
+                        "audio":  {
+                                      "sha256":  "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+                                      "version":  "1.0.0.11",
+                                      "code":  0,
+                                      "device_id":  "ACPI\\SWOA0C01\\0",
+                                      "inf":  "oem4.inf",
+                                      "loaded_path":  "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+                                  },
+                        "wifi":  {
+                                     "sha256":  "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+                                     "version":  "0.5.8.0",
+                                     "code":  0,
+                                     "device_id":  "ACPI\\SWOA0D01\\0",
+                                     "inf":  "oem5.inf",
+                                     "loaded_path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+                                 }
+                    },
+    "power":  "Online",
+    "private_x86":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+    "read_only":  true
+}

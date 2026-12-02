@@ -1,0 +1,33 @@
+{
+  "valid": true,
+  "boot": 124428,
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/repeat-counter.zip",
+    "sha256": "a0b9ef92b651cb154d128f56c883ed7b111a2ce141973bd7bb2c292b926f1625"
+  },
+  "rows": [
+    {
+      "enabled": 0,
+      "allocations": 568,
+      "reuses": 0,
+      "peak_idle_bytes": 0,
+      "peak_idle_chunks": 0,
+      "readback_words": 36864,
+      "pid": 1028,
+      "birth": 134405140004477469
+    },
+    {
+      "enabled": 1,
+      "allocations": 312,
+      "reuses": 256,
+      "peak_idle_bytes": 4194304,
+      "peak_idle_chunks": 64,
+      "readback_words": 36864,
+      "pid": 6024,
+      "birth": 134405140017551609
+    }
+  ],
+  "full_trace_zero_loss": true,
+  "scope": "Data fixture only, not FTE counts. Scopefilter andcacheactualbehavior verified."
+}

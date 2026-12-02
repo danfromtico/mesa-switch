@@ -1,0 +1,8 @@
+{
+  "base": "5d82feaa4e45b7d97791af57a80b990cfc87b804",
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "forward_sha256": "6d4d14b270dfe17f5e51fd0864bf77ec9f60fe5feff4315272304a0090b126b4",
+  "reverse_sha256": "21f22944a9ca1803b9ceb8bf98df478b229b14db0ded6d78069a4b4d26e0b57d",
+  "apply_and_reverse": true,
+  "status": "GPU paired qualification pending"
+}

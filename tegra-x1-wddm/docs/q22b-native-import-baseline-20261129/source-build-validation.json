@@ -1,0 +1,309 @@
+{
+  "source": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+  "integration_review": {
+    "date": "2026-11-29T20:20:51.525618+00:00",
+    "source": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+    "worktree": "/Users/rujian/Documents/Codex/switch-gm20b-q22b-integration-20261129",
+    "reviewer": "sole Codex; no external agent",
+    "files": {
+      "src/nouveau/tgd3d/tests/contracts.cpp": "2bb7a0c893d39181973c60a00fd6b8fa69940027c8051d533aa4d4db3fffe762",
+      "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp": "c297352620cb09003bc7be4f9c32e7e88a44efd6faf6f8a809dbfc5db39a8a27",
+      "src/nouveau/tgd3d/tests/program_contracts.cpp": "27a8aa621b46b6a8b90d49f98284f79a8c3c56ff1e3268070194ad05c8686614",
+      "src/nouveau/tgd3d/tgd3d_shader_cache.cpp": "6763ba7f84df100796f4d2a19935351480b43e9aa900d73a68c6c9d191c08076",
+      "src/nouveau/tgd3d/tgd3d_trace.h": "18da27b8c7207754461d883973f6acc06552d0f7eb6511b2b915dc16232ffb37",
+      "src/nouveau/tgd3d/tgd3d_vk.cpp": "61a69ed8d4e47ae586b1a5c92cd6fdeb120848ebf6eeab24d399ff7f3aa10683",
+      "src/nouveau/tgd3d/tgd3d_vk.h": "6fcfd5a9049ad9fbf76afb8407430aec04a0fbae5c0f2bdaab2551708e37cf5f",
+      "src/util/disk_cache.h": "10893d37527fd468f0cd5365bc0648895807f5c32f574d4217e635a4458b2b14",
+      "src/util/disk_cache_win32.c": "9f930f4944a9f1a4e7bb3a61fb0eee324d794f06e9e84461cdde7bc5606bfe97",
+      "src/util/meson.build": "af4f2d99b2c3fe9fc3a425896b66230b6eea78b481e721d2543835f3566f313b",
+      "src/util/tests/cache_win32_aligned_test.c": "58259d5a592507c0d428035f6e279698ae9e568c978e78e308bdc58393a7ee09"
+    },
+    "resolution": [
+      "Kept Q22a per-device complete-identity lookup, ownership transaction and completion-based retirement.",
+      "Only one importer: aligned reader owns temporary bytes; live program reuse returns before reference copy/backend import; misses retain their independent identity snapshot.",
+      "Direct/reference native input both call program.created only after backend success; cache miss forgets rejected binary; OOM/device loss propagate without eviction or recompilation.",
+      "Both adapter controls and trace38/39 remain distinct. Existing default native input enabled, sharing default unchanged.",
+      "CPU contracts now cover direct and copied binary inputs with sharing, first/final owner release and allocation failures through publication. Existing cache-reader/metadata contracts retained."
+    ],
+    "validation": "Full builds and integrated Windows/physical validation pending; no publication or device change."
+  },
+  "new_umd_builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "head": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/result.json",
+        "sha256": "f41d10afec4e580c348b8e68f76ccbb19c52c4377d3557381b5b3c1c38d421be"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/tg_d3d_arm64.dll",
+        "sha256": "0532c04eaabcbd60c49c9474d4b0e2246256e39d30ab6e2fdb63130c9039b3c7"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/signed-tg_d3d_arm64.dll",
+        "sha256": "1d853e03cd90b81249c0b5c30f5a846fa8a764fdd54c7149a98bdf820f009d3d"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/tgd3d-contracts.exe",
+        "sha256": "c92aa845cc7668022a7bb45e9f7dbfb0b370b3d1fc297f3fdd3a7ea419ac188a"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/pe.txt",
+        "sha256": "8e042bdb22e9b37dd20178d3756a50d777df2e5de6ac485d1c1f12dc8e52c7d5"
+      },
+      "cache_tests": {
+        "test-win32-disk-cache.exe": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/test-win32-disk-cache.exe",
+          "sha256": "0536089471315ac56ada6b84de172ff5609ddbd912962cff073456d3cdcb8890"
+        },
+        "test-win32-aligned-cache.exe": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64-merged/test-win32-aligned-cache.exe",
+          "sha256": "6b3cbb65031a2a51b128b58ebd9f764aa195c61f98161911e5ce5152b59e9adc"
+        }
+      }
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "head": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/result.json",
+        "sha256": "fc35608f73fb9227708e8fda2640def7c42debedea7f8078cc5187633501e744"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/tg_d3d_x64.dll",
+        "sha256": "cf8f4d3b1ae10627435d419f576b2bc249238643bd64d0a54a31479ab847ba6b"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/signed-tg_d3d_x64.dll",
+        "sha256": "28fd39bb87d603cdc38eaa7229170f0af377fbcb7e26619db19cd31a91c61d92"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/tgd3d-contracts.exe",
+        "sha256": "2d01535ef33f329a8c92652513b610d7c5f06b1042fe93b74435f69ddb3c2763"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/pe.txt",
+        "sha256": "4067b1423847ff6a42df8658b0c0920c09e8046f0f8a03227d83534abc422929"
+      },
+      "cache_tests": {
+        "test-win32-disk-cache.exe": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/test-win32-disk-cache.exe",
+          "sha256": "6533df261e12a5fc73ba578c4155af0d6aa10d3cbddb740eecab758923fe0bf9"
+        },
+        "test-win32-aligned-cache.exe": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-arm64ec-merged/test-win32-aligned-cache.exe",
+          "sha256": "65f1cd16b6530e0e48cf644ddfcef03255922cc3eccf55aba47f5465e7c6d6d1"
+        }
+      }
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "head": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/result.json",
+        "sha256": "5a39f0172cc3805992f3496bb39aa8bb4c18b4880f8e214d338d808bb7ab8107"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/TegraGpuD3DVk.dll",
+        "sha256": "2fe30b50499e0a319062e4caad24018437b282eee1bc05e917bb262bd615169f"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/signed-TegraGpuD3DVk.dll",
+        "sha256": "a0962cd0eb2f6e5ef74713049403c0fd5dd80ede520e6f49e138194077cf0159"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/tgd3d-contracts.exe",
+        "sha256": "2bf569320efa90966e613f9129743b01663e39c53438de6caa81880d9881740b"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/pe.txt",
+        "sha256": "0fcd06aefe3c9aa0cf6121b06338d20262f775edd04257e190dd8e669f0a0493"
+      },
+      "cache_tests": {
+        "test-win32-disk-cache.exe": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/test-win32-disk-cache.exe",
+          "sha256": "7bad87f500ea5e0e414c3c72166aec08adff52ee2ae876cce4c80787d264fc94"
+        },
+        "test-win32-aligned-cache.exe": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/test-win32-aligned-cache.exe",
+          "sha256": "8a84014c32575df18eac05f8d2db78fbde819cbff5c22f724fb70ead98ded9f9"
+        }
+      }
+    }
+  },
+  "reused_complete_nvk_builds": {
+    "date": "2026-11-29T20:22:52.192840+00:00",
+    "integration_source": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+    "original_nvk_source": "2c7b75b7541a88d116a9471786afa6533a7cca5a",
+    "changed_code_paths_from_original": [
+      "src/nouveau/tgd3d/tests/contracts.cpp",
+      "src/nouveau/tgd3d/tests/meson.build",
+      "src/nouveau/tgd3d/tests/program_contracts.cpp",
+      "src/nouveau/tgd3d/tgd3d.h",
+      "src/nouveau/tgd3d/tgd3d_cmd.cpp",
+      "src/nouveau/tgd3d/tgd3d_device.cpp",
+      "src/nouveau/tgd3d/tgd3d_shader.cpp",
+      "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+      "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+      "src/nouveau/tgd3d/tgd3d_trace.h",
+      "src/nouveau/tgd3d/tgd3d_vk.cpp",
+      "src/nouveau/tgd3d/tgd3d_vk.h"
+    ],
+    "reason": "All non-document/policy differences from the already fully built Q22b commit are tgd3d-only. NVK and its compiler/util/common headers are identical; reuse the exact previously validated three NVK binaries and their original build identities. Current UMD/native-combination validation remains required.",
+    "builds": {
+      "arm64": {
+        "original_build": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-nvk-arm64.json",
+          "sha256": "a5b10a0b0ad0342213f519321867fa494df0c1400d8a032146bb58b686fcfbb6"
+        },
+        "source": "2c7b75b7541a88d116a9471786afa6533a7cca5a",
+        "signed": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/images/arm64/tg_nvk_arm64.dll",
+          "sha256": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+        },
+        "format": "COFF-ARM64"
+      },
+      "arm64ec": {
+        "original_build": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-nvk-arm64ec.json",
+          "sha256": "f6af60a241c9f0af22cded88e35bb31a79ebe36a9bccde6a63de843849c7970b"
+        },
+        "source": "2c7b75b7541a88d116a9471786afa6533a7cca5a",
+        "signed": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/images/arm64ec/tg_nvk_x64.dll",
+          "sha256": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067"
+        },
+        "format": "COFF-ARM64EC"
+      },
+      "x86": {
+        "original_build": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-nvk-x86.json",
+          "sha256": "93a25384e971d0d18583a0fe63d883532b560e6cab47bc2d4c12f1a3a7e648e0"
+        },
+        "source": "2c7b75b7541a88d116a9471786afa6533a7cca5a",
+        "signed": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/images/x86/libvulkan_nouveau.dll",
+          "sha256": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+        },
+        "format": "COFF-i386"
+      }
+    },
+    "new_nvk_build_claimed": false
+  },
+  "windows": {
+    "boot": 119549,
+    "source": {
+      "head": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+      "status": "",
+      "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/windows-contracts-merged.stdout",
+      "sha256": "4a192acf5baf734fe518fd429289b138461e0e7f30257280d1e97dd93558b80b"
+    },
+    "summary": {
+      "arm64": {
+        "exit": 0,
+        "finished": true,
+        "passes": 98,
+        "errors": ""
+      },
+      "arm64ec": {
+        "exit": 0,
+        "finished": true,
+        "passes": 98,
+        "errors": ""
+      },
+      "x86": {
+        "exit": 0,
+        "finished": true,
+        "passes": 98,
+        "errors": ""
+      }
+    }
+  },
+  "unchanged_cache_reader_contracts": {
+    "boot": 117059,
+    "source": {
+      "head": "2c7b75b7541a88d116a9471786afa6533a7cca5a",
+      "status": "",
+      "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/windows-contracts-v1.stdout",
+      "sha256": "8c73da9215037c4fdd08e0a35a829669840ca83a8f35f18ade9d373bc1d21de7"
+    },
+    "summary": {
+      "arm64/tgd3d-contracts.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 93,
+        "errors": ""
+      },
+      "arm64/test-win32-disk-cache.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 3,
+        "errors": "MESA: info: disk shader cache: hits = 1, misses = 1\r\nMESA: info: disk shader cache: hits = 1, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 1\r\nMESA: info: disk shader cache: hits = 0, misses = 1\r\nMESA: info: disk shader cache: hits = 3, misses = 3\r\nMESA: info: disk shader cache: hits = 2, misses = 1\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 64, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 1, misses = 0\r\n"
+      },
+      "arm64/test-win32-aligned-cache.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 1,
+        "errors": ""
+      },
+      "arm64ec/tgd3d-contracts.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 93,
+        "errors": ""
+      },
+      "arm64ec/test-win32-disk-cache.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 3,
+        "errors": "MESA: info: disk shader cache: hits = 1, misses = 1\r\nMESA: info: disk shader cache: hits = 1, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 1\r\nMESA: info: disk shader cache: hits = 0, misses = 1\r\nMESA: info: disk shader cache: hits = 3, misses = 3\r\nMESA: info: disk shader cache: hits = 2, misses = 1\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 64, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 1, misses = 0\r\n"
+      },
+      "arm64ec/test-win32-aligned-cache.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 1,
+        "errors": ""
+      },
+      "x86/tgd3d-contracts.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 93,
+        "errors": ""
+      },
+      "x86/test-win32-disk-cache.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 3,
+        "errors": "MESA: info: disk shader cache: hits = 1, misses = 1\r\nMESA: info: disk shader cache: hits = 1, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 1\r\nMESA: info: disk shader cache: hits = 0, misses = 1\r\nMESA: info: disk shader cache: hits = 3, misses = 3\r\nMESA: info: disk shader cache: hits = 2, misses = 1\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 64, misses = 0\r\nMESA: info: disk shader cache: hits = 0, misses = 0\r\nMESA: info: disk shader cache: hits = 1, misses = 0\r\n"
+      },
+      "x86/test-win32-aligned-cache.exe": {
+        "exit": 0,
+        "finished": true,
+        "passes": 1,
+        "errors": ""
+      }
+    }
+  },
+  "abi_note": "native ARM64; ARM64EC implementation for x64 and ARM64EC processes; private I386. Existing ARM64X forwarders are not full implementations."
+}

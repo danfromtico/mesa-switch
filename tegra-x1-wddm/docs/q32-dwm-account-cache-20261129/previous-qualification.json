@@ -1,0 +1,346 @@
+{
+  "schema": 1,
+  "change_kind": "presentation",
+  "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "base_commit": "d17b5c725e7b671639c0848a05bb7ac617511209",
+  "changed_paths": [
+    "src/nouveau/tgd3d/tests/contracts.cpp",
+    "src/nouveau/tgd3d/tests/ddi11_contracts.cpp",
+    "src/nouveau/tgd3d/tgd3d.h",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp",
+    "src/nouveau/tgd3d/tgd3d_state.cpp",
+    "tegra-x1-wddm/docs/graphics-baseline.json",
+    "tegra-x1-wddm/docs/open-faults.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/.gitattributes",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/activation-cleanup.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/activation.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/baseline-match-arm64.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/baseline-match-arm64ec.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/baseline-match-x64.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/controlled-restart.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/daily-selection.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/previous-arm64.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/previous-arm64ec.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/previous-qualification.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/previous-x64.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/qualification.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-accept.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64-state-off.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64-state-off.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64-state-off.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64-state-on.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64-state-on.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64-state-on.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64ec-state-off.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64ec-state-off.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64ec-state-off.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64ec-state-on.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64ec-state-on.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-arm64ec-state-on.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-arm64.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-arm64.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-arm64.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-arm64ec.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-arm64ec.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-arm64ec.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-x64.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-x64.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-baseline-match-x64.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-final-selected.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-hardware.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-installed-policy.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-permanent.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x64-state-off.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x64-state-off.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x64-state-off.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x64-state-on.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x64-state-on.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x64-state-on.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-legacy-state-off.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-legacy-state-off.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-legacy-state-off.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-legacy-state-on.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-legacy-state-on.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-legacy-state-on.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-private-draw-off.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-private-draw-off.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-private-draw-off.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-private-draw-on.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-private-draw-on.stderr",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/raw-x86-private-draw-on.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/source-build-validation.json",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/windows-contracts.stdout",
+    "tegra-x1-wddm/docs/q23a-raster-template-baseline-20261129/work-reduction.json"
+  ],
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+    "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+    "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+  },
+  "trial": {
+    "one_time": true,
+    "gpu_code": 0,
+    "power": "Online",
+    "boot_record": 120276,
+    "loaded": {
+      "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38"
+    }
+  },
+  "system_log": {
+    "complete": true,
+    "first_record": 120254,
+    "last_record": 120348,
+    "boot_records": [
+      120276
+    ],
+    "abnormal_events": [],
+    "restarts": [
+      {
+        "boot_record": 120276,
+        "kind": "controlled",
+        "explained": true,
+        "cause": "Recorded Q23AB q23ab-arm request corroborated by User321074 and Kernel-General12.",
+        "system_records": [
+          120255,
+          120276
+        ],
+        "evidence_file": "controlled-restart.json",
+        "evidence_sha256": "471fbb7671c98eba48bb4a302a74388b7c0db059f84647f83b3d53dffb266abf"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "schema": 1,
+      "name": "baseline-match-arm64",
+      "scenario": "system-arm64-hardware-triangle",
+      "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+      "before_boot": 120276,
+      "after_boot": 120276,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+      },
+      "baseline_case_sha256": "47010fcdaf807e895ca66f3bb262c2680ee48af540eafa7b22d973d9b51c428e",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selectedd17b5c72; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+      "evidence_file": "baseline-match-arm64.json",
+      "evidence_sha256": "f2569e8eafec0cb50341547c832e9a09b266925c4f220f157d0ba3be252729af"
+    },
+    {
+      "schema": 1,
+      "name": "baseline-match-x64",
+      "scenario": "system-x64-hardware-triangle",
+      "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+      "before_boot": 120276,
+      "after_boot": 120276,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+      },
+      "baseline_case_sha256": "4396c3551e649010850bb7aaa700c7c5e2947951bc553fe5feb94c4c5be8284f",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selectedd17b5c72; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+      "evidence_file": "baseline-match-x64.json",
+      "evidence_sha256": "91f75bc1a041e29f99ac4adce21b1eaa59a83bfd214ad904a1ae95b90b0e1a64"
+    },
+    {
+      "schema": 1,
+      "name": "baseline-match-arm64ec",
+      "scenario": "system-arm64ec-hardware-triangle",
+      "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+      "before_boot": 120276,
+      "after_boot": 120276,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+      },
+      "baseline_case_sha256": "2e6cd5ff501f037b95bd292b900d3bab22a7ea2a13e4ea5833de82432e663ecd",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selectedd17b5c72; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+      "evidence_file": "baseline-match-arm64ec.json",
+      "evidence_sha256": "2a943902558019445c1d7f2ba374d3cc5d73371088b83cf4f2e2ec9e1ffe1253"
+    }
+  ],
+  "baseline_cases": [
+    {
+      "schema": 1,
+      "name": "baseline-match-arm64",
+      "scenario": "system-arm64-hardware-triangle",
+      "source_commit": "d17b5c725e7b671639c0848a05bb7ac617511209",
+      "before_boot": 119998,
+      "after_boot": 119998,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "fe058af46e106faa9ef1a55ce15e0d498dcd202911c4ae16a3f891ca51d54efa"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "8f34c616e3ba49ec036fa97778f36876a68b7579397335c87a5731ce2c02f47c",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "fe058af46e106faa9ef1a55ce15e0d498dcd202911c4ae16a3f891ca51d54efa"
+      },
+      "baseline_case_sha256": "ba92d1c3864301b1bec361d3f60838275687ef645474de692c97259b088e0c87",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selected53d164ff; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+      "evidence_file": "previous-arm64.json",
+      "evidence_sha256": "47010fcdaf807e895ca66f3bb262c2680ee48af540eafa7b22d973d9b51c428e"
+    },
+    {
+      "schema": 1,
+      "name": "baseline-match-x64",
+      "scenario": "system-x64-hardware-triangle",
+      "source_commit": "d17b5c725e7b671639c0848a05bb7ac617511209",
+      "before_boot": 119998,
+      "after_boot": 119998,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "8f34c616e3ba49ec036fa97778f36876a68b7579397335c87a5731ce2c02f47c",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "8f34c616e3ba49ec036fa97778f36876a68b7579397335c87a5731ce2c02f47c",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "fe058af46e106faa9ef1a55ce15e0d498dcd202911c4ae16a3f891ca51d54efa"
+      },
+      "baseline_case_sha256": "48ef4edfe79d36385e0b2c6c446d3457e1501baeeb5d5e0b3511e54b8d48615f",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selected53d164ff; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+      "evidence_file": "previous-x64.json",
+      "evidence_sha256": "4396c3551e649010850bb7aaa700c7c5e2947951bc553fe5feb94c4c5be8284f"
+    },
+    {
+      "schema": 1,
+      "name": "baseline-match-arm64ec",
+      "scenario": "system-arm64ec-hardware-triangle",
+      "source_commit": "d17b5c725e7b671639c0848a05bb7ac617511209",
+      "before_boot": 119998,
+      "after_boot": 119998,
+      "passed": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "8f34c616e3ba49ec036fa97778f36876a68b7579397335c87a5731ce2c02f47c",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+      },
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "8f34c616e3ba49ec036fa97778f36876a68b7579397335c87a5731ce2c02f47c",
+        "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+        "tg_d3d_arm64.dll": "fe058af46e106faa9ef1a55ce15e0d498dcd202911c4ae16a3f891ca51d54efa"
+      },
+      "baseline_case_sha256": "0f38e0fecb14803f43369648e1c50e2446a6471327258e582812f8c82b4a829b",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable SHA-256 and --hardware-draw input as selected53d164ff; both return hardware triangle-readback280/309 and normal exit. Functional comparison only; no timing/FPS claim.",
+      "evidence_file": "previous-arm64ec.json",
+      "evidence_sha256": "2e6cd5ff501f037b95bd292b900d3bab22a7ea2a13e4ea5833de82432e663ecd"
+    }
+  ],
+  "additional_validation": {
+    "state_and_legacy_cases": "raw-hardware.json",
+    "builds_and_cpu": "source-build-validation.json",
+    "work_and_limits": "work-reduction.json",
+    "new_full_trace_collected": false
+  },
+  "private_implementations": {
+    "x86_umd": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/signed-TegraGpuD3DVk.dll",
+      "sha256": "4dc7501d177bbfed714eb9f63d915dd1afd0fe147e2008465748c08289f7d92d"
+    },
+    "x86_nvk": {
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\libvulkan_nouveau.dll",
+      "sha256": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+    }
+  }
+}

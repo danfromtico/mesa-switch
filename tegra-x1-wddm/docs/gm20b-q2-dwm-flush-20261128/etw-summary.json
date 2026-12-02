@@ -1,0 +1,265 @@
+{
+  "runs": [
+    {
+      "trigger": "DWM",
+      "counts": {
+        "1": 10,
+        "2": 10,
+        "3": 10,
+        "33": 10,
+        "14": 60,
+        "7": 24,
+        "4": 6,
+        "17": 656,
+        "8": 196,
+        "6": 4324,
+        "15": 340,
+        "18": 132,
+        "13": 85,
+        "9": 10,
+        "16": 1326,
+        "30": 616,
+        "10": 2,
+        "11": 109,
+        "23": 9,
+        "20": 1,
+        "32": 66
+      },
+      "events": 8002,
+      "scope_filetime": [
+        134403656926098508,
+        134403657134482625
+      ],
+      "process": {
+        "pid": 6200,
+        "creation": 134403656922083849,
+        "session": 1
+      },
+      "umd": "ProcessTrace=0 matched=8002 invalid=0 events_lost=0 buffers_lost=0 end_time=134403657155815086 buffers_written=26",
+      "scheduler": "rc=0 clock=1 hz=19200000 switches=160234 ready=91268 bad=0 events_lost=0 buffers_lost=0",
+      "loses": {
+        "invalid": 0,
+        "events": 0,
+        "buffers": 0
+      },
+      "key_records": [
+        {
+          "pid": 6200,
+          "start": 134403656922083849,
+          "age_s": 3.9711035,
+          "tid": 5784,
+          "sequence": 9,
+          "qpc": [
+            25866781965,
+            25868184683,
+            25868359133,
+            25868360764
+          ],
+          "first_ms": 73.05822916666666,
+          "second_ms": 9.0859375,
+          "cb_ms": 0.08494791666666666,
+          "submit_ms": 0.27458333333333335,
+          "shape": [
+            69,
+            9,
+            497156,
+            0,
+            0,
+            0
+          ],
+          "submit_qpc": [
+            25865928167,
+            25866783349,
+            25866788621,
+            0
+          ],
+          "present_shape": [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "completed_at_submit": 8,
+          "completed_after_present": 9,
+          "qpc_hz": 19200000,
+          "scan": [
+            [
+              114,
+              91
+            ]
+          ],
+          "waits": [],
+          "scheduled_ms": {
+            "first": {
+              "running": 0.9253645833333334,
+              "waiting": 72.09494791666667,
+              "ready": 0.03791666666666667
+            },
+            "second": {
+              "running": 1.2028645833333333,
+              "waiting": 7.691927083333334,
+              "ready": 0.19114583333333332
+            },
+            "os_present": {
+              "running": 0.08494791666666666
+            }
+          },
+          "startup_group": true,
+          "near_shape": false,
+          "exact_shape": false
+        }
+      ],
+      "raw": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/scheduler.etl",
+          "sha256": "68b3a7767ff81c2a9375910f2457db71453622ffe7e84d5c12eb4becba7bd931"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/umd.etl",
+          "sha256": "1b602e0afccd5a21e20fbbeff64c8d824bfc09507f001d2a8ffb147cc2283848"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/scheduler.data",
+          "sha256": "e92ff6ce574cde48bd0a2d42118c8f41fee7daee1fac73737219de8783e1d85c"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/umd.data",
+          "sha256": "972b0cef7a043071e4d11a6509319870ab30db49b2473ce0390bc711628e3333"
+        }
+      ]
+    },
+    {
+      "trigger": "Explorer + DWM",
+      "counts": {
+        "6": 3139,
+        "16": 996,
+        "30": 447,
+        "11": 75,
+        "17": 698,
+        "8": 214,
+        "1": 14,
+        "2": 14,
+        "3": 14,
+        "33": 14,
+        "14": 100,
+        "7": 40,
+        "4": 10,
+        "15": 384,
+        "18": 143,
+        "13": 96,
+        "10": 2,
+        "9": 10,
+        "23": 15,
+        "32": 24,
+        "20": 5
+      },
+      "events": 6454,
+      "scope_filetime": [
+        134403657960888057,
+        134403658224220239
+      ],
+      "process": {
+        "pid": 1884,
+        "creation": 134403657971550368,
+        "session": 1
+      },
+      "umd": "ProcessTrace=0 matched=6454 invalid=0 events_lost=0 buffers_lost=0 end_time=134403658225412685 buffers_written=21",
+      "scheduler": "rc=0 clock=1 hz=19200000 switches=228422 ready=136103 bad=0 events_lost=0 buffers_lost=0",
+      "loses": {
+        "invalid": 0,
+        "events": 0,
+        "buffers": 0
+      },
+      "key_records": [
+        {
+          "pid": 1884,
+          "start": 134403657971550368,
+          "age_s": 6.1872441,
+          "tid": 2340,
+          "sequence": 15,
+          "qpc": [
+            27921207491,
+            27923701066,
+            27925884504,
+            27925886389
+          ],
+          "first_ms": 129.87369791666666,
+          "second_ms": 113.72072916666667,
+          "cb_ms": 0.09817708333333333,
+          "submit_ms": 0.21807291666666667,
+          "shape": [
+            29,
+            5,
+            1527368,
+            0,
+            0,
+            0
+          ],
+          "submit_qpc": [
+            27921092565,
+            27921207903,
+            27921212090,
+            0
+          ],
+          "present_shape": [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "completed_at_submit": 14,
+          "completed_after_present": 15,
+          "qpc_hz": 19200000,
+          "scan": [
+            [
+              42,
+              17
+            ]
+          ],
+          "waits": [],
+          "scheduled_ms": {
+            "first": {
+              "running": 2.311822916666667,
+              "waiting": 127.34177083333333,
+              "ready": 0.22010416666666666
+            },
+            "second": {
+              "running": 0.81484375,
+              "waiting": 112.79458333333334,
+              "ready": 0.11130208333333333
+            },
+            "os_present": {
+              "running": 0.09817708333333333
+            }
+          },
+          "startup_group": true,
+          "near_shape": false,
+          "exact_shape": false
+        }
+      ],
+      "raw": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/scheduler.etl",
+          "sha256": "e7d7aa9847163524e536af0d6303d86d574d59e1339509cd7660a16ac688e72c"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/umd.etl",
+          "sha256": "12b49209507da0f6633479c199d87e89851fa5b53ba867f54f2786c7504c1b65"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/scheduler.data",
+          "sha256": "ef3637a81a874ae30b442522fa80528a6fa6875c705ac5e4e57a2405bdfeaf8d"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q2/paired-start/umd.data",
+          "sha256": "41925ecccbea039c37d613689773dc121c71c68b1b47ef3a68e1b84aaa44b7ea"
+        }
+      ]
+    }
+  ],
+  "documentation": "https://learn.microsoft.com/en-us/windows/win32/etw/cswitch"
+}

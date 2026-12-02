@@ -1,0 +1,117 @@
+{
+  "item": "Q8",
+  "scope": "EC cold creation, opt-in blank directories",
+  "decision": "abandoned",
+  "rule": "§3.3; no demonstrated net cold shader-time benefit, 3/8 faster in each counterbalanced order, worst on-minus-off exceeds same-build MAD",
+  "full_cold": {
+    "aaa": {
+      "n": 8,
+      "median": 16.409750000000003,
+      "p95": 214.2755,
+      "min": -80.39700000000002,
+      "max": 214.2755
+    },
+    "noise_mad_ms": 48.655499999999996,
+    "aba": {
+      "n": 8,
+      "median": 3.9049999999999976,
+      "p95": 53.21449999999999,
+      "min": -12.522000000000006,
+      "max": 53.21449999999999
+    },
+    "bab": {
+      "n": 8,
+      "median": 4.2357499999999995,
+      "p95": 13.818500000000007,
+      "min": -6.937000000000012,
+      "max": 13.818500000000007
+    },
+    "paired": {
+      "n": 16,
+      "median": 4.2357499999999995,
+      "p95": 53.21449999999999,
+      "min": -12.522000000000006,
+      "max": 53.21449999999999
+    },
+    "faster": 6,
+    "slower": 10,
+    "worst_regression_ms": 53.21449999999999
+  },
+  "cold_disk_lookup": {
+    "aaa": {
+      "n": 8,
+      "median": 0.0,
+      "p95": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "noise_mad_ms": 0.0,
+    "aba": {
+      "n": 8,
+      "median": 0.3525260416666667,
+      "p95": 43.29911458333333,
+      "min": 0.2558333333333333,
+      "max": 43.29911458333333
+    },
+    "bab": {
+      "n": 8,
+      "median": 0.6482421875,
+      "p95": 2.5009895833333333,
+      "min": 0.33895833333333336,
+      "max": 2.5009895833333333
+    },
+    "paired": {
+      "n": 16,
+      "median": 0.513359375,
+      "p95": 43.29911458333333,
+      "min": 0.2558333333333333,
+      "max": 43.29911458333333
+    },
+    "faster": 0,
+    "slower": 16,
+    "worst_regression_ms": 43.29911458333333
+  },
+  "all_direct": {
+    "aaa": {
+      "n": 8,
+      "median": 0.0,
+      "p95": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "noise_mad_ms": 0.0,
+    "aba": {
+      "n": 8,
+      "median": 0.395,
+      "p95": 43.35473958333333,
+      "min": 0.30234374999999997,
+      "max": 43.35473958333333
+    },
+    "bab": {
+      "n": 8,
+      "median": 0.6989322916666667,
+      "p95": 2.5451041666666665,
+      "min": 0.4051041666666667,
+      "max": 2.5451041666666665
+    },
+    "paired": {
+      "n": 16,
+      "median": 0.5753255208333333,
+      "p95": 43.35473958333333,
+      "min": 0.30234374999999997,
+      "max": 43.35473958333333
+    },
+    "faster": 0,
+    "slower": 16,
+    "worst_regression_ms": 43.35473958333333
+  },
+  "prior": "Four old pairs on a separate diagnostic stack. The full cause of their +3.909 ms median cannot be reconstructed; signed PE check, key construction, disk lookup, and enqueue are separated in both new captures.",
+  "reopen": "A repeated representative EC workload with many eligible shaders, matching active CPU/power/cache conditions and lower A/A/A variability showing net cold cost above the retention threshold, or a distinguishable recurring long-tail attributable to the lookup.",
+  "warm": "Warm direct imports still reproduce for initial VS and PS only; existing candidate remains opt-in. No new production patch or default change.",
+  "per_pixel": "In each of the two runs all 74 fresh client processes returned 280 changed and 309 preserved pixels and normal exit.",
+  "raw": [
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/paired-analysis.json",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/miss-fix/paired-analysis.json"
+  ],
+  "report_correction": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/report-correction.json"
+}

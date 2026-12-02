@@ -1,0 +1,331 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "review": {
+    "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+    "base": "abe4a235ed3440f933b074ac5b13306d583db1e9",
+    "preserved_runtime_ancestor": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+    "excluded_failed_candidate": "fb4c1680bcdf281378ebbb1146e4992a64fe837d",
+    "findings": [
+      "Only ERROR_FILE_NOT_FOUND from Known Folder enters fallback; existing MESA override and working profiles remain authoritative.",
+      "Uses current thread token; process token only after ERROR_NO_TOKEN. HKLM64 setting is keyed by the returned TokenUser SID, not environment or another account.",
+      "Only REG_SZ absolute local path accepted. Length/type/race failures remain misses; no identity/key/binary import/writer changes.",
+      "Provisioning only creates a new root and mapping. Existing roots/mappings refused; no permission or ownership changes to existing paths. DWM may modify cache descendants, not delete or change permissions on the private root.",
+      "Current tests retain real token queries, writes/workers and fresh-process reads; mocked configuration alone cannot prove DWM filesystem permission. Actual DWM miss/publication/reuse is mandatory."
+    ],
+    "files": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/src/util/disk_cache_win32.c",
+        "sha256": "aa9e7c58fa57629e5cabc2e7c9f9e43132daa15721189e31be6741da371d094d"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/src/util/tests/cache_win32_account_test.c",
+        "sha256": "848a9957305694ae31ee97808a02e355e520b73e06d1d3cc365c431a4d59d35d"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q32-account-cache-20261129/tegra-x1-wddm/tools/ShaderCache-Account.ps1",
+        "sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70"
+      }
+    ],
+    "references": [
+      "https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew",
+      "https://learn.microsoft.com/en-us/windows/win32/secbp/creating-a-dacl"
+    ],
+    "hardware_status": "not yet run; current8a baseline unchanged"
+  },
+  "builds": {
+    "umd-arm64": {
+      "kind": "umd",
+      "abi": "arm64",
+      "source": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_after": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-arm64-account1/result.json",
+        "sha256": "edb0196676e5bdc75d5817097a8308b4b50f8f8456205376c7a544fef67c4670"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-arm64-account1/tg_d3d_arm64.dll",
+        "sha256": "872196b7da44848053937814e96eeabb05fbe32fef863c439556848d83305040"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/arm64/tg_d3d_arm64.dll",
+        "sha256": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-arm64-account1/image.txt",
+        "sha256": "f0cb42a5a63f7e1f67961f272610ec8e355d99344cd66c96a3edf7c76ad216c3"
+      },
+      "format": "COFF-ARM64",
+      "purpose": "Account-private cache fallback candidate; awaiting Windows and real DWM persistence qualification."
+    },
+    "umd-arm64ec": {
+      "kind": "umd",
+      "abi": "arm64ec",
+      "source": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_after": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-arm64ec-account1/result.json",
+        "sha256": "cd1621a9b6ccff3343fdd0e2abd485eb56f95bb924eb7b70a9fc4acab017f2f7"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-arm64ec-account1/tg_d3d_x64.dll",
+        "sha256": "a4421f1b32c0f0c80181c5788aec9ef65432fb5d0a6307ca4629661f53e52687"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/arm64ec/tg_d3d_x64.dll",
+        "sha256": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-arm64ec-account1/image.txt",
+        "sha256": "c212ba15341d3d45e987a32897f1726106b91679e66d77b4a1a3e8cd85a82f88"
+      },
+      "format": "COFF-ARM64EC",
+      "purpose": "Account-private cache fallback candidate; awaiting Windows and real DWM persistence qualification."
+    },
+    "umd-x86": {
+      "kind": "umd",
+      "abi": "x86",
+      "source": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_after": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-x86-account1/result.json",
+        "sha256": "4dbcfa94c6e5879ae218d10a8f749c5cb26ed9e30f9c3f816764acc01c640996"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-x86-account1/TegraGpuD3DVk.dll",
+        "sha256": "89f1608e173471a1be58ed0e3c161cb3609d891afe0ef0f0080ae68e666277b5"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/x86/TegraGpuD3DVk.dll",
+        "sha256": "e3de0ffff0125c2ded90b66f3e115f5a9b4168c28e6c3e9706689befbf6e9a14"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/umd-x86-account1/image.txt",
+        "sha256": "dcc6a077c040065b67d173e30c246753ceaffcdb8b914cda9cf1a9cca3109802"
+      },
+      "format": "COFF-i386",
+      "purpose": "Account-private cache fallback candidate; awaiting Windows and real DWM persistence qualification."
+    },
+    "nvk-arm64": {
+      "kind": "nvk",
+      "abi": "arm64",
+      "source": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_after": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-arm64-account1/result.json",
+        "sha256": "627b8ded9d9497e3fa25676158447649f0966eb7788bae287b9567ef8db4ba70"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-arm64-account1/out/libvulkan_nouveau.dll",
+        "sha256": "3b5a7c6c7a33e4e6b583d72e144ac35a6cb75d5391ac89f68583ef2c989b1571"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/arm64/tg_nvk_arm64.dll",
+        "sha256": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+      },
+      "slot": "tg_nvk_arm64.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-arm64-account1/image.txt",
+        "sha256": "57086b96d6ca169a1a1bdda4cd0d737fbd611cf438d1f8c40db9361da2728e2b"
+      },
+      "format": "COFF-ARM64",
+      "purpose": "Account-private cache fallback candidate; awaiting Windows and real DWM persistence qualification."
+    },
+    "nvk-arm64ec": {
+      "kind": "nvk",
+      "abi": "arm64ec",
+      "source": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_after": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-arm64ec-account1/result.json",
+        "sha256": "cbe2a86edcb5715896c8acf4b44e58935b85fb4db708a731d04a828a59886d46"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-arm64ec-account1/out/libvulkan_nouveau.dll",
+        "sha256": "28aa230f98b450a1e905ecf21cd27e136a080c460ecc4c888b42ebc912274cbe"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/arm64ec/tg_nvk_x64.dll",
+        "sha256": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+      },
+      "slot": "tg_nvk_x64.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-arm64ec-account1/image.txt",
+        "sha256": "fcf3c4e829ae3177538e16ee9fcf84b735a6f28707dacc9df496b7807e63ed8e"
+      },
+      "format": "COFF-ARM64EC",
+      "purpose": "Account-private cache fallback candidate; awaiting Windows and real DWM persistence qualification."
+    },
+    "nvk-x86": {
+      "kind": "nvk",
+      "abi": "x86",
+      "source": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_after": {
+        "head": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+        "tracked": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-x86-account1/result.json",
+        "sha256": "dfb8448cdc318097a55f11099db8ebd1c154fdb7da11586d83c7c527a8b82cb7"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-x86-account1/out/libvulkan_nouveau.dll",
+        "sha256": "8f285e8e649d4b2041518ee25a7203f018c2035435e6b77be4f240d6a45db269"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/images-account1/x86/libvulkan_nouveau.dll",
+        "sha256": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+      },
+      "slot": "libvulkan_nouveau.dll",
+      "image": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/implementation/nvk-x86-account1/image.txt",
+        "sha256": "86242e1c47ff25736cad2992d014eef40521f56fc8851d0324e1933412871af4"
+      },
+      "format": "COFF-i386",
+      "purpose": "Account-private cache fallback candidate; awaiting Windows and real DWM persistence qualification."
+    }
+  },
+  "windows": {
+    "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+    "summary": [
+      {
+        "abi": "arm64",
+        "name": "tgd3d-contracts.exe",
+        "exit": 0,
+        "pass_lines": 101
+      },
+      {
+        "abi": "arm64",
+        "name": "test-win32-disk-cache.exe",
+        "exit": 0,
+        "pass_lines": 3
+      },
+      {
+        "abi": "arm64",
+        "name": "test-win32-aligned-cache.exe",
+        "exit": 0,
+        "pass_lines": 1
+      },
+      {
+        "abi": "arm64",
+        "name": "test-win32-account-cache.exe",
+        "exit": 0,
+        "pass_lines": 7
+      },
+      {
+        "abi": "arm64ec",
+        "name": "tgd3d-contracts.exe",
+        "exit": 0,
+        "pass_lines": 101
+      },
+      {
+        "abi": "arm64ec",
+        "name": "test-win32-disk-cache.exe",
+        "exit": 0,
+        "pass_lines": 3
+      },
+      {
+        "abi": "arm64ec",
+        "name": "test-win32-aligned-cache.exe",
+        "exit": 0,
+        "pass_lines": 1
+      },
+      {
+        "abi": "arm64ec",
+        "name": "test-win32-account-cache.exe",
+        "exit": 0,
+        "pass_lines": 7
+      },
+      {
+        "abi": "x86",
+        "name": "tgd3d-contracts.exe",
+        "exit": 0,
+        "pass_lines": 101
+      },
+      {
+        "abi": "x86",
+        "name": "test-win32-disk-cache.exe",
+        "exit": 0,
+        "pass_lines": 3
+      },
+      {
+        "abi": "x86",
+        "name": "test-win32-aligned-cache.exe",
+        "exit": 0,
+        "pass_lines": 1
+      },
+      {
+        "abi": "x86",
+        "name": "test-win32-account-cache.exe",
+        "exit": 0,
+        "pass_lines": 7
+      }
+    ],
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/cpu-results.json",
+      "sha256": "cade5423cac0017da8caf37e6129510cbfe6738f01a7eb95ccd244b5f5f1821c"
+    },
+    "trace": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/cpu-init.etl",
+      "sha256": "6da9bc362628db497f2cbe8387073666e4b6e0e8cd75191246b644aef94edb7f"
+    },
+    "trace_decode": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/cpu-init.jsonl",
+      "sha256": "df69e8a9029b9990dd35cdc66be64cedfc8fda20a7ce8c015127bf7ea610c136"
+    },
+    "trace_info": "rc=0 clock=1 hz=19200000 matched=815 invalid=0 events_lost=0 buffers_lost=0\n",
+    "driver_changes": false
+  },
+  "hardware_cases_current_boot": 4,
+  "private_manifest_entries": 5,
+  "exact_full_builds_reused_after_rollback": true,
+  "abi": "Native ARM64 and ARM64EC implementations; both x64 and ARM64EC clients load EC; I386 private path. Existing ARM64X forwarders are not full implementations.",
+  "failed_candidate_excluded": "fb4c1680bcdf is not an ancestor; its SYSTEM-profile fallback failed and was removed/archived."
+}

@@ -7748,9 +7748,8 @@ create_shader_name(struct vtn_builder *b)
          fprintf(stream, "\n");
       }
       fputc(0, stream);
-      u_memstream_close(&mem);
-
-      b->shader->info.spec = ralloc_strdup(b->shader, stream_data);
+      if (u_memstream_close(&mem) == 0)
+         b->shader->info.spec = ralloc_strdup(b->shader, stream_data);
       free(stream_data);
    }
 

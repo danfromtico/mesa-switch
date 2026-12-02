@@ -1,0 +1,26 @@
+{
+  "production_scope": [
+    "tgd3d upload",
+    "Resource destroy/fail",
+    "DXGI Offer/priority",
+    "bounds/counters"
+  ],
+  "unchanged": [
+    "NVK",
+    "KMD",
+    "real completion and WFI",
+    "snapshots and references",
+    "VSync/FPS policy"
+  ],
+  "reference": "https://learn.microsoft.com/en-us/windows/win32/direct3d11/how-to--use-dynamic-resources",
+  "reference_constraint": "DISCARD may return fresh storage while GPU uses old bytes; only reuse/destroy old backing when GPU finished. Same-resource runtime allocation ownership and cache bounds are enforced.",
+  "measured_basis": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/retire-2/retirement-observed-intervals.json",
+  "trace_limitation": "1146global events lost; only complete observed calls attributed. Not an FPS gain.",
+  "baseline_restore_verified": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/retire-2/restored-daily.json",
+  "diagnostic_cleanup": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/retire-2/cleanup-qualified.json",
+  "cpu_validation": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-qualified.json",
+  "candidate_source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "cpu_groups_per_abi": 105,
+  "functional_fixture": "FourABIhardware clients eachtest6rounds x48generations x2owners and36864wordreadback;3publicnative/x64/EC plusprivatex86. Existingdrawchecks also retained.",
+  "scope_limit": "GameFPS only for testedx64 FTE/ECimplementation. OtherABIs receive builds/CPU/actualhardware data correctness, not an unmeasured FPS claim."
+}

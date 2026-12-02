@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-02T06:27:39.977281+00:00",
+  "user_instruction": "全局只限制到FL-11.0，但是仅对桌面测试WebGL程序开放现代DDI（可以用FL-11.1），这个设置为新基线，更新github",
+  "interpretation": {
+    "default_max_feature_level": "11_0",
+    "desktop_webgl_launcher_max_feature_level": "11_1",
+    "modern_ddi_default": false,
+    "webgl_execution_deferred": true,
+    "additional_baseline_comparison_cancelled": true,
+    "desktop_webgl_modern_ddi": true
+  },
+  "current_device": {
+    "boot": 138254,
+    "kmd_sha256": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+    "umd_sha256": "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+    "one_time": true,
+    "permanent": false,
+    "installed_policy": "edee8f653cfde692b87198e9ee2539fdfc26a09bc2b41a99af35392fa0062604"
+  },
+  "prior_promotion": "Rejected before native grants changed because qualification incorrectly used first collected event138237 instead of grant bookmark138236; no restart/driver failure. Superseded by new FL policy request.",
+  "updated_utc": "2026-12-02T06:29:12.960930+00:00"
+}

@@ -1,0 +1,189 @@
+{
+  "boot": 112637,
+  "kmd": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+  "source_recheck": {
+    "stock_kmd_build_head": "2c3bbe9a47fc99071f0b9f8b8cb6644eed672142",
+    "combined_source_head": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+    "kmd_production_or_build_input_delta": []
+  },
+  "G1": {
+    "hardware_results": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q5-combination-20261128/stock-hardware-results.json",
+      "sha256": "2cff620cfd7f4aa7e85e3da1d6c1f60cfe82520d2000ddd3c0be052ca71e9ec4"
+    },
+    "authority_observed": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q5-combination-20261128/stock-etw-summary.json",
+      "sha256": "c75582bff66bce79832b22b03b438ea44fe3536092c3e2f8b15362497d63d965"
+    },
+    "checks": "system D3D11 triangle, DXVK indirect/indexed/dispatch and explicit SO, private I386 pixel oracle; four Vulkan processes return only after the actual fence and mapped readback."
+  },
+  "G2": {
+    "regression": {
+      "arm64": {
+        "pid": 5360,
+        "exit": 0,
+        "sha": "fc26d048071eb981af6341de448388e397ff5ddf9b68445764679db52de230c4",
+        "registry": [
+          {
+            "mode": "hooks",
+            "readers": 4,
+            "queries": 200000,
+            "hits": 96904,
+            "misses": 103096,
+            "created": 10032,
+            "destroyed": 10032,
+            "maps": 10032,
+            "unmaps": 10032
+          },
+          {
+            "mode": "list",
+            "readers": 4,
+            "queries": 200000,
+            "hits": 96906,
+            "misses": 103094,
+            "created": 10032,
+            "destroyed": 10032,
+            "maps": 10032,
+            "unmaps": 10032
+          }
+        ]
+      },
+      "ec": {
+        "pid": 6172,
+        "exit": 0,
+        "sha": "1204ee77fd515c902e71aef1f35118c83631237460d16842af2896b223312539",
+        "registry": [
+          {
+            "mode": "hooks",
+            "readers": 4,
+            "queries": 200000,
+            "hits": 96967,
+            "misses": 103033,
+            "created": 10032,
+            "destroyed": 10032,
+            "maps": 10032,
+            "unmaps": 10032
+          },
+          {
+            "mode": "list",
+            "readers": 4,
+            "queries": 200000,
+            "hits": 96978,
+            "misses": 103022,
+            "created": 10032,
+            "destroyed": 10032,
+            "maps": 10032,
+            "unmaps": 10032
+          }
+        ]
+      },
+      "x86": {
+        "pid": 3344,
+        "exit": 0,
+        "sha": "241e7c6abf83ed1da8476348a41539a7417b356283e159109cf54ad10d246969",
+        "registry": [
+          {
+            "mode": "hooks",
+            "readers": 4,
+            "queries": 200000,
+            "hits": 96861,
+            "misses": 103139,
+            "created": 10032,
+            "destroyed": 10032,
+            "maps": 10032,
+            "unmaps": 10032
+          },
+          {
+            "mode": "list",
+            "readers": 4,
+            "queries": 200000,
+            "hits": 96908,
+            "misses": 103092,
+            "created": 10032,
+            "destroyed": 10032,
+            "maps": 10032,
+            "unmaps": 10032
+          }
+        ]
+      }
+    },
+    "scope": "Real generic lifetime, mutex publication, zero-ref lookup, removal and Windows VA index with a controlled allocation/map backend. Created/destroyed and maps/unmaps are the fixture counters, not native KMT accounting.",
+    "source": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/src/nouveau/vulkan/nvkmd/test-mem-registry.c",
+      "sha256": "6a2c43c17a7709d2a7024aa132046fe8963136e08ffa02b0b44dc5d86c1cffd1"
+    }
+  },
+  "G3": {
+    "original_source_review": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/SOURCE_REVIEW.md",
+      "sha256": "761b12d72e7205bb199d6e341fcd3ca206018f1942a5e322aa028fe869609b32"
+    },
+    "production_snapshot": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/windows/command_snapshot.c",
+      "sha256": "d0f98299f97009f07e66879dff94e706286292f328fd36df4f17b1a6ef0f391e"
+    },
+    "builder_regression": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/src/nouveau/vulkan/nvkmd/windows/test-native-payload.c",
+      "sha256": "c2069862e5d41389e96b6b37475eed367518a5445a8b32b1536a413ade8bfcb8"
+    },
+    "checks": "The captured private command/validated BO reference remains the source for serialization, SET_REFERENCE stays KMD-owned, and the early timer just schedules another authoritative read."
+  },
+  "G4": {
+    "worker_cpu_exit": 0,
+    "worker_cpu_pid": 4412,
+    "control_scope": "controlled imports covering one-shot pending, stop, allocation fallback, recovery and worker lifetime; registry failed map and unpublished allocation cases. GPU session stayed on Code 0 across the tested interval.",
+    "interval": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/code0-window-stock-scope.json",
+      "sha256": "205d32ac274e22d00aff95a1f7914e52581f6a8ee866855ffb7701078f8527a7"
+    },
+    "known_faults": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/q5-input-open-faults.json",
+      "sha256": "e23bb0abac4408d0c930563611e6c3d6e3f2cda8aa550624e1e7e230af3e25d5"
+    }
+  },
+  "G5": {
+    "whole_patch_trees": [
+      {
+        "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+        "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+      },
+      {
+        "tree": "7206688e37bbab55ef4949b397844e9167a51cc2",
+        "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799"
+      },
+      {
+        "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+        "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+      }
+    ],
+    "individual_patch_series": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/final-patch-series.json",
+      "sha256": "4f84f5c88948e965e0ad9cf58c244152546f89daf5a6e9d8195ee7c5a46145ed"
+    },
+    "private_signed_actual_ABA": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-x86-b0-qualified.json",
+      "sha256": "3ae9f7291524ef4010d142e4d40a4d9a0e4e62ce6c2bc92a10cf4a3af08436f1"
+    },
+    "components_after_removing_stock": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/verified-q5-arm-base.stdout",
+      "sha256": "fa7a38ae087c47a082170c2b77f10ae5b332ebdc4b476129fb0183aed60b3de8"
+    },
+    "gates": "Stock package removed before verifying the original KMD/native desktop on the one-time B0 boot. Permanent B0 return is tracked separately."
+  },
+  "G6": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q5-combination-20261128/build.json",
+    "sha256": "b5353cc965b9bb9b0364e2908eb6f7edd6518f2b94c71d462d157dbea740e90c"
+  },
+  "raw_cpu": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-cpu-full.stdout",
+    "sha256": "d78fea008b49da6687e31aadce8e42e795aec18e19cad039b5c927886fdd2969"
+  },
+  "prior_test_scope": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/TEST_RESULTS.json",
+    "sha256": "34216760baa647d1e99c9c6eab4a7057d07afb2c48114b1dbedab6444f453933"
+  },
+  "limits": [
+    "Forced FL11_1 color reference is the recorded pre-candidate B0 defect. Q3 count-only IRQ uses a distinct KMD and remains blocked. Neither condition is resolved by the retained package.",
+    "Q4 uses matched, explicitly instrumented WSI for uncapped game-frame observations; these exact diagnostic DLLs are excluded from the runtime package."
+  ]
+}

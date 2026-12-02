@@ -1,0 +1,8 @@
+legacy GM20B 0000000000005b02
+legacy in-place scissor 16/16
+legacy opposite cull and restored state 32/32 + 16/16
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\state-templates-8a1b363cb564\replacement\x86\TegraGpuD3DVk.dll
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\state-templates-8a1b363cb564\replacement\x86\libvulkan_nouveau.dll
+kernel-device-close 00000000
+kernel-adapter-close 00000000
+legacy normal cleanup

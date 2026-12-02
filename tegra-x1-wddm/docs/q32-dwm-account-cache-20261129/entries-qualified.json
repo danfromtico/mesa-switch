@@ -1,0 +1,16 @@
+{
+  "boot": 122045,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/validate-selected-entries.stdout",
+    "sha256": "e16031e7346ee0e69c9f48b4540556f7bfb8813b6f0083bb31c6d897f899df15"
+  },
+  "count": 5,
+  "all_selected_manifests_used": true,
+  "loader_original_restored": true,
+  "hardware_draw_implementations": {
+    "arm64": "reused formal native hardware draw from the exact5fe hardware qualification; native manifest loader enumeration checked this boot",
+    "arm64ec": "x64 DXVK indirect drawing/readback on exact matrix-x64 selector; separate ARM64EC client draw already in formal qualification",
+    "x86": "three original private manifests with DXVK indirect drawing/readback and exact loaded hashes"
+  },
+  "game_fps_measured": false
+}

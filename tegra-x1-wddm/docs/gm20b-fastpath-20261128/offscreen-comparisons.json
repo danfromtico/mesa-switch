@@ -1,0 +1,51 @@
+{
+  "baseline_boot": 107694,
+  "baseline_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "coverage": {
+    "client_sha256": "4ed3a2ffe63bff0398ad51d9f97ee5180a1f51301f8b7b1e53a3afd52b9b3a2b",
+    "scene": "coverage-color",
+    "process_feature_level_optin": "TGD3D_FL11_1_APPLICATION=1",
+    "exit": 4,
+    "stdout": "hardware-adapter\t00000000000060b4\t10de\t12e\t53\r\nruntime\thardware\tb100\t414f5753\t31304630\t0\t00000000000060b4\r\ncoverage16-color-pixels\t31263126312631263126312631263126312631263126312631263126312631263126312631263126312631263126312631263126312631263126312631263126\r\ncoverage16-color-matches\t4\t32\r\ncomplete\t0\r\n",
+    "source_sha256": "c65ba7166e30a58815fb3b8f96e09cd0c951e134354061bac235fbd97a141560",
+    "golden_file": "src/nouveau/tgd3d/tests/native/coverage_color_tile.h",
+    "golden_sha256": "a8a1fce8c631f381c18c42eed00f24b4f0e0c82e7b03e01788d83f157c9ac93c"
+  },
+  "dxvk_comparison": {
+    "timing_boot": 107864,
+    "timing_kmd": "a5a4000b1a4985b21fdf464cad9a7e1a127f3bab816ef2af26b3e6cb74d6fe86",
+    "original_client": "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\DxvkGames-01a1ec52\\ec\\app\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: FAIL first mismatch at (0,0) = 64,127,191,255\r\nRESULT d3d11: FAIL (exit 14)\r\n",
+    "original_exit": 14,
+    "original_artifact_sha256": "17621b583ab405bff0cc9241e64f1fbf10112fe11ec48dc1de893b02cdb4d17a",
+    "explicit_control_outputs": [
+      "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 SO source: explicit triangle GS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: PASS\r\nSTAGE d3d11 stream-output vertices: PASS (6/6)\r\nSTAGE d3d11 indirect dispatch: PASS\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\d3d11.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\dxgi.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\vulkan-1.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-fault-isr-1d7fcf5d75ed\\app\\tg_nvk_x64.DLL\r\nRESULT d3d11: PASS (exit 0)\r\n",
+      "MODULE d3d11.dll: C:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\d3d11.dll\r\nDEVICE d3d11: feature level 0xb000, adapter \"NVIDIA Tegra X1 (GM20B) (NVK GM20B)\" 1002:73df\r\nSTAGE d3d11 clear: PASS\r\nSTAGE compile: PASS\r\nSTAGE d3d11 draw: PASS\r\nSTAGE d3d11 textured+depth: PASS\r\nSTAGE d3d11 occlusion query: PASS (passed=2016 rejected=0)\r\nSTAGE d3d11 pipeline stats: PASS (VS=11 PS=6112 CS=8)\r\nSTAGE d3d11 indirect draw: PASS\r\nSTAGE d3d11 indirect indexed draw: PASS\r\nSTAGE d3d11 SO source: explicit triangle GS\r\nSTAGE d3d11 so stats: PASS (written=2 needed=2)\r\nSTAGE d3d11 drawauto: PASS\r\nSTAGE d3d11 stream-output vertices: PASS (6/6)\r\nSTAGE d3d11 indirect dispatch: PASS\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\d3d11.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\dxgi.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\dxvk\\vulkan-1.dll\r\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-fault-isr-1d7fcf5d75ed\\app\\tg_nvk_x64.DLL\r\nRESULT d3d11: PASS (exit 0)\r\n"
+    ],
+    "explicit_control_sha256": "969a240517d28cfdde2f49f149b77f525d89d28d7badf3d8ee7d3bf277f578cc",
+    "explicit_run_artifact_sha256": "0e04f43b4b7a615dcaf061b8f9c3b4b61283766e41e611c23ad0f7e3f6f59cc6",
+    "module_identity_comparison": [
+      {
+        "Path": "C:\\ProgramData\\SwitchWOA\\Gm20bPerfNext-20261128\\app\\tg_nvk_x64.dll",
+        "Hash": "4F2829A2A8723B7DB226402EB0937E2E984705B8444966B711A273A5E2E118E2"
+      },
+      {
+        "Path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_x64.dll",
+        "Hash": "4F2829A2A8723B7DB226402EB0937E2E984705B8444966B711A273A5E2E118E2"
+      },
+      {
+        "Path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-fault-isr-1d7fcf5d75ed\\app\\tg_nvk_x64.DLL",
+        "Hash": "4F2829A2A8723B7DB226402EB0937E2E984705B8444966B711A273A5E2E118E2"
+      }
+    ],
+    "previous_implicit_diagnosis": "tegra-x1-wddm/docs/DXVK_STREAM_OUTPUT_20261118.json"
+  }
+}

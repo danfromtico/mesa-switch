@@ -39,7 +39,14 @@ struct wsi_image_create_info {
 
     /* if true, the image is a blit source */
     bool blit_src;
+#ifdef _WIN32
+    /* Explicit pitch of a runtime-owned linear scanout allocation. Zero
+     * leaves ordinary Vulkan/WSI image layout selection unchanged. */
+    uint32_t win32_row_pitch;
+#endif
 };
+
+struct wsi_win32_memory;
 
 struct wsi_memory_allocate_info {
     VkStructureType sType;
@@ -61,6 +68,16 @@ struct wsi_memory_allocate_info {
      * GL driver in the X server).
      */
     bool dma_buf_sync_file;
+
+#ifdef _WIN32
+    /* Optional runtime-owned WDDM memory, not a public external handle.
+     * The importing driver retains this owner through its callbacks. */
+    const struct wsi_win32_memory *win32_memory;
+    bool *win32_imported;
+    /* Read only for a v2 displayable owner. Written on successful import with
+     * an allocation belonging to the ICD's submitting device. */
+    uint32_t *win32_written_allocation;
+#endif
 };
 
 /* To be chained into VkSurfaceCapabilities2KHR */
@@ -88,6 +105,167 @@ struct wsi_surface_supported_counters {
    struct wsi_memory_allocate_info
 #define VK_STRUCTURE_TYPE_WSI_SURFACE_SUPPORTED_COUNTERS_MESA_cast \
    struct wsi_surface_supported_counters
+
+#ifdef _WIN32
+/* Private tgd3d/NVK contract. Handles belong to NVK's submitting device and
+ * their VkDeviceMemory owners outlive actual GPU completion. The runtime
+ * copies the inline array; it never retains the caller's stack pointer. */
+#define WSI_WIN32_MAX_WRITTEN_PRIMARIES 16u
+struct wsi_win32_written_primaries {
+   VkStructureType sType;
+   const void *pNext;
+   uint32_t version;
+   uint32_t count;
+   uint32_t allocations[WSI_WIN32_MAX_WRITTEN_PRIMARIES];
+};
+#define VK_STRUCTURE_TYPE_WSI_WIN32_WRITTEN_PRIMARIES_MESA (VkStructureType)1000001007
+#define VK_STRUCTURE_TYPE_WSI_WIN32_WRITTEN_PRIMARIES_MESA_cast struct wsi_win32_written_primaries
+
+struct wsi_win32_runtime;
+struct wsi_win32_runtime_device_info {
+   VkStructureType sType;
+   const void *pNext;
+   const struct wsi_win32_runtime *runtime;
+   bool *accepted;
+};
+#define VK_STRUCTURE_TYPE_WSI_WIN32_RUNTIME_DEVICE_INFO_MESA (VkStructureType)1000001008
+#define VK_STRUCTURE_TYPE_WSI_WIN32_RUNTIME_DEVICE_INFO_MESA_cast struct wsi_win32_runtime_device_info
+
+struct wsi_win32_runtime_fence_import {
+   VkStructureType sType;
+   const void *pNext;
+   uint32_t version;
+   void *device_cookie;
+   void *fence_token;
+};
+#define VK_STRUCTURE_TYPE_WSI_WIN32_RUNTIME_FENCE_IMPORT_MESA (VkStructureType)1000001009
+#define VK_STRUCTURE_TYPE_WSI_WIN32_RUNTIME_FENCE_IMPORT_MESA_cast struct wsi_win32_runtime_fence_import
+#endif
+
+/* In-tree GM20B pixel-frequency rasterization with UAVs only. The public
+ * Vulkan pipeline stays single-sampled and no attachments can be bound. A paired frontend first queries the
+ * available raster sample counts on its selected physical device. */
+struct nvk_tir_properties {
+   VkStructureType sType;
+   void *pNext;
+   VkSampleCountFlags rasterSamples;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_PROPERTIES_MESA (VkStructureType)1000001010
+#define VK_STRUCTURE_TYPE_NVK_TIR_PROPERTIES_MESA_cast struct nvk_tir_properties
+
+struct nvk_tir_rendering_info {
+   VkStructureType sType;
+   const void *pNext;
+   VkSampleCountFlagBits rasterSamples;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA (VkStructureType)1000001011
+#define VK_STRUCTURE_TYPE_NVK_TIR_RENDERING_INFO_MESA_cast struct nvk_tir_rendering_info
+
+/* Separate query: do not extend the size of the published UAV-only query.
+ * A nonzero mask additionally permits nvk_tir_rendering_info with one or
+ * more single-sample color views, no depth/stencil, and no resolve. The
+ * frontend supplies pixel-frequency shaders and an output-sample mask. */
+struct nvk_tir_color_properties {
+   VkStructureType sType;
+   void *pNext;
+   VkSampleCountFlags rasterSamples;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA (VkStructureType)1000001015
+#define VK_STRUCTURE_TYPE_NVK_TIR_COLOR_PROPERTIES_MESA_cast struct nvk_tir_color_properties
+
+/* Forced raster1 with multisampled storage is a separate contract. Adding
+ * bit1 to rasterSamples above would change the meaning for older frontends,
+ * which did not distinguish ForcedSampleCount0 from1. */
+struct nvk_tir_msrt_properties {
+   VkStructureType sType;
+   void *pNext;
+   VkSampleCountFlags storageSamples;
+   VkBool32 typedResolve;
+};
+#define VK_STRUCTURE_TYPE_NVK_TIR_MSRT_PROPERTIES_MESA (VkStructureType)1000001016
+#define VK_STRUCTURE_TYPE_NVK_TIR_MSRT_PROPERTIES_MESA_cast struct nvk_tir_msrt_properties
+
+/* D3D resolves a typeless allocation using the specified typed format.
+ * Keep the normal meta resolve ownership and state restoration; only its
+ * view interpretation differs from VkImage::format. */
+struct nvk_resolve_format_info {
+   VkStructureType sType;
+   const void *pNext;
+   VkFormat format;
+};
+#define VK_STRUCTURE_TYPE_NVK_RESOLVE_FORMAT_INFO_MESA (VkStructureType)1000001017
+#define VK_STRUCTURE_TYPE_NVK_RESOLVE_FORMAT_INFO_MESA_cast struct nvk_resolve_format_info
+
+/* Device-scoped, synchronous updates for the in-tree tgd3d frontend.
+ * The receiver consumes the complete packet before returning. */
+#define NVK_TGD3D_STATE_VERSION 1u
+#define NVK_TGD3D_STATE_RASTER_BIT 1u
+struct nvk_tgd3d_raster_state {
+   uint32_t version, size, groups;
+   uint32_t cull_mode, front_face, polygon_mode;
+   uint32_t depth_bias_enable, depth_clamp_enable, depth_clip_enable;
+   float depth_bias, depth_bias_clamp, slope_bias;
+};
+typedef VkBool32 (VKAPI_PTR *PFN_nvk_tgd3d_set_raster_state)(
+   VkDevice owner, VkCommandBuffer command, uint32_t size, const void *packet);
+struct nvk_tgd3d_state_api {
+   uint32_t version, size, groups;
+   VkDevice owner;
+   PFN_nvk_tgd3d_set_raster_state set_raster;
+};
+struct nvk_tgd3d_state_query {
+   VkStructureType sType;
+   const void *pNext;
+   struct nvk_tgd3d_state_api *api;
+};
+#define VK_STRUCTURE_TYPE_NVK_TGD3D_STATE_QUERY_MESA (VkStructureType)1000001013
+#define VK_STRUCTURE_TYPE_NVK_TGD3D_STATE_QUERY_MESA_cast struct nvk_tgd3d_state_query
+
+/* A separate query preserves the published raster v1 contract. */
+#define NVK_TGD3D_STATE_DEPTH_STENCIL_BIT 2u
+#define NVK_TGD3D_STATE_SINGLE_BLEND_BIT 4u
+struct nvk_tgd3d_depth_stencil_state {
+   uint32_t version, size, groups;
+   uint32_t depth_test, depth_write, depth_compare, stencil_test;
+   uint32_t front[4], back[4]; /* fail, pass, depth fail, compare */
+   uint32_t read_mask, write_mask, reference;
+};
+struct nvk_tgd3d_single_blend_state {
+   uint32_t version, size, groups;
+   uint32_t logic_enable, logic_op, coverage_enable;
+   float constants[4];
+   uint32_t blend_enable;
+   uint32_t equation[6]; /* source/destination/color op, source/destination/alpha op */
+   uint32_t write_mask;
+};
+typedef VkBool32 (VKAPI_PTR *PFN_nvk_tgd3d_set_state)(
+   VkDevice owner, VkCommandBuffer command, uint32_t size, const void *packet);
+struct nvk_tgd3d_additional_state_api {
+   uint32_t version, size, groups;
+   VkDevice owner;
+   PFN_nvk_tgd3d_set_state set_depth_stencil, set_single_blend;
+};
+struct nvk_tgd3d_additional_state_query {
+   VkStructureType sType;
+   const void *pNext;
+   struct nvk_tgd3d_additional_state_api *api;
+};
+#define VK_STRUCTURE_TYPE_NVK_TGD3D_ADDITIONAL_STATE_QUERY_MESA (VkStructureType)1000001014
+#define VK_STRUCTURE_TYPE_NVK_TGD3D_ADDITIONAL_STATE_QUERY_MESA_cast struct nvk_tgd3d_additional_state_query
+
+/* The Windows tgd3d frontend supplies this marker when it creates its
+ * embedded NVK instance. NVK uses it to attribute device telemetry.
+ */
+struct nvk_embedded_instance_info {
+    VkStructureType sType;
+    const void *pNext;
+    bool allow_experimental_device;
+};
+
+#define VK_STRUCTURE_TYPE_NVK_EMBEDDED_INSTANCE_INFO_MESA \
+   (VkStructureType)1000001006
+#define VK_STRUCTURE_TYPE_NVK_EMBEDDED_INSTANCE_INFO_MESA_cast \
+   struct nvk_embedded_instance_info
 
 /**
  * Pseudo-extension struct that may be chained into VkRenderingAttachmentInfo

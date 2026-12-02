@@ -1,0 +1,13 @@
+{
+  "valid": true,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/windows-policy-controls.stdout",
+    "sha256": "241f13795168da02b0b81baecf86da6e2e2519993a3bc629b44984149061491a"
+  },
+  "snapshot": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/policy-check.zip",
+    "sha256": "778aced265c555be9fad919c0cf32a9cfa27980c29bebc73bf496e26a41c181f"
+  },
+  "boot": 131439,
+  "driver_changed": false
+}

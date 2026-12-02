@@ -1,0 +1,670 @@
+{
+  "schema": 2,
+  "created_utc": "2026-12-01T17:37:22.356701+00:00",
+  "status": "Final local candidate reviewed, committed and rebuilt; target Windows execution and Switch acceptance deferred",
+  "source": {
+    "worktree": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201",
+    "branch": "nvk-win-portability-fixes-20261201",
+    "base_commit": "0621a4f46a264d098b1c4cf324e4eeacd114d881",
+    "implementation_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+    "clean": true,
+    "changed_files": [
+      "src/compiler/nir/nir_print.c",
+      "src/compiler/rust/memstream.rs",
+      "src/compiler/spirv/spirv_to_nir.c",
+      "src/nouveau/tgd3d/tests/runtime_queue_contracts.cpp",
+      "src/nouveau/tgd3d/tgd3d_runtime_queue.cpp",
+      "src/nouveau/tgd3d/tgd3d_trace.h",
+      "src/nouveau/vulkan/nvk_device_memory.c",
+      "src/nouveau/vulkan/nvkmd/windows/kmt_native.c",
+      "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.c",
+      "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.h",
+      "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows_queue.c",
+      "src/util/disk_cache_win32.c",
+      "src/util/memstream.c",
+      "src/util/memstream.h",
+      "src/util/u_queue.c",
+      "src/util/u_queue.h",
+      "src/util/u_thread.c",
+      "src/util/u_win32_error.h",
+      "src/vulkan/runtime/vk_meta.c",
+      "src/vulkan/runtime/vk_meta.h",
+      "src/vulkan/runtime/vk_meta_draw_rects.c",
+      "src/vulkan/runtime/vk_meta_object_list.h",
+      "src/vulkan/runtime/vk_nir.c",
+      "src/vulkan/runtime/vk_nir.h",
+      "src/vulkan/runtime/vk_pipeline.c",
+      "src/vulkan/runtime/vk_shader.c",
+      "src/vulkan/wsi/wsi_common_win32.cpp",
+      "tegra-x1-wddm/tests/nvk_portability/cache.c",
+      "tegra-x1-wddm/tests/nvk_portability/memstream.c",
+      "tegra-x1-wddm/tests/nvk_portability/meta.c",
+      "tegra-x1-wddm/tests/nvk_portability/meta_race.c",
+      "tegra-x1-wddm/tests/nvk_portability/queue.c",
+      "tegra-x1-wddm/tests/nvk_portability/run.py",
+      "tegra-x1-wddm/tests/nvk_portability/specialization.c",
+      "tegra-x1-wddm/tests/nvk_portability/stubs/windows.h",
+      "tegra-x1-wddm/tests/nvk_portability/thread.c",
+      "tegra-x1-wddm/tests/nvk_portability/win32.cpp",
+      "tegra-x1-wddm/tests/nvk_portability/wsi.cpp"
+    ],
+    "panvk_dedicated_diff_empty": true,
+    "codegraph_present": false,
+    "initial_implementation_commit": "4cb8c8363cc0db1a72cbfbcb0181496de8d083cf",
+    "freeze_manifest": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/source-freeze-v2.json",
+    "freeze_manifest_sha256": "4181f08a3682655911fd193182ec084fffb2dfda2090d0c2224d269a9d1e673b",
+    "local_commits": [
+      "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e nvk/windows: close reviewed meta, thread and wait failure gaps",
+      "4cb8c8363cc0db1a72cbfbcb0181496de8d083cf nvk/windows: preserve failures and ownership in compiler, cache and WSI paths"
+    ]
+  },
+  "main_tree_observation": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-modern-publish-20261201",
+    "head": "126a5fa71fb868587b5e99bff274c2922e35b5ea",
+    "status": "M tegra-x1-wddm/docs/open-faults.json\n?? tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606.json",
+    "access": "read-only git --no-optional-locks; no source/index/branch/config writes"
+  },
+  "scope": {
+    "included": [
+      "NVK",
+      "tgd3d",
+      "shared modules reachable in Windows project"
+    ],
+    "excluded": [
+      "PanVK-specific changes",
+      "Switch access",
+      "device permission requests",
+      "uploads",
+      "other-chat messages",
+      "agents other than the explicitly requested DeepSeek review"
+    ],
+    "short_paths": "Existing shader shortcut, program interning, native binary import, DC column scan and GPU completion contracts retained. File identity is source evidence, not live output/performance proof.",
+    "independent_review": "DeepSeek reviewed the initial 34-file candidate. DeepSeek implemented A1/A2/A3/A4.1 and a requested Windows test-state correction. Codex independently reviewed all 11 supplemental changed files, verified controls/log/source hashes and built the frozen final commit. No new agent was invoked in this continuation."
+  },
+  "fixes_by_risk": [
+    {
+      "id": "specialization-oom",
+      "priority": "P1",
+      "title": "特化参数 OOM 不得降为默认 shader",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 复现",
+      "chain": "NVK 公共 pipeline / CreateShadersEXT → vk_pipeline_shader_stage_to_nir / vk_shader_to_nir → vk_spirv_to_nir_with_result → vk_spec_info_to_nir_spirv",
+      "trigger": "非空 VkSpecializationInfo 的三处转换分配之一失败",
+      "before": "NULL 同时表示没有特化信息和分配失败，编译器可能按默认值继续，成功返回错误语义 shader。",
+      "after": "在调用编译器前返回 HOST_OOM；输出 NIR 初始化为 NULL；pipeline、linked/unlinked shader-object 调用方保留错误。旧 pointer API 保留。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_nir.c",
+          "line": 119,
+          "symbol_or_statement": "vk_spirv_to_nir_with_result(",
+          "file_sha256": "b02f462b8558b26d8350a49fe055502e298ab710c14166a157bb7fce19eced31"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_pipeline.c",
+          "line": 212,
+          "symbol_or_statement": "VkResult result = vk_spirv_to_nir_with_result(",
+          "file_sha256": "178d877abd871dd24530e58db888779bb9e171876f79ec413136843fb8611993"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_shader.c",
+          "line": 264,
+          "symbol_or_statement": "VkResult result = vk_spirv_to_nir_with_result(",
+          "file_sha256": "777b6d248645bb4048110e7160ea89dc4b89dfe88e640f7be210439055263bcb"
+        }
+      ],
+      "cpu": "specialization：三处 OOM、无特化/空特化/非默认值/非法 SPIR-V 控制；编译器为 spy，不是目标 shader 机器码验证。",
+      "target_remaining": "各 NVK ABI 的特化 pipeline/shader-object 输出和 GPU 行为。"
+    },
+    {
+      "id": "meta-draw-errors",
+      "priority": "P1",
+      "title": "内部 meta 绘制分配失败必须记录 command buffer 错误",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 复现",
+      "chain": "NVK meta blit/resolve → vk_meta_draw_rects / vk_meta_draw_volume → create_vertex_buffer",
+      "trigger": "内部顶点 buffer 创建或映射失败",
+      "before": "直接 return，未记录错误；内部绘制被跳过但命令记录看似成功。",
+      "after": "使用 vk_command_buffer_set_error 保留失败；不伪造完成，不补空绘制；原资源清理链保留。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_meta_draw_rects.c",
+          "line": 269,
+          "symbol_or_statement": "vk_meta_draw_volume(",
+          "file_sha256": "b49a028cc76d6f7294f35e06509b0338444a16cca946b4bfc7944bf38c299d27"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_meta_draw_rects.c",
+          "line": 296,
+          "symbol_or_statement": "vk_meta_draw_rects(",
+          "file_sha256": "b49a028cc76d6f7294f35e06509b0338444a16cca946b4bfc7944bf38c299d27"
+        }
+      ],
+      "cpu": "meta：CreateBuffer/map 故障、原始 result、命令错误和准确销毁计数。",
+      "target_remaining": "各 ABI 内部复制/清除/resolve 的正确输出和命令错误传播。"
+    },
+    {
+      "id": "optional-queue-and-finish",
+      "priority": "P1",
+      "title": "可选缓存队列 OOM 与并发 finish 崩溃/死锁",
+      "classification": "源码缺陷已修复；本机已观察旧并发 finish 控制超时；修复后通过",
+      "chain": "disk_cache_put → queue_put → util_queue_try_add_job；disk_cache_wait_for_idle/destroy → util_queue_finish",
+      "trigger": "队列扩容失败、finish 分配失败；多个 finish 同时插入 barrier 且队列容量小于线程数",
+      "before": "扩容依赖 assert/未检查分配；finish 使用堆分配 fences；空间等待释放 queue lock 后不同 barrier 可交错。",
+      "after": "可选工作拒收时调用方释放 job/data、fence 不变；必需 job 保持背压；finish 用栈 barrier、完成 fence 和原子计数，独立 finish_lock 防止交错；初始化失败精确释放。线程参数 malloc 同步检查。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/u_queue.c",
+          "line": 595,
+          "symbol_or_statement": "util_queue_add_job_locked(",
+          "file_sha256": "e766f331cfc180ea8f918a81fbd3fd148c93140d634d75e0357087792858ae94"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/u_queue.c",
+          "line": 701,
+          "symbol_or_statement": "util_queue_try_add_job(",
+          "file_sha256": "e766f331cfc180ea8f918a81fbd3fd148c93140d634d75e0357087792858ae94"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/u_queue.c",
+          "line": 753,
+          "symbol_or_statement": "util_queue_finish(struct",
+          "file_sha256": "e766f331cfc180ea8f918a81fbd3fd148c93140d634d75e0357087792858ae94"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/disk_cache_win32.c",
+          "line": 289,
+          "symbol_or_statement": "queue_put(",
+          "file_sha256": "1f0c8718812958c757f4a4dd66fdb63c1c3be6452fb34cdebae4fcf5b63e30f0"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/u_thread.c",
+          "line": 72,
+          "symbol_or_statement": "if (!paramp)",
+          "file_sha256": "0a066166ea21ab0cda004823176990388c4edab3fde8b219ab8a314067ad9f9e"
+        }
+      ],
+      "cpu": "完整 u_queue.c：初始化/扩容 OOM、可选拒收所有权、必需任务完成；4 workers/2 slots/禁止分配下 40 次并发 finish；O2、ASan/UBSan、TSan 通过。",
+      "target_remaining": "Windows 线程/同步实现及进程退出压力；GPU 完成不由这些 CPU marker 代替。"
+    },
+    {
+      "id": "meta-cache-ownership",
+      "priority": "P1",
+      "title": "meta 缓存分配与新对象所有权",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 复现",
+      "chain": "NVK meta 初始化/内部 pipeline 创建 → vk_meta_device_init / vk_meta_create_* → vk_meta_cache_object",
+      "trigger": "hash table、cache key 或插入扩容分配失败；并行同 key 创建",
+      "before": "未检查 table/key/插入失败，可崩溃或丢失新对象所有权；解锁后继续使用 hash entry。",
+      "after": "失败返回 HOST_OOM/零句柄，由共同创建入口传播；新建对象消费一次，插入失败与重复 key 精确销毁；锁内取 cached object 避免表重排后的 entry 访问。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_meta.c",
+          "line": 85,
+          "symbol_or_statement": "vk_meta_device_init(",
+          "file_sha256": "b519f7e4c80749339b94f8183912363960498d135fa731cedbc1ec67f2218c0a"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_meta.c",
+          "line": 146,
+          "symbol_or_statement": "vk_meta_cache_object(",
+          "file_sha256": "b519f7e4c80749339b94f8183912363960498d135fa731cedbc1ec67f2218c0a"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/runtime/vk_meta.h",
+          "line": 193,
+          "symbol_or_statement": "/* Consumes handle",
+          "file_sha256": "ef90d44cbdfa436c23ea56ab6fa3e5b3f4e63d823b9502174eef08aa4c19a58e"
+        }
+      ],
+      "cpu": "meta：table/key/insertion 故障、重复 key 胜者所有权、layout 传播、对象计数。",
+      "target_remaining": "Windows 各 ABI 并行 meta 创建；PanVK 专用调用方未改动、未验证。"
+    },
+    {
+      "id": "windows-memstream",
+      "priority": "P1",
+      "title": "Windows memstream 分配/I/O 失败与临时文件清理",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 沙箱复现",
+      "chain": "SPIR-V 可选 spec 名称 / NIR 文本打印 / Rust MemStream → u_memstream_open/flush/close",
+      "trigger": "临时文件打开、realloc、flush/tell/seek/read/close/delete 失败",
+      "before": "realloc 直接覆盖指针，I/O 失败忽略；关闭前删除文件；Rust 首次 flush 失败发生在拥有 Drop 对象之前。",
+      "after": "sticky stdio/allocator 错误，检查精确读取、保留旧 buffer 并清空无效输出；close 返回错误并先关闭再删除；临时文件打开失败清理；Rust 先建立所有权；可选字符串使用方检查失败。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/memstream.c",
+          "line": 90,
+          "symbol_or_statement": "u_memstream_update_buffer(",
+          "file_sha256": "5eb54bdf697669abb3c2dee3fbfd30d3e4e437101fc5cf490dbc0c20a25929b0"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/memstream.c",
+          "line": 142,
+          "symbol_or_statement": "u_memstream_close(",
+          "file_sha256": "5eb54bdf697669abb3c2dee3fbfd30d3e4e437101fc5cf490dbc0c20a25929b0"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/compiler/rust/memstream.rs",
+          "line": 44,
+          "symbol_or_statement": "let mut stream = Self(stream_impl);",
+          "file_sha256": "1746af996159e3eff2713c479ee20d12b8f84d0c751abe539da5e80f8d24ed64"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/compiler/spirv/spirv_to_nir.c",
+          "line": 7751,
+          "symbol_or_statement": "if (u_memstream_close(&mem) == 0)",
+          "file_sha256": "bf0c5114a51cad09280376450c0721fa407e865c87e8aca5d4f1aed64f2566d4"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/compiler/nir/nir_print.c",
+          "line": 3286,
+          "symbol_or_statement": "if (!str || !str[0] || !shader->has_debug_info)",
+          "file_sha256": "04a9dbcc72d37e8d9f813ed0abe185ff688ff282280d8762a65e0a53f8ffada5"
+        }
+      ],
+      "cpu": "完整 memstream.c：正常/空/repeated flush/append、7 类故障、sticky error 和精确清理。Windows 文件 API 用替身；Rust Drop 修复通过三架构构建，未做 Windows runtime 故障注入。",
+      "target_remaining": "Windows 禁写 TEMP/用户目录、CRT 文件共享及实际沙箱行为。后端仍使用文件；本改动不声称消除全部 TEMP 依赖。NAK 算法与主会话修复不接管。"
+    },
+    {
+      "id": "win32-status",
+      "priority": "P2",
+      "title": "Win32/NTSTATUS 分类保留原始失败",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 复现",
+      "chain": "NVK nvkmd allocation/map/queue/handle 导出 → nvkmd_windows_status；KMT wait 与 tgd3d runtime wait_cpu",
+      "trigger": "访问拒绝、无效句柄、CreateEvent/WAIT_FAILED，及真实内存/配额/设备移除状态",
+      "before": "非内存失败被默认映射 OOM，部分等待错误被误报 DEVICE_LOST。",
+      "after": "9 类 Win32 与7类 native NT 内存状态明确识别；未知权限/句柄失败返回 UNKNOWN 并记录原始状态；真实设备移除、timeout 与有效上下文错误保留；关闭 event/drop fence 引用前保存 error。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/u_win32_error.h",
+          "line": 10,
+          "symbol_or_statement": "util_win32_error_is_out_of_memory(",
+          "file_sha256": "658b4826ded3cc3ba7015866fa3126b25d757265cb843868c4c54abeeca48685"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.c",
+          "line": 41,
+          "symbol_or_statement": "nvkmd_windows_status(",
+          "file_sha256": "a16096a11034add8e4cd57c6ca66835b4394529528b310f9cf8b61fb90ea4470"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/nouveau/vulkan/nvkmd/windows/kmt_native.c",
+          "line": 204,
+          "symbol_or_statement": "tg_kmt_wait_fences(",
+          "file_sha256": "74798a47dc1f4769c4358f1c5cd4f92b94f0e00f8ce6eeb4d9412470b4a8f991"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/nouveau/tgd3d/tgd3d_runtime_queue.cpp",
+          "line": 338,
+          "symbol_or_statement": "static VkResult wait_cpu(",
+          "file_sha256": "825431119b1cd42774d5933d069c83d5dd6c62bd52c913b6da3eea5e1c9e0e60"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/nouveau/vulkan/nvk_device_memory.c",
+          "line": 556,
+          "symbol_or_statement": "\"duplicate shared memory handle\"",
+          "file_sha256": "495761b195684dbc0add6036946c946d3165e0a4503aef178b3ea8f3a2d98107"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/nouveau/vulkan/nvkmd/windows/nvkmd_windows_queue.c",
+          "line": 129,
+          "symbol_or_statement": "\"duplicate monitored fence handle\"",
+          "file_sha256": "f3f159a76336eeb9a12f09e1a8e721392881279b1e5956c2022515701a0d2a66"
+        }
+      ],
+      "cpu": "win32：9+7 内存状态、permission/handle/removal/timeout、KMT event 和 runtime fence-ref 清理；另有21项运行时接入/初始化控制。",
+      "target_remaining": "Windows 实际 API 错误与 WDDM 完成/退出；x86 64-bit fence 原子读取疑点不在本轮已确认修复中。"
+    },
+    {
+      "id": "cache-lock",
+      "priority": "P2",
+      "title": "可选磁盘缓存锁争用不得无界等待",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 复现",
+      "chain": "tgd3d shader shortcut/native binary 缓存 → disk_cache_get/put → cache_lock",
+      "trigger": "其他进程持有缓存 index 文件排他锁",
+      "before": "LockFileEx 同步无界等待；可选缓存阻塞正常 shader 路径。",
+      "after": "LOCKFILE_FAIL_IMMEDIATELY；原有读 miss/写放弃路径接收锁争用，不改变缓存 key、导入资格、必需编译错误或 GPU 同步。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/util/disk_cache_win32.c",
+          "line": 135,
+          "symbol_or_statement": "cache_lock(",
+          "file_sha256": "1f0c8718812958c757f4a4dd66fdb63c1c3be6452fb34cdebae4fcf5b63e30f0"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+          "line": 281,
+          "symbol_or_statement": "disk_cache_get_aligned(cache",
+          "file_sha256": "268bdbb9e5bb8be0105fa0f8392c66cbb4c8f0e86c3cb3586a467b710ddc9203"
+        }
+      ],
+      "cpu": "cache：立即失败锁标志、缺失 cache、job OOM、拒收和成功路径所有权。",
+      "target_remaining": "Windows 实际双进程锁争用及 shortcut/native binary 命中、miss 正常输出。"
+    },
+    {
+      "id": "wsi-partial-init",
+      "priority": "P2",
+      "title": "Win32 WSI GDI fallback 当前 image 部分初始化泄漏",
+      "classification": "源码缺陷已修复；本机控制通过；未在 Windows 复现",
+      "chain": "wsi_win32_surface_create_swapchain → wsi_win32_image_init → wsi_create_image + GDI 初始化",
+      "trigger": "common image 已创建，但 GetDC/CreateCompatibleDC/CreateDIBSection/SelectObject/GetObject 失败；当前 image 尚未计入 image_count",
+      "before": "caller 只清理完整 images，失败的当前 image 及已创建 GDI/Vulkan 对象泄漏。",
+      "after": "当前 init 在 common image 成功后接管错误清理；各 GDI 失败走 wsi_win32_image_finish；common image 自身失败仍由原函数处理，不双重释放。",
+      "refs": [
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/wsi/wsi_common_win32.cpp",
+          "line": 554,
+          "symbol_or_statement": "wsi_win32_image_init(",
+          "file_sha256": "e91fa7d02c9d23b6ff8861d3320ce945832b40c830b6ea74f6c1381ebd01baa3"
+        },
+        {
+          "path": "/Users/rujian/Documents/Codex/switch-nvk-portability-fixes-20261201/src/vulkan/wsi/wsi_common_win32.cpp",
+          "line": 567,
+          "symbol_or_statement": "const auto fail =",
+          "file_sha256": "e91fa7d02c9d23b6ff8861d3320ce945832b40c830b6ea74f6c1381ebd01baa3"
+        }
+      ],
+      "cpu": "wsi：每个部分 GDI 初始化边界、common-image 失败与成功；计数证明清理一次。",
+      "target_remaining": "Windows GDI 软件 fallback；该具体清理缺陷不影响 DXGI 成功分支。"
+    }
+  ],
+  "builds": [
+    {
+      "kind": "nvk",
+      "arch": "arm64",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/result.json",
+      "receipt_sha256": "5b22d31bcb6d52532cc465dee70a42b785e4bda71633b15b59f59030e2c40486",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64-v2/pe.txt",
+      "artifact_count": 19,
+      "windows_pe_executed": false
+    },
+    {
+      "kind": "nvk",
+      "arch": "arm64ec",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/result.json",
+      "receipt_sha256": "20dc7e615ccdf63707bd7ec271756571c0e028e4146b11af6a02f59e427540be",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-arm64ec-v2/pe.txt",
+      "artifact_count": 19,
+      "windows_pe_executed": false
+    },
+    {
+      "kind": "nvk",
+      "arch": "x86",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/result.json",
+      "receipt_sha256": "f76ea0a227abf2b759492648c6f5fae1541590d19864a7c91f646408b2634736",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/nvk-x86-v2/pe.txt",
+      "artifact_count": 19,
+      "windows_pe_executed": false
+    },
+    {
+      "kind": "tgd3d",
+      "arch": "arm64",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64-v2/result.json",
+      "receipt_sha256": "ba8d14bf4d63b90aeb568ca7a31950e3fc96142165154d930e845a7343e43e75",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64-v2/pe.txt",
+      "artifact_count": 2,
+      "windows_pe_executed": false
+    },
+    {
+      "kind": "tgd3d",
+      "arch": "arm64ec",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64ec-v2/result.json",
+      "receipt_sha256": "5b9dabb51f1f268d3bf41167ed5cc43a134468da0abb6193b4cf9d6833886f3d",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64ec-v2/pe.txt",
+      "artifact_count": 2,
+      "windows_pe_executed": false
+    },
+    {
+      "kind": "tgd3d",
+      "arch": "x86",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-x86-v2/result.json",
+      "receipt_sha256": "f1e6e5bb742acaf0df37e545b815ae943f0fb8b3885593216d67f9bd1182ed20",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-x86-v2/pe.txt",
+      "artifact_count": 2,
+      "windows_pe_executed": false
+    },
+    {
+      "kind": "arm64x",
+      "arch": "arm64x",
+      "receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64x-v2/result.json",
+      "receipt_sha256": "e2a30fee783b71167d8e26ad2f27a45ca10b1183a7354c340a53a5273a722790",
+      "exit_code": 0,
+      "source_unchanged": true,
+      "pe_inspection": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/builds/tgd3d-arm64x-v2/pe.txt",
+      "artifact_count": 1,
+      "windows_pe_executed": false,
+      "full_implementation": {
+        "native_exports": {
+          "OpenAdapter": 101488,
+          "OpenAdapter10": 101144,
+          "OpenAdapter10_2": 101332
+        },
+        "ec_exports": {
+          "OpenAdapter": 4509712,
+          "OpenAdapter10": 4509728,
+          "OpenAdapter10_2": 4509744
+        },
+        "forwarder": false
+      }
+    }
+  ],
+  "artifact_manifest": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/artifact-sha256.json",
+  "cpu_regression": [
+    {
+      "name": "deepseek-final-asan",
+      "manifest": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/evidence/final-asan/manifest.json",
+      "manifest_sha256": "b28d9c9fedc4bddf9c7d8769e771758afe6289e4f93ea58a8905d85e416f97db",
+      "recorded_source_head": "4cb8c8363cc0db1a72cbfbcb0181496de8d083cf",
+      "qualified_final_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+      "source_hashes_match_final_commit": true,
+      "all_logs_verified": true,
+      "command_count": 18,
+      "passed_groups": [
+        "memstream",
+        "queue",
+        "specialization",
+        "meta",
+        "meta_race",
+        "thread",
+        "wsi",
+        "win32",
+        "cache"
+      ],
+      "results": {
+        "memstream-run": "PASS memstream: normal/empty/repeated flush, append, 7 faults, sticky errors and exact cleanup",
+        "queue-run": "PASS queue allocation rejection and required-job completion\nPASS queue: init/growth OOM, optional rejection ownership, required-job backpressure, 40 concurrent allocation-free finishes",
+        "specialization-run": "PASS specialization: all 3 allocation failures stop before compile; absent/empty/value/invalid controls",
+        "meta-run": "PASS meta: table/key/insertion faults, duplicate-key ownership, layout failures, draw errors and exact object retirement",
+        "meta_race-run": "PASS meta_race: real hash_table rehash after lookup unlock preserves returned object; concurrent lookup/insert clean under sanitizers",
+        "thread-run": "PASS thread: direct and POSIX signal-mask create failures free paramp; successful hand-off frees exactly once",
+        "wsi-run": "PASS WSI: every partial GDI initialization boundary, common-image failure, success; exact cleanup",
+        "win32-run": "PASS Win32 errors: 9 Win32 + 7 NT OOM classes; permission/handle/removal/timeout, KMT and runtime cleanup",
+        "cache-run": "PASS cache: immediate contention miss; unavailable/job-OOM/queue-rejection/success ownership"
+      },
+      "evidence_reused_without_rerun": "Exact tested input hashes match the frozen final tree; commit creation and the separate Windows test-state correction do not change these inputs"
+    },
+    {
+      "name": "deepseek-final-o2",
+      "manifest": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/evidence/final-o2/manifest.json",
+      "manifest_sha256": "04a92b0dfc497433c414eaa0d73198b465a22af54a88c1464c17621362bf7c99",
+      "recorded_source_head": "4cb8c8363cc0db1a72cbfbcb0181496de8d083cf",
+      "qualified_final_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+      "source_hashes_match_final_commit": true,
+      "all_logs_verified": true,
+      "command_count": 18,
+      "passed_groups": [
+        "memstream",
+        "queue",
+        "specialization",
+        "meta",
+        "meta_race",
+        "thread",
+        "wsi",
+        "win32",
+        "cache"
+      ],
+      "results": {
+        "memstream-run": "PASS memstream: normal/empty/repeated flush, append, 7 faults, sticky errors and exact cleanup",
+        "queue-run": "PASS queue allocation rejection and required-job completion\nPASS queue: init/growth OOM, optional rejection ownership, required-job backpressure, 40 concurrent allocation-free finishes",
+        "specialization-run": "PASS specialization: all 3 allocation failures stop before compile; absent/empty/value/invalid controls",
+        "meta-run": "PASS meta: table/key/insertion faults, duplicate-key ownership, layout failures, draw errors and exact object retirement",
+        "meta_race-run": "PASS meta_race: real hash_table rehash after lookup unlock preserves returned object; concurrent lookup/insert clean under sanitizers",
+        "thread-run": "PASS thread: direct and POSIX signal-mask create failures free paramp; successful hand-off frees exactly once",
+        "wsi-run": "PASS WSI: every partial GDI initialization boundary, common-image failure, success; exact cleanup",
+        "win32-run": "PASS Win32 errors: 9 Win32 + 7 NT OOM classes; permission/handle/removal/timeout, KMT and runtime cleanup",
+        "cache-run": "PASS cache: immediate contention miss; unavailable/job-OOM/queue-rejection/success ownership"
+      },
+      "evidence_reused_without_rerun": "Exact tested input hashes match the frozen final tree; commit creation and the separate Windows test-state correction do not change these inputs"
+    },
+    {
+      "name": "deepseek-final-tsan",
+      "manifest": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/evidence/final-tsan/manifest.json",
+      "manifest_sha256": "f64b55fd0007effa08019c67986c382b1b03f572bf2f3347d7f42bfa3b820f80",
+      "recorded_source_head": "4cb8c8363cc0db1a72cbfbcb0181496de8d083cf",
+      "qualified_final_commit": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+      "source_hashes_match_final_commit": true,
+      "all_logs_verified": true,
+      "command_count": 6,
+      "passed_groups": [
+        "queue",
+        "meta_race",
+        "thread"
+      ],
+      "results": {
+        "queue-run": "PASS queue allocation rejection and required-job completion\nPASS queue: init/growth OOM, optional rejection ownership, required-job backpressure, 40 concurrent allocation-free finishes",
+        "meta_race-run": "PASS meta_race: real hash_table rehash after lookup unlock preserves returned object; concurrent lookup/insert clean under sanitizers",
+        "thread-run": "PASS thread: direct and POSIX signal-mask create failures free paramp; successful hand-off frees exactly once"
+      },
+      "evidence_reused_without_rerun": "Exact tested input hashes match the frozen final tree; commit creation and the separate Windows test-state correction do not change these inputs"
+    },
+    {
+      "name": "cpu-runtime-fallback-v2",
+      "manifest": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/cpu-runtime-fallback-v2/manifest.json",
+      "manifest_sha256": "1d3b72a36b277ca76366f7dcb3025db378182bb5383c9746c7e7fb1e9dc7080b",
+      "source_hashes_match_final_commit": true,
+      "passed_groups": [
+        "runtime-fallback"
+      ],
+      "control_count": 21,
+      "results": {
+        "runtime-fallback-run": "PASS: 21 production queue-admission/initialization controls; optional DDI11 fallback, complete shared ownership, mandatory callback and GPU errors preserved (host only)"
+      }
+    }
+  ],
+  "cpu_scope": "macOS ARM64 host controls. Nine groups pass O2 and ASan+UBSan (18 build/run commands each); queue/meta_race/thread pass TSan (6 build/run commands); 21 production runtime-admission controls pass ASan+UBSan on the frozen commit. Queue/memstream use complete production translation units; other controls use verbatim production functions and fault-injecting API/Vulkan substitutes. No LeakSanitizer on macOS; object counters cover tested ownership. No Windows PE or GPU execution.",
+  "old_o2_evidence": "cpu-final-o2 passed before a typed-list iteration-only queue fix; current queue O2/ASan/TSan supersede its queue result. Other source hashes unchanged.",
+  "fast_path_source_identity": [
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+      "sha256": "268bdbb9e5bb8be0105fa0f8392c66cbb4c8f0e86c3cb3586a467b710ddc9203",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+      "sha256": "8c620facc4088a317db4a1082b945fcf36a8839887178d205744754d4dba5a98",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_blit.cpp",
+      "sha256": "533e5985d261a3bc1fa9719948f9d45456173b7175327a9d4c61e4f1f0dffd50",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/tgd3d/tgd3d_state.cpp",
+      "sha256": "dc15fa7b828d231d71d7f8c5a6876b0e61bcb53fb6e0bfd921c944e8b628bbd4",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/vulkan/nvk_shader.c",
+      "sha256": "3a49fb3bff368656b0630a4bd5a1d04d58041431567dc497094094b970274633",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/vulkan/nvk_tgd3d_state.c",
+      "sha256": "cf753fc5c54aa9ad38d38bfac08f10e6f9f4a9f13a5a3090b71cb4141a93520c",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/vulkan/nvkmd/windows/win_memory_index.h",
+      "sha256": "e4a105469311b79aeb2f32bd75c9025749cd0b15953d9ca95c4c4a26e8fab7b6",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "src/nouveau/vulkan/nvkmd/nvkmd.c",
+      "sha256": "5d20ad10b673784f657d5cacfbc109058777c306e92171538cf7e8a6ffb8a1ed",
+      "unchanged_from_base": true
+    }
+  ],
+  "validation_limits": [
+    "Windows PE tests built for all three ABIs but not executed; no local Windows runner discovered.",
+    "No Switch, actual loaded DLL paths/hashes, hardware rendering, normal process exit, display orientation, performance or restart acceptance.",
+    "ARM64EC must later be exercised by both x64 and ARM64EC clients; x86 via accepted private ICD; native ARM64 separate.",
+    "No baseline promotion or open-fault closure; existing main-tree watchdog/restart issues remain with their recorded evidence.",
+    "All DLL artifacts unsigned local candidates; PE inspection only proves binary structure, not successful target loader behavior."
+  ],
+  "remaining_audit_not_fixed": [
+    "x86 64-bit fence read atomicity suspicion needs targeted Windows verification.",
+    "Ordinary KMT free failure/ownership behavior not addressed in these eight confirmed groups.",
+    "No exhaustive re-audit of NAK/NIL, all Rust panic sites, KMD or unrelated drivers.",
+    "DeepSeek A4.2: unknown NTSTATUS remains conservatively classified where exact device-state evidence is unavailable; documented design tradeoff.",
+    "DeepSeek A4.3: nonstandard WaitForSingleObject return values may use stale GetLastError in tg_kmt_wait_fences; low-risk observation, not a failure reproduced here."
+  ],
+  "evidence_notes": [
+    "Intermediate failed control logs retained: concurrent finish timeout led to finish_lock; sanitizer list-iteration UB led to local typed-iterator substitution.",
+    "No optional cache failure is treated as fabricated GPU completion; mandatory compilation/allocation/synchronization errors remain errors."
+  ],
+  "independent_review": {
+    "agent": "DeepSeek",
+    "status": "Initial DeepSeek review and implementation completed; all accepted findings reviewed and locally validated by Codex",
+    "initial_timeout_result": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-review/raw-result.json",
+    "native_session_id": "session-51533205-d0e3-482d-bef3-bc30331b8881",
+    "status_receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-review/resume-status.json",
+    "process_receipt": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-review/resume-process.json",
+    "event_log": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-review/resume-events.jsonl",
+    "report_returned": true,
+    "report": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-review/review.txt",
+    "report_sha256": "27fb4f88462f3e269a4be0a09e15d9c48e6f9f609663e1d844ae100884b8f34f",
+    "implementation_task": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/process.json",
+    "final_assistant_review": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/codex-final-review.json"
+  },
+  "supplemental_review": {
+    "review": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/codex-final-review.json",
+    "review_sha256": "57be13dac59eda28b834fd8b44a18aae69e90213901ebe3ed4fda3bc290b11ed",
+    "resolved_findings": [
+      "A1: copy cached object under cache_mtx before unlock; no unlocked hash_entry access",
+      "A2: CPU-wait DDI HRESULT classification and raw HRESULT trace; exact event/fence cleanup retained",
+      "A3: failed OS thread creation frees paramp; successful transfer still frees exactly once",
+      "A4.1: dynarray growth checked; new buffer/image-view/buffer-view retired on registration failure; outputs cleared and HOST_OOM returned"
+    ],
+    "windows_test_correction": "runtime_queue_contracts.cpp restores cpuWaitMode=0 and explicitly writes UINT64_MAX before removal-sentinel assertion",
+    "blockers_in_reviewed_diff": []
+  },
+  "artifact_manifest_sha256": "be977a1e008d9712e5aa4d9f67f93d39e037ee6d553dc176b3a61e97fe333bda",
+  "negative_controls": {
+    "independent_old_code_controls": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/review-negative-controls/qualification.json",
+    "independent_old_code_controls_sha256": "5f6f48b465ccc0c1440f9950710c38a291f0053ea83f6fc881d760f45b8539cb",
+    "current_fixture_old_code_failures": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/deepseek-implementation/evidence/final-asan/negative-controls",
+    "expected_failures": [
+      "meta hash_entry UAF",
+      "missing free after thread creation failure",
+      "unknown CPU-wait HRESULT incorrectly mapped to device loss",
+      "dynarray OOM null write"
+    ]
+  },
+  "remaining_required_before_target_acceptance": [
+    "Run built Windows tests for the applicable ABIs",
+    "Switch actual-loaded DLL paths and full SHA-256, hardware drawing and normal exit: native ARM64, x64 client using ARM64EC, ARM64EC client and x86 accepted private ICD",
+    "Any baseline selection, permissions and publication must pass repository open-fault/acceptance gates; unrelated watchdog/restart faults remain open"
+  ],
+  "continuation_context": "/Users/rujian/Documents/Codex/switch-nvk-portability-evidence-20261201/continuation-context.json",
+  "baseline_promoted": false,
+  "device_access": false,
+  "github_upload": false
+}

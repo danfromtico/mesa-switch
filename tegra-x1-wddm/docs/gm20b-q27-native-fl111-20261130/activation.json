@@ -1,0 +1,66 @@
+{
+  "source_commit": "dd119d8a267b34434838e56048ded70bec776c80",
+  "selection_commit": "1e26516a3ba6a72ccee66fd9f5d0d341d45f4f01",
+  "accepted_boot": 131625,
+  "final_boot": 131625,
+  "permanent_permission": true,
+  "additional_permanent_boot_test": false,
+  "accepted_receipt_sha256": "f1396db4a44748ddf65e3d4a264a0f1d388d20da622419ca7d15b51e9680ca84",
+  "receipts": {
+    "raw-accept.json": {
+      "file": "raw-accept.json",
+      "sha256": "92bb45f48603b74b30d15aa108f874aa0b00ad44c6eabae1e8ca3e41a4da3f02"
+    },
+    "raw-installed-policy.json": {
+      "file": "raw-installed-policy.json",
+      "sha256": "923bd049f140468e922519ff5c88d93e03935234fb3de777c7353b5eba306eaa"
+    },
+    "raw-selected-state.json": {
+      "file": "raw-selected-state.json",
+      "sha256": "d51a0eff36db5fdb38452470a7ffafc0ede270786839ed747b4afd939d2585ba"
+    },
+    "raw-final-selected.json": {
+      "file": "raw-final-selected.json",
+      "sha256": "e591662b20d6231acfe514c01d469d5fb15670f81f8883ee952a0198e15d8c9e"
+    },
+    "activation-cleanup.json": {
+      "file": "activation-cleanup.json",
+      "sha256": "43dab1aa4645118a87392e7a44537319630ada4b67543947085a7e22b015f8e4"
+    }
+  },
+  "runtime_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/baselines/q27-native-fl111-dd119d8a267b-20261201/runtime.zip",
+    "sha256": "c32a7e4e7795b902a360d5e962c5ebd83e13e7e901bb86f93d67cbbbeaf70b01"
+  },
+  "runtime_index": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/baselines/q27-native-fl111-dd119d8a267b-20261201/runtime-index.json",
+    "sha256": "4150807cc23bd9819debfe1d2bea382308f1008ee254845a733ca1873265677d"
+  },
+  "full_trial_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/device-final.zip",
+    "sha256": "2470d0d03488f7a297a443b0cc8815fada7dbc085a84b7be29f2fc0dd2893f10"
+  },
+  "rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/rollback.zip",
+    "sha256": "a251be1bfa3f92e8da902cb2b5aeae4ff7b0df4a7652dd73d678ef46ab33e079"
+  },
+  "shader_cache_account": {
+    "sid": "S-1-5-90-0-1",
+    "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+    "registry_key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+    "state": {
+      "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+      "mapped": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "directory_sddl": "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+      "registry_sddl": "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+    },
+    "helper_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\ShaderCache-Account.ps1",
+    "helper_sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70",
+    "install_receipt_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\account-reinstalled.json",
+    "install_receipt_sha256": "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+  },
+  "original_daily_policy_restored": true,
+  "performance_claim": false,
+  "scope": "Global native FL11_1/full ARM64X functional acceptance; retained hardware evidence remains separately identified."
+}

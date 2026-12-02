@@ -1,0 +1,192 @@
+{
+  "head": "87246b8987dfc41053992194b469c36237db9af0",
+  "base": "c85d4deef4613c442e1bcfcf0a0357acbff8d663",
+  "side": "3d49779224bb564d71abd3d08690c7b091c26a65",
+  "target_builds": [
+    {
+      "kind": "nvk",
+      "abi": "arm64",
+      "slot": "tg_nvk_arm64.dll",
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/images/arm64/tg_nvk_arm64.dll",
+        "sha256": "0e9a5ae44dae0fc272daaa70fc681a114436018037a5c77bca780e4f1580389b"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/implementation/mainline-arm64-v1/out/libvulkan_nouveau.dll",
+        "sha256": "8eb21514996dbb13fa268bbdbc0175abe67bf521201ada35960054a3c68ef43d"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/build-nvk-arm64.json",
+        "sha256": "a13af20e563fa9d9cb6a1665d62d79f1d07c162408dfa594fdd1fb0bfe87164c"
+      }
+    },
+    {
+      "kind": "umd",
+      "abi": "arm64",
+      "slot": "tg_d3d_arm64.dll",
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/images/arm64/tg_d3d_arm64.dll",
+        "sha256": "e8381a0a0dee52ad116ab30d7fa6eaefb09c065df8433113f264d2325626640a"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/mainline-umd-arm64-v1/tg_d3d_arm64.dll",
+        "sha256": "6d00d9fcf268460a2bf9096dbfc1c5f8eb9db6f98cef50d7e732070b6cbbf2c1"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/build-umd-arm64.json",
+        "sha256": "688520e1bad96ce995a0368033648098cb3dea031227c59bdd251679b22973d0"
+      }
+    },
+    {
+      "kind": "nvk",
+      "abi": "arm64ec",
+      "slot": "tg_nvk_x64.dll",
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/images/arm64ec/tg_nvk_x64.dll",
+        "sha256": "f55786290afeb7a6fcf06d21e856f5f9e2a4b1684de5230ec7b2de6d73d04802"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/implementation/mainline-arm64ec-v1/out/libvulkan_nouveau.dll",
+        "sha256": "53479e9a781421131cb1d2378b9188f1872565c606bb2553d1775c7541e1c0d9"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/build-nvk-arm64ec.json",
+        "sha256": "c30133eb4d9103cf369f872896ba87a8ba60074d4c852be0d9b32bd35eb5edbd"
+      }
+    },
+    {
+      "kind": "umd",
+      "abi": "arm64ec",
+      "slot": "tg_d3d_x64.dll",
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/images/arm64ec/tg_d3d_x64.dll",
+        "sha256": "1a41a6633d9d5629033c55dc3a98dbb52fafaa26c34a68d604e35d18291a5f0f"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/mainline-umd-arm64ec-v1/tg_d3d_x64.dll",
+        "sha256": "dd80e66282a27d356bf2aab35c2527c77c03ed8b2e74d6a44988b11b82553301"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/build-umd-arm64ec.json",
+        "sha256": "dcbe812c9ca00567b36018df9b09fafffa202f25b02ed085488da68fa535d47c"
+      }
+    },
+    {
+      "kind": "nvk",
+      "abi": "x86",
+      "slot": "libvulkan_nouveau.dll",
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/images/x86/libvulkan_nouveau.dll",
+        "sha256": "9646ab6c5d97a09c560c5a074c40eb203f64044e70abbbe4f6d7afae6f4648d7"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/implementation/mainline-x86-v1/out/libvulkan_nouveau.dll",
+        "sha256": "bb6b04d4fb8aaa806daa1f507a539b8d1e6d9a9b161f8ade62f142da98342a3f"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/build-nvk-x86.json",
+        "sha256": "5cf9642b2d2ac05576ebe61ae7f89f05fda87c4cb8fe204f72c809e1f267085f"
+      }
+    },
+    {
+      "kind": "umd",
+      "abi": "x86",
+      "slot": "TegraGpuD3DVk.dll",
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/images/x86/TegraGpuD3DVk.dll",
+        "sha256": "e09596e02d20f823823eb772003f07bd4a7db8ce8d937eb8b455db3445a2070c"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/mainline-umd-x86-v1/TegraGpuD3DVk.dll",
+        "sha256": "871975e1e2d8891d80d6e3c3859488f785dffe13dd77b2e477c19e08c69e8979"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/build-umd-x86.json",
+        "sha256": "bf7191727316744e6b3478e819f2ecef3b2bbc3d1b9ab587d6057ee11635fa31"
+      }
+    }
+  ],
+  "q7_to_mainline_PE_sections": {
+    "arm64": {
+      ".text": {
+        "old": "1cfa77e9a5a5f22d92e2d255d134ed17be0072c81b37ee1835f1ecf6d9a0ef0d",
+        "new": "6b238255fca3125ee533e0256b0962b6d51f0fc738c21f9c4e48591bd8b01883",
+        "equal": false
+      },
+      ".rdata": {
+        "old": "d597308cad2ff457777b4a00889771715665ff77c06a41c4c1c6980c06d9655a",
+        "new": "dbfbeca084aac6d34c8858247592497a2bfa4482250e5f077bb53e6e456e04ed",
+        "equal": false
+      },
+      ".pdata": {
+        "old": "b0a92f4ee195ce7f46622224874e3ab485aa8f8a5976d72b4d5fedde71bad434",
+        "new": "f364e52fbd2e58a03012f01488c021671509223e6594a6bca740e9d7e866ad61",
+        "equal": false
+      }
+    },
+    "arm64ec": {
+      ".text": {
+        "old": "970ee803d96752bc67d1d3246779667c60acac241ba28db56306229abebf88d0",
+        "new": "e4a45696be1fdbf9a4c05be1b1bddd039f8b0443795806acc489b5023bde7ffa",
+        "equal": false
+      },
+      ".rdata": {
+        "old": "5c964a4dff561930050951c4c2a646a1d7eae2cb267c049048f7ee8d4b4fa757",
+        "new": "dae1ef3fdc4de412e7c419561823ca1e62c89ecdead62f982713dead55639c0f",
+        "equal": false
+      },
+      ".pdata": {
+        "old": "64b980bef056bdfb4e58018abf1b516158385f725a64e16dba17b3ec7d248180",
+        "new": "5cf014e6db4af04a53d0fbebd640fa643656b9c69d315ea3a5f1ca26efd8089a",
+        "equal": false
+      }
+    },
+    "x86": {
+      ".text": {
+        "old": "c6a85a07d62543e1701b65835715b1b1603ae0a6194022e1c07941cd3bb4e34d",
+        "new": "bff88fc4f179acb59a5a5fc773ade20547a4491040f7bfbf0bf784c08bebecbf",
+        "equal": false
+      },
+      ".rdata": {
+        "old": "e8eb406c7aff4957ed2ea916031ab637bfadd7fbe799245df6cb945e39fc6ede",
+        "new": "4bd6e5042b7363e7331e72007f7b07dbc3320d56ef8b32e2ceb3352618c3481b",
+        "equal": false
+      },
+      ".pdata": {
+        "old": null,
+        "new": null,
+        "equal": true
+      }
+    }
+  },
+  "source": {
+    "src/nouveau/vulkan/nvk_descriptor_set.c": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q17-mainline-20261128/src/nouveau/vulkan/nvk_descriptor_set.c",
+      "sha256": "9322c0cefd6185c462327f072e1287567c5e0ae292811fabc846a503e168e77d"
+    },
+    "src/nouveau/vulkan/nvk_descriptor_set_layout.c": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q17-mainline-20261128/src/nouveau/vulkan/nvk_descriptor_set_layout.c",
+      "sha256": "5396b24e123dbd9d393fead55b15436d509f255edf71690fff45d998971b789b"
+    },
+    "src/nouveau/vulkan/nvk_descriptor_set_layout.h": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q17-mainline-20261128/src/nouveau/vulkan/nvk_descriptor_set_layout.h",
+      "sha256": "566418b65ee9e736a7da248aa3038975db228914e5f3645b98b06d9f90bddd5d"
+    }
+  },
+  "patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/q17-mainline-sampler.patch",
+    "sha256": "6053607b3a13534365ecdda8c18c657165b4bb96488b8055cfe43da370d9a882"
+  },
+  "reverse_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q17/q17-mainline-sampler-reverse.patch",
+    "sha256": "76c26558dd4decd3663faf91cba0b747491ce52605f37e159fef9d0dfbd7b678"
+  },
+  "gates_source_review": {
+    "G1": "Immutable binding end describes the same sorted compiled sampler/combined binding prefix. The existing write loop still uses its type, non-null and actual variable count checks. An empty or mutable-only layout has zero immutable prefix.",
+    "G2": "Existing allocation, pool reservation, descriptor layout retain and release and in-flight ownership stay on their original paths. The new integer is initialized once during zero-allocated layout construction and read after publication; no shared mutable state is added.",
+    "G3": "Only a host scan bound changes. No command capture, resource reference, user request, WDDM completion, GPU isolation, WFI or visibility code changes.",
+    "G4": "Layout creation/allocation OOM, variable-count validation and existing cleanup paths have identical control flow outside the scan bound.",
+    "G5": "The mainline change and its semantic reverse are both byte-recorded; independently testable against the parent runtime.",
+    "G6": "All six complete targets built from the same clean mainline checkout. ABI machine and EC hybrid metadata are recorded per target. Runtime qualification remains separately pending."
+  }
+}

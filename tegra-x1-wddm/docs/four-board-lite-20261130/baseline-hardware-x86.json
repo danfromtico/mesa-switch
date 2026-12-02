@@ -1,0 +1,60 @@
+{
+  "client": {
+    "name": "cache-init-x86",
+    "abi": "x86",
+    "pid": 6948,
+    "birth": 134405180510959530,
+    "finished": true,
+    "exit": 0,
+    "identity": true,
+    "output_ok": true,
+    "gpu": 0,
+    "boot": 125161,
+    "desktop": {
+      "dwm": [
+        1400
+      ],
+      "explorer": [
+        5708
+      ]
+    },
+    "expected": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\replacement\\x86\\TegraGpuD3DVk.dll": "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\replacement\\x86\\libvulkan_nouveau.dll": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+    },
+    "actual": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\replacement\\x86\\libvulkan_nouveau.dll": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\replacement\\x86\\TegraGpuD3DVk.dll": "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6"
+    },
+    "exe": "C:\\ProgramData\\SwitchWOA\\LiteKmd-5c5842f20745\\interop\\state-template-private-x86.exe",
+    "exe_sha": "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+    "checks": [
+      "x86 immutable depth/blend objects, live reference and rebound",
+      "verified pixels 16/16",
+      "umd-adapter-close 00000000",
+      "kernel-adapter-close 00000000"
+    ]
+  },
+  "stdout": "kmt LUID 00000000000061bd vendor 10de chipset 12e\nopen_adapter 00000000\ncreate_device 00000000\ndistinct private shader objects 2/2 first owners released\nx86 immutable depth/blend objects, live reference and rebound\npixel 0 0 0227c35a 0227c35a\npixel 1 0 0227c35a 0227c35a\npixel 2 0 0227c35a 0227c35a\npixel 3 0 0227c35a 0227c35a\npixel 0 1 0227c35a 0227c35a\npixel 1 1 0227c35a 0227c35a\npixel 2 1 0227c35a 0227c35a\npixel 3 1 0227c35a 0227c35a\npixel 0 2 0227c35a 0227c35a\npixel 1 2 0227c35a 0227c35a\npixel 2 2 0227c35a 0227c35a\npixel 3 2 0227c35a 0227c35a\npixel 0 3 0227c35a 0227c35a\npixel 1 3 0227c35a 0227c35a\npixel 2 3 0227c35a 0227c35a\npixel 3 3 0227c35a 0227c35a\nverified pixels 16/16\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\replacement\\x86\\TegraGpuD3DVk.dll\nloaded C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\replacement\\x86\\libvulkan_nouveau.dll\numd-adapter-close 00000000\nkernel-device-close 00000000\nkernel-adapter-close 00000000\n",
+  "loaded_kmd": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3"
+  },
+  "desktop_before": {
+    "dwm": [
+      1400
+    ],
+    "explorer": [
+      5708
+    ]
+  },
+  "desktop_after": {
+    "dwm": [
+      1400
+    ],
+    "explorer": [
+      5708
+    ]
+  }
+}

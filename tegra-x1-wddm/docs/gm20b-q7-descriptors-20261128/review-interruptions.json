@@ -1,0 +1,23 @@
+{
+  "stage_initial_banner": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/create-stage.json",
+    "sha256": "403ff1a23f5e7c4670b5bb07643333fea0c3af1918d4b5e7b945ca01bf259774"
+  },
+  "stage_absence_and_no_device_change": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/q7-read-stage-after-banner.stdout",
+    "sha256": "921149aa1420078101097e3feaa6cf6c4f76b8ebadea77ee11b9c105e4a5dc7e"
+  },
+  "warm_stderr_handling": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/initial-warm-diagnostic.json",
+    "sha256": "27d52c2748fff222fd745affbe8679852b2fb7e2b7874c9c907e0272441f8c9d"
+  },
+  "collector_process_timeout": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/pilot-collection-interruption.json",
+    "sha256": "fb3efd71dc7c1cfd45b78d396b8110079ce4bae3900fe5ac11a0becc668c3230"
+  },
+  "first_enabled_fixture_still_public": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused-version-gates.json",
+    "sha256": "cad09c1cddf16d98629bac1e4e5a4d917931fed872d572a5716d13d012c50d17"
+  },
+  "review_state": "Failures preserved. Final measured trials and actual B0 restoration completed."
+}

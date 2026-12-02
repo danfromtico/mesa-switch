@@ -1,0 +1,16 @@
+{
+  "valid_record": true,
+  "boot": 123247,
+  "gpu": 0,
+  "cases_run": 0,
+  "cause": "RAMactual1600000 doesnotmatch planned1331200, rejected beforeETW/sampler/game launch. NoGPUtestfailure; noevents/restart.",
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-restored-pacing/result.json",
+    "sha256": "8522e9d065e28e3c40df6b8c4a0a86e7c4658903dcf010e393847190bb0098ca"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/game-restored-pacing.zip",
+    "sha256": "10282e1de8024080628fefca9983ceab3950107adc2deb4083ae360dfeaa6dba"
+  },
+  "next": "Use live trained1600000point forbothbuilds; boundedexistingHandheld-to-fixedpolicy, no directRAM/voltagewrites."
+}

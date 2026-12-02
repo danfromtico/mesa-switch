@@ -1,0 +1,16 @@
+{
+  "recorded_utc": "2026-12-01T13:02:47.942752+00:00",
+  "candidate_boot": 132353,
+  "observed_next_boot": 132429,
+  "question": "这次离线后恢复联网前，是否有人长按电源或断电重启？日志新增一次异常关机；我会继续恢复，不等回答。",
+  "user_answer": "有人长按电源或断电",
+  "source": "Direct user reply in this DC chat",
+  "original_incident": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-q27-20261201/tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v18-unexpected-boot132429.json",
+    "sha256": "b5420f34c2f939d0c0185fea6336b5ab2315a3ab05b459631f576fb14f2b7530"
+  },
+  "interpretation": "A manual power operation is confirmed in this outage interval. Do not present the abnormal shutdown as proof of a spontaneous driver/GPU restart. The user did not specify the exact operation or timestamp; the pre-existing SearchHost removal and initial connectivity loss remain separate unresolved observations.",
+  "candidate_qualified": false,
+  "fault_closed": false,
+  "restoration": "Exact accepted Q27 selected and one marked restore restart requested; actual loaded state still being verified."
+}

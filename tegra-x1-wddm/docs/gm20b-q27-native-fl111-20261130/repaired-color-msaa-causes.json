@@ -1,0 +1,12 @@
+{
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "causes": {
+    "GM20B-TGD3D-FORCED16-COLOR-TILE-107694": "The original tgd3d prepare_draw rejected forced raster samples with color attachments before vkCmdDraw. Q27 adds a separate bounded GM20B color-TIR contract and coverage/modulation state; the original forced16 OR/XOR/OR pixels now match on the three public ABIs.",
+    "GM20B-MSAA-READBACK-127712": "srv_matches omitted multisampled resource kinds7/8, and both descriptor paths omitted the kind8 array-view selection. Correct MS2D/MS2DArray binding restores the actual sample readback; full current-boot suites verify exact depth and sampled color results.",
+    "GM20B-FORCED1-COVERAGE-128357": "GM20B center rasterization broadcasts input coverage to storage samples. Forced1 must expose a single input coverage bit without changing the output mask or storage count. The PS lowering and full variant key implement that distinction; 4x/8x, zero and non-LSB output masks pass."
+  },
+  "source_review_file": "merge-source-review.json",
+  "physical_suite_file": "current-boot-hardware-qualified.json",
+  "historical_failed_inputs_retained": true,
+  "note": "Three public client ABIs reproduce the original numeric operations; private x86 is additionally covered. This does not close the separate historical DWM-fallback cause."
+}

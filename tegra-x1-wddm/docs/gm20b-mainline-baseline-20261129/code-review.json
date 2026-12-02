@@ -1,0 +1,27 @@
+{
+  "reviewer": "Codex, sole implementer/reviewer under owner instruction; no independent-agent review claimed",
+  "scope": [
+    "Exact owner-accepted legacy B0 only, reference digest pinned",
+    "Reconstruction anchored through a full-report digest committed in snapshot 5d82 before GPU candidate source 95a",
+    "Original receipt and raw hardware results preserved",
+    "Candidate Code 0, once-only, actual component loads, complete restart interval, file hashes and open-fault checks remain mandatory",
+    "Publication retains the predecessor case and provenance files",
+    "The formerly registered qualification and all of its case/restart/fix reports remain protected as well as the reconstructed predecessor."
+  ],
+  "source_files": {
+    "tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1": "318d4db88ad128eb5e830f845959f37d83b4468b60425f91c9e7b0e190faba9c",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1": "c4ca89798265b9a5ce2b7a9b513cc34af196b6e62d3e83d326cfa1e90700eafc",
+    "tegra-x1-wddm/tools/check_graphics_baseline_push.py": "149ca36cf59d77eb2ef30c0446191bae6e43dbbce64259074b2e3445c1538b89",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/Test-LegacyPredecessor.ps1": "99cc5da99dc146f1123528db2f96e4484cf35f8e5a4b34ab6428f253fbdcf5f4"
+  },
+  "host_tests": "policy-host-tests.json",
+  "windows_tests": "policy-windows-tests.json",
+  "windows_current_receipt_used": true,
+  "actual_policy_installed": false,
+  "limits": "Real Windows promotion-data check passed using the exact candidate and preserved B0 receipt; candidate selection and live permanent grant remain separate and not yet performed. No historical fault is closed by this repair.",
+  "retention_test": {
+    "script": "check-retained-reports.py",
+    "stdout": "retained-reports-test.stdout",
+    "exit": 0
+  }
+}

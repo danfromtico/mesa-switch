@@ -1,0 +1,453 @@
+{
+  "runtime_source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "boot": 122231,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/window-controls-2.zip",
+    "sha256": "de5151ecf3094eab28b787464e9c3000c09146b1c593050f930b084c06837384"
+  },
+  "cases": [
+    {
+      "case": "arm64-bgra",
+      "result": {
+        "format": 87,
+        "feature_level": 45056,
+        "vendor": 1095718739,
+        "device": 825247280,
+        "support": 299824115,
+        "pixels": 57600,
+        "readback_matching": 57600,
+        "screen_before_matching": 57564,
+        "screen_after_matching": 57564,
+        "dwm_status": 0,
+        "present_status": 0,
+        "width": 320,
+        "height": 180
+      },
+      "actual_modules": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_arm64.DLL"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.DLL"
+        }
+      ],
+      "screen_mismatches": 36,
+      "mismatch_positions": [
+        [
+          0,
+          173
+        ],
+        [
+          319,
+          173
+        ],
+        [
+          0,
+          174
+        ],
+        [
+          319,
+          174
+        ],
+        [
+          0,
+          175
+        ],
+        [
+          319,
+          175
+        ],
+        [
+          0,
+          176
+        ],
+        [
+          1,
+          176
+        ],
+        [
+          318,
+          176
+        ],
+        [
+          319,
+          176
+        ],
+        [
+          0,
+          177
+        ],
+        [
+          1,
+          177
+        ],
+        [
+          318,
+          177
+        ],
+        [
+          319,
+          177
+        ],
+        [
+          0,
+          178
+        ],
+        [
+          1,
+          178
+        ],
+        [
+          2,
+          178
+        ],
+        [
+          3,
+          178
+        ],
+        [
+          316,
+          178
+        ],
+        [
+          317,
+          178
+        ],
+        [
+          318,
+          178
+        ],
+        [
+          319,
+          178
+        ],
+        [
+          0,
+          179
+        ],
+        [
+          1,
+          179
+        ],
+        [
+          2,
+          179
+        ],
+        [
+          3,
+          179
+        ],
+        [
+          4,
+          179
+        ],
+        [
+          5,
+          179
+        ],
+        [
+          6,
+          179
+        ],
+        [
+          313,
+          179
+        ],
+        [
+          314,
+          179
+        ],
+        [
+          315,
+          179
+        ],
+        [
+          316,
+          179
+        ],
+        [
+          317,
+          179
+        ],
+        [
+          318,
+          179
+        ],
+        [
+          319,
+          179
+        ]
+      ]
+    },
+    {
+      "case": "arm64-rgba",
+      "result": {
+        "format": 28,
+        "feature_level": 45056,
+        "vendor": 1095718739,
+        "device": 825247280,
+        "support": 333378547,
+        "pixels": 57600,
+        "readback_matching": 57600,
+        "screen_before_matching": 0,
+        "screen_after_matching": 0,
+        "dwm_status": 0,
+        "present_status": 142213121,
+        "width": 320,
+        "height": 180
+      },
+      "actual_modules": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_arm64.DLL"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.DLL"
+        }
+      ],
+      "screen_mismatches": 57600
+    },
+    {
+      "case": "x64-bgra",
+      "result": {
+        "format": 87,
+        "feature_level": 45056,
+        "vendor": 1095718739,
+        "device": 825247280,
+        "support": 299824115,
+        "pixels": 57600,
+        "readback_matching": 57600,
+        "screen_before_matching": 57564,
+        "screen_after_matching": 57564,
+        "dwm_status": 0,
+        "present_status": 0,
+        "width": 320,
+        "height": 180
+      },
+      "actual_modules": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_x64.DLL"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_x64.DLL"
+        }
+      ],
+      "screen_mismatches": 36,
+      "mismatch_positions": [
+        [
+          0,
+          173
+        ],
+        [
+          319,
+          173
+        ],
+        [
+          0,
+          174
+        ],
+        [
+          319,
+          174
+        ],
+        [
+          0,
+          175
+        ],
+        [
+          319,
+          175
+        ],
+        [
+          0,
+          176
+        ],
+        [
+          1,
+          176
+        ],
+        [
+          318,
+          176
+        ],
+        [
+          319,
+          176
+        ],
+        [
+          0,
+          177
+        ],
+        [
+          1,
+          177
+        ],
+        [
+          318,
+          177
+        ],
+        [
+          319,
+          177
+        ],
+        [
+          0,
+          178
+        ],
+        [
+          1,
+          178
+        ],
+        [
+          2,
+          178
+        ],
+        [
+          3,
+          178
+        ],
+        [
+          316,
+          178
+        ],
+        [
+          317,
+          178
+        ],
+        [
+          318,
+          178
+        ],
+        [
+          319,
+          178
+        ],
+        [
+          0,
+          179
+        ],
+        [
+          1,
+          179
+        ],
+        [
+          2,
+          179
+        ],
+        [
+          3,
+          179
+        ],
+        [
+          4,
+          179
+        ],
+        [
+          5,
+          179
+        ],
+        [
+          6,
+          179
+        ],
+        [
+          313,
+          179
+        ],
+        [
+          314,
+          179
+        ],
+        [
+          315,
+          179
+        ],
+        [
+          316,
+          179
+        ],
+        [
+          317,
+          179
+        ],
+        [
+          318,
+          179
+        ],
+        [
+          319,
+          179
+        ]
+      ]
+    },
+    {
+      "case": "x64-rgba",
+      "result": {
+        "format": 28,
+        "feature_level": 45056,
+        "vendor": 1095718739,
+        "device": 825247280,
+        "support": 333378547,
+        "pixels": 57600,
+        "readback_matching": 57600,
+        "screen_before_matching": 0,
+        "screen_after_matching": 0,
+        "dwm_status": 0,
+        "present_status": 142213121,
+        "width": 320,
+        "height": 180
+      },
+      "actual_modules": [
+        {
+          "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\TegraGpuD3DVk.dll"
+        },
+        {
+          "sha": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_d3d_x64.DLL"
+        },
+        {
+          "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\libvulkan_nouveau.dll"
+        },
+        {
+          "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_x64.DLL"
+        }
+      ],
+      "screen_mismatches": 57600
+    }
+  ],
+  "finding": "Both implementations render exact RGBA and BGRA CPU pixels. RGBA has zero matching screen pixels before and after explicit CPU readback and returns DXGI_STATUS_OCCLUDED (0x087a0001); BGRA has57564/57600 matching and S_OK.",
+  "source_candidate": "runtime_linear_back_buffer admits BGRA only; existing shared_layout/NVK private pitch/allocation ABI already support RGBA. Extend only same admitted ordinary single-sample 2D shape to RGBA, then validate causal fix.",
+  "scope": "Current baseline functional defect, no new driver deployed; no crash/reset observed. No FPS claim."
+}

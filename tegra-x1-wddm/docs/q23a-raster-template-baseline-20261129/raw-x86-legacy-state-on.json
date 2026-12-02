@@ -1,0 +1,35 @@
+{
+    "name":  "x86-legacy-state-on",
+    "abi":  "x86",
+    "pid":  1724,
+    "birth":  134404647455870204,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  119998,
+    "desktop":  {
+                    "dwm":  [
+                                1424
+                            ],
+                    "explorer":  [
+                                     5592
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\TegraGpuD3DVk.dll":  "0e8306ff26a74c6bd52864883d9f4906a3711ae51edba1b8149b41390bda9164",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\libvulkan_nouveau.dll":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\TegraGpuD3DVk.dll":  "0e8306ff26a74c6bd52864883d9f4906a3711ae51edba1b8149b41390bda9164",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\libvulkan_nouveau.dll":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ23ARaster-20261129\\interop\\legacy-state-x86.exe",
+    "exe_sha":  "63b2664f683f5ad8ed4726b0c1d136e25a586aa3273d8f4e81e86fc7def273c5",
+    "checks":  [
+                   "legacy in-place scissor 16/16",
+                   "legacy opposite cull and restored state 32/32 + 16/16",
+                   "legacy normal cleanup"
+               ]
+}

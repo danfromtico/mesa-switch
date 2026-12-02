@@ -1,0 +1,2181 @@
+{
+    "restored_power":  {
+                           "Version":  2,
+                           "IsLite":  1,
+                           "CpuConfigured":  1,
+                           "PowerMode":  7,
+                           "CpuTargetKhz":  1497600,
+                           "CpuActualKhz":  1497600,
+                           "CpuBootKhz":  998400,
+                           "CpuMv":  1120,
+                           "RamActualKhz":  1600000,
+                           "GpuPolicyMode":  0,
+                           "GpuPolicyMinKhz":  460800,
+                           "GpuPolicyMaxKhz":  460800,
+                           "GpuReportedKhz":  460800,
+                           "GpuReportedUv":  800000,
+                           "GpuStatusWord":  9512468,
+                           "TempC":  42,
+                           "TempValid":  1,
+                           "FanDuty":  51,
+                           "Flags":  21,
+                           "CpuPolicyMinKhz":  102000,
+                           "CpuPolicyMaxKhz":  1581000,
+                           "CpuRequestedMaxKhz":  1581000,
+                           "GpuRequestedMaxKhz":  460800,
+                           "CpuSpeedo":  1630,
+                           "CpuProcessId":  0,
+                           "CpuDfllAvailable":  1,
+                           "CpuDfllActive":  0,
+                           "CpuLastError":  0,
+                           "CpuLoadPermille":  0,
+                           "GpuSampleAgeMs":  548,
+                           "SocTempC":  42,
+                           "BoardTempC":  38,
+                           "TempSampleAgeMs":  1721
+                       },
+    "original_power":  {
+                           "Version":  2,
+                           "IsLite":  1,
+                           "CpuConfigured":  1,
+                           "PowerMode":  7,
+                           "CpuTargetKhz":  1497600,
+                           "CpuActualKhz":  1497600,
+                           "CpuBootKhz":  998400,
+                           "CpuMv":  1120,
+                           "RamActualKhz":  1600000,
+                           "GpuPolicyMode":  0,
+                           "GpuPolicyMinKhz":  460800,
+                           "GpuPolicyMaxKhz":  460800,
+                           "GpuReportedKhz":  460800,
+                           "GpuReportedUv":  800000,
+                           "GpuStatusWord":  9512468,
+                           "TempC":  40,
+                           "TempValid":  1,
+                           "FanDuty":  51,
+                           "Flags":  21,
+                           "CpuPolicyMinKhz":  102000,
+                           "CpuPolicyMaxKhz":  1581000,
+                           "CpuRequestedMaxKhz":  1581000,
+                           "GpuRequestedMaxKhz":  460800,
+                           "CpuSpeedo":  1630,
+                           "CpuProcessId":  0,
+                           "CpuDfllAvailable":  1,
+                           "CpuDfllActive":  0,
+                           "CpuLastError":  0,
+                           "CpuLoadPermille":  0,
+                           "GpuSampleAgeMs":  1031,
+                           "SocTempC":  40,
+                           "BoardTempC":  36,
+                           "TempSampleAgeMs":  734
+                       },
+    "export":  {
+                   "done":  true,
+                   "info":  "ProcessTrace=0 matched=29906 invalid=0 events_lost=332 buffers_lost=0 end_time=134405125157293431 buffers_written=688\r\n",
+                   "exit":  0
+               },
+    "start":  {
+                  "utc":  "2026-11-30T11:38:16.3175809Z",
+                  "boot":  124068,
+                  "code":  0,
+                  "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                  "inf":  "oem1.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T11:35:44.4307716Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T11:35:44.4307716Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                  },
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T11:35:44.4307716Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1432,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T11:35:44.4307716Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  },
+                                  {
+                                      "pid":  5704,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T11:36:16.4186905Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5704,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T11:36:16.4186905Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                  },
+                                  {
+                                      "pid":  5704,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T11:36:16.4186905Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5704,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T11:36:16.4186905Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  }
+                              ],
+                  "latest_system":  124140
+              },
+    "clock_exit":  0,
+    "error":  "",
+    "finish":  {
+                   "utc":  "2026-11-30T11:42:24.6893091Z",
+                   "boot":  124068,
+                   "code":  0,
+                   "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                   "inf":  "oem1.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  false,
+                   "oneTime":  true,
+                   "token":  0,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T11:35:44.4307716Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T11:35:44.4307716Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                   },
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T11:35:44.4307716Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1432,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-30T11:35:44.4307716Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                   },
+                                   {
+                                       "pid":  5704,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T11:36:16.4186905Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  5704,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T11:36:16.4186905Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                   },
+                                   {
+                                       "pid":  5704,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T11:36:16.4186905Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  5704,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-30T11:36:16.4186905Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                   }
+                               ],
+                   "latest_system":  124142
+               },
+    "events":  [
+
+               ],
+    "emc_after":  {
+                      "Version":  1,
+                      "Flags":  327,
+                      "ActualKhz":  1600000,
+                      "BootKhz":  2500000,
+                      "SampleAgeMs":  37,
+                      "LastError":  0,
+                      "EnumerationError":  0,
+                      "RateCount":  4,
+                      "RatesKhz":  [
+                                       204000,
+                                       1331200,
+                                       1600000,
+                                       2500000
+                                   ],
+                      "ActmonError":  0,
+                      "AverageActiveKhz":  127459,
+                      "RawActiveKhz":  116889,
+                      "TargetKhz":  1600000,
+                      "DisplayFloorKhz":  38304,
+                      "QosError":  0,
+                      "TransitionCount":  88
+                  },
+    "emc_before":  {
+                       "Version":  1,
+                       "Flags":  327,
+                       "ActualKhz":  1600000,
+                       "BootKhz":  2500000,
+                       "SampleAgeMs":  0,
+                       "LastError":  0,
+                       "EnumerationError":  0,
+                       "RateCount":  4,
+                       "RatesKhz":  [
+                                        204000,
+                                        1331200,
+                                        1600000,
+                                        2500000
+                                    ],
+                       "ActmonError":  0,
+                       "AverageActiveKhz":  51324,
+                       "RawActiveKhz":  52070,
+                       "TargetKhz":  1600000,
+                       "DisplayFloorKhz":  38304,
+                       "QosError":  0,
+                       "TransitionCount":  88
+                   },
+    "cases":  [
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  40,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  767,
+                                           "SocTempC":  40,
+                                           "BoardTempC":  37,
+                                           "TempSampleAgeMs":  281
+                                       },
+                      "end":  4143995885,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3391044,
+                                                                    "write":  1373880,
+                                                                    "other":  381938,
+                                                                    "reads":  864,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  13750000
+                                                                }
+                                                            ],
+                                             "qpc_begin":  3808766206,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1176992256,
+                                                          "write":  248863744,
+                                                          "reads":  62895,
+                                                          "writes":  6154,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  3809688330
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  3858923962
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  3858936998
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  3858947958
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  3858930905
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  3858942651
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  3850714493
+                                                   }
+                                  },
+                      "pid":  6848,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  3857663672,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  6848,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  262600
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  4132331406,
+                                                      "shown":  false,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  6848,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  262600
+                                                  }
+                                              ],
+                      "begin":  3809714638,
+                      "label":  "reuse-ab-warmup",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  false,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  439756,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14218750
+                                                               }
+                                                           ],
+                                            "qpc_begin":  4144003036,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1226016768,
+                                                         "write":  325909504,
+                                                         "reads":  64787,
+                                                         "writes":  7465,
+                                                         "queue":  1
+                                                     },
+                                            "qpc_end":  4145089282
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-warmup.log",
+                      "complete":  true,
+                      "screenshot":  true,
+                      "identity":  true,
+                      "birth":  134405123075075070,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  41,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  712,
+                                          "SocTempC":  41,
+                                          "BoardTempC":  37,
+                                          "TempSampleAgeMs":  735
+                                      },
+                      "engine":  {
+                                     "seconds":  10.1,
+                                     "frames":  508,
+                                     "fps":  50.3
+                                 },
+                      "enabled":  1
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  41,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  422,
+                                           "SocTempC":  41,
+                                           "BoardTempC":  37,
+                                           "TempSampleAgeMs":  1689
+                                       },
+                      "end":  4623606496,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  442716,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14218750
+                                                                }
+                                                            ],
+                                             "qpc_begin":  4175574895,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1226127360,
+                                                          "write":  330947584,
+                                                          "reads":  64795,
+                                                          "writes":  7544,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  4176120544
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  4201008434
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  4201019763
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  4201027133
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  4201015133
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  4201023432
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  4196317013
+                                                   }
+                                  },
+                      "pid":  1832,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  0,
+                                                      "qpc":  4195978428,
+                                                      "shown":  false,
+                                                      "height":  0,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  1832,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  196936
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  4200499731,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  1832,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  196936
+                                                  }
+                                              ],
+                      "begin":  4176128808,
+                      "label":  "reuse-ab-off-1",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  453916,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14375000
+                                                               }
+                                                           ],
+                                            "qpc_begin":  4623615558,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1228061184,
+                                                         "write":  568859648,
+                                                         "reads":  64891,
+                                                         "writes":  11394,
+                                                         "queue":  5
+                                                     },
+                                            "qpc_end":  4627095521
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-off-1.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405123265417693,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  41,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  1097,
+                                          "SocTempC":  41,
+                                          "BoardTempC":  37,
+                                          "TempSampleAgeMs":  1968
+                                      },
+                      "engine":  {
+                                     "seconds":  19.1,
+                                     "frames":  508,
+                                     "fps":  26.5
+                                 },
+                      "enabled":  0
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  41,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  594,
+                                           "SocTempC":  41,
+                                           "BoardTempC":  37,
+                                           "TempSampleAgeMs":  562
+                                       },
+                      "end":  4921752156,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  455284,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14375000
+                                                                }
+                                                            ],
+                                             "qpc_begin":  4654486842,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1228065280,
+                                                          "write":  577055744,
+                                                          "reads":  64892,
+                                                          "writes":  11915,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  4655085320
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  4680003564
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  4680012221
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  4680019559
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  4680008083
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  4680015943
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  4675337349
+                                                   }
+                                  },
+                      "pid":  1304,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  4679505281,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  1304,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  262526
+                                                  }
+                                              ],
+                      "begin":  4655093115,
+                      "label":  "reuse-ab-on-1",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  466444,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14531250
+                                                               }
+                                                           ],
+                                            "qpc_begin":  4921760311,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1228249088,
+                                                         "write":  649202688,
+                                                         "reads":  64900,
+                                                         "writes":  13063,
+                                                         "queue":  1
+                                                     },
+                                            "qpc_end":  4922483142
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-on-1.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405123514877416,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  41,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  260,
+                                          "SocTempC":  41,
+                                          "BoardTempC":  37,
+                                          "TempSampleAgeMs":  980
+                                      },
+                      "engine":  {
+                                     "seconds":  9.8,
+                                     "frames":  508,
+                                     "fps":  51.9
+                                 },
+                      "enabled":  1
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  41,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  847,
+                                           "SocTempC":  41,
+                                           "BoardTempC":  37,
+                                           "TempSampleAgeMs":  1566
+                                       },
+                      "end":  5211094535,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  469420,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14531250
+                                                                }
+                                                            ],
+                                             "qpc_begin":  4943926335,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1228253184,
+                                                          "write":  652545024,
+                                                          "reads":  64901,
+                                                          "writes":  13128,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  4944535644
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  4968836655
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  4968848951
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  4968859252
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  4968843645
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  4968854412
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  4964472737
+                                                   }
+                                  },
+                      "pid":  5072,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  4968340625,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  5072,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  459470
+                                                  }
+                                              ],
+                      "begin":  4944543441,
+                      "label":  "reuse-ab-on-2",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  480052,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14531250
+                                                               }
+                                                           ],
+                                            "qpc_begin":  5211101056,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1228405760,
+                                                         "write":  723422208,
+                                                         "reads":  64908,
+                                                         "writes":  14271,
+                                                         "queue":  1
+                                                     },
+                                            "qpc_end":  5211791397
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-on-2.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405123665632800,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  41,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  951,
+                                          "SocTempC":  41,
+                                          "BoardTempC":  37,
+                                          "TempSampleAgeMs":  1933
+                                      },
+                      "engine":  {
+                                     "seconds":  9.8,
+                                     "frames":  508,
+                                     "fps":  52
+                                 },
+                      "enabled":  1
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  42,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  549,
+                                           "SocTempC":  42,
+                                           "BoardTempC":  37,
+                                           "TempSampleAgeMs":  531
+                                       },
+                      "end":  5686667611,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  482796,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14531250
+                                                                }
+                                                            ],
+                                             "qpc_begin":  5232708965,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1228409856,
+                                                          "write":  726207488,
+                                                          "reads":  64909,
+                                                          "writes":  14328,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  5233313966
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  5258093691
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  5258102362
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  5258110064
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  5258098398
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  5258106196
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  5253486993
+                                                   }
+                                  },
+                      "pid":  5328,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  5257383161,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  5328,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  524744
+                                                  }
+                                              ],
+                      "begin":  5233323439,
+                      "label":  "reuse-ab-off-2",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  494148,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14531250
+                                                               }
+                                                           ],
+                                            "qpc_begin":  5686677208,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1231207424,
+                                                         "write":  933002240,
+                                                         "reads":  65179,
+                                                         "writes":  17697,
+                                                         "queue":  1
+                                                     },
+                                            "qpc_end":  5687402708
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-off-2.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405123816041184,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  42,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  602,
+                                          "SocTempC":  42,
+                                          "BoardTempC":  37,
+                                          "TempSampleAgeMs":  635
+                                      },
+                      "engine":  {
+                                     "seconds":  19.4,
+                                     "frames":  508,
+                                     "fps":  26.2
+                                 },
+                      "enabled":  0
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  42,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  125,
+                                           "SocTempC":  42,
+                                           "BoardTempC":  37,
+                                           "TempSampleAgeMs":  1221
+                                       },
+                      "end":  5978689864,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  496420,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14531250
+                                                                }
+                                                            ],
+                                             "qpc_begin":  5708367153,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1231215616,
+                                                          "write":  936352768,
+                                                          "reads":  65181,
+                                                          "writes":  17750,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  5709000399
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  5729704320
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  5729712445
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  5729720139
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  5729708465
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  5729716442
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  5729698157
+                                                   }
+                                  },
+                      "pid":  2380,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  5729290157,
+                                                      "shown":  false,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  2380,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  459080
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  5733506982,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  2380,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  459080
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  5974778019,
+                                                      "shown":  false,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  2380,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  459080
+                                                  }
+                                              ],
+                      "begin":  5709008891,
+                      "label":  "reuse-ab-on-3",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  515836,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14843750
+                                                               }
+                                                           ],
+                                            "qpc_begin":  5978697236,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1231309824,
+                                                         "write":  1013414912,
+                                                         "reads":  65187,
+                                                         "writes":  18945,
+                                                         "queue":  2
+                                                     },
+                                            "qpc_end":  5979468681
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-on-3.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405124063792235,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  42,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  317,
+                                          "SocTempC":  42,
+                                          "BoardTempC":  38,
+                                          "TempSampleAgeMs":  1811
+                                      },
+                      "engine":  {
+                                     "seconds":  10,
+                                     "frames":  508,
+                                     "fps":  51
+                                 },
+                      "enabled":  1
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  42,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  909,
+                                           "SocTempC":  42,
+                                           "BoardTempC":  38,
+                                           "TempSampleAgeMs":  390
+                                       },
+                      "end":  6458426412,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  519124,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14843750
+                                                                }
+                                                            ],
+                                             "qpc_begin":  6000249709,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1231313920,
+                                                          "write":  1017031680,
+                                                          "reads":  65188,
+                                                          "writes":  19015,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  6000850743
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  6021165352
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  6021178959
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  6021188012
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  6021172786
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  6021183444
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  6021158993
+                                                   }
+                                  },
+                      "pid":  3840,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  6020759623,
+                                                      "shown":  false,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  3840,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  524670
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  6024980180,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  3840,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  524670
+                                                  }
+                                              ],
+                      "begin":  6000858687,
+                      "label":  "reuse-ab-off-3",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  529260,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14843750
+                                                               }
+                                                           ],
+                                            "qpc_begin":  6458439387,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1232105472,
+                                                         "write":  1270911488,
+                                                         "reads":  65223,
+                                                         "writes":  23131,
+                                                         "queue":  1
+                                                     },
+                                            "qpc_end":  6459248693
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-off-3.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405124215798568,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  42,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  631,
+                                          "SocTempC":  42,
+                                          "BoardTempC":  38,
+                                          "TempSampleAgeMs":  694
+                                      },
+                      "engine":  {
+                                     "seconds":  19.7,
+                                     "frames":  508,
+                                     "fps":  25.8
+                                 },
+                      "enabled":  0
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  42,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  331,
+                                           "SocTempC":  42,
+                                           "BoardTempC":  38,
+                                           "TempSampleAgeMs":  1448
+                                       },
+                      "end":  6940541663,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  531532,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14843750
+                                                                }
+                                                            ],
+                                             "qpc_begin":  6483445193,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1232207872,
+                                                          "write":  1274663424,
+                                                          "reads":  65227,
+                                                          "writes":  23196,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  6484062737
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  6513284526
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  6513294963
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  6513305744
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  6513290034
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  6513299980
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  6508765302
+                                                   }
+                                  },
+                      "pid":  5896,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  6512591978,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  5896,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  721614
+                                                  }
+                                              ],
+                      "begin":  6484070634,
+                      "label":  "reuse-ab-off-4",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  545516,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  14843750
+                                                               }
+                                                           ],
+                                            "qpc_begin":  6940552934,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1232505344,
+                                                         "write":  1430254080,
+                                                         "reads":  65237,
+                                                         "writes":  25796,
+                                                         "queue":  2
+                                                     },
+                                            "qpc_end":  6941359634
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-off-4.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405124467467726,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  42,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  1017,
+                                          "SocTempC":  42,
+                                          "BoardTempC":  38,
+                                          "TempSampleAgeMs":  1685
+                                      },
+                      "engine":  {
+                                     "seconds":  19.2,
+                                     "frames":  508,
+                                     "fps":  26.4
+                                 },
+                      "enabled":  0
+                  },
+                  {
+                      "power_before":  {
+                                           "Version":  2,
+                                           "IsLite":  1,
+                                           "CpuConfigured":  1,
+                                           "PowerMode":  7,
+                                           "CpuTargetKhz":  1497600,
+                                           "CpuActualKhz":  1497600,
+                                           "CpuBootKhz":  998400,
+                                           "CpuMv":  1120,
+                                           "RamActualKhz":  1600000,
+                                           "GpuPolicyMode":  0,
+                                           "GpuPolicyMinKhz":  460800,
+                                           "GpuPolicyMaxKhz":  460800,
+                                           "GpuReportedKhz":  460800,
+                                           "GpuReportedUv":  800000,
+                                           "GpuStatusWord":  9512468,
+                                           "TempC":  42,
+                                           "TempValid":  1,
+                                           "FanDuty":  51,
+                                           "Flags":  21,
+                                           "CpuPolicyMinKhz":  102000,
+                                           "CpuPolicyMaxKhz":  1581000,
+                                           "CpuRequestedMaxKhz":  1581000,
+                                           "GpuRequestedMaxKhz":  460800,
+                                           "CpuSpeedo":  1630,
+                                           "CpuProcessId":  0,
+                                           "CpuDfllAvailable":  1,
+                                           "CpuDfllActive":  0,
+                                           "CpuLastError":  0,
+                                           "CpuLoadPermille":  0,
+                                           "GpuSampleAgeMs":  571,
+                                           "SocTempC":  42,
+                                           "BoardTempC":  38,
+                                           "TempSampleAgeMs":  250
+                                       },
+                      "end":  7786258184,
+                      "exit":  0,
+                      "storage_before":  {
+                                             "background":  [
+                                                                {
+                                                                    "name":  "SearchIndexer",
+                                                                    "pid":  7476,
+                                                                    "birth":  134405121917976686,
+                                                                    "error":  0,
+                                                                    "read":  3395140,
+                                                                    "write":  1373880,
+                                                                    "other":  546076,
+                                                                    "reads":  865,
+                                                                    "writes":  174,
+                                                                    "cpu100ns":  14843750
+                                                                }
+                                                            ],
+                                             "qpc_begin":  6961890994,
+                                             "disk":  {
+                                                          "method":  "IOCTL_DISK_PERFORMANCE",
+                                                          "path":  "\\\\.\\PhysicalDrive0",
+                                                          "error":  0,
+                                                          "read":  1232509440,
+                                                          "write":  1433879040,
+                                                          "reads":  65238,
+                                                          "writes":  25866,
+                                                          "queue":  0
+                                                      },
+                                             "qpc_end":  6962600666
+                                         },
+                      "modules":  {
+                                      "d3d11.DLL":  {
+                                                        "sha":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+                                                        "path":  "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+                                                        "hash_verified_after_exit":  true,
+                                                        "qpc":  6982713006
+                                                    },
+                                      "tg_d3d_x64.DLL":  {
+                                                             "sha":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  6982771127
+                                                         },
+                                      "tg_nvk_x64.DLL":  {
+                                                             "sha":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                                             "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL",
+                                                             "hash_verified_after_exit":  true,
+                                                             "qpc":  6982781448
+                                                         },
+                                      "TegraGpuD3DVk.dll":  {
+                                                                "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                                                "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                                                "hash_verified_after_exit":  true,
+                                                                "qpc":  6982717429
+                                                            },
+                                      "libvulkan_nouveau.dll":  {
+                                                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                                                    "hash_verified_after_exit":  true,
+                                                                    "qpc":  6982777024
+                                                                },
+                                      "dxgi.DLL":  {
+                                                       "sha":  "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+                                                       "path":  "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+                                                       "hash_verified_after_exit":  true,
+                                                       "qpc":  6982707181
+                                                   }
+                                  },
+                      "pid":  6368,
+                      "visible":  true,
+                      "window_observations":  [
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  6982308818,
+                                                      "shown":  false,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  6368,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  786888
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  6986528794,
+                                                      "shown":  true,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  6368,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  786888
+                                                  },
+                                                  {
+                                                      "width":  640,
+                                                      "qpc":  7748758909,
+                                                      "shown":  false,
+                                                      "height":  360,
+                                                      "dpi":  96,
+                                                      "iconic":  false,
+                                                      "rect_ok":  true,
+                                                      "pid":  6368,
+                                                      "class":  "FTED3D11QUAKE",
+                                                      "handle":  786888
+                                                  }
+                                              ],
+                      "begin":  6962608749,
+                      "label":  "reuse-ab-on-4",
+                      "finished":  true,
+                      "uncapped":  true,
+                      "measurement":  true,
+                      "storage_after":  {
+                                            "background":  [
+                                                               {
+                                                                   "name":  "SearchIndexer",
+                                                                   "pid":  7476,
+                                                                   "birth":  134405121917976686,
+                                                                   "error":  0,
+                                                                   "read":  3395140,
+                                                                   "write":  1373880,
+                                                                   "other":  596958,
+                                                                   "reads":  865,
+                                                                   "writes":  174,
+                                                                   "cpu100ns":  15781250
+                                                               }
+                                                           ],
+                                            "qpc_begin":  7786265421,
+                                            "disk":  {
+                                                         "method":  "IOCTL_DISK_PERFORMANCE",
+                                                         "path":  "\\\\.\\PhysicalDrive0",
+                                                         "error":  0,
+                                                         "read":  1476430336,
+                                                         "write":  1513374208,
+                                                         "reads":  68016,
+                                                         "writes":  27290,
+                                                         "queue":  6
+                                                     },
+                                            "qpc_end":  7787211135
+                                        },
+                      "engine_log_source":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\game\\fte\\reuse-ab-on-4.log",
+                      "complete":  true,
+                      "screenshot":  false,
+                      "identity":  true,
+                      "birth":  134405124716706749,
+                      "qpc_hz":  19200000,
+                      "power_after":  {
+                                          "Version":  2,
+                                          "IsLite":  1,
+                                          "CpuConfigured":  1,
+                                          "PowerMode":  7,
+                                          "CpuTargetKhz":  1497600,
+                                          "CpuActualKhz":  1497600,
+                                          "CpuBootKhz":  998400,
+                                          "CpuMv":  1120,
+                                          "RamActualKhz":  1600000,
+                                          "GpuPolicyMode":  0,
+                                          "GpuPolicyMinKhz":  460800,
+                                          "GpuPolicyMaxKhz":  460800,
+                                          "GpuReportedKhz":  460800,
+                                          "GpuReportedUv":  800000,
+                                          "GpuStatusWord":  9512468,
+                                          "TempC":  42,
+                                          "TempValid":  1,
+                                          "FanDuty":  51,
+                                          "Flags":  21,
+                                          "CpuPolicyMinKhz":  102000,
+                                          "CpuPolicyMaxKhz":  1581000,
+                                          "CpuRequestedMaxKhz":  1581000,
+                                          "GpuRequestedMaxKhz":  460800,
+                                          "CpuSpeedo":  1630,
+                                          "CpuProcessId":  0,
+                                          "CpuDfllAvailable":  1,
+                                          "CpuDfllActive":  0,
+                                          "CpuLastError":  0,
+                                          "CpuLoadPermille":  0,
+                                          "GpuSampleAgeMs":  1283,
+                                          "SocTempC":  42,
+                                          "BoardTempC":  38,
+                                          "TempSampleAgeMs":  1095
+                                      },
+                      "engine":  {
+                                     "seconds":  23.3,
+                                     "frames":  508,
+                                     "fps":  21.8
+                                 },
+                      "enabled":  1
+                  }
+              ]
+}

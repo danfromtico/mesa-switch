@@ -1299,6 +1299,20 @@ void
 vk_cmd_set_dynamic_graphics_state(struct vk_command_buffer *cmd,
                                   const struct vk_dynamic_graphics_state *src);
 
+/** Update cull, winding, polygon mode, depth bias, clamp and clip together.
+ * Preserves pending dirty bits and uses the individual setters' comparisons.
+ */
+void
+vk_cmd_set_rasterization_state(struct vk_command_buffer *cmd,
+                              const struct vk_rasterization_state *src);
+
+#ifdef _WIN32
+VkBool32 VKAPI_CALL vk_cmd_set_tgd3d_depth_stencil_state(
+   VkDevice owner, VkCommandBuffer command, uint32_t size, const void *packet);
+VkBool32 VKAPI_CALL vk_cmd_set_tgd3d_single_blend_state(
+   VkDevice owner, VkCommandBuffer command, uint32_t size, const void *packet);
+#endif
+
 /** Set vertex binding strides on a command buffer
  *
  * This is the dynamic state part of vkCmdBindVertexBuffers2().

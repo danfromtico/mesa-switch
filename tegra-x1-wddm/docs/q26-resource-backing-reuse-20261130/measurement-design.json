@@ -1,0 +1,10 @@
+{
+  "game": "LibreQuakeLite0.09-beta/FTEc781d13 systemD3D11/tgd3d",
+  "rounds": "warmup excluded; off/on,on/off,on/off,off/on, fourpaired samples each",
+  "control": "same candidate binary, perprocess TGD3D_RESOURCE_SLICE_REUSE=0/1",
+  "clocks": "fixed CPU1497600/GPU460800/RAM1600000; dynamicRAMoff and transitioncounter stable",
+  "uncapped": "TGD3D_MAX_FPS=0, game caps/vsync0",
+  "trace": "sparse identity,error,existingtimings,event40 counters. Requirezero loss for fullframeclaims.",
+  "keep": "Correctness and meaningful stable game gain; samefixedclocks, inspect allpairs/tail/IO. A codework reduction alone is notFPS.",
+  "retain_threshold": "Predeclared first pilot: median >=5% and each of four paired gains>=5%; correctness/normalexit/stableclocks, inspecttails/IO. Borderline/noisy result isnotproven gain."
+}

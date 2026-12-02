@@ -1,0 +1,28 @@
+{
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/private-draw.cpp",
+    "sha256": "194c26d513c9a26cb72b1c60dfae16d8d07e7993ef123bf91164a175a34e9038"
+  },
+  "callbacks": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/kmt-bridge.h",
+    "sha256": "5600e9be043d14792327fd62f05bb142a9c2248e5715d6cd4893c2b6555c9579"
+  },
+  "limitations": "Offscreen private driver-device interface fixture, 4x4 uint target, one GM20B queue. No public WOW registry association, no production driver change.",
+  "v1": "Missing runtime monitored-fence callbacks. Device initialization stage 3 failed before drawing.",
+  "v2": "Actual four monitored-fence callbacks implemented; staging had no runtime resource handle. CreateDevice succeeded, staging failed with 88760870 before drawing.",
+  "v3": "Separate live runtime tokens identify the render target and staging allocations. Real GPU draw, copy, flush, map, unmap and teardown.",
+  "raw": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/q10-trace-create1.stdout",
+      "sha256": "c3f28700aef07aca40c6fddcc197500637dd42ffb98e99f8eadac9caf9138c00"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/q10-private-draw-second.stdout",
+      "sha256": "a59f221f9eec18e19ffa8823551bb519dca9e1cb402be94f080a775abe110c25"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/q10-trace-resources3.stdout",
+      "sha256": "54793d6cbbc02ede8ddb53be6aeaf60962c1207c33e8a540198c4340fca4fb0d"
+    }
+  ]
+}

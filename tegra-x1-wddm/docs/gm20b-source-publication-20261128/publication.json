@@ -1,0 +1,475 @@
+{
+  "scope": "Validated source and recorded evidence only; daily components, permanent boot approval and selected baseline are unchanged.",
+  "remote_before": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "validated_code_head": "8aca1834e911a249e44c0118c8879477541b9a53",
+  "commits": [
+    {
+      "commit": "0a6834da81bac7cd19f94b45c72c2e24dcfb1134",
+      "title": "wddm: skip zeroing prefixes overwritten by captured commands",
+      "files": [
+        "tegra-x1-wddm/core/submission.c",
+        "tegra-x1-wddm/core/submission.h",
+        "tegra-x1-wddm/tests/test_core.c",
+        "tegra-x1-wddm/windows/work_queue.c"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "2a5f700172703c8fcf8bf3bd60e8abd78989329c",
+      "title": "nvk/win32: index live primary VAs without resurrecting dead BOs",
+      "files": [
+        "src/nouveau/vulkan/nvkmd/nvkmd.c",
+        "src/nouveau/vulkan/nvkmd/nvkmd.h",
+        "src/nouveau/vulkan/nvkmd/test-mem-registry-host.py",
+        "src/nouveau/vulkan/nvkmd/test-mem-registry.c",
+        "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.c",
+        "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.h",
+        "src/nouveau/vulkan/nvkmd/windows/test-win-memory-index.c",
+        "src/nouveau/vulkan/nvkmd/windows/win_memory_index.h"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "e69e6d0d10d2aff30b07620153556f58b94bdd01",
+      "title": "nvk/win32: build native indirect commands in the final payload",
+      "files": [
+        "src/nouveau/vulkan/meson.build",
+        "src/nouveau/vulkan/nvkmd/windows/build_icd.py",
+        "src/nouveau/vulkan/nvkmd/windows/indirect_payload.h",
+        "src/nouveau/vulkan/nvkmd/windows/kmt_native.c",
+        "src/nouveau/vulkan/nvkmd/windows/kmt_native.h",
+        "src/nouveau/vulkan/nvkmd/windows/native_payload.h",
+        "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows_queue.c",
+        "src/nouveau/vulkan/nvkmd/windows/test-kmt-displayable.c",
+        "src/nouveau/vulkan/nvkmd/windows/test-native-payload.c",
+        "src/nouveau/vulkan/nvkmd/windows/test-win32-sync.c"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "ce7cbcb06fa2e06b689c8c6ed6bf64685519c4fe",
+      "title": "nvk/tests: resolve registry headers in a complete checkout",
+      "files": [
+        "src/nouveau/vulkan/nvkmd/test-mem-registry-host.py"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "062fdab9bf65444ecadb7bbabdc8f6116319b69f",
+      "title": "wddm/docs: record pre-trial restart 107334 on the daily profile",
+      "files": [
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/prior-boot-107334.json",
+        "tegra-x1-wddm/docs/open-faults.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "5055510dcf81cdd2ddd592979ca736b24d3d471d",
+      "title": "wddm: measure submission admission, snapshot and worker stages with opt-in ETW",
+      "files": [
+        "tegra-x1-wddm/tests/test_context_windows.c",
+        "tegra-x1-wddm/windows/command_snapshot.c",
+        "tegra-x1-wddm/windows/diagnostic_events.c",
+        "tegra-x1-wddm/windows/diagnostic_events.h",
+        "tegra-x1-wddm/windows/submit_ddi.c",
+        "tegra-x1-wddm/windows/work_queue.c"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "81ebe9d77fe4886ada064d320ac37653faa0c621",
+      "title": "wddm/tests: use the WDK scalar shared by the host report fixture",
+      "files": [
+        "tegra-x1-wddm/windows/diagnostic_events.h"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "272b2961c53d2a2faddc52205337d491e75f7eee",
+      "title": "tgd3d: trial source-keyed reflection and binary reuse for initial VS and PS",
+      "files": [
+        "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d.h",
+        "src/nouveau/tgd3d/tgd3d_shader.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "7d7fe7a5aaa4267f6a4986385d64277c64f960b4",
+      "title": "tgd3d/tests: provide missing shader fixtures in a full checkout",
+      "files": [
+        "src/nouveau/tgd3d/tests/contracts.cpp",
+        "src/nouveau/tgd3d/tests/native/compute_sources.h",
+        "src/nouveau/tgd3d/tests/native/shader_signature.h"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "2c3bbe9a47fc99071f0b9f8b8cb6644eed672142",
+      "title": "wddm: trial one earlier fence observation per pending interval",
+      "files": [
+        "tegra-x1-wddm/tests/test_worker_windows.c",
+        "tegra-x1-wddm/windows/worker.c"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "5a6e22c4de98bbf52fa5b7336c7d9b617be2cf15",
+      "title": "wddm/docs: record forced-sample color mismatch on the daily baseline",
+      "files": [
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/offscreen-comparisons.json",
+        "tegra-x1-wddm/docs/open-faults.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "2c13076d3899baa83a9e8702537c13b6f306b020",
+      "title": "tgd3d/tests: use the target callback ABI and pointer-sized MPO offsets",
+      "files": [
+        "src/nouveau/tgd3d/tests/ddi11_contracts.cpp"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "title": "util/win32: avoid retrying absent shader cache entries and sorting below quota",
+      "files": [
+        "src/util/disk_cache_win32.c",
+        "src/util/tests/cache_win32_test.c"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "eb55c18b35c5133e7f167cfcdfc1b46149f88d50",
+      "title": "wddm/docs: attribute forced color draws and qualify the historical DWM flush sample",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q1-color-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q1-color-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q1-color-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q1-color-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q1-color-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q1-color-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q2-dwm-flush-20261128/qualification.json",
+        "tegra-x1-wddm/docs/open-faults.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "f3c929774fc54453f8fbab633607963fc426fd04",
+      "title": "wddm/docs: qualify cold EC shader cache lookups and restore the daily profile",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/code-review.json",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q8-ec-shader-20261128/qualification.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "4a3541e8e84b78dc44c7ceb5f4e1c80631f6d22b",
+      "title": "wddm/docs: record interrupted nonstall count trial and verified daily recovery",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/baseline-irq-counts.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/transport-interruption.json",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/unresponsive-110327.json",
+        "tegra-x1-wddm/docs/open-faults.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "27cc59eb95d7aee5496d40ae85ec6ad8cc99edcf",
+      "title": "wddm/docs: qualify cache hit scope and record the game measurement boundary",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q3-irq-20261128/measurement-review.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/collector-pressure.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/measurement-review.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pacing.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q9-win32-hits-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q9-win32-hits-20261128/qualification.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "b1081778ecebca421ebd5f2ac8b4927838b7d216",
+      "title": "Document private WOW D3D11 hardware draw, B0 return and measurement fixtures",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-fastpath-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/code-review.json",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/collector-pressure.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/qualification.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "3fe8203bab84498045914884be3b3c08580d32ad",
+      "title": "Record uncapped x86 and EC game pilots, image identity and daily restoration",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/ec-forwarder-pilot.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pacing-control.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pilot-restoration.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/pilots-111046.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "376e3515bdebbe90586b0d7223daa959b5ec485e",
+      "title": "Qualify timed game observation and pin the daily I386 renderer source",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/daily-source-lineage.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/daily-x86-observer-build.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-observer-review.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-pilots-111402.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/per-frame-build.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "09631df134a198df2fa02db0d45e793dcf08032c",
+      "title": "Qualify paired FTE game results on the actual daily source lineages",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/completion-cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/controlled-restarts.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/daily-source-lineage.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a1.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a2.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-a3.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-b1.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-b2.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/frame-block-daily1.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/paired-game-hardware.json",
+        "tegra-x1-wddm/docs/gm20b-q4-fte-20261128/paired-qualification.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "6c03817a5c48295c18d7c052dee95a2d6a6426e0",
+      "title": "docs: record stock GM20B combination and private I386 rollback tests",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/code-review.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/stock-etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/stock-hardware-results.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "385a645a6b6f59515432ec63f5ba1d550d032e66",
+      "title": "docs: qualify the full GM20B candidate and bound the I386-only result",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/code-review.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/private-x86-game.json",
+        "tegra-x1-wddm/docs/gm20b-q5-combination-20261128/qualification.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "e33a21ebd243d150b650e317483abd312b899f17",
+      "title": "docs: qualify GM20B descriptor allocation and retire the packed texture experiment",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/descriptor-measurement.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/etw-summary.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/layout-qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q7-descriptors-20261128/review-interruptions.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "c85d4deef4613c442e1bcfcf0a0357acbff8d663",
+      "title": "docs: record one-hour GM20B stock trial, physical touch and admission checks",
+      "files": [
+        "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/README.md",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/build.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-0.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-1.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-2.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-3.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-4.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/case-5.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/candidate-trial/system-window.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/cleanup.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/controlled-restart.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/hardware-results.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/qualification.json",
+        "tegra-x1-wddm/docs/gm20b-q11-stability-20261128/system-events.json"
+      ],
+      "kind": "documentation"
+    },
+    {
+      "commit": "87246b8987dfc41053992194b469c36237db9af0",
+      "title": "nvk: bound descriptor set initialization by the last immutable sampler",
+      "files": [
+        "src/nouveau/vulkan/nvk_descriptor_set.c",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.c",
+        "src/nouveau/vulkan/nvk_descriptor_set_layout.h"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "2f1dd571f70fba79a15b2d2f0f70d50c80904011",
+      "title": "tgd3d: reuse validated shader reflection across stages and variants",
+      "files": [
+        "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+      "title": "tgd3d: skip redundant state work and preserve mutable D3D9 invalidation",
+      "files": [
+        "src/nouveau/tgd3d/tests/contracts.cpp",
+        "src/nouveau/tgd3d/tests/device_contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_state.cpp"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "0b8871d02377162aa0e1797e220111a347154bd4",
+      "title": "tgd3d/nvk: batch validated raster state through a device-owned entrypoint",
+      "files": [
+        "src/nouveau/tgd3d/tests/contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d_draw.cpp",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h",
+        "src/nouveau/vulkan/meson.build",
+        "src/nouveau/vulkan/nvk_device.c",
+        "src/nouveau/vulkan/nvk_tgd3d_state.c",
+        "src/nouveau/vulkan/nvk_tgd3d_state.h",
+        "src/nouveau/vulkan/test_tgd3d_state.c",
+        "src/vulkan/runtime/vk_graphics_state.c",
+        "src/vulkan/runtime/vk_graphics_state.h",
+        "src/vulkan/util/vk_internal_exts.h"
+      ],
+      "kind": "code/tests"
+    },
+    {
+      "commit": "8aca1834e911a249e44c0118c8879477541b9a53",
+      "title": "nvk: track common command buffer recording state for private updates",
+      "files": [
+        "src/nouveau/vulkan/nvk_cmd_buffer.c"
+      ],
+      "kind": "code/tests"
+    }
+  ],
+  "qualified_groups": {
+    "initial_13": "../gm20b-fastpath-20261128/README.md",
+    "Q9": "../gm20b-q9-win32-hits-20261128/qualification.json",
+    "Q17": "../gm20b-q7-descriptors-20261128/layout-qualification.json",
+    "Q20": "../gm20b-q20-shader-cache-20261128/qualification.json",
+    "Q24": "../gm20b-q24-state-20261128/qualification.json",
+    "Q21_raster": "../gm20b-q21-packed-state-20261128/raster-qualification.json"
+  },
+  "q17_exact_source_reuse": {
+    "src/nouveau/vulkan/nvk_descriptor_set.c": "9322c0cefd6185c462327f072e1287567c5e0ae292811fabc846a503e168e77d",
+    "src/nouveau/vulkan/nvk_descriptor_set_layout.c": "5396b24e123dbd9d393fead55b15436d509f255edf71690fff45d998971b789b",
+    "src/nouveau/vulkan/nvk_descriptor_set_layout.h": "566418b65ee9e736a7da248aa3038975db228914e5f3645b98b06d9f90bddd5d"
+  },
+  "not_included": [
+    {
+      "item": "Q3 IRQ diagnostic KMD",
+      "state": "blocked after unresponsive trial; only fault evidence is recorded"
+    },
+    {
+      "item": "Q7 packed descriptor experiment",
+      "state": "abandoned after comparison; side-branch implementation is not in this history"
+    },
+    {
+      "item": "Q16 game timing instrumentation",
+      "state": "paused; observation builds are not production source"
+    },
+    {
+      "item": "Q21 depth/stencil and blend",
+      "state": "CPU prototypes measured; no production patch or GPU qualification yet"
+    },
+    {
+      "item": "Q22a/Q22b/Q23a/Q23b",
+      "state": "queued, not implemented"
+    }
+  ],
+  "limits": [
+    "Historical dynamic-clock FTE frame differences do not prove fixed-clock game FPS gains. Q16/Q11 remain paused.",
+    "Q20 warm frontend savings are shader-fixture observations; cold total time has mixed directions.",
+    "Q21 raster reduces 119 to 17 entry calls for the same 17 updates. Its nanosecond result measures receiver CPU cost only.",
+    "A source publication is not a baseline promotion. Existing open faults and previous Q11 admission failures remain recorded."
+  ],
+  "device_restored_boot": 115818,
+  "publication_branch": "refs/heads/tgd3d-vulkan",
+  "force_push": false
+}

@@ -1,0 +1,12 @@
+{
+    "boot":  118295,
+    "data_gate_passed":  true,
+    "source":  "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+    "qualification":  "8e1da9b9d35e3b8ae7bdd6e7133a9c622e70bcbf06f8f7c520bbb019fde47083",
+    "ledger":  "828bff5cbf16f9f36cb494828c3fd25d5768159b15e7cef3a0fb4d089dca721e",
+    "actual_previous_source":  "4b002d5313d149bc4a61f3feccfe82244a187d04",
+    "previous_receipt_unchanged":  "2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b",
+    "live_candidate_acceptance_run":  false,
+    "policy_installed":  false,
+    "permission_changed":  false
+}

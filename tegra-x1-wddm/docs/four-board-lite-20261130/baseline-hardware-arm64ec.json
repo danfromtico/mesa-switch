@@ -1,0 +1,64 @@
+{
+  "client": {
+    "name": "cache-init-arm64ec",
+    "abi": "arm64ec",
+    "pid": 1220,
+    "birth": 134405180462970107,
+    "finished": true,
+    "exit": 0,
+    "identity": true,
+    "output_ok": true,
+    "gpu": 0,
+    "boot": 125161,
+    "desktop": {
+      "dwm": [
+        1400
+      ],
+      "explorer": [
+        5708
+      ]
+    },
+    "expected": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+    },
+    "actual": {
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_d3d_x64.DLL": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_nvk_x64.DLL": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+    },
+    "exe": "C:\\ProgramData\\SwitchWOA\\LiteKmd-5c5842f20745\\interop\\system-fl110-arm64ec.exe",
+    "exe_sha": "7b2e12a8a3d9d5611f60f9b7406cc409fe6db0541a248b57d121e29c1eda1973",
+    "checks": [
+      "requested-feature-level\tb000",
+      "runtime\thardware\tb000",
+      "triangle-readback\t280\t309",
+      "complete\t1"
+    ]
+  },
+  "stdout": "requested-feature-level\tb000\nhardware-adapter\t00000000000061bd\t10de\t12e\t53\nruntime\thardware\tb000\t414f5753\t31304630\t0\t00000000000061bd\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\TegraGpuD3DVk.dll\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\libvulkan_nouveau.dll\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_d3d_x64.DLL\nhardware-module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_nvk_x64.DLL\ntriangle-readback\t280\t309\ncomplete\t1\n",
+  "loaded_kmd": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3"
+  },
+  "desktop_before": {
+    "dwm": [
+      1400
+    ],
+    "explorer": [
+      5708
+    ]
+  },
+  "desktop_after": {
+    "dwm": [
+      1400
+    ],
+    "explorer": [
+      5708
+    ]
+  }
+}

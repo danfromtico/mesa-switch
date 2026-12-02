@@ -1,0 +1,42 @@
+{
+  "exe_sha256": "4683860cd82c5425dc3ccab7c852be41f4dd081a37cd6b11f80dea384dfa5eed",
+  "pid": 924,
+  "modules": [
+    {
+      "sha256": "59f237fa06e955cdefbeeaf9e79b127629336cb941473c2c6d9d04a1e7e30408",
+      "path": "C:\\ProgramData\\SwitchWOA\\NvkPortability-87a1e88e32c\\wsi\\vulkan-1.dll"
+    },
+    {
+      "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-portability-87a1e88e32c\\app\\tg_nvk_arm64.dll"
+    }
+  ],
+  "negative_present_results": 0,
+  "exit_code": 0,
+  "after": {
+    "dwm": [
+      1484
+    ],
+    "code": 0,
+    "boot": 134966,
+    "explorer": [
+      5708
+    ]
+  },
+  "before": {
+    "dwm": [
+      1484
+    ],
+    "record": 135040,
+    "boot": 134966,
+    "explorer": [
+      5708
+    ]
+  },
+  "client_image": true,
+  "presents": 600,
+  "scope": "Native ARM64 Win32 Vulkan WSI, actual presentation returns, logical client capture and clean exit; no physical panel orientation claim",
+  "events": [],
+  "passed": true,
+  "failure": ""
+}

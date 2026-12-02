@@ -1,0 +1,29 @@
+{
+  "source": "9fb6232c1b5f70987915f8059c8a8b86c7e6c625",
+  "builds": {
+    "arm64": {
+      "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/builds/tgd3d-arm64-v1/result.json",
+      "sha256": "2502b9deffe363b1e9b2f06315f77d6c4ac872262866ad62dcd92f0b866dc9d2",
+      "exit_code": 0
+    },
+    "arm64ec": {
+      "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/builds/tgd3d-arm64ec-v1/result.json",
+      "sha256": "37d77618c1dd641e00ee37d9a9ff843522152f997a68996ec7a512a578f66f31",
+      "exit_code": 0
+    },
+    "x86": {
+      "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/builds/tgd3d-x86-v1/result.json",
+      "sha256": "919629ed7ce05487932d82b2a039e4ab7f802122bd6f6de682328c6e0e340812",
+      "exit_code": 0
+    },
+    "arm64x": {
+      "file": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/builds/tgd3d-arm64x-v2/result.json",
+      "sha256": "c75355ff0beb9bf6ab92549d12818bb64995b4270108d9ba1607d522c4f1ccdf",
+      "exit_code": 0
+    }
+  },
+  "signed_index_sha256": "19d1143daec5dc57efcb794b63617cf904f6657ddb7051450c0b29706e06c11d",
+  "native_nvk_rebuilt": false,
+  "kmd_rebuilt": false,
+  "hardware_accepted": false
+}

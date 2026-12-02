@@ -1,0 +1,117 @@
+{
+  "complete_builds": [
+    {
+      "role": "control",
+      "abi": "arm64",
+      "head": "54f372abe614feebad0325b208a5697d4b0b8bd3",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_target_result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/frame-control-arm64-f1/result.json",
+        "sha256": "43c247ecd62ffc54e603ca2b9e8eb0c00c0cedd0d1213e62cfcabc2adef77bd4"
+      },
+      "unsigned_sha256": "926aa9e4cde16b72dfc0ce4655f5c3946aa145b50ac3e1dfd4a9e14fe2d4e304",
+      "signed_sha256": "cd9124a1b8a20283a7b0eb311b90da4ee2917e09323fca37e82f46575620be9f",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-images/control/arm64/pe.txt",
+        "sha256": "c7e8aa80007f49ecc90bf04aaba257ea4edcede34b8951e143c91616df5b8a45"
+      }
+    },
+    {
+      "role": "control",
+      "abi": "arm64ec",
+      "head": "54f372abe614feebad0325b208a5697d4b0b8bd3",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_target_result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/frame-control-arm64ec-f1/result.json",
+        "sha256": "ee58b6f65c979c56614f3bc5732f1c3ef3acc82067e4b66e72fd4e55abdf6a44"
+      },
+      "unsigned_sha256": "947b1f3086a768d3dc0797b9f808cb9626204f155789b94c6f9596e3ed5c5168",
+      "signed_sha256": "27f3ad9a728ff161add40dcfb692cf5122ee6b4d88552bccc434c8d825cc365a",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-images/control/arm64ec/pe.txt",
+        "sha256": "8fdbd1de6fbcd4bb07523121f85e968ea262e459b9b016ccc5974887adf98558"
+      }
+    },
+    {
+      "role": "control",
+      "abi": "x86",
+      "head": "54f372abe614feebad0325b208a5697d4b0b8bd3",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_target_result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/frame-control-x86-f1/result.json",
+        "sha256": "1b0056fe7e0ea4dd3e9b33bfd2b38e53732f23b297eb28bcc28e78c45947997c"
+      },
+      "unsigned_sha256": "6f4b5cfd39f15870f763ae7d3bb38b418eb947804035dba3f03d930cf91ed38b",
+      "signed_sha256": "4ed67bfe792d8dd13eb5bae76998aecc79e95e27b1a26e9a78f018f535ec290a",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-images/control/x86/pe.txt",
+        "sha256": "cc95a8c3f268647d2acd88fb8d4273f5c3aac00327e978ea38b155a37e1ebfa4"
+      }
+    },
+    {
+      "role": "trial",
+      "abi": "arm64",
+      "head": "2ef2db47df235a7f25caf25c8ab1f02d9145bd87",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_target_result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/frame-trial-arm64-f1/result.json",
+        "sha256": "072370b9a7273cd39dede33fe1df417c8a43c1d17624371044e124f47056ad34"
+      },
+      "unsigned_sha256": "a718c8c6acd041bfba17fb1ad18be7b4c4d7895b4aa9632c33c3b6de6e833b57",
+      "signed_sha256": "bb2115619746e0e5e05069de98052ef66d9cb541fc8689686412331587aece70",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-images/trial/arm64/pe.txt",
+        "sha256": "2c5de4de9c7da03035666b8d19d07a21cf3d1dd7baf41749a39ee42eea99e8e2"
+      }
+    },
+    {
+      "role": "trial",
+      "abi": "arm64ec",
+      "head": "2ef2db47df235a7f25caf25c8ab1f02d9145bd87",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_target_result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/frame-trial-arm64ec-f1/result.json",
+        "sha256": "ebc88aefffb44e2d6afecad6adabdba6dc246f28283b0435409332e457433945"
+      },
+      "unsigned_sha256": "d0dceb1e6b9af164972fc6a453a2bfd6453a331e107d31d0e60b5fd7f56d7b25",
+      "signed_sha256": "92a2b5b5a7e6b31bded3517d0e6e9560cd99334584321b16179753aef9b79d7f",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-images/trial/arm64ec/pe.txt",
+        "sha256": "96083298fbc6aabc507da5492b58d1e55ac402f26707e8a7999280658f061f4c"
+      }
+    },
+    {
+      "role": "trial",
+      "abi": "x86",
+      "head": "2ef2db47df235a7f25caf25c8ab1f02d9145bd87",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_target_result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/implementation/frame-trial-x86-f1/result.json",
+        "sha256": "4135d04fba42610733d6c401b41ecbb6e6eb3cee9172af8e4667528c6ddb905a"
+      },
+      "unsigned_sha256": "8a0ed728c1bd3f02bc7865165601fbb2dff92c28561eed7c840fbdcf3c76ef42",
+      "signed_sha256": "f868789bb160c383eac841f6f3cafe61ec043eeddad2b1350b50161de8797bbf",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-images/trial/x86/pe.txt",
+        "sha256": "d13387558a935a4496f2adde0efa1a589916b4e180aabc9fedc63427f5778250"
+      }
+    }
+  ],
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-nvk.zip",
+    "sha256": "11b283e0764482c322be1a5ad593b8bee44e7ce6fc863c4ff5694bf8f9a8dc85"
+  },
+  "full_manifest": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-build.json",
+    "sha256": "64e7102fe3556ad3ec4a409dc5d2404ef514a76d321235a8f4507a15ab021bca"
+  },
+  "pure_windows_controls": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-cpu-provenance.json",
+    "sha256": "23228900865b0606924a255491e6d23436ba048f4d628f3122d99ef7f1ddcacc"
+  },
+  "control_section_differences": {
+    ".buildid": 12
+  },
+  "control_scope": "The twelve previous Windows pass receipts are reused. Only the PE build ID section differs in each of these standalone control executables. The modified WSI translation unit is exercised in real instrumented replays.",
+  "build_log_visibility": "Full logs and commands are located through the result manifest."
+}

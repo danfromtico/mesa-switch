@@ -1,0 +1,220 @@
+{
+  "approval": {
+    "Mode": "Accept",
+    "Approval": "QualifiedPromotion",
+    "Directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+    "Images": "60B362F8C04F115E14AB0E48DB91DA238559ABDF8BC65893B013C4512DFDC181/2F64C6564EA00BA42E8871B082DF4CA986560E5DD88B9EC88F9883042A4AAAFD/3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB",
+    "PersistentNativeBoot": true,
+    "OneUsePermit": false
+  },
+  "installed_policy": {
+    "entry": "C:\\Program Files\\SwitchWOA-GpuBoot\\Native-Boot.ps1",
+    "revision": "81ee1a60d80393c668eec9e94bdfc2ff269abb6107760939b58406a2d393c659",
+    "open_faults": 41,
+    "gpu_permission_modified": false
+  },
+  "before": {
+    "utc": "2026-12-01T06:29:10.9808495Z",
+    "boot": 131085,
+    "code": 0,
+    "sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "inf": "oem9.inf",
+    "uptime": 0,
+    "startGate": 0,
+    "persistent": false,
+    "oneTime": true,
+    "token": 0,
+    "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\nvk_windows_icd.json",
+    "modules": [
+      {
+        "pid": 1432,
+        "proc": "dwm",
+        "start": "2026-12-01T05:44:06.6941707Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "sha": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      },
+      {
+        "pid": 1432,
+        "proc": "dwm",
+        "start": "2026-12-01T05:44:06.6941707Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 1432,
+        "proc": "dwm",
+        "start": "2026-12-01T05:44:06.6941707Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+        "sha": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+      },
+      {
+        "pid": 5780,
+        "proc": "explorer",
+        "start": "2026-12-01T05:44:38.8399338Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "sha": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      },
+      {
+        "pid": 5780,
+        "proc": "explorer",
+        "start": "2026-12-01T05:44:38.8399338Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 5780,
+        "proc": "explorer",
+        "start": "2026-12-01T05:44:38.8399338Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+        "sha": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+      }
+    ],
+    "latest_system": 131156
+  },
+  "after": {
+    "utc": "2026-12-01T06:29:37.8577430Z",
+    "boot": 131085,
+    "code": 0,
+    "sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "inf": "oem9.inf",
+    "uptime": 0,
+    "startGate": 0,
+    "persistent": true,
+    "oneTime": false,
+    "token": null,
+    "dir": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+    "slots": [
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_df73609284a8c79e\\tegragpuno3d.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\nvk_windows_icd.json",
+    "modules": [
+      {
+        "pid": 1432,
+        "proc": "dwm",
+        "start": "2026-12-01T05:44:06.6941707Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "sha": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      },
+      {
+        "pid": 1432,
+        "proc": "dwm",
+        "start": "2026-12-01T05:44:06.6941707Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 1432,
+        "proc": "dwm",
+        "start": "2026-12-01T05:44:06.6941707Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+        "sha": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+      },
+      {
+        "pid": 5780,
+        "proc": "explorer",
+        "start": "2026-12-01T05:44:38.8399338Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "sha": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      },
+      {
+        "pid": 5780,
+        "proc": "explorer",
+        "start": "2026-12-01T05:44:38.8399338Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "pid": 5780,
+        "proc": "explorer",
+        "start": "2026-12-01T05:44:38.8399338Z",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.DLL",
+        "sha": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e"
+      }
+    ],
+    "latest_system": 131156
+  },
+  "accepted": {
+    "schema": 1,
+    "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+      "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+      "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+      "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+      "tg_d3d_arm64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+    },
+    "qualification": "e4906d86439c0adb113508c7b98615b97694f9ece5c15379d8e2863194f1e363",
+    "qualification_sha256": "e4906d86439c0adb113508c7b98615b97694f9ece5c15379d8e2863194f1e363",
+    "boot_record": 131085,
+    "qualification_boot_record": 131085
+  },
+  "accepted_sha256": "2115a998e8163f769929986aa6bde13428d2a30adbf3e0b0ffeda4d62f3fab3d",
+  "previous_accepted": {
+    "schema": 1,
+    "source_commit": "5c5842f20745e3995d96ca5180b9fbe4e08e5178",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+    },
+    "qualification": "8018258f32a5d41b2524648310fa13d191307db87e4d8fe57ee1dbf99935c0dc",
+    "qualification_sha256": "8018258f32a5d41b2524648310fa13d191307db87e4d8fe57ee1dbf99935c0dc",
+    "boot_record": 125161,
+    "qualification_boot_record": 125161
+  },
+  "previous_accepted_sha256": "bc1a7b42dd79cd73f55a5761ad6a9f378caa714651a6c3843d6321889e402242",
+  "peripherals": {
+    "audio": {
+      "sha256": "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+      "version": "1.0.0.11",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0C01\\0",
+      "inf": "oem4.inf",
+      "loaded_path": "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+    },
+    "wifi": {
+      "sha256": "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+      "version": "0.5.8.0",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0D01\\0",
+      "inf": "oem5.inf",
+      "loaded_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+    }
+  },
+  "removed_tasks": [
+    {
+      "state": "Ready",
+      "name": "FourBoardLite-20261130-hardware3"
+    },
+    {
+      "state": "Ready",
+      "name": "FourBoardLite-20261130-foreground3"
+    },
+    {
+      "state": "Ready",
+      "name": "FourBoardLite-20261130-foreground4"
+    }
+  ],
+  "power": "Online",
+  "permanent_boot_tested": false
+}

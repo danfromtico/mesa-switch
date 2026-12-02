@@ -1,0 +1,83 @@
+{
+  "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "reviewed_utc": "2026-11-30T09:11:09.307655+00:00",
+  "reviewer": "this chat, solo per explicit goal; no external agent",
+  "files": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/README.md",
+      "sha256": "845a9beffab9d3aaf6294763bc04eb8cf3ac7d64108d167f380a0be17c3b8e4f"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/contracts.cpp",
+      "sha256": "ddf8210a653a82616f616cd0c488b264d98ebb55a03b85c5cb59988654c475c7"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/frame_pacing_contracts.cpp",
+      "sha256": "a28f1388a59b8f16d2420a84130edad1a4f13f2829353562f2010053c672b92d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/meson.build",
+      "sha256": "bdeeecdef483276adeaab58b303150f23858ccaeef327d21013b7e553de43978"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tests/runtime_contracts.cpp",
+      "sha256": "03d6bac27c42a48a8631a8a1b7c3b2194beac8b88f65de560cccce9a310d2166"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d.h",
+      "sha256": "a347c907ffafed02f1f0d62ff833f2488444657de9d796d72ca10f79f6167aa4"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+      "sha256": "458a532d645daf958d3b7142838ba349151a467821ef4fb00fdaa6d7fc68c2df"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d_frame_pacing.h",
+      "sha256": "86777bf7c766950d0661150c56fc35f735569a30a89442ca8c190f04e5260927"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/src/nouveau/tgd3d/tgd3d_legacy9_device.cpp",
+      "sha256": "71e56908431a77d024513d0f2d04183e61254535b589973650235c7a37397338"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/tegra-x1-wddm/tools/Tgd3d-Run.ps1",
+      "sha256": "ddfb609df38a292b58e8c3e7eac7a8f58f0d9ab0052fe1b3bdfe24d0165a9182"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-present-pacing-20261130/tegra-x1-wddm/tools/tgd3d-run.cmd",
+      "sha256": "5e3239dcc28fadfd58bbed645b191cb97b6868fdc6b6027d5ed6935ece6d6f56"
+    }
+  ],
+  "conclusions": [
+    "No KMD/NVK production changes. Snapshots/resource refs/fence completion/WFI preserved.",
+    "Runtime callback token and result preserved; no sync override; unsupported tearing/MPO zero interval remain rejected.",
+    "Optional setting read per device. Disabled path does not create timer or sleep; enabled limit uses one owned unnamed timer and serializes caller pacing.",
+    "Successful callback precedes pacing; real callback time is included in budget. Need actual sync1 plus fps60 measurement before acceptance.",
+    "Launcher sets child environment only, removes launcher flag, preserves target args/cwd/exit. Existing8 CPU launcher cases qualified.",
+    "CPU parsing/0/30/60/concurrency/long-gap/handle teardown plus prior103 group total passed for each implementation.",
+    "Raw baseline ETW has93lost events; no fulltrace completeness claim. Native game clocks/modules/pixels are independently verified."
+  ],
+  "acceptance_plan": {
+    "window_cases": 15,
+    "client_abis": [
+      "arm64",
+      "x64",
+      "arm64ec"
+    ],
+    "cap_cases": "0/30/60 with sync0; sync1 with0/60, actual launcher",
+    "nominal_cap_bounds": "27..31 forfps30;54..61 forfps60 in this lightweight120frame test; investigate any miss instead of loosening thresholds",
+    "functional_entries": [
+      "arm64",
+      "x64 client EC",
+      "EC client EC",
+      "private x86"
+    ],
+    "game": "same508frame nativeFTE uncapped3warm comparison; actualRAM must match, noSSH whiletiming"
+  },
+  "limits": [
+    "No universal DXVK/Zink limit",
+    "No new tearing support",
+    "No claim of gameFPS improvement",
+    "Same-device swapchains share budget; distinct devices have independent budgets"
+  ]
+}

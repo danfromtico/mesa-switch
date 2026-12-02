@@ -1,0 +1,33 @@
+{
+  "pause_resume": {
+    "orphan_read_outputs": [
+      "boot-native-q24-close-final-4.stdout"
+    ],
+    "prior_controller_handle": 48568,
+    "controller_missing": true,
+    "action": "Resume existing requested transition, without repeating the restart request."
+  },
+  "archive_long_path": {
+    "failed_attempt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/q24-archive-stage.json",
+      "sha256": "0fa6912231e9554c4cf4f6362551ed42c498a346cbf49685642c7a9cab92acfd"
+    },
+    "stderr": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/q24-archive-stage.stderr",
+      "sha256": "e2176f3c2f664536107023eb4d0b077600acd5fa311d408a24e6ee92d06dae3c"
+    },
+    "cause": "PowerShell path resolution failed on a contract shader-cache filename longer than MAX_PATH. Preserve the partial ZIP inside the next whole-stage archive; access files through the wide native API.",
+    "power_and_B0": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/restored-daily.json",
+      "sha256": "aa1989142a430dc394ed1dab3e648aa12f89ae5e31b3f2818d2d35c81e71efed"
+    }
+  },
+  "initial_transport_failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/before-package.json",
+    "sha256": "48d6aa34d3b9407386a3b8badfdca26da32a126fc0361d00e762b85a9f2e27e7"
+  },
+  "retry": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/before2-verified.json",
+    "sha256": "bdf386c3c47294bbb646491b039da538865f60f0c80573ab85c67eade5e61bf8"
+  }
+}

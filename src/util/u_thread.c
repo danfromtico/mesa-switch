@@ -69,6 +69,8 @@ int u_thread_create(thrd_t *thrd, int (*routine)(void *), void *param)
 {
    struct u_thread_param *paramp = malloc(sizeof(*paramp));
    int ret = thrd_error;
+   if (!paramp)
+      return thrd_nomem;
 
    paramp->routine = routine;
    paramp->arg = param;
@@ -100,6 +102,9 @@ int u_thread_create(thrd_t *thrd, int (*routine)(void *), void *param)
 #else
    ret = thrd_create(thrd, thread_routine, paramp);
 #endif
+
+   if (ret != thrd_success)
+      free(paramp);
 
    return ret;
 }
@@ -243,6 +248,7 @@ void util_barrier_destroy(util_barrier *barrier)
 
 bool util_barrier_wait(util_barrier *barrier)
 {
+   bool serial = false;
    mtx_lock(&barrier->mutex);
 
    assert(barrier->waiters < barrier->count);
@@ -255,6 +261,7 @@ bool util_barrier_wait(util_barrier *barrier)
          cnd_wait(&barrier->condvar, &barrier->mutex);
       } while (sequence == barrier->sequence);
    } else {
+      serial = true;
       barrier->waiters = 0;
       barrier->sequence++;
       cnd_broadcast(&barrier->condvar);
@@ -262,7 +269,7 @@ bool util_barrier_wait(util_barrier *barrier)
 
    mtx_unlock(&barrier->mutex);
 
-   return true;
+   return serial;
 }
 
 #endif

@@ -1,0 +1,22 @@
+{
+  "baseline_irq": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/baseline-counts.json",
+    "sha256": "a39f6f02b90c0b2511ae78d3961683618f93ba30659acca91fa3c17181a63f45",
+    "bytes": 10836
+  },
+  "read_only_topology": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/native-topology.json",
+    "sha256": "0cfc8ca8d782a0a68adc326b958152508f824946eee56049975d7bab647910c7",
+    "bytes": 9272
+  },
+  "pulse_observation": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q3-irq-20261128/unresponsive-110327.json",
+    "sha256": "671a88de75f1bf2ad6eacef72126db0ba1f156da01a803ca81162b7aebaaf8af",
+    "bytes": 4264
+  },
+  "return": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q3-irq-20261128/cleanup.json",
+    "sha256": "ebebf17ca5f104d78cc65001269b6454d4fa19c8dd998c66b3bf4b776b990867",
+    "bytes": 2828
+  }
+}

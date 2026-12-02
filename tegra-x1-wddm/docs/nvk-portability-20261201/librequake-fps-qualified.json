@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "boot": 135149,
+  "game": "LibreQuake Lite v0.09-beta / FTEQW x64",
+  "renderer": "D3D11 hardware via ARM64X tgd3d and ARM64EC NVK",
+  "resolution": [
+    640,
+    360
+  ],
+  "vsync": 0,
+  "frame_cap": 0,
+  "method": "q4_lq_e0m1.dem fixed recorded demo, one warmup and two measured runs",
+  "measured_fps": [
+    48.7,
+    50.6
+  ],
+  "mean_logged_fps": 49.65,
+  "rounded_mean_fps": "49.7",
+  "power": "Online",
+  "clock_policy_changed": false,
+  "realtime_etw": false,
+  "performance_comparison": false,
+  "normal_exit": true,
+  "system_events": [],
+  "source_sha256": "c4cc45463c22cf5cf09a85e9e826cc8b039bc991ef42aa69e563aa0c319f235e",
+  "note": "These are average recorded-demo engine FPS values; no instantaneous gameplay or fixed-clock improvement claim."
+}

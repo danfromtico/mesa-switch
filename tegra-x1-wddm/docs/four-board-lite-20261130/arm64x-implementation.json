@@ -1,0 +1,18 @@
+{
+  "sha256": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+  "native_machine": "0xa64e",
+  "ec_machine": "0xa641",
+  "native_exports": {
+    "OpenAdapter": 101040,
+    "OpenAdapter10": 100696,
+    "OpenAdapter10_2": 100884
+  },
+  "ec_exports": {
+    "OpenAdapter": 4493328,
+    "OpenAdapter10": 4493344,
+    "OpenAdapter10_2": 4493360
+  },
+  "forwarder": false,
+  "inspection_sha256": "c7adc64285071bcf287496f6144585edd775ba7d288462dfd9200b2046c6c85f",
+  "artifact": "/Users/rujian/Documents/Codex/switch-four-board-prep-20261130/physical-lite/candidate-287fed4d6edc/umd.dll"
+}

@@ -1,0 +1,709 @@
+{
+    "first_record":  138237,
+    "events":  [
+                   {
+                       "record":  138323,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:45:42.2143250Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e16\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:45:42.2143250Z\u0027/\u003e\u003cEventRecordID\u003e138323\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00273448\u0027 ThreadID=\u00274572\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027HiveNameLength\u0027\u003e85\u003c/Data\u003e\u003cData Name=\u0027HiveName\u0027\u003e\\??\\C:\\ProgramData\\Microsoft\\Provisioning\\Microsoft-Desktop-Provisioning-Sequence.dat\u003c/Data\u003e\u003cData Name=\u0027KeysUpdated\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DirtyPages\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  16
+                   },
+                   {
+                       "record":  138322,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:28:29.8534887Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e1\u003c/EventID\u003e\u003cVersion\u003e4\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e5\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000010\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:28:29.8534887Z\u0027/\u003e\u003cEventRecordID\u003e138322\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274768\u0027 ThreadID=\u00274880\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027NewTime\u0027\u003e2026-12-02T05:28:29.8522176Z\u003c/Data\u003e\u003cData Name=\u0027OldTime\u0027\u003e2026-12-02T05:28:29.8417614Z\u003c/Data\u003e\u003cData Name=\u0027TimeDeltaInMs\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027Reason\u0027\u003e1\u003c/Data\u003e\u003cData Name=\u0027ProcessName\u0027\u003e\\Device\\HarddiskVolume1\\Windows\\System32\\svchost.exe\u003c/Data\u003e\u003cData Name=\u0027ProcessID\u0027\u003e4768\u003c/Data\u003e\u003cData Name=\u0027CmosTime\u0027\u003e2026-12-02T13:28:29.8522176Z\u003c/Data\u003e\u003cData Name=\u0027TimeZoneBias\u0027\u003e-480\u003c/Data\u003e\u003cData Name=\u0027RealTimeIsUniversal\u0027\u003efalse\u003c/Data\u003e\u003cData Name=\u0027SystemInCmosMode\u0027\u003efalse\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  1
+                   },
+                   {
+                       "record":  138321,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:28:29.8534666Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e24\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e11\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000010\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:28:29.8534666Z\u0027/\u003e\u003cEventRecordID\u003e138321\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274768\u0027 ThreadID=\u00274880\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027ExitReason\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027CurrentBias\u0027\u003e-480\u003c/Data\u003e\u003cData Name=\u0027CurrentTimeZoneID\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027TimeZoneInfoCacheUpdated\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027FirstRefresh\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  24
+                   },
+                   {
+                       "record":  138320,
+                       "provider":  "Microsoft-Windows-Time-Service",
+                       "utc":  "2026-12-02T05:28:29.8419495Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Time-Service\u0027 Guid=\u0027{06edcfeb-0fd0-4e53-acca-a6f8bbf81bcb}\u0027/\u003e\u003cEventID\u003e35\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:28:29.8419495Z\u0027/\u003e\u003cEventRecordID\u003e138320\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274768\u0027 ThreadID=\u00274840\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData Name=\u0027TMP_EVENT_TIME_SOURCE_CHOSEN\u0027\u003e\u003cData Name=\u0027TimeSource\u0027\u003etime.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123-\u0026gt;52.231.114.183:123)\u003c/Data\u003e\u003cData Name=\u0027TimeSourceRefId\u0027\u003e3077760820\u003c/Data\u003e\u003cData Name=\u0027CurrentStratumNumber\u0027\u003e5\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  35
+                   },
+                   {
+                       "record":  138319,
+                       "provider":  "Microsoft-Windows-Time-Service",
+                       "utc":  "2026-12-02T05:28:29.8357589Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Time-Service\u0027 Guid=\u0027{06edcfeb-0fd0-4e53-acca-a6f8bbf81bcb}\u0027/\u003e\u003cEventID\u003e37\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:28:29.8357589Z\u0027/\u003e\u003cEventRecordID\u003e138319\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274768\u0027 ThreadID=\u00274840\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData Name=\u0027TMP_EVENT_TIME_SOURCE_REACHABLE\u0027\u003e\u003cData Name=\u0027TimeSource\u0027\u003etime.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123-\u0026gt;52.231.114.183:123)\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  37
+                   },
+                   {
+                       "record":  138318,
+                       "provider":  "Microsoft-Windows-DistributedCOM",
+                       "utc":  "2026-12-02T05:27:43.1492029Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-DistributedCOM\u0027 Guid=\u0027{1B562E86-B7AA-4131-BADC-B6F3A001407E}\u0027 EventSourceName=\u0027DCOM\u0027/\u003e\u003cEventID Qualifiers=\u00270\u0027\u003e10016\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8080000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:43.1492029Z\u0027/\u003e\u003cEventRecordID\u003e138318\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271308\u0027 ThreadID=\u00271348\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027param1\u0027\u003e应用程序-特定\u003c/Data\u003e\u003cData Name=\u0027param2\u0027\u003e本地\u003c/Data\u003e\u003cData Name=\u0027param3\u0027\u003e激活\u003c/Data\u003e\u003cData Name=\u0027param4\u0027\u003e{6B3B8D23-FA8D-40B9-8DBD-B950333E2C52}\u003c/Data\u003e\u003cData Name=\u0027param5\u0027\u003e{4839DDB7-58C2-48F5-8283-E1D1807D0D7D}\u003c/Data\u003e\u003cData Name=\u0027param6\u0027\u003eNT AUTHORITY\u003c/Data\u003e\u003cData Name=\u0027param7\u0027\u003eLOCAL SERVICE\u003c/Data\u003e\u003cData Name=\u0027param8\u0027\u003eS-1-5-19\u003c/Data\u003e\u003cData Name=\u0027param9\u0027\u003eLocalHost (使用 LRPC)\u003c/Data\u003e\u003cData Name=\u0027param10\u0027\u003e不可用\u003c/Data\u003e\u003cData Name=\u0027param11\u0027\u003e不可用\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  10016
+                   },
+                   {
+                       "record":  138317,
+                       "provider":  "Microsoft-Windows-DistributedCOM",
+                       "utc":  "2026-12-02T05:27:43.1203522Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-DistributedCOM\u0027 Guid=\u0027{1B562E86-B7AA-4131-BADC-B6F3A001407E}\u0027 EventSourceName=\u0027DCOM\u0027/\u003e\u003cEventID Qualifiers=\u00270\u0027\u003e10016\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8080000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:43.1203522Z\u0027/\u003e\u003cEventRecordID\u003e138317\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271308\u0027 ThreadID=\u00271804\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027param1\u0027\u003e应用程序-特定\u003c/Data\u003e\u003cData Name=\u0027param2\u0027\u003e本地\u003c/Data\u003e\u003cData Name=\u0027param3\u0027\u003e激活\u003c/Data\u003e\u003cData Name=\u0027param4\u0027\u003e{6B3B8D23-FA8D-40B9-8DBD-B950333E2C52}\u003c/Data\u003e\u003cData Name=\u0027param5\u0027\u003e{4839DDB7-58C2-48F5-8283-E1D1807D0D7D}\u003c/Data\u003e\u003cData Name=\u0027param6\u0027\u003eNT AUTHORITY\u003c/Data\u003e\u003cData Name=\u0027param7\u0027\u003eLOCAL SERVICE\u003c/Data\u003e\u003cData Name=\u0027param8\u0027\u003eS-1-5-19\u003c/Data\u003e\u003cData Name=\u0027param9\u0027\u003eLocalHost (使用 LRPC)\u003c/Data\u003e\u003cData Name=\u0027param10\u0027\u003e不可用\u003c/Data\u003e\u003cData Name=\u0027param11\u0027\u003e不可用\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  10016
+                   },
+                   {
+                       "record":  138316,
+                       "provider":  "Microsoft-Windows-Winlogon",
+                       "utc":  "2026-12-02T05:27:38.0920179Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Winlogon\u0027 Guid=\u0027{dbe9b383-7cf3-4331-91cc-a3cb16a3b538}\u0027/\u003e\u003cEventID\u003e7001\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e1101\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x2000200000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:38.0920179Z\u0027/\u003e\u003cEventRecordID\u003e138316\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027300\u0027 ThreadID=\u00271416\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027TSId\u0027\u003e1\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-21-1903522443-3621736922-2396057999-1001\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  7001
+                   },
+                   {
+                       "record":  138315,
+                       "provider":  "BthMini",
+                       "utc":  "2026-12-02T05:27:09.4368991Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027BthMini\u0027/\u003e\u003cEventID Qualifiers=\u002716389\u0027\u003e18\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x80000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:09.4368991Z\u0027/\u003e\u003cEventRecordID\u003e138315\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u002796\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData\u003e\u003c/Data\u003e\u003cBinary\u003e00000800010000000000000012000540000000000000000000000000000000000000000000000000E000000000000000\u003c/Binary\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  18
+                   },
+                   {
+                       "record":  138314,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7438021Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7438021Z\u0027/\u003e\u003cEventRecordID\u003e138314\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://+:10247/apps/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138313,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7437766Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7437766Z\u0027/\u003e\u003cEventRecordID\u003e138313\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttps://+:443/sra_{BA195980-CD49-458b-9E23-C84EE0ADCD75}/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138312,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7437369Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7437369Z\u0027/\u003e\u003cEventRecordID\u003e138312\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://+:3387/rdp/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138311,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7437065Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7437065Z\u0027/\u003e\u003cEventRecordID\u003e138311\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttps://+:3392/rdp/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138310,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7436789Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7436789Z\u0027/\u003e\u003cEventRecordID\u003e138310\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://+:10246/MDEServer/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138309,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7436379Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7436379Z\u0027/\u003e\u003cEventRecordID\u003e138309\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://+:5985/wsman/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138308,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7435201Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7435201Z\u0027/\u003e\u003cEventRecordID\u003e138308\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://+:47001/wsman/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138307,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7434895Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7434895Z\u0027/\u003e\u003cEventRecordID\u003e138307\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttps://+:5986/wsman/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138306,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7434576Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7434576Z\u0027/\u003e\u003cEventRecordID\u003e138306\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://*:2869/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138305,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7434341Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7434341Z\u0027/\u003e\u003cEventRecordID\u003e138305\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttps://*:5358/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138304,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7434055Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7434055Z\u0027/\u003e\u003cEventRecordID\u003e138304\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://+:80/Temporary_Listen_Addresses/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138303,
+                       "provider":  "Microsoft-Windows-HttpService",
+                       "utc":  "2026-12-02T05:27:07.7433677Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-HttpService\u0027 Guid=\u0027{dd5ef90a-6398-47a4-ad34-4dcecdef795f}\u0027/\u003e\u003cEventID\u003e112\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e3\u003c/Task\u003e\u003cOpcode\u003e121\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000001\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7433677Z\u0027/\u003e\u003cEventRecordID\u003e138303\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Url\u0027\u003ehttp://*:5357/\u003c/Data\u003e\u003cData Name=\u0027ReserveStatus\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ProcessId\u0027\u003e4\u003c/Data\u003e\u003cData Name=\u0027ExecutablePath\u0027\u003e\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-18\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  112
+                   },
+                   {
+                       "record":  138302,
+                       "provider":  "Microsoft-Windows-WLAN-AutoConfig",
+                       "utc":  "2026-12-02T05:27:07.7301330Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-WLAN-AutoConfig\u0027 Guid=\u0027{9580d7dd-0379-4658-9870-d5be7d52d6de}\u0027/\u003e\u003cEventID\u003e4000\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e1\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:07.7301330Z\u0027/\u003e\u003cEventRecordID\u003e138302\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272780\u0027 ThreadID=\u00272816\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  4000
+                   },
+                   {
+                       "record":  138301,
+                       "provider":  "Microsoft-Windows-DHCPv6-Client",
+                       "utc":  "2026-12-02T05:27:02.8197119Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-DHCPv6-Client\u0027 Guid=\u0027{6a1f2b00-6a90-4c38-95a5-5cab3b056778}\u0027/\u003e\u003cEventID\u003e51046\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e62\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.8197119Z\u0027/\u003e\u003cEventRecordID\u003e138301\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272288\u0027 ThreadID=\u00272436\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  51046
+                   },
+                   {
+                       "record":  138300,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:27:02.5235811Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50036\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e68\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.5235811Z\u0027/\u003e\u003cEventRecordID\u003e138300\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272288\u0027 ThreadID=\u00272324\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50036
+                   },
+                   {
+                       "record":  138299,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:27:02.5233908Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50103\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e129\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.5233908Z\u0027/\u003e\u003cEventRecordID\u003e138299\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272288\u0027 ThreadID=\u00272324\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50103
+                   },
+                   {
+                       "record":  138298,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:27:02.5231618Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50036\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e68\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.5231618Z\u0027/\u003e\u003cEventRecordID\u003e138298\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272288\u0027 ThreadID=\u00272324\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50036
+                   },
+                   {
+                       "record":  138297,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:27:01.3426289Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.3426289Z\u0027/\u003e\u003cEventRecordID\u003e138297\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e7\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003ebindflt\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2053-04-04T12:33:09.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138296,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:27:01.2714406Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.2714406Z\u0027/\u003e\u003cEventRecordID\u003e138296\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e6\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003eCldFlt\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2023-05-06T13:56:36.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138295,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:27:01.2711626Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e1\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.2711626Z\u0027/\u003e\u003cEventRecordID\u003e138295\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e6\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003eCldFlt\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2023-05-06T13:56:36.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  1
+                   },
+                   {
+                       "record":  138294,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:27:01.2711404Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.2711404Z\u0027/\u003e\u003cEventRecordID\u003e138294\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e6\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003eCldFlt\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2023-05-06T13:56:36.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138293,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:27:01.0635139Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.0635139Z\u0027/\u003e\u003cEventRecordID\u003e138293\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e5\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003ewcifs\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e1974-05-28T00:02:23.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138292,
+                       "provider":  "Service Control Manager",
+                       "utc":  "2026-12-02T05:27:01.0306488Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Service Control Manager\u0027 Guid=\u0027{555908d1-a6d7-4695-8e1e-26931d2012f4}\u0027 EventSourceName=\u0027Service Control Manager\u0027/\u003e\u003cEventID Qualifiers=\u002749152\u0027\u003e7000\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e2\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8080000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.0306488Z\u0027/\u003e\u003cEventRecordID\u003e138292\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027944\u0027 ThreadID=\u00271836\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027param1\u0027\u003eluafv\u003c/Data\u003e\u003cData Name=\u0027param2\u0027\u003e%%1275\u003c/Data\u003e\u003cBinary\u003e6C0075006100660076000000\u003c/Binary\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  7000
+                   },
+                   {
+                       "record":  138291,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:27:01.0114569Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:01.0114569Z\u0027/\u003e\u003cEventRecordID\u003e138291\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027128\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e3\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003ebfs\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2032-05-23T15:39:25.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138290,
+                       "provider":  "Microsoft-Windows-Directory-Services-SAM",
+                       "utc":  "2026-12-02T05:26:59.3879863Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Directory-Services-SAM\u0027 Guid=\u0027{0d4fdc09-8c27-494a-bda0-505e4fd8adae}\u0027/\u003e\u003cEventID\u003e16983\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.3879863Z\u0027/\u003e\u003cEventRecordID\u003e138290\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData Name=\u0027SAMMSG_AUDIT_LEGACY_PWD_RPC_METHODS_OFF\u0027\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  16983
+                   },
+                   {
+                       "record":  138289,
+                       "provider":  "Microsoft-Windows-Directory-Services-SAM",
+                       "utc":  "2026-12-02T05:26:59.3879726Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Directory-Services-SAM\u0027 Guid=\u0027{0d4fdc09-8c27-494a-bda0-505e4fd8adae}\u0027/\u003e\u003cEventID\u003e16977\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.3879726Z\u0027/\u003e\u003cEventRecordID\u003e138289\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData Name=\u0027SAMMSG_MINPWDLEN_SETTINGS_IN_EFFECT\u0027\u003e\u003cData Name=\u0027MinimumPasswordLength\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027RelaxMinimumPasswordLengthLimits\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027MinimumPasswordLengthAudit\u0027\u003e-1\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  16977
+                   },
+                   {
+                       "record":  138288,
+                       "provider":  "Microsoft-Windows-Directory-Services-SAM",
+                       "utc":  "2026-12-02T05:26:59.3461912Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Directory-Services-SAM\u0027 Guid=\u0027{0d4fdc09-8c27-494a-bda0-505e4fd8adae}\u0027/\u003e\u003cEventID\u003e16962\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.3461912Z\u0027/\u003e\u003cEventRecordID\u003e138288\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData Name=\u0027SAMMSG_RESTRICT_REMOTE_SAM_DEFAULT_SD\u0027\u003e\u003cData Name=\u0027Default SD String:\u0027\u003eO:SYG:SYD:(A;;RC;;;BA)\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  16962
+                   },
+                   {
+                       "record":  138287,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:59.2681012Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.2681012Z\u0027/\u003e\u003cEventRecordID\u003e138287\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003emsv1_0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138286,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:59.2541921Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.2541921Z\u0027/\u003e\u003cEventRecordID\u003e138286\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003esfapm\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138285,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:59.1790826Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.1790826Z\u0027/\u003e\u003cEventRecordID\u003e138285\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003eschannel\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138284,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:59.1546611Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:59.1546611Z\u0027/\u003e\u003cEventRecordID\u003e138284\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003ewdigest\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138283,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.6256757Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.6256757Z\u0027/\u003e\u003cEventRecordID\u003e138283\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003ecloudap\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138282,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.6088663Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.6088663Z\u0027/\u003e\u003cEventRecordID\u003e138282\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003epku2u\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138281,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.5937177Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.5937177Z\u0027/\u003e\u003cEventRecordID\u003e138281\u003c/EventRecordID\u003e\u003cCorrelation ActivityID=\u0027{a1876d64-821d-0000-e66d-87a11d82dd01}\u0027/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003etspkg\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138280,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.5453320Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.5453320Z\u0027/\u003e\u003cEventRecordID\u003e138280\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003emsv1_0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138279,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.4189785Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.4189785Z\u0027/\u003e\u003cEventRecordID\u003e138279\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003ekerberos\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138278,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.3867793Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6155\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.3867793Z\u0027/\u003e\u003cEventRecordID\u003e138278\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027PackageName\u0027\u003enegoexts\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6155
+                   },
+                   {
+                       "record":  138277,
+                       "provider":  "LsaSrv",
+                       "utc":  "2026-12-02T05:26:58.2775936Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027LsaSrv\u0027 Guid=\u0027{199fe037-2b82-40a9-82ac-e1d46c792b99}\u0027/\u003e\u003cEventID\u003e6156\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.2775936Z\u0027/\u003e\u003cEventRecordID\u003e138277\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271048\u0027 ThreadID=\u00271052\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027HardwareChecks\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ADDomainJoin\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027AADDomainJoin\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6156
+                   },
+                   {
+                       "record":  138276,
+                       "provider":  "Microsoft-Windows-Wininit",
+                       "utc":  "2026-12-02T05:26:58.0951091Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Wininit\u0027 Guid=\u0027{206f6dea-d3c5-4d10-bc72-989f03c8b84b}\u0027/\u003e\u003cEventID\u003e15\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e3\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.0951091Z\u0027/\u003e\u003cEventRecordID\u003e138276\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027952\u0027 ThreadID=\u0027956\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  15
+                   },
+                   {
+                       "record":  138275,
+                       "provider":  "Microsoft-Windows-Wininit",
+                       "utc":  "2026-12-02T05:26:58.0950459Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Wininit\u0027 Guid=\u0027{206f6dea-d3c5-4d10-bc72-989f03c8b84b}\u0027/\u003e\u003cEventID\u003e14\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:58.0950459Z\u0027/\u003e\u003cEventRecordID\u003e138275\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027952\u0027 ThreadID=\u0027956\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Config\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IsTestConfig\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IsAutoEnabled\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  14
+                   },
+                   {
+                       "record":  138274,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:26:55.3503807Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e24\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e11\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000010\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:55.3503807Z\u0027/\u003e\u003cEventRecordID\u003e138274\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027112\u0027 ThreadID=\u0027664\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027ExitReason\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027CurrentBias\u0027\u003e-480\u003c/Data\u003e\u003cData Name=\u0027CurrentTimeZoneID\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027TimeZoneInfoCacheUpdated\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027FirstRefresh\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  24
+                   },
+                   {
+                       "record":  138273,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:26:38.0004077Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e24\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e11\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000010\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:38.0004077Z\u0027/\u003e\u003cEventRecordID\u003e138273\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027396\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027ExitReason\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027CurrentBias\u0027\u003e-480\u003c/Data\u003e\u003cData Name=\u0027CurrentTimeZoneID\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027TimeZoneInfoCacheUpdated\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027FirstRefresh\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  24
+                   },
+                   {
+                       "record":  138272,
+                       "provider":  "Microsoft-Windows-Kernel-Power",
+                       "utc":  "2026-12-02T05:26:15.9310920Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Power\u0027 Guid=\u0027{331c3b3a-2005-44c2-ac5e-77220c37d6b4}\u0027/\u003e\u003cEventID\u003e521\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e220\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000404\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:15.9310920Z\u0027/\u003e\u003cEventRecordID\u003e138272\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027344\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027ValidBatteryCount\u0027\u003e1\u003c/Data\u003e\u003cData Name=\u0027ErrorBatteryCount\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027AbandonedBatteryCount\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  521
+                   },
+                   {
+                       "record":  138271,
+                       "provider":  "Microsoft-Windows-Kernel-Processor-Power",
+                       "utc":  "2026-12-02T05:26:11.0980820Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Processor-Power\u0027 Guid=\u0027{0f67e49f-fe51-4e9f-b490-6f2948cc6027}\u0027/\u003e\u003cEventID\u003e55\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e47\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:11.0980820Z\u0027/\u003e\u003cEventRecordID\u003e138271\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Group\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027Number\u0027\u003e3\u003c/Data\u003e\u003cData Name=\u0027IdleStateCount\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IdleImplementation\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027NominalFrequency\u0027\u003e998\u003c/Data\u003e\u003cData Name=\u0027MaximumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumThrottlePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027PerformanceImplementation\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  55
+                   },
+                   {
+                       "record":  138270,
+                       "provider":  "Microsoft-Windows-Kernel-Processor-Power",
+                       "utc":  "2026-12-02T05:26:11.0958355Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Processor-Power\u0027 Guid=\u0027{0f67e49f-fe51-4e9f-b490-6f2948cc6027}\u0027/\u003e\u003cEventID\u003e55\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e47\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:11.0958355Z\u0027/\u003e\u003cEventRecordID\u003e138270\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Group\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027Number\u0027\u003e2\u003c/Data\u003e\u003cData Name=\u0027IdleStateCount\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IdleImplementation\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027NominalFrequency\u0027\u003e998\u003c/Data\u003e\u003cData Name=\u0027MaximumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumThrottlePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027PerformanceImplementation\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  55
+                   },
+                   {
+                       "record":  138269,
+                       "provider":  "Microsoft-Windows-Kernel-Processor-Power",
+                       "utc":  "2026-12-02T05:26:11.0927748Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Processor-Power\u0027 Guid=\u0027{0f67e49f-fe51-4e9f-b490-6f2948cc6027}\u0027/\u003e\u003cEventID\u003e55\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e47\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:11.0927748Z\u0027/\u003e\u003cEventRecordID\u003e138269\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Group\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027Number\u0027\u003e1\u003c/Data\u003e\u003cData Name=\u0027IdleStateCount\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IdleImplementation\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027NominalFrequency\u0027\u003e998\u003c/Data\u003e\u003cData Name=\u0027MaximumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumThrottlePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027PerformanceImplementation\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  55
+                   },
+                   {
+                       "record":  138268,
+                       "provider":  "Microsoft-Windows-Kernel-Processor-Power",
+                       "utc":  "2026-12-02T05:26:11.0905001Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Processor-Power\u0027 Guid=\u0027{0f67e49f-fe51-4e9f-b490-6f2948cc6027}\u0027/\u003e\u003cEventID\u003e55\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e47\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:11.0905001Z\u0027/\u003e\u003cEventRecordID\u003e138268\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027224\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Group\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027Number\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IdleStateCount\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IdleImplementation\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027NominalFrequency\u0027\u003e998\u003c/Data\u003e\u003cData Name=\u0027MaximumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumPerformancePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027MinimumThrottlePercent\u0027\u003e100\u003c/Data\u003e\u003cData Name=\u0027PerformanceImplementation\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  55
+                   },
+                   {
+                       "record":  138267,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:26:10.4947746Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:10.4947746Z\u0027/\u003e\u003cEventRecordID\u003e138267\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e9\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003enpsvctrig\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2000-02-08T21:23:22.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138266,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:26:08.9432285Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:08.9432285Z\u0027/\u003e\u003cEventRecordID\u003e138266\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e9\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003eFileCrypt\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2037-09-08T23:43:09.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138265,
+                       "provider":  "Microsoft-Windows-Ntfs",
+                       "utc":  "2026-12-02T05:26:08.6716151Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Ntfs\u0027 Guid=\u0027{3ff37a1c-a68d-4d6e-8c9b-f79e8b16c482}\u0027/\u003e\u003cEventID\u003e98\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000002\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:08.6716151Z\u0027/\u003e\u003cEventRecordID\u003e138265\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u0027220\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027DriveName\u0027\u003eC:\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003e\\Device\\HarddiskVolume1\u003c/Data\u003e\u003cData Name=\u0027CorruptionActionState\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  98
+                   },
+                   {
+                       "record":  138264,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:26:07.3185438Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:07.3185438Z\u0027/\u003e\u003cEventRecordID\u003e138264\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e3\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003eWof\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2088-09-29T22:22:16.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138263,
+                       "provider":  "Microsoft-Windows-FilterManager",
+                       "utc":  "2026-12-02T05:26:07.3167830Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-FilterManager\u0027 Guid=\u0027{f3c5e28e-63f6-49c7-a204-e48a1bc4b09d}\u0027/\u003e\u003cEventID\u003e6\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:07.3167830Z\u0027/\u003e\u003cEventRecordID\u003e138263\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027FinalStatus\u0027\u003e0x0\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMajor\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027DeviceVersionMinor\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027DeviceNameLength\u0027\u003e8\u003c/Data\u003e\u003cData Name=\u0027DeviceName\u0027\u003eFileInfo\u003c/Data\u003e\u003cData Name=\u0027DeviceTime\u0027\u003e2083-02-15T01:53:55.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6
+                   },
+                   {
+                       "record":  138262,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:26:06.8503079Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e20\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e6\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000010\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8503079Z\u0027/\u003e\u003cEventRecordID\u003e138262\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027UpdateReason\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027EnabledNew\u0027\u003etrue\u003c/Data\u003e\u003cData Name=\u0027CountNew\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027CountOld\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  20
+                   },
+                   {
+                       "record":  138261,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8361669Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e32\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e58\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8361669Z\u0027/\u003e\u003cEventRecordID\u003e138261\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027BitlockerUserInputTime\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  32
+                   },
+                   {
+                       "record":  138260,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8360698Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e18\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e57\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8360698Z\u0027/\u003e\u003cEventRecordID\u003e138260\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027EntryCount\u0027\u003e1\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  18
+                   },
+                   {
+                       "record":  138259,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8358426Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e27\u003c/EventID\u003e\u003cVersion\u003e1\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e33\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8358426Z\u0027/\u003e\u003cEventRecordID\u003e138259\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027BootType\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027LoadOptions\u0027\u003e TESTSIGNING  NOEXECUTE=OPTIN  FVEBOOT=2149076992  NOVGA\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  27
+                   },
+                   {
+                       "record":  138258,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8358399Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e25\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e32\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8358399Z\u0027/\u003e\u003cEventRecordID\u003e138258\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027BootMenuPolicy\u0027\u003e1\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  25
+                   },
+                   {
+                       "record":  138257,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8358371Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e238\u003c/EventID\u003e\u003cVersion\u003e1\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e101\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8358371Z\u0027/\u003e\u003cEventRecordID\u003e138257\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027EfiTimeZoneBias\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027EfiDaylightFlags\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027EfiTime\u0027\u003e2026-11-14T00:00:10.0000000Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  238
+                   },
+                   {
+                       "record":  138256,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8354445Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e20\u003c/EventID\u003e\u003cVersion\u003e1\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e31\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8354445Z\u0027/\u003e\u003cEventRecordID\u003e138256\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027LastShutdownGood\u0027\u003etrue\u003c/Data\u003e\u003cData Name=\u0027LastBootGood\u0027\u003etrue\u003c/Data\u003e\u003cData Name=\u0027LastBootId\u0027\u003e3\u003c/Data\u003e\u003cData Name=\u0027BootStatusPolicy\u0027\u003e2\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  20
+                   },
+                   {
+                       "record":  138255,
+                       "provider":  "Microsoft-Windows-Kernel-Boot",
+                       "utc":  "2026-12-02T05:26:06.8351868Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Boot\u0027 Guid=\u0027{15ca44ff-4d7a-4baa-bba5-0998955e531e}\u0027/\u003e\u003cEventID\u003e153\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e62\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8351868Z\u0027/\u003e\u003cEventRecordID\u003e138255\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027Status\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027EnableDisableReason\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027VsmPolicy\u0027\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  153
+                   },
+                   {
+                       "record":  138254,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:26:06.8343423Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e12\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e1\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000080\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:06.8343423Z\u0027/\u003e\u003cEventRecordID\u003e138254\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00278\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027MajorVersion\u0027\u003e10\u003c/Data\u003e\u003cData Name=\u0027MinorVersion\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027BuildVersion\u0027\u003e22621\u003c/Data\u003e\u003cData Name=\u0027QfeVersion\u0027\u003e2861\u003c/Data\u003e\u003cData Name=\u0027ServiceVersion\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027BootMode\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027StartTime\u0027\u003e2026-12-02T05:26:04.6569538Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  12
+                   },
+                   {
+                       "record":  138253,
+                       "provider":  "Microsoft-Windows-Kernel-General",
+                       "utc":  "2026-12-02T05:26:02.4105566Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-General\u0027 Guid=\u0027{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}\u0027/\u003e\u003cEventID\u003e13\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e2\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000080\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:02.4105566Z\u0027/\u003e\u003cEventRecordID\u003e138253\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00272828\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027StopTime\u0027\u003e2026-12-02T05:26:02.4105529Z\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  13
+                   },
+                   {
+                       "record":  138252,
+                       "provider":  "Microsoft-Windows-Kernel-Power",
+                       "utc":  "2026-12-02T05:26:01.9217511Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Power\u0027 Guid=\u0027{331c3b3a-2005-44c2-ac5e-77220c37d6b4}\u0027/\u003e\u003cEventID\u003e577\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e280\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000000000000004\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:26:01.9217511Z\u0027/\u003e\u003cEventRecordID\u003e138252\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00274\u0027 ThreadID=\u00272828\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027AdaptiveTargetState\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027IsUnattended\u0027\u003efalse\u003c/Data\u003e\u003cData Name=\u0027Status\u0027\u003e279\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  577
+                   },
+                   {
+                       "record":  138251,
+                       "provider":  "Microsoft-Windows-Kernel-Power",
+                       "utc":  "2026-12-02T05:25:59.7712686Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Kernel-Power\u0027 Guid=\u0027{331c3b3a-2005-44c2-ac5e-77220c37d6b4}\u0027/\u003e\u003cEventID\u003e109\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e103\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8000400000000404\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:59.7712686Z\u0027/\u003e\u003cEventRecordID\u003e138251\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027948\u0027 ThreadID=\u0027952\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027ShutdownActionType\u0027\u003e5\u003c/Data\u003e\u003cData Name=\u0027ShutdownEventCode\u0027\u003e0\u003c/Data\u003e\u003cData Name=\u0027ShutdownReason\u0027\u003e5\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  109
+                   },
+                   {
+                       "record":  138250,
+                       "provider":  "Microsoft-Windows-WLAN-AutoConfig",
+                       "utc":  "2026-12-02T05:25:59.7336549Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-WLAN-AutoConfig\u0027 Guid=\u0027{9580d7dd-0379-4658-9870-d5be7d52d6de}\u0027/\u003e\u003cEventID\u003e4001\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e2\u003c/Opcode\u003e\u003cKeywords\u003e0x4000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:59.7336549Z\u0027/\u003e\u003cEventRecordID\u003e138250\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272684\u0027 ThreadID=\u00272756\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  4001
+                   },
+                   {
+                       "record":  138249,
+                       "provider":  "EventLog",
+                       "utc":  "2026-12-02T05:27:02.4932516Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027EventLog\u0027/\u003e\u003cEventID Qualifiers=\u002732768\u0027\u003e6013\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x80000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.4932516Z\u0027/\u003e\u003cEventRecordID\u003e138249\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271956\u0027 ThreadID=\u00272016\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData\u003e\u003c/Data\u003e\u003cData\u003e\u003c/Data\u003e\u003cData\u003e\u003c/Data\u003e\u003cData\u003e\u003c/Data\u003e\u003cData\u003e35\u003c/Data\u003e\u003cData\u003e60\u003c/Data\u003e\u003cData\u003e\u003c/Data\u003e\u003cBinary\u003e31002E003100000030000000570069006E0064006F00770073002000310030002000500072006F000000310030002E0030002E003200320036003300310020004200750069006C0064002000320032003600330031002000200000004D0075006C0074006900700072006F0063006500730073006F007200200046007200650065000000320032003600320031002E006E0069005F00720065006C0065006100730065002E003200320030003500300036002D00310032003500300000003600610065006200630061003100310000004E006F007400200041007600610069006C00610062006C00650000004E006F007400200041007600610069006C00610062006C0065000000310032000000340000003300370038003800000038003000340000004400450053004B0054004F0050002D0035005200430055004B003300470000000000\u003c/Binary\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6013
+                   },
+                   {
+                       "record":  138248,
+                       "provider":  "EventLog",
+                       "utc":  "2026-12-02T05:27:02.4911516Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027EventLog\u0027/\u003e\u003cEventID Qualifiers=\u002732768\u0027\u003e6005\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x80000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.4911516Z\u0027/\u003e\u003cEventRecordID\u003e138248\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271956\u0027 ThreadID=\u00272016\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cBinary\u003eEA070C000300020005001B000200E3010000000000000000\u003c/Binary\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6005
+                   },
+                   {
+                       "record":  138247,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:25:56.2607003Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50037\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e69\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.2607003Z\u0027/\u003e\u003cEventRecordID\u003e138247\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272320\u0027 ThreadID=\u00272340\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027DwordVal\u0027\u003e1\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50037
+                   },
+                   {
+                       "record":  138246,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:25:56.2437265Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50106\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e129\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.2437265Z\u0027/\u003e\u003cEventRecordID\u003e138246\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272320\u0027 ThreadID=\u00272340\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50106
+                   },
+                   {
+                       "record":  138245,
+                       "provider":  "EventLog",
+                       "utc":  "2026-12-02T05:27:02.4699237Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027EventLog\u0027/\u003e\u003cEventID Qualifiers=\u002732768\u0027\u003e6009\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x80000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:27:02.4699237Z\u0027/\u003e\u003cEventRecordID\u003e138245\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271956\u0027 ThreadID=\u00272016\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData\u003e10.00.\u003c/Data\u003e\u003cData\u003e22631\u003c/Data\u003e\u003cData\u003e\u003c/Data\u003e\u003cData\u003eMultiprocessor Free\u003c/Data\u003e\u003cData\u003e0\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6009
+                   },
+                   {
+                       "record":  138244,
+                       "provider":  "Microsoft-Windows-DHCPv6-Client",
+                       "utc":  "2026-12-02T05:25:56.2206419Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-DHCPv6-Client\u0027 Guid=\u0027{6a1f2b00-6a90-4c38-95a5-5cab3b056778}\u0027/\u003e\u003cEventID\u003e51057\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e104\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.2206419Z\u0027/\u003e\u003cEventRecordID\u003e138244\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272320\u0027 ThreadID=\u00272444\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027DwordVal\u0027\u003e1\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  51057
+                   },
+                   {
+                       "record":  138243,
+                       "provider":  "Microsoft-Windows-DHCPv6-Client",
+                       "utc":  "2026-12-02T05:25:56.2206369Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-DHCPv6-Client\u0027 Guid=\u0027{6a1f2b00-6a90-4c38-95a5-5cab3b056778}\u0027/\u003e\u003cEventID\u003e51047\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e63\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.2206369Z\u0027/\u003e\u003cEventRecordID\u003e138243\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272320\u0027 ThreadID=\u00272444\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027DwordVal\u0027\u003e1\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  51047
+                   },
+                   {
+                       "record":  138242,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:25:56.1981152Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50105\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e129\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.1981152Z\u0027/\u003e\u003cEventRecordID\u003e138242\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272320\u0027 ThreadID=\u00272340\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50105
+                   },
+                   {
+                       "record":  138241,
+                       "provider":  "Microsoft-Windows-Dhcp-Client",
+                       "utc":  "2026-12-02T05:25:56.1978153Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Dhcp-Client\u0027 Guid=\u0027{15a7a4f8-0072-4eab-abad-f98a4d666aed}\u0027/\u003e\u003cEventID\u003e50104\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e4\u003c/Task\u003e\u003cOpcode\u003e129\u003c/Opcode\u003e\u003cKeywords\u003e0x2000000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.1978153Z\u0027/\u003e\u003cEventRecordID\u003e138241\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00272320\u0027 ThreadID=\u00272324\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-19\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  50104
+                   },
+                   {
+                       "record":  138240,
+                       "provider":  "Service Control Manager",
+                       "utc":  "2026-12-02T05:25:56.0849230Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Service Control Manager\u0027 Guid=\u0027{555908d1-a6d7-4695-8e1e-26931d2012f4}\u0027 EventSourceName=\u0027Service Control Manager\u0027/\u003e\u003cEventID Qualifiers=\u002749152\u0027\u003e7034\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e2\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8080000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.0849230Z\u0027/\u003e\u003cEventRecordID\u003e138240\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027868\u0027 ThreadID=\u00275724\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027param1\u0027\u003eOpenSSH SSH Server\u003c/Data\u003e\u003cData Name=\u0027param2\u0027\u003e1\u003c/Data\u003e\u003cBinary\u003e73007300680064000000\u003c/Binary\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  7034
+                   },
+                   {
+                       "record":  138239,
+                       "provider":  "EventLog",
+                       "utc":  "2026-12-02T05:25:56.2196301Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027EventLog\u0027/\u003e\u003cEventID Qualifiers=\u002732768\u0027\u003e6006\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x80000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:56.2196301Z\u0027/\u003e\u003cEventRecordID\u003e138239\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271976\u0027 ThreadID=\u00275116\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cBinary\u003e0100000000000000\u003c/Binary\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  6006
+                   },
+                   {
+                       "record":  138238,
+                       "provider":  "Microsoft-Windows-Winlogon",
+                       "utc":  "2026-12-02T05:25:55.6277056Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027Microsoft-Windows-Winlogon\u0027 Guid=\u0027{dbe9b383-7cf3-4331-91cc-a3cb16a3b538}\u0027/\u003e\u003cEventID\u003e7002\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e1102\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x2000200000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:55.6277056Z\u0027/\u003e\u003cEventRecordID\u003e138238\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u00271016\u0027 ThreadID=\u00271376\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-18\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027TSId\u0027\u003e1\u003c/Data\u003e\u003cData Name=\u0027UserSid\u0027\u003eS-1-5-21-1903522443-3621736922-2396057999-1001\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  7002
+                   },
+                   {
+                       "record":  138237,
+                       "provider":  "User32",
+                       "utc":  "2026-12-02T05:25:48.7385106Z",
+                       "xml":  "\u003cEvent xmlns=\u0027http://schemas.microsoft.com/win/2004/08/events/event\u0027\u003e\u003cSystem\u003e\u003cProvider Name=\u0027User32\u0027 Guid=\u0027{b0aa8734-56f7-41cc-b2f4-de228e98b946}\u0027 EventSourceName=\u0027User32\u0027/\u003e\u003cEventID Qualifiers=\u002732768\u0027\u003e1074\u003c/EventID\u003e\u003cVersion\u003e0\u003c/Version\u003e\u003cLevel\u003e4\u003c/Level\u003e\u003cTask\u003e0\u003c/Task\u003e\u003cOpcode\u003e0\u003c/Opcode\u003e\u003cKeywords\u003e0x8080000000000000\u003c/Keywords\u003e\u003cTimeCreated SystemTime=\u00272026-12-02T05:25:48.7385106Z\u0027/\u003e\u003cEventRecordID\u003e138237\u003c/EventRecordID\u003e\u003cCorrelation/\u003e\u003cExecution ProcessID=\u0027880\u0027 ThreadID=\u0027896\u0027/\u003e\u003cChannel\u003eSystem\u003c/Channel\u003e\u003cComputer\u003eDESKTOP-5RCUK3G\u003c/Computer\u003e\u003cSecurity UserID=\u0027S-1-5-21-1903522443-3621736922-2396057999-1001\u0027/\u003e\u003c/System\u003e\u003cEventData\u003e\u003cData Name=\u0027param1\u0027\u003eC:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G)\u003c/Data\u003e\u003cData Name=\u0027param2\u0027\u003eDESKTOP-5RCUK3G\u003c/Data\u003e\u003cData Name=\u0027param3\u0027\u003e没有找到这个原因的标题\u003c/Data\u003e\u003cData Name=\u0027param4\u0027\u003e0x81000000\u003c/Data\u003e\u003cData Name=\u0027param5\u0027\u003e重启\u003c/Data\u003e\u003cData Name=\u0027param6\u0027\u003eModern DDI retirement candidate: one-use original5ad and integrated UMD\u003c/Data\u003e\u003cData Name=\u0027param7\u0027\u003eDESKTOP-5RCUK3G\\ruje\u003c/Data\u003e\u003c/EventData\u003e\u003c/Event\u003e",
+                       "id":  1074
+                   }
+               ],
+    "last_record":  138323,
+    "owned_processes":  [
+
+                        ],
+    "webgl_started":  false,
+    "power":  "Online",
+    "state":  {
+                  "utc":  "2026-12-02T05:59:16.0767887Z",
+                  "boot":  138254,
+                  "code":  0,
+                  "kmd":  "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+                  "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5",
+                  "permanent":  false,
+                  "one_time":  true,
+                  "token":  0,
+                  "hardware_status":  0,
+                  "start_gate":  0,
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_84ee88d6b9e84304\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_84ee88d6b9e84304\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\nvk_windows_icd.json",
+                  "last_system":  138323,
+                  "loaded_kmd":  {
+                                     "kernel_reported_path":  "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+                                     "path":  "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+                                     "sha256":  "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f"
+                                 },
+                  "modules":  [
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\Windows\\system32\\D3D10Warp.dll",
+                                      "pid":  1424,
+                                      "sha256":  "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                      "pid":  1424,
+                                      "sha256":  "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+                                      "pid":  1424,
+                                      "sha256":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.DLL",
+                                      "pid":  1424,
+                                      "sha256":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                      "pid":  6116,
+                                      "sha256":  "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+                                      "process":  "explorer"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+                                      "pid":  6116,
+                                      "sha256":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                      "process":  "explorer"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.DLL",
+                                      "pid":  6116,
+                                      "sha256":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                                      "process":  "explorer"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+                                      "pid":  6116,
+                                      "sha256":  "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+                                      "process":  "explorer"
+                                  }
+                              ],
+                  "dwm":  [
+                              1424
+                          ],
+                  "explorer":  [
+                                   6116
+                               ]
+              }
+}

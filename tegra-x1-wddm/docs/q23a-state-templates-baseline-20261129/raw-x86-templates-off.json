@@ -1,0 +1,36 @@
+{
+    "name":  "x86-templates-off",
+    "abi":  "x86",
+    "pid":  7336,
+    "birth":  134404662038624291,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  120276,
+    "desktop":  {
+                    "dwm":  [
+                                1488
+                            ],
+                    "explorer":  [
+                                     5752
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\TegraGpuD3DVk.dll":  "4dc7501d177bbfed714eb9f63d915dd1afd0fe147e2008465748c08289f7d92d",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\libvulkan_nouveau.dll":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\TegraGpuD3DVk.dll":  "4dc7501d177bbfed714eb9f63d915dd1afd0fe147e2008465748c08289f7d92d",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\replacement\\x86\\libvulkan_nouveau.dll":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ23ADepthBlend-20261129\\interop\\state-template-private-x86.exe",
+    "exe_sha":  "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+    "checks":  [
+                   "x86 immutable depth/blend objects, live reference and rebound",
+                   "verified pixels 16/16",
+                   "umd-adapter-close 00000000",
+                   "kernel-adapter-close 00000000"
+               ]
+}

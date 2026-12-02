@@ -1,0 +1,24 @@
+{
+  "boot": 138341,
+  "source": "9fb6232c1b5f70987915f8059c8a8b86c7e6c625",
+  "cases": {
+    "arm64": {
+      "exit": 0,
+      "pass_lines": 121,
+      "sha256": "ad36a1c7aeb83c222311c557faeaf858baf4c7c0b771e3bd68f4996570ccf270"
+    },
+    "arm64ec": {
+      "exit": 0,
+      "pass_lines": 121,
+      "sha256": "e4c768a903ff8299500ed793f354c2d0b01f4d54a9654d473a6a446f9eaac393"
+    },
+    "x86": {
+      "exit": 0,
+      "pass_lines": 121,
+      "sha256": "f58823c8ef771ac42bf677984a93eaaad27d683be26f62e74f23b124bc986caa"
+    }
+  },
+  "hardware": false,
+  "passed": true,
+  "raw_sha256": "dcac6e1697ce8d808dc47fe0fc63dcd4de1028d2507956a30cf86df38b92e72c"
+}

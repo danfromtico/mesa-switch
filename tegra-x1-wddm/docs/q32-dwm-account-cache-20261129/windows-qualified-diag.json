@@ -1,0 +1,91 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "summary": [
+    {
+      "abi": "arm64",
+      "name": "tgd3d-contracts.exe",
+      "exit": 0,
+      "pass_lines": 101
+    },
+    {
+      "abi": "arm64",
+      "name": "test-win32-disk-cache.exe",
+      "exit": 0,
+      "pass_lines": 3
+    },
+    {
+      "abi": "arm64",
+      "name": "test-win32-aligned-cache.exe",
+      "exit": 0,
+      "pass_lines": 1
+    },
+    {
+      "abi": "arm64",
+      "name": "test-win32-account-cache.exe",
+      "exit": 0,
+      "pass_lines": 7
+    },
+    {
+      "abi": "arm64ec",
+      "name": "tgd3d-contracts.exe",
+      "exit": 0,
+      "pass_lines": 101
+    },
+    {
+      "abi": "arm64ec",
+      "name": "test-win32-disk-cache.exe",
+      "exit": 0,
+      "pass_lines": 3
+    },
+    {
+      "abi": "arm64ec",
+      "name": "test-win32-aligned-cache.exe",
+      "exit": 0,
+      "pass_lines": 1
+    },
+    {
+      "abi": "arm64ec",
+      "name": "test-win32-account-cache.exe",
+      "exit": 0,
+      "pass_lines": 7
+    },
+    {
+      "abi": "x86",
+      "name": "tgd3d-contracts.exe",
+      "exit": 0,
+      "pass_lines": 101
+    },
+    {
+      "abi": "x86",
+      "name": "test-win32-disk-cache.exe",
+      "exit": 0,
+      "pass_lines": 3
+    },
+    {
+      "abi": "x86",
+      "name": "test-win32-aligned-cache.exe",
+      "exit": 0,
+      "pass_lines": 1
+    },
+    {
+      "abi": "x86",
+      "name": "test-win32-account-cache.exe",
+      "exit": 0,
+      "pass_lines": 7
+    }
+  ],
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/cpu-results.json",
+    "sha256": "cade5423cac0017da8caf37e6129510cbfe6738f01a7eb95ccd244b5f5f1821c"
+  },
+  "trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/cpu-init.etl",
+    "sha256": "6da9bc362628db497f2cbe8387073666e4b6e0e8cd75191246b644aef94edb7f"
+  },
+  "trace_decode": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/cpu-init.jsonl",
+    "sha256": "df69e8a9029b9990dd35cdc66be64cedfc8fda20a7ce8c015127bf7ea610c136"
+  },
+  "trace_info": "rc=0 clock=1 hz=19200000 matched=815 invalid=0 events_lost=0 buffers_lost=0\n",
+  "driver_changes": false
+}

@@ -38,12 +38,12 @@ impl MemStream {
             ) {
                 return Err(io::Error::last_os_error());
             }
-            if bindings::u_memstream_flush(&mut stream_impl.stream) != 0 {
-                return Err(io::Error::last_os_error());
-            }
         }
 
-        Ok(Self(stream_impl))
+        // Own the open file before a fallible flush so Drop also runs on error.
+        let mut stream = Self(stream_impl);
+        stream.flush()?;
+        Ok(stream)
     }
 
     // Safety: caller must ensure that inner is not moved through the returned

@@ -1,0 +1,64 @@
+{
+  "files": {
+    "lib/Baseline-Promotion.ps1": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1",
+      "sha256": "c4ca89798265b9a5ce2b7a9b513cc34af196b6e62d3e83d326cfa1e90700eafc"
+    },
+    "lib/Baseline-Device.ps1": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/tools/tgd3d-default/Baseline-Device.ps1",
+      "sha256": "2daa42faea42a2be4913738b8d97aed138b718a558eaa99ee8e538bb6351d74c"
+    },
+    "lib/Test-LegacyPredecessor.ps1": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/tools/tgd3d-default/tests/Test-LegacyPredecessor.ps1",
+      "sha256": "99cc5da99dc146f1123528db2f96e4484cf35f8e5a4b34ab6428f253fbdcf5f4"
+    },
+    "lib/Test-BaselinePromotion.ps1": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/tools/tgd3d-default/tests/Test-BaselinePromotion.ps1",
+      "sha256": "f3e2467cb28447465c0cadd487e0de6c481060d8c906641fee6360d1f594aed5"
+    },
+    "docs/graphics-baseline.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/graphics-baseline.json",
+      "sha256": "da71e83d85eec362debc68f07b66cf50bf00e8a4ef83ce45724846f0e55bc112"
+    },
+    "docs/open-faults.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/open-faults.json",
+      "sha256": "e23bb0abac4408d0c930563611e6c3d6e3f2cda8aa550624e1e7e230af3e25d5"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/baseline-x64.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/baseline-x64.json",
+      "sha256": "990241e6eac96116e20342ae24a9907464b57b878460b3b593a1a5b2a06c3d2d"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/qualification.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/qualification.json",
+      "sha256": "7ae14146116579392eb5dbfd07a5a404f629403c7719fb9b12063f5c98f40487"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/baseline-arm64.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/baseline-arm64.json",
+      "sha256": "f3abcaa25b28b59f711f9fbcd4fa55645861fdc3f32a31bee9bfcf4378ef1567"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/original-reference-raw.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/original-reference-raw.json",
+      "sha256": "f2671fb996984b13a98bfb9e18366f7836f8cda43f9dbace29f06bb1dd0cba1d"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/original-accepted-receipt.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/original-accepted-receipt.json",
+      "sha256": "2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/baseline-arm64ec.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/baseline-arm64ec.json",
+      "sha256": "64758985bc8f0f0d8108962c97aebdb581de3321c2e4aee1f80066107e3a88c6"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/original-reference-summary.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/original-reference-summary.json",
+      "sha256": "2a3810e6b4b65380c59c2a824cdf424b1170544a2fdd1c2d2b0f65e1f4a1a1e7"
+    },
+    "docs/gm20b-mainline-baseline-20261129/legacy-b0/original-full-report.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/legacy-b0/original-full-report.json",
+      "sha256": "c986696fb7422b7a3200c3190bf4bd911fb8e6e0e739e2da8b5bdaf0ab0a5bbf"
+    }
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/retry-1/policy-contracts.zip",
+    "sha256": "ff632da34000fc83a092652bb0d0cc96f2df12671c5079e293cee30c102b2f68"
+  }
+}

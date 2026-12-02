@@ -1,0 +1,347 @@
+{
+  "status": "done",
+  "source": {
+    "parent": "2f1dd571f70fba79a15b2d2f0f70d50c80904011",
+    "head": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+    "worktree": "/Users/rujian/Documents/Codex/switch-gm20b-queue-integration-20261128",
+    "original_head": "25f2f9f9ad538413e1a06beb3b3b51ab6d70d4c2",
+    "patch_sha256": "fcf69b70dcda016192322e71de8521e12f3c52b2a642a8fb9bc0d6d49b89f034",
+    "verified_files": {
+      "src/nouveau/tgd3d/tests/contracts.cpp": "08abcb0b613fdbad90f71607dac5e8ba7bfb119a16f59fe5de5a1a4782b87eb2",
+      "src/nouveau/tgd3d/tests/device_contracts.cpp": "705a0d101d89849dfded7263af964a381cdccff0da5e01852c7927c14276b13b",
+      "src/nouveau/tgd3d/tgd3d_draw.cpp": "2b8c11be93eab7b44eda9230128eacaae9b862c66e1035df02d1fc329c3e9d11",
+      "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "94c8abc472c357a9ee31211a80f1664b3abd507afdf904da4fbfeefb5fe28eb5",
+      "src/nouveau/tgd3d/tgd3d_state.cpp": "5658a3ca8f15c70d3865b13353785e85ca37a4733c755bdc6c7d27b40ecdaec3"
+    },
+    "source_delivery_sha256": "d4f416aa96b0521fa82c51528fd28dce16993d6e78c51f853676df193cd55ddc",
+    "three_side_commits": [
+      "e35fa579fd618a2ac3a12d4618039d26d8c2a5f1 tgd3d: avoid invalidating identical immutable state bindings",
+      "93b1a32ec92387ec7af569e608f1b099f8ac0d46 tgd3d: skip clean binding scans and index vertex slots with a bit mask",
+      "25f2f9f9ad538413e1a06beb3b3b51ab6d70d4c2 tgd3d: invalidate mutable D3D9 state at its setter"
+    ],
+    "dirty": false
+  },
+  "mainline": {
+    "head": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+    "parent": "2f1dd571f70fba79a15b2d2f0f70d50c80904011",
+    "output": "Updating 2f1dd571f70..186abccb4a9\nFast-forward\n src/nouveau/tgd3d/tests/contracts.cpp        | 128 ++++++++++++++++++++++++++-\n src/nouveau/tgd3d/tests/device_contracts.cpp |  17 ++++\n src/nouveau/tgd3d/tgd3d_draw.cpp             |  13 ++-\n src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp     |   6 ++\n src/nouveau/tgd3d/tgd3d_state.cpp            |  23 ++++-\n 5 files changed, 180 insertions(+), 7 deletions(-)",
+    "functional": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/functional-graphics1.json",
+      "sha256": "5f10bb8f8f517f9b27f905b041494deeb0e806a721c278fae5b48bd40aca33ce"
+    },
+    "mainline": "perf/measure-next-20261128",
+    "remote_push": false
+  },
+  "full_builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "commit": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+        "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "working_tree": ""
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64/build-result.json",
+        "sha256": "1e05727c284f13bd6a676f659c4981516c5021adeacbcf9c37da66cf883e38f5"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64/tg_d3d_arm64.dll",
+        "sha256": "016b7229734bf485415c6d4fd9eb115c95ef79e8118183de0f4f8ce541b0624e"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64/signed-tg_d3d_arm64.dll",
+        "sha256": "adad478dabce7eaec3d279e19af200284794645b6363cdaaf3ca1f3dd3d5e7fc"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64/tgd3d-contracts.exe",
+        "sha256": "740322880d913e8e8bf6ca96ed0acd00e0c8ada45138844547db5fd8c6b63f03"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64/pe.txt",
+        "sha256": "f781d35b8f15a1e88b575aa9e204b61ef6c9161b24b18e95126955888d3e45dc"
+      },
+      "toolchain": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/BUILD.md",
+        "sha256": "78f9796ad04400a569449716ef65d377f8a328434a5f4784988dafdcf046b347"
+      }
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "commit": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+        "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "working_tree": ""
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64ec/build-result.json",
+        "sha256": "04530fd7e2cc544740619054f26fda2be4bd31b0e519695931bda2a06f85a7b8"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64ec/tg_d3d_x64.dll",
+        "sha256": "ed0b27a87aacccf5d42acc29932d4866c8c40a171166b35fd308bfceee215f43"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64ec/signed-tg_d3d_x64.dll",
+        "sha256": "ec4e36e6eab51a8e4e2e51989229af402040c71848c431a3c281b2d3b614c0fd"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64ec/tgd3d-contracts.exe",
+        "sha256": "434e9f52cf9c1650aa959a24792e8230cfee44a4282fb4d73dc65190d4732769"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-arm64ec/pe.txt",
+        "sha256": "34492b8a9a4814865f45af10c772d323f8edde5c155f0444081c00d477553eae"
+      },
+      "toolchain": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/BUILD.md",
+        "sha256": "78f9796ad04400a569449716ef65d377f8a328434a5f4784988dafdcf046b347"
+      }
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "commit": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+        "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "working_tree": ""
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-x86/build-result.json",
+        "sha256": "3aed01543ce9150177d53ff7aefe2af67f78cf08fd7e6de9fd3a79965431ddb2"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-x86/TegraGpuD3DVk.dll",
+        "sha256": "bf630144a112ba2f5c83e4066b1f0d25441d8ffe959360f3ff81ad3b8e842ee8"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-x86/signed-TegraGpuD3DVk.dll",
+        "sha256": "529811e20f50274d54070249c37f962984f44628391892683b8d30e31c9d25dc"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-x86/tgd3d-contracts.exe",
+        "sha256": "e106eeb12a0cabe857e3b1057e542f0091b1be0923b634fc258e6b60bd7b4d2a"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/umd-integrated-x86/pe.txt",
+        "sha256": "bd6f487ae7e9845a89a4fd112bc73a5a0b227a4bbe9a1a03d75358976f679189"
+      },
+      "toolchain": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/BUILD.md",
+        "sha256": "78f9796ad04400a569449716ef65d377f8a328434a5f4784988dafdcf046b347"
+      }
+    }
+  },
+  "windows_contracts": {
+    "commit": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+    "before": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/before-verified.json",
+      "sha256": "bdf386c3c47294bbb646491b039da538865f60f0c80573ab85c67eade5e61bf8"
+    },
+    "unbound": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/unbound-package.stdout",
+      "sha256": "8fe966e17ec0cb4d29c27717d454b9c4690c9b48482882731b1fd27a185330ef"
+    },
+    "windows_contracts": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/windows-contracts.stdout",
+      "sha256": "aa4940a38895909b39573ca4f672c7f55b2aa45d511b7475ab477c44eebc5979"
+    },
+    "passes": {
+      "arm64": 89,
+      "arm64ec": 89,
+      "x86": 89
+    },
+    "runtime": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/runtime-integrated.json",
+      "sha256": "c3438c00f1861c90110ffddd9f7a490ac32b3e0f675e3857a2c4fe123121a748"
+    },
+    "slots": {
+      "dir": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ24-20261128\\trial-integrated",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "ec4e36e6eab51a8e4e2e51989229af402040c71848c431a3c281b2d3b614c0fd",
+        "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+        "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+        "tg_d3d_arm64.dll": "adad478dabce7eaec3d279e19af200284794645b6363cdaaf3ca1f3dd3d5e7fc"
+      },
+      "private_path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ24-20261128\\integrated\\replacement\\x86\\libvulkan_nouveau.dll",
+      "private_x86": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+    },
+    "original_power": {
+      "Utc": "2026-11-29T04:56:49.9494592Z",
+      "Power": {
+        "Version": 2,
+        "IsLite": 1,
+        "CpuConfigured": 1,
+        "PowerMode": 1,
+        "CpuTargetKhz": 816000,
+        "CpuActualKhz": 815800,
+        "CpuBootKhz": 998400,
+        "CpuMv": 1025,
+        "RamActualKhz": 1331200,
+        "GpuPolicyMode": 1,
+        "GpuPolicyMinKhz": 76800,
+        "GpuPolicyMaxKhz": 537600,
+        "GpuReportedKhz": 76800,
+        "GpuReportedUv": 590000,
+        "GpuStatusWord": 146417153,
+        "TempC": 38,
+        "TempValid": 1,
+        "FanDuty": 51,
+        "Flags": 20,
+        "CpuPolicyMinKhz": 102000,
+        "CpuPolicyMaxKhz": 1581000,
+        "CpuRequestedMaxKhz": 1581000,
+        "GpuRequestedMaxKhz": 537600,
+        "CpuSpeedo": 1630,
+        "CpuProcessId": 0,
+        "CpuDfllAvailable": 1,
+        "CpuDfllActive": 1,
+        "CpuLastError": 0,
+        "CpuLoadPermille": 437,
+        "GpuSampleAgeMs": 500,
+        "SocTempC": 38,
+        "BoardTempC": 37,
+        "TempSampleAgeMs": 1933
+      }
+    },
+    "boot": 114595
+  },
+  "hardware": {
+    "boot": 114768,
+    "commit": "186abccb4a9787f5362f045fd553e3cc1cf64009",
+    "count": 5,
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "ec4e36e6eab51a8e4e2e51989229af402040c71848c431a3c281b2d3b614c0fd",
+      "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+      "tg_d3d_arm64.dll": "adad478dabce7eaec3d279e19af200284794645b6363cdaaf3ca1f3dd3d5e7fc"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/hardware-graphics1.zip",
+      "sha256": "a00272381e68d74ddf221e3b429e0aca151c9b92b6fdd68485c75d5e0173d52a"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/observed-graphics1/hardware.json",
+      "sha256": "7d68bb4ad208bb41d9b8c12a6d9b98f93739e169c3ac86b88445d8e3b8554e94"
+    },
+    "terminal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/terminal-graphics1.json",
+      "sha256": "ffff811c3b04eb0a1f0aa4557a2a8fcd5fcdac9530f9e083b877726a9c678e05"
+    }
+  },
+  "host_control": {
+    "state-rebind-host.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/state-rebind-host.json",
+      "sha256": "9dcb81bbb152bd30b64c1c89c00402c8b6291056e121cf50b028b797a32aa0d5"
+    },
+    "vertex-emission-host.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/vertex-emission-host.json",
+      "sha256": "1553fc4024f6a7f25667c83ffe24070c5b7de06151d338fdb78d6eddbdb71cf9"
+    },
+    "legacy-state-host.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/legacy-state-host.json",
+      "sha256": "caa5d5c6f368c8efd5042cc5e6181bf5fe176943c3dbdf82f838c532179b21e0"
+    },
+    "delivery.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/delivery.json",
+      "sha256": "d4f416aa96b0521fa82c51528fd28dce16993d6e78c51f853676df193cd55ddc"
+    }
+  },
+  "restored": {
+    "after": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/after-verified.json",
+      "sha256": "f3b8e5a0be0e584144e6190b3514caba096b0c73f836868d496ee8c4d02fe488"
+    },
+    "before": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/before-verified.json",
+      "sha256": "bdf386c3c47294bbb646491b039da538865f60f0c80573ab85c67eade5e61bf8"
+    },
+    "power": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/restored-power.stdout",
+      "sha256": "22368e709b38c9ee27bba4d1e318a53a65a69b0638b8767718d715906b5811d8"
+    },
+    "original_power": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/unbound-package.stdout",
+      "sha256": "8fe966e17ec0cb4d29c27717d454b9c4690c9b48482882731b1fd27a185330ef"
+    },
+    "boot": 114945,
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+      "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+      "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+    }
+  },
+  "cleanup": {
+    "boot": 114945,
+    "original": {
+      "boot": 114945,
+      "code": 0,
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+      "inf": "oem53.inf",
+      "components": 8,
+      "package_files": 101,
+      "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+      "utc": "2026-11-29T05:10:59.0442620Z",
+      "power": {
+        "BatteryStatus": 2,
+        "EstimatedChargeRemaining": 89
+      },
+      "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+      "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+    },
+    "daily_components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+      "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+      "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+    },
+    "whole_stage": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/whole-stage-archived.json",
+      "sha256": "49f44bf57020bcb208c1b77866c71b6abc7067622405666f890107d8a6f3f645"
+    },
+    "retired_tasks": 1,
+    "removed_oems": [],
+    "state": {
+      "boot": 114945,
+      "gpu": 0,
+      "inf": "oem53.inf",
+      "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "permanent": true,
+      "one_time": false,
+      "loader": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+      "private": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+      "remaining": [
+        "q24-retire-owned.ps1"
+      ],
+      "archive_present": false
+    },
+    "final_stage": {
+      "root": false,
+      "archive": false
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q24/q24-retire-owned.stdout",
+      "sha256": "d1b5a91b612adc18bb67053656489da926a31419205f0235ba449f65b94c27cf"
+    }
+  },
+  "conclusion": "减少重复状态工作，FPS 未测",
+  "next": "Q21 rasterizer packed dynamic state"
+}

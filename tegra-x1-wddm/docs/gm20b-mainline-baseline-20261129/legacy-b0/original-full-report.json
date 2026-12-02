@@ -1,0 +1,562 @@
+{
+  "decision": "recommend exact full stock combination for Q11; no isolated I386 promotion",
+  "source": [
+    {
+      "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+      "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+    },
+    {
+      "tree": "7206688e37bbab55ef4949b397844e9167a51cc2",
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799"
+    },
+    {
+      "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+      "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+    }
+  ],
+  "stock": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+    "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+    "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+  },
+  "private_nvk": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+  "private_tgd3d": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33",
+  "package": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/retained-combination.zip",
+    "sha256": "bba31cd0bb1c454aee90afd3752da52c66b439a0cb15af588e8ab45184d077b1"
+  },
+  "cases": {
+    "cpu_core": 56,
+    "cpu_additional": 6,
+    "gpu": 10,
+    "poll_controls": 4,
+    "serial_draws": 96
+  },
+  "recommendations": [
+    {
+      "item": "R1",
+      "decision": "保留在完整组合中",
+      "scope": "已验证被覆盖命令前缀的快照和失败控制。游戏没有记录每包清零工作量。"
+    },
+    {
+      "item": "R3",
+      "decision": "保留在完整组合中",
+      "scope": "所有 NVK ABI 验证零引用、对象代际及地图计数。实际游戏没有把单项 VA 查找换算成帧率。"
+    },
+    {
+      "item": "R2",
+      "decision": "保留在完整组合中",
+      "scope": "真实 DXVK 间接绘图、索引、dispatch、SO 和边界测试通过。这个 D3D9 场景没有单独归属 native indirect 的帧。"
+    },
+    {
+      "item": "首次 pending 250 µs 回读",
+      "decision": "随正式组合进入 Q11，单项留在已验证的串行 Vulkan 范围",
+      "scope": "早读仍检查原 marker。此次有 48 个可归属的完成包，单项性能的历史关 ETW 组每 ABI 4 个位置。"
+    },
+    {
+      "item": "初始 VS/PS 暖缓存",
+      "decision": "保留默认关闭的显式 opt-in，放弃 EC 冷默认开启",
+      "scope": "Q8 的额外冷查找有实测成本，成功暖验证保留；生产包的开关两态均经过功能测试。"
+    },
+    {
+      "item": "Win32 缓存",
+      "decision": "保留明确缺失快速路径和预算内省排序，取消命中加速主张",
+      "scope": "Q9 的成功命中不具备稳定方向；原微测和真实 GPU 缓存持久性检查保留。"
+    },
+    {
+      "item": "只更新私有 x86 NVK",
+      "decision": "暂不单独晋升",
+      "scope": "同一日用 KMD 的四组八对中位改善 2.411、2.805、3.593、2.805 ms/帧，低于 3.839 ms 门槛。"
+    }
+  ],
+  "full_game": {
+    "x64": {
+      "noise_mad_ms": 1.2795275590551185,
+      "directions": {
+        "B1_minus_mean_A1_A2": {
+          "paired_ms_per_frame": [
+            -7.972440944881889,
+            32.97244094488188,
+            9.4488188976378,
+            -8.169291338582674,
+            -8.956692913385822,
+            -8.661417322834637,
+            -5.511811023622052,
+            -8.661417322834652
+          ],
+          "distribution": {
+            "n": 8,
+            "median": -8.070866141732282,
+            "p95": 32.97244094488188,
+            "maximum": 32.97244094488188,
+            "minimum": -8.956692913385822
+          },
+          "direction_improved": 6,
+          "worst_regression": 32.97244094488188,
+          "keep_threshold_met": false,
+          "game_median_no_regression_over_mad": true
+        },
+        "mean_B1_B2_minus_A2": {
+          "paired_ms_per_frame": [
+            -3.6417322834645702,
+            18.110236220472444,
+            5.511811023622045,
+            -3.0511811023622073,
+            -3.2480314960629926,
+            -3.740157480314963,
+            -3.444881889763785,
+            -4.822834645669289
+          ],
+          "distribution": {
+            "n": 8,
+            "median": -3.3464566929133888,
+            "p95": 18.110236220472444,
+            "maximum": 18.110236220472444,
+            "minimum": -4.822834645669289
+          },
+          "direction_improved": 6,
+          "worst_regression": 18.110236220472444,
+          "keep_threshold_met": false,
+          "game_median_no_regression_over_mad": true
+        },
+        "B2_minus_mean_A2_A3": {
+          "paired_ms_per_frame": [
+            1.0826771653543332,
+            2.0669291338582667,
+            2.0669291338582667,
+            0.8858267716535408,
+            0.4921259842519703,
+            1.3779527559055111,
+            2.3622047244094517,
+            0.39370078740157766
+          ],
+          "distribution": {
+            "n": 8,
+            "median": 1.2303149606299222,
+            "p95": 2.3622047244094517,
+            "maximum": 2.3622047244094517,
+            "minimum": 0.39370078740157766
+          },
+          "direction_improved": 0,
+          "worst_regression": 2.3622047244094517,
+          "keep_threshold_met": false,
+          "game_median_no_regression_over_mad": true
+        }
+      }
+    },
+    "x86": {
+      "noise_mad_ms": 0.3937007874015741,
+      "directions": {
+        "B1_minus_mean_A1_A2": {
+          "paired_ms_per_frame": [
+            -10.137795275590548,
+            -9.84251968503937,
+            -10.137795275590555,
+            -10.629921259842519,
+            -10.728346456692918,
+            -9.84251968503937,
+            -9.74409448818897,
+            -9.251968503937015
+          ],
+          "distribution": {
+            "n": 8,
+            "median": -9.99015748031496,
+            "p95": -9.251968503937015,
+            "maximum": -9.251968503937015,
+            "minimum": -10.728346456692918
+          },
+          "direction_improved": 8,
+          "worst_regression": 0,
+          "keep_threshold_met": true,
+          "game_median_no_regression_over_mad": true
+        },
+        "mean_B1_B2_minus_A2": {
+          "paired_ms_per_frame": [
+            -6.1023622047244075,
+            -6.69291338582677,
+            -7.283464566929133,
+            -6.496062992125985,
+            -7.677165354330711,
+            -7.086614173228341,
+            -4.330708661417319,
+            -5.807086614173237
+          ],
+          "distribution": {
+            "n": 8,
+            "median": -6.594488188976378,
+            "p95": -4.330708661417319,
+            "maximum": -4.330708661417319,
+            "minimum": -7.677165354330711
+          },
+          "direction_improved": 8,
+          "worst_regression": 0,
+          "keep_threshold_met": true,
+          "game_median_no_regression_over_mad": true
+        },
+        "B2_minus_mean_A2_A3": {
+          "paired_ms_per_frame": [
+            -2.6574803149606225,
+            -4.035433070866148,
+            -3.6417322834645702,
+            -3.2480314960629926,
+            -2.559055118110237,
+            -3.740157480314963,
+            0.09842519685039264,
+            -3.2480314960629926
+          ],
+          "distribution": {
+            "n": 8,
+            "median": -3.2480314960629926,
+            "p95": 0.09842519685039264,
+            "maximum": 0.09842519685039264,
+            "minimum": -4.035433070866148
+          },
+          "direction_improved": 7,
+          "worst_regression": 0.09842519685039264,
+          "keep_threshold_met": true,
+          "game_median_no_regression_over_mad": true
+        }
+      }
+    }
+  },
+  "private_only_game": {
+    "boot": 112813,
+    "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "measurement_icds": {
+      "A": {
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\daily-x86\\libvulkan_nouveau.dll",
+        "sha": "761f1eb64ecdd7cade8c81abee17be17072fb5b57fbab52d3a10d928a1cbc153",
+        "source": "70f0e7245e7ef40c1ced3430f37adf051910615a",
+        "stock": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      },
+      "B": {
+        "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\frame-observer\\trial\\x86\\libvulkan_nouveau.dll",
+        "sha": "f868789bb160c383eac841f6f3cafe61ec043eeddad2b1350b50161de8797bbf",
+        "source": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+        "stock": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0"
+      }
+    },
+    "frames": 24384,
+    "wsi_presents": 24624,
+    "warmups": 2,
+    "timed": 48,
+    "noise_MAD_ms": 1.2795275590551185,
+    "keep_threshold_3MAD_ms": 3.8385826771653555,
+    "directions": {
+      "forward_1": {
+        "paired_ms": [
+          -29.330708661417326,
+          -2.7559055118110223,
+          -0.7874015748031482,
+          -0.09842519685038553,
+          -1.2795275590551256,
+          -2.0669291338582667,
+          -4.330708661417319,
+          -3.6417322834645702
+        ],
+        "ms_distribution": {
+          "minimum": -29.330708661417326,
+          "median": -2.4114173228346445,
+          "p95": -0.09842519685038553,
+          "max": -0.09842519685038553,
+          "n": 8
+        },
+        "paired_FTE_fps": [
+          8.699999999999996,
+          1.5,
+          0.44999999999999574,
+          0.05000000000000071,
+          0.6999999999999993,
+          1.0500000000000007,
+          2.4499999999999993,
+          1.8999999999999986
+        ],
+        "fps_distribution": {
+          "minimum": 0.05000000000000071,
+          "median": 1.2750000000000004,
+          "p95": 8.699999999999996,
+          "max": 8.699999999999996,
+          "n": 8
+        },
+        "improved": 8,
+        "worst_regression_ms": 0,
+        "worst_observed": {
+          "slot": 3,
+          "labels": [
+            "q5-measure1-03-1-a",
+            "q5-measure1-03-2-b",
+            "q5-measure1-03-3-a"
+          ],
+          "B_minus_A_ms": -0.09842519685038553
+        },
+        "keep": false,
+        "nonregression": true
+      },
+      "reverse_1": {
+        "paired_ms": [
+          -51.082677165354326,
+          -3.2480314960629926,
+          -3.1496062992126,
+          0.39370078740157766,
+          -1.7716535433070888,
+          -2.4606299212598373,
+          -4.724409448818896,
+          -1.6732283464566962
+        ],
+        "ms_distribution": {
+          "minimum": -51.082677165354326,
+          "median": -2.8051181102362186,
+          "p95": 0.39370078740157766,
+          "max": 0.39370078740157766,
+          "n": 8
+        },
+        "paired_FTE_fps": [
+          13.249999999999996,
+          1.7000000000000028,
+          1.75,
+          -0.15000000000000213,
+          0.9499999999999993,
+          1.3000000000000007,
+          2.6999999999999993,
+          0.8999999999999986
+        ],
+        "fps_distribution": {
+          "minimum": -0.15000000000000213,
+          "median": 1.5000000000000018,
+          "p95": 13.249999999999996,
+          "max": 13.249999999999996,
+          "n": 8
+        },
+        "improved": 7,
+        "worst_regression_ms": 0.39370078740157766,
+        "worst_observed": {
+          "slot": 3,
+          "labels": [
+            "q5-measure1-03-0-b",
+            "q5-measure1-03-1-a",
+            "q5-measure1-03-2-b"
+          ],
+          "B_minus_A_ms": 0.39370078740157766
+        },
+        "keep": false,
+        "nonregression": true
+      },
+      "forward_2": {
+        "paired_ms": [
+          -25.49212598425197,
+          -0.4921259842519703,
+          -4.035433070866141,
+          -3.149606299212593,
+          -2.3622047244094517,
+          -1.968503937007874,
+          -10.334645669291334,
+          -4.1338582677165405
+        ],
+        "ms_distribution": {
+          "minimum": -25.49212598425197,
+          "median": -3.592519685039367,
+          "p95": -0.4921259842519703,
+          "max": -0.4921259842519703,
+          "n": 8
+        },
+        "paired_FTE_fps": [
+          6.550000000000001,
+          0.25000000000000355,
+          2.25,
+          1.5999999999999979,
+          1.2999999999999972,
+          1.0,
+          4.849999999999998,
+          2.0500000000000007
+        ],
+        "fps_distribution": {
+          "minimum": 0.25000000000000355,
+          "median": 1.8249999999999993,
+          "p95": 6.550000000000001,
+          "max": 6.550000000000001,
+          "n": 8
+        },
+        "improved": 8,
+        "worst_regression_ms": 0,
+        "worst_observed": {
+          "slot": 1,
+          "labels": [
+            "q5-measure1-01-3-a",
+            "q5-measure1-01-4-b",
+            "q5-measure1-01-5-a"
+          ],
+          "B_minus_A_ms": -0.4921259842519703
+        },
+        "keep": false,
+        "nonregression": true
+      },
+      "reverse_2": {
+        "paired_ms": [
+          -2.7559055118110223,
+          -0.7874015748031482,
+          -4.527559055118118,
+          -1.7716535433070817,
+          -0.9842519685039335,
+          -2.854330708661415,
+          -14.960629921259837,
+          -5.118110236220474
+        ],
+        "ms_distribution": {
+          "minimum": -14.960629921259837,
+          "median": -2.8051181102362186,
+          "p95": -0.7874015748031482,
+          "max": -0.7874015748031482,
+          "n": 8
+        },
+        "paired_FTE_fps": [
+          1.5,
+          0.45000000000000284,
+          2.5500000000000007,
+          0.8999999999999986,
+          0.5500000000000007,
+          1.4499999999999993,
+          6.449999999999999,
+          2.5500000000000007
+        ],
+        "fps_distribution": {
+          "minimum": 0.45000000000000284,
+          "median": 1.4749999999999996,
+          "p95": 6.449999999999999,
+          "max": 6.449999999999999,
+          "n": 8
+        },
+        "improved": 8,
+        "worst_regression_ms": 0,
+        "worst_observed": {
+          "slot": 1,
+          "labels": [
+            "q5-measure1-01-2-b",
+            "q5-measure1-01-3-a",
+            "q5-measure1-01-4-b"
+          ],
+          "B_minus_A_ms": -0.7874015748031482
+        },
+        "keep": false,
+        "nonregression": true
+      }
+    },
+    "noise_AAA": [
+      47.34251968503936,
+      -1.673228346456689,
+      1.4763779527559038,
+      0.2952755905511779,
+      -0.09842519685039264,
+      1.673228346456689,
+      -5.216535433070867,
+      2.4606299212598444
+    ],
+    "lost": {
+      "events_lost": 0,
+      "buffers_lost": 0
+    },
+    "policy": [
+      [
+        1,
+        102000,
+        1581000,
+        1,
+        76800,
+        537600,
+        537600
+      ]
+    ],
+    "censoring": {
+      "scheduled_timed": 48,
+      "actual_timed": 48,
+      "warmup_excluded": 2,
+      "missing_or_censored_frame_rows": 0,
+      "known_source": "every recorded chain has explicit availability, 508 engine frames and a normal process exit"
+    },
+    "cache": {
+      "A": {
+        "files": 61,
+        "bytes": 3553224,
+        "initial_files": 0
+      },
+      "B": {
+        "files": 61,
+        "bytes": 3553224,
+        "initial_files": 0
+      }
+    },
+    "desktop": {
+      "width": 1280,
+      "height": 720,
+      "orientation": 1,
+      "bpp": 32,
+      "hz": 60,
+      "x": 0,
+      "y": 0,
+      "flags": 0,
+      "fields": 544997536
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/private-game-paired-measure1.json",
+      "sha256": "8daa975018d7ee5d9df5f26d2c42e3b9b1b36a453b8fde1a3f6b9641706f442a"
+    }
+  },
+  "limitations": [
+    "The full measured x86 package cleared all three balanced brackets. x64 meets the game median non-regression rule, with an unresolved +32.972 ms/frame worst first-bracket slot and no universal FPS claim.",
+    "The matched diagnostic game ICDs suppress the producer limiter and instrument fence/GDI/DwmFlush on both arms. Actual stock PT images and genuine loaded modules were validated independently. The isolated I386 assay uses different ETW provider scope from Q4, so no cross-protocol component subtraction.",
+    "Private I386 alone has favorable medians and does not reach three times its own noise floor. The retained combination is the only proposed Q11 runtime. First read alone has four historical trace-off pairs on a timing KMD, with no eight-pair B0 game attribution. Shader warm opt-in remains disabled by default. Cache hit speed is not established.",
+    "Prior daily authorization remains the owner-selected B0. Its legacy qualification_sha256 is a PE digest. Fresh B0 controls exist on boot 112813. The new device presentation qualification must pass the repository open-fault checks and physical Q11 observation.",
+    "The forced-sample B0 defect (Q1) and the separate non-stall count trial hang (Q3) remain recorded. This trial did not test all historical presentation fault scenarios."
+  ],
+  "hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-functional-qualified.json",
+    "sha256": "efd4fe9e3daa2a6ff29e174f5187e43c71b73d274040fbd0a35014b82389da7c"
+  },
+  "stock_regression": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-poll-loader-qualification.json",
+    "sha256": "c0c00fa779d9b14de93e4ab95f126d76faed3ed99c3b959dad5bf927e305777f"
+  },
+  "signed_x86_rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/stock-x86-b0-qualified.json",
+    "sha256": "3ae9f7291524ef4010d142e4d40a4d9a0e4e62ce6c2bc92a10cf4a3af08436f1"
+  },
+  "original_reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/daily-reference-after-measure1-qualified.json",
+    "sha256": "2a3810e6b4b65380c59c2a824cdf424b1170544a2fdd1c2d2b0f65e1f4a1a1e7"
+  },
+  "policy_inputs": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/presentation-registration-inputs.json",
+    "sha256": "ad34d8fd105100a42a563f0639558ecfed1c09efb3791d60b7012ad4d6850509"
+  },
+  "intact_reference_snapshots": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/policy-input-snapshots.json",
+    "sha256": "34e2a09c918eaeb8cfabfe9ebe3224891f2cf354c0b54cb73c02cc0fa893b9a7"
+  },
+  "rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/after-verified.json",
+    "sha256": "32b326930711200dc64069fdea70479774558269b141cae8a1e78e64215a2635"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/q5-cleanup-qualified.json",
+    "sha256": "d58854f5f64aa8eb54759166c8f62ba66c1c5f3c48161b2501bd98436e6935f1"
+  },
+  "game_disabled_caps": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/scene.json",
+    "sha256": "985a30a8ffb02c97098303af041b0e0f4ed4745eef998d847a8c7ba2477cb92a"
+  },
+  "functional_gates": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q5-combination-20261128/code-review.json",
+    "sha256": "986de1b1e1c34fa89e960038422106b5ebaf2b61cab8ed8ce3ddc49c01d120d9"
+  },
+  "default_settings": {
+    "shader_shortcut": "off unless TGD3D_GRAPHICS_SHADER_SHORTCUT is selected",
+    "early_poll": "in the candidate KMD only; unchanged daily KMD selected",
+    "cache": "in candidate NVK/UMD implementations only",
+    "game_only_measurement_icds": "excluded"
+  },
+  "durable_runtime_selected": false
+}

@@ -851,7 +851,7 @@ nvk_descriptor_set_create(struct nvk_device *dev,
 
    struct nvk_descriptor_writer w;
    nvk_descriptor_writer_init_set(pdev, &w, set);
-   for (uint32_t b = 0; b < layout->binding_count; b++) {
+   for (uint32_t b = 0; b < layout->immutable_sampler_binding_end; b++) {
       if (layout->binding[b].type != VK_DESCRIPTOR_TYPE_SAMPLER &&
           layout->binding[b].type != VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
          continue;

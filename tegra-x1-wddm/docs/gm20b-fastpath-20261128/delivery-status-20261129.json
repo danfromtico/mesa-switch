@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-29T23:43:00.546043+00:00",
+  "runtime_source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "runtime_tree": "26042304e5da0eff815b42027cce73204fb98ff2",
+  "entry": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md",
+  "current_manifest": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/CURRENT_MANIFEST.json",
+  "manifest_hash_receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q12/manifest-qualified.json",
+  "historical_documents": {
+    "superseded": 10,
+    "frozen_bodies_preserved": true,
+    "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q12/superseded-documents.json"
+  },
+  "new_runtime_delta": {
+    "date": "2026-11-29T23:38:59.026237+00:00",
+    "base": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+    "target": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+    "patch": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q12/runtime-3e133bf4-to-8a1b363c.patch",
+      "sha256": "6c410b3c7d1ffc8717b1a920d696962c4a43323b82c5c3df6bce8fa6caf48465",
+      "bytes": 3134535
+    },
+    "applied_tree": "26042304e5da0eff815b42027cce73204fb98ff2",
+    "expected_tree": "26042304e5da0eff815b42027cce73204fb98ff2",
+    "scope": "Only new delta after the already accepted13-patch batch. Applied to isolated Git index, not reference trees or live worktree; previous13 patch tests not repeated."
+  },
+  "current_link_check": {
+    "documents": 13,
+    "links": 215,
+    "missing": 0,
+    "invalid_line_bounds": 0,
+    "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q12/current-links.json"
+  },
+  "accepted_old_batch": {
+    "repeated": false,
+    "reason": "Latest user instruction accepts previous13 patches/builds/device tests/restoration and says not to repeat or rewrite their summary report.",
+    "original_etl_and_reference_validation_reused": true,
+    "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q12/reuse-boundaries.json"
+  },
+  "publication_scope": "Documentation and indexes only. No new driver or device change. Current manifest resolves final Git HEAD after this publication to avoid self-referential hashes.",
+  "next": "Complete current docs publication, then Q25–Q30 expanded user goal: Q1–Q19 gaps, native tgd3d games/FL11_1, DXVK, Zink and independent stencil export. Old fixed scope completion does not finish new goal."
+}

@@ -1,0 +1,26 @@
+{
+  "fixture": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/scene.json",
+    "sha256": "985a30a8ffb02c97098303af041b0e0f4ed4745eef998d847a8c7ba2477cb92a"
+  },
+  "production_controls": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q16/q16-profiles.json",
+    "sha256": "150beb3d344fa160f9b70edec76e01dc13d2b967c2b75440416eec3f7c6a725e"
+  },
+  "sampling_target": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q16/q16-clock-build.json",
+    "sha256": "4ffee1b726c1b4f536452b1ceb7e8b2ba24c9f24d6e9514594a2bea249536553"
+  },
+  "sampling_control": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q16/q16-sampling-control.json",
+    "sha256": "10cd545aa20d22286730cabdcc4de8e973fad5c55a5badbbfa23e15943e329f2"
+  },
+  "boot_protocol": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q16/protocol.json",
+    "sha256": "4f8e22dc70acb8843f555c54ae737eea05fed93f98bef538cc8944f49ffa490d"
+  },
+  "staged": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q16/q16-stage-verified.json",
+    "sha256": "8623a32568ab017af85c9663ba23163f8de879e95fd40b57fdd2e95b3e9ae701"
+  }
+}

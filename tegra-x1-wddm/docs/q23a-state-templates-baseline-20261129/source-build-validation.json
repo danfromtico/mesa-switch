@@ -1,0 +1,154 @@
+{
+  "source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "review": {
+    "source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+    "files": {
+      "src/nouveau/tgd3d/tests/contracts.cpp": "d18be471d79c45e5b64c790ee0aecade77faba8293888aaba3f658c4090b669a",
+      "src/nouveau/tgd3d/tests/ddi11_contracts.cpp": "8f1282a7ddb7d38fdcdeef03ce2cb9c7a6521d52e26838f7827e39ca1a8a19e8",
+      "src/nouveau/tgd3d/tgd3d.h": "537b6f9292dcafc80bda0acd15deed6187b2be24c93dd4d80ab75838190bf35f",
+      "src/nouveau/tgd3d/tgd3d_draw.cpp": "372be06e0300ec1c87f6ce2e6a1c2ce518e60549b85caca37d787c92f19b9f5f",
+      "src/nouveau/tgd3d/tgd3d_state.cpp": "9abaaa6b3260ee6147d59a9b997186d38de263e807225943d09ffb71cca30c1a"
+    },
+    "reviewer": "same Codex session; no external agent",
+    "checks": [
+      "prepare_draw calls bind_shaders on every eligible draw, independent of DIRTY_SHADERS. Cached dualSource removes its8-enable/4-factor descriptor scan for immutable objects.",
+      "D3D11/20 blend creation funnels through CreateBlendState before setting logicOp fields; logicOp does not affect the previous dual-source predicate. Mutable stack objects keep dualSourceEncoded=false.",
+      "Existing blend equations and usesBlendFactor remain precomputed once. Attachment count/integer/X8 masks, constants and logic capability remain at use time.",
+      "Depth creation owns72-byte v1 packet. Version0 covers Legacy9 embedded objects; all live read-only DSV flags and full32-bit stencilRef patch a local copy. Template never modified by use.",
+      "Front/back disabled defaults KEEP/ALWAYS, invalid enum behavior, depth-write enable, default null state and explicit write masks preserved. Both native packet and rejected/absent fallback consume identical final values.",
+      "Existing D3D9 in-place depth dirtying and pointer/size DDIs retained. No new allocation/refcount/lock; no resource/shader ownership, barrier, WDDM or completion changes.",
+      "Three production targets compiled: blend private object stays100 bytes; depth60→132 (+72). A nonzero ref/readonly path can copy72 bytes; no timing or universal speedup claim.",
+      "New CPU controls use actual creation/binding/draw/destruction DDIs, independent golden packets, descriptor poison and mutable controls. Public18-oracle hardware fixture adds dual-source on/null/ordinary/rebound on the same shader. x86 private fixture explicitly creates depth/blend objects and toggles ref/null/rebind."
+    ],
+    "compiled_evidence": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/compiled-state-evidence.json",
+      "sha256": "6cebd59d8500a79fe26598a759d47f0e016c3c5bb0e0e617bc08c7671119f210"
+    },
+    "validation": "Three target builds and four clients compiled; Windows CPU session87179 running, hardware not yet run."
+  },
+  "review_addendum": "Depth v1 packet version marks immutable creation, with live DSV masks/reference. Blend uses two existing padding bytes for the cached value and validity. Three final target builds,101 CPU groups per ABI and13 hardware cases are complete.",
+  "reviewed_files_identical": true,
+  "builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "head": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/result.json",
+        "sha256": "de54858955c3f360eb1907e6e9b31ddce4fcc074efd80c6864cee0b728ad2dfd"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/tg_d3d_arm64.dll",
+        "sha256": "92418fe2caeccef4da2ffef4c718aa58d56f212907458bcff75386f02291bb72"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/signed-tg_d3d_arm64.dll",
+        "sha256": "4a64e5a81c4f1366b772c8f5eeeb6ae5ede78af45487668aa0c519652e72f6f5"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/tgd3d-contracts.exe",
+        "sha256": "0988e285761c3f2b19ebdda3390cd496318b33e0fc4f42ae8683be3fc00efc8d"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/pe.txt",
+        "sha256": "27c539ba65c36c08ea09258dc29ba0d26f3ac9358f43d91820d96487f648c2a2"
+      }
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "head": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64ec-initial/result.json",
+        "sha256": "57057de1379ce6ab83444afda722fe3b964fab48e5699cba08ffcce9442f6993"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64ec-initial/tg_d3d_x64.dll",
+        "sha256": "3a649257de3ff6fb55cbcaf6c23c4f6d822162d7e48a99c2d3cda632b49e29de"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64ec-initial/signed-tg_d3d_x64.dll",
+        "sha256": "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64ec-initial/tgd3d-contracts.exe",
+        "sha256": "719a2b6d29fb48c775af01ea6ce7eac66c5d7703badf7ccf21c657cdd61f7957"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64ec-initial/pe.txt",
+        "sha256": "0806ed8ae1d9e13cced7787a4523b70f7aa32f305c0621ae738905387f5dbb58"
+      }
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "head": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/result.json",
+        "sha256": "4278e99389f4a960cbbcaf8da5d23fbe47eaf47e6ae79dd453f14d8be05b03ff"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/TegraGpuD3DVk.dll",
+        "sha256": "3c40e26e4f75fcccfc5ac01674eb9a34064f627e411f7156e6db8604b5e5260c"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/signed-TegraGpuD3DVk.dll",
+        "sha256": "4dc7501d177bbfed714eb9f63d915dd1afd0fe147e2008465748c08289f7d92d"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/tgd3d-contracts.exe",
+        "sha256": "c0b814153cf79dd946e579b16289c13d960f6505daa64ddb2a57a4bbf633fb6e"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-x86-initial/pe.txt",
+        "sha256": "dbc73803295ab0899c64e55130ff1bac09bb92d872c08a8fe28702118a42fd62"
+      }
+    }
+  },
+  "windows": {
+    "boot": 120088,
+    "source": {
+      "head": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+      "status": "",
+      "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/windows-contracts-templates.stdout",
+      "sha256": "967c4e5938fe093198c699b90207be61f7e41b67db7135b52413ec0d3c8f240b"
+    },
+    "summary": {
+      "arm64": {
+        "exit": 0,
+        "finished": true,
+        "passes": 101,
+        "errors": ""
+      },
+      "arm64ec": {
+        "exit": 0,
+        "finished": true,
+        "passes": 101,
+        "errors": ""
+      },
+      "x86": {
+        "exit": 0,
+        "finished": true,
+        "passes": 101,
+        "errors": ""
+      }
+    }
+  },
+  "hardware_cases": 13,
+  "abi_note": "Native ARM64; ARM64EC implementation loaded by x64 and ARM64EC processes; private I386. Existing ARM64X forwarders are not full ARM64X implementations."
+}

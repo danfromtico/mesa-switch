@@ -1,0 +1,236 @@
+{
+  "source_apply_and_reverse": [
+    {
+      "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+      "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+    },
+    {
+      "tree": "7206688e37bbab55ef4949b397844e9167a51cc2",
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799"
+    },
+    {
+      "tree": "12354a226344d0604631545a9b3eb9d09775710b",
+      "commit": "4b002d5313d149bc4a61f3feccfe82244a187d04"
+    }
+  ],
+  "builds": {
+    "kmd": {
+      "commit": "2c3bbe9a47fc99071f0b9f8b8cb6644eed672142",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "build_log_sha256": "e9bb29f29003806e728e7daaf20be4217a04318667d00f878e839c91cf21a349",
+      "count_outputs": 16,
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/first-poll-arm64-v1/result.json",
+        "sha256": "7a60e5fb9044521c5e9dffebf9a5c8a1b4039f28ba0f4e6bfdcb77fae8c14bbb"
+      },
+      "command": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/first-poll-arm64-v1/command.json",
+        "sha256": "6cb508747609e1d6a0eb055dfe330bf5a3e5112bb3adb7e6c73c6003cb472d17"
+      }
+    },
+    "arm64": {
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "build_log_sha256": "850d21f21f08061c6c044014606e8314ef9b1ae6246846c38132690c62798d13",
+      "count_outputs": 33,
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-arm64/result.json",
+        "sha256": "19f550e40a7f6cb45633733c9aa1499370f595ba87411d0700f81ee307e6b59f"
+      },
+      "command": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-arm64/command.json",
+        "sha256": "08a6a37ba5fb33f43ce4fe3380083017272380b1fefcd273388fdb3c5893b227"
+      }
+    },
+    "ec-desktop": {
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "build_log_sha256": "0f0a636461bb2544656e06c09737067b25799f92dd5f4e7900ffe0c625d46e33",
+      "count_outputs": 33,
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-ec-desktop/result.json",
+        "sha256": "91c4658c0be9bed807aec8f591f0085ee45252ecf3002740ae42207b160b6638"
+      },
+      "command": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-ec-desktop/command.json",
+        "sha256": "381784f863c6ebe15d7f8b5c4b71095ead5bfa9a28c526345bafa7cad09c946c"
+      }
+    },
+    "x86": {
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "build_log_sha256": "c1fc58bce3c5d5cce53ef71d4a5029dd33fdc78d454fe91ff3d8a26e09f56b76",
+      "count_outputs": 33,
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-x86/result.json",
+        "sha256": "9632eb65f8fb3cd7dbf5c3cdc58dbd6fd717966ddf112fe1af09ded8b524444f"
+      },
+      "command": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-x86/command.json",
+        "sha256": "63385f3b6fb385fdba9e6b96d0b8e7e8efd63b683c0573fa06f97d908cc08c11"
+      }
+    }
+  },
+  "signed_images": {
+    "arm64": {
+      "nvk": {
+        "file": "tg_nvk_arm64.dll",
+        "unsigned": "d0cb712d372ccdadf20db990dbbc0a77ba25a03c5febf80256e58be9024f9256",
+        "signed": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+        "machine": "ARM64",
+        "chpe": [
+          "CHPEMetadataPointer: 0x0"
+        ]
+      },
+      "umd": {
+        "file": "tg_d3d_arm64.dll",
+        "unsigned": "5709b683401ca23d97247186ad18310ea79f1ac01d6960ad71df75292f5a7eef",
+        "signed": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c",
+        "machine": "ARM64",
+        "chpe": [
+          "CHPEMetadataPointer: 0x0"
+        ]
+      },
+      "test_files": {
+        "test-exec-transport.exe": "0ef5f2733611ef363a0d9f1d4fe0df502d4a02e74d1593cae147b92665dcd7a3",
+        "test-kmt-displayable.exe": "890a0514afc83e8ae6985c65bb9aec838c5807e184bb78b2e5c4a3908e2c63e2",
+        "test-kmt-memory.exe": "7a39c2cf0c2e9516d2576e0a5db391641631b5da60d6503bc4e5dab93aeddf36",
+        "test-kmt-shared.exe": "99c13cd87672f0614b69de59ccedc0cbc61fcf17aa5451bc5f59d9dc044a6190",
+        "test-kmt-sync.exe": "d4c10e46442ae92076d9966e025d3525b45a49ea7408bcf701a3f16598d2ffe6",
+        "test-kmt.exe": "3cbb7aaf6e1a036ffd54b99fb0901e2f3108c13b8902e0bea204ef7f05f8b57b",
+        "test-nvk-mem-registry.exe": "fc26d048071eb981af6341de448388e397ff5ddf9b68445764679db52de230c4",
+        "test-nvk-native-payload.exe": "32326bcaf48388f3c67afe39a94a7831910de53148228881ca57ee4c4c5bf87d",
+        "test-nvk-win-memory-index.exe": "7f38909d4f56f71583b139c11adf226e83679745b8cfd70b3c5c2a331b4fd5be",
+        "test-nvk-win32-owner.exe": "94d1e7ddde88040adabe576263a6899d55048ac65da4abed1b6c2661a5032f82",
+        "test-nvk-win32-sync.exe": "363d9f1f775bbe987d92b0a6f15cadeb4358f20869535b8ff1e5991b55f30519",
+        "test-nvk-win32-written.exe": "5b892a96a59d2d5d369e1a349f991cad17e298cc4df9e398b186910bf31dbcfb",
+        "test-win32-image-flags.exe": "1339be366e83de0f4f2043fbac46fca2dc152b31a6a159998ce5320bc5f6601a",
+        "test-win32-pacing.exe": "4e803f3f6a164ae0e1d4ce42415536ae17413f36e6614559ab873a60dfe7c4bf",
+        "tgd3d-contracts.exe": "2edd47eaeebf5c46e71b572dfcc646e17f4c854c45ddc7dbfd7d8553769cdb24",
+        "test-win32-disk-cache.exe": "d73bbcf5133777147095418ba92d55547fa891783cb6755253f5c4e7ffa4ffa8",
+        "bench-win32-shader-cache.exe": "0ca2d80e992698f839c6d9683d469b015710757f915db5344d70dcffe1860046",
+        "reference-bench.exe": "84aa5349e0514e8bd1a8c634793bbafa7e44a9b8aa1b0ac6b43c78f832393e6c"
+      }
+    },
+    "ec": {
+      "nvk": {
+        "file": "tg_nvk_x64.dll",
+        "unsigned": "74c51280b2982792534ab7d573b8fef7afd93158bf53b05d7ad5236548c40d2a",
+        "signed": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+        "machine": "ARM64EC",
+        "chpe": [
+          "CHPEMetadataPointer: 0x180D54980"
+        ]
+      },
+      "umd": {
+        "file": "tg_d3d_x64.dll",
+        "unsigned": "1770fa97b9fc2cc97d3be33f30873b497cbb6c1281a83a7adef5417aee042518",
+        "signed": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+        "machine": "ARM64EC",
+        "chpe": [
+          "CHPEMetadataPointer: 0x18024AC50"
+        ]
+      },
+      "test_files": {
+        "test-exec-transport.exe": "c851e5e7fccc30c7e55d52301ed0e84430bb587fffb1bc70a4f8b39e69f063fa",
+        "test-kmt-displayable.exe": "f03cde01d2b35bb8daf1d78a4293a3a1e35f328f2800a698331dbfc9028dd3f4",
+        "test-kmt-memory.exe": "b5866cfc264a8996741bf0b996fac7702ae8fd842e11e46a9177a8f2a8be6383",
+        "test-kmt-shared.exe": "2addc582c6094f29959143b1b0c9d69f39af17b31f4cbbf780eb93caf52f5581",
+        "test-kmt-sync.exe": "1e2f1e5529bba78752ff292f02b1f609249b3516f4eb3a1f12f93ddbd1852de4",
+        "test-kmt.exe": "06e840257bb76bfe33310305bd8d6c5206f77bed1c490aade32ccf059b6718ba",
+        "test-nvk-mem-registry.exe": "1204ee77fd515c902e71aef1f35118c83631237460d16842af2896b223312539",
+        "test-nvk-native-payload.exe": "2aef2bd639cbdb61b9e50c96d06cab701a7229a0cb825741aa792e358735e91f",
+        "test-nvk-win-memory-index.exe": "88f7657f1d04e52ff1cab54f650d10ce269b26a34b373c9d1b9c21e8393fb293",
+        "test-nvk-win32-owner.exe": "a4f18a15370ad87f748597a103d221b5fd3f5b1a594d4deb9760d420d0cd7ee5",
+        "test-nvk-win32-sync.exe": "5a176f669fff820dede91f7a75229d2b1ab4c8e83abf40aa3e4dbb1605212983",
+        "test-nvk-win32-written.exe": "b986f08b3c7b27da49421034d7ee9423edb36a1977b3dab44627d3c0a496e982",
+        "test-win32-image-flags.exe": "493fab186a796e3753f99f073a8267c2cc6371fb95328584be0560f0a03bd9da",
+        "test-win32-pacing.exe": "2e5516b9603c77ff3608e776581f59f94544f0e4f8f58de4bb7864b2df1a8f44",
+        "tgd3d-contracts.exe": "f9f2d52ac27c8b5193b30c2525876257c7b5c63798dd34aaaa81ecb16a889aa5",
+        "test-win32-disk-cache.exe": "f4ab873ae9fb01fe43be7b1002677b0cb3929a957b77a6d49dfa71b05b8b75d5",
+        "bench-win32-shader-cache.exe": "29b2287eb0a00a0f9c23b40c1f621303434ff00026974d5c52ac299673d34f54",
+        "reference-bench.exe": "f90a83996f23c571472dfb686f8b879628c3093119d124c0a1c70978dadbea9b"
+      }
+    },
+    "x86": {
+      "nvk": {
+        "file": "libvulkan_nouveau.dll",
+        "unsigned": "ac7ec601a0c5264e72a6898c29429a0d887059aaf381c23b349eeaf9367d157f",
+        "signed": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+        "machine": "I386",
+        "chpe": [
+          "CHPEMetadataPointer: 0x0"
+        ]
+      },
+      "umd": {
+        "file": "TegraGpuD3DVk.dll",
+        "unsigned": "7aec0545a830884b10920600e34b29ef7f2aa5fd6274e4199273054a9776c5f8",
+        "signed": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33",
+        "machine": "I386",
+        "chpe": [
+          "CHPEMetadataPointer: 0x0"
+        ]
+      },
+      "test_files": {
+        "test-exec-transport.exe": "920b8382dde823d9d5504df9595a046e84d990a80ecaaf588645aab4450713e7",
+        "test-kmt-displayable.exe": "cd1d5401cdb2614158c983d15585b036aeeda5c05bf1f9dcd65af73c1e9f8f40",
+        "test-kmt-memory.exe": "aefe33da9f7e029a48e25ccfc0938e4479e984135ea5783ffb425f87392f8840",
+        "test-kmt-shared.exe": "cb0a525c25db7b7572ab920182e654fcc82ac1bcf5dc2f38bde37269236d5ab8",
+        "test-kmt-sync.exe": "84afb0e00ecd532c47c9f3b940c22142d1df614e308b521f4a9eda436cabcfe4",
+        "test-kmt.exe": "6870653c092da3c9689bdbeb6a40ca0b056dc457438fd74e37e139716b3f4a14",
+        "test-nvk-mem-registry.exe": "241e7c6abf83ed1da8476348a41539a7417b356283e159109cf54ad10d246969",
+        "test-nvk-native-payload.exe": "62aa65cbed1d1e241295186b599bd3f408050e9983be754f50dda14808721fee",
+        "test-nvk-win-memory-index.exe": "0e4929ece03c58800328796cb9d30559c6415db86b743b15c5a0243f705ff1a3",
+        "test-nvk-win32-owner.exe": "02f1b947225390edaa008a1c17ffd85a8a81c46a9eb878406acee3c53629241b",
+        "test-nvk-win32-sync.exe": "215d257c6b33e6f753ebdd9dde8aeb1d596306998f7655286e77a48cbfe64fed",
+        "test-nvk-win32-written.exe": "4b89949b57dbea0d78409b257a54744c2a6002284c1de9fcc0247ee43837c06b",
+        "test-win32-image-flags.exe": "1e666fdc108122571b6d8358348523e050a93acac86fe0041436a2cf21532a11",
+        "test-win32-pacing.exe": "0ab3337aea208cc759ba8a9ec03962db1d84924b4e621c7b59cf96cfe97c2878",
+        "tgd3d-contracts.exe": "1d61e5eb53ba57a0a2ca1c4812fe4652ede5e3e658151b6d302fff6607eae46b",
+        "test-win32-disk-cache.exe": "852930ae622e64aa37b3174f581672c7135fe2bf8182e48ce0d79ce5c909d540",
+        "bench-win32-shader-cache.exe": "54132e7600f5bba744d08d4fe60d5bb6a42619fff51f4cdf1038083975fc4998",
+        "reference-bench.exe": "1716d53e2a27bfb3476ed4ac09099894920e07254d1551938a481a48eeed18df"
+      }
+    }
+  },
+  "runtime_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+    "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+    "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+  },
+  "private_x86": {
+    "tgd3d": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33",
+    "nvk": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0"
+  },
+  "distribution_package": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/retained-combination.zip",
+    "sha256": "bba31cd0bb1c454aee90afd3752da52c66b439a0cb15af588e8ab45184d077b1",
+    "members": 88
+  },
+  "superseded_build_attempt": {
+    "abi": "ARM64EC",
+    "exit": 1,
+    "receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/implementation/nvk-cache-arm64ec/result.json",
+      "sha256": "a8a8213a3cbd97043fe3c9fef0fdb1fb19c07e034b0fd76fdef2330b27f128bf"
+    },
+    "accepted_target": "nvk-cache-ec-desktop",
+    "reason": "The initial shell lacked the MSVC-compatible host build environment. The full desktop cross build at the same source commit supplied the qualified signed ARM64EC runtime."
+  },
+  "runtime_signing": {
+    "kmd": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/poll-plan.json",
+      "sha256": "92678cc1dbb7d18e09049b906d8e446d7ef4cfdd4570f93d3ebc1bb01802e804"
+    },
+    "user_mode": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/cache-image-plan.json",
+      "sha256": "1305924213a00a2893d047f3822d2cc1896cdf617def7941c8752bc88addedcf"
+    }
+  },
+  "note": "Production components are the previously completed target builds. The timing observer binaries for the uncapped FTE fixture are separate."
+}

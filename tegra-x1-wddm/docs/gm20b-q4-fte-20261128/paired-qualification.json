@@ -1,0 +1,125 @@
+{
+  "item": "Q4",
+  "decision": "end-to-end measurement complete",
+  "protocol": "Adjacent daily1/B1/A2/B2/A3; eight paired positions per ABI, both orderings, one equal warm-up per ABI per boot. A1 alone was from the repository base and is separately reported, with additional same-source EC sensitivity.",
+  "result": {
+    "x64": {
+      "noise_mad_ms": 1.2795275590551185,
+      "keep_evidence_each_order": false,
+      "game_nonregression_each_order": true,
+      "directions": {
+        "B1_minus_mean_A1_A2": 6,
+        "mean_B1_B2_minus_A2": 6,
+        "B2_minus_mean_A2_A3": 0
+      }
+    },
+    "x86": {
+      "noise_mad_ms": 0.3937007874015741,
+      "keep_evidence_each_order": true,
+      "game_nonregression_each_order": true,
+      "directions": {
+        "B1_minus_mean_A1_A2": 8,
+        "mean_B1_B2_minus_A2": 8,
+        "B2_minus_mean_A2_A3": 7
+      }
+    }
+  },
+  "candidates": [
+    {
+      "candidate": "R1",
+      "purpose": "命令前缀清零",
+      "commit": "0a6834da81bac7cd19f94b45c72c2e24dcfb1134",
+      "changed_paths": [
+        "tegra-x1-wddm/core/submission.c",
+        "tegra-x1-wddm/core/submission.h",
+        "tegra-x1-wddm/tests/test_core.c",
+        "tegra-x1-wddm/windows/work_queue.c"
+      ],
+      "game_observation_scope": "FTE 实际发出 WDDM render packet。游戏记录没有逐个快照的清零字节数，不能单独分配帧率收益。"
+    },
+    {
+      "candidate": "R3",
+      "purpose": "VA 到 BO 的索引和零引用保护",
+      "commit": "2a5f700172703c8fcf8bf3bd60e8abd78989329c",
+      "changed_paths": [
+        "src/nouveau/vulkan/nvkmd/nvkmd.c",
+        "src/nouveau/vulkan/nvkmd/nvkmd.h",
+        "src/nouveau/vulkan/nvkmd/test-mem-registry-host.py",
+        "src/nouveau/vulkan/nvkmd/test-mem-registry.c",
+        "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.c",
+        "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows.h",
+        "src/nouveau/vulkan/nvkmd/windows/test-win-memory-index.c",
+        "src/nouveau/vulkan/nvkmd/windows/win_memory_index.h"
+      ],
+      "game_observation_scope": "图形进程实际使用 NVK。当前逐帧及内核队列观测不包含每次 VA 查找和引用操作。"
+    },
+    {
+      "candidate": "R2",
+      "purpose": "native indirect 的最终 payload",
+      "commit": "e69e6d0d10d2aff30b07620153556f58b94bdd01",
+      "changed_paths": [
+        "src/nouveau/vulkan/meson.build",
+        "src/nouveau/vulkan/nvkmd/windows/build_icd.py",
+        "src/nouveau/vulkan/nvkmd/windows/indirect_payload.h",
+        "src/nouveau/vulkan/nvkmd/windows/kmt_native.c",
+        "src/nouveau/vulkan/nvkmd/windows/kmt_native.h",
+        "src/nouveau/vulkan/nvkmd/windows/native_payload.h",
+        "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows_queue.c",
+        "src/nouveau/vulkan/nvkmd/windows/test-kmt-displayable.c",
+        "src/nouveau/vulkan/nvkmd/windows/test-native-payload.c",
+        "src/nouveau/vulkan/nvkmd/windows/test-win32-sync.c"
+      ],
+      "game_observation_scope": "固定场景走 DXVK D3D9。此次 ETW 不分类 vkCmdDrawIndirect 或 native indirect payload，单独覆盖沿用先前显式 indirect 夹具。"
+    },
+    {
+      "candidate": "first pending recheck",
+      "purpose": "首次 pending 段 250 µs 回读",
+      "commit": "2c3bbe9a47fc99071f0b9f8b8cb6644eed672142",
+      "changed_paths": [
+        "tegra-x1-wddm/tests/test_worker_windows.c",
+        "tegra-x1-wddm/windows/worker.c"
+      ],
+      "game_observation_scope": "该改动位于候选 KMD，实际运行身份由各启动组回执核对。队列退休和 CPU 等 GPU fence 的分布可独立核对，本组同时切换其他已保留组件，无法从游戏拆出该项的独立增量。"
+    },
+    {
+      "candidate": "initial VS/PS",
+      "purpose": "tgd3d 初始 VS/PS 快捷路径",
+      "commit": "272b2961c53d2a2faddc52205337d491e75f7eee",
+      "changed_paths": [
+        "src/nouveau/tgd3d/tests/shader_cache_contracts.cpp",
+        "src/nouveau/tgd3d/tgd3d.h",
+        "src/nouveau/tgd3d/tgd3d_shader.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_cache.cpp",
+        "src/nouveau/tgd3d/tgd3d_shader_shortcut.h",
+        "src/nouveau/tgd3d/tgd3d_trace.h",
+        "src/nouveau/tgd3d/tgd3d_vk.cpp",
+        "src/nouveau/tgd3d/tgd3d_vk.h"
+      ],
+      "game_observation_scope": "游戏使用 DXVK 和 NVK。tgd3d 的初始着色器快捷路径保持默认关闭；游戏回放没有单独检验暖 opt-in 或 EC 冷默认的收益。"
+    },
+    {
+      "candidate": "Win32 disk cache",
+      "purpose": "Win32 明确 miss 与预算内跳过排序",
+      "commit": "3e133bf4ffceaddc5d99d073ce6f5429e958d799",
+      "changed_paths": [
+        "src/util/disk_cache_win32.c",
+        "src/util/tests/cache_win32_test.c"
+      ],
+      "game_observation_scope": "每 ABI 的 Mesa 缓存从空目录开始，固定热身后再计八次。已记录暖后文件数和字节数，缺少逐次打开的命中、缺失与枚举归属。成功命中不计为收益。"
+    }
+  ],
+  "stock_binary_scope": "B0 KMD and user-mode class components are identified separately from recompiled NVK observations. The old daily I386 renderer has its own recorded source. The proposed stock runtime package still requires Q5 verification and, if recommended, Q11.",
+  "hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/paired-game-hardware.json",
+    "sha256": "aa43b12d3e1bd06e686292bc88fe1276b19c9fedf9aee7515e8aa0bb79091264"
+  },
+  "conditions": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/matched-game-conditions.json",
+    "sha256": "a34b33fa8b367e05788741a2c616a75eec79e7318999e6336014e62394f41a9b"
+  },
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q4-fte-20261128/completion-cleanup.json",
+    "sha256": "8f64ee02863ef7b7f1818c913b1a3f7d78c08b72f1628599ffb89787988cad53"
+  },
+  "next": "Q5"
+}

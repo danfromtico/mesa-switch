@@ -1,0 +1,29 @@
+{
+  "state": {
+    "removed_tasks": 1,
+    "owned_tasks_remaining": 0,
+    "stage_present": false,
+    "archive_present": false,
+    "selected_core_present": true,
+    "boot": 119813,
+    "gpu": 0,
+    "permanent": true,
+    "one_time": false
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/cleanup-activation.stdout",
+    "sha256": "eb68da48cc8be3914feb9205e6572340edf70b7b7e3fcfaaebf2258a26b925e1"
+  },
+  "archived_files": 447,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/device-final.zip",
+    "sha256": "2b703f12c855195af48a7b1672a1230513cdb31180a7387e4457a4a1e56e6bc7"
+  },
+  "final_state": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/device-final/final-selected.json",
+    "sha256": "b916614e2b24f77ca055c5ee13c94ea8b7089c71cd3b40404a9952e04833c976"
+  },
+  "selected_core_retained": true,
+  "previous_selected_q22a_retained": true,
+  "private_original_dlls_retained": true
+}

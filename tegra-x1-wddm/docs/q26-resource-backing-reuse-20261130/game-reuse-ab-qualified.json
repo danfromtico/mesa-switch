@@ -1,0 +1,45 @@
+{
+  "valid": true,
+  "scope": "functional replay only, not stableFPSacceptance",
+  "visual": "OSclientcapture shows expectedLibreQuake scene withgeometry/texture/models",
+  "execution": {
+    "valid": true,
+    "boot": 124068,
+    "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/game-reuse-ab.zip",
+      "sha256": "1698e6631e9e42049d702407955404b47942b0f64b10e074db8698ae28c11070"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-ab/result.json",
+      "sha256": "1e86956d08f82e1c891aac91cf9a054bf1e61497bf0fe2745288082e677012c2"
+    },
+    "screenshot": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-ab/warmup-client.png",
+      "sha256": "37f8fcee1a2627841314c38893451fc89b27b23a238703504852d46a192726c3"
+    },
+    "fps": [
+      26.5,
+      51.9,
+      52,
+      26.2,
+      51,
+      25.8,
+      26.4,
+      21.8
+    ],
+    "median": 26.45,
+    "clock_samples": 182,
+    "cpu_khz": 1497600,
+    "gpu_khz": 460800,
+    "ram_khz": 1600000,
+    "etw": {
+      "events_lost": 332,
+      "buffers_lost": 0,
+      "invalid": 0
+    },
+    "visual_review_pending": true,
+    "scope": "Fourpaired off/on game runs, samebinary/fixedclocks. Sparsecachecounts; fullframe distribution requireszeroETWloss."
+  },
+  "performance": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/first-ab-inconclusive.json"
+}

@@ -1,0 +1,75 @@
+{
+  "base_tree": "4b002d5313d149bc4a61f3feccfe82244a187d04",
+  "scope_paths": [
+    "src/nouveau/vulkan",
+    "src/nouveau/compiler",
+    "src/nouveau/nil",
+    "src/nouveau/headers",
+    "src/vulkan",
+    "src/compiler",
+    "src/util",
+    "src/gallium/auxiliary",
+    "include",
+    "meson.build"
+  ],
+  "native_and_ec": {
+    "qualified_commit": "e5a6c44376e4041c26ac464ff845c31dcdffdd65",
+    "production_commit": "23f98f0c710a9f09da91235e24e966107c5edbc5",
+    "ec_sha": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "native_sha": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "qualified_input_differences": [],
+    "production_input_differences": [
+      "src/nouveau/vulkan/nvkmd/windows/test-win32-sync.c"
+    ],
+    "qualifier": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/nvk-neon-13ae4c9c/qualification.json",
+      "sha256": "3ba0fa9673d513206e74b334738d566c19ea4bc15ff0a330ea3a5dff7c8ea847"
+    }
+  },
+  "x86": {
+    "registered_daily_source": "70f0e7245e7ef40c1ced3430f37adf051910615a",
+    "source_tree": "9563915d415bcb1db80d9021cabb1205047a9b83",
+    "daily_sha": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+    "daily_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+    "qualifier": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/WIN32_APPLICATION_CACHE_PATH_20261118.json",
+      "sha256": "0987bd3f028a35ada941fc71a2cfd6061a41cfb28a8fdfeb5fa36caff672e495"
+    },
+    "changes_to_repository_base": [
+      "src/nouveau/vulkan/nvk_cmd_buffer.h",
+      "src/nouveau/vulkan/nvk_cmd_draw.c",
+      "src/nouveau/vulkan/nvk_nir_lower_descriptors.c",
+      "src/nouveau/vulkan/nvk_physical_device.c",
+      "src/nouveau/vulkan/nvk_queue.c",
+      "src/nouveau/vulkan/nvk_wsi.c",
+      "src/nouveau/vulkan/nvkmd/windows/build_icd.py",
+      "src/nouveau/vulkan/nvkmd/windows/nvkmd_windows_queue.c",
+      "src/nouveau/vulkan/nvkmd/windows/test-win32-sync.c",
+      "src/util/detect_arch.h",
+      "src/util/meson.build",
+      "src/util/tests/bench_win32_shader_cache.c",
+      "src/vulkan/util/vk_dispatch_table_gen.py",
+      "src/vulkan/util/vk_entrypoints_gen.py",
+      "src/vulkan/util/vk_internal_exts.h",
+      "src/vulkan/wsi/meson.build",
+      "src/vulkan/wsi/tests/win32_direct_dib.c",
+      "src/vulkan/wsi/tests/win32_pacing.c",
+      "src/vulkan/wsi/wsi_common_win32.cpp",
+      "src/vulkan/wsi/wsi_win32_direct_dib.h",
+      "src/vulkan/wsi/wsi_win32_pacing.h"
+    ],
+    "new_daily_diagnostic": "713da5a0998923532e20bad33bd97f8e54ca889e",
+    "patch": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/daily-x86-frame-observer.patch",
+      "sha256": "35ba0e1fbbcadd5d6a767560ada8bc3a7f37f54fc67ba623e7c00637f3033ab9"
+    }
+  },
+  "measurement_roles": {
+    "a1": "Existing x64 source-equivalent daily control. Its x86 results measure repository base 4b002 instead of the historical daily application renderer.",
+    "daily1": "Fresh one-time B0 KMD and identical system slot set. Actual daily-source I386 observer, one warm-up and eight pairs, interleaved with x64 to reproduce load order. This x64 block is an additional same-source boot.",
+    "a2_a3": "Same system control; private x86 observer derived from the daily application source.",
+    "b1_b2": "Retained candidate from 3e133. For x86 this distribution includes inherited production draw, queue and Win32 WSI differences as well as the follow-up deltas."
+  },
+  "qualification": "All reported game arms are matched uncapped observations, with production hashes and diagnostic hashes separately identified. The actual daily signed bytes were retained in rollback.",
+  "pre_candidate_pairing": "Before B1, prescribe the contiguous daily1/B1/A2/B2/A3 sequence as primary for both ABIs. Retain the earlier x64 A1 as same-source sensitivity and the earlier x86 A1 only as a repository-base comparison."
+}

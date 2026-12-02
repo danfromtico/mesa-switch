@@ -1,0 +1,119 @@
+{
+  "after": {
+    "boot": 113716,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-29T03:32:51.6624821Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 88
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "eight_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "confirmed_state": {
+    "boot": 113716,
+    "code": 0,
+    "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "inf": "oem53.inf",
+    "permanent": true,
+    "loader": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "private": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+    "removed": [
+      "action-q11-arm-stock.ps1",
+      "action-q11-close-daily.ps1",
+      "action-q11-close-stock.ps1",
+      "action-q11-restore.ps1",
+      "dxvk-x64",
+      "dxvk-x64.exe",
+      "dxvk-x86",
+      "dxvk-x86.exe",
+      "from-q11-arm-stock.ps1",
+      "from-q11-close-daily.ps1",
+      "from-q11-close-stock.ps1",
+      "from-q11-restore.ps1",
+      "game-trial-stack.zip",
+      "observed-113538",
+      "original-loader.json",
+      "power-read.ps1",
+      "private-x86-draw.exe",
+      "q11-admission-inputs.ps1",
+      "q11-archive-workload.ps1",
+      "q11-cli-cases.json",
+      "q11-current-faults.json",
+      "q11-dxvk-input.json",
+      "q11-final-inventory.ps1",
+      "q11-observation-113538.zip",
+      "q11-older-profile.json",
+      "q11-older-qualification.json",
+      "q11-original-entry-points.ps1",
+      "q11-original-route-inventory.ps1",
+      "q11-physical-target-visible.ps1",
+      "q11-production-admission-test.ps1",
+      "q11-readonly-gate.ps1",
+      "q11-retire-jobs-final1.ps1",
+      "q11-scoped-loader.json",
+      "q11-stability-113538.ps1",
+      "q11-touch-113538.tsv",
+      "q11-unbound-candidate.ps1",
+      "release-check",
+      "stability-finished-113538.json",
+      "stability-progress-113538.json",
+      "stability-progress-113538.json.bak",
+      "stack-files.json",
+      "start-q11-observation.ps1",
+      "system-arm64.exe",
+      "system-arm64ec.exe",
+      "system-x64.exe",
+      "touch-check.exe",
+      "trial-inputs.json",
+      "verified-q11-arm-stock.ps1",
+      "verified-q11-close-daily.ps1",
+      "verified-q11-close-stock.ps1",
+      "verified-q11-restore.ps1"
+    ],
+    "remaining": [
+      "q11-final-remove.ps1"
+    ],
+    "candidate_staged": false
+  },
+  "private_icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\x86\\libvulkan_nouveau.dll",
+  "proof": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/q11-cleanup-qualified.json",
+    "sha256": "766c928910b182d8f5685309b5531197d62231b30c116ca20dc6ee9dbf9ec4eb"
+  },
+  "bound_package_check": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/after-package.stdout",
+    "sha256": "270b94d58c5f76fb90c2d6d4d88da4e0397ebbd0aa128402ff76aa9b2b00f14c"
+  },
+  "selected_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q11/after-private-policy.stdout",
+    "sha256": "437628d94987b4ceb8894423ff9443120bd54260c08924a4ac76b3f5b496b1be"
+  },
+  "final_stage": {
+    "root": false,
+    "left": []
+  },
+  "owned_tasks": [
+    "Gm20bQueueQ11-20261128-stability-113538",
+    "Gm20bQueueQ11-20261128-touch-113538"
+  ],
+  "task_exit_codes": [
+    0,
+    0
+  ]
+}

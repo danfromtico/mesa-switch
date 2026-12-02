@@ -1,0 +1,42 @@
+{
+    "name":  "color-tir-x64",
+    "abi":  "x64",
+    "pid":  4448,
+    "birth":  134405862456867428,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  131625,
+    "desktop":  {
+                    "dwm":  [
+                                1424
+                            ],
+                    "explorer":  [
+                                     5800
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.dll":  "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+                     "C:\\Windows\\System32\\d3d11.dll":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880"
+                 },
+    "actual":  {
+                   "C:\\Windows\\SYSTEM32\\d3dcompiler_47.dll":  "ddddd04f6e73ce894940e7ef20d166804549a56ef4a861e95eb4801031339526",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.DLL":  "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                   "C:\\Windows\\SYSTEM32\\d3d11.dll":  "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ27Integrated1-20261201\\interop\\color-tir-x64-v5.exe",
+    "exe_sha":  "f2d266a01718b40d077a27926119e8e4067554c560ceb0ed3f4a3b10c1090761",
+    "checks":  [
+                   "device\thardware\tb100",
+                   "gold-end\t1\t",
+                   "uav-end\t1\t",
+                   "finished",
+                   "MRT independent blend: PASS"
+               ]
+}

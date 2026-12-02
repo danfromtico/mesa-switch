@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "date": "2026-11-29T20:54:08.327236+00:00",
+  "source_commit": "53d164ff8285e75a592b60a881bbe69d6c7d76dc",
+  "selection_commit": "99e3ccbae56243a4b7e515b892a16f261e84efab",
+  "boot_record": 119813,
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "28fd39bb87d603cdc38eaa7229170f0af377fbcb7e26619db19cd31a91c61d92",
+    "tg_nvk_x64.dll": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+    "tg_d3d_arm64.dll": "1d853e03cd90b81249c0b5c30f5a846fa8a764fdd54c7149a98bdf820f009d3d"
+  },
+  "private_x86_umd": {
+    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\TegraGpuD3DVk.dll",
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/umd-x86-merged/signed-TegraGpuD3DVk.dll",
+    "sha256": "a0962cd0eb2f6e5ef74713049403c0fd5dd80ede520e6f49e138194077cf0159",
+    "abi": "I386 private DDI"
+  },
+  "private_x86_nvk": {
+    "runtime_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+    "sha256": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+    "abi": "I386 private ICD"
+  },
+  "selected_entries": [
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_x64.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json",
+      "backup": "selector-1.json",
+      "dll_sha": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+      "sha": "deeab104f9d3ed0710e921d6321c4490826666d21ea683f29a302990275933a7",
+      "selected_file": "selected-selector-1.json",
+      "selected_sha": "887274eb96e603d8e2b500b43095781bb615a3b3a530eae8bd3a5c79bfd1a874",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\app\\tg_nvk_x64.dll",
+      "selected_dll_sha": "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+      "abi": "x64"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json",
+      "backup": "selector-2.json",
+      "dll_sha": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+      "sha": "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+      "selected_file": "selected-selector-2.json",
+      "selected_sha": "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+      "selected_dll_sha": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+      "abi": "x86"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\app\\tg_nvk_arm64.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json",
+      "backup": "selector-3.json",
+      "dll_sha": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+      "sha": "0ab21bf2ec8e37efa933f82bd4aa41c52c3f474681b33c432d22bce7bfe0fe26",
+      "selected_file": "selected-selector-3.json",
+      "selected_sha": "40cdf2bc1332678c69b98fa6ce7e06dab9b08bcefbd9c3ec38039212dacf8289",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\app\\tg_nvk_arm64.dll",
+      "selected_dll_sha": "6ba4c04b39c6be7fee0d895f19734842ef797a085555e2e71851265f8b6c3b38",
+      "abi": "arm64"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json",
+      "backup": "selector-4.json",
+      "dll_sha": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+      "sha": "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+      "selected_file": "selected-selector-4.json",
+      "selected_sha": "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+      "selected_dll_sha": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+      "abi": "x86"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\Gm20bMainlineR1-20261129\\trial-mainline\\replacement\\x86\\libvulkan_nouveau.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json",
+      "backup": "selector-5.json",
+      "dll_sha": "12d9f9688dc2f08e381d4b39690e977b58c9edee8554981951d2bdec6bc16394",
+      "sha": "1a4b1c64cca4e3d7536ad462f074945887f4b4cb8bdd4aa48de7d384eab090b2",
+      "selected_file": "selected-selector-5.json",
+      "selected_sha": "ac2e89e868ad4b948b6d37ed8f170ec4255970bbd1296ea9cad112922dcd38ee",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\replacement\\x86\\libvulkan_nouveau.dll",
+      "selected_dll_sha": "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094",
+      "abi": "x86"
+    }
+  ],
+  "accepted_receipt_sha256": "670455646234211580892f602a418e61f75763528ac8c2571b3616d27371e226",
+  "qualification": "qualification.json",
+  "activation": "activation.json",
+  "permanent": true,
+  "one_time": false,
+  "powertray_sha256": "60391a68ae70850ee31b99593c65130b95dfe605ada3e64e39c5c61a4074099c",
+  "battery": {
+    "charge_limit": 85,
+    "code": 0,
+    "trace": 15,
+    "sha": "69d68c3927e462e41dab26b77f58894719dfcf156cf85433d0c984795381eb3d"
+  },
+  "power": {
+    "Utc": "2026-11-29T20:52:27.8722469Z",
+    "Power": {
+      "Version": 2,
+      "IsLite": 1,
+      "CpuConfigured": 1,
+      "PowerMode": 1,
+      "CpuTargetKhz": 1020000,
+      "CpuActualKhz": 1007250,
+      "CpuBootKhz": 998400,
+      "CpuMv": 620,
+      "RamActualKhz": 1600000,
+      "GpuPolicyMode": 1,
+      "GpuPolicyMinKhz": 76800,
+      "GpuPolicyMaxKhz": 537600,
+      "GpuReportedKhz": 76800,
+      "GpuReportedUv": 590000,
+      "GpuStatusWord": 30550017,
+      "TempC": 40,
+      "TempValid": 1,
+      "FanDuty": 64,
+      "Flags": 20,
+      "CpuPolicyMinKhz": 102000,
+      "CpuPolicyMaxKhz": 1581000,
+      "CpuRequestedMaxKhz": 1581000,
+      "GpuRequestedMaxKhz": 537600,
+      "CpuSpeedo": 1630,
+      "CpuProcessId": 0,
+      "CpuDfllAvailable": 1,
+      "CpuDfllActive": 1,
+      "CpuLastError": 0,
+      "CpuLoadPermille": 571,
+      "GpuSampleAgeMs": 15,
+      "SocTempC": 40,
+      "BoardTempC": 39,
+      "TempSampleAgeMs": 624
+    }
+  },
+  "loader_settings_sha256": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+  "rollback": {
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "efe36a92a12d0da085d1ee083d4fdc59db72c1a3916c96a688960dced0e8a0fe",
+      "tg_nvk_x64.dll": "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+      "tg_d3d_arm64.dll": "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+    },
+    "accepted_receipt_sha256": "87586e418633f822553a28082b92c8dacc1764b165db622878251e4a7afeb43f",
+    "materials_in_selected_core": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-import-53d164ff8285\\predecessor-rollback",
+    "local_archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b-promotion/rollback.zip",
+      "sha256": "0efc56db8f6b286740e3fbb221d8fb81cc5e9e473914bd680a3d210370717ee6"
+    }
+  },
+  "limits": [
+    "Direct native input removes one extra staging allocation/copy per actual import; Q22a sharing and identity snapshots remain. Work counts only; no new FPS or latency claim.",
+    "Historical faults remain open; normal hardware drawing does not close untested presentation/recovery scenarios.",
+    "Native ARM64, ARM64EC for both x64/ARM64EC clients, private I386; retained forwarders are not full ARM64X.",
+    "Five existing private manifest entries select the qualified native ARM64/ARM64EC/x86 NVK implementations; original manifests and DLLs remain rollback materials.",
+    "Q22a and Q22b are included; Q23a/b remain pending."
+  ]
+}

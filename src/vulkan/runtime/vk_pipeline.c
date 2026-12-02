@@ -208,14 +208,15 @@ vk_pipeline_shader_stage_to_nir(struct vk_device *device,
       spirv_size = minfo->codeSize;
    }
 
-   nir_shader *nir = vk_spirv_to_nir(device, spirv_data, spirv_size, stage,
+   nir_shader *nir = NULL;
+   VkResult result = vk_spirv_to_nir_with_result(device, spirv_data, spirv_size, stage,
                                      info->pName,
                                      info->pSpecializationInfo,
                                      spirv_options, nir_options,
                                      false /* internal */,
-                                     mem_ctx);
-   if (nir == NULL)
-      return vk_errorf(device, VK_ERROR_UNKNOWN, "spirv_to_nir failed");
+                                     mem_ctx, &nir);
+   if (result != VK_SUCCESS)
+      return vk_errorf(device, result, "spirv_to_nir failed");
 
    vk_set_subgroup_size(
       nir, properties->subgroupSize, properties->minSubgroupSize,

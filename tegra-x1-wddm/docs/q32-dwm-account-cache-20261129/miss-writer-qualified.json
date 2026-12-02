@@ -1,0 +1,145 @@
+{
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "boot": 121673,
+  "key": "b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf",
+  "sid": "S-1-5-90-0-1",
+  "namespace": "tgd3d-layout-1-e51b9759231314c46523003a4c879c70-0",
+  "dwm": {
+    "owner": "Window Manager\\DWM-1",
+    "pid": 4508,
+    "sid_result": 0,
+    "session": 1,
+    "start": "2026-11-30T02:38:12.9441577Z",
+    "owner_result": 0,
+    "sid": "S-1-5-90-0-1"
+  },
+  "missing_and_miss": [
+    {
+      "open": {
+        "opcode": 64,
+        "qpc": 7102662030,
+        "pid": 4508,
+        "tid": 7028,
+        "irp": 18446680351476875512,
+        "object": 18446680351529443840,
+        "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf.bin",
+        "properties": {
+          "IrpPtr": 18446680351476875512,
+          "FileObject": 18446680351529443840,
+          "TTID": 7028,
+          "CreateOptions": 16777312,
+          "FileAttributes": 128,
+          "ShareAccess": 7,
+          "OpenPath": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf.bin"
+        },
+        "end_qpc": 7102663704,
+        "status": 3221225524,
+        "extra_info": 0
+      },
+      "miss": {
+        "id": 18,
+        "qpc": 7102664369,
+        "pid": 4508,
+        "tid": 7028,
+        "status": 0,
+        "arg0": 0,
+        "arg1": 0,
+        "process_start": 134404798929441577
+      }
+    }
+  ],
+  "writer_publications": [
+    {
+      "header_write": {
+        "opcode": 68,
+        "qpc": 7102984846,
+        "pid": 4508,
+        "tid": 5760,
+        "irp": 18446680351476875512,
+        "object": 18446680351520238560,
+        "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\4508-5760-1.tmp",
+        "properties": {
+          "Offset": 0,
+          "IrpPtr": 18446680351476875512,
+          "FileObject": 18446680351520238560,
+          "FileKey": 18446707826684472256,
+          "TTID": 5760,
+          "IoSize": 80,
+          "IoFlags": 395776
+        },
+        "end_qpc": 7102988259,
+        "status": 0,
+        "extra_info": 80
+      },
+      "payload_write": {
+        "opcode": 68,
+        "qpc": 7102988948,
+        "pid": 4508,
+        "tid": 5760,
+        "irp": 18446680351476875512,
+        "object": 18446680351520238560,
+        "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\4508-5760-1.tmp",
+        "properties": {
+          "Offset": 80,
+          "IrpPtr": 18446680351476875512,
+          "FileObject": 18446680351520238560,
+          "FileKey": 18446707826684472256,
+          "TTID": 5760,
+          "IoSize": 1670,
+          "IoFlags": 395776
+        },
+        "end_qpc": 7103013725,
+        "status": 0,
+        "extra_info": 1670
+      },
+      "rename": {
+        "opcode": 80,
+        "qpc": 7103028551,
+        "pid": 4508,
+        "tid": 5760,
+        "irp": 18446680351476875512,
+        "object": 18446680351536900480,
+        "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf.bin",
+        "properties": {
+          "IrpPtr": 18446680351476875512,
+          "FileObject": 18446680351536900480,
+          "FileKey": 18446707826684472256,
+          "ExtraInfo": 0,
+          "TTID": 5760,
+          "InfoClass": 10,
+          "FileName": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\b67f24f1c7295e89454b27243e499ce7c25e13a8c980ff8a9221b64951a363bf.bin"
+        },
+        "info_start_qpc": 7103024707,
+        "source_path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1\\mesa_shader_cache_win32-685de1ecb01eb6342da277bfcdeedba5e25592019c6d58fcdd7b90ece37981bc\\4508-5760-1.tmp",
+        "end_qpc": 7103033426,
+        "status": 0,
+        "extra_info": 0
+      }
+    }
+  ],
+  "file": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/native-key-after-miss-qualified.json",
+    "sha256": "958e51fffd4d8545be6f1caa6dfb00f7f05484bfd61ada8648b6978f3afa2fe3"
+  },
+  "observation": {
+    "auxiliary_unparsed": {
+      "84": 68,
+      "86": 14
+    },
+    "dwm_unparsed": 0,
+    "dwm_pair_conflicts": 0,
+    "cache_events": {
+      "0": 1,
+      "2": 1,
+      "1": 44
+    }
+  },
+  "raw_fileio": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/miss-file.etl",
+    "sha256": "33ae690b046d40c41b49db673ab2bc7b94bbf96395723b4528a3c67f6ab96db7"
+  },
+  "raw_shader": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q32/account-1/dwm-miss.etl",
+    "sha256": "8984c33cf8c6cf551bd39fb9e7a33ccb062c35e0544555a995fcce5c62bf199f"
+  }
+}

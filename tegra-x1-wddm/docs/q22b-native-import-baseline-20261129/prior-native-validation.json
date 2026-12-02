@@ -1,0 +1,125 @@
+{
+  "date": "2026-11-29T10:14:48.265031+00:00",
+  "state": "done: keep, full target/CPU/hardware/restore/cleanup passed",
+  "source": "2c7b75b7541a88d116a9471786afa6533a7cca5a",
+  "scope": "Remove one redundant binary-input allocation and full memcpy; direct owned aligned cache storage consumed synchronously. Win32 file/callback limits checked before data allocation and OOM distinguished from a miss.",
+  "builds": {
+    "arm64": {
+      "umd": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-import-arm64.json",
+        "sha256": "fd64d0c06092940220231bf8c6efedf71c0baef9607e954a5c5f218555fb84bd"
+      },
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-nvk-arm64.json",
+        "sha256": "a5b10a0b0ad0342213f519321867fa494df0c1400d8a032146bb58b686fcfbb6"
+      }
+    },
+    "arm64ec": {
+      "umd": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-import-arm64ec.json",
+        "sha256": "8e03d1e4d8f249473eff6131352a9af15dbfb49cc9c8ed14330424d0cdfd51d9"
+      },
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-nvk-arm64ec.json",
+        "sha256": "f6af60a241c9f0af22cded88e35bb31a79ebe36a9bccde6a63de843849c7970b"
+      }
+    },
+    "x86": {
+      "umd": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-import-x86.json",
+        "sha256": "1beebc2a123c90b9a07d4d48bbebe79e9b27920bb7718b72927042427a92fcb7"
+      },
+      "nvk": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/build-nvk-x86.json",
+        "sha256": "93a25384e971d0d18583a0fe63d883532b560e6cab47bc2d4c12f1a3a7e648e0"
+      }
+    }
+  },
+  "windows": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/windows-qualified-v1.json",
+    "sha256": "2a07109ce8839be83dda72b6e08ee8a1fb2aede9c1d07d3912439ad0f0df69b4"
+  },
+  "hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/import-qualified.json",
+    "sha256": "ace8d2f81fc4d8a73751b085e9e9ce4190942d70b3d7cc0eb274fa0bfe212456"
+  },
+  "counts": [
+    {
+      "abi": "arm64",
+      "binary_inputs": 8,
+      "avoided_allocations": 8,
+      "avoided_full_copy_bytes": 11024,
+      "same_binary_sizes": {
+        "1254": 1,
+        "1414": 1,
+        "1574": 1,
+        "1318": 1,
+        "1286": 2,
+        "1446": 2
+      }
+    },
+    {
+      "abi": "x64",
+      "binary_inputs": 8,
+      "avoided_allocations": 8,
+      "avoided_full_copy_bytes": 11024,
+      "same_binary_sizes": {
+        "1254": 1,
+        "1414": 1,
+        "1574": 1,
+        "1318": 1,
+        "1286": 2,
+        "1446": 2
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "binary_inputs": 8,
+      "avoided_allocations": 8,
+      "avoided_full_copy_bytes": 11024,
+      "same_binary_sizes": {
+        "1254": 1,
+        "1414": 1,
+        "1574": 1,
+        "1318": 1,
+        "1286": 2,
+        "1446": 2
+      }
+    },
+    {
+      "abi": "x86",
+      "binary_inputs": 3,
+      "avoided_allocations": 3,
+      "avoided_full_copy_bytes": 3634,
+      "same_binary_sizes": {
+        "1318": 1,
+        "1158": 2
+      }
+    }
+  ],
+  "native_format_lifetime_clients": 4,
+  "functional_cases": 16,
+  "boot": 117232,
+  "review": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/code-review.json",
+    "sha256": "d89bc079324a0413b80a72f437a0d451e11fad109e04f6ade504e5eec547b5d9"
+  },
+  "patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/native-import.patch",
+    "sha256": "a49fb80919ae0b8f5a813d79c3311017a79444158b79bb09de53eb31dad58a2f"
+  },
+  "reverse": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/native-import-reverse.patch",
+    "sha256": "f0eedae911e16358fdc9d5db00bb9f69adc59cb05fae51478ed67d83327fdc2a"
+  },
+  "claims": "Allocation/copy work reduction only. No fixed-clock timing/FPS claim. Q22a candidate excluded.",
+  "next": "Publish Q22b. User reopened Q22a with LibreQuake Lite v0.09-beta / FTEQW, uncapped; then resume Q23a and Q23b.",
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/restored-daily.json",
+    "sha256": "0f88f8a733d240dfdf52b20b3d7017178e4b9222d2ecac763c1940531aab65c5"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/b/cleanup-qualified.json",
+    "sha256": "b25deedc79f70429c35d14c2ceee06d5e8717ff1a5526c041e227f1e6712411e"
+  }
+}

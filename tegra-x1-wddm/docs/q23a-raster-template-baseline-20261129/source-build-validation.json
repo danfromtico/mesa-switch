@@ -1,0 +1,153 @@
+{
+  "source": "d17b5c725e7b671639c0848a05bb7ac617511209",
+  "review": {
+    "source": "d17b5c725e7b671639c0848a05bb7ac617511209",
+    "previous_review": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/source-review.json",
+      "sha256": "8d506286d97e3955c5eb78914e3b0ba531887d3c7c6184a32e7c19d7ec834791"
+    },
+    "files": {
+      "src/nouveau/tgd3d/tgd3d.h": "e6424e8e49b64c26cebe9a47aa3e34f14e51af8374f0baa2c1987a92e5ad617d",
+      "src/nouveau/tgd3d/tgd3d_state.cpp": "14255ea8b229a2e7739b66404479ecdffb4ffed61faadeaec5439eb0916d7524",
+      "src/nouveau/tgd3d/tgd3d_draw.cpp": "45fd174065511641ffe50362b5c3491b83e2966825f545bddab55eb1aeaff601",
+      "src/nouveau/tgd3d/tests/contracts.cpp": "4e8f99716637c1356413107a0011a272d1525d6e970497e3b2a3ebe2a4aebbc0"
+    },
+    "checks": [
+      "D3D11/20 creators delegate to the same legacy CreateRasterizerState and only change the dynamic sample-count field afterward.",
+      "Legacy9 embedded RasterizerState is value-initialized with immutable=false; its mutations continue through the original translation logic when dirty.",
+      "Only cull/front/fill/bias/depth-clip scalar fields cached. Samples, attachments, scissors, viewport and capability choice remain live.",
+      "No NVK ABI/version/receiver, shader, WDDM, resource reference or completion changes.",
+      "Normal capable path passes the owned48-byte packet by reference; capability-disabled clamp makes a local copy without changing the template.",
+      "CPU regression calls real creation/binding/draw/destruction DDIs; poisoning the immutable source descriptor proves repeated emits consume the cached packet. Covers accepted/absent/rejected private API, capability toggles, DIRTY_ALL, null and mutable descriptors.",
+      "Existing private x86 fixtures request private object sizes through the DDI; no old sizeof assumption.",
+      "Final template validity reuses encoded.version; Legacy9 leaves encoded zero, no separate validity flag or padding.",
+      "Prior4ff source/build/assembly evidence retained; d17 production and tests are rebuilt."
+    ],
+    "validation": "Three full d17 targets passed; Windows CPU and physical tests pending the exclusive audio window return."
+  },
+  "review_addendum": "Final implementation uses encoded.version as the validity marker, not a separate immutable flag. The earlier review wording immutable=false describes the zero initialized mutable fallback. Three final target builds, Windows CPU tests and hardware tests are now complete.",
+  "reviewed_files_identical": true,
+  "builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "head": "d17b5c725e7b671639c0848a05bb7ac617511209",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64-marker/result.json",
+        "sha256": "8c787d958c2018de0c88d66e3bbbff54bd4a14d1ec9152d9da0f204299e52eeb"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64-marker/tg_d3d_arm64.dll",
+        "sha256": "08189e038519ad9dbdca314b3a13d23a593f3e3673bc399f651ca47bdd94cdf9"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64-marker/signed-tg_d3d_arm64.dll",
+        "sha256": "fe058af46e106faa9ef1a55ce15e0d498dcd202911c4ae16a3f891ca51d54efa"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64-marker/tgd3d-contracts.exe",
+        "sha256": "88b082a471b9c17f607965f431d18df671679f1486ffab3c3328c1e71a769784"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64-marker/pe.txt",
+        "sha256": "fba1c35bdb37e1228eea86046e5e684d8e875927eb6f52965720581c3cd1a0ea"
+      }
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "head": "d17b5c725e7b671639c0848a05bb7ac617511209",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64ec-marker/result.json",
+        "sha256": "d58384915d840400fb0be09d3a18f3df5cf0aa51424b0ff8bdd42b01366d99f4"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64ec-marker/tg_d3d_x64.dll",
+        "sha256": "6e972279770f813ce298ba020d718639a6094ab19565566f560c110ed94f6066"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64ec-marker/signed-tg_d3d_x64.dll",
+        "sha256": "8f34c616e3ba49ec036fa97778f36876a68b7579397335c87a5731ce2c02f47c"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64ec-marker/tgd3d-contracts.exe",
+        "sha256": "69daa4b4c5fb9479b084ff8d6d8bd5aff8045058f4ab5a0ecf5a51e2c07ba9c8"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-arm64ec-marker/pe.txt",
+        "sha256": "40ec28938612828e8fa9b8574d0cb89eaaf335a21508c23049d073f12206607f"
+      }
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "head": "d17b5c725e7b671639c0848a05bb7ac617511209",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-x86-marker/result.json",
+        "sha256": "f63cf6ba6b193fab7a6391708b577c58a99e70624f7dbcbc26a760d61df0739c"
+      },
+      "unsigned": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-x86-marker/TegraGpuD3DVk.dll",
+        "sha256": "740641a4863403203e965558ca4c5de79fda0c8deaf42bb94ac766b9717d6eff"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-x86-marker/signed-TegraGpuD3DVk.dll",
+        "sha256": "0e8306ff26a74c6bd52864883d9f4906a3711ae51edba1b8149b41390bda9164"
+      },
+      "contracts": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-x86-marker/tgd3d-contracts.exe",
+        "sha256": "31d298245978236d2b76d3176f87083e6f0d9d2932c690bb6ff3f5efa1c60f98"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/umd-x86-marker/pe.txt",
+        "sha256": "976b2ed208e0ea8dd570836c112a78775c3a9ab1cd1f4226f00af3d2d31165c6"
+      }
+    }
+  },
+  "windows": {
+    "boot": 119813,
+    "source": {
+      "head": "d17b5c725e7b671639c0848a05bb7ac617511209",
+      "status": "",
+      "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a/windows-contracts-raster.stdout",
+      "sha256": "b864c1b3f43146d570b2e1c8b317c9714e8bbd045bea4ca101b298ae5bcbb22d"
+    },
+    "summary": {
+      "arm64": {
+        "exit": 0,
+        "finished": true,
+        "passes": 99,
+        "errors": ""
+      },
+      "arm64ec": {
+        "exit": 0,
+        "finished": true,
+        "passes": 99,
+        "errors": ""
+      },
+      "x86": {
+        "exit": 0,
+        "finished": true,
+        "passes": 99,
+        "errors": ""
+      }
+    }
+  },
+  "hardware_cases": 13,
+  "abi_note": "Native ARM64; ARM64EC implementation loaded by x64 and ARM64EC processes; private I386. Existing ARM64X forwarders are not full ARM64X implementations."
+}

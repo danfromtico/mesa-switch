@@ -1,0 +1,260 @@
+{
+  "valid_execution": true,
+  "visual_acceptance": "pending direct inspection of OS capture and internal scene",
+  "boot": 122418,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/game-fixed.zip",
+    "sha256": "3b275042cda6e71662089fe1174258943c33113fffa383cd56f4bc2c1a3a7598"
+  },
+  "case": {
+    "power_before": {
+      "Version": 2,
+      "IsLite": 1,
+      "CpuConfigured": 1,
+      "PowerMode": 7,
+      "CpuTargetKhz": 1497600,
+      "CpuActualKhz": 1497600,
+      "CpuBootKhz": 998400,
+      "CpuMv": 1120,
+      "RamActualKhz": 1331200,
+      "GpuPolicyMode": 0,
+      "GpuPolicyMinKhz": 460800,
+      "GpuPolicyMaxKhz": 460800,
+      "GpuReportedKhz": 460800,
+      "GpuReportedUv": 800000,
+      "GpuStatusWord": 232530452,
+      "TempC": 34,
+      "TempValid": 1,
+      "FanDuty": 51,
+      "Flags": 21,
+      "CpuPolicyMinKhz": 102000,
+      "CpuPolicyMaxKhz": 1581000,
+      "CpuRequestedMaxKhz": 1581000,
+      "GpuRequestedMaxKhz": 460800,
+      "CpuSpeedo": 1630,
+      "CpuProcessId": 0,
+      "CpuDfllAvailable": 1,
+      "CpuDfllActive": 0,
+      "CpuLastError": 0,
+      "CpuLoadPermille": 0,
+      "GpuSampleAgeMs": 1329,
+      "SocTempC": 34,
+      "BoardTempC": 32,
+      "TempSampleAgeMs": 281
+    },
+    "end": 17494515503,
+    "exit": 0,
+    "storage_before": {
+      "background": [
+        {
+          "name": "SearchIndexer",
+          "pid": 7432,
+          "birth": 134404937179437386,
+          "error": 0,
+          "read": 2800420,
+          "write": 1541896,
+          "other": 782260,
+          "reads": 712,
+          "writes": 186,
+          "cpu100ns": 21875000
+        }
+      ],
+      "qpc_begin": 16940864307,
+      "disk": {
+        "method": "IOCTL_DISK_PERFORMANCE",
+        "path": "\\\\.\\PhysicalDrive0",
+        "error": 0,
+        "read": 1527555072,
+        "write": 1035374592,
+        "reads": 71122,
+        "writes": 17653,
+        "queue": 0
+      },
+      "qpc_end": 16944507560
+    },
+    "modules": {
+      "d3d11.DLL": {
+        "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+        "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+        "hash_verified_after_exit": true,
+        "qpc": 16980442208
+      },
+      "tg_d3d_x64.DLL": {
+        "sha": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL",
+        "hash_verified_after_exit": true,
+        "qpc": 16980473379
+      },
+      "tg_nvk_x64.DLL": {
+        "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL",
+        "hash_verified_after_exit": true,
+        "qpc": 16980542473
+      },
+      "TegraGpuD3DVk.dll": {
+        "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+        "hash_verified_after_exit": true,
+        "qpc": 16980451162
+      },
+      "libvulkan_nouveau.dll": {
+        "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+        "hash_verified_after_exit": true,
+        "qpc": 16980483776
+      },
+      "dxgi.DLL": {
+        "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+        "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+        "hash_verified_after_exit": true,
+        "qpc": 16974640722
+      }
+    },
+    "pid": 820,
+    "visible": true,
+    "window_observations": [
+      {
+        "width": 0,
+        "qpc": 16948402431,
+        "shown": false,
+        "height": 0,
+        "dpi": 0,
+        "iconic": false,
+        "rect_ok": false,
+        "pid": 820,
+        "class": "FTED3D11QUAKE",
+        "handle": 0
+      },
+      {
+        "width": 640,
+        "qpc": 16978433604,
+        "shown": false,
+        "height": 360,
+        "dpi": 96,
+        "iconic": false,
+        "rect_ok": true,
+        "pid": 820,
+        "class": "FTED3D11QUAKE",
+        "handle": 589890
+      },
+      {
+        "width": 640,
+        "qpc": 16984448997,
+        "shown": true,
+        "height": 360,
+        "dpi": 96,
+        "iconic": false,
+        "rect_ok": true,
+        "pid": 820,
+        "class": "FTED3D11QUAKE",
+        "handle": 589890
+      }
+    ],
+    "begin": 16944537248,
+    "label": "fixed-scene",
+    "finished": true,
+    "uncapped": true,
+    "measurement": false,
+    "storage_after": {
+      "background": [
+        {
+          "name": "SearchIndexer",
+          "pid": 7432,
+          "birth": 134404937179437386,
+          "error": 0,
+          "read": 2800420,
+          "write": 1541896,
+          "other": 839488,
+          "reads": 712,
+          "writes": 186,
+          "cpu100ns": 22343750
+        }
+      ],
+      "qpc_begin": 17494522311,
+      "disk": {
+        "method": "IOCTL_DISK_PERFORMANCE",
+        "path": "\\\\.\\PhysicalDrive0",
+        "error": 0,
+        "read": 1556967936,
+        "write": 1287516160,
+        "reads": 72007,
+        "writes": 21676,
+        "queue": 2
+      },
+      "qpc_end": 17495391533
+    },
+    "engine_log_source": "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Rgba1-20261129\\game\\fte\\fixed-scene.log",
+    "complete": true,
+    "screenshot": true,
+    "identity": true,
+    "birth": 134404945195961331,
+    "qpc_hz": 19200000,
+    "power_after": {
+      "Version": 2,
+      "IsLite": 1,
+      "CpuConfigured": 1,
+      "PowerMode": 7,
+      "CpuTargetKhz": 1497600,
+      "CpuActualKhz": 1497600,
+      "CpuBootKhz": 998400,
+      "CpuMv": 1120,
+      "RamActualKhz": 1331200,
+      "GpuPolicyMode": 0,
+      "GpuPolicyMinKhz": 460800,
+      "GpuPolicyMaxKhz": 460800,
+      "GpuReportedKhz": 460800,
+      "GpuReportedUv": 800000,
+      "GpuStatusWord": 232530452,
+      "TempC": 36,
+      "TempValid": 1,
+      "FanDuty": 51,
+      "Flags": 21,
+      "CpuPolicyMinKhz": 102000,
+      "CpuPolicyMaxKhz": 1581000,
+      "CpuRequestedMaxKhz": 1581000,
+      "GpuRequestedMaxKhz": 460800,
+      "CpuSpeedo": 1630,
+      "CpuProcessId": 0,
+      "CpuDfllAvailable": 1,
+      "CpuDfllActive": 0,
+      "CpuLastError": 0,
+      "CpuLoadPermille": 0,
+      "GpuSampleAgeMs": 1020,
+      "SocTempC": 36,
+      "BoardTempC": 33,
+      "TempSampleAgeMs": 172
+    },
+    "engine": {
+      "seconds": 22.3,
+      "frames": 508,
+      "fps": 22.8
+    },
+    "enabled": 1
+  },
+  "internal_screenshots": [
+    {
+      "original": "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Rgba1-20261129\\game\\fte\\q26-fixed-end.png",
+      "file": "q26-fixed-end.png",
+      "bytes": 40807,
+      "sha": "63d48fc44de36d199b3871291046e1dc0daa8746c29270847c7d831da9848cd5"
+    },
+    {
+      "original": "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Rgba1-20261129\\game\\fte\\q26-fixed-scene.png",
+      "file": "q26-fixed-scene.png",
+      "bytes": 286953,
+      "sha": "e60d95d221d8539286ef71de8338ca9c6e0950d18d0c267ed587313a2f6ec78c"
+    }
+  ],
+  "export": {
+    "done": true,
+    "info": "ProcessTrace=0 matched=3912 invalid=0 events_lost=0 buffers_lost=0 end_time=134404945488261188 buffers_written=119\r\n",
+    "exit": 0
+  },
+  "clock_exit": 0,
+  "events": [],
+  "result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-fixed/result.json",
+    "sha256": "99490b5caf230f0262346cecee3e1f8afa7f2068a2d9f62a27370735bf3e3f2c"
+  },
+  "performance_claim": false
+}

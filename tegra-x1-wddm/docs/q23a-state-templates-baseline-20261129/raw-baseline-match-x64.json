@@ -1,0 +1,39 @@
+{
+    "name":  "baseline-match-x64",
+    "abi":  "x64",
+    "pid":  2176,
+    "birth":  134404662165551078,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  120276,
+    "desktop":  {
+                    "dwm":  [
+                                1488
+                            ],
+                    "explorer":  [
+                                     5752
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_x64.dll":  "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_x64.dll":  "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_nvk_x64.DLL":  "d97c10ff449b1826bb6adc4fcf3da1fdaf6d21ee6ffbb1c8f7bd8a7126c88067",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\state-templates-8a1b363cb564\\app\\tg_d3d_x64.DLL":  "155c35417358cdc8cc05a04f8799e75e90a45233a730fca24fdec191c35b2d50"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ23ADepthBlend-20261129\\interop\\system-x64.exe",
+    "exe_sha":  "6cc7364f071f8405c1220218da2b950f0b2a96be8829620f9624b1492215a2f1",
+    "checks":  [
+                   "runtime\thardware\t",
+                   "triangle-readback\t280\t309",
+                   "complete\t1"
+               ]
+}

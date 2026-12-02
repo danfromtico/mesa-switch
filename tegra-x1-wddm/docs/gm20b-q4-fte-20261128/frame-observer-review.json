@@ -1,0 +1,40 @@
+{
+  "measurement_only": true,
+  "heads": {
+    "control": {
+      "head": "54f372abe614feebad0325b208a5697d4b0b8bd3",
+      "parent": "4870036db5191b9bbcf6fdc0527ddaf1a6368ac2",
+      "source_sha256": "06a27510ccb1349bc9411ce27299370bec475ab690b19990c4cbfcb9551f5d34",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "trial": {
+      "head": "2ef2db47df235a7f25caf25c8ab1f02d9145bd87",
+      "parent": "ed979eedb5df9fe4ed6dd1e6953cd338a05808c8",
+      "source_sha256": "06a27510ccb1349bc9411ce27299370bec475ab690b19990c4cbfcb9551f5d34",
+      "tracked_diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-observer.patch",
+    "sha256": "75cb64af2808ee3d19afd957d4c34f01c4b90df74270daa898a00c907e2f6464"
+  },
+  "source_review": [
+    "One opt-in allocation of 1024 records per GDI swapchain. Distinct atomic indices bound each write. Saturation and allocation failure are observable at teardown. Allocation failure leaves the existing present result unchanged.",
+    "The current image still waits its authoritative GPU fence before CPU/GDI access. GdiFlush/DwmFlush, failure return, producer fallback and release of the image are preserved. No user command, WDDM fence, IRQ, clock or resource generation was modified by this observation.",
+    "The timestamps bracket the real per-image fence and compositor calls. A failed fence records its actual result and returns. All output is emitted during externally synchronized swapchain destruction.",
+    "Packet decoding binds Windows process ID to creation time, adapter device and context lifetime; render packets match queue sequence and DMA submission/completion identifiers. Preempted intervals end and resume independently. Actual GPU instruction-cycle counts were not collected."
+  ],
+  "verification_scope": "Source inspection plus independent complete target builds and real controlled replays as they become available. Allocation exhaustion and driver reset were not injected in this performance fixture.",
+  "kernel_schema": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/presentmon-etw/Microsoft_Windows_DxgKrnl.h",
+    "sha256": "596e1ba5103783ceef068f85a8b12392a0eabeff59ff3b8ed6942c57c1c457ad"
+  },
+  "offline_decoder_source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/frame-owned.cpp",
+    "sha256": "089be154b3ad4533143b12185bbb446550b83d54a714005ccddc9887b149ade0"
+  },
+  "cpu_timer_control": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/benchmark-control-qualified.json",
+    "sha256": "bde34f7185aa47e2c8713d84f455f3517ccabd6d5b37b4e6348eb185f84d1b6f"
+  }
+}

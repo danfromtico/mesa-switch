@@ -1,0 +1,777 @@
+{
+  "prior_baseline": {
+    "boot": 113174,
+    "processes": 32,
+    "draws": 1024,
+    "decode": "ProcessTrace=0 matched=5973 invalid=0 events_lost=0 buffers_lost=0 end_time=134403898996915703 buffers_written=22\n",
+    "key_records": [
+      {
+        "mode": "clean",
+        "slot": 0,
+        "ordinal": 0,
+        "pid": 5844,
+        "birth": 134403898844751766,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "us": {
+          "allocate": 22.1875,
+          "update": 2.604166666666667,
+          "bind": 4.0625,
+          "descriptor_section": 1206.9270833333335,
+          "outer_work": 1178.0729166666667,
+          "whole_draw": 1307.65625,
+          "empty_qpc": 0.052083333333333336
+        }
+      },
+      {
+        "mode": "clean",
+        "slot": 0,
+        "ordinal": 1,
+        "pid": 5844,
+        "birth": 134403898844751766,
+        "calls": [
+          0,
+          0,
+          0
+        ],
+        "writes": 0,
+        "us": {
+          "allocate": 0.0,
+          "update": 0.0,
+          "bind": 0.0,
+          "descriptor_section": 1.0416666666666667,
+          "outer_work": 1.0416666666666667,
+          "whole_draw": 7.916666666666667,
+          "empty_qpc": 0.052083333333333336
+        }
+      },
+      {
+        "mode": "cb",
+        "slot": 0,
+        "ordinal": 0,
+        "pid": 6912,
+        "birth": 134403898849568956,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "us": {
+          "allocate": 17.34375,
+          "update": 2.135416666666667,
+          "bind": 3.229166666666667,
+          "descriptor_section": 1451.7708333333335,
+          "outer_work": 1429.0625,
+          "whole_draw": 1531.4583333333335,
+          "empty_qpc": 0.052083333333333336
+        }
+      },
+      {
+        "mode": "cb",
+        "slot": 0,
+        "ordinal": 1,
+        "pid": 6912,
+        "birth": 134403898849568956,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 1,
+        "us": {
+          "allocate": 2.03125,
+          "update": 0.20833333333333334,
+          "bind": 0.5729166666666667,
+          "descriptor_section": 4.0625,
+          "outer_work": 1.25,
+          "whole_draw": 9.270833333333334,
+          "empty_qpc": 0.052083333333333336
+        }
+      },
+      {
+        "mode": "srv",
+        "slot": 0,
+        "ordinal": 0,
+        "pid": 6948,
+        "birth": 134403898853012153,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "us": {
+          "allocate": 112.39583333333334,
+          "update": 3.8020833333333335,
+          "bind": 15.885416666666668,
+          "descriptor_section": 2922.0833333333335,
+          "outer_work": 2790.0,
+          "whole_draw": 3047.760416666667,
+          "empty_qpc": 0.052083333333333336
+        }
+      },
+      {
+        "mode": "srv",
+        "slot": 0,
+        "ordinal": 1,
+        "pid": 6948,
+        "birth": 134403898853012153,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 2,
+        "us": {
+          "allocate": 7.03125,
+          "update": 1.0416666666666667,
+          "bind": 1.6666666666666667,
+          "descriptor_section": 28.4375,
+          "outer_work": 18.697916666666668,
+          "whole_draw": 39.0625,
+          "empty_qpc": 0.052083333333333336
+        }
+      },
+      {
+        "mode": "both",
+        "slot": 0,
+        "ordinal": 0,
+        "pid": 7052,
+        "birth": 134403898857079978,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "us": {
+          "allocate": 30.364583333333336,
+          "update": 2.96875,
+          "bind": 6.25,
+          "descriptor_section": 1933.6458333333335,
+          "outer_work": 1894.0625,
+          "whole_draw": 2072.5520833333335,
+          "empty_qpc": 0.10416666666666667
+        }
+      },
+      {
+        "mode": "both",
+        "slot": 0,
+        "ordinal": 1,
+        "pid": 7052,
+        "birth": 134403898857079978,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "us": {
+          "allocate": 8.854166666666668,
+          "update": 1.3541666666666667,
+          "bind": 1.9270833333333335,
+          "descriptor_section": 21.927083333333336,
+          "outer_work": 9.791666666666668,
+          "whole_draw": 32.083333333333336,
+          "empty_qpc": 0.052083333333333336
+        }
+      }
+    ],
+    "raw": {
+      "umd.etl": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/runs-profile2/umd.etl",
+        "sha256": "4708634c36947ba2b63c836be9980de5d8de9a944267066bb7f1d13e1dc00e66"
+      },
+      "umd.data": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/runs-profile2/umd.data",
+        "sha256": "177f975a55c7d23e8aa458ecedcc2b2191adbbad997438fdf32e8135f2dca114"
+      },
+      "umd.info": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/runs-profile2/umd.info",
+        "sha256": "864a41ed781807f3dbaec4751d4f9f187d7d5066d2e61b9be5e2e7723ee45303"
+      },
+      "cases.json": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/runs-profile2/cases.json",
+        "sha256": "2ee9b73fc5b8118ed88326dd376515805164fd537c87b7b77fa8f9db0ff42cbe"
+      },
+      "descriptor-costs.json": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/runs-profile2/descriptor-costs.json",
+        "sha256": "8d867a6a0f2e1bbe8689dd30c33b869a28be324fe7a123d20537952ff45b68d5"
+      }
+    }
+  },
+  "bound_layout": {
+    "timed_processes": 192,
+    "pixels": 6144,
+    "closed_trace_health": [
+      {
+        "ProcessTrace": "0",
+        "matched": "4425",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4515",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4452",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4440",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4477",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4565",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "18"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4466",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4454",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      }
+    ],
+    "key_records": [
+      {
+        "case": "0-clean-0-A",
+        "pid": 2156,
+        "birth": 134403902223929910,
+        "ordinal": 1,
+        "calls": [
+          0,
+          0,
+          0
+        ],
+        "writes": 0,
+        "ticks": [
+          0,
+          0,
+          0,
+          98
+        ],
+        "value": [
+          0,
+          0,
+          0,
+          0,
+          10,
+          1
+        ]
+      },
+      {
+        "case": "0-clean-1-B",
+        "pid": 5832,
+        "birth": 134403902229867217,
+        "ordinal": 1,
+        "calls": [
+          0,
+          0,
+          0
+        ],
+        "writes": 0,
+        "ticks": [
+          0,
+          0,
+          0,
+          116
+        ],
+        "value": [
+          0,
+          0,
+          0,
+          0,
+          10,
+          1
+        ]
+      },
+      {
+        "case": "0-cb-0-A",
+        "pid": 3432,
+        "birth": 134403902252069177,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 1,
+        "ticks": [
+          95,
+          22,
+          39,
+          374
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          1,
+          210,
+          1
+        ]
+      },
+      {
+        "case": "0-cb-1-B",
+        "pid": 1932,
+        "birth": 134403902259121692,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 1,
+        "ticks": [
+          32,
+          11,
+          18,
+          198
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          1,
+          86,
+          1
+        ]
+      },
+      {
+        "case": "0-srv-0-A",
+        "pid": 4512,
+        "birth": 134403902284271031,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 2,
+        "ticks": [
+          96,
+          16,
+          16,
+          394
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          2,
+          261,
+          1
+        ]
+      },
+      {
+        "case": "0-srv-1-B",
+        "pid": 1568,
+        "birth": 134403902289374705,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 2,
+        "ticks": [
+          54,
+          21,
+          25,
+          482
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          2,
+          296,
+          1
+        ]
+      },
+      {
+        "case": "0-both-0-A",
+        "pid": 5844,
+        "birth": 134403902312710448,
+        "ordinal": 1,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "ticks": [
+          232,
+          38,
+          54,
+          992
+        ],
+        "value": [
+          2,
+          2,
+          2,
+          3,
+          614,
+          1
+        ]
+      },
+      {
+        "case": "0-both-1-B",
+        "pid": 1892,
+        "birth": 134403902318377134,
+        "ordinal": 1,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "ticks": [
+          51,
+          23,
+          31,
+          390
+        ],
+        "value": [
+          2,
+          2,
+          2,
+          3,
+          256,
+          1
+        ]
+      }
+    ],
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/layout-ab1.zip",
+      "sha256": "15ed414584bc4ef9aa628b600876607419bd40c5d124ef458d02929f8d77a0ed"
+    }
+  },
+  "negotiated_pair": {
+    "timed_processes": 192,
+    "pixels": 6144,
+    "really_packed_steady_draws": 1488,
+    "closed_trace_health": [
+      {
+        "ProcessTrace": "0",
+        "matched": "4486",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4572",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4462",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "16"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4597",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4486",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4443",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4533",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      },
+      {
+        "ProcessTrace": "0",
+        "matched": "4471",
+        "invalid": "0",
+        "events_lost": "0",
+        "buffers_lost": "0",
+        "buffers_written": "17"
+      }
+    ],
+    "key_records": [
+      {
+        "case": "0-clean-0-A",
+        "pid": 1936,
+        "birth": 134403914475868705,
+        "ordinal": 1,
+        "calls": [
+          0,
+          0,
+          0
+        ],
+        "writes": 0,
+        "ticks": [
+          0,
+          0,
+          0,
+          157
+        ],
+        "value": [
+          0,
+          0,
+          0,
+          0,
+          16,
+          1
+        ]
+      },
+      {
+        "case": "0-clean-1-B",
+        "pid": 4916,
+        "birth": 134403914481122163,
+        "ordinal": 1,
+        "calls": [
+          0,
+          0,
+          0
+        ],
+        "writes": 0,
+        "ticks": [
+          0,
+          0,
+          0,
+          159
+        ],
+        "value": [
+          0,
+          0,
+          0,
+          0,
+          17,
+          2
+        ]
+      },
+      {
+        "case": "0-cb-0-A",
+        "pid": 7112,
+        "birth": 134403914506675131,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 1,
+        "ticks": [
+          72,
+          28,
+          36,
+          385
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          1,
+          177,
+          2
+        ]
+      },
+      {
+        "case": "0-cb-1-B",
+        "pid": 6936,
+        "birth": 134403914513087296,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 1,
+        "ticks": [
+          35,
+          15,
+          18,
+          247
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          1,
+          104,
+          1
+        ]
+      },
+      {
+        "case": "0-srv-0-A",
+        "pid": 6876,
+        "birth": 134403914540286735,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 2,
+        "ticks": [
+          58,
+          20,
+          23,
+          419
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          2,
+          266,
+          1
+        ]
+      },
+      {
+        "case": "0-srv-1-B",
+        "pid": 2544,
+        "birth": 134403914545644807,
+        "ordinal": 1,
+        "calls": [
+          0,
+          0,
+          0
+        ],
+        "writes": 2,
+        "ticks": [
+          0,
+          0,
+          0,
+          411
+        ],
+        "value": [
+          0,
+          0,
+          0,
+          2,
+          246,
+          2
+        ]
+      },
+      {
+        "case": "0-both-0-A",
+        "pid": 3036,
+        "birth": 134403914568229215,
+        "ordinal": 1,
+        "calls": [
+          2,
+          2,
+          2
+        ],
+        "writes": 3,
+        "ticks": [
+          97,
+          48,
+          42,
+          684
+        ],
+        "value": [
+          2,
+          2,
+          2,
+          3,
+          422,
+          1
+        ]
+      },
+      {
+        "case": "0-both-1-B",
+        "pid": 1712,
+        "birth": 134403914574362552,
+        "ordinal": 1,
+        "calls": [
+          1,
+          1,
+          1
+        ],
+        "writes": 3,
+        "ticks": [
+          49,
+          17,
+          25,
+          491
+        ],
+        "value": [
+          1,
+          1,
+          1,
+          3,
+          312,
+          2
+        ]
+      }
+    ],
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused2-ab1.zip",
+      "sha256": "65852230a6c982326b3b3fc464c5e0e9073ffbc0485dbb5523da9214a9f03de9"
+    }
+  }
+}

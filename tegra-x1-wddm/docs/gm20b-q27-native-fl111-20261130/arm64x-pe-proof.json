@@ -1,0 +1,20 @@
+{
+  "sha256": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+  "native_machine": "0xaa64",
+  "ec_machine": "0x8664",
+  "native_exports": {
+    "OpenAdapter": 101816,
+    "OpenAdapter10": 101472,
+    "OpenAdapter10_2": 101660
+  },
+  "ec_exports": {
+    "OpenAdapter": 4509712,
+    "OpenAdapter10": 4509728,
+    "OpenAdapter10_2": 4509744
+  },
+  "raw": {
+    "file": "arm64x-both-views.txt",
+    "sha256": "9cd07e70ba3632c8341eeecca7b5d68ae67d53d311e7bae9499cca06704619aa"
+  },
+  "role": "Full two-view implementation with distinct direct exports; identical content in compatibility aliases. No forwarder."
+}

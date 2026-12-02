@@ -1,0 +1,134 @@
+{
+  "item": "Q2",
+  "status": "done",
+  "classification": "不可复现的单次采样；仅对已记录的两次 B0 会话启动和对应提交成立。",
+  "original_baseline": "historic explorer-v2, separate from B0",
+  "original": {
+    "pid": 7692,
+    "start": 134402924770019201,
+    "age_s": 3.9046823,
+    "tid": 6276,
+    "sequence": 8,
+    "qpc": [
+      15926058345,
+      15928222171,
+      15933347885,
+      15933349727
+    ],
+    "first_ms": 112.69927083333333,
+    "second_ms": 266.96427083333333,
+    "cb_ms": 0.0959375,
+    "submit_ms": 0.3205208333333333,
+    "shape": [
+      31,
+      2,
+      6479904,
+      643968,
+      0,
+      0
+    ],
+    "submit_qpc": [
+      15925285290,
+      15926058892,
+      15926065046,
+      0
+    ],
+    "present_shape": [
+      2,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "completed_at_submit": 7,
+    "completed_after_present": 8,
+    "qpc_hz": 19200000,
+    "scan": [
+      [
+        34,
+        21
+      ]
+    ],
+    "waits": []
+  },
+  "joined": 180,
+  "startup_shape": 20,
+  "exact_shape": 0,
+  "threshold_exceedances": 0,
+  "independent_repeatability": "two differently configured startup trials; neither is an independent repeat of the exact historical shape",
+  "conditional_iid_bounds": {
+    "joined": 0.01650522819566269,
+    "startup_like": 0.13910834066826516,
+    "exact": null
+  },
+  "worst": {
+    "pid": 1884,
+    "start": 134403657971550368,
+    "age_s": 6.1872441,
+    "tid": 2340,
+    "sequence": 15,
+    "qpc": [
+      27921207491,
+      27923701066,
+      27925884504,
+      27925886389
+    ],
+    "first_ms": 129.87369791666666,
+    "second_ms": 113.72072916666667,
+    "cb_ms": 0.09817708333333333,
+    "submit_ms": 0.21807291666666667,
+    "shape": [
+      29,
+      5,
+      1527368,
+      0,
+      0,
+      0
+    ],
+    "submit_qpc": [
+      27921092565,
+      27921207903,
+      27921212090,
+      0
+    ],
+    "present_shape": [
+      2,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "completed_at_submit": 14,
+    "completed_after_present": 15,
+    "qpc_hz": 19200000,
+    "scan": [
+      [
+        42,
+        17
+      ]
+    ],
+    "waits": [],
+    "scheduled_ms": {
+      "first": {
+        "running": 2.311822916666667,
+        "waiting": 127.34177083333333,
+        "ready": 0.22010416666666666
+      },
+      "second": {
+        "running": 0.81484375,
+        "waiting": 112.79458333333334,
+        "ready": 0.11130208333333333
+      },
+      "os_present": {
+        "running": 0.09817708333333333
+      }
+    },
+    "startup_group": true,
+    "near_shape": false,
+    "exact_shape": false
+  },
+  "caveat": "Off-CPU waiting identifies scheduling state, not the object. No matching explicit UMD fence wait. There is no scheduler/fence-completion record in the original second flush.",
+  "decision_basis": "§5 Q2 diagnostic attempt and same-submit nested timing. No performance promotion."
+}

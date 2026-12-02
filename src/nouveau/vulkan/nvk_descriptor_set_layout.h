@@ -60,6 +60,9 @@ struct nvk_descriptor_set_layout {
    /* Number of bindings in this descriptor set */
    uint32_t binding_count;
 
+   /* One past the last immutable sampler binding, or zero when absent. */
+   uint32_t immutable_sampler_binding_end;
+
    /* Address to the embedded sampler descriptor buffer.
     *
     * This is allocated from nvk_device::heap and has the size

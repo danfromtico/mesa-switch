@@ -1,0 +1,16 @@
+[
+    {
+        "record":  113538,
+        "id":  12,
+        "provider":  "Microsoft-Windows-Kernel-General",
+        "utc":  "2026-11-29T02:22:44.9544890Z",
+        "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎29T02:22:42.965511400Z 启动。"
+    },
+    {
+        "record":  113521,
+        "id":  1074,
+        "provider":  "User32",
+        "utc":  "2026-11-29T02:22:21.7993120Z",
+        "message":  "进程 C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) 由于以下原因已代表用户 DESKTOP-5RCUK3G\\ruje 启动计算机 DESKTOP-5RCUK3G 的 重启: 没有找到这个原因的标题\r\n 原因代码: 0x800000ff\r\n 关机类型: 重启\r\n 注释: SwitchWOA GM20B Q11 q11-arm-stock"
+    }
+]

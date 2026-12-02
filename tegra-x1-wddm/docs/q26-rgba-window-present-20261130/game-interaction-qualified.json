@@ -1,0 +1,47 @@
+{
+  "valid": true,
+  "utc": "2026-11-30T07:07:06.923644+00:00",
+  "boot": 122418,
+  "execution": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/interaction-retry1-execution-qualified.json",
+    "sha256": "e463187ffb2262abb25a072b27133e108f428b26666ae9be0a4ed66dfa181a06"
+  },
+  "visual_observations": {
+    "02-scene.png": "Game world, water, weapon and HUD rendered; update prompt dismissed with Escape/Later.",
+    "03-after-turn.png": "View visibly rotated to cave wall after held +right key; input marker/screenshot recorded by engine.",
+    "04-resized.png": "800x450 game client continues to render full world/weapon/HUD.",
+    "05-restored.png": "After minimize/restore,800x450 game remains visible and intact.",
+    "06-original-size.png": "640x360 restored, world/weapon/HUD continue rendering."
+  },
+  "images": {
+    "02-scene.png": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction-retry1/02-scene.png",
+      "sha256": "a1c8a01baebeb36f539833791bdb6c680c74151ae840a92a930394d8738aef74"
+    },
+    "03-after-turn.png": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction-retry1/03-after-turn.png",
+      "sha256": "dabf15ca3925074e4fe9cf0b79e0fb964845a37210c6d3e49c1ca3989ee5130b"
+    },
+    "04-resized.png": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction-retry1/04-resized.png",
+      "sha256": "a1578fd655f40b80cced28ce41b25ac2f9f7b41d0896c7208ecd090a02c711a8"
+    },
+    "05-restored.png": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction-retry1/05-restored.png",
+      "sha256": "f9bb9ebea7f6b7cc56e9c70a9e27a8ccde119c9d2eb7b160a0c1f73a373bc890"
+    },
+    "06-original-size.png": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-interaction-retry1/06-original-size.png",
+      "sha256": "4c20bc77bfc70de9c60de70fe0bdc80c4889a0c711063b47f1d03c781d65e5c3"
+    }
+  },
+  "normal_exit": true,
+  "loaded_native_d3d11_path": true,
+  "desktop_continuity": true,
+  "no_system_fault_events": true,
+  "first_fixture_failure_retained": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/interaction-fixture-failure.json",
+    "sha256": "09780159a9c4ceb775696fefe37e3f4e40ce34efde94eb22425e125993ae2c52"
+  },
+  "limitation": "OS-composited screenshots and actual input/exit/module identity verified. No new physical-panel feedback or FPS speed claim."
+}

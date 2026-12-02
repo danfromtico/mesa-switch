@@ -1,0 +1,70 @@
+{
+  "original_permanent_return": {
+    "boot": 113360,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-29T02:14:12.8965603Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 89
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "measurement_tasks": "SSH process launches; no scheduled task was registered by Q7",
+  "retained_remote": {
+    "root": false,
+    "left": []
+  },
+  "contract_shader_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/q7-cleanup-completion.json",
+    "sha256": "34ac13f3e6865f6dad671e96d846203c6edd3290d6e28ca27a680fccb194b551"
+  },
+  "removed_entries": 100,
+  "complete_raw_archive": {
+    "boot": 113360,
+    "raw_archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/q7-final-aux.zip",
+      "sha256": "44193fb0a8c169961151aa7aea1bdd33017edbff909d39973fc90313698f83a9"
+    },
+    "inventory": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/q7-archive-final.stdout",
+      "sha256": "6019704097a359bee03477caf0b8ddc3c17baacb886493ccf30f266ead2576f3"
+    },
+    "raw_entries": 55,
+    "unclassified": [
+      "tgd3d-cs-consume.spv",
+      "tgd3d-cs-produce.spv",
+      "tgd3d-cs40.spv",
+      "tgd3d-cs41.spv",
+      "tgd3d-loop.spv",
+      "tgd3d-ps.spv",
+      "tgd3d-sample.spv",
+      "tgd3d-so-discard.spv",
+      "tgd3d-so-ds.spv",
+      "tgd3d-so-raster.spv",
+      "tgd3d-so-vs.spv",
+      "tgd3d-tess-ds-0.spv",
+      "tgd3d-tess-ds-1.spv",
+      "tgd3d-tess-ds-2.spv",
+      "tgd3d-tess-ds-wide.spv",
+      "tgd3d-tess-hs-0.spv",
+      "tgd3d-tess-hs-1.spv",
+      "tgd3d-tess-hs-2.spv",
+      "tgd3d-tess-hs-3.spv",
+      "tgd3d-tess-hs-4.spv",
+      "tgd3d-tess-hs-5.spv",
+      "tgd3d-tess-hs-6.spv",
+      "tgd3d-tess-hs-7.spv",
+      "tgd3d-vs.spv"
+    ]
+  },
+  "checked_orphan_cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/pilot-collection-interruption.json",
+    "sha256": "fb3efd71dc7c1cfd45b78d396b8110079ce4bae3900fe5ac11a0becc668c3230"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "error": "NameError: armstate is not defined",
+  "phase": "Local baseline script generation before any upload or scheduled task launch",
+  "device_impact": "none; B0 remains selected",
+  "fix": "Use the baseline runner own ReportState.latest_system bookmark for its event window",
+  "retry_scope": "Generate and launch baseline for the first time; no GPU workload has run under this label"
+}

@@ -1,0 +1,46 @@
+{
+    "boot":  125161,
+    "gpu_code":  0,
+    "once":  true,
+    "consumed_token":  0,
+    "persistent":  false,
+    "kmd":  {
+                "kernel_reported_path":  "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+                "path":  "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+                "sha256":  "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3"
+            },
+    "service_state":  "Running",
+    "dwm":  [
+                {
+                    "pid":  1400,
+                    "proc":  "dwm",
+                    "start":  "2026-11-30T13:11:49.2788270Z",
+                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_d3d_arm64.DLL",
+                    "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                },
+                {
+                    "pid":  1400,
+                    "proc":  "dwm",
+                    "start":  "2026-11-30T13:11:49.2788270Z",
+                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\tg_nvk_arm64.DLL",
+                    "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                },
+                {
+                    "pid":  1400,
+                    "proc":  "dwm",
+                    "start":  "2026-11-30T13:11:49.2788270Z",
+                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\TegraGpuD3DVk.dll",
+                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                },
+                {
+                    "pid":  1400,
+                    "proc":  "dwm",
+                    "start":  "2026-11-30T13:11:49.2788270Z",
+                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\lite-kmd-5c5842f20745\\app\\libvulkan_nouveau.dll",
+                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                }
+            ],
+    "start_gate":  0,
+    "hardware_status":  0,
+    "last_system_record":  125225
+}

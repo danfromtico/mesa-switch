@@ -1,0 +1,240 @@
+{
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "boot": 124068,
+  "functional_pass": true,
+  "FPS_gain_proven": false,
+  "retained": false,
+  "status": "inconclusive first A/B; restore before measurement followup",
+  "fps": {
+    "0": [
+      26.5,
+      26.2,
+      25.8,
+      26.4
+    ],
+    "1": [
+      51.9,
+      52,
+      51,
+      21.8
+    ]
+  },
+  "median": {
+    "0": 26.299999999999997,
+    "1": 51.45
+  },
+  "all_four_pairs_preserved": true,
+  "rows": [
+    {
+      "label": "reuse-ab-warmup",
+      "enabled": 1,
+      "measurement": false,
+      "engine": {
+        "seconds": 10.1,
+        "frames": 508,
+        "fps": 50.3
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 49024512,
+        "write": 77045760
+      },
+      "temp": [
+        40,
+        41
+      ]
+    },
+    {
+      "label": "reuse-ab-off-1",
+      "enabled": 0,
+      "measurement": true,
+      "engine": {
+        "seconds": 19.1,
+        "frames": 508,
+        "fps": 26.5
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 1933824,
+        "write": 237912064
+      },
+      "temp": [
+        41,
+        41
+      ]
+    },
+    {
+      "label": "reuse-ab-on-1",
+      "enabled": 1,
+      "measurement": true,
+      "engine": {
+        "seconds": 9.8,
+        "frames": 508,
+        "fps": 51.9
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 183808,
+        "write": 72146944
+      },
+      "temp": [
+        41,
+        41
+      ]
+    },
+    {
+      "label": "reuse-ab-on-2",
+      "enabled": 1,
+      "measurement": true,
+      "engine": {
+        "seconds": 9.8,
+        "frames": 508,
+        "fps": 52
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 152576,
+        "write": 70877184
+      },
+      "temp": [
+        41,
+        41
+      ]
+    },
+    {
+      "label": "reuse-ab-off-2",
+      "enabled": 0,
+      "measurement": true,
+      "engine": {
+        "seconds": 19.4,
+        "frames": 508,
+        "fps": 26.2
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 2797568,
+        "write": 206794752
+      },
+      "temp": [
+        42,
+        42
+      ]
+    },
+    {
+      "label": "reuse-ab-on-3",
+      "enabled": 1,
+      "measurement": true,
+      "engine": {
+        "seconds": 10,
+        "frames": 508,
+        "fps": 51
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 94208,
+        "write": 77062144
+      },
+      "temp": [
+        42,
+        42
+      ]
+    },
+    {
+      "label": "reuse-ab-off-3",
+      "enabled": 0,
+      "measurement": true,
+      "engine": {
+        "seconds": 19.7,
+        "frames": 508,
+        "fps": 25.8
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 791552,
+        "write": 253879808
+      },
+      "temp": [
+        42,
+        42
+      ]
+    },
+    {
+      "label": "reuse-ab-off-4",
+      "enabled": 0,
+      "measurement": true,
+      "engine": {
+        "seconds": 19.2,
+        "frames": 508,
+        "fps": 26.4
+      },
+      "present_events": 462,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 297472,
+        "write": 155590656
+      },
+      "temp": [
+        42,
+        42
+      ]
+    },
+    {
+      "label": "reuse-ab-on-4",
+      "enabled": 1,
+      "measurement": true,
+      "engine": {
+        "seconds": 23.3,
+        "frames": 508,
+        "fps": 21.8
+      },
+      "present_events": 511,
+      "device_destroy_events": 0,
+      "cache_counter_events": 0,
+      "process_trace_errors": [],
+      "disk_bytes": {
+        "read": 243920896,
+        "write": 79495168
+      },
+      "temp": [
+        42,
+        42
+      ]
+    }
+  ],
+  "trace": {
+    "events_lost": 332,
+    "buffers_lost": 0,
+    "invalid": 0,
+    "complete_frame_distribution": false
+  },
+  "issues": [
+    "First3pairedonruns51–52FPS vs26FPSoff, finalon21.8FPS has243920896physicalreadbytes; do notdiscard it ordeclarestablegain.",
+    "SearchIndexer read/write countersunchanged duringfinalon; noattribution toindexer.",
+    "FTEprocesses didnotemitDestroyDevice norcachecounters; normalExit0 andrenderresults retained. Counterdecoder assumptionwaswrong; these totals areunavailable, notzero.",
+    "44Explorer errors887b0001 areexisting nonblocking stagingMap WASSTILLDRAWING atresource.cpp1335; noFTEerror, noSystemfault, DWM/Explorer identitycontinuous."
+  ],
+  "next": "Keep source07unchanged. Scope ETW toclientexenames, add boundary memory/processIO accounting, two boundedrepeatblocks afterverified52bfrollback; cachecounts fromproperlytearingdown existingGPUfixture, notinferredfromFTE."
+}

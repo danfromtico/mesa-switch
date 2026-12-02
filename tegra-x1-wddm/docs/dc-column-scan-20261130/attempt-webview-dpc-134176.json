@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "source": "e403f14f5a44e9d93c5ceee11c35d540df50c0bf",
+  "last_verified_boot": 134176,
+  "gpu_code_before": 0,
+  "one_time": true,
+  "permanent": false,
+  "trigger": "First normal Widgets/WebView test on the NAK optional-printer repair and global-modern DDI candidate.",
+  "observed": "During the test SSH became unreachable. User supplied a DPC_WATCHDOG_VIOLATION blue-screen photo at0%, arguments0/501/500/fffff800f7179338. The WebView final result and error trace are still on the device.",
+  "cause": "Unknown kernel DPC/ISR exceeded its allotment. The photo does not identify the driver; do not attribute it solely to NAK, KMD or WiFi. NAK no-temp CPU tests do not qualify this hardware path.",
+  "hardware_acceptance": false,
+  "candidate_promotion_blocked": true,
+  "recovery": "Await user power cycle; read actual closed state, preserve crash and trace evidence, restore latest accepted Q27 full hashes and permission. Failed combination must not be re-armed unchanged.",
+  "evidence": {
+    "photo": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/user-dpc-watchdog-134176.jpg",
+      "sha256": "7ab5ad1bc739b6af240247c89ace4301ef02670169413a61bfc37a3634c98a90"
+    },
+    "user_observation": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/user-bugcheck.json",
+      "sha256": "fb323c0619b72233f27175811d405abee8551d5158fbf38b58620662d52ca7b1"
+    },
+    "verified_start": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/verified-nir-printer-start.stdout",
+      "sha256": "1fa810ee8d53645b3f2cf52c1da133aaa5c11684b9856b6bdba78422da336606"
+    },
+    "startup": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/column-startup.etl.receipt.json",
+      "sha256": "bea06951922e0d9a81bc304fb8d87402241d4ebba3c10acc8dfaec739e3cf2ff"
+    },
+    "test_start": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/webview-printer-fixed-start.stdout",
+      "sha256": "576d164e9b87766c27995d75db7157a12f771aa1318bfcbf480b5ee3160c7304"
+    },
+    "first_disconnect": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/webview-printer-fixed-poll-7.json",
+      "sha256": "61d1e29099a927a8a90238412d191dbee02f5ed26332b680d7a425cf74b4b907"
+    },
+    "cpu_only_regression": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/fixed-no-temp/qualified.json",
+      "sha256": "0f1af07b762eea5fbb8e4241d2a312fa1d684eb47a8a09ae93e626be9f4993ca"
+    }
+  },
+  "reference": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation"
+}

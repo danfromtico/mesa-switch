@@ -1,0 +1,267 @@
+{
+  "valid": true,
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "boot": 131625,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/hardware.json",
+    "sha256": "721614bf40e8f067e9f6ff27b07f6fcf263a3f383c540baab16820fcd2d9682e"
+  },
+  "functional": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/functional-trial2.json",
+    "sha256": "020afaa24c5b523c3d98573b990804b89294d3855f08d2c06fbc1783f1ecccf1"
+  },
+  "rows": [
+    {
+      "abi": "arm64",
+      "kind": "matched accepted baseline control",
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64.stdout",
+        "sha256": "bb8577fe263ae578643ac4ddfb2026e3af3207474372d931bcd13dad4146643a"
+      },
+      "case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64.json",
+        "sha256": "a2dccdaedd37e0ff4f6605eb025fb1803fbff948a2dadad6c1b1c37d4acb5ef2"
+      }
+    },
+    {
+      "abi": "x64",
+      "kind": "matched accepted baseline control",
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x64.stdout",
+        "sha256": "fbeec73f23d1f7dd666196e043bb77911f53e2f05e736505381403ff083bb8c0"
+      },
+      "case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x64.json",
+        "sha256": "5ab4e4247f05825a18e02b110a703c54ba4c70bf55461c9a3cca63fc176de02d"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "kind": "matched accepted baseline control",
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64ec.stdout",
+        "sha256": "fbeec73f23d1f7dd666196e043bb77911f53e2f05e736505381403ff083bb8c0"
+      },
+      "case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64ec.json",
+        "sha256": "2241b4f26a981a567891380d1c2f6c14050370976f6b7284f0b328e9aca6d2ac"
+      }
+    },
+    {
+      "abi": "x86",
+      "kind": "matched accepted baseline control",
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x86.stdout",
+        "sha256": "1dfee132756d9b5c186de4eacdc187098930af444941bb8ec58325cf08269216"
+      },
+      "case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x86.json",
+        "sha256": "b51f2243b6a9479e90b182c1b4dc2933d9a315f9cf7cf8b6d0ebda6f8a953dc9"
+      }
+    },
+    {
+      "abi": "arm64",
+      "kind": "MSAA",
+      "cases": 20,
+      "tiles": 50,
+      "reference_words": 6400,
+      "raw_srgb_words": 384,
+      "srgb_checks": [
+        {
+          "samples": 4,
+          "encoded_words": 128,
+          "decoded_words": 128,
+          "depth_words": 128,
+          "resolved_words": 32
+        },
+        {
+          "samples": 8,
+          "encoded_words": 256,
+          "decoded_words": 256,
+          "depth_words": 256,
+          "resolved_words": 32
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-arm64.stdout",
+        "sha256": "0525d8d7854c802acf58fcb1cb540d0b8caa164f61fd44a093886c8dccff8d41"
+      }
+    },
+    {
+      "abi": "x64",
+      "kind": "MSAA",
+      "cases": 20,
+      "tiles": 50,
+      "reference_words": 6400,
+      "raw_srgb_words": 384,
+      "srgb_checks": [
+        {
+          "samples": 4,
+          "encoded_words": 128,
+          "decoded_words": 128,
+          "depth_words": 128,
+          "resolved_words": 32
+        },
+        {
+          "samples": 8,
+          "encoded_words": 256,
+          "decoded_words": 256,
+          "depth_words": 256,
+          "resolved_words": 32
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-x64.stdout",
+        "sha256": "91cd870fa930254225d3a4791dc7bb5347f9534856c01686fe9881209dcd5f03"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "kind": "MSAA",
+      "cases": 20,
+      "tiles": 50,
+      "reference_words": 6400,
+      "raw_srgb_words": 384,
+      "srgb_checks": [
+        {
+          "samples": 4,
+          "encoded_words": 128,
+          "decoded_words": 128,
+          "depth_words": 128,
+          "resolved_words": 32
+        },
+        {
+          "samples": 8,
+          "encoded_words": 256,
+          "decoded_words": 256,
+          "depth_words": 256,
+          "resolved_words": 32
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-arm64ec.stdout",
+        "sha256": "5e35bf536e0f505c8720d185f8aa46e4b0c89b10a2fc49eec4b2d54b09b37d86"
+      }
+    },
+    {
+      "abi": "x86",
+      "kind": "MSAA",
+      "cases": 20,
+      "tiles": 50,
+      "reference_words": 6400,
+      "raw_srgb_words": 384,
+      "srgb_checks": [
+        {
+          "samples": 4,
+          "encoded_words": 128,
+          "decoded_words": 128,
+          "depth_words": 128,
+          "resolved_words": 32
+        },
+        {
+          "samples": 8,
+          "encoded_words": 256,
+          "decoded_words": 256,
+          "depth_words": 256,
+          "resolved_words": 32
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-x86.stdout",
+        "sha256": "86a0f114e534db18e64494cb584b819901943a47ee98fadd3f7e11b5f36772c6"
+      }
+    },
+    {
+      "abi": "arm64",
+      "kind": "TIR/MRT regression",
+      "tir_reference_words": 704,
+      "mrt_channel_comparisons": 2048,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-arm64.stdout",
+        "sha256": "8bf40ba65524599322bb48e7a2d1e32a67601476d5f328f6709f6827d35a5c78"
+      }
+    },
+    {
+      "abi": "x64",
+      "kind": "TIR/MRT regression",
+      "tir_reference_words": 704,
+      "mrt_channel_comparisons": 2048,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-x64.stdout",
+        "sha256": "f971683ea75e6208348c0382b3434b3bd0aece8561efaa2ea219dcd90d2ad071"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "kind": "TIR/MRT regression",
+      "tir_reference_words": 704,
+      "mrt_channel_comparisons": 2048,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-arm64ec.stdout",
+        "sha256": "62496fb9bb88a079d3ddc7382c1b9f1e39dc38ac9342044abe8a13bad4929754"
+      }
+    },
+    {
+      "abi": "x86",
+      "kind": "TIR/MRT regression",
+      "tir_reference_words": 448,
+      "mrt_channel_comparisons": 2048,
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-x86.stdout",
+        "sha256": "4e4f22ed66b17a0e03d4d2ab5844bbbe17890c8fdb4debfdd9b6c882c163a770"
+      }
+    }
+  ],
+  "kernel_event_ids": {
+    "9": 96
+  },
+  "faults": 0,
+  "lost_events": 0,
+  "nonzero_status_count": 3,
+  "known_nonblocking_map_replies": [
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 3732,
+      "qpc_stamp": 8028291409,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    },
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 3732,
+      "qpc_stamp": 8152556797,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    },
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 6384,
+      "qpc_stamp": 8845766869,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    }
+  ],
+  "no_opt_in": true,
+  "global_promotion_allowed": false,
+  "pending": [
+    "changed NVK entries",
+    "native game and desktop",
+    "formal acceptance gates and publication"
+  ],
+  "fps_improvement_claimed": false
+}

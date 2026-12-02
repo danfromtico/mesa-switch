@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-02T04:56:19.689029+00:00",
+  "candidate_source": "866089c742d177123d5e26f6e5bde42cf896fdbe",
+  "candidate_kmd": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+  "candidate_umd": "460f76a91a6e1139e17e3bc68062c78982dea95ae2b7974043b3255b6c939b5b",
+  "boot": 138082,
+  "last_observed_code": 0,
+  "actual_dwm_module_identity": "not captured; verification disconnected before creating candidate-startup.json",
+  "user_symptom": "黑屏或画面卡住",
+  "hardware_cases_started": false,
+  "webgl_started_by_agent": false,
+  "next_boot": 138156,
+  "next_boot_code": 43,
+  "user_power_confirmation": "是，我手动重启了",
+  "conclusion": "Selected Q27-default candidate failed to retain visible usable desktop by user report; no successful qualification. Manual power explains initiating reboot, not the freeze root cause.",
+  "root_cause": "unknown; no NAK/NVK or DDI attribution proven",
+  "candidate_promotion_blocked": true,
+  "evidence": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/q27-app-policy-20261202/read-candidate-1.stdout",
+      "sha256": "93bdce6a14973a38a89ded5643be74975cbd34029637c5edc98b853926b708bd"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/q27-app-policy-20261202/verify-candidate-live.json",
+      "sha256": "b6828df9b2cea5605726c34d917b0eaa49d6bf1e912b7c15bffe5d3cb96a8709"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/q27-app-policy-20261202/verify-candidate-live.stderr",
+      "sha256": "ffa2145e9faad9081ae99be25b76b1ed3453c5fa0340eab2f1c9381c481d9f3f"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/q27-app-policy-20261202/resumed-state-20261202T045511Z.stdout",
+      "sha256": "2249385f244e9f536a7e902e6024288f16b98603822875f939259cde3b58fecb"
+    }
+  ]
+}

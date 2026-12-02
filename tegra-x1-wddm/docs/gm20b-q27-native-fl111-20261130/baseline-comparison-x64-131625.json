@@ -1,0 +1,38 @@
+{
+    "name":  "baseline-x64",
+    "abi":  "x64",
+    "pid":  4520,
+    "birth":  134405861995330385,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  131625,
+    "desktop":  {
+                    "dwm":  [
+                                1424
+                            ],
+                    "explorer":  [
+                                     5800
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.dll":  "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll":  "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.DLL":  "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ27Integrated1-20261201\\interop\\system-fl110-x64.exe",
+    "exe_sha":  "20efaacc6495c23ba1b355ece52dfa819758a5f026ad1b5991888947c80338dc",
+    "checks":  [
+                   "requested-feature-level\tb000",
+                   "runtime\thardware\tb000",
+                   "triangle-readback\t280\t309",
+                   "complete\t1"
+               ]
+}

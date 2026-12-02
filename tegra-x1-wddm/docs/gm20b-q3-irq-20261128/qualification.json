@@ -1,0 +1,30 @@
+{
+  "status": "blocked",
+  "irq_delivery": "unverified",
+  "wake_implementation": "not attempted",
+  "cause": "undetermined",
+  "host1x": "no separately allocated threshold IRQ and no established counter/clock/reset owner",
+  "unblock": "Durable out-of-band or crash-surviving source-qualified evidence explaining the unresponsive interval and safe teardown. A separately allocated and owned threshold resource for host1x.",
+  "build_and_controls": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/implementation/native-pulse-v4/result.json",
+      "sha256": "1f5188d9288e5d5f9a169c51579a52cb79ad9ebfc6cb3d58262d0112bfe34016",
+      "bytes": 3132
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-cpu.stdout",
+      "sha256": "c400ad2adbf11808aba297df25c2400b11704b2bb76cd72e247a5bd6359f7d3f",
+      "bytes": 9363
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-images.json",
+      "sha256": "6b5c7683106d13503e2fdea30ccadc8d82ae31147d87582c3818dffd14f88915",
+      "bytes": 1452
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/verified-arm-pulse.stdout",
+      "sha256": "1c2a7ca0c3f6cd41b5770562074ac44e8c76566d99d2acc7cc4989732927c042",
+      "bytes": 6284
+    }
+  ]
+}

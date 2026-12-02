@@ -1,0 +1,42 @@
+{
+  "valid": true,
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "boot": 123887,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/reuse3-cpu-results.stdout",
+    "sha256": "139dcf60b5e8714ed0b6f6db4be07cf320376bb521b018f13a9d114e1d7286f5"
+  },
+  "cases": [
+    {
+      "abi": "arm64",
+      "done": true,
+      "exit": 0,
+      "pass_lines": 105,
+      "pacing": true,
+      "sync": true,
+      "reuse": true,
+      "limits": true
+    },
+    {
+      "abi": "arm64ec",
+      "done": true,
+      "exit": 0,
+      "pass_lines": 105,
+      "pacing": true,
+      "sync": true,
+      "reuse": true,
+      "limits": true
+    },
+    {
+      "abi": "x86",
+      "done": true,
+      "exit": 0,
+      "pass_lines": 105,
+      "pacing": true,
+      "sync": true,
+      "reuse": true,
+      "limits": true
+    }
+  ],
+  "gpu_candidate_deployed": false
+}

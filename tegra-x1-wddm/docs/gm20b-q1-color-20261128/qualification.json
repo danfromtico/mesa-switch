@@ -1,0 +1,27 @@
+{
+  "item": "Q1",
+  "status": "done",
+  "determination": "B0 既有缺陷，候选不引入。绑定附件强制多采样在 UMD 发出 GPU draw 前被拒绝；颜色目标保留 clear 值。",
+  "original_matches": {
+    "hardware": 4,
+    "warp": 32,
+    "total": 32
+  },
+  "decision_basis": "§5 Q1 functional classification; no performance candidate or §3 promotion",
+  "gate_scope": "No driver changes; open correctness fault remains. Complete probe PE and actual loaded DLLs recorded.",
+  "review_locations": [
+    "src/nouveau/tgd3d/tgd3d_draw.cpp:826",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp:896",
+    "src/nouveau/tgd3d/tgd3d_entry.cpp:95"
+  ],
+  "evidence": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/pixel-differences.json",
+      "sha256": "6628cdaf90fc5395e219054433d82fee677ed8779fbfe3d16308520e283ec609"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q1/isolation.json",
+      "sha256": "a532311082211395ba5264ad08f16a5b36d51e278522d2c39b85ec0aa7584d14"
+    }
+  ]
+}

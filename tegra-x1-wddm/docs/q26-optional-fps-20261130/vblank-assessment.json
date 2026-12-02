@@ -1,0 +1,24 @@
+{
+  "boot": 122878,
+  "source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/vblank-result.json",
+    "sha256": "2f5c36dd4b46867e31ca29815503dd0893da039b92dcbe4799bf6d1895a7d6aa"
+  },
+  "summary": {
+    "type": "summary",
+    "observed_wake_hz": 59.504535,
+    "median_ms": 16.665833,
+    "p95_ms": 16.703906,
+    "max_ms": 34.123177,
+    "wait_call_ms": 2016.635,
+    "dwm_available": true,
+    "probe_thread_cpu_ms": 0.0,
+    "physical_display_accepted": false,
+    "gpu_work_measured": false
+  },
+  "intervals_over25ms": 1,
+  "interpretation": "Observed Windows outputVBlank wake cadence is near60Hz with16.665833ms median andone34.123177ms long interval. No sustained30Hz cadence was seen. CPU wake timestamps are not physicalscanout/photodiode measurements; one long interval may include scheduler latency. DWM staticdesktop counters do not measure gameFPS.",
+  "confirmed_driver_issue": "Current accepted UMD overrides requestedIMMEDIATE0 withONE1. Fix42e9 in local candidate52bf preserves the runtime request. No claim that it always halvesFPS.",
+  "candidate_deployed": false
+}

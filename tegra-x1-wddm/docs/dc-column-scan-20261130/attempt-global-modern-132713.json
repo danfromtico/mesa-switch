@@ -1,0 +1,208 @@
+{
+  "boot": 132713,
+  "source": "18603f7aea116d3cf6d00ca9bf80a5a601d661c2",
+  "one_use": true,
+  "permanent": false,
+  "kmd_sha256": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+  "full_arm64x_sha256": "5ea8b9101d90c4d75739a19c91a4f7e355211262c2187468fff4c579410f4244",
+  "global_modern_observed": [
+    {
+      "image": "LogonUI.exe",
+      "pid": 1448,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "dwm.exe",
+      "pid": 1456,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "TabTip.exe",
+      "pid": 4400,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "Explorer.EXE",
+      "pid": 5748,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "StartMenuExperienceHost.exe",
+      "pid": 6192,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "SearchHost.exe",
+      "pid": 6160,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "SearchHost.exe",
+      "pid": 6160,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "Explorer.EXE",
+      "pid": 5748,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "TextInputHost.exe",
+      "pid": 7464,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "TextInputHost.exe",
+      "pid": 7464,
+      "ddi": "0xb0020"
+    },
+    {
+      "image": "msedge.exe",
+      "pid": 680,
+      "ddi": "0xb0020"
+    }
+  ],
+  "first_searchhost_runtime_error": {
+    "provider": "d3d11",
+    "id": 1820,
+    "pid": 6160,
+    "tid": 6300,
+    "qpc": 1706174214,
+    "fields": {
+      "hr": "0x887a0020",
+      "metadata_words": [
+        63,
+        6300
+      ],
+      "message": "Removing device due to driver error."
+    },
+    "stacks": [
+      {
+        "width": 64,
+        "match_id": 0,
+        "addresses": [
+          "0x7fffb8a8f954",
+          "0x7fffad730864",
+          "0x7fffad730764",
+          "0x7fffad756980",
+          "0x7fffad772bf4",
+          "0x7fffad752808",
+          "0x7fffad735b04",
+          "0x7fffae509234",
+          "0x7fffae5091a4",
+          "0x7fffae5092dc",
+          "0x7fffae501138",
+          "0x7fffae500fdc",
+          "0x7fffae5350c4",
+          "0x7fffae55f258",
+          "0x7fff9cfac73c",
+          "0x7fff9d04ea58",
+          "0x7fff9cea221c",
+          "0x7fff9cea1e3c",
+          "0x7fff9cf00fd8",
+          "0x7fff9cf00f6c",
+          "0x7fff9cf01c4c",
+          "0x7fff9d0a14c8",
+          "0x7fffa4580014",
+          "0x7fffa457ec34",
+          "0x7fffa4590a6c",
+          "0x7fff9bf44538",
+          "0x7fff9bf441c0",
+          "0x7fff9bf43e48",
+          "0x7fff9bf43c3c",
+          "0x7fffa457f230",
+          "0x7fffa457ec34",
+          "0x7fffa45912a0",
+          "0x7fff9d092bc0",
+          "0x7fff9d092b48",
+          "0x7fff9d092b00",
+          "0x7fff9bf68130",
+          "0x7fff9bf680cc",
+          "0x7fffb84ed71c",
+          "0x7fffb5fc2310",
+          "0x7fffb8af577c"
+        ]
+      }
+    ]
+  },
+  "first_later_completion_error": {
+    "provider": "umd",
+    "id": 45,
+    "pid": 6160,
+    "tid": 6508,
+    "qpc": 3170632987,
+    "fields": {
+      "image": "SearchHost.exe",
+      "process_start": 134406060517998352,
+      "vk_result": -4,
+      "raw_counter": 18446744073709551615,
+      "submitted": 2,
+      "query_failed": true,
+      "removal_sentinel": false
+    },
+    "stacks": [
+      {
+        "width": 64,
+        "match_id": 0,
+        "addresses": [
+          "0x7fffb8a8f954",
+          "0x7fffb8abfd30",
+          "0x7fff99e7cfa8",
+          "0x7fffaf59d5bc",
+          "0x7fffb8ad8904",
+          "0x7fffb8ad856c",
+          "0x7fffb8ad83ac",
+          "0x7fffb8ad6d9c",
+          "0x7fffb8ad6c40",
+          "0x7fffb8b16094",
+          "0x7fffb8ac7310",
+          "0x7fffb5fc2310",
+          "0x7fffb8af577c"
+        ]
+      }
+    ]
+  },
+  "delta_qpc": 1464458773,
+  "qpc_frequency": 19200000,
+  "cause_scope": "The first D3D11 error stack is OfferResourcesImpl -> DriverInternalError -> RemoveContext -> RemoveDevice. The later failed completion query is a consequence, not the first cause. The specific resource and callback HRESULT still require diagnosis; keep ownership and completion guards.",
+  "trace_loss": {
+    "startup": {
+      "events": 0,
+      "buffers": 0
+    },
+    "errors": {
+      "events": 0,
+      "buffers": 0
+    }
+  },
+  "additional_error": "msedgewebview2.exe PID3804 shader creation reported E_FAIL at tgd3d_shader.cpp:676; D3D11 then removed the device. This is a separate unqualified global-app path.",
+  "candidate_qualified": false,
+  "physical_column_verified": false,
+  "recovery": "Marked close/recovery to exact accepted Q27 initiated after collecting original traces.",
+  "evidence": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/searchhost/trial/column-startup.etl",
+      "sha256": "6a2c37a53cea19d2a99eba4bed9e0ee65d00d3db9749ba4d1db5b2f7682d1ef6"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/searchhost/trial/column-errors.etl",
+      "sha256": "fbf6013172e64897a639d0e1e0f325363d08645059ca4f22797c9b7ddab06b31"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/searchhost/trial/global-current-desktop.etl",
+      "sha256": "cbb640b3297ee54b3cc6eb6195fd1b16f34425eb36fcd8bd95c5fba051ada941"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/searchhost/trial/verified-global-modern-start.stdout",
+      "sha256": "7561fc877e29bfd17f49437751db97b007461b800f98e28c8e5b696429331d72"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/searchhost/trial/first-runtime-errors-mapped.json",
+      "sha256": "17554676551b3207097276380c70b3f0862065acf4f1084512ede30021622c3f"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/searchhost/trial/global-failure-state.stdout",
+      "sha256": "51f941e26b3632cf0e0683a253d935aae040a0a182ae34977f38792df43ecf0e"
+    }
+  ]
+}

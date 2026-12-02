@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-12-01T16:00:11.662971+00:00",
+  "failed_candidate": "e403f14f5a44e9d93c5ceee11c35d540df50c0bf",
+  "failed_boot": 134176,
+  "resumed_closed_boot": 134249,
+  "restored_accepted_boot": 134344,
+  "accepted_source": "dd119d8a267b34434838e56048ded70bec776c80",
+  "accepted_publication": "69360f7ba60c824edfa72a3f1532f6fb84e93ba6",
+  "candidate_promoted": false,
+  "column_scan_qualified": false,
+  "bugcheck_photo": "DPC_WATCHDOG_VIOLATION 0x133, visible parameters 0/501/500/fffff800f7179338; responsible module unknown.",
+  "system_fault_records": [
+    {
+      "record": 134267,
+      "id": 41,
+      "provider": "Microsoft-Windows-Kernel-Power"
+    },
+    {
+      "record": 134258,
+      "id": 6008,
+      "provider": "EventLog"
+    }
+  ],
+  "system_bugcheck_code": 0,
+  "new_dump_found": false,
+  "kernel_dump_status": "Operational events2141-2144 report crash dumping disabled; registry CrashDumpEnabled is3. Existing missing-dump fault remains open.",
+  "failure_trace_limits": {
+    "candidate_error_etl_bytes": 0,
+    "webview_functional_etl_bytes": 0,
+    "resumed_error_etl_bytes": 65536,
+    "startup_etl_bytes": 19070976,
+    "startup_matches_precrash_copy": true,
+    "webview_final_result_present": false
+  },
+  "restoration": {
+    "marked_restarts": 1,
+    "kernel_faults_in_restoration_interval": 0,
+    "gpu_code": 0,
+    "permanent": true,
+    "one_time": false,
+    "token": null,
+    "core_files_verified": 132,
+    "selectors_verified": 5,
+    "power_mode": 1,
+    "tray_mode": 1,
+    "tray_fan": 1,
+    "charge_limit": 85,
+    "power_source": "Online"
+  },
+  "cleanup": {
+    "archived_files_verified": 99,
+    "removed_stage_files": 61,
+    "candidate_and_current_stage_absent": true,
+    "owned_tasks_running": 0,
+    "owned_traces_active": 0,
+    "older_owned_stages_retained": true
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/restored-full-watchdog.stdout",
+    "sha256": "c717294e80b1004553c56d23022035830d475cd946724e1b1ac7818bb892cfa8"
+  },
+  "evidence": {
+    "photo_observation": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/user-bugcheck.json",
+      "sha256": "fb323c0619b72233f27175811d405abee8551d5158fbf38b58620662d52ca7b1"
+    },
+    "resumed_collection": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/collect-watchdog-resume134249-r2.stdout",
+      "sha256": "015eff805fa41b2b8df1065dcb7a26fd8eeb3981713c1a8b0095a69efcd909de"
+    },
+    "raw_resume_archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/dpc-resume-134249-r2.zip",
+      "sha256": "a54ff6766bb32798e4ca8c9326bd4761060c6c0363eae94eface78889e50925c"
+    },
+    "collector_reconciliation": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/reconcile-watchdog-collector.stdout",
+      "sha256": "7f195ffd790b9a017414e51e531bef1859d46564a1f0ed4c8bc6db7380fd5f23"
+    },
+    "closed_disarm": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/disarm-closed-watchdog.stdout",
+      "sha256": "452fbb9b12dfdcb9a052cf82dfed44e0637d431e4ee409ede1830e9b22567847"
+    },
+    "restore_transition": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/restore-q27-after-watchdog.stdout",
+      "sha256": "a653a06c32ba47c4bd645f15c642166c608241288f5e46f19bd5ef111b024e80"
+    },
+    "restored_inventory": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/archive-watchdog-restored.stdout",
+      "sha256": "3a3b93632862ae20a152e554a76d50726c3f931c63eb141b0b984b0ed3a88a4f"
+    },
+    "verified_archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/watchdog-archive-qualified.json",
+      "sha256": "91357135b56e0bb84279e4ec75115f8376782ee2b34fd1d52ff2323440330885"
+    },
+    "cleanup": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/final-stage-cleanup-watchdog.stdout",
+      "sha256": "a243af383f6e482e2a244b41cfc438e6c497a97619de4dc0dfee495fa66aefc7"
+    },
+    "power": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/nir-printer-fix/trial/final-power-after-watchdog.stdout",
+      "sha256": "854bf63c3061ee9e5506a01c3817c51049528a0e4b3262310a8aef2b0458f34f"
+    }
+  },
+  "next_action": "Local source/diagnostic analysis before any new candidate; do not rearm the unchanged failed combination. The NAK optional-printer fix retains CPU-only qualification.",
+  "scope": "Failure preservation and exact accepted-baseline recovery only; no DC-column or modern-DDI hardware acceptance.",
+  "references": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/guidelines-for-writing-dpc-routines"
+  ]
+}

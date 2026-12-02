@@ -1,0 +1,44 @@
+2026-12-02 02:29:57 "scr_conalpha" is "0.7" (default)
+2026-12-02 02:29:57 Can't register alias, quad is a command
+2026-12-02 02:29:57 Modern Style
+2026-12-02 02:29:57 couldn't exec config.cfg
+2026-12-02 02:29:57 couldn't exec fte.cfg
+2026-12-02 02:29:57 couldn't exec autoexec.cfg
+2026-12-02 02:29:57 
+2026-12-02 02:29:57 Engine Version: FTE git-30-c781d13
+2026-12-02 02:29:57 Setting windowed mode 640*360 Direct3D11
+2026-12-02 02:29:57 D3D11 Adaptor: Tegra X1 (GM20B) .158 927efdf10e72
+2026-12-02 02:29:57 D3D11 Feature level: 11_0
+2026-12-02 02:29:58 Direct3D11 renderer initialized
+2026-12-02 02:29:58 ------- LibreQuake Initialized -------
+2026-12-02 02:29:58 
+2026-12-02 02:29:58 ==============================
+2026-12-02 02:29:58 check out our commands
+2026-12-02 02:29:58 Zoom90 or Zoom120 for the zoom function
+2026-12-02 02:29:58 Dev for development bindings
+2026-12-02 02:29:58 Cam for the camera system we use for the main menu demos
+2026-12-02 02:29:58 ==============================
+2026-12-02 02:29:58 
+2026-12-02 02:29:58 ==============================
+2026-12-02 02:29:58 LibreQuake Version V0.09-beta
+2026-12-02 02:29:58 ==============================
+2026-12-02 02:29:58 execing q22a_replay.cfg
+2026-12-02 02:29:58 Q22A_UNCAPPED_D3D11
+2026-12-02 02:29:58 "cl_maxfps" is "0" (default)
+2026-12-02 02:29:58 "cl_idlefps" is "0" (default)
+2026-12-02 02:29:58 "cl_yieldcpu" is "0" (default)
+2026-12-02 02:29:58 "vid_vsync" is "0" (default)
+2026-12-02 02:29:58 "vid_renderer" is "D3D11" (default)
+2026-12-02 02:29:58 "vid_width" is "640"
+2026-12-02 02:29:58 Default: "0"
+2026-12-02 02:29:58 "vid_height" is "360"
+2026-12-02 02:29:58 Default: "0"
+2026-12-02 02:29:58 Playing demo from q4_lq_e0m1.dem.
+2026-12-02 02:29:58 
+2026-12-02 02:29:58 VERSION 1.09 SERVER (22264 CRC)
+2026-12-02 02:29:58 
+2026-12-02 02:29:58 ???????????????????
+2026-12-02 02:29:58 
+2026-12-02 02:29:58 Baseless Base Banter
+2026-12-02 02:30:10 508 frames  10.4 seconds  48.7 fps
+2026-12-02 02:30:10 Q22A_TIMEDEMO_END

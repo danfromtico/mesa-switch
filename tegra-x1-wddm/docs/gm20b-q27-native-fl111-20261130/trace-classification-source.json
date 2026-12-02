@@ -1,0 +1,7 @@
+{
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "file": "src/nouveau/tgd3d/tgd3d_resource.cpp",
+  "line": 1375,
+  "expected_status": "887b0001",
+  "meaning": "ResourceMap staging DONOTWAIT answer from wait_for_cpu. Retain every occurrence; no completion or GPU fault is claimed. All other nonzero statuses still fail pending analysis."
+}

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "diagnostic_source": "2c14e051597c76b760ff8c009f4c3e3f8fbe32ab",
+  "candidate_boot": 133806,
+  "restored_boot": 133989,
+  "hardware_acceptance": false,
+  "candidate_promoted": false,
+  "source_inputs_captured": 9,
+  "trace_losses": {
+    "events": 0,
+    "buffers": 0
+  },
+  "findings": [
+    "WebView fails vkCreateShaders with VK_ERROR_UNKNOWN; complete original DXBC/SPIR-V/DDI token input retained.",
+    "Both distinct SPIR-V binaries validate, and produce identical SM53 code through ARM64, ARM64EC and x86 CPU compiler controls. No GPU allocation/upload in those controls.",
+    "Isolated Edge158.0.4370.45 on accepted Q27 with per-process modern-DDI opt-in reproduces NAK panics in meta and application shader compilation. Desktop remains same boot, no kernel faults; all debugged child processes exit.",
+    "All captured NAK exception stacks reach nak_shader_from_nir RVA 0x2e9f90 immediately after core::result::unwrap_failed. Embedded Rust panic location resolves to nak/from_nir.rs:432:55, NirInstrPrinter::new().unwrap().",
+    "The printer unconditionally creates a MemStream; Windows u_memstream_open uses GetTempPath/GetTempFileName/fopen. Inference: sandbox temporary-file restriction explains new() failure, to be tested with a no-temporary-file regression."
+  ],
+  "fix_scope": "Only construct NirInstrPrinter when NAK_DEBUG=annotate is requested. Do not change shader operations, error/ownership/completion behavior or sandbox ACLs.",
+  "evidence": {
+    "trial/shader-inputs/result.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/trial/shader-inputs/result.json",
+      "sha256": "717756251d203e31ced928d2e6fc84931cd1d27421d34e407f40820d388f87da"
+    },
+    "trial/column-errors.etl.receipt.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/trial/column-errors.etl.receipt.json",
+      "sha256": "f6a18fcf6400cae9c1843cb58af51f125efe199312dd31be075e322efbd26a15"
+    },
+    "trial/webview-shader-failure-system.stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/trial/webview-shader-failure-system.stdout",
+      "sha256": "4cbb846408cefec7806bbfdf46041a8c1ce795841497062c6a9564d44fb20181"
+    },
+    "trial/restored-qualified-absolute.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/trial/restored-qualified-absolute.json",
+      "sha256": "58354c7459bac6aa44e9873cfdf28ab65a8a9ad2089910156c70a217dcb5d7ab"
+    },
+    "trial/restored-recovery-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/trial/restored-recovery-qualified.json",
+      "sha256": "c1379b3370599dad0ff8ec3b056cecda3c9f0268c48c6f8e4ca76a02a3e4dd4d"
+    },
+    "analysis/three-abi-cpu-compiler.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/analysis/three-abi-cpu-compiler.json",
+      "sha256": "bc620d4518e7b7c358bf73b0acadbed14e02945f8d90bff58d46978895073c98"
+    },
+    "edge-nvklog-133989/edge-nvklog-modern.case.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/edge-nvklog-133989/edge-nvklog-modern.case.json",
+      "sha256": "56804b7336e01534aab21873812336d9686eea38daf3d5fc0337a0d7a66a89d8"
+    },
+    "edge-stack-133989/edge-nak-stack.case.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/edge-stack-133989/edge-nak-stack.case.json",
+      "sha256": "ad9be4cadf937ac3f44b33c48921d80064679bf78f3063f1ddb209afd214beda"
+    },
+    "edge-stack-133989/resolved-stacks.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/webview-shader/edge-stack-133989/resolved-stacks.json",
+      "sha256": "64b6c4d5294cfad6289d654edf54466496c5a1bd9696ef947a73cc51349b49f3"
+    }
+  },
+  "references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettempfilenamea",
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppatha"
+  ]
+}

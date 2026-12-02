@@ -1,0 +1,28 @@
+{
+  "source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "unsigned_sys": "300743281ea71a02a7f06725bf48e1ebfa17fab0b9e8b100986afaeb4399e001",
+  "signed_sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+  "files": {
+    "fecs_sig.bin": "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc",
+    "fecs.bin": "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253",
+    "pmu_bl.bin": "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1",
+    "tegragpuno3d.dll": "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d",
+    "gpccs.bin": "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba",
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "gpmu_ucode_desc.bin": "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b",
+    "pmu_sig.bin": "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132",
+    "gpmu_ucode_image.bin": "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699",
+    "NETB_img.bin": "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3",
+    "tegragpurender.inf": "9e40768d8c329423db8fdf390fa3dfed6921c2235604bd292265c8a5cb0abae6",
+    "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "tegragpurender.cat": "28f93b7709e2879a5d8b0185a1f1d91cf5892263c4b165dcc071cbee7086f3f8"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/kmd-signed-payload.zip",
+    "sha256": "28a79470d20e16f62a30d4437094f1ec0e2fcd18a0890c91716796b0c6d86993"
+  },
+  "catalog": "Native Inf2Cat generated; locally signed and Windows signature checks valid. No installation.",
+  "unchanged_firmware_and_no3d_from_accepted5fe": true,
+  "native_catalog_receipt": "../kmd-catalog-native.stdout",
+  "signature_receipt": "../kmd-catalog-qualified.stdout"
+}

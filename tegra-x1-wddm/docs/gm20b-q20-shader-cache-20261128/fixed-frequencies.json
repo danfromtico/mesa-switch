@@ -1,0 +1,405 @@
+{
+  "boot": 114419,
+  "saved_policy": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/frequency-rollback.json",
+    "sha256": "90903e073f0663a01a11b6a8996fee4be79586c950f0160e354101dc235af592"
+  },
+  "locks": {
+    "q20-frequency-lock-b0-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-b0-qualified.json",
+      "sha256": "dd35807ef7952777466d6abc7096351743a3503280b04ede6ebd0693d04a5d2e"
+    },
+    "q20-frequency-lock-coldcontrol-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-coldcontrol-qualified.json",
+      "sha256": "ffe59fa11b9d83bcc30c4c33526edf2b5eb7287135edd24c22dafaee31e6fdd6"
+    },
+    "q20-frequency-lock-recheck1-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-recheck1-qualified.json",
+      "sha256": "4b80f0980bc1ad39bbc1906940ec7a5eeaee6da879efd769661e09ad3ba6daa1"
+    },
+    "q20-frequency-lock-recheck1r-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-recheck1r-qualified.json",
+      "sha256": "54ff3288dca5db81a54d8355f795e2af1cd742527aad06a1d25dcc178fecd766"
+    },
+    "q20-frequency-lock-recheck2-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-recheck2-qualified.json",
+      "sha256": "636b0ec471cf29084bb7d25a2149c8a710f78b38f93775487e1136e70fc676ec"
+    },
+    "q20-frequency-lock-test1-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-test1-qualified.json",
+      "sha256": "d012162e84c4c9f76c4fc1a396eba3ddc73f0ebb265f157e744be1ffe0a97da4"
+    },
+    "q20-frequency-lock-test2-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-lock-test2-qualified.json",
+      "sha256": "d2e76b1ab7d9e1a7468aa5b2dea58851025b3fe90fb50119a293f44f62744958"
+    }
+  },
+  "clock": {
+    "samples": 127,
+    "qpc_window": [
+      2284795171,
+      2898342854
+    ],
+    "fixed": {
+      "error": 0,
+      "bytes": 132,
+      "Version": 2,
+      "IsLite": 1,
+      "PowerMode": 7,
+      "CpuTargetKhz": 1497600,
+      "CpuActualKhz": 1497600,
+      "CpuMv": 1120,
+      "CpuDfllActive": 0,
+      "CpuLastError": 0,
+      "TempValid": 1,
+      "GpuPolicyMode": 0,
+      "GpuPolicyMinKhz": 460800,
+      "GpuPolicyMaxKhz": 460800,
+      "GpuReportedKhz": 460800,
+      "GpuReportedUv": 800000
+    },
+    "hz": 19200000,
+    "temp_c": [
+      42,
+      42
+    ],
+    "max_unsampled_interval_ms": 316.76
+  },
+  "raw_samples": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/clock.tsv",
+    "sha256": "8d879a7a495b9de3ad87a96042e5b045b05454e9cc02a49d8a0b80922d6a2e94"
+  },
+  "case_windows": [
+    {
+      "name": "arm64-off-cold",
+      "qpc": [
+        2305191407,
+        2315986058
+      ],
+      "hz": 19200000,
+      "clock_samples": 3,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "arm64-default-cold",
+      "qpc": [
+        2347905369,
+        2355236331
+      ],
+      "hz": 19200000,
+      "clock_samples": 2,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "arm64-off-warm",
+      "qpc": [
+        2385431994,
+        2390087889
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "arm64-warm",
+      "qpc": [
+        2419830977,
+        2424426578
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x64-default-cold",
+      "qpc": [
+        2504048320,
+        2531866780
+      ],
+      "hz": 19200000,
+      "clock_samples": 6,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x64-off-cold",
+      "qpc": [
+        2561066693,
+        2569875799
+      ],
+      "hz": 19200000,
+      "clock_samples": 2,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x64-off-warm",
+      "qpc": [
+        2598208714,
+        2604386150
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x64-warm",
+      "qpc": [
+        2632748990,
+        2638653115
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "arm64ec-warm",
+      "qpc": [
+        2668130564,
+        2674801347
+      ],
+      "hz": 19200000,
+      "clock_samples": 2,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x86-off-cold",
+      "qpc": [
+        2757103048,
+        2780630913
+      ],
+      "hz": 19200000,
+      "clock_samples": 4,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x86-default-cold",
+      "qpc": [
+        2812163444,
+        2818151559
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x86-off-warm",
+      "qpc": [
+        2846454362,
+        2851307001
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    },
+    {
+      "name": "x86-warm",
+      "qpc": [
+        2879531565,
+        2884009873
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ]
+    }
+  ],
+  "restores": {
+    "q20-frequency-restore-beforetrial-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-restore-beforetrial-qualified.json",
+      "sha256": "b9a99db088231202bcef3bef82023a2ef498602deaa8e7e8e044209e34549951"
+    },
+    "q20-frequency-restore-endcandidate-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-restore-endcandidate-qualified.json",
+      "sha256": "6fcf1fa32d89c1c0baf94b5e3056e3512eebfa29ceb1cffe47b44955f86675d5"
+    },
+    "q20-frequency-restore-exitv2-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-restore-exitv2-qualified.json",
+      "sha256": "013d05cd4142faa4b51774ff87b6542f53699bf28c189d61f5e45719e3dc8b1e"
+    },
+    "q20-frequency-restore-final-qualified.json": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-frequency-restore-final-qualified.json",
+      "sha256": "9595a299d419241756c1ba2af298512314bf6f4e4a889957151b754fe52e7153"
+    }
+  },
+  "before_trial": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/before-verified.json",
+    "sha256": "588198bf575e26592a71f52e8bbf2cd096de48d6b6678b8efa588bef51b46290"
+  },
+  "restored": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/after-verified.json",
+    "sha256": "258ea8c7a08f4baaf953fa13aa8d8a735ff6a0ac3f4d6c31fed88de9a734ac20"
+  },
+  "measurement_windows": {
+    "test2": {
+      "samples": 127,
+      "qpc_window": [
+        2284795171,
+        2898342854
+      ],
+      "fixed": {
+        "error": 0,
+        "bytes": 132,
+        "Version": 2,
+        "IsLite": 1,
+        "PowerMode": 7,
+        "CpuTargetKhz": 1497600,
+        "CpuActualKhz": 1497600,
+        "CpuMv": 1120,
+        "CpuDfllActive": 0,
+        "CpuLastError": 0,
+        "TempValid": 1,
+        "GpuPolicyMode": 0,
+        "GpuPolicyMinKhz": 460800,
+        "GpuPolicyMaxKhz": 460800,
+        "GpuReportedKhz": 460800,
+        "GpuReportedUv": 800000
+      },
+      "hz": 19200000,
+      "temp_c": [
+        42,
+        42
+      ],
+      "max_unsampled_interval_ms": 316.76
+    },
+    "coldcontrol": {
+      "samples": 48,
+      "qpc_window": [
+        5016225164,
+        5242782118
+      ],
+      "fixed": {
+        "error": 0,
+        "bytes": 132,
+        "Version": 2,
+        "IsLite": 1,
+        "PowerMode": 7,
+        "CpuTargetKhz": 1497600,
+        "CpuActualKhz": 1497600,
+        "CpuMv": 1120,
+        "CpuDfllActive": 0,
+        "CpuLastError": 0,
+        "TempValid": 1,
+        "GpuPolicyMode": 0,
+        "GpuPolicyMinKhz": 460800,
+        "GpuPolicyMaxKhz": 460800,
+        "GpuReportedKhz": 460800,
+        "GpuReportedUv": 800000
+      },
+      "hz": 19200000,
+      "temp_c": [
+        42,
+        42
+      ],
+      "max_unsampled_interval_ms": 265.4834375
+    },
+    "recheck1r": {
+      "samples": 99,
+      "qpc_window": [
+        11128232368,
+        11601826603
+      ],
+      "fixed": {
+        "error": 0,
+        "bytes": 132,
+        "Version": 2,
+        "IsLite": 1,
+        "PowerMode": 7,
+        "CpuTargetKhz": 1497600,
+        "CpuActualKhz": 1497600,
+        "CpuMv": 1120,
+        "CpuDfllActive": 0,
+        "CpuLastError": 0,
+        "TempValid": 1,
+        "GpuPolicyMode": 0,
+        "GpuPolicyMinKhz": 460800,
+        "GpuPolicyMaxKhz": 460800,
+        "GpuReportedKhz": 460800,
+        "GpuReportedUv": 800000
+      },
+      "hz": 19200000,
+      "measured_gpu_khz": [
+        460800
+      ],
+      "temp_c": [
+        42,
+        43
+      ],
+      "max_unsampled_interval_ms": 265.23973958333335
+    },
+    "recheck2": {
+      "samples": 97,
+      "qpc_window": [
+        12286177323,
+        12806248660
+      ],
+      "fixed": {
+        "error": 0,
+        "bytes": 132,
+        "Version": 2,
+        "IsLite": 1,
+        "PowerMode": 7,
+        "CpuTargetKhz": 1497600,
+        "CpuActualKhz": 1497600,
+        "CpuMv": 1120,
+        "CpuDfllActive": 0,
+        "CpuLastError": 0,
+        "TempValid": 1,
+        "GpuPolicyMode": 0,
+        "GpuPolicyMinKhz": 460800,
+        "GpuPolicyMaxKhz": 460800,
+        "GpuReportedKhz": 460800,
+        "GpuReportedUv": 800000
+      },
+      "hz": 19200000,
+      "measured_gpu_khz": [
+        460800
+      ],
+      "temp_c": [
+        42,
+        43
+      ],
+      "max_unsampled_interval_ms": 1412.6671354166667
+    }
+  },
+  "meter_resolution": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/repeat-counter-resolution.json",
+    "sha256": "9f9d9477c835b81a96878f72d3668b4e2f053c8a83dee1f5c303a5fe533568ed"
+  }
+}

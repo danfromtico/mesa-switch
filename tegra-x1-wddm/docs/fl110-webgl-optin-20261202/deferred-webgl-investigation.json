@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-02T06:36:02.398766+00:00",
+  "user_instruction": "待比较完善以后再去排查",
+  "scope": "Defer WebGL/NAK root-cause investigation until the driver is more complete; retain open faults and unproven hypothesis. Complete requested defaultFL11_0/launcher-only modernDDI+FL11_1 baseline and GitHub first, then DC column scan.",
+  "webgl_test_authorized": false,
+  "nak_implementation_authorized_now": false
+}

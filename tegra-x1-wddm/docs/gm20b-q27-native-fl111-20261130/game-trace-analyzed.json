@@ -1,0 +1,79 @@
+{
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/game-faults.jsonl",
+    "sha256": "48ac5dee5b7b3dbd9b0cfe4f047f53f191773c90cdee991d5968d7bbb1d8517f"
+  },
+  "export": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/game-trace-export.stdout",
+    "sha256": "bedd4730ff8b308d0c002a6a9d5ae211bc474dbe5ab1e2b99880f1ebbf231a44"
+  },
+  "fault_count": 0,
+  "nonzero_status_count": 5,
+  "faults": [],
+  "known_nonblocking_map_replies": [
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 6052,
+      "qpc_stamp": 14051825228,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    },
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 6052,
+      "qpc_stamp": 14051882749,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    },
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 6052,
+      "qpc_stamp": 14489867218,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    },
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 6052,
+      "qpc_stamp": 14490362820,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    },
+    {
+      "id": 20,
+      "version": 2,
+      "pid": 5800,
+      "tid": 6052,
+      "qpc_stamp": 14490428910,
+      "process_start": 134405858579135817,
+      "image": "Explorer.EXE",
+      "status": "887b0001",
+      "line": 1375,
+      "file": "tgd3d_resource.cpp"
+    }
+  ],
+  "unknown_statuses": [],
+  "events_lost": 0,
+  "game_normal_exit": true,
+  "visual_review_pending": true
+}

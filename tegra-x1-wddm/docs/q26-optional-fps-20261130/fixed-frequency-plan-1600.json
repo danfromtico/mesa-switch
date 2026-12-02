@@ -1,0 +1,23 @@
+{
+  "previous_plan": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/fixed-frequency-user-clarification.json",
+    "sha256": "89f69fd59c1bbe70b83d0d89cb8eb4e26b9ad2ddee2d4b0f32befa29450f7aee"
+  },
+  "cpu_khz": 1497600,
+  "gpu_khz": 460800,
+  "ram_khz": 1600000,
+  "reason": "Restored8fc enteredfixedmodeat1600000, notcandidate1331200. Live trainedtable verified beforefreezing bothbuilds at1600000. Previous2500000/1331200results excluded frompairedcomparison.",
+  "control": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/Fixed-Clocks.ps1",
+    "sha256": "cf5ded9a09f5dac39bb3e704e16bc83327e0c61479b70e9ad75695b6725ce959"
+  },
+  "game_before": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/game-baseline-fixed.ps1",
+    "sha256": "f5a8ba7595f5623b3c97829c7db03a0bc9cf400f950003af80cc54f8a7afd3e3"
+  },
+  "game_after": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/game-candidate-fixed.ps1",
+    "sha256": "5208e5b6bf56df2a7eaba6c2450b62228ad2d21a107b1e9e7f297c66a9d345bd"
+  },
+  "measurement": "Allthreeactualclocks1Hz; EMCdynamicflagoffbefore/after andnoTransitionCountincrease. Samefixture/sync0/cap0, warmup+3warms."
+}

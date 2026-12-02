@@ -1,0 +1,34 @@
+{
+  "first_cleanup_guard_failed": "Compared post-reboot runtime to preflight transient PowerMode7 instead of the selected/persisted daily PowerMode1. No cleanup happened at that guard.",
+  "preflight": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-promotion/preflight-and-rollback.stdout",
+    "sha256": "5c45cdaebb5d2b473875b4808c5ea32ae95229af72a9d540e4bcbdb443337604"
+  },
+  "permanent_final": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-promotion/device-final/final-selected.json",
+    "sha256": "ac7ecd02523c82eb59d1f857687e664538300cb237bf4b3e1cc2e8a6b1217d6f"
+  },
+  "accepted_previous_daily": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-baseline-promotion-20261129/tegra-x1-wddm/docs/gm20b-mainline-baseline-20261129/daily-selection.json",
+    "sha256": "1e719fa201055c3c3437edd30921caf1c3380bc74a5fdaac525459f6cd5bc55b"
+  },
+  "persistent_tray_mode_before_after": 1,
+  "persistent_tray_fan_before_after": 1,
+  "comparison_fields": [
+    "PowerMode",
+    "CpuPolicyMinKhz",
+    "CpuPolicyMaxKhz",
+    "GpuPolicyMode",
+    "GpuPolicyMinKhz",
+    "GpuPolicyMaxKhz"
+  ],
+  "final_matches_selected_daily": true,
+  "power_setter_sent_in_this_round": false,
+  "preflight_cpu_last_error": 3221226627,
+  "post_reboot_cpu_last_error": 0,
+  "no_new_power_or_voltage_setting_applied": true,
+  "first_cleanup_script_preserved": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-promotion/cleanup-selected.py",
+    "sha256": "6c093b51188f04ec637fcc58a2b3c186ee95a7700700ea704e37de0bc4737be8"
+  }
+}

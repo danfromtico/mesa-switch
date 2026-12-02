@@ -1,0 +1,29 @@
+{
+  "reviewer": "Codex, solo; external agent review waived by current goal",
+  "commit": "0b8871d02377162aa0e1797e220111a347154bd4",
+  "files": {
+    "src/nouveau/tgd3d/tests/contracts.cpp": "e5d1672f0aa68a99889a347a8b6a33d63b4f1341e6e6e36fe774a4c3833592b1",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp": "87f5a7f152dab3786e76fba3737c761fe1254980797d7399612cea7e701c1af1",
+    "src/nouveau/tgd3d/tgd3d_trace.h": "c5c35a6a624bbda3607d55eace7a4559670364c796ef1440c3fb2902d769970d",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp": "4571ce63f971d5a9365774353766df5d5b962e1b4af203e87977105b9adadb7b",
+    "src/nouveau/tgd3d/tgd3d_vk.h": "3f5864d938ac4f989542651b081704c04c1e414e8fdb999572288f3c70a3c329",
+    "src/nouveau/vulkan/meson.build": "11cbecf5c574041749a27309c79c0f04fba97aee0acb3b41f7093beb24752b0e",
+    "src/nouveau/vulkan/nvk_device.c": "1dbac5b1e5ec2fccb13a6cc4bf356c62b50eaae3f7df23f8f869f8c451bb6633",
+    "src/nouveau/vulkan/nvk_tgd3d_state.c": "2262b18a550c589b3a04f04debc4c5d3b7e76bd2d2bc6d96b9ab6bfb190aff38",
+    "src/nouveau/vulkan/nvk_tgd3d_state.h": "140fd9ebbac5d8d1437aaf71f541b31406e63f0a171757214a0bc7ea560fac2f",
+    "src/nouveau/vulkan/test_tgd3d_state.c": "6ff579bba2dba454f0f63f410e50bf6003eb1352a0f5f8f5c9d64a04edb04743",
+    "src/vulkan/runtime/vk_graphics_state.c": "7ce85a6017534322343793a37dc36c7f9e3f40bfb926273f0b07c03658b2738f",
+    "src/vulkan/runtime/vk_graphics_state.h": "619171e31a3cdbb83dd8bfc32ad6218ae1aa25116182e28b38f01c261d6d1336",
+    "src/vulkan/util/vk_internal_exts.h": "bbe1bf5ad8d46e36c4dc39358d2d17c7a203c3cd07f7e1261c145a89c7bf57d2"
+  },
+  "findings": [],
+  "checks": [
+    "Device-scoped negotiation only after successful device creation; no response from old ICD leaves original seven calls active.",
+    "48-byte POD copied to local snapshot before field checks. Nulls, length, version, group, enums, booleans, finite biases, enabled features, command recording state and same device checked before mutations.",
+    "Focused common runtime updates exactly the original raster fields with SET_DYN macros, preserving pending dirty and unrelated state; no calls to public setters in receiver.",
+    "CPU equivalence uses original public functions; checks full dynamic state for fresh, repeated and invalidated cases, and rejection without mutation. Windows receiver and meta controls passed on all three ABIs.",
+    "No heap ownership, command lifetime, submit ordering, resource references, WFI, visibility, or recovery changes.",
+    "First generic-state-copy approach was measurably slower and replaced before GPU deployment; original source and cost receipts preserved."
+  ],
+  "gpu_status": "Read actual functional-new/trace-new-qualified and restore receipts; this review is not a substitute for those results."
+}

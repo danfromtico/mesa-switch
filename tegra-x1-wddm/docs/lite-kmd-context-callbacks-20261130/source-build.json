@@ -1,0 +1,56 @@
+{
+  "commits": [
+    "65c277d9e7ab84fcc9021c488283056d7873d7ae",
+    "5c5842f20745e3995d96ca5180b9fbe4e08e5178"
+  ],
+  "base": "18016998f5eaedd11b1415e4d9b1f0c563567131",
+  "test_matrix": [
+    {
+      "scope": "lifetime alone",
+      "source": "8be1a80dc0ca4af7afdaaadc81893f34cfb3ac62",
+      "host_and_target_exit": 0,
+      "cpu_model_exit": [
+        0
+      ],
+      "unsigned_kmd": "f3a008c92666340950a868507426124660a63aebe99c5cbf8d333a5b98bfc1f7"
+    },
+    {
+      "scope": "callback alone",
+      "source": "c5ecbb1840ea7173e2cab5e321ea4f5dc4e1841d",
+      "host_and_target_exit": 0,
+      "cpu_model_exit": [
+        0
+      ],
+      "unsigned_kmd": "79bf3f074eb708656a1eca9e793d982bd6ab0038d6e94c4f45c22500062ee882"
+    },
+    {
+      "scope": "both patches",
+      "source": "888eee89d9f237115778a60cf1b2774f507853fb",
+      "host_and_target_exit": 0,
+      "cpu_model_exit": [
+        0
+      ],
+      "unsigned_kmd": "7c898630c172dbafc6656efff1b386e1c8550dce981fe9bc361c50f5461af4a4"
+    },
+    {
+      "scope": "both patches on the published resource-reuse baseline",
+      "source": "5c5842f20745e3995d96ca5180b9fbe4e08e5178",
+      "host_and_target_exit": 0,
+      "cpu_model_exit": [
+        0
+      ],
+      "unsigned_kmd": "7c898630c172dbafc6656efff1b386e1c8550dce981fe9bc361c50f5461af4a4"
+    }
+  ],
+  "required_callback_bytes": 384,
+  "full_callback_bytes": 480,
+  "windows_context_model": {
+    "sha256": "355c4073c80cb7871985702495ea5c361c178800047b5b9d06e1a98958c55539",
+    "exit": 0,
+    "stdout": "WINDOW_COPY 640x360 to 641x361 passed, 2560/2688 pitches, one complete DDI packet\r\nMODEL_CONTEXT9_HEX 0100000005000000ef2f7a0300000000003098a6f77f0000002061a3f77f0000001060a3f77f000000005fa3f77f0000785634120000000001000000050000000100000001000000010000000100000000000000004000000000000000000000010000004900000001000000010000000000000000000000\r\nMODEL_CONTEXT9_HEX 0100000006000000072c0202a30000c0003098a6f77f0000002061a3f77f0000001060a3f77f000000005fa3f77f00007856341200000000010000000500000001000000030000000300000003000000a30000c0000000000000000000000000000000004f00000000000000000000000300000000000000\r\nPASS: WDK private GR images/mappings/reset epochs, adapter/LUID/512MiB ABI and ordered queue (controlled substitutes; no live WDDM or GPU pass)\r\n",
+    "stderr": ""
+  },
+  "windows_model_boot": 124520,
+  "signed_kmd": "31a0a7ca842d3b28f6fbbb1726b7027d58feead6047dbc5228ef11aaa95645a3",
+  "signed_catalog": "998725190888461fac3a6062921d6fc63202977ee2b1d492d040dca42838d788"
+}

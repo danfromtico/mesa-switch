@@ -1,0 +1,92 @@
+{
+  "status": "accepted locally",
+  "commit": "2f1dd571f70fba79a15b2d2f0f70d50c80904011",
+  "trial_boot": 114419,
+  "restored_boot": 114595,
+  "gpu_code": 0,
+  "default": "enabled with a usable disk shader cache for representable VS/GS/PS/HS/DS/CS sources, variants, supported SO and bound resource layouts; unsupported passthrough/nonzero SO selectors and invalid records take the converter",
+  "contracts_per_abi": 87,
+  "repeated_real_processes": 26,
+  "two_repeat_warm": {
+    "VS": {
+      "hit": 8,
+      "miss": 0
+    },
+    "GS": {
+      "hit": 12,
+      "miss": 0
+    },
+    "PS": {
+      "hit": 16,
+      "miss": 0
+    },
+    "HS": {
+      "hit": 6,
+      "miss": 0
+    },
+    "DS": {
+      "hit": 6,
+      "miss": 0
+    },
+    "CS": {
+      "hit": 6,
+      "miss": 0
+    }
+  },
+  "all_warm": {
+    "VS": {
+      "hit": 12,
+      "miss": 0
+    },
+    "GS": {
+      "hit": 18,
+      "miss": 0
+    },
+    "PS": {
+      "hit": 24,
+      "miss": 0
+    },
+    "HS": {
+      "hit": 9,
+      "miss": 0
+    },
+    "DS": {
+      "hit": 9,
+      "miss": 0
+    },
+    "CS": {
+      "hit": 9,
+      "miss": 0
+    }
+  },
+  "cold_direct_ms_median": 0.134895,
+  "cold_first_ms_median": 0.155442,
+  "cold_first_ms_max": 0.460781,
+  "workload": "Full real D3D11 HS/DS/GS/VS/PS, stream output and typed CS/UAV on native and EC; private I386 VS/PS draw. x64 and ARM64EC processes load the signed EC implementation.",
+  "cold_interpretation": "The first negative source lookup has a measured cost. Native and EC cold process differences change sign between the two controlled repeats. I386 cold process completed sooner in both. No claim of zero cost, universal cold non-regression, game FPS or a game speedup.",
+  "qualifying_checks": [
+    "six stages with actual warm imports",
+    "both image passes, stream vertices, CS result and guards or private x86 pixels and normal closes",
+    "real module paths and complete hashes",
+    "same boot, DWM/Explorer alive, ETW trace without lost or invalid samples",
+    "full original B0 and power restored"
+  ],
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/repeat-with-storage.json",
+    "sha256": "e787c063b578c237399a005f8383713e49eb78d42344fe28014bcedaf289bc59"
+  },
+  "source_integration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-local-integration.json",
+    "sha256": "c3bfc445261cc49c43dc4fc1fad202e723444f1c05e40b42d65ae4adc2444e06"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/cleanup-qualified.json",
+    "sha256": "de478bf682b29a44e915a5d52720a6020a41873bd05f377269d89c8d326cc361"
+  },
+  "scope": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/current-sequence.json",
+    "sha256": "24be1126947816bfb7bcabc9c4b4e6cf14d6117a7f468a27a38e8010f7788976"
+  },
+  "published": false,
+  "daily_baseline_changed": false
+}

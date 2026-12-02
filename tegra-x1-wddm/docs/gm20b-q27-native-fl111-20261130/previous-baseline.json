@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+    "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+    "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+    "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+    "tg_d3d_arm64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+  },
+  "qualification": "tegra-x1-wddm/docs/four-board-lite-20261130/qualification.json",
+  "qualification_sha256": "e4906d86439c0adb113508c7b98615b97694f9ece5c15379d8e2863194f1e363"
+}

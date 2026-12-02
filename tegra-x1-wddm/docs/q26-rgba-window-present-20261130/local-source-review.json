@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-30T06:52:01.313534+00:00",
+  "reviewer": "Codex single agent; user explicitly overrides external review requirement",
+  "production_source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "reviewed_head": "bfed89c469e59b4a0952c217b97abe3404a44efe",
+  "files": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/tgd3d/tests/runtime_contracts.cpp",
+      "sha256": "c4cf028a28854dae797003f2814cca2e1bcd6a56948fe57b3ee7599039cf8733"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/tgd3d/tgd3d_runtime.cpp",
+      "sha256": "85e0b20b6a2f95d19b4a8962d90c4602bc952344218a0b8efb0370fb01d0a860"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/present_blit.c",
+      "sha256": "e558b1ccef32e20751f7b4ddb10ae6422bee8d37a45aa47fb2fe5501941a5ce8"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/present_blit.h",
+      "sha256": "4832220fb64e86369a3b62562580add74f191789cd1ac2f8acbf09c66a04f897"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_context_windows.c",
+      "sha256": "21bf03953bbc5982d7c55af6b5ddff508a554fe31d7edf1a5ed340678b147e27"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_present_blit.c",
+      "sha256": "bfaf14a5badc7b3bf7540a39270f5b38673d147fc7f404b0dd857f7d619a4376"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/windows/allocation.c",
+      "sha256": "169bdf3cd939c4697d9d8206b49b7dd4136ee13770e0def78705a22e172adb58"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/windows/present.c",
+      "sha256": "e59dfd819b25183cbd37969fc83f7571295d588e65b9c3bfea358a95fe8c80cd"
+    }
+  ],
+  "post_build_change": {
+    "files": [
+      "tegra-x1-wddm/tests/test_context_windows.c"
+    ],
+    "kind": "Test-only negative size=encoded private bytes minus one. No production objects changed."
+  },
+  "findings": [
+    "UMD admission adds only ordinary single-sample RGBA8 to the existing exact BGRA shape; shared allocation and native-import ownership remain unchanged.",
+    "KMD copy_surface_layout admits RGBA only for source. Only caller is Present. RGBA rejected for GDI before emission; ordinary path still requires linear source/destination, XRGB destination and zero rotation.",
+    "CE packet remap swaps X/Z, preserves Y and W unless existing opaque rule applies; raw BGRA13-word and opaque17-word encodings remain intact.",
+    "Packet capacity uses17words for RGBA; insufficient capacity returns before writes. Existing destination-range, overlap and clip protections remain.",
+    "Ordinary copy retains NON_PIPELINED + flush for subsequent CPU lock, owned snapshot, resource references, scheduler fence and WFI. No completion/retirement relaxation.",
+    "Tests validate independent pixel computation with clipping/pitch/canaries, GDI rejection, exact17word snapshot ownership and markers queued after real copy; all14 KMD controls passed including separately fixed boundary fixture."
+  ],
+  "known_limits": [
+    "No sRGB/HDR/MSAA/scanout/rotation expansion.",
+    "No claim to close historical presentation/restart faults or forceFL11_1.",
+    "FTE old blank FPS cannot be a performance baseline."
+  ]
+}

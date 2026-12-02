@@ -1,0 +1,220 @@
+{
+  "classification": "Bounded sameResource/hRT completed dynamic-buffer backing reuse",
+  "limits_per_device": {
+    "idle_bytes": 8388608,
+    "idle_chunks": 64,
+    "per_resource_chunks": 32
+  },
+  "lifecycle": "Original realcompletion gates retained. Destruction/failure/Offer/priority detachidle andpending ownership; Trim freesidlebacking. No cross-resource reuse.",
+  "measurements": {
+    "retain": true,
+    "functional_pass": true,
+    "fps_gain_proven": true,
+    "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "date_utc": "2026-11-30T12:16:57.052648+00:00",
+    "current_candidate_boot": 124428,
+    "status": "Accepted experiment; formal repositorySelect/deviceAccept/permanentboot/publish stillpending.",
+    "change": "Reuse completed dynamicbuffer backing onlywithoriginalResource/hRT and bounded64chunks/8MiBperDevice/32perResource. Keeprealcompletion/ref/snapshot/WFI.",
+    "tests": {
+      "full_target_abis": [
+        "arm64",
+        "arm64ec",
+        "x86"
+      ],
+      "CPU_groups_each": 105,
+      "initial_hardware_cases": 7,
+      "current_boot_hardware_cases": 4,
+      "each_dynamic_client_readback_words": 36864,
+      "actual_rollback_to_latest52bf_boot": 124248
+    },
+    "performance": {
+      "game": "LibreQuakeLite0.09-beta/FTEc781d13 nativeD3D11 x64/EC",
+      "scene": "same508frame replay/640x360",
+      "fixed_khz": {
+        "cpu": 1497600,
+        "gpu": 460800,
+        "ram": 1600000
+      },
+      "app_vsync": 0,
+      "process_fps_cap": 0,
+      "repeat_off_fps": [
+        26.5,
+        25.5,
+        25.9,
+        27.6
+      ],
+      "repeat_on_fps": [
+        46.4,
+        51.8,
+        52.3,
+        52.3
+      ],
+      "repeat_median_off": 26.2,
+      "repeat_median_on": 52.05,
+      "repeat_median_gain_percent": 98.66412213740456,
+      "all8_off_fps": [
+        26.5,
+        26.2,
+        25.8,
+        26.4,
+        26.5,
+        25.5,
+        25.9,
+        27.6
+      ],
+      "all8_on_fps": [
+        51.9,
+        52,
+        51,
+        21.8,
+        46.4,
+        51.8,
+        52.3,
+        52.3
+      ],
+      "all8_medians": {
+        "0": 26.299999999999997,
+        "1": 51.849999999999994
+      },
+      "all8_means": {
+        "0": 26.3,
+        "1": 47.4375
+      },
+      "repeat_p95_ms": {
+        "0": [
+          47.17520833333333,
+          50.71401041666667,
+          47.341458333333335,
+          44.89479166666667
+        ],
+        "1": [
+          30.86203125,
+          28.547916666666666,
+          28.595572916666665,
+          28.594375
+        ]
+      },
+      "repeat_p99_ms": {
+        "0": [
+          65.0990625,
+          141.75614583333333,
+          54.157239583333336,
+          49.59338541666666
+        ],
+        "1": [
+          116.69255208333334,
+          36.73776041666667,
+          34.350208333333335,
+          34.38526041666667
+        ]
+      },
+      "frame_scope": "510Present-entry gaps perprocess, includesstartup; engineFPSseparate508frames. Bothrepeattraces0loss. P95improvedinallfourpaired comparisons; P99notuniformlybetter (r1on1=116.7ms vs65.1ms off), lateron≈34–37ms. Maxstartupgap≈0.82–1.01s existsinbothsettings."
+    },
+    "memory": "Repeatboundaryavailablephysicalmemory roughly1.4–2.0GiB, no monotonicdepletion; dynamicfixture cachepeak64chunks/4MiB. Notan hourlongmemorytest.",
+    "work_fixture": {
+      "valid": true,
+      "boot": 124428,
+      "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+      "archive": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/repeat-counter.zip",
+        "sha256": "a0b9ef92b651cb154d128f56c883ed7b111a2ce141973bd7bb2c292b926f1625"
+      },
+      "rows": [
+        {
+          "enabled": 0,
+          "allocations": 568,
+          "reuses": 0,
+          "peak_idle_bytes": 0,
+          "peak_idle_chunks": 0,
+          "readback_words": 36864,
+          "pid": 1028,
+          "birth": 134405140004477469
+        },
+        {
+          "enabled": 1,
+          "allocations": 312,
+          "reuses": 256,
+          "peak_idle_bytes": 4194304,
+          "peak_idle_chunks": 64,
+          "readback_words": 36864,
+          "pid": 6024,
+          "birth": 134405140017551609
+        }
+      ],
+      "full_trace_zero_loss": true,
+      "scope": "Data fixture only, not FTE counts. Scopefilter andcacheactualbehavior verified."
+    },
+    "initial_outlier": "FirstAB finalon21.8FPS with243920896physicalreadbytes andlongerstartup; preserveallrecords. Originunknown, SearchIndexer I/Ounchanged. Two boundedrepeatblocks eachpositive, no recurrenceofthatlarge slowdown.",
+    "evidence": {
+      "CPU": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-qualified.json",
+        "sha256": "faeb6e401604007a45367715bc00ac104822b737526de598e2febe0006f8677f"
+      },
+      "hardware": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/functional-trial.json",
+        "sha256": "f005214a6a738d07c5c5c61469d7de23c4bf004f45da365462d325400224f569"
+      },
+      "current_hardware": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/functional-qualification.json",
+        "sha256": "3356a24d4ca4361e9c8702bb1a33dc37e94cef4c2e313b3f0b1b18efcb513120"
+      },
+      "repeat": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/repeat-game-comparison.json",
+        "sha256": "3bb12d1a64f7997c6d85900c73aab7fbccea22ab61fb1c3b83d210573d422cbe"
+      },
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/first-ab-inconclusive.json",
+        "sha256": "39b77f6450cbc1d20e786d2bff9e34b1920194ba400b29a07ac01a98920bdac6"
+      },
+      "images": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/image-review.json",
+        "sha256": "da4c99db290bb4d6e86f60d4133105bd5f4f0512985ef84984d822032dd517ad"
+      },
+      "rollback": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/restored-daily.json",
+        "sha256": "c3259b925d7a4d92b0a9d93b0895c27614053d2e2d93de6c7b2090afb7b461c9"
+      }
+    },
+    "limits": [
+      "OnlytestedFTE replay hasFPSclaim, notallgames/ABIs.",
+      "FTE noDestroyDevice/counter totals; allocationcountsare fromdedicatedGPUdatafixture only.",
+      "Q26remainingbottlenecks/War3 andQ27–31 continue; goalnotcomplete.",
+      "KMD/NVK/fullARM64Xforwarders/callerVSync/optionalFPS/peripheralsunchanged."
+    ]
+  },
+  "limits": [
+    "GameFPS applies only measuredLibreQuake/FTE x64/EC nativeD3D11 replay; no FPSclaim forothergames/ABIs.",
+    "Existing caller VSync andoptionalprocessFPS settings unchanged.",
+    "Open historical faults remainopen; currentcache/data/gamechecks do notexplain oldrestarts or expandunsupportedFL11_1/flip paths.",
+    "Q26 remainingperformance/War3 andQ27–31 are not completed bythispatch."
+  ],
+  "restore": {
+    "valid": true,
+    "boot": 124248,
+    "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+    },
+    "core_files": 104,
+    "selectors": 5,
+    "permanent": true,
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/restored-q26reuse-pretrial-baseline.stdout",
+      "sha256": "b38230f8db0e2a77143e0c7cc9fc3e0b4985433518ca7e872e5d7da3b17fd436"
+    },
+    "baseline": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/trial-inputs.json",
+      "sha256": "e3a7bacc7810cabc8052a1c86d00d2ed77b748abef5020c11a2f01ae8de90be5"
+    },
+    "account_configuration_preserved": true,
+    "observed_ram_khz": 1600000,
+    "ram_policy": "NoRAMwrite; performancecompare onlymatchingRAM."
+  }
+}

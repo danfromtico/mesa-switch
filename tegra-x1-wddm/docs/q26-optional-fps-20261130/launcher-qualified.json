@@ -1,0 +1,68 @@
+{
+  "valid": true,
+  "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "cases": [
+    {
+      "name": "fps0",
+      "done": true,
+      "exit": 0,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "fps30",
+      "done": true,
+      "exit": 0,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "fps60",
+      "done": true,
+      "exit": 0,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "exit7",
+      "done": true,
+      "exit": 7,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "badlimit",
+      "done": true,
+      "exit": 64,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "badflag",
+      "done": true,
+      "exit": 64,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "missing",
+      "done": true,
+      "exit": 1,
+      "parent_environment_unchanged": true
+    },
+    {
+      "name": "cmd",
+      "done": true,
+      "exit": 0,
+      "parent_environment_unchanged": true
+    }
+  ],
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/launcher-results.stdout",
+    "sha256": "6731db9ffa232232f069ef299bbc2a9665f7cc2b5bf6681df47d255d4129a03f"
+  },
+  "covers": [
+    "30/60/0 process setting",
+    "spaces/literalquotes/trailingbackslash/emptystring/Unicode supplementarycharacter",
+    "working directory",
+    "exit7 propagation",
+    "badlimit/badflag/missingprogram rejected",
+    "cmd entrypoint",
+    "parentenvironmentunchanged/restored"
+  ],
+  "candidate_driver_deployed": false
+}

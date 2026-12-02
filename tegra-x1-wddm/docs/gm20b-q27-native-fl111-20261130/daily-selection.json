@@ -1,0 +1,183 @@
+{
+  "source_commit": "dd119d8a267b34434838e56048ded70bec776c80",
+  "boot_record": 131625,
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+    "tg_nvk_x64.dll": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+    "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+    "tg_nvk_arm64.dll": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+    "tg_d3d_arm64.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+  },
+  "umd_role": "full_arm64x",
+  "private_x86_umd_sha256": "20e5bc5f2ff6e24dc58e4a8b977faa953e69a905ba2893294bc37854b9fb4f46",
+  "private_x86_nvk_sha256": "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+  "selected_entries": [
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_x64.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x64.json",
+      "backup": "selector-1.json",
+      "dll_sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "sha": "e5bbf181c43e13fcfb04c02b4741643e6aa84d4d9cf3aa901fd4773d4bc461dd",
+      "selected_file": "selected-selector-1.json",
+      "selected_sha": "a2640013c3c19426bfe994fd1efd6d19211b63449701ca421fc0558d82e60d76",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.dll",
+      "selected_dll_sha": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+      "abi": "x64"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\matrix-x86.json",
+      "backup": "selector-2.json",
+      "dll_sha": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+      "sha": "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+      "selected_file": "selected-selector-2.json",
+      "selected_sha": "d997ab678a84698f7d5e511ec4928010ac3674c6f2f628657787665b655d9a8f",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll",
+      "selected_dll_sha": "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+      "abi": "x86"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\app\\tg_nvk_arm64.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\native-arm64.json",
+      "backup": "selector-3.json",
+      "dll_sha": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "sha": "b11e8e46dcb0eb94266234f045b3aad3de3bd90cd7a6a6e818a57556b5fa1e29",
+      "selected_file": "selected-selector-3.json",
+      "selected_sha": "5ed37cdbd8c519f04abd97b0f9cc57f4ccedd59417846feb00c108bc649aee12",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.dll",
+      "selected_dll_sha": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+      "abi": "arm64"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\nvk-cache-path-33197ea452\\selection\\pal4.json",
+      "backup": "selector-4.json",
+      "dll_sha": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+      "sha": "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+      "selected_file": "selected-selector-4.json",
+      "selected_sha": "d997ab678a84698f7d5e511ec4928010ac3674c6f2f628657787665b655d9a8f",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll",
+      "selected_dll_sha": "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+      "abi": "x86"
+    },
+    {
+      "dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dwm-account-5feeedc4d58a\\replacement\\x86\\libvulkan_nouveau.dll",
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tdr-recovery-e9981cfbccf8\\app\\warcraft-neon-x86.json",
+      "backup": "selector-5.json",
+      "dll_sha": "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe",
+      "sha": "257cba96adc3ba998852c83aa7e6e2789649271542796efc1310c613bf93deb1",
+      "selected_file": "selected-selector-5.json",
+      "selected_sha": "d997ab678a84698f7d5e511ec4928010ac3674c6f2f628657787665b655d9a8f",
+      "selected_dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll",
+      "selected_dll_sha": "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4",
+      "abi": "x86"
+    }
+  ],
+  "permanent": true,
+  "one_time": false,
+  "accepted_receipt_sha256": "f1396db4a44748ddf65e3d4a264a0f1d388d20da622419ca7d15b51e9680ca84",
+  "qualification": "qualification.json",
+  "activation": "activation.json",
+  "shader_cache_account": {
+    "sid": "S-1-5-90-0-1",
+    "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+    "registry_key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+    "state": {
+      "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+      "mapped": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "directory_sddl": "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+      "registry_sddl": "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+    },
+    "helper_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\ShaderCache-Account.ps1",
+    "helper_sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70",
+    "install_receipt_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\account-reinstalled.json",
+    "install_receipt_sha256": "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+  },
+  "peripherals": {
+    "audio": {
+      "sha256": "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+      "version": "1.0.0.11",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0C01\\0",
+      "inf": "oem4.inf",
+      "loaded_path": "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+    },
+    "wifi": {
+      "sha256": "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+      "version": "0.5.8.0",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0D01\\0",
+      "inf": "oem5.inf",
+      "loaded_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+    }
+  },
+  "battery": {
+    "charge_limit": 85,
+    "code": 0,
+    "trace": 15,
+    "sha": "69d68c3927e462e41dab26b77f58894719dfcf156cf85433d0c984795381eb3d"
+  },
+  "touch": {
+    "path": "C:\\Windows\\system32\\drivers\\switchtouch.sys",
+    "code": 0,
+    "state": "Running",
+    "sha": "d0a056d2de17a3968d7a9340154516f132c0c69bbd3e99a393a5e6557cdb1a39"
+  },
+  "power": {
+    "Utc": "2026-12-01T08:50:35.4795229Z",
+    "Power": {
+      "Version": 2,
+      "IsLite": 1,
+      "CpuConfigured": 1,
+      "PowerMode": 1,
+      "CpuTargetKhz": 1224000,
+      "CpuActualKhz": 1211250,
+      "CpuBootKhz": 998400,
+      "CpuMv": 705,
+      "RamActualKhz": 1331200,
+      "GpuPolicyMode": 1,
+      "GpuPolicyMinKhz": 76800,
+      "GpuPolicyMaxKhz": 537600,
+      "GpuReportedKhz": 76800,
+      "GpuReportedUv": 590000,
+      "GpuStatusWord": 212608513,
+      "TempC": 38,
+      "TempValid": 1,
+      "FanDuty": 51,
+      "Flags": 20,
+      "CpuPolicyMinKhz": 102000,
+      "CpuPolicyMaxKhz": 1581000,
+      "CpuRequestedMaxKhz": 1581000,
+      "GpuRequestedMaxKhz": 537600,
+      "CpuSpeedo": 1630,
+      "CpuProcessId": 0,
+      "CpuDfllAvailable": 1,
+      "CpuDfllActive": 1,
+      "CpuLastError": 0,
+      "CpuLoadPermille": 714,
+      "GpuSampleAgeMs": 62,
+      "SocTempC": 38,
+      "BoardTempC": 36,
+      "TempSampleAgeMs": 359
+    }
+  },
+  "rollback": {
+    "source": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc",
+    "local_archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/rollback.zip",
+      "sha256": "a251be1bfa3f92e8da902cb2b5aeae4ff7b0df4a7652dd73d678ef46ab33e079"
+    },
+    "retained_previous_pointer": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/baselines/q27-native-fl111-dd119d8a267b-20261201/previous-baseline-pointer.json",
+      "sha256": "a16c8fb9c161422379825ccca7d51ae18c9601027b5fd2ca90fafd1e607503e0"
+    }
+  },
+  "fps_gain_claimed": false,
+  "remaining": "DXVK/Zink and separately assigned reliability/DC candidates retain their independent status."
+}

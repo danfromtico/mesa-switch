@@ -1,0 +1,9 @@
+{
+  "issue": "Windows ZIP entry backslashes extracted as literal characters on macOS; transferred raw archive and device state were correct. Normalized local paths only and checked each original file hash.",
+  "raw_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q14-mainline-baseline-20261129/activation/rollback.zip",
+    "sha256": "380099eb62039c957a655edfafffc74ccbad11fe84c23ce9e3788d78e2851415"
+  },
+  "checked_files": 18,
+  "remote_replayed": false
+}

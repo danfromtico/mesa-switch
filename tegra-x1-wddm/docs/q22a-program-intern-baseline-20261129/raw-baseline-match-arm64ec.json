@@ -1,0 +1,39 @@
+{
+    "name":  "baseline-match-arm64ec",
+    "abi":  "arm64ec",
+    "pid":  4156,
+    "birth":  134404560839518701,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  119462,
+    "desktop":  {
+                    "dwm":  [
+                                720
+                            ],
+                    "explorer":  [
+                                     1184
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_x64.dll":  "efe36a92a12d0da085d1ee083d4fdc59db72c1a3916c96a688960dced0e8a0fe",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_x64.dll":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_x64.DLL":  "efe36a92a12d0da085d1ee083d4fdc59db72c1a3916c96a688960dced0e8a0fe",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_x64.DLL":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ22APromotion-20261129\\interop\\system-arm64ec.exe",
+    "exe_sha":  "d2c9e81596daa2b4f300dfb3649636d2ba3eb4cbb6587694df3afdefe66fe0a0",
+    "checks":  [
+                   "runtime\thardware\t",
+                   "triangle-readback\t280\t309",
+                   "complete\t1"
+               ]
+}

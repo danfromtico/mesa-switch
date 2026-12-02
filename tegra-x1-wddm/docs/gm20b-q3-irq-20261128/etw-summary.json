@@ -1,0 +1,89 @@
+{
+  "b0": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/baseline-counts.json",
+    "sha256": "a39f6f02b90c0b2511ae78d3961683618f93ba30659acca91fa3c17181a63f45",
+    "bytes": 10836
+  },
+  "topology": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/native-topology.json",
+    "sha256": "0cfc8ca8d782a0a68adc326b958152508f824946eee56049975d7bab647910c7",
+    "bytes": 9272
+  },
+  "incomplete_boot": 110327,
+  "offline_health": {
+    "irq": {
+      "rc": 0,
+      "clock": 1,
+      "hz": 19200000,
+      "records": 3,
+      "first_qpc": 2119052836,
+      "last_qpc": 2119052836,
+      "events_lost": 0,
+      "buffers_lost": 0
+    },
+    "umd": {
+      "rc": 0,
+      "clock": 1,
+      "hz": 19200000,
+      "records": 2,
+      "first_qpc": 2126441995,
+      "last_qpc": 2126441995,
+      "events_lost": 0,
+      "buffers_lost": 0
+    }
+  },
+  "decoder": [
+    {
+      "name": "irq-health",
+      "exit": 0,
+      "stderr": "",
+      "length": 124
+    },
+    {
+      "name": "umd-health",
+      "exit": 0,
+      "stderr": "",
+      "length": 124
+    },
+    {
+      "name": "irq-rows",
+      "exit": 1,
+      "stderr": "rc=0 clock=1 hz=19200000 isrs=0 bad=0 events_lost=0 buffers_lost=0\r\n",
+      "length": 0
+    },
+    {
+      "name": "pulse-rows",
+      "exit": 1,
+      "stderr": "rc=0 matched=0 bad=0 events_lost=0 buffers_lost=0 hz=19200000\r\n",
+      "length": 0
+    }
+  ],
+  "censoring": "One timestamp per ETL. No completed observation window, pulse record, or ISR in the surviving files. The ETL header loss fields cannot measure unflushed tail loss.",
+  "inputs_and_outputs": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/irq.etl",
+      "sha256": "9fd77f4c163cca6eea9ee622f95ba3d3033951a0ba2eceb6f728e6efd9a6e9a5",
+      "bytes": 131072
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/umd.etl",
+      "sha256": "2b7252d8a846f8f732f6c40898a94387be999017f9976ebacba2b96afa6e97bb",
+      "bytes": 65536
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/irq-health.txt",
+      "sha256": "4a00fbe75019badaf9ef7792d71ba483d3149c3d7c49d923e1d7020ddc4b5d55",
+      "bytes": 124
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/pulse-interruption/umd-health.txt",
+      "sha256": "54c6dd7eafafc684ecfaa7330cffdb8ab6ee4e6504b512a5d6bf84cba4a02388",
+      "bytes": 124
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/offline-decode.stdout",
+      "sha256": "1d99e840570b21a3c9f28e0515266487fe82d68e3ab3f62aa9fa14109cb591a0",
+      "bytes": 598
+    }
+  ]
+}

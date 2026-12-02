@@ -1,0 +1,43 @@
+{
+  "utc": "2026-11-30T19:08:37.185638+00:00",
+  "status": "failed; latest accepted predecessor restored",
+  "source": "6a0457a6ecf7454496337bda25a77222c1082d43",
+  "test_only_head": "5abe714147de048e42e2ce6b0db851aa866610bb",
+  "boot": 127712,
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-resolve/hardware-trial.zip",
+    "sha256": "9f7e461fc792eaccae8fb4477d820ff46220c98e00675898c0782ed0e3e0c5a1"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-resolve/observed-trial/hardware.json",
+    "sha256": "0891a2c7c86f8b72c1dda7fb58b5f24727a870d41396bb8d34cd9c7bc9bef5c2"
+  },
+  "first_output": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-resolve/observed-trial/msaa-arm64.stdout",
+    "sha256": "dc8608fa96a584647d9825d2b19aa77bfe2e91a67b65228c62b08a02abc04622"
+  },
+  "cases_started": 1,
+  "cases_completed": 0,
+  "first_failure": "ARM64 ordinary UNORM4x sample-reader: first output word decafbad remained seed, expected80604020; all128payload words remained seed. Exit4 beforedepth orresolve results.",
+  "completed_hardware_validation": false,
+  "loaded_identity_limit": "DWM/Explorer four expected full hashes verified. Fixture exited before its final module listing, so fixture exact-loaded-path identity is incomplete; this is a failed diagnostic sample, not validated ABI evidence.",
+  "gpu_code_after": 0,
+  "new_system_events": [],
+  "dwm_pid_stable": true,
+  "trace_export": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-resolve/observed-trial/etw-export.json",
+    "sha256": "f84cbbe9cbd0edbfb9908067aac6e730c1b842cdd5204fb9180fc490cdd32bea"
+  },
+  "interpretation": "Do not infer draw/compute/descriptor root cause from untouched reader buffer alone. Shader GetDimensions sample-count drives loop; source review and direct count/dispatch diagnostic are next. Later3ABIs/TIR/MRT/NVK/game notrun.",
+  "no_replay": [
+    "q27msaaresolve1-close",
+    "q27msaaresolve1-arm"
+  ],
+  "recovery": "restore-latest.py running; only resume existing waits if interrupted",
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/msaa-resolve/restored-daily-qualified.json",
+    "sha256": "a63e6adb85c84b5278f368e201eab72d6208d8c6fb1c79746dc455038e60db1d"
+  },
+  "restored_boot": 127896,
+  "source_finding": "srv_matches rejected DXBC resource kinds7/8 (MS2D/MS2DArray); both graphics and compute descriptor writers therefore emitted null. Array-view selection also omittedkind8. This deterministically explains an empty sample-count query path; corrected hardware pixels still require a new trial."
+}

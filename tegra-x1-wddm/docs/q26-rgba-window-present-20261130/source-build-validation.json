@@ -1,0 +1,351 @@
+{
+  "production_combination_source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "umd_source": "1de7716cbdb81ff51ba233f9193b6263b8fdc521",
+  "umd_subtree_identical_through_combination_source": true,
+  "umd_builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "head": "1de7716cbdb81ff51ba233f9193b6263b8fdc521",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/images-rgba1/arm64/tg_d3d_arm64.dll",
+        "sha256": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/umd-arm64-rgba1/result.json",
+        "sha256": "a898a1bd1e8480dc4bcb3345fb40ef2dd00e62985da95d8fd51a0860cb89fe6b"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "format": "COFF-ARM64",
+      "purpose": "Candidate RGBA ordinary backbuffer routing. Not accepted or published; NVK/KMD unchanged."
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "head": "1de7716cbdb81ff51ba233f9193b6263b8fdc521",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/images-rgba1/arm64ec/tg_d3d_x64.dll",
+        "sha256": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/umd-arm64ec-rgba1/result.json",
+        "sha256": "d9716e132373f6b9b956798274e91ca6cae7798c27b1d5c4f26250604afd2d56"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "format": "COFF-ARM64EC",
+      "purpose": "Candidate RGBA ordinary backbuffer routing. Not accepted or published; NVK/KMD unchanged."
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "head": "1de7716cbdb81ff51ba233f9193b6263b8fdc521",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/images-rgba1/x86/TegraGpuD3DVk.dll",
+        "sha256": "d9b5b18cabf0500f489c4aa3f8a1493a306fd453a6b877c703552a7ea0702675"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/umd-x86-rgba1/result.json",
+        "sha256": "e6377dc0b829903c34c84a4a491b56dec4f2ea353ce0f14bea3ae7c4fda153c2"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "format": "COFF-i386",
+      "purpose": "Candidate RGBA ordinary backbuffer routing. Not accepted or published; NVK/KMD unchanged."
+    }
+  },
+  "kmd_full_build": {
+    "started_utc": "2026-11-30T05:41:40.186731+00:00",
+    "ended_utc": "2026-11-30T05:42:13.723771+00:00",
+    "exit_code": 0,
+    "source_before": {
+      "head": "8fcde6a4d32262180b479c9497740702b33e3314",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_status": "",
+      "untracked_build_outputs_are_not_source_inputs": true
+    },
+    "source_after": {
+      "head": "8fcde6a4d32262180b479c9497740702b33e3314",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_status": "",
+      "untracked_build_outputs_are_not_source_inputs": true
+    },
+    "source_unchanged": true,
+    "artifacts": {
+      "kit/tegragpurender/tegragpuno3d.dll": {
+        "bytes": 2048,
+        "sha256": "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d"
+      },
+      "kit/tegragpurender/tegragpurender.sys": {
+        "bytes": 316416,
+        "sha256": "300743281ea71a02a7f06725bf48e1ebfa17fab0b9e8b100986afaeb4399e001"
+      },
+      "test-context.exe": {
+        "bytes": 365568,
+        "sha256": "a32f1c8b8e2d730323646fade0fc394937e4aaa5302fdb3b9bbd98e02853ecf7"
+      },
+      "test-diagnostic.exe": {
+        "bytes": 6656,
+        "sha256": "cf51571d0ad11b6b43cd2cd3e56f8a62b90f59176ce01ecb1f3ca866a75a1d9f"
+      },
+      "test-dvfs.exe": {
+        "bytes": 64512,
+        "sha256": "b5d03a7f7abb04f16158cbf10755c50cbec27a3c00cd49cf9adc2b4307580b8c"
+      },
+      "test-hardware.exe": {
+        "bytes": 26112,
+        "sha256": "eee096e792abd9a5e49982190850120a3514aea41a0e4c78a85813a908628506"
+      },
+      "test-host1x-clock.exe": {
+        "bytes": 24576,
+        "sha256": "46d6dcd7aaac3a4b5486c4d622146408f949ad8f04c6da19eb8669624c9f8435"
+      },
+      "test-native-start.exe": {
+        "bytes": 7168,
+        "sha256": "e63f70da97afc54df78bbb2b672aa8aba94b2e2f60022e8ecf226b02d5429b57"
+      },
+      "test-nvdec-adapter.exe": {
+        "bytes": 23040,
+        "sha256": "f33fa84e95d8e9faed6432b8af8972fa167d7c4192b83e58333a5a5cd01f8764"
+      },
+      "test-nvdec-memory.exe": {
+        "bytes": 9216,
+        "sha256": "00aae498df9766f4d3e825baece1d055f6186c81213c6dcaab1b37892967a45b"
+      },
+      "test-paging.exe": {
+        "bytes": 96256,
+        "sha256": "dda213972ae634069eb8baaf8e32a87bcbdc1af52ef715c73ba17890192e1025"
+      },
+      "test-panel-scanout.exe": {
+        "bytes": 39424,
+        "sha256": "013deef1330a5cd051e1190337e334b2ca3281162ab4af75a5ad872a25544447"
+      },
+      "test-panel-timings.exe": {
+        "bytes": 16384,
+        "sha256": "585ec7ea87356084f9525f7db250d61cf3273c51c50aa5c521839436ac7f4972"
+      },
+      "test-platform.exe": {
+        "bytes": 92672,
+        "sha256": "27d1fe465934f38fb9161fcaaadfd79a2284d363b4804219b61772a79a1c0402"
+      },
+      "test-startup-diagnostic.exe": {
+        "bytes": 6144,
+        "sha256": "ddc22e4d6b5b25282f7a3755ff8b245552e6a680fa7e16cba0c0caa354c40275"
+      },
+      "test-worker.exe": {
+        "bytes": 10752,
+        "sha256": "2251bb85ecf60631743db7318a44a3f09d7628e68c476dd465b290f9a518eb1f"
+      }
+    },
+    "build_log_sha256": "cff63a7b2caf68fb0c1d490fae37f559e2b6467f764cb0690d5bd87a59d6e309",
+    "windows_pe_executed": false,
+    "device_access": false
+  },
+  "signed_kernel_package": {
+    "source": "8fcde6a4d32262180b479c9497740702b33e3314",
+    "unsigned_sys": "300743281ea71a02a7f06725bf48e1ebfa17fab0b9e8b100986afaeb4399e001",
+    "signed_sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "files": {
+      "fecs_sig.bin": "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc",
+      "fecs.bin": "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253",
+      "pmu_bl.bin": "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1",
+      "tegragpuno3d.dll": "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d",
+      "gpccs.bin": "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba",
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "gpmu_ucode_desc.bin": "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b",
+      "pmu_sig.bin": "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132",
+      "gpmu_ucode_image.bin": "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699",
+      "NETB_img.bin": "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3",
+      "tegragpurender.inf": "9e40768d8c329423db8fdf390fa3dfed6921c2235604bd292265c8a5cb0abae6",
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "tegragpurender.cat": "28f93b7709e2879a5d8b0185a1f1d91cf5892263c4b165dcc071cbee7086f3f8"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/kmd-signed-payload.zip",
+      "sha256": "28a79470d20e16f62a30d4437094f1ec0e2fcd18a0890c91716796b0c6d86993"
+    },
+    "catalog": "Native Inf2Cat generated; locally signed and Windows signature checks valid. No installation.",
+    "unchanged_firmware_and_no3d_from_accepted5fe": true,
+    "native_catalog_receipt": "../kmd-catalog-native.stdout",
+    "signature_receipt": "../kmd-catalog-qualified.stdout"
+  },
+  "cpu_contracts": [
+    {
+      "abi": "arm64",
+      "done": true,
+      "exit": 0,
+      "pass_lines": 102,
+      "rgba_contract": true
+    },
+    {
+      "abi": "arm64ec",
+      "done": true,
+      "exit": 0,
+      "pass_lines": 102,
+      "rgba_contract": true
+    },
+    {
+      "abi": "x86",
+      "done": true,
+      "exit": 0,
+      "pass_lines": 102,
+      "rgba_contract": true
+    }
+  ],
+  "cpu_raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/cpu-result.json",
+    "sha256": "e14d55322a97530d57863182be9e66a963ca26568115e4732b920360dca1d670"
+  },
+  "kernel_controls": {
+    "production_source": "8fcde6a4d32262180b479c9497740702b33e3314",
+    "full_target": "implementation/kmd-rgba-8fcde6a4/result.json",
+    "control_count": 14,
+    "passed": 14,
+    "thirteen_unaffected_controls": "kmd-cpu-result.json",
+    "corrected_context_control": "kmd-context-fixed-qualified.json",
+    "fixture_fix": "context-control-fix.json",
+    "original_failure_preserved": true,
+    "kernel_binary_unchanged_by_fixture_fix": true,
+    "hardware_rendering": "not yet tested"
+  },
+  "review": {
+    "date": "2026-11-30T06:52:01.313534+00:00",
+    "reviewer": "Codex single agent; user explicitly overrides external review requirement",
+    "production_source": "8fcde6a4d32262180b479c9497740702b33e3314",
+    "reviewed_head": "bfed89c469e59b4a0952c217b97abe3404a44efe",
+    "files": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/tgd3d/tests/runtime_contracts.cpp",
+        "sha256": "c4cf028a28854dae797003f2814cca2e1bcd6a56948fe57b3ee7599039cf8733"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/tgd3d/tgd3d_runtime.cpp",
+        "sha256": "85e0b20b6a2f95d19b4a8962d90c4602bc952344218a0b8efb0370fb01d0a860"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/present_blit.c",
+        "sha256": "e558b1ccef32e20751f7b4ddb10ae6422bee8d37a45aa47fb2fe5501941a5ce8"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/present_blit.h",
+        "sha256": "4832220fb64e86369a3b62562580add74f191789cd1ac2f8acbf09c66a04f897"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_context_windows.c",
+        "sha256": "21bf03953bbc5982d7c55af6b5ddff508a554fe31d7edf1a5ed340678b147e27"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_present_blit.c",
+        "sha256": "bfaf14a5badc7b3bf7540a39270f5b38673d147fc7f404b0dd857f7d619a4376"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/windows/allocation.c",
+        "sha256": "169bdf3cd939c4697d9d8206b49b7dd4136ee13770e0def78705a22e172adb58"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/windows/present.c",
+        "sha256": "e59dfd819b25183cbd37969fc83f7571295d588e65b9c3bfea358a95fe8c80cd"
+      }
+    ],
+    "post_build_change": {
+      "files": [
+        "tegra-x1-wddm/tests/test_context_windows.c"
+      ],
+      "kind": "Test-only negative size=encoded private bytes minus one. No production objects changed."
+    },
+    "findings": [
+      "UMD admission adds only ordinary single-sample RGBA8 to the existing exact BGRA shape; shared allocation and native-import ownership remain unchanged.",
+      "KMD copy_surface_layout admits RGBA only for source. Only caller is Present. RGBA rejected for GDI before emission; ordinary path still requires linear source/destination, XRGB destination and zero rotation.",
+      "CE packet remap swaps X/Z, preserves Y and W unless existing opaque rule applies; raw BGRA13-word and opaque17-word encodings remain intact.",
+      "Packet capacity uses17words for RGBA; insufficient capacity returns before writes. Existing destination-range, overlap and clip protections remain.",
+      "Ordinary copy retains NON_PIPELINED + flush for subsequent CPU lock, owned snapshot, resource references, scheduler fence and WFI. No completion/retirement relaxation.",
+      "Tests validate independent pixel computation with clipping/pitch/canaries, GDI rejection, exact17word snapshot ownership and markers queued after real copy; all14 KMD controls passed including separately fixed boundary fixture."
+    ],
+    "known_limits": [
+      "No sRGB/HDR/MSAA/scanout/rotation expansion.",
+      "No claim to close historical presentation/restart faults or forceFL11_1.",
+      "FTE old blank FPS cannot be a performance baseline."
+    ]
+  },
+  "four_hardware_entries": {
+    "boot": 122785,
+    "commit": "8fcde6a4d32262180b479c9497740702b33e3314",
+    "count": 4,
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "6aad861c91079a97d6b1435c1376af7959d1c1ee713b10eb6a5c54cac3b2e92a"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/hardware-qualification.zip",
+      "sha256": "b6e7c04b66dd4268ecf759f448e355da683e48c39d75c758cac3f24e23707ad0"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/observed-qualification/hardware.json",
+      "sha256": "a36a95718b839dc1ceb06cc1b032ac7fe7aa11edf26d8ec07d7008e275e30f0a"
+    },
+    "terminal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/terminal-qualification.json",
+      "sha256": "9074dfb20fe317c6ec80f80cd26f43cf53d77d7a01e871f96a0de2378646f84f"
+    }
+  },
+  "policy_change_separate": {
+    "utc": "2026-11-30T07:11:42.265468+00:00",
+    "instruction": [
+      "电池供电不用管",
+      "电池供电不用在意，不重要"
+    ],
+    "effect": "Continue controlled recovery, trials and baseline promotion while battery powered. Record actual power status; external power is not an acceptance prerequisite.",
+    "scope": "Only external-power prerequisite removed. One-time grant, Code0, actual loaded hashes, complete restart interval, failure/ownership/completion checks and accepted rollback remain mandatory.",
+    "prior_stopped_before_action": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/before-q26rgba1-rollback.stderr",
+      "sha256": "b44d7a878100c0cbef511d8301292301bbb028b25efd09ad9ef285ffcceee273"
+    },
+    "local_controller": "controlled.py legacy Require-Ac helper now records power only; historical evidence/scripts preserved.",
+    "repository_change_files": [
+      "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1",
+      "tegra-x1-wddm/tools/tgd3d-default/Baseline-Device.ps1"
+    ],
+    "validation": [
+      {
+        "name": "policy-power-contract",
+        "exit": 0,
+        "passed": 74,
+        "stdout": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-power-contract.stdout",
+          "sha256": "4411067b3f2f15e42330e354f02536bafbeaae7b5c329dd95fd3b275da20f887"
+        },
+        "stderr": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-power-contract.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "policy-legacy-contract",
+        "exit": 0,
+        "passed": 14,
+        "stdout": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-legacy-contract.stdout",
+          "sha256": "bf8fbe371fa86e58e63f7416d32d5a3fce9b973725c9a8ea249dd07552e5bcbf"
+        },
+        "stderr": {
+          "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-legacy-contract.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ]
+  },
+  "abi": "Native ARM64/EC UMD implementations; x64 and EC clients both load EC; private I386 UMD checked. Existing ARM64X files remain forwarders. NVK implementations unchanged from5fe; no NVK rebuild or selector change."
+}

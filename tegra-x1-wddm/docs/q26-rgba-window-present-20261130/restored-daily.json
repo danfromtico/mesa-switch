@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "boot": 122605,
+  "source": "5feeedc4d58a88fbf96f4069ebdbd441a554e665",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "cbadb043f168c27084bbff6458cbe248fe2211e9f478dc10ad9d79182ef4c313",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "2a5047d3eff93ffd579cf80c7238e4afa3d59554ca38ad4aed7396ef7df4c8bc"
+  },
+  "core_files": 103,
+  "selectors": 5,
+  "permanent": true,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/restored-q26-pretrial-baseline.stdout",
+    "sha256": "086457f20428780403747af90383b5e0877f7dc80a142853ec96ab34b9cb3517"
+  },
+  "baseline": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/trial-inputs.json",
+    "sha256": "09042bb5902458829175af8b20782766666e97baceeaea86cccef95de6de8e4e"
+  },
+  "account_configuration_preserved": true,
+  "ram_note": "RAM is not written. Pretrial2500000 was transient owner state; observed1331200 after controlled restart. No speed comparison uses the differing state."
+}

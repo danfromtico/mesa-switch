@@ -1,0 +1,67 @@
+{
+  "identity": {
+    "boot": 110483,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-28T20:28:51.5736508Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 91
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+    "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+    "tg_d3d_arm64.dll": "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+  },
+  "permanent": true,
+  "one_time": false,
+  "token": null,
+  "driverstore": {
+    "boot": 110483,
+    "inf": "oem53.inf",
+    "removed": [
+      "oem3.inf",
+      "oem0.inf"
+    ],
+    "remaining": 0
+  },
+  "receipts": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/after-package.stdout",
+      "sha256": "9b252d237faee36824fad2719d6e0e0968c4f28c18b0991c9f8dbf0a472dca11",
+      "bytes": 25978
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/after-private-policy.stdout",
+      "sha256": "437628d94987b4ceb8894423ff9443120bd54260c08924a4ac76b3f5b496b1be",
+      "bytes": 308
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/cleanup.json",
+      "sha256": "def642da466c6d5bdffe93a29b684ca9033e15e4e32d19fa151ed5ee75d5ce91",
+      "bytes": 282
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/remove-trial-driver.stdout",
+      "sha256": "d2b032496f0fe756317c5c25e2fef04ca681c8d3bce7dc18b839f507fc941e13",
+      "bytes": 179
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/offline-cleanup.json",
+      "sha256": "2c290758984d811b1e8c24cfadf522797dc3a6356a5230768ea6d154be1eb42c",
+      "bytes": 282
+    }
+  ]
+}

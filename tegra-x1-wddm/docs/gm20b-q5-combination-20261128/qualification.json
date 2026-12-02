@@ -1,0 +1,88 @@
+{
+  "status": "done",
+  "recommendation": "recommend exact full stock combination for Q11; no isolated I386 promotion",
+  "invoked_tests": {
+    "cpu_core": 56,
+    "cpu_additional": 6,
+    "gpu": 10,
+    "poll_controls": 4,
+    "serial_draws": 96
+  },
+  "production_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "6791f511f716be3256a062ddfc1533fddabfc0160f606c7897920a399581b2e7",
+    "tg_nvk_x64.dll": "ab32c2470a98535be4d3363320d35bb059ce59e96b396ff37cdcfa5143ee0f1a",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "09c5430fe3f6ab0c8ac5e4c5debced05e9704f1f7a751aa9503df7de1c812656",
+    "tg_d3d_arm64.dll": "f70f224fde82d6f3e7ad56c7954f93f8497f266b4b60e80be0552d75ef2a4f1c"
+  },
+  "private_x86_nvk": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0",
+  "private_x86_tgd3d": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33",
+  "per_candidate": [
+    {
+      "item": "R1",
+      "decision": "保留在完整组合中",
+      "scope": "已验证被覆盖命令前缀的快照和失败控制。游戏没有记录每包清零工作量。"
+    },
+    {
+      "item": "R3",
+      "decision": "保留在完整组合中",
+      "scope": "所有 NVK ABI 验证零引用、对象代际及地图计数。实际游戏没有把单项 VA 查找换算成帧率。"
+    },
+    {
+      "item": "R2",
+      "decision": "保留在完整组合中",
+      "scope": "真实 DXVK 间接绘图、索引、dispatch、SO 和边界测试通过。这个 D3D9 场景没有单独归属 native indirect 的帧。"
+    },
+    {
+      "item": "首次 pending 250 µs 回读",
+      "decision": "随正式组合进入 Q11，单项留在已验证的串行 Vulkan 范围",
+      "scope": "早读仍检查原 marker。此次有 48 个可归属的完成包，单项性能的历史关 ETW 组每 ABI 4 个位置。"
+    },
+    {
+      "item": "初始 VS/PS 暖缓存",
+      "decision": "保留默认关闭的显式 opt-in，放弃 EC 冷默认开启",
+      "scope": "Q8 的额外冷查找有实测成本，成功暖验证保留；生产包的开关两态均经过功能测试。"
+    },
+    {
+      "item": "Win32 缓存",
+      "decision": "保留明确缺失快速路径和预算内省排序，取消命中加速主张",
+      "scope": "Q9 的成功命中不具备稳定方向；原微测和真实 GPU 缓存持久性检查保留。"
+    },
+    {
+      "item": "只更新私有 x86 NVK",
+      "decision": "暂不单独晋升",
+      "scope": "同一日用 KMD 的四组八对中位改善 2.411、2.805、3.593、2.805 ms/帧，低于 3.839 ms 门槛。"
+    }
+  ],
+  "known_limits": [
+    "The full measured x86 package cleared all three balanced brackets. x64 meets the game median non-regression rule, with an unresolved +32.972 ms/frame worst first-bracket slot and no universal FPS claim.",
+    "The matched diagnostic game ICDs suppress the producer limiter and instrument fence/GDI/DwmFlush on both arms. Actual stock PT images and genuine loaded modules were validated independently. The isolated I386 assay uses different ETW provider scope from Q4, so no cross-protocol component subtraction.",
+    "Private I386 alone has favorable medians and does not reach three times its own noise floor. The retained combination is the only proposed Q11 runtime. First read alone has four historical trace-off pairs on a timing KMD, with no eight-pair B0 game attribution. Shader warm opt-in remains disabled by default. Cache hit speed is not established.",
+    "Prior daily authorization remains the owner-selected B0. Its legacy qualification_sha256 is a PE digest. Fresh B0 controls exist on boot 112813. The new device presentation qualification must pass the repository open-fault checks and physical Q11 observation.",
+    "The forced-sample B0 defect (Q1) and the separate non-stall count trial hang (Q3) remain recorded. This trial did not test all historical presentation fault scenarios."
+  ],
+  "exact_full_report": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q5/q5-combination-decision.json",
+    "sha256": "c986696fb7422b7a3200c3190bf4bd911fb8e6e0e739e2da8b5bdaf0ab0a5bbf"
+  },
+  "baseline_return": {
+    "boot": 112993,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+    "inf": "oem53.inf",
+    "components": 8,
+    "package_files": 101,
+    "policy": "2C435D4C06E93243711B23A78B3E59603D8E9CFF9DF5AC4726532698623A2B7B",
+    "utc": "2026-11-29T01:25:00.9256749Z",
+    "power": {
+      "BatteryStatus": 2,
+      "EstimatedChargeRemaining": 89
+    },
+    "private_x86": "CC343903B674B61AEEEE52708A32C9A75997BD082768C1A9E2626F825D7312D4",
+    "settings": "514CD85D8158AC317DA11745F6D8C4286C2B41D488B52EDA30E4D110C6F085C1"
+  },
+  "next": "Q7 descriptor measurement, then Q11 stability and physical validation of the full stock package."
+}

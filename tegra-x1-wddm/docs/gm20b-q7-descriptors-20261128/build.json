@@ -1,0 +1,56 @@
+{
+  "bounded_layout": {
+    "arm64": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/layout-build-arm64.json",
+      "sha256": "42fcbd6fe71d16affb53334cbf34feb90fa3a7725b299a0ecf78e386fddb13ab"
+    },
+    "arm64ec": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/layout-build-arm64ec.json",
+      "sha256": "0aa4e8c149b3108efc3de31f040a8a6722a6757772a02b14be65fe4239d1665e"
+    },
+    "x86": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/layout-build-x86.json",
+      "sha256": "353039c7852f7bb9ad2195bfe18a373e3283cc982e5fe428a5fc54d3712452d5"
+    }
+  },
+  "packed_nvk": {
+    "arm64": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/packed-build-arm64.json",
+      "sha256": "fe97ee3ec559289b74b80fdae241207ddad39061bd0bda6f75b5ade5d48b0503"
+    },
+    "arm64ec": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/packed-build-arm64ec.json",
+      "sha256": "e3cb0e02cae13f92fc7aeb1c4f5fd80fca6f269f1e9f4c0f7633e14d22fbf25b"
+    },
+    "x86": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/packed-build-x86.json",
+      "sha256": "c07c565f93209e6711c9a5fff85ca181aa3ce25d46d0095d56b52dbe150f828f"
+    }
+  },
+  "packed_umd": {
+    "arm64": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/umd-packed-arm64-v2-build.json",
+      "sha256": "5fdc83f648283545ef59a01c47a1d026f1b573702f4424bded237d70df202d3c"
+    },
+    "arm64ec": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/umd-packed-arm64ec-v2-build.json",
+      "sha256": "38e016408a0da79f027f3500392fae57a7834a525f412c38a72a8cd2ffe8a120"
+    },
+    "x86": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/umd-packed-x86-v2-build.json",
+      "sha256": "e4e192c24daa8359da704d6cbd4a5046a1048554bffc43084f11169e257d9e09"
+    }
+  },
+  "native_profiled_umd": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/umd-packed-observer-arm64-v2-build.json",
+    "sha256": "79c1a774974cc54c82b93dece587d820797137f4178bbf30b6c7cc93da2023e8"
+  },
+  "original_profiled_umd": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/arm64/result.json",
+    "sha256": "77abba8fba65a0ac0bd53b4aa79f34b6a157a09d2023567d5aa9ef67452a1ac6"
+  },
+  "code_and_loaders": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q7/fused-version-gates.json",
+    "sha256": "cad09c1cddf16d98629bac1e4e5a4d917931fed872d572a5716d13d012c50d17"
+  }
+}

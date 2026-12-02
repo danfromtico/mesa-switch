@@ -1,0 +1,68 @@
+{
+  "validated_code": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "previous_publication": "5d82feaa4e45b7d97791af57a80b990cfc87b804",
+  "previous_manifest_files_checked_at_its_commit": 143,
+  "files": {
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/paired-hardware.json": {
+      "size": 13669,
+      "sha256": "d81f15a9b3320645342167aa5440300cdcef8d0bee6db10d933fc473bc76fa7b"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/baseline-reference.json": {
+      "size": 1669,
+      "sha256": "6154221fa3162361f29ac14e877b0cfda8c9b0dcc2541bd6c8621dd6950cd007"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/frontend-windows.json": {
+      "size": 3236,
+      "sha256": "52eb1fd6b529eec1b3e4a7a0d03810ef7e3cc89345073b5f462ca7f210210fac"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/qualification.json": {
+      "size": 7613,
+      "sha256": "c76c983807c7e6671179dbcebfbe94e8a64bccb5bee59bdeef6c8c63474a5aaa"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/patches.json": {
+      "size": 366,
+      "sha256": "2b3a7ac447d2a380f7c511e52ef01fff44a44ec3141317137eecb302ea4baf6f"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/receiver-windows.json": {
+      "size": 3641,
+      "sha256": "f764e84c61ae48f0fbff754e1eee237c8889ffed457ce03f24899b13ff29ee21"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/controller-correction.json": {
+      "size": 396,
+      "sha256": "8e28651a1420baab61054a3cf24683f738a9b033f12991995e747f95302ea2c2"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/pixel-fixture.cpp": {
+      "size": 13833,
+      "sha256": "547c6989723ef071338b4259333349c657294d6c71b0b4673cbec311497a9db1"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/old-icd.json": {
+      "size": 9030,
+      "sha256": "b1f740b206a25b2d410e300641d7dd69c49a26ad44df2dae6b3436f94542dd95"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/README.md": {
+      "size": 2331,
+      "sha256": "8926ca1a7b6b504b613956d3c1dc5afec362d48f6a1816c320cd3aae730f3ef7"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/cleanup.json": {
+      "size": 2449,
+      "sha256": "3bace4070963bd24c61548fee39df18af0525ff133a90ed9434a0d26b7644f48"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/code-review.json": {
+      "size": 3013,
+      "sha256": "2e9e4ced52a94289614d77f7aad378b1cb2c3eb77575b16e048e46c89eec4737"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-additional-state-20261128/build.json": {
+      "size": 10756,
+      "sha256": "51e57bf88a404320021644bae8056d8e3b4645d82bfebb2fcb20006483c245ce"
+    },
+    "tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md": {
+      "size": 293226,
+      "sha256": "fb54d8e0674763b82f62e588dab2e422becca11173a1f755782d039199b73877"
+    },
+    "tegra-x1-wddm/docs/gm20b-q21-packed-state-20261128/README.md": {
+      "size": 1841,
+      "sha256": "395a067e3ec609ec113bc17c5d5ec1dcc3af04a0eb17346525f92f71111d612d"
+    }
+  },
+  "scope": "Q21 admitted subsets and evidence only; no baseline selection or permanent approval change"
+}

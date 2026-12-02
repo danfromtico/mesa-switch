@@ -1,0 +1,58 @@
+{
+  "source_commit": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "selection_commit": "47076b8644e886d39e0b585c4889b8ce44f7d97d",
+  "accepted_boot": 124428,
+  "permanent_boot": 124520,
+  "permanent": true,
+  "one_time": false,
+  "accepted_receipt_sha256": "3379e8ec08d53f738244e84787f919c5cc9995e4e5765b76783595e28a0b734b",
+  "receipts": {
+    "raw-accept.stdout": {
+      "file": "raw-accept.stdout",
+      "sha256": "829cfd28baa56d8c02e4840faaa2f0b5927a356fd2fb1a56eed59f0d4a70cf9d"
+    },
+    "raw-installed-policy.stdout": {
+      "file": "raw-installed-policy.stdout",
+      "sha256": "ebdb9fd5852064ebc2b0b0840fb621b39ccc6c011a859fbd4318695ec28b4d85"
+    },
+    "raw-permanent.json": {
+      "file": "raw-permanent.json",
+      "sha256": "a2dbda83747754be60b94c3139dca3abbc80bd7aea14e87faa70303e2c0453e3"
+    },
+    "raw-final-selected.json": {
+      "file": "raw-final-selected.json",
+      "sha256": "381b564656cb48e1d0f9f0d948578239fa23c8cc25d2c99aa2bc7ed21b65c5a6"
+    },
+    "activation-cleanup.json": {
+      "file": "activation-cleanup.json",
+      "sha256": "a8e14f1971a01a8d8e3e04f9a34ef230dbc94f79940c746d577028819c99e834"
+    }
+  },
+  "archives": {
+    "candidate": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/device-final.zip",
+      "sha256": "a34ac95c7461330b40b7ebbcd02353862b43aebcb1edcd44e59047152ad08565"
+    }
+  },
+  "rollback": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/rollback.zip",
+    "sha256": "7e15ce2ee4794d24e331c5a004ad6c28e8bbbe899cfe041993bcf30802af4f1a"
+  },
+  "shader_cache_account": {
+    "sid": "S-1-5-90-0-1",
+    "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+    "registry_key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+    "state": {
+      "directory": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "key": "SOFTWARE\\SwitchWOA\\ShaderCacheAccounts\\S-1-5-90-0-1",
+      "mapped": "C:\\ProgramData\\SwitchWOA\\ShaderCache-S-1-5-90-0-1",
+      "directory_sddl": "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;S-1-5-90-0-1)(A;OICIIO;0x1301bf;;;S-1-5-90-0-1)",
+      "registry_sddl": "O:BAG:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;S-1-5-90-0-1)"
+    },
+    "helper_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\ShaderCache-Account.ps1",
+    "helper_sha256": "a43595b05eb1905c1906145efb6666f96a113105a41c93c6fd5cf4de66252b70",
+    "install_receipt_path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\account-reinstalled.json",
+    "install_receipt_sha256": "90d7df50e3d093d9df5296a1d4eefcee29e341bd8aba59794694ff563e8e88bb"
+  },
+  "power_prerequisite": "Battery allowed by explicit owner instruction; actual measured status retained."
+}

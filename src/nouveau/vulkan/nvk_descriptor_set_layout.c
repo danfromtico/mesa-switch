@@ -278,6 +278,7 @@ nvk_CreateDescriptorSetLayout(VkDevice device,
       uint8_t max_plane_count = 1;
 
       if (binding_has_immutable_samplers(binding)) {
+         layout->immutable_sampler_binding_end = b + 1;
          layout->binding[b].immutable_samplers = samplers;
          samplers += binding->descriptorCount;
          for (uint32_t i = 0; i < binding->descriptorCount; i++) {

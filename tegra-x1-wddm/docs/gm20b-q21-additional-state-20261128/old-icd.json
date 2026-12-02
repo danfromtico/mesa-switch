@@ -1,0 +1,406 @@
+{
+  "commit": "95a30ced9672497507ecabbe2d4a2722e9ad68c3",
+  "boot": 115995,
+  "rows": [
+    {
+      "name": "arm64-depth-blend",
+      "abi": "arm64",
+      "pid": 5060,
+      "birth": 134404096986744036,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "9": 22
+          },
+          "calls": 198
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "x64-depth-blend",
+      "abi": "x64",
+      "pid": 2776,
+      "birth": 134404097045069715,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "9": 22
+          },
+          "calls": 198
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "arm64ec-depth-blend",
+      "abi": "arm64ec",
+      "pid": 7060,
+      "birth": 134404097086515255,
+      "groups": {
+        "1": {
+          "updates": 14,
+          "calls_by_update": {
+            "1": 14
+          },
+          "calls": 14
+        },
+        "2": {
+          "updates": 22,
+          "calls_by_update": {
+            "9": 22
+          },
+          "calls": 198
+        },
+        "4": {
+          "updates": 16,
+          "calls_by_update": {
+            "6": 14,
+            "7": 2
+          },
+          "calls": 98
+        }
+      }
+    },
+    {
+      "name": "x86-legacy-state",
+      "abi": "x86",
+      "pid": 3224,
+      "birth": 134404097149982116,
+      "groups": {
+        "1": {
+          "updates": 7,
+          "calls_by_update": {
+            "1": 7
+          },
+          "calls": 7
+        },
+        "2": {
+          "updates": 4,
+          "calls_by_update": {
+            "9": 4
+          },
+          "calls": 36
+        },
+        "4": {
+          "updates": 4,
+          "calls_by_update": {
+            "6": 4
+          },
+          "calls": 24
+        }
+      }
+    },
+    {
+      "name": "x86-private-draw",
+      "abi": "x86",
+      "pid": 1964,
+      "birth": 134404097184753597,
+      "groups": {
+        "1": {
+          "updates": 1,
+          "calls_by_update": {
+            "1": 1
+          },
+          "calls": 1
+        },
+        "2": {
+          "updates": 1,
+          "calls_by_update": {
+            "9": 1
+          },
+          "calls": 9
+        },
+        "4": {
+          "updates": 1,
+          "calls_by_update": {
+            "6": 1
+          },
+          "calls": 6
+        }
+      }
+    }
+  ],
+  "events_by_id": {
+    "37": 953,
+    "6": 1586,
+    "16": 960,
+    "30": 525,
+    "11": 83,
+    "1": 4,
+    "2": 5,
+    "17": 110,
+    "8": 38,
+    "3": 5,
+    "33": 3,
+    "14": 50,
+    "7": 25,
+    "4": 4,
+    "15": 68,
+    "36": 17,
+    "18": 34,
+    "13": 17,
+    "5": 4,
+    "31": 4,
+    "22": 1
+  },
+  "window": [
+    134404096969821373,
+    134404097199401791
+  ],
+  "trace": "ProcessTrace=0 matched=4496 invalid=0 events_lost=0 buffers_lost=0 end_time=134404097200455690 buffers_written=17\r\n",
+  "key_events": [
+    {
+      "case": "arm64-depth-blend",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 5060,
+      "tid": 5636,
+      "time": 134404096989625064,
+      "process_start": 134404096986744036,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "arm64-depth-blend",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 5060,
+      "tid": 5636,
+      "time": 134404096989625114,
+      "process_start": 134404096986744036,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "arm64-depth-blend",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 5060,
+      "tid": 5636,
+      "time": 134404096989625157,
+      "process_start": 134404096986744036,
+      "image": "depth-blend-runtime-v3-arm64.ex",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "x64-depth-blend",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 2776,
+      "tid": 2808,
+      "time": 134404097060005769,
+      "process_start": 134404097045069715,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "x64-depth-blend",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 2776,
+      "tid": 2808,
+      "time": 134404097060005842,
+      "process_start": 134404097045069715,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "x64-depth-blend",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 2776,
+      "tid": 2808,
+      "time": 134404097060006291,
+      "process_start": 134404097045069715,
+      "image": "depth-blend-runtime-v3-x64.exe",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "arm64ec-depth-blend",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 7060,
+      "tid": 4736,
+      "time": 134404097090802257,
+      "process_start": 134404097086515255,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "arm64ec-depth-blend",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 7060,
+      "tid": 4736,
+      "time": 134404097090802307,
+      "process_start": 134404097086515255,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "arm64ec-depth-blend",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 7060,
+      "tid": 4736,
+      "time": 134404097090802479,
+      "process_start": 134404097086515255,
+      "image": "depth-blend-runtime-v3-arm64ec.",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "x86-legacy-state",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 3224,
+      "tid": 3220,
+      "time": 134404097160395887,
+      "process_start": 134404097149982116,
+      "image": "legacy-state-x86.exe",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "x86-legacy-state",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 3224,
+      "tid": 3220,
+      "time": 134404097160404362,
+      "process_start": 134404097149982116,
+      "image": "legacy-state-x86.exe",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "x86-legacy-state",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 3224,
+      "tid": 3220,
+      "time": 134404097160411834,
+      "process_start": 134404097149982116,
+      "image": "legacy-state-x86.exe",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    },
+    {
+      "case": "x86-private-draw",
+      "group": 1,
+      "id": 37,
+      "version": 2,
+      "pid": 1964,
+      "tid": 6524,
+      "time": 134404097189034691,
+      "process_start": 134404097184753597,
+      "image": "private-draw-v3.exe",
+      "status": "00000000",
+      "arg0": 1,
+      "arg1": 1
+    },
+    {
+      "case": "x86-private-draw",
+      "group": 2,
+      "id": 37,
+      "version": 2,
+      "pid": 1964,
+      "tid": 6524,
+      "time": 134404097189034952,
+      "process_start": 134404097184753597,
+      "image": "private-draw-v3.exe",
+      "status": "00000000",
+      "arg0": 2,
+      "arg1": 9
+    },
+    {
+      "case": "x86-private-draw",
+      "group": 4,
+      "id": 37,
+      "version": 2,
+      "pid": 1964,
+      "tid": 6524,
+      "time": 134404097189035346,
+      "process_start": 134404097184753597,
+      "image": "private-draw-v3.exe",
+      "status": "00000000",
+      "arg0": 4,
+      "arg1": 6
+    }
+  ],
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/observed-old/state.jsonl",
+    "sha256": "1be60561500df75b3b071426bb554b397d400533888c4038920bad2fd72617c8"
+  },
+  "etl": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/observed-old/state.etl",
+    "sha256": "f82e240c80e84a4fbad440d4a3b4f6e7e6ee0208fa982d82ed1b84fbea20f789"
+  },
+  "functional": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21-depthblend/functional-old.json",
+    "sha256": "ea2ed5d076731f53b2aecd2c5837a19fb3619384c6fd27ba1ffaa75f650cfc9b"
+  }
+}

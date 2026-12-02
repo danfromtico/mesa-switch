@@ -1,0 +1,580 @@
+{
+  "schema": 1,
+  "change_kind": "presentation",
+  "source_commit": "dd119d8a267b34434838e56048ded70bec776c80",
+  "base_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+  "changed_paths": [
+    "README.md",
+    "src/nouveau/tgd3d/tests/contracts.cpp",
+    "src/nouveau/tgd3d/tests/ddi11_contracts.cpp",
+    "src/nouveau/tgd3d/tests/frame_pacing_contracts.cpp",
+    "src/nouveau/tgd3d/tests/program_contracts.cpp",
+    "src/nouveau/tgd3d/tests/resource_contracts.cpp",
+    "src/nouveau/tgd3d/tgd3d.h",
+    "src/nouveau/tgd3d/tgd3d_compute.cpp",
+    "src/nouveau/tgd3d/tgd3d_ddi11.cpp",
+    "src/nouveau/tgd3d/tgd3d_device.cpp",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp",
+    "src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+    "src/nouveau/tgd3d/tgd3d_entry.cpp",
+    "src/nouveau/tgd3d/tgd3d_resource.cpp",
+    "src/nouveau/tgd3d/tgd3d_shader.cpp",
+    "src/nouveau/tgd3d/tgd3d_state.cpp",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp",
+    "src/nouveau/tgd3d/tgd3d_vk.h",
+    "src/nouveau/vulkan/nvk_cmd_draw.c",
+    "src/nouveau/vulkan/nvk_cmd_meta.c",
+    "src/nouveau/vulkan/nvk_physical_device.c",
+    "src/vulkan/util/vk_internal_exts.h",
+    "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-v12-logonui-black.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/README.md",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/arm64x-implementation.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/baseline-hardware-arm64.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/baseline-hardware-arm64ec.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/baseline-hardware-x64.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/baseline-hardware-x86.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/controlled-restart.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-arm64-131085.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-arm64ec-131085.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x64-131085.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x86-131085.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/integration-source.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/librequake-visible.png",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/loaded-startup-and-system.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/local-build-validation.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/permanent-permission.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/previous-qualification.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/qualification.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/raw-foreground3-visible.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/raw-foreground4-process-exit.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/raw-foreground4-terminal.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/raw-hardware3-terminal.json",
+    "tegra-x1-wddm/docs/four-board-lite-20261130/signed-arm64x-views.txt",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/README.md",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/format-reference-126965.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot126712.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot127712.json",
+    "tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/msaa-boot128357.json",
+    "tegra-x1-wddm/docs/graphics-baseline.json",
+    "tegra-x1-wddm/docs/open-faults.json",
+    "tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1",
+    "tegra-x1-wddm/tools/check_graphics_baseline_push.py",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/Test-BaselinePromotion.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/test_baseline_publication.py"
+  ],
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+    "tg_nvk_x64.dll": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+    "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+    "tg_nvk_arm64.dll": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c",
+    "tg_d3d_arm64.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed"
+  },
+  "scope": "GM20B native default FL11_1, color TIR, ordinary MSAA/typed resolve/Forced1 and independent MRT blend, integrated with the accepted Lite DDI/Trim lifetime repair. Existing fixed landscape and runtime negotiation retained. This does not qualify other boards, column scan, rotation transitions, DP or historical recovery/stress triggers.",
+  "trial": {
+    "one_time": true,
+    "gpu_code": 0,
+    "power": "Online",
+    "boot_record": 131625,
+    "loaded": {
+      "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+      "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_nvk_arm64.dll": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+    },
+    "arm64x_implementation": {
+      "sha256": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+      "native_machine": "0xaa64",
+      "ec_machine": "0x8664",
+      "native_exports": {
+        "OpenAdapter": 101816,
+        "OpenAdapter10": 101472,
+        "OpenAdapter10_2": 101660
+      },
+      "ec_exports": {
+        "OpenAdapter": 4509712,
+        "OpenAdapter10": 4509728,
+        "OpenAdapter10_2": 4509744
+      },
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/umd-arm64x-integrated1/both-views.txt",
+        "sha256": "9cd07e70ba3632c8341eeecca7b5d68ae67d53d311e7bae9499cca06704619aa"
+      },
+      "role": "Full two-view implementation with distinct direct exports; identical content in compatibility aliases. No forwarder.",
+      "evidence_file": "arm64x-pe-proof.json",
+      "evidence_sha256": "56c91a3c7c028f6a893fad20569d64ac3c313c10f5367283a7e0290186684951"
+    }
+  },
+  "system_log": {
+    "complete": true,
+    "first_record": 131603,
+    "last_record": 131704,
+    "boot_records": [
+      131625
+    ],
+    "abnormal_events": [],
+    "restarts": [
+      {
+        "kind": "controlled",
+        "explained": true,
+        "cause": "One recorded Q27INTEGRATED1 candidate restart after closed-gate selection; upload retry occurred before action invocation.",
+        "boot_record": 131625,
+        "system_records": [
+          131608,
+          131625
+        ],
+        "evidence_file": "one-time-state-131625.json",
+        "evidence_sha256": "8f1ee0d7c5d74ed0c674b70491597790f7562fc1c3f901bb203ea9d819b68a5b"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "Matched predecessor drawing and exit on arm64",
+      "client_abi": "arm64",
+      "client_sha256": "7159e7ad38b19972a5ce527f042ae17e4eb02de3ed833445aa47ec5180efef7d",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_nvk_arm64.dll": "324b655368567dc7d20a0412a5a7503d071128a1deca01e3479dde26d39fc60c"
+      },
+      "loaded_component_paths": {
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll",
+        "tg_nvk_arm64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_arm64.DLL"
+      },
+      "scenario": "fl110-arm64-triangle-280-and-309-pixels",
+      "baseline_case_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable hash and exact pixel checks as the accepted predecessor; current integrated modules are identified, normal exit and unchanged DWM process confirmed.",
+      "evidence_file": "baseline-comparison-arm64-131625.json",
+      "evidence_sha256": "a2dccdaedd37e0ff4f6605eb025fb1803fbff948a2dadad6c1b1c37d4acb5ef2"
+    },
+    {
+      "name": "Matched predecessor drawing and exit on x64",
+      "client_abi": "x64",
+      "client_sha256": "20efaacc6495c23ba1b355ece52dfa819758a5f026ad1b5991888947c80338dc",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+        "tg_nvk_x64.dll": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      "loaded_component_paths": {
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.DLL",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll"
+      },
+      "scenario": "fl110-x64-triangle-280-and-309-pixels",
+      "baseline_case_sha256": "200dabf0767198ed1caa50d1a4012de1dd3834b8cd384e65aaab4e3bc0b10f35",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable hash and exact pixel checks as the accepted predecessor; current integrated modules are identified, normal exit and unchanged DWM process confirmed.",
+      "evidence_file": "baseline-comparison-x64-131625.json",
+      "evidence_sha256": "5ab4e4247f05825a18e02b110a703c54ba4c70bf55461c9a3cca63fc176de02d"
+    },
+    {
+      "name": "Matched predecessor drawing and exit on arm64ec",
+      "client_abi": "arm64ec",
+      "client_sha256": "fc852d65610490c3dae529628f2e8f43a965e321457a069a08580fc2f5c397c2",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "TegraGpuD3DVk.dll": "5edaa5824c3c725c86f1729e6cf1578404f04d325df9e31040eda21f8c64f6ed",
+        "tg_nvk_x64.dll": "39e6c9222b5f58f3ce674f5d7e191558edbea8e06eb296d98a9556c83b197829",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      "loaded_component_paths": {
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\TegraGpuD3DVk.dll",
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\tg_nvk_x64.DLL",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\app\\libvulkan_nouveau.dll"
+      },
+      "scenario": "fl110-arm64ec-triangle-280-and-309-pixels",
+      "baseline_case_sha256": "e41eb30d1a889bc56b4916a99fd29e83f7aff0db36865fa24a1adbd6a538bd62",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable hash and exact pixel checks as the accepted predecessor; current integrated modules are identified, normal exit and unchanged DWM process confirmed.",
+      "evidence_file": "baseline-comparison-arm64ec-131625.json",
+      "evidence_sha256": "2241b4f26a981a567891380d1c2f6c14050370976f6b7284f0b328e9aca6d2ac"
+    },
+    {
+      "name": "Matched predecessor drawing and exit on x86",
+      "client_abi": "x86",
+      "client_sha256": "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "hardware_draw": true,
+      "output_verified": true,
+      "normal_exit": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "TegraGpuD3DVk.dll": "20e5bc5f2ff6e24dc58e4a8b977faa953e69a905ba2893294bc37854b9fb4f46",
+        "libvulkan_nouveau.dll": "f9b27346cf7858f9464cd17f3f059cb56fdef65b013ca3a0c094405e998f98c4"
+      },
+      "loaded_component_paths": {
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\native-fl111-integrated-ddf4e1c19570\\replacement\\x86\\libvulkan_nouveau.dll"
+      },
+      "scenario": "private-x86-depth-blend-16-pixels",
+      "baseline_case_sha256": "6e9f1f195b7dfd0a978474110eaf79dbec5dab8e6d88df56a78c3ed0a8602c02",
+      "comparison_result": "no-regression",
+      "comparison_reason": "Same executable hash and exact pixel checks as the accepted predecessor; current integrated modules are identified, normal exit and unchanged DWM process confirmed.",
+      "evidence_file": "baseline-comparison-x86-131625.json",
+      "evidence_sha256": "b51f2243b6a9479e90b182c1b4dc2933d9a315f9cf7cf8b6d0ebda6f8a953dc9"
+    }
+  ],
+  "baseline_cases": [
+    {
+      "name": "hardware drawing and normal exit on arm64",
+      "client_abi": "arm64",
+      "client_sha256": "7159e7ad38b19972a5ce527f042ae17e4eb02de3ed833445aa47ec5180efef7d",
+      "hardware_draw": true,
+      "passed": true,
+      "before_boot": 131085,
+      "after_boot": 131085,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+      },
+      "loaded_component_paths": {
+        "tg_nvk_arm64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_arm64.dll",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys"
+      },
+      "scenario": "fl110-arm64-triangle-280-and-309-pixels",
+      "baseline_case_sha256": "0b6c5d0ffdcdd55fc085abeeee0a7baddd0ccb8179d798dccf6e7fe9a3f4cdcd",
+      "comparison_result": "no-regression",
+      "comparison_reason": "The same FL11_0 triangle/readback (280 painted,309 untouched) or unchanged private x86 16-pixel scene passes and exits normally. The64-bit checker only drops its obsolete requirement for a separately loaded forwarding leaf; the complete ARM64X entry is measured directly. This is functional comparison, not an FPS or untested swap-effect claim.",
+      "evidence_file": "baseline-arm64-131085.json",
+      "evidence_sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e",
+      "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+        "tg_d3d_arm64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      }
+    },
+    {
+      "name": "hardware drawing and normal exit on x64",
+      "client_abi": "x64",
+      "client_sha256": "20efaacc6495c23ba1b355ece52dfa819758a5f026ad1b5991888947c80338dc",
+      "hardware_draw": true,
+      "passed": true,
+      "before_boot": 131085,
+      "after_boot": 131085,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+      },
+      "loaded_component_paths": {
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys"
+      },
+      "scenario": "fl110-x64-triangle-280-and-309-pixels",
+      "baseline_case_sha256": "247e162ad4db28f3712bad5a5c9765f36385e5ce44250f5f8f846cd3c9bb4106",
+      "comparison_result": "no-regression",
+      "comparison_reason": "The same FL11_0 triangle/readback (280 painted,309 untouched) or unchanged private x86 16-pixel scene passes and exits normally. The64-bit checker only drops its obsolete requirement for a separately loaded forwarding leaf; the complete ARM64X entry is measured directly. This is functional comparison, not an FPS or untested swap-effect claim.",
+      "evidence_file": "baseline-x64-131085.json",
+      "evidence_sha256": "200dabf0767198ed1caa50d1a4012de1dd3834b8cd384e65aaab4e3bc0b10f35",
+      "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+        "tg_d3d_arm64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      }
+    },
+    {
+      "name": "hardware drawing and normal exit on arm64ec",
+      "client_abi": "arm64ec",
+      "client_sha256": "fc852d65610490c3dae529628f2e8f43a965e321457a069a08580fc2f5c397c2",
+      "hardware_draw": true,
+      "passed": true,
+      "before_boot": 131085,
+      "after_boot": 131085,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+      },
+      "loaded_component_paths": {
+        "tg_nvk_x64.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\tg_nvk_x64.dll",
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\app\\libvulkan_nouveau.dll",
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys"
+      },
+      "scenario": "fl110-arm64ec-triangle-280-and-309-pixels",
+      "baseline_case_sha256": "fc9d0e051721e12a55f7f25058b524d3a25bd82de183ae9fba920758ddca5fd1",
+      "comparison_result": "no-regression",
+      "comparison_reason": "The same FL11_0 triangle/readback (280 painted,309 untouched) or unchanged private x86 16-pixel scene passes and exits normally. The64-bit checker only drops its obsolete requirement for a separately loaded forwarding leaf; the complete ARM64X entry is measured directly. This is functional comparison, not an FPS or untested swap-effect claim.",
+      "evidence_file": "baseline-arm64ec-131085.json",
+      "evidence_sha256": "e41eb30d1a889bc56b4916a99fd29e83f7aff0db36865fa24a1adbd6a538bd62",
+      "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+        "tg_d3d_arm64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      }
+    },
+    {
+      "name": "hardware drawing and normal exit on x86",
+      "client_abi": "x86",
+      "client_sha256": "a22f915dc302c55b2b2b4a7b0e3f229a5115c053cb500e05f65f0f5fcb38ec20",
+      "hardware_draw": true,
+      "passed": true,
+      "before_boot": 131085,
+      "after_boot": 131085,
+      "normal_exit": true,
+      "output_verified": true,
+      "desktop_available": true,
+      "loaded_components": {
+        "TegraGpuD3DVk.dll": "b59d1b9436aa5ac170a92235e553ce41e450bf35a964e913d16e96ee5f68aa30",
+        "libvulkan_nouveau.dll": "4c5a3dafd73fc806aa5e0ca64c87bba9aeb270025540a912914c3c6272fd34bb",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181"
+      },
+      "loaded_component_paths": {
+        "TegraGpuD3DVk.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\TegraGpuD3DVk.dll",
+        "libvulkan_nouveau.dll": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\four-board-287fed4d6edc\\replacement\\x86\\libvulkan_nouveau.dll",
+        "tegragpurender.sys": "C:\\Windows\\System32\\drivers\\tegragpurender.sys"
+      },
+      "scenario": "private-x86-depth-blend-16-pixels",
+      "baseline_case_sha256": "0774f8c6f66613af1475cea09454cb1c29a9c22fb389be524d87b8754eab327a",
+      "comparison_result": "no-regression",
+      "comparison_reason": "The same FL11_0 triangle/readback (280 painted,309 untouched) or unchanged private x86 16-pixel scene passes and exits normally. The64-bit checker only drops its obsolete requirement for a separately loaded forwarding leaf; the complete ARM64X entry is measured directly. This is functional comparison, not an FPS or untested swap-effect claim.",
+      "evidence_file": "baseline-x86-131085.json",
+      "evidence_sha256": "6e9f1f195b7dfd0a978474110eaf79dbec5dab8e6d88df56a78c3ed0a8602c02",
+      "source_commit": "b8bda034c02e6675d4529218a6a6f22f031576ff",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "60b362f8c04f115e14ab0e48db91da238559abdf8bc65893b013c4512dfdc181",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_x64.dll": "4183d182f2c478ff5c74ba5305fed99ca27a801d6ba1adc85c2bb2d884854d4b",
+        "TegraGpuD3DVk.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd",
+        "tg_nvk_arm64.dll": "668032b42043e589c9753be47a42bd361d5acd7a8801d639171582b972f12a2e",
+        "tg_d3d_arm64.dll": "2f64c6564ea00ba42e8871b082df4ca986560e5dd88b9ec88f9883042a4aaafd"
+      }
+    }
+  ],
+  "native_feature_cases": [
+    {
+      "name": "msaa-arm64",
+      "client_abi": "arm64",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "msaa-arm64-131625.json",
+      "evidence_sha256": "c83a4129ad0bb77713dbfe8f43c83c5bdd6a4048f7404c79d7448a68c5ed27a2",
+      "stdout": {
+        "evidence_file": "msaa-arm64-131625.txt",
+        "evidence_sha256": "0525d8d7854c802acf58fcb1cb540d0b8caa164f61fd44a093886c8dccff8d41"
+      }
+    },
+    {
+      "name": "msaa-x64",
+      "client_abi": "x64",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "msaa-x64-131625.json",
+      "evidence_sha256": "4ef4ab57e5b5420bc4a494b182f4861c59ecf90686f74e2c29d5bf3fca90dc2f",
+      "stdout": {
+        "evidence_file": "msaa-x64-131625.txt",
+        "evidence_sha256": "91cd870fa930254225d3a4791dc7bb5347f9534856c01686fe9881209dcd5f03"
+      }
+    },
+    {
+      "name": "msaa-arm64ec",
+      "client_abi": "arm64ec",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "msaa-arm64ec-131625.json",
+      "evidence_sha256": "2fccc8c8cf8fe06a9e4f04a57ae8612ab9028fd1c48b419b429718fc7972c37f",
+      "stdout": {
+        "evidence_file": "msaa-arm64ec-131625.txt",
+        "evidence_sha256": "5e35bf536e0f505c8720d185f8aa46e4b0c89b10a2fc49eec4b2d54b09b37d86"
+      }
+    },
+    {
+      "name": "msaa-x86",
+      "client_abi": "x86",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "msaa-x86-131625.json",
+      "evidence_sha256": "153255efcae56ace4727f5b5669689473f46ad0a8761cfdd205ed1830e7436e3",
+      "stdout": {
+        "evidence_file": "msaa-x86-131625.txt",
+        "evidence_sha256": "86a0f114e534db18e64494cb584b819901943a47ee98fadd3f7e11b5f36772c6"
+      }
+    },
+    {
+      "name": "color-tir-arm64",
+      "client_abi": "arm64",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "color-tir-arm64-131625.json",
+      "evidence_sha256": "18787813bb186bbce412af25f114d4bf895346e83ea7efe246c616ba07932670",
+      "stdout": {
+        "evidence_file": "color-tir-arm64-131625.txt",
+        "evidence_sha256": "8bf40ba65524599322bb48e7a2d1e32a67601476d5f328f6709f6827d35a5c78"
+      }
+    },
+    {
+      "name": "color-tir-x64",
+      "client_abi": "x64",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "color-tir-x64-131625.json",
+      "evidence_sha256": "7be32b482d9edf0dc68a7f0698736a32eeaa96fd8f42f51b2f67a82d7f5479a7",
+      "stdout": {
+        "evidence_file": "color-tir-x64-131625.txt",
+        "evidence_sha256": "f971683ea75e6208348c0382b3434b3bd0aece8561efaa2ea219dcd90d2ad071"
+      }
+    },
+    {
+      "name": "color-tir-arm64ec",
+      "client_abi": "arm64ec",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "color-tir-arm64ec-131625.json",
+      "evidence_sha256": "b0a881c11a74b54111c8ad38baf35ccf0020c586ce1292d1879aec6720e4206a",
+      "stdout": {
+        "evidence_file": "color-tir-arm64ec-131625.txt",
+        "evidence_sha256": "62496fb9bb88a079d3ddc7382c1b9f1e39dc38ac9342044abe8a13bad4929754"
+      }
+    },
+    {
+      "name": "color-tir-x86",
+      "client_abi": "x86",
+      "passed": true,
+      "before_boot": 131625,
+      "after_boot": 131625,
+      "normal_exit": true,
+      "desktop_available": true,
+      "output_verified": true,
+      "evidence_file": "color-tir-x86-131625.json",
+      "evidence_sha256": "b309172fb1c6b38ed0a25c8ab936d2aae1128aa332cc228e5296df8a5895dfb6",
+      "stdout": {
+        "evidence_file": "color-tir-x86-131625.txt",
+        "evidence_sha256": "4e4f22ed66b17a0e03d4d2ab5844bbbe17890c8fdb4debfdd9b6c882c163a770"
+      }
+    }
+  ],
+  "native_feature_validation": {
+    "file": "current-boot-hardware-qualified.json",
+    "sha256": "2d0d1e1d245c406325f983a85ccb960e784ef56e2275f81fb1023a1669d1e4cb"
+  },
+  "private_entry_validation": {
+    "file": "entries-qualified.json",
+    "sha256": "d85c37994315ac2ea17fd994cbd30e5a468ac45fefd5b6253dc90914c211d311"
+  },
+  "game": {
+    "api": "System D3D11 -> full ARM64X tgd3d -> ARM64EC NVK -> GM20B",
+    "name": "LibreQuake Lite v0.09-beta / FTEQW",
+    "normal_exit": true,
+    "exit_code": 0,
+    "fps_cap": 0,
+    "vsync": 0,
+    "game_result_file": "game-result-131625.json",
+    "visual_file": "game-visual-qualified.json",
+    "trace_file": "game-trace-qualified.json",
+    "performance_comparison": false
+  },
+  "validation_boundary": "The matched predecessor cases satisfy the no-regression gate. The separately retained eight feature cases, complete pixel comparisons, five NVK entries and game are additionally mandatory for this selection. No actual startup/normal-exit or pixel result is inferred from a CPU model.",
+  "review": {
+    "mode": "Single main assistant source and integration review; no external agent invoked, as expressly required by the goal."
+  },
+  "fps_improvement_claimed": false,
+  "tested_driver_source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "source_equivalence": {
+    "file": "source-equivalence.json",
+    "sha256": "acb3560d50110819b828051913a65d595f059c23a51b31e6c91a8f63ba7318a6",
+    "complete_tree_identical": true
+  }
+}

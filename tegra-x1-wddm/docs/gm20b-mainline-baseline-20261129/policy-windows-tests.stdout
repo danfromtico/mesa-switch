@@ -1,0 +1,271 @@
+{
+    "before":  {
+                   "utc":  "2026-11-29T11:21:01.9071659Z",
+                   "boot":  117759,
+                   "code":  0,
+                   "sys":  "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+                   "inf":  "oem53.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  true,
+                   "oneTime":  false,
+                   "token":  null,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_527ace411108f73f\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_527ace411108f73f\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  1420,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T10:55:47.6771759Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  1420,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T10:55:47.6771759Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+                                   },
+                                   {
+                                       "pid":  1420,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T10:55:47.6771759Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1420,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T10:55:47.6771759Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+                                   },
+                                   {
+                                       "pid":  5388,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T10:56:26.7519057Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  5388,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T10:56:26.7519057Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+                                   },
+                                   {
+                                       "pid":  5388,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T10:56:26.7519057Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  5388,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T10:56:26.7519057Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+                                   }
+                               ],
+                   "latest_system":  117826
+               },
+    "after":  {
+                  "utc":  "2026-11-29T11:21:15.0558256Z",
+                  "boot":  117759,
+                  "code":  0,
+                  "sys":  "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+                  "inf":  "oem53.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  true,
+                  "oneTime":  false,
+                  "token":  null,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_527ace411108f73f\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_527ace411108f73f\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T10:55:47.6771759Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T10:55:47.6771759Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T10:55:47.6771759Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1420,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T10:55:47.6771759Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+                                  },
+                                  {
+                                      "pid":  5388,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T10:56:26.7519057Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5388,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T10:56:26.7519057Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+                                  },
+                                  {
+                                      "pid":  5388,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T10:56:26.7519057Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5388,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T10:56:26.7519057Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+                                  }
+                              ],
+                  "latest_system":  117826
+              },
+    "prior_receipt_sha":  "2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b",
+    "after_receipt_sha":  "2c435d4c06e93243711b23a78b3e59603d8e9cff9df5ac4726532698623a2b7b",
+    "resolved":  {
+                     "schema":  1,
+                     "source_commit":  "4b002d5313d149bc4a61f3feccfe82244a187d04",
+                     "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+                     "components":  {
+                                        "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+                                        "tegragpurender.sys":  "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+                                        "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                        "tg_d3d_x64.dll":  "d4b99b9c2e76ec9c19e327611256e6c918a471ff2d3a514361a78d4a4f9feae7",
+                                        "tg_nvk_x64.dll":  "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+                                        "TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                        "tg_nvk_arm64.dll":  "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+                                        "tg_d3d_arm64.dll":  "1f81681c0862619f591f596c537d8fc37ffc8555fa39c03c964a368c1c7e38c1"
+                                    },
+                     "qualification":  "previous-qualification.json",
+                     "qualification_sha256":  "7ae14146116579392eb5dbfd07a5a404f629403c7719fb9b12063f5c98f40487"
+                 },
+    "legacy":  [
+                   "PASS exact registered and device legacy identities; idempotence and unchanged normal path",
+                   "PASS unrecognized reference",
+                   "PASS different predecessor source_commit",
+                   "PASS different predecessor directory",
+                   "PASS different predecessor qualification",
+                   "PASS different predecessor qualification_sha256",
+                   "PASS different predecessor KMD",
+                   "PASS additional unaccepted component",
+                   "PASS modified reconstruction",
+                   "PASS modified raw hardware provenance",
+                   "PASS modified baseline case",
+                   "PASS open faults still block a new presentation candidate",
+                   "PASS one-time candidate evidence still mandatory",
+                   "PASS unexplained reboot still blocks candidate",
+                   "LEGACY_PREDECESSOR_TESTS_PASS"
+               ],
+    "existing":  [
+                     "PASS no open faults with tested native candidate",
+                     "PASS presentation blocked with Code 0",
+                     "PASS missing ledger",
+                     "PASS malformed empty ledger",
+                     "PASS duplicate fault identifier",
+                     "PASS fault deletion",
+                     "PASS closure without causal evidence",
+                     "PASS permanent boot substituted for trial",
+                     "PASS incorrect loaded UMD",
+                     "PASS unexplained restart",
+                     "PASS unexpected event hidden behind planned restart",
+                     "PASS interrupted case marked passed",
+                     "PASS boolean boot record",
+                     "PASS candidate boot camouflaged as a diagnosed restart",
+                     "PASS matching dispatcher with changed candidate bytes",
+                     "PASS self-declared bypass",
+                     "PASS independently qualified bypass with exact evidence",
+                     "PASS qualified presentation with a separately accounted Wi-Fi fault",
+                     "PASS an unchanged DWM cannot qualify a changed x64 leaf",
+                     "PASS changed x64 leaf measured in the candidate boot application",
+                     "PASS presentation change labeled independent",
+                     "PASS different evidence reuses an exception",
+                     "PASS new open fault invalidates an older independent qualification",
+                     "PASS closed fault with three separate original-scenario reports",
+                     "PASS duplicate closure runs",
+                     "PASS a verified fix in a presentation file with its original retests and an independent working control",
+                     "PASS open causal fault cannot authorize a verified fix",
+                     "PASS different source cannot reuse a closure",
+                     "PASS a closed label cannot replace original retests",
+                     "PASS same bytes cannot be assigned to a different trial boot",
+                     "PASS wrong causal proof",
+                     "PASS missing working-path control",
+                     "PASS a repair run cannot also prove the working control",
+                     "PASS a verified fix still needs independent evidence for every open fault",
+                     "PASS registered input repair with one matching native case and retained open fault",
+                     "PASS unconfirmed cause cannot authorize a scoped repair",
+                     "PASS scoped repair requires the registered source",
+                     "PASS scoped repair requires the registered independent review",
+                     "PASS another input cannot qualify a scoped repair",
+                     "PASS old receipt cannot replace the candidate test",
+                     "PASS scoped repair case must load the repaired DLL",
+                     "PASS scoped repair cannot hide an abnormal shutdown",
+                     "PASS scoped repair still accounts for every open fault",
+                     "PASS scoped repair proof must be inside the repository docs",
+                     "PASS closed fault uses its closure qualification",
+                     "PASS static review cannot serve as the native receipt",
+                     "PASS visual repair requires output evidence",
+                     "PASS qualification must preserve the registered output scope",
+                     "PASS Windows uppercase hash receipts",
+                     "PASS verified driver fix with a previously working control and an inherited open fault",
+                     "PASS scoped repair cannot enter baseline comparison accounting",
+                     "PASS matched presentation comparison with an inherited open fault",
+                     "PASS baseline comparison used a different NVK",
+                     "PASS candidate and baseline scenarios differ",
+                     "PASS candidate comparison regressed",
+                     "PASS same receipt claimed on both boots",
+                     "PASS open fault with no assessment",
+                     "PASS a new fault was not inherited",
+                     "PASS previous control must belong to the accepted qualification",
+                     "PASS unaccepted previous qualification",
+                     "PASS presentation without paired hardware evidence cannot inherit faults",
+                     "PASS inherited faults cannot mask a new restart",
+                     "PASS diagnosed restart still blocks a no-regression comparison",
+                     "PASS later activation requires the selected qualification",
+                     "PASS later activation cannot accept an abnormal shutdown",
+                     "PASS later activation cannot use an earlier grant",
+                     "PASS separate hardware qualification and actual reactivation boots",
+                     "PASS scoped repair review bytes are bound to the qualification",
+                     "PASS mismatched hardware evidence bytes",
+                     "PASS unreadable JSON evidence",
+                     "PASS Windows atomic registry grant and interrupted receipt recovery"
+                 ],
+    "policy_installed":  false,
+    "permission_changed":  false
+}

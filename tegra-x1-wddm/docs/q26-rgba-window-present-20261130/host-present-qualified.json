@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/usr/bin/clang",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src",
+    "-I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/headers",
+    "-I/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/src/nouveau/headers/nvidia/classes",
+    "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/command_stream.c",
+    "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/copy_stream.c",
+    "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/present_halfturn.c",
+    "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/core/present_blit.c",
+    "/Users/rujian/Documents/Codex/switch-gm20b-q26-rgba-present-20261129/tegra-x1-wddm/tests/test_present_blit.c",
+    "-o",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/test-present-blit-rgba"
+  ],
+  "build_exit": 0,
+  "test_exit": 0
+}

@@ -1,0 +1,16 @@
+{
+  "files": 135,
+  "markdown_links": 212,
+  "json_references": 691,
+  "errors": [],
+  "resolved": [
+    {
+      "original": {
+        "file": "/Users/rujian/Documents/Codex/switch-gm20b-publication-20261128/tegra-x1-wddm/docs/TGD3D_COLD_BOOT_HANDOFF_20261113.md",
+        "link": "WDDM26_DISPLAY_AUDIT_20261116.md",
+        "error": "missing"
+      },
+      "resolution": "Pre-existing remote reference to an untracked/missing historical document is retained as plain text and explicitly excluded from verified evidence."
+    }
+  ]
+}

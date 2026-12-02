@@ -1,0 +1,93 @@
+{
+  "boot": 128633,
+  "correlation": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/trial-59cda/boot128633-decoded/flip-reset-correlation-v2.json",
+    "sha256": "f41c8c92e7e42b87081ade99f7c1fe7442619d59340935cf58bc95449866a620"
+  },
+  "matched_kernel_schema": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/windows-compat-127524/dxgkrnl.sys",
+    "sha256": "99d425e1c997eae32909fa4f37d6c8e2e846a5374c602295546c8be2547aa5e6"
+  },
+  "early_kmd_capabilities": [
+    {
+      "luid": "00000000000062c0",
+      "display": 1,
+      "wddm": 9728,
+      "size": 584,
+      "direct": 1,
+      "overlay": 1,
+      "planes": 1,
+      "provider": "kmd",
+      "id": 14,
+      "version": 1,
+      "pid": 888,
+      "tid": 892,
+      "role": "graphics",
+      "buffer": 7,
+      "offset": 792,
+      "qpc": 616052665
+    }
+  ],
+  "scanout_segment": {
+    "qpc": 619709426,
+    "buf": 7,
+    "offset": 1432,
+    "ulSegmentId": 3,
+    "pDxgAdapter": 18446618756294107136,
+    "BaseAddress": 3911188480,
+    "CpuTranslatedAddress": 3911188480,
+    "Size": 209715200,
+    "NbOfBanks": 0,
+    "Flags": 525396,
+    "CommitLimit": 209715200,
+    "SystemMemoryEndAddress": 0,
+    "MemorySegmentGroup": 0
+  },
+  "mpo3_present_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "flips_to_address": "0xe9584000",
+  "reported_matched_ids": 0,
+  "kmd_reset_entries": 5,
+  "primary_ddi_extent": [
+    720,
+    1280
+  ],
+  "primary_flags_and_counts": [
+    {
+      "value": [
+        "dwm.exe",
+        0,
+        3,
+        2,
+        720,
+        1280
+      ],
+      "count": 22
+    },
+    {
+      "value": [
+        "dwm.exe",
+        0,
+        2,
+        2,
+        720,
+        1280
+      ],
+      "count": 11
+    }
+  ],
+  "scope": "ETW image load records identify the candidate path in DWM and the render driver image in the kernel. The first boot reached a real 200 MiB segment and hardware rendering. Six distinct Windows MPO3 present IDs received address-based VSync records. Five adapter resets occurred with all submitted GPU fences completed at reset entry. Each reset and restart DDI returned success. The final unclean OS restart and physical column scan lack direct diagnosis or acceptance.",
+  "candidate_fix": "Use the latched plane PresentId on an OS-enabled ordinary CRTC VBlank when the full scanout segment is eligible, with one notification per VBlank. Compact-segment and legacy flips retain their address path.",
+  "control_callback": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_controlinterrupt",
+  "notification": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/ns-d3dkmddi-_dxgk_multiplane_overlay_vsync_info2",
+  "old_model_fails_new_model_passes": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/build-v9/regression-control/comparison.json",
+    "sha256": "96fc37a07414c9235488890e4966f46b191794a95565d0e1ec201a37cc2c044b"
+  }
+}

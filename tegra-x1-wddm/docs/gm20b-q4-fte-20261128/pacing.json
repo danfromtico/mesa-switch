@@ -1,0 +1,49 @@
+{
+  "base": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\shutdown-d3-4a4ccc9a7c80",
+  "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+  "nvk_x86": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+  "nvk_arm64ec": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+  "fixture": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/scene.json",
+    "sha256": "985a30a8ffb02c97098303af041b0e0f4ed4745eef998d847a8c7ba2477cb92a",
+    "bytes": 2502
+  },
+  "settings_receipts": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot64/pilot64.log",
+      "sha256": "74f18c6bf0ee6493ebd75edd54220ca52bf77aec02699ef9103731c33e2a3fff",
+      "bytes": 1991
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/runs/pilot64/fteqw64_d3d9.log",
+      "sha256": "910b452b247de41f9d00c716f79a7af9fc684b4cfccad80dfc5d3f4f967d1057",
+      "bytes": 14593
+    }
+  ],
+  "pe_evidence": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/wsi-b0-x86.txt",
+      "sha256": "2ac8941f5aa57ecf060d56be536903801bbe85a35c74ccb1ff2428eaf389edbd",
+      "bytes": 4187
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/wsi-b0-ec.txt",
+      "sha256": "e0a6fe913b6fb930579f3bbd9e91913cd1a2856dfb3a28f897b9ea1ad0035fc3",
+      "bytes": 2892
+    }
+  ],
+  "engine_limiter": 0,
+  "dxvk_d3d9_max_frame_rate": -1,
+  "dxvk_max_frame_rate": -1,
+  "d3d9_present_interval": 0,
+  "wsi_mode_reported": "FIFO, dynamic",
+  "win32_nvk_fallback_policy_hz": 60,
+  "physical_display_rate_measured": false,
+  "effective_fallback_wait_on_original_pilot": "unmeasured",
+  "isolated_source_fixture": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q4/visible-benchmark-fixture.patch",
+    "sha256": "1fcdb0de0e85266f1540ad36823ae506506dc2a5813d12ff9998836fda04f493",
+    "bytes": 5481
+  },
+  "fixture_behavior": "Foreground visible GDI benchmark: skip only the additional producer timer after successful DwmFlush and QPC. Keep WaitForFences, GdiFlush, DwmFlush, image state/retirement and error handling. Hidden/ineligible cases retain fallback. Export per-swapchain counts on teardown. Rebuilt fixtures are distinct from B0."
+}

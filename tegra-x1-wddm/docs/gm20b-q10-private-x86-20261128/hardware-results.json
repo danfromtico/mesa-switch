@@ -1,0 +1,127 @@
+{
+  "boot": 110690,
+  "code": 0,
+  "kmd": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+  "probe": "3e4d2ff106ed10e0a1506915f233dc53747508aa38f8750fa20e79ecb38e8ba5",
+  "oneTimeConsumed": true,
+  "pid": 5264,
+  "process_start": 134403745706416653,
+  "modules": [
+    {
+      "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\q10-private\\TegraGpuD3DVk.dll",
+      "sha256": "520cb47d878c43c5c4c9f44338f25f553d36d21f8160f99ca45b2804175d6b33"
+    },
+    {
+      "path": "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ4-20261128\\q10-private\\libvulkan_nouveau.dll",
+      "sha256": "866da90d2eb475a986d34aba6cc71db0df80c8233d6d576fab8b55b7c74c17e0"
+    }
+  ],
+  "pixels_xy_expected_observed": [
+    [
+      0,
+      0,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      1,
+      0,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      2,
+      0,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      3,
+      0,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      0,
+      1,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      1,
+      1,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      2,
+      1,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      3,
+      1,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      0,
+      2,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      1,
+      2,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      2,
+      2,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      3,
+      2,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      0,
+      3,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      1,
+      3,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      2,
+      3,
+      "0227c35a",
+      "0227c35a"
+    ],
+    [
+      3,
+      3,
+      "0227c35a",
+      "0227c35a"
+    ]
+  ],
+  "close_status": {
+    "umd-adapter-close": "00000000",
+    "kernel-device-close": "00000000",
+    "kernel-adapter-close": "00000000"
+  },
+  "process_exit": 0,
+  "stdout": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/q10-trace-resources3.stdout",
+    "sha256": "54793d6cbbc02ede8ddb53be6aeaf60962c1207c33e8a540198c4340fca4fb0d"
+  }
+}

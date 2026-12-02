@@ -1,0 +1,644 @@
+{
+  "functional_pass": true,
+  "same_conditions": true,
+  "no_material_regression": true,
+  "source_before": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "source_after": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "fixed_clocks_khz": {
+    "cpu": 1497600,
+    "gpu": 460800,
+    "ram": 1600000
+  },
+  "before_fps": [
+    27.8,
+    26.1,
+    26.4
+  ],
+  "after_fps": [
+    26.9,
+    28,
+    25.9
+  ],
+  "before_median_fps": 26.4,
+  "after_median_fps": 26.9,
+  "median_change_percent": 1.8939393939394034,
+  "fps_improvement_proven": false,
+  "decision": "Retain requestedoptionalcap andcaller-syncbehavior; noobservedmaterialregression inthisboundedgamecheck.",
+  "acceptance_plan": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/game-comparison-plan.json",
+    "sha256": "4a968fc38c185cb2cfd9a00685d6079cd6da660b3addfda3b13234f07e8c594d"
+  },
+  "frequency_correction": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/fixed-frequency-plan-1600.json",
+    "sha256": "ee7d405863fc5762f170a2c300db49ce9d04fcc69dfabeba8faa272217e113a7"
+  },
+  "records": [
+    {
+      "attempt": "baseline-fixed",
+      "boot": 123247,
+      "emc_before": {
+        "Version": 1,
+        "Flags": 327,
+        "ActualKhz": 1600000,
+        "BootKhz": 2500000,
+        "SampleAgeMs": 78,
+        "LastError": 0,
+        "EnumerationError": 0,
+        "RateCount": 4,
+        "RatesKhz": [
+          204000,
+          1331200,
+          1600000,
+          2500000
+        ],
+        "ActmonError": 0,
+        "AverageActiveKhz": 53648,
+        "RawActiveKhz": 43161,
+        "TargetKhz": 1600000,
+        "DisplayFloorKhz": 38304,
+        "QosError": 0,
+        "TransitionCount": 65
+      },
+      "emc_after": {
+        "Version": 1,
+        "Flags": 327,
+        "ActualKhz": 1600000,
+        "BootKhz": 2500000,
+        "SampleAgeMs": 78,
+        "LastError": 0,
+        "EnumerationError": 0,
+        "RateCount": 4,
+        "RatesKhz": [
+          204000,
+          1331200,
+          1600000,
+          2500000
+        ],
+        "ActmonError": 0,
+        "AverageActiveKhz": 206923,
+        "RawActiveKhz": 594483,
+        "TargetKhz": 1600000,
+        "DisplayFloorKhz": 38304,
+        "QosError": 0,
+        "TransitionCount": 65
+      },
+      "rows": [
+        {
+          "label": "baseline-fixed-warmup",
+          "measurement": false,
+          "engine": {
+            "seconds": 18.5,
+            "frames": 508,
+            "fps": 27.5
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 0,
+          "present_entry_interval_ms_including_startup": {
+            "p50": 36.415729166666665,
+            "p95": 44.99572916666666,
+            "max": 858.8691666666666
+          },
+          "storage_delta_bytes": {
+            "read": 46228480,
+            "write": 241532928
+          },
+          "temp_c": [
+            38,
+            39
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 9594456241
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 9594470198
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 9594481509
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 9594464649
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 9594476224
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 9588101383
+            }
+          }
+        },
+        {
+          "label": "baseline-fixed-warm-1",
+          "measurement": true,
+          "engine": {
+            "seconds": 18.3,
+            "frames": 508,
+            "fps": 27.8
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 0,
+          "present_entry_interval_ms_including_startup": {
+            "p50": 36.217109375,
+            "p95": 45.42989583333333,
+            "max": 849.8134375
+          },
+          "storage_delta_bytes": {
+            "read": 94208,
+            "write": 235622400
+          },
+          "temp_c": [
+            39,
+            39
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10084058515
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10084070277
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10084080122
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 10084064707
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 10084075184
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10079780345
+            }
+          }
+        },
+        {
+          "label": "baseline-fixed-warm-2",
+          "measurement": true,
+          "engine": {
+            "seconds": 19.4,
+            "frames": 508,
+            "fps": 26.1
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 0,
+          "present_entry_interval_ms_including_startup": {
+            "p50": 37.35666666666667,
+            "p95": 48.68625,
+            "max": 849.3616666666667
+          },
+          "storage_delta_bytes": {
+            "read": 40960,
+            "write": 243757056
+          },
+          "temp_c": [
+            40,
+            40
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10535918190
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10535935916
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10535950773
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 10535924828
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 10535943692
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 10531451224
+            }
+          }
+        },
+        {
+          "label": "baseline-fixed-warm-3",
+          "measurement": true,
+          "engine": {
+            "seconds": 19.2,
+            "frames": 508,
+            "fps": 26.4
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 0,
+          "present_entry_interval_ms_including_startup": {
+            "p50": 36.78734375,
+            "p95": 47.61020833333333,
+            "max": 879.42921875
+          },
+          "storage_delta_bytes": {
+            "read": 21241344,
+            "write": 242205184
+          },
+          "temp_c": [
+            40,
+            40
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 11086959609
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "f18d0bfd03a701e1d781611719d4e7462ffc86d64fdb8d55ebe919b0540b5b35",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 11086973915
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 11086987933
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 11086968794
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\rgba-present-8fcde6a4d322\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 11086979307
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 11065067681
+            }
+          }
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-baseline-fixed/result.json",
+        "sha256": "15f8b5ebae35aa66814e4ad6e1e4d4b5ada0396610688a1de1aaa2ec3b1b9ccf"
+      },
+      "trace": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-baseline-fixed/shaders.jsonl",
+        "sha256": "5ebeb59110ac4e0655cad7082db61fd4ae515956db7bb847c55c8a8cc8ec0d05"
+      }
+    },
+    {
+      "attempt": "candidate-fixed",
+      "boot": 123428,
+      "emc_before": {
+        "Version": 1,
+        "Flags": 327,
+        "ActualKhz": 1600000,
+        "BootKhz": 2500000,
+        "SampleAgeMs": 93,
+        "LastError": 0,
+        "EnumerationError": 0,
+        "RateCount": 4,
+        "RatesKhz": [
+          204000,
+          1331200,
+          1600000,
+          2500000
+        ],
+        "ActmonError": 0,
+        "AverageActiveKhz": 50967,
+        "RawActiveKhz": 54169,
+        "TargetKhz": 1600000,
+        "DisplayFloorKhz": 38304,
+        "QosError": 0,
+        "TransitionCount": 329
+      },
+      "emc_after": {
+        "Version": 1,
+        "Flags": 327,
+        "ActualKhz": 1600000,
+        "BootKhz": 2500000,
+        "SampleAgeMs": 31,
+        "LastError": 0,
+        "EnumerationError": 0,
+        "RateCount": 4,
+        "RatesKhz": [
+          204000,
+          1331200,
+          1600000,
+          2500000
+        ],
+        "ActmonError": 0,
+        "AverageActiveKhz": 197914,
+        "RawActiveKhz": 124416,
+        "TargetKhz": 1600000,
+        "DisplayFloorKhz": 38304,
+        "QosError": 0,
+        "TransitionCount": 329
+      },
+      "rows": [
+        {
+          "label": "candidate-fixed-warmup",
+          "measurement": false,
+          "engine": {
+            "seconds": 18.5,
+            "frames": 508,
+            "fps": 27.4
+          },
+          "observed_present_events": 420,
+          "trace_events_lost": 621,
+          "present_entry_interval_ms_including_startup": null,
+          "storage_delta_bytes": {
+            "read": 32933888,
+            "write": 161222656
+          },
+          "temp_c": [
+            38,
+            39
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4098121465
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4098132857
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4098142285
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 4098127849
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 4098137914
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4090907405
+            }
+          }
+        },
+        {
+          "label": "candidate-fixed-warm-1",
+          "measurement": true,
+          "engine": {
+            "seconds": 18.9,
+            "frames": 508,
+            "fps": 26.9
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 621,
+          "present_entry_interval_ms_including_startup": null,
+          "storage_delta_bytes": {
+            "read": 13535744,
+            "write": 202215424
+          },
+          "temp_c": [
+            39,
+            39
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4581119644
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4581130625
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4581140591
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 4581125516
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 4581136095
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 4576647642
+            }
+          }
+        },
+        {
+          "label": "candidate-fixed-warm-2",
+          "measurement": true,
+          "engine": {
+            "seconds": 18.2,
+            "frames": 508,
+            "fps": 28
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 621,
+          "present_entry_interval_ms_including_startup": null,
+          "storage_delta_bytes": {
+            "read": 427520,
+            "write": 165609472
+          },
+          "temp_c": [
+            39,
+            39
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5109672946
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5109686515
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5109696524
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 5109680668
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 5109691699
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5087687280
+            }
+          }
+        },
+        {
+          "label": "candidate-fixed-warm-3",
+          "measurement": true,
+          "engine": {
+            "seconds": 19.6,
+            "frames": 508,
+            "fps": 25.9
+          },
+          "observed_present_events": 511,
+          "trace_events_lost": 621,
+          "present_entry_interval_ms_including_startup": null,
+          "storage_delta_bytes": {
+            "read": 16985088,
+            "write": 251682816
+          },
+          "temp_c": [
+            39,
+            40
+          ],
+          "raw_modules": {
+            "d3d11.DLL": {
+              "sha": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+              "path": "C:\\Windows\\SYSTEM32\\d3d11.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5573864078
+            },
+            "tg_d3d_x64.DLL": {
+              "sha": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_d3d_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5573872105
+            },
+            "tg_nvk_x64.DLL": {
+              "sha": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\tg_nvk_x64.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5573879955
+            },
+            "TegraGpuD3DVk.dll": {
+              "sha": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\TegraGpuD3DVk.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 5573868002
+            },
+            "libvulkan_nouveau.dll": {
+              "sha": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+              "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\present-pacing-52bf49af1d43\\app\\libvulkan_nouveau.dll",
+              "hash_verified_after_exit": true,
+              "qpc": 5573875858
+            },
+            "dxgi.DLL": {
+              "sha": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+              "path": "C:\\Windows\\SYSTEM32\\dxgi.DLL",
+              "hash_verified_after_exit": true,
+              "qpc": 5573858699
+            }
+          }
+        }
+      ],
+      "raw": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-candidate-fixed/result.json",
+        "sha256": "5311863a675805c09e81af39300b94f6ce5798436e7a52b17eef43213015e4e4"
+      },
+      "trace": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/pacing/observed-candidate-fixed/shaders.jsonl",
+        "sha256": "2f2a43b4c80655dba2c015845ccfccd49941587e295bae7f3ed4f3913b6873c7"
+      }
+    }
+  ],
+  "limits": [
+    "Oneacceptedbaselineboot andonecandidateboot,3warmreplays each; notstatisticalspeedup proof.",
+    "Whole-disk I/O includesowngame/cache/tracingandbackground; notautomaticallyattributedtoSearchIndexer.",
+    "CandidatefocusedETW lost621events; completeengineFPS/clockCSV preservedindependently. Do notderivecandidateframepercentiles orfullworktotals fromlossytrace.",
+    "Presententryintervals cover allprocesspresents includingstartup, separatefromengine508frameFPS.",
+    "Earlier2500000/1331200RAMruns excluded. RAMdynamicflagoffandtransitioncountunchanged inbothpairedruns."
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "utc": "2026-11-30T07:11:42.265468+00:00",
+  "instruction": [
+    "电池供电不用管",
+    "电池供电不用在意，不重要"
+  ],
+  "effect": "Continue controlled recovery, trials and baseline promotion while battery powered. Record actual power status; external power is not an acceptance prerequisite.",
+  "scope": "Only external-power prerequisite removed. One-time grant, Code0, actual loaded hashes, complete restart interval, failure/ownership/completion checks and accepted rollback remain mandatory.",
+  "prior_stopped_before_action": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/before-q26rgba1-rollback.stderr",
+    "sha256": "b44d7a878100c0cbef511d8301292301bbb028b25efd09ad9ef285ffcceee273"
+  },
+  "local_controller": "controlled.py legacy Require-Ac helper now records power only; historical evidence/scripts preserved.",
+  "repository_change_files": [
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Device.ps1"
+  ],
+  "validation": [
+    {
+      "name": "policy-power-contract",
+      "exit": 0,
+      "passed": 74,
+      "stdout": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-power-contract.stdout",
+        "sha256": "4411067b3f2f15e42330e354f02536bafbeaae7b5c329dd95fd3b275da20f887"
+      },
+      "stderr": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-power-contract.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "policy-legacy-contract",
+      "exit": 0,
+      "passed": 14,
+      "stdout": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-legacy-contract.stdout",
+        "sha256": "bf8fbe371fa86e58e63f7416d32d5a3fce9b973725c9a8ea249dd07552e5bcbf"
+      },
+      "stderr": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/rgba-presentation/policy-legacy-contract.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

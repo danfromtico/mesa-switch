@@ -1,0 +1,29 @@
+{
+  "valid": true,
+  "boot": 124248,
+  "source": "52bf49af1d43cac0a2a907ef8d6c797f876e580f",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "932e8e39dec7e333c8a72b7c6793f9de12a2cc3b205c3e707056677ffd609874",
+    "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+    "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+    "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+    "tg_d3d_arm64.dll": "360ee6c715a7a80194cb09ffab5f2ff8b3c0d6932cf03ce4b54a1bc9fb0b129a"
+  },
+  "core_files": 104,
+  "selectors": 5,
+  "permanent": true,
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/restored-q26reuse-pretrial-baseline.stdout",
+    "sha256": "b38230f8db0e2a77143e0c7cc9fc3e0b4985433518ca7e872e5d7da3b17fd436"
+  },
+  "baseline": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/trial-inputs.json",
+    "sha256": "e3a7bacc7810cabc8052a1c86d00d2ed77b748abef5020c11a2f01ae8de90be5"
+  },
+  "account_configuration_preserved": true,
+  "observed_ram_khz": 1600000,
+  "ram_policy": "NoRAMwrite; performancecompare onlymatchingRAM."
+}

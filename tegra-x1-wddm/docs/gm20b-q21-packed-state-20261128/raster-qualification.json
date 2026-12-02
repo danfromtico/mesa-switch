@@ -1,0 +1,155 @@
+{
+  "status": "implemented and verified",
+  "commit": "8aca1834e911a249e44c0118c8879477541b9a53",
+  "raster_commit": "0b8871d02377162aa0e1797e220111a347154bd4",
+  "pairs": [
+    {
+      "case": "arm64-state",
+      "updates": 3,
+      "new_calls": 3,
+      "original_calls": 21
+    },
+    {
+      "case": "x64-state",
+      "updates": 3,
+      "new_calls": 3,
+      "original_calls": 21
+    },
+    {
+      "case": "arm64ec-state",
+      "updates": 3,
+      "new_calls": 3,
+      "original_calls": 21
+    },
+    {
+      "case": "x86-legacy-state",
+      "updates": 7,
+      "new_calls": 7,
+      "original_calls": 49
+    },
+    {
+      "case": "x86-private-draw",
+      "updates": 1,
+      "new_calls": 1,
+      "original_calls": 7
+    }
+  ],
+  "old_icd": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/trace-old-qualified.json",
+    "sha256": "48b92460c61fbb0b244b8578494ada055f3cbd700d566409385658ccfdda8781"
+  },
+  "paired_hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/trace-new-qualified.json",
+    "sha256": "a6fcf7d4efc62457e3b07e6f6f0f2c99c654fd33cd8f0944d786600de78662dc"
+  },
+  "lifecycle_cases": [
+    {
+      "name": "lifecycle-arm64",
+      "pid": 3984,
+      "birth": 134404056469375350,
+      "actual": {
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\trial-raster\\app\\tg_nvk_arm64.DLL": "83c90d8b35dc09a48050e29ccfed51c494d6044bb57f636e3d6f5f9fd5e0cef5",
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\trial-raster\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      "checks": [
+        "lifecycle accepted 8 rejected 17 completed submissions 4 reset 4 normal cleanup"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "lifecycle-x64",
+      "pid": 1592,
+      "birth": 134404056522508667,
+      "actual": {
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\trial-raster\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\trial-raster\\app\\tg_nvk_x64.DLL": "5ed7044ee334f3d810bfc2a17db56cb03d758bfb58a59cb193ccc768654633da"
+      },
+      "checks": [
+        "lifecycle accepted 8 rejected 17 completed submissions 4 reset 4 normal cleanup"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "lifecycle-arm64ec",
+      "pid": 5324,
+      "birth": 134404056559385858,
+      "actual": {
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\trial-raster\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\trial-raster\\app\\tg_nvk_x64.DLL": "5ed7044ee334f3d810bfc2a17db56cb03d758bfb58a59cb193ccc768654633da"
+      },
+      "checks": [
+        "lifecycle accepted 8 rejected 17 completed submissions 4 reset 4 normal cleanup"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "lifecycle-x86",
+      "pid": 4576,
+      "birth": 134404056610072405,
+      "actual": {
+        "C:\\ProgramData\\SwitchWOA\\Gm20bQueueQ21V3-20261128\\raster\\replacement\\x86\\libvulkan_nouveau.dll": "1767f2c47fbf00c3011a5aa0e87058c18683f77eecb48aed520accce4b9884e7"
+      },
+      "checks": [
+        "lifecycle accepted 8 rejected 17 completed submissions 4 reset 4 normal cleanup"
+      ],
+      "exit": 0
+    }
+  ],
+  "build_nvk": {
+    "arm64": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/build-nvk-arm64.json",
+      "sha256": "5d8d50326affe021cf07734d3dd4c32a281284a55444b240b1b96a53ad64b377"
+    },
+    "arm64ec": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/build-nvk-arm64ec.json",
+      "sha256": "c63717e31dc7ac15db8c439304975f2057b8ea68fb3e48e8938a4ea3f3f1b02d"
+    },
+    "x86": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/build-nvk-x86.json",
+      "sha256": "7a24b83af3a8f4d14617c8b9906b7fc3724a666cfe4b755dccb3afde581797f7"
+    }
+  },
+  "build_tgd3d": {
+    "arm64": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/build-raster-arm64.json",
+      "sha256": "15e0dadb3e96979bcb3a9d50a0f9fb4b96ca0723070a3145a388c435b6698ad0"
+    },
+    "arm64ec": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/build-raster-arm64ec.json",
+      "sha256": "28b4b7ac5f29d7739759ec165cba73f02e5fddef2ac1813d4a5917c253bcb9c3"
+    },
+    "x86": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/build-raster-x86.json",
+      "sha256": "a3a7323b368d6b9745c96f0edfabeac79d2529bd12b38d2c88ec76d1761f6a21"
+    }
+  },
+  "cpu_receiver": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/windows-state-qualified.json",
+    "sha256": "a8ed65b516fac178270456317049515d1b36a229fbb712186e97ae605df07245"
+  },
+  "cpu_frontend": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/ready-to-trial.json",
+    "sha256": "20069cb741a873bc1cafc39feebb709c498e845921fd4e34e2e83d46e267c63d"
+  },
+  "receiver_cost": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/fixed-state-cost-qualified.json",
+    "sha256": "a278b59c30cd868dc5fa7aae36e635cdf01a70f4b9b48263b2809d4f8d8a224f"
+  },
+  "restored": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/restored-daily.json",
+    "sha256": "56b9f68d975336368591671468393c643bda939bab4cd2ca47af7a51a39f4b3b"
+  },
+  "cleanup": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/cleanup-qualified.json",
+    "sha256": "906ab6a857cafa0605f674b0275858a580a100826fc4094aaaf513630af89545"
+  },
+  "correction": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v3/implementation.json",
+    "sha256": "cfcf1e72db6e73ffee5b6f5d4ca39790c87dc0835c15ff22c05053c87500a6b1"
+  },
+  "failed_attempt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q21v2/raster-path-failure.json",
+    "sha256": "645c51de8475470e39c0b331581e5b3837270837619f3ce3021f3db54bef402d"
+  },
+  "scope": "Seven frontend raster calls replaced by one validated common runtime update. Original NVK MME/emission/retirement retained. Receiver CPU cost is a microbenchmark; FPS not measured."
+}

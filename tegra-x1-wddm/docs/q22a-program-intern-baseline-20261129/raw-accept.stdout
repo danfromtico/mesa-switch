@@ -1,0 +1,228 @@
+{
+    "approval":  {
+                     "Mode":  "Accept",
+                     "Approval":  "QualifiedPromotion",
+                     "Directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98",
+                     "Images":  "895D990179BA0CC1E0A67A5A7D72182112967A9D0E8B577AFDE57A73E69BDA63/9FF198AEABF1BCFAD98410733D19BACD85E580E65023738BE5641826936BA3FF/3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB",
+                     "PersistentNativeBoot":  true,
+                     "OneUsePermit":  false
+                 },
+    "before":  {
+                   "utc":  "2026-11-29T20:03:57.7993201Z",
+                   "boot":  119462,
+                   "code":  0,
+                   "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                   "inf":  "oem0.inf",
+                   "uptime":  0,
+                   "startGate":  0,
+                   "persistent":  false,
+                   "oneTime":  true,
+                   "token":  0,
+                   "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98",
+                   "slots":  [
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                 "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                             ],
+                   "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\nvk_windows_icd.json",
+                   "modules":  [
+                                   {
+                                       "pid":  720,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T19:59:34.2599790Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  720,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T19:59:34.2599790Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+                                   },
+                                   {
+                                       "pid":  720,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T19:59:34.2599790Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  720,
+                                       "proc":  "dwm",
+                                       "start":  "2026-11-29T19:59:34.2599790Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                   },
+                                   {
+                                       "pid":  1184,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T20:00:06.3939777Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                       "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                   },
+                                   {
+                                       "pid":  1184,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T20:00:06.3939777Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL",
+                                       "sha":  "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+                                   },
+                                   {
+                                       "pid":  1184,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T20:00:06.3939777Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll",
+                                       "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                   },
+                                   {
+                                       "pid":  1184,
+                                       "proc":  "explorer",
+                                       "start":  "2026-11-29T20:00:06.3939777Z",
+                                       "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL",
+                                       "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                   }
+                               ],
+                   "latest_system":  119531
+               },
+    "after":  {
+                  "utc":  "2026-11-29T20:04:17.3551606Z",
+                  "boot":  119462,
+                  "code":  0,
+                  "sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                  "inf":  "oem0.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  true,
+                  "oneTime":  false,
+                  "token":  null,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_3ebccd5abdfacadc\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  720,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T19:59:34.2599790Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  720,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T19:59:34.2599790Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+                                  },
+                                  {
+                                      "pid":  720,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T19:59:34.2599790Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  720,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-29T19:59:34.2599790Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                  },
+                                  {
+                                      "pid":  1184,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T20:00:06.3939777Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1184,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T20:00:06.3939777Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+                                  },
+                                  {
+                                      "pid":  1184,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T20:00:06.3939777Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1184,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-29T20:00:06.3939777Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e"
+                                  }
+                              ],
+                  "latest_system":  119531
+              },
+    "accepted":  {
+                     "schema":  1,
+                     "source_commit":  "597482defc987319424e1a7ad01ea94f74d88368",
+                     "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\program-intern-597482defc98",
+                     "components":  {
+                                        "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+                                        "tegragpurender.sys":  "895d990179ba0cc1e0a67a5a7d72182112967a9d0e8b577afde57a73e69bda63",
+                                        "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                        "tg_d3d_x64.dll":  "efe36a92a12d0da085d1ee083d4fdc59db72c1a3916c96a688960dced0e8a0fe",
+                                        "tg_nvk_x64.dll":  "54e6aaf8e6461017d2927a19084e5ad7848b5cf631cfcebbbb8df1219a5e40ea",
+                                        "TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                        "tg_nvk_arm64.dll":  "7195f2664038a4c6d625a077614a7ddbd1585e3121aa9a1cc168c0373902d48e",
+                                        "tg_d3d_arm64.dll":  "19e238feba0172d75063e951382bf5c1cf9b00e3a93d233713511edbe5cd0a79"
+                                    },
+                     "qualification":  "7825eb60935959216d56bc27266513c92b49ae31220fdf95e26cb9dd55896779",
+                     "qualification_sha256":  "7825eb60935959216d56bc27266513c92b49ae31220fdf95e26cb9dd55896779",
+                     "boot_record":  119462,
+                     "qualification_boot_record":  119462
+                 },
+    "accepted_sha":  "87586e418633f822553a28082b92c8dacc1764b165db622878251e4a7afeb43f",
+    "private_entries":  "051214eb7a141eceb2bb5107273e31ce57bc5290a1bfb0a69bb859d714b9bfc7",
+    "loader":  "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "power":  {
+                  "Utc":  "2026-11-29T20:04:19.3092280Z",
+                  "Power":  {
+                                "Version":  2,
+                                "IsLite":  1,
+                                "CpuConfigured":  1,
+                                "PowerMode":  1,
+                                "CpuTargetKhz":  816000,
+                                "CpuActualKhz":  815800,
+                                "CpuBootKhz":  998400,
+                                "CpuMv":  615,
+                                "RamActualKhz":  2500000,
+                                "GpuPolicyMode":  1,
+                                "GpuPolicyMinKhz":  76800,
+                                "GpuPolicyMaxKhz":  537600,
+                                "GpuReportedKhz":  537600,
+                                "GpuReportedUv":  630000,
+                                "GpuStatusWord":  76818969,
+                                "TempC":  42,
+                                "TempValid":  1,
+                                "FanDuty":  55,
+                                "Flags":  20,
+                                "CpuPolicyMinKhz":  102000,
+                                "CpuPolicyMaxKhz":  1581000,
+                                "CpuRequestedMaxKhz":  1581000,
+                                "GpuRequestedMaxKhz":  537600,
+                                "CpuSpeedo":  1630,
+                                "CpuProcessId":  0,
+                                "CpuDfllAvailable":  1,
+                                "CpuDfllActive":  1,
+                                "CpuLastError":  0,
+                                "CpuLoadPermille":  428,
+                                "GpuSampleAgeMs":  219,
+                                "SocTempC":  42,
+                                "BoardTempC":  40,
+                                "TempSampleAgeMs":  1829
+                            }
+              }
+}

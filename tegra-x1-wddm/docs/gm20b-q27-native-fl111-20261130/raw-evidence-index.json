@@ -1,0 +1,455 @@
+{
+  "utc": "2026-12-01T08:22:36.128078+00:00",
+  "source": "ddf4e1c195708fb3e8e4e5437f88aa7acd894a4a",
+  "boot": 131625,
+  "copied_originals": [
+    {
+      "file": "previous-qualification.json",
+      "sha256": "e4906d86439c0adb113508c7b98615b97694f9ece5c15379d8e2863194f1e363",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q27-integrated-20261201/tegra-x1-wddm/docs/four-board-lite-20261130/qualification.json",
+        "sha256": "e4906d86439c0adb113508c7b98615b97694f9ece5c15379d8e2863194f1e363"
+      }
+    },
+    {
+      "file": "previous-baseline.json",
+      "sha256": "1c41ee779abc82c0ac1578ef00771cbc49486abbadf465b9a320de2831681d15",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q27-integrated-20261201/tegra-x1-wddm/docs/graphics-baseline.json",
+        "sha256": "1c41ee779abc82c0ac1578ef00771cbc49486abbadf465b9a320de2831681d15"
+      }
+    },
+    {
+      "file": "baseline-arm64-131085.json",
+      "sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q27-integrated-20261201/tegra-x1-wddm/docs/four-board-lite-20261130/hardware-arm64-131085.json",
+        "sha256": "4f4a082f579c45731906537e832535627c96d09b9f213ff68cd7f012fe08e52e"
+      }
+    },
+    {
+      "file": "baseline-comparison-arm64-131625.json",
+      "sha256": "a2dccdaedd37e0ff4f6605eb025fb1803fbff948a2dadad6c1b1c37d4acb5ef2",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64.json",
+        "sha256": "a2dccdaedd37e0ff4f6605eb025fb1803fbff948a2dadad6c1b1c37d4acb5ef2"
+      }
+    },
+    {
+      "file": "baseline-comparison-arm64-131625.txt",
+      "sha256": "bb8577fe263ae578643ac4ddfb2026e3af3207474372d931bcd13dad4146643a",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64.stdout",
+        "sha256": "bb8577fe263ae578643ac4ddfb2026e3af3207474372d931bcd13dad4146643a"
+      }
+    },
+    {
+      "file": "baseline-x64-131085.json",
+      "sha256": "200dabf0767198ed1caa50d1a4012de1dd3834b8cd384e65aaab4e3bc0b10f35",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q27-integrated-20261201/tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x64-131085.json",
+        "sha256": "200dabf0767198ed1caa50d1a4012de1dd3834b8cd384e65aaab4e3bc0b10f35"
+      }
+    },
+    {
+      "file": "baseline-comparison-x64-131625.json",
+      "sha256": "5ab4e4247f05825a18e02b110a703c54ba4c70bf55461c9a3cca63fc176de02d",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x64.json",
+        "sha256": "5ab4e4247f05825a18e02b110a703c54ba4c70bf55461c9a3cca63fc176de02d"
+      }
+    },
+    {
+      "file": "baseline-comparison-x64-131625.txt",
+      "sha256": "fbeec73f23d1f7dd666196e043bb77911f53e2f05e736505381403ff083bb8c0",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x64.stdout",
+        "sha256": "fbeec73f23d1f7dd666196e043bb77911f53e2f05e736505381403ff083bb8c0"
+      }
+    },
+    {
+      "file": "baseline-arm64ec-131085.json",
+      "sha256": "e41eb30d1a889bc56b4916a99fd29e83f7aff0db36865fa24a1adbd6a538bd62",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q27-integrated-20261201/tegra-x1-wddm/docs/four-board-lite-20261130/hardware-arm64ec-131085.json",
+        "sha256": "e41eb30d1a889bc56b4916a99fd29e83f7aff0db36865fa24a1adbd6a538bd62"
+      }
+    },
+    {
+      "file": "baseline-comparison-arm64ec-131625.json",
+      "sha256": "2241b4f26a981a567891380d1c2f6c14050370976f6b7284f0b328e9aca6d2ac",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64ec.json",
+        "sha256": "2241b4f26a981a567891380d1c2f6c14050370976f6b7284f0b328e9aca6d2ac"
+      }
+    },
+    {
+      "file": "baseline-comparison-arm64ec-131625.txt",
+      "sha256": "fbeec73f23d1f7dd666196e043bb77911f53e2f05e736505381403ff083bb8c0",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-arm64ec.stdout",
+        "sha256": "fbeec73f23d1f7dd666196e043bb77911f53e2f05e736505381403ff083bb8c0"
+      }
+    },
+    {
+      "file": "baseline-x86-131085.json",
+      "sha256": "6e9f1f195b7dfd0a978474110eaf79dbec5dab8e6d88df56a78c3ed0a8602c02",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q27-integrated-20261201/tegra-x1-wddm/docs/four-board-lite-20261130/hardware-x86-131085.json",
+        "sha256": "6e9f1f195b7dfd0a978474110eaf79dbec5dab8e6d88df56a78c3ed0a8602c02"
+      }
+    },
+    {
+      "file": "baseline-comparison-x86-131625.json",
+      "sha256": "b51f2243b6a9479e90b182c1b4dc2933d9a315f9cf7cf8b6d0ebda6f8a953dc9",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x86.json",
+        "sha256": "b51f2243b6a9479e90b182c1b4dc2933d9a315f9cf7cf8b6d0ebda6f8a953dc9"
+      }
+    },
+    {
+      "file": "baseline-comparison-x86-131625.txt",
+      "sha256": "1dfee132756d9b5c186de4eacdc187098930af444941bb8ec58325cf08269216",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/baseline-x86.stdout",
+        "sha256": "1dfee132756d9b5c186de4eacdc187098930af444941bb8ec58325cf08269216"
+      }
+    },
+    {
+      "file": "msaa-arm64-131625.json",
+      "sha256": "c83a4129ad0bb77713dbfe8f43c83c5bdd6a4048f7404c79d7448a68c5ed27a2",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-arm64.json",
+        "sha256": "c83a4129ad0bb77713dbfe8f43c83c5bdd6a4048f7404c79d7448a68c5ed27a2"
+      }
+    },
+    {
+      "file": "msaa-arm64-131625.txt",
+      "sha256": "0525d8d7854c802acf58fcb1cb540d0b8caa164f61fd44a093886c8dccff8d41",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-arm64.stdout",
+        "sha256": "0525d8d7854c802acf58fcb1cb540d0b8caa164f61fd44a093886c8dccff8d41"
+      }
+    },
+    {
+      "file": "msaa-x64-131625.json",
+      "sha256": "4ef4ab57e5b5420bc4a494b182f4861c59ecf90686f74e2c29d5bf3fca90dc2f",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-x64.json",
+        "sha256": "4ef4ab57e5b5420bc4a494b182f4861c59ecf90686f74e2c29d5bf3fca90dc2f"
+      }
+    },
+    {
+      "file": "msaa-x64-131625.txt",
+      "sha256": "91cd870fa930254225d3a4791dc7bb5347f9534856c01686fe9881209dcd5f03",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-x64.stdout",
+        "sha256": "91cd870fa930254225d3a4791dc7bb5347f9534856c01686fe9881209dcd5f03"
+      }
+    },
+    {
+      "file": "msaa-arm64ec-131625.json",
+      "sha256": "2fccc8c8cf8fe06a9e4f04a57ae8612ab9028fd1c48b419b429718fc7972c37f",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-arm64ec.json",
+        "sha256": "2fccc8c8cf8fe06a9e4f04a57ae8612ab9028fd1c48b419b429718fc7972c37f"
+      }
+    },
+    {
+      "file": "msaa-arm64ec-131625.txt",
+      "sha256": "5e35bf536e0f505c8720d185f8aa46e4b0c89b10a2fc49eec4b2d54b09b37d86",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-arm64ec.stdout",
+        "sha256": "5e35bf536e0f505c8720d185f8aa46e4b0c89b10a2fc49eec4b2d54b09b37d86"
+      }
+    },
+    {
+      "file": "msaa-x86-131625.json",
+      "sha256": "153255efcae56ace4727f5b5669689473f46ad0a8761cfdd205ed1830e7436e3",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-x86.json",
+        "sha256": "153255efcae56ace4727f5b5669689473f46ad0a8761cfdd205ed1830e7436e3"
+      }
+    },
+    {
+      "file": "msaa-x86-131625.txt",
+      "sha256": "86a0f114e534db18e64494cb584b819901943a47ee98fadd3f7e11b5f36772c6",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/msaa-x86.stdout",
+        "sha256": "86a0f114e534db18e64494cb584b819901943a47ee98fadd3f7e11b5f36772c6"
+      }
+    },
+    {
+      "file": "color-tir-arm64-131625.json",
+      "sha256": "18787813bb186bbce412af25f114d4bf895346e83ea7efe246c616ba07932670",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-arm64.json",
+        "sha256": "18787813bb186bbce412af25f114d4bf895346e83ea7efe246c616ba07932670"
+      }
+    },
+    {
+      "file": "color-tir-arm64-131625.txt",
+      "sha256": "8bf40ba65524599322bb48e7a2d1e32a67601476d5f328f6709f6827d35a5c78",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-arm64.stdout",
+        "sha256": "8bf40ba65524599322bb48e7a2d1e32a67601476d5f328f6709f6827d35a5c78"
+      }
+    },
+    {
+      "file": "color-tir-x64-131625.json",
+      "sha256": "7be32b482d9edf0dc68a7f0698736a32eeaa96fd8f42f51b2f67a82d7f5479a7",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-x64.json",
+        "sha256": "7be32b482d9edf0dc68a7f0698736a32eeaa96fd8f42f51b2f67a82d7f5479a7"
+      }
+    },
+    {
+      "file": "color-tir-x64-131625.txt",
+      "sha256": "f971683ea75e6208348c0382b3434b3bd0aece8561efaa2ea219dcd90d2ad071",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-x64.stdout",
+        "sha256": "f971683ea75e6208348c0382b3434b3bd0aece8561efaa2ea219dcd90d2ad071"
+      }
+    },
+    {
+      "file": "color-tir-arm64ec-131625.json",
+      "sha256": "b0a881c11a74b54111c8ad38baf35ccf0020c586ce1292d1879aec6720e4206a",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-arm64ec.json",
+        "sha256": "b0a881c11a74b54111c8ad38baf35ccf0020c586ce1292d1879aec6720e4206a"
+      }
+    },
+    {
+      "file": "color-tir-arm64ec-131625.txt",
+      "sha256": "62496fb9bb88a079d3ddc7382c1b9f1e39dc38ac9342044abe8a13bad4929754",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-arm64ec.stdout",
+        "sha256": "62496fb9bb88a079d3ddc7382c1b9f1e39dc38ac9342044abe8a13bad4929754"
+      }
+    },
+    {
+      "file": "color-tir-x86-131625.json",
+      "sha256": "b309172fb1c6b38ed0a25c8ab936d2aae1128aa332cc228e5296df8a5895dfb6",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-x86.json",
+        "sha256": "b309172fb1c6b38ed0a25c8ab936d2aae1128aa332cc228e5296df8a5895dfb6"
+      }
+    },
+    {
+      "file": "color-tir-x86-131625.txt",
+      "sha256": "4e4f22ed66b17a0e03d4d2ab5844bbbe17890c8fdb4debfdd9b6c882c163a770",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/color-tir-x86.stdout",
+        "sha256": "4e4f22ed66b17a0e03d4d2ab5844bbbe17890c8fdb4debfdd9b6c882c163a770"
+      }
+    },
+    {
+      "file": "current-boot-hardware-qualified.json",
+      "sha256": "2d0d1e1d245c406325f983a85ccb960e784ef56e2275f81fb1023a1669d1e4cb",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/current-boot-hardware-qualified.json",
+        "sha256": "2d0d1e1d245c406325f983a85ccb960e784ef56e2275f81fb1023a1669d1e4cb"
+      }
+    },
+    {
+      "file": "game-execution-qualified.json",
+      "sha256": "7de24742c67ae1eb38f1f3f3c1035d6847e980c4af7d50fea061919c22790d31",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/game-execution-qualified.json",
+        "sha256": "7de24742c67ae1eb38f1f3f3c1035d6847e980c4af7d50fea061919c22790d31"
+      }
+    },
+    {
+      "file": "game-trace-qualified.json",
+      "sha256": "c347d2d7e206777fd3c67db35629679e1220f4e70d7789672d17282de59fcfa0",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/game-trace-qualified.json",
+        "sha256": "c347d2d7e206777fd3c67db35629679e1220f4e70d7789672d17282de59fcfa0"
+      }
+    },
+    {
+      "file": "game-visual-qualified.json",
+      "sha256": "961324a3bbf828a60259599cc1173c4c1c87d55052ec46da17c98eb515242ebd",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/game-visual-qualified.json",
+        "sha256": "961324a3bbf828a60259599cc1173c4c1c87d55052ec46da17c98eb515242ebd"
+      }
+    },
+    {
+      "file": "final-one-time-qualified.json",
+      "sha256": "f28b6e5b1745607edbcc419e2b7e45e8fe413a315d7bacdf9920003226a96e79",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/final-one-time-qualified.json",
+        "sha256": "f28b6e5b1745607edbcc419e2b7e45e8fe413a315d7bacdf9920003226a96e79"
+      }
+    },
+    {
+      "file": "builds-and-cpu-qualified.json",
+      "sha256": "65c0eb60b123073f6713ce61c087b47b1a0d281defc25f3dfe503b6ebd03898a",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/builds-and-cpu-qualified.json",
+        "sha256": "65c0eb60b123073f6713ce61c087b47b1a0d281defc25f3dfe503b6ebd03898a"
+      }
+    },
+    {
+      "file": "windows-policy-qualified.json",
+      "sha256": "1ca72274fbb6d9b3068f4368e238349a8fd2afe11bf1ba3dfa4f5f3bfb526d01",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/windows-policy-qualified.json",
+        "sha256": "1ca72274fbb6d9b3068f4368e238349a8fd2afe11bf1ba3dfa4f5f3bfb526d01"
+      }
+    },
+    {
+      "file": "entries-qualified.json",
+      "sha256": "d85c37994315ac2ea17fd994cbd30e5a468ac45fefd5b6253dc90914c211d311",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/entries-qualified.json",
+        "sha256": "d85c37994315ac2ea17fd994cbd30e5a468ac45fefd5b6253dc90914c211d311"
+      }
+    },
+    {
+      "file": "merge-source-review.json",
+      "sha256": "6df0022133cefd5e5f5d5197b92fb4d5797b7e408d811091971b5dbf58e7e01a",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/merge-source-review.json",
+        "sha256": "6df0022133cefd5e5f5d5197b92fb4d5797b7e408d811091971b5dbf58e7e01a"
+      }
+    },
+    {
+      "file": "nvk-control-reuse-basis.json",
+      "sha256": "15956799ec1403b96438783b211e53dbf6030eeea8c5802e2021a1e8611f2ed6",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/nvk-control-reuse-basis.json",
+        "sha256": "15956799ec1403b96438783b211e53dbf6030eeea8c5802e2021a1e8611f2ed6"
+      }
+    },
+    {
+      "file": "trace-classification-source.json",
+      "sha256": "fb37e6d4227dbb285d74ded05786be7f85fdd333e5da43c41acd857b891ed323",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/trace-classification-source.json",
+        "sha256": "fb37e6d4227dbb285d74ded05786be7f85fdd333e5da43c41acd857b891ed323"
+      }
+    },
+    {
+      "file": "trial-controller-error.json",
+      "sha256": "d31b62b97c8441df02276c3c1a2b337fa0fed361e8159e0d387dbd77adfdf940",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/trial-controller-error.json",
+        "sha256": "d31b62b97c8441df02276c3c1a2b337fa0fed361e8159e0d387dbd77adfdf940"
+      }
+    },
+    {
+      "file": "staging-failure-resolved.json",
+      "sha256": "0ed4cd81b0e920b48a63a520767d29191648e5a1cdef6ab20761637e118a5020",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/staging-failure-resolved.json",
+        "sha256": "0ed4cd81b0e920b48a63a520767d29191648e5a1cdef6ab20761637e118a5020"
+      }
+    },
+    {
+      "file": "hardware-all-131625.json",
+      "sha256": "721614bf40e8f067e9f6ff27b07f6fcf263a3f383c540baab16820fcd2d9682e",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-trial2/hardware.json",
+        "sha256": "721614bf40e8f067e9f6ff27b07f6fcf263a3f383c540baab16820fcd2d9682e"
+      }
+    },
+    {
+      "file": "game-result-131625.json",
+      "sha256": "3497c8d2498ff6af9c05630f6098986fca49bd53a1211fdc7638216a54a2d7fc",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/result.json",
+        "sha256": "3497c8d2498ff6af9c05630f6098986fca49bd53a1211fdc7638216a54a2d7fc"
+      }
+    },
+    {
+      "file": "game-engine-131625.txt",
+      "sha256": "53f47f62dff3b02b8b1ad1b1ce568cde54f4cfd9898150e522b1cf2fe0121a45",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/engine.log",
+        "sha256": "53f47f62dff3b02b8b1ad1b1ce568cde54f4cfd9898150e522b1cf2fe0121a45"
+      }
+    },
+    {
+      "file": "game-trace-analyzed.json",
+      "sha256": "8e32fe6ec8f9187deb1d18779e4c030a41f232985ed658fe75571e0f37015eb9",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/game-trace-analyzed.json",
+        "sha256": "8e32fe6ec8f9187deb1d18779e4c030a41f232985ed658fe75571e0f37015eb9"
+      }
+    },
+    {
+      "file": "nvk-entries-131625.json",
+      "sha256": "42592bdfa5537b206f66150acb4dda4786183ce5bac6216b74ac96214545e6a0",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/validate-selected-entries.stdout",
+        "sha256": "42592bdfa5537b206f66150acb4dda4786183ce5bac6216b74ac96214545e6a0"
+      }
+    },
+    {
+      "file": "game-desktop-before.png",
+      "sha256": "a072fb39d10e53549b9c158efdef6292d62808edfae1aa8a4668ce8f66a1e5a4",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/desktop-before.png",
+        "sha256": "a072fb39d10e53549b9c158efdef6292d62808edfae1aa8a4668ce8f66a1e5a4"
+      }
+    },
+    {
+      "file": "game-scene.png",
+      "sha256": "7b4f3c42482905129ec13e05af4cc6d2fd50b284a63feccce819e7436965775e",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/scene.png",
+        "sha256": "7b4f3c42482905129ec13e05af4cc6d2fd50b284a63feccce819e7436965775e"
+      }
+    },
+    {
+      "file": "game-menu-after-F8.png",
+      "sha256": "67f0646e0c091316ee5de37884ec5eae73db09b4fbeb199be6af700bd30d0abb",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/menu-after-F8.png",
+        "sha256": "67f0646e0c091316ee5de37884ec5eae73db09b4fbeb199be6af700bd30d0abb"
+      }
+    },
+    {
+      "file": "game-resized.png",
+      "sha256": "ba5fb16a070c96fcbc7db019e7acde5923e79826ce04d3dfde134e5698d19f55",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/resized.png",
+        "sha256": "ba5fb16a070c96fcbc7db019e7acde5923e79826ce04d3dfde134e5698d19f55"
+      }
+    },
+    {
+      "file": "game-window-restored.png",
+      "sha256": "b37efb3cf3deb4899ba33589f5448f7b7b55738ae74b1e8f869c1f194e239dac",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/window-restored.png",
+        "sha256": "b37efb3cf3deb4899ba33589f5448f7b7b55738ae74b1e8f869c1f194e239dac"
+      }
+    },
+    {
+      "file": "game-desktop-after.png",
+      "sha256": "79e8d857fe1c11133eeed9c4ecaeb5a566c4aa4bcbbc6931b1c4cbee102ea6f2",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/observed-game/desktop-after.png",
+        "sha256": "79e8d857fe1c11133eeed9c4ecaeb5a566c4aa4bcbbc6931b1c4cbee102ea6f2"
+      }
+    },
+    {
+      "file": "one-time-state-131625.json",
+      "sha256": "8f1ee0d7c5d74ed0c674b70491597790f7562fc1c3f901bb203ea9d819b68a5b",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/final-one-time-qualification-state.stdout",
+        "sha256": "8f1ee0d7c5d74ed0c674b70491597790f7562fc1c3f901bb203ea9d819b68a5b"
+      }
+    },
+    {
+      "file": "arm64x-both-views.txt",
+      "sha256": "9cd07e70ba3632c8341eeecca7b5d68ae67d53d311e7bae9499cca06704619aa",
+      "original": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/umd-arm64x-integrated1/both-views.txt",
+        "sha256": "9cd07e70ba3632c8341eeecca7b5d68ae67d53d311e7bae9499cca06704619aa"
+      }
+    }
+  ]
+}

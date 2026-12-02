@@ -1,0 +1,130 @@
+{
+  "baseline": "B0",
+  "boot": 109972,
+  "raw": [
+    {
+      "index": 14,
+      "level": 189,
+      "vector": 189,
+      "affinity": 4294967295,
+      "share": 1,
+      "flags": 0
+    },
+    {
+      "index": 15,
+      "level": 190,
+      "vector": 190,
+      "affinity": 4294967295,
+      "share": 1,
+      "flags": 0
+    },
+    {
+      "index": 16,
+      "level": 105,
+      "vector": 105,
+      "affinity": 4294967295,
+      "share": 1,
+      "flags": 0
+    }
+  ],
+  "translated": [
+    {
+      "index": 14,
+      "level": 10,
+      "vector": 2564,
+      "affinity": 15,
+      "share": 1,
+      "flags": 0
+    },
+    {
+      "index": 15,
+      "level": 9,
+      "vector": 2308,
+      "affinity": 15,
+      "share": 1,
+      "flags": 0
+    },
+    {
+      "index": 16,
+      "level": 8,
+      "vector": 2052,
+      "affinity": 15,
+      "share": 1,
+      "flags": 0
+    }
+  ],
+  "counts": {
+    "189": {
+      "vector": 2564,
+      "claimed": 0,
+      "unclaimed": 0
+    },
+    "190": {
+      "vector": 2308,
+      "claimed": 0,
+      "unclaimed": 0
+    },
+    "105": {
+      "vector": 2052,
+      "claimed": 731,
+      "unclaimed": 0
+    }
+  },
+  "host1x": "No dedicated threshold IRQ among this device’s three assignments; threshold counts unavailable. NVDEC channel11/point191 already owned.",
+  "gpu_nonstall": "Hardware passed 2/2 GSI190 acknowledgements in the physically tested standalone KMDF diagnostic 0.1.0.34, outside WDDM. B0 production did not emit a nonstall method in these draws.",
+  "etw": {
+    "system": "rc=0 clock=1 hz=19200000 isrs=41853 bad=0 events_lost=0 buffers_lost=0",
+    "umd": "ProcessTrace=0 matched=1589 invalid=0 events_lost=0 buffers_lost=0 end_time=134403676696183796 buffers_written=7",
+    "total_isrs": 41853,
+    "umd_events": 1589,
+    "umd_categories": {
+      "16": 408,
+      "30": 212,
+      "11": 45,
+      "6": 536,
+      "17": 56,
+      "8": 20,
+      "1": 8,
+      "2": 8,
+      "3": 8,
+      "33": 8,
+      "14": 80,
+      "7": 40,
+      "4": 8,
+      "15": 96,
+      "18": 24,
+      "13": 24,
+      "5": 8
+    },
+    "full_vector_schema": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/schema.stdout",
+      "sha256": "2cd821a4db8020fbfd5dbfe39427aab7f5bb0c242505b053b7e7a811cc7a8abc"
+    }
+  },
+  "sources": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/Raw.bin",
+      "sha256": "5d1e8f98700298bf7cf8f53a73232b9a32643c4bdff9b62e0c82ebb105a67c24"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/Translated.bin",
+      "sha256": "97974e460ca2613073c06cfef939632a12356269580e1f9d6080b9b79c1cbc6c"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/irq.etl",
+      "sha256": "5c7fbd9054c027cf9140144acbad45af23f5930b98eb8e9f199ee9b7aeb83ed8"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/umd.etl",
+      "sha256": "747f6d594836234cd661c0ac1ba6ec776d5a8c7766991493600d41365106db88"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/vector16.data",
+      "sha256": "0d48addd4712b0498b200f3aff9618591430f74739338b9f219d2c7913b9ca1e"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q3/resources.stdout",
+      "sha256": "a806952bd283efd9f81fce5a8316a47a5412daf49380c720508ade8341111223"
+    }
+  ]
+}

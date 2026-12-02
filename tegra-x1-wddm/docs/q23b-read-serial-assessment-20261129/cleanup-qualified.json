@@ -1,0 +1,41 @@
+{
+  "state": {
+    "stage_present": false,
+    "archive_present": false,
+    "boot": 120366,
+    "code": 0,
+    "permanent": true,
+    "once": false,
+    "accepted_sha": "b9bcbabc7ed0af439417fea969c801f4780a908e61de591dbdd86c31e27247a1"
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/cleanup-control.stdout",
+    "sha256": "ad14cb69138dcd3b01f33a50afb2492bbb56eddda83c2c9aaf7607d09afe27d2"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/device-control.zip",
+    "sha256": "110aa2162184799ccc815b5d6d52637f34441edf9cfea9b4cf86380632a028c7"
+  },
+  "files": 10,
+  "peripherals": {
+    "audio": {
+      "sha256": "b551af151149d3e8c40ae9445ddb5ceb5ce505bfd5cc46e41daa906220cb7c7a",
+      "version": "1.0.0.11",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0C01\\0",
+      "inf": "oem4.inf",
+      "loaded_path": "C:\\Windows\\System32\\drivers\\switchaudio.sys"
+    },
+    "wifi": {
+      "sha256": "332273de65d52202bd7af3b7f99f2dea96a056db706858763a7f1af948c5c7b2",
+      "version": "0.5.8.0",
+      "code": 0,
+      "device_id": "ACPI\\SWOA0D01\\0",
+      "inf": "oem5.inf",
+      "loaded_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_298a5f59a6ed4a17\\switchwifi.sys"
+    }
+  },
+  "no_driver_or_policy_change": true,
+  "owned_processes": 0,
+  "scheduled_tasks_created": 0
+}

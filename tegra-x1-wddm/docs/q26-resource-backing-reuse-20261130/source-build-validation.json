@@ -1,0 +1,240 @@
+{
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "builds": {
+    "arm64": {
+      "abi": "arm64",
+      "source": {
+        "head": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/images-reuse4/arm64/tg_d3d_arm64.dll",
+        "sha256": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/umd-arm64-reuse4/result.json",
+        "sha256": "df3ad74c59a0fc39ee0bcd3764ec285533c6e9f32c1a08597a39cc2e7753530e"
+      },
+      "slot": "tg_d3d_arm64.dll",
+      "format": "COFF-ARM64",
+      "purpose": "Candidate only, not accepted/published; based on52bf. NVK/KMD unchanged."
+    },
+    "arm64ec": {
+      "abi": "arm64ec",
+      "source": {
+        "head": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/images-reuse4/arm64ec/tg_d3d_x64.dll",
+        "sha256": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/umd-arm64ec-reuse4/result.json",
+        "sha256": "cffd6adf8c5bfe096f8e485379657cbd7357cab044a74d39597a379c7d9dd439"
+      },
+      "slot": "tg_d3d_x64.dll",
+      "format": "COFF-ARM64EC",
+      "purpose": "Candidate only, not accepted/published; based on52bf. NVK/KMD unchanged."
+    },
+    "x86": {
+      "abi": "x86",
+      "source": {
+        "head": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+        "status": "",
+        "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "signed": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/images-reuse4/x86/TegraGpuD3DVk.dll",
+        "sha256": "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6"
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/umd-x86-reuse4/result.json",
+        "sha256": "e1a1b96dedfbb3fdce54a917357ad1575bdf4a22dae88ca149accdcf8b87a0e6"
+      },
+      "slot": "TegraGpuD3DVk.dll",
+      "format": "COFF-i386",
+      "purpose": "Candidate only, not accepted/published; based on52bf. NVK/KMD unchanged."
+    }
+  },
+  "cpu": {
+    "valid": true,
+    "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "boot": 123887,
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/reuse3-cpu-results.stdout",
+      "sha256": "139dcf60b5e8714ed0b6f6db4be07cf320376bb521b018f13a9d114e1d7286f5"
+    },
+    "cases": [
+      {
+        "abi": "arm64",
+        "done": true,
+        "exit": 0,
+        "pass_lines": 105,
+        "pacing": true,
+        "sync": true,
+        "reuse": true,
+        "limits": true
+      },
+      {
+        "abi": "arm64ec",
+        "done": true,
+        "exit": 0,
+        "pass_lines": 105,
+        "pacing": true,
+        "sync": true,
+        "reuse": true,
+        "limits": true
+      },
+      {
+        "abi": "x86",
+        "done": true,
+        "exit": 0,
+        "pass_lines": 105,
+        "pacing": true,
+        "sync": true,
+        "reuse": true,
+        "limits": true
+      }
+    ],
+    "gpu_candidate_deployed": false
+  },
+  "review": {
+    "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "base_publication": "272d7cf0fbc50ba9e75ee48893283465a0f81b25",
+    "reviewer": "same Codex session; no external agent per user goal",
+    "utc": "2026-11-30T11:33:30.771215+00:00",
+    "files": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tests/offer_contracts.cpp",
+        "sha256": "13cf81afaa1d9a242a3321f1caa6ce558696043f68875c0665ac241fe3f3f031"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d.h",
+        "sha256": "12caf14ba997d22b641a8a6ce71234008d324484262e7c7a84fe17d2920ef2e1"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_dxgi.cpp",
+        "sha256": "f823535f81406bb1d934ef67dfddd2112908ab431d12667711385e8e923943be"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_offer.cpp",
+        "sha256": "1a8d8b4616dd1fa3d70dbc7a5500ee6eeefa38d86488dd0521bcf36bbe685d79"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_resource.cpp",
+        "sha256": "392f58d4f0045ae0b39e55897ec6fb3094f8192c74d71aecd951614d5d45bd25"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_trace.h",
+        "sha256": "c71771b60f34579b0c098f08e061b4f51bbb2e8f6780f326cffa7d76b5302ad9"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-q26-resource-reuse-20261130/src/nouveau/tgd3d/tgd3d_upload.cpp",
+        "sha256": "85c1fcb803b83252a16781796b3593e783e2431654bda03fdb3c91e67abd9f9e"
+      }
+    ],
+    "scope": [
+      "Dynamic nonshared/nonopened/nonprimary buffer allocation only on existing private-allocation path. Otherresource kinds andlegacyallocation pathunchanged.",
+      "Reuse only per Resource/hRT owner, notcrossresource/globalBOsharing. Eligiblecachedbacking retains originalWDDM allocation andVkMemory.",
+      "Existing sequence_done andretire completiongates unchanged; active/pending slices cannot enteridlecache.",
+      "Destroy/fail/Offer/priority detach allrecordedowner generations, includingpending ones. Do notreevaluateeligibilityduringteardown.",
+      "Bounded64idle chunks and8MiBchargedsizeperDevice/32perResource; Trim destroysidlebacking.",
+      "Allocation/remap errors preserveoriginalerrorreporting; failedoptionalentry destroyedonce; currentactivebacking retained.",
+      "Perprocess A/B flag readonceperDevice; no globalsystemconfig.",
+      "KMD/NVK/callerVSync/optionalFPS/decode/snapshot/WFI/residencycompletion unchanged.",
+      "DDI ownership remains on existing serializedDevice callbacks; no cross-device cache or asynchronous worker."
+    ],
+    "host_validation": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-qualified.json",
+      "sha256": "faeb6e401604007a45367715bc00ac104822b737526de598e2febe0006f8677f"
+    },
+    "prior_failures": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-reuse1-failure.json",
+        "sha256": "ca07907f7ee96078732fe3a2242534e9f9418499b67407f8a1fea3d755e50d4c"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-first-failure.json",
+        "sha256": "1996f93c5a8159d9265f83c12d9d721fc37e1c66879213e2e8ff52019b9b1a84"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/cpu-second-failure.json",
+        "sha256": "fc5e6b49bec809a4cb9c313e3144817461db1969d28d9032d9c0802a1cda282f"
+      }
+    ],
+    "target_builds": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-umd-arm64-reuse4.json",
+        "sha256": "55dc2edeee14c692ef86540f6eada47a3c000cb6cf4ab98125e7473963e9a998"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-umd-arm64ec-reuse4.json",
+        "sha256": "7d97ed0fdaced0c265117d8a25b2f2eff43f575a9b939157ec1d762d5ed5bdc5"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/build-umd-x86-reuse4.json",
+        "sha256": "267fca65616e66ce975f18cc4e0a35ee02eadedd0268fdbca7a8ca2e0c593308"
+      }
+    ],
+    "hardware_pending": true,
+    "FPS_gain_pending": true
+  },
+  "seven_hardware_cases": {
+    "boot": 124068,
+    "commit": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "count": 7,
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/hardware-trial.zip",
+      "sha256": "f1be53e4fb1ee9eb178a0cc4c7b7f3d4c88921c7bbd7de2a98e40f97a427b377"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-trial/hardware.json",
+      "sha256": "87c0d165d1c7e604dc546432e69a8b78659c8beb26c02e0b1120e0749ec1c916"
+    },
+    "terminal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/terminal-trial.json",
+      "sha256": "d293c116ec3daab604d49cbd9ea008ddf1c0f3cdabd64b7770268a29dd3e006d"
+    }
+  },
+  "current_boot_hardware": {
+    "boot": 124428,
+    "commit": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+    "count": 4,
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+      "tg_nvk_x64.dll": "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+      "tg_d3d_arm64.dll": "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/hardware-qualification.zip",
+      "sha256": "c2f5ee8f8765c9cec87e5d7bc7918052d073c663902ca3e1e96c49d02867d113"
+    },
+    "raw": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-qualification/hardware.json",
+      "sha256": "36e7285ee0340aab8fb7cc039bd7c4155645f317266903a3c53e542249c2a0d9"
+    },
+    "terminal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/terminal-qualification.json",
+      "sha256": "094270eac11635cf3645676f505ff26d085705150d121327c6de87e5eda4edcf"
+    }
+  },
+  "abi": "Native ARM64 andEC implementations, x64/EC clients bothverified; privateI386 actualdynamicdata/drawing/exit. ExistingARM64Xforwarders unchanged. KMD/NVKunchanged."
+}

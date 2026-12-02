@@ -1,0 +1,62 @@
+{
+  "user_decision": "User explicitly authorized merge and daily baseline promotion after functional acceptance; no further FPS experiment. Historical opt-in admission decision is superseded, original evidence preserved.",
+  "program_scope": "Only identical live programs in the same device; full semantic comparison after hash; last reference removes cache index and follows existing completion retirement. No zero-reference resident cache.",
+  "synthetic_counts": [
+    {
+      "abi": "arm64",
+      "off": 30,
+      "on": 16,
+      "reuses": 14
+    },
+    {
+      "abi": "x64",
+      "off": 30,
+      "on": 16,
+      "reuses": 14
+    },
+    {
+      "abi": "arm64ec",
+      "off": 30,
+      "on": 16,
+      "reuses": 14
+    },
+    {
+      "abi": "x86",
+      "off": 5,
+      "on": 3,
+      "reuses": 2
+    }
+  ],
+  "game": {
+    "name": "LibreQuake Lite v0.09-beta / FTEQW D3D11",
+    "off_fps": [
+      32.4,
+      31.8
+    ],
+    "on_fps": [
+      31.8,
+      31.6
+    ],
+    "fps_gain_established": false,
+    "paired_trace_events_lost": 62514,
+    "zero_loss_pilot": {
+      "program_creates": 32,
+      "program_reuses": 28,
+      "last_refs": 32,
+      "retirements": 32
+    },
+    "pilot_receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-game/pilot-recovered-evidence.json",
+      "sha256": "c56504176dbece45d34782c766f5fdd0e02457ac669fae51204fe6ae9c317b86"
+    },
+    "paired_receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a-game/retry-1/analysis-paired.json",
+      "sha256": "15bde8b8bc624ea78cc9788ed45fa411ec1c18a3681bd6e8e7746186bae3f23d"
+    }
+  },
+  "scope_limit": "Fewer repeated program imports/uploads is established; broad game speedup is not. The paired trace is incomplete and is not used as a complete event-count proof.",
+  "existing_lifetime_cpu_hardware": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q22/a/admission-decision.json",
+    "sha256": "a3e8347af73986cecfb05f22a8dd3b30fdc4534120ce6ce0c1c7784ddcb4453e"
+  }
+}

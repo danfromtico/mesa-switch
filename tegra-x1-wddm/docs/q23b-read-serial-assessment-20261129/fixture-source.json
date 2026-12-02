@@ -1,0 +1,6 @@
+{
+  "source": "/Users/rujian/Documents/Codex/switch-gm20b-q23a-depth-blend-20261129/src/nouveau/tgd3d/tests/contracts.cpp",
+  "source_sha256": "d18be471d79c45e5b64c790ee0aecade77faba8293888aaba3f658c4090b669a",
+  "fixture_prefix_sha256": "b47b4d07ddba2a1de8202686cd95c5696427da0b2e5db9a6d9aee777c0843353",
+  "derivation": "Exact original fixture prefix, excluding its main. Renaming the original main removed C++ implicit return0 and caused compile failure; source and logs preserved. Production files untouched."
+}

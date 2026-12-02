@@ -1,0 +1,32 @@
+{
+  "reviewer": "same Codex session visual inspection",
+  "source": "07c0a6adb8407de7c64cbb3a4a3b79d132b67ce2",
+  "images": [
+    {
+      "file": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-ab/warmup-client.png",
+        "sha256": "37f8fcee1a2627841314c38893451fc89b27b23a238703504852d46a192726c3"
+      },
+      "mode": "reuse1",
+      "observed": "Expected3Dgame scene, texturedwalls/stairs/models, correctfullclient; firstABsamecandidate."
+    },
+    {
+      "file": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-r1/warmup-client.png",
+        "sha256": "a21b2d7bb319d8bb63f5d265f142909a428592925f381631a509fecf8940637f"
+      },
+      "mode": "reuse1",
+      "observed": "Loading/consoleimage only; correctly rendered, not standalone3Dscene proof."
+    },
+    {
+      "file": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q26/resource-reuse/observed-reuse-r2/warmup-client.png",
+        "sha256": "759c27329de787074697419031b3a58e96a081548563146e2fafbfad15090ef7"
+      },
+      "mode": "reuse0",
+      "observed": "Expected3Dgame scene, texturedwalls/stairs/models; valid offcontrol."
+    }
+  ],
+  "geometry_scene_proven_for_same_candidate_on_and_off": true,
+  "limits": "Noclaim thatr1loadingcapture itself shows3Dscene. Prioracceptedinput/resize semantics unchanged."
+}

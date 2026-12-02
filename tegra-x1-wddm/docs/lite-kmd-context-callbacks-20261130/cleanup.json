@@ -1,0 +1,12 @@
+{
+    "boot":  125246,
+    "archive_present":  false,
+    "removed_tasks":  2,
+    "permanent":  true,
+    "owned_tasks_remaining":  0,
+    "one_time":  false,
+    "stage_present":  false,
+    "account_cache_present":  true,
+    "gpu":  0,
+    "selected_core_present":  true
+}

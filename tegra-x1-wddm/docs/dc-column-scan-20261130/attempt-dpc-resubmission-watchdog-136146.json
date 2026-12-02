@@ -1,0 +1,49 @@
+{
+  "fault_id": "DPC-RESUBMISSION-DIAG-WATCHDOG-136146",
+  "utc": "2026-12-01T21:01:19.882079+00:00",
+  "source": "f55bb861f07cc173f3b92c1a00c2bffcc4f0080c",
+  "boot": 136146,
+  "candidate_components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "fc40bf616274a78088b985d4c21cab2069c8e9c511489ef09f42a1b209443bde",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+    "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+    "TegraGpuD3DVk.dll": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd",
+    "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+    "tg_d3d_arm64.dll": "dbe69b3784b52c03e88ddda76b93750cc68b14f89b6a707b5645ee9bcb4777bd"
+  },
+  "phase": "first WebGL launch; second not started",
+  "user_observation": [
+    "initial black/frozen image",
+    "subsequent photo and explicit blue screen confirmation"
+  ],
+  "stop_code": "DPC_WATCHDOG_VIOLATION",
+  "bugcheck": {
+    "code_hex": "0x133",
+    "parameter1": "0x0",
+    "parameter2": "0x501",
+    "parameter3": "0x500",
+    "parameter4": "0xfffff803fc719338",
+    "source": "visually transcribed from user photo; awaiting any available dump/event record"
+  },
+  "photo": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor3/trial/bugcheck-photo-original.jpg",
+    "sha256": "1d16f601da76ef9ba117ca1f6efb0fcf8b6ca4ba47071bfa56ec19a1f7fff189"
+  },
+  "user_confirmed_manual_power_cycle": true,
+  "live_trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor3/trial/browser-user-live.jsonl",
+    "sha256": "00d2bc81712dbc35536cb16f121bd9cf42f9414a3aeae8370bf150d02df409ff"
+  },
+  "trace_bytes": 7363897,
+  "trace_end_received": false,
+  "complete_resubmission_packets": 35,
+  "root_cause_confirmed": false,
+  "promoted": false,
+  "pushed": false,
+  "restoration_target": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "note": "Prelude differs from prior failed reuse run: this round went directly from startup identity checks to first WebGL, without the fourABI prelude. Missing trace tail is not proof that the last recorded work caused the bugcheck.",
+  "hardware_acceptance": false,
+  "scope": "Diagnostic input capture did not resolve watchdog; recovery pending."
+}

@@ -1,0 +1,9 @@
+{
+    "stage_present":  false,
+    "archive_present":  false,
+    "boot":  120366,
+    "code":  0,
+    "permanent":  true,
+    "once":  false,
+    "accepted_sha":  "b9bcbabc7ed0af439417fea969c801f4780a908e61de591dbdd86c31e27247a1"
+}

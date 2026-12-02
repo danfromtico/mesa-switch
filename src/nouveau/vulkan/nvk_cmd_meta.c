@@ -11,6 +11,7 @@
 #include "nvk_physical_device.h"
 
 #include "vk_format.h"
+#include "vk_internal_exts.h"
 
 #include "nv_push_cl9097.h"
 #include "nv_push_cl90c0.h"
@@ -71,6 +72,7 @@ struct nvk_meta_save_gfx {
    struct vk_sample_locations_state _dynamic_sl;
    struct vk_dynamic_graphics_state dynamic;
    struct nvk_shader *shaders[MESA_SHADER_MESH + 1];
+   VkShaderStageFlags pipeline_shader_stages;
    VkDeviceAddressRangeKHR vb0;
    struct nvk_descriptor_set_binding desc0;
    struct nvk_buffer_address desc0_set_addr;
@@ -81,6 +83,7 @@ struct nvk_meta_save_gfx {
 
 struct nvk_meta_save_compute {
    struct nvk_compute_state state;
+   VkShaderStageFlags pipeline_shader_stages;
 };
 
 union nvk_meta_save_generic {
@@ -123,6 +126,7 @@ nvk_meta_begin_gfx(struct nvk_cmd_buffer *cmd,
 
    STATIC_ASSERT(sizeof(cmd->state.gfx.shaders) == sizeof(save->shaders));
    memcpy(save->shaders, cmd->state.gfx.shaders, sizeof(save->shaders));
+   save->pipeline_shader_stages = cmd->vk.pipeline_shader_stages;
 
    save->vb0 = cmd->state.gfx.vb0;
 
@@ -199,6 +203,13 @@ nvk_meta_end_gfx(struct nvk_cmd_buffer *cmd,
       nvk_cmd_bind_graphics_shader(cmd, stage, save->shaders[stage]);
    }
 
+   /* Meta binds pipelines, even when the application uses shader objects.
+    * Restore the common runtime's binding provenance with the shaders;
+    * otherwise a later partial CmdBindShadersEXT unbinds every graphics
+    * stage as if the temporary meta pipeline were still bound.
+    */
+   cmd->vk.pipeline_shader_stages = save->pipeline_shader_stages;
+
    nvk_cmd_bind_vertex_buffer(cmd, 0, save->vb0);
 
    nvk_descriptor_state_set_root_array(cmd, desc, push, 0, sizeof(save->push),
@@ -219,6 +230,7 @@ nvk_meta_begin_compute(struct nvk_cmd_buffer *cmd,
 {
    assert(cmd->state.cs.descriptors.flush_root == NULL);
    save->state = cmd->state.cs;
+   save->pipeline_shader_stages = cmd->vk.pipeline_shader_stages;
    nvk_cmd_invalidate_compute_state(cmd);
 
    struct nv_push *p = nvk_cmd_buffer_push(cmd, 1);
@@ -234,6 +246,7 @@ nvk_meta_end_compute(struct nvk_cmd_buffer *cmd,
 
    nvk_descriptor_state_fini(cmd, &cmd->state.cs.descriptors);
    cmd->state.cs = save->state;
+   cmd->vk.pipeline_shader_stages = save->pipeline_shader_stages;
 }
 
 static void
@@ -287,7 +300,35 @@ nvk_CmdResolveImage2(VkCommandBuffer commandBuffer,
    struct nvk_meta_save_gfx save;
    nvk_meta_begin_gfx(cmd, &save);
 
-   vk_meta_resolve_image2(&cmd->vk, &dev->meta, pResolveImageInfo);
+#ifdef _WIN32
+   const struct nvk_resolve_format_info *typed =
+      vk_find_struct_const(pResolveImageInfo->pNext, NVK_RESOLVE_FORMAT_INFO_MESA);
+   if (typed) {
+      VK_FROM_HANDLE(vk_image, src, pResolveImageInfo->srcImage);
+      VK_FROM_HANDLE(vk_image, dst, pResolveImageInfo->dstImage);
+      const struct nvk_physical_device *pdev = nvk_device_physical(dev);
+      const VkFormat format = typed->format;
+      if (pdev->info.chipset != 0x12e || pdev->info.cls_eng3d != MAXWELL_B ||
+          src->base.device != &dev->vk || dst->base.device != &dev->vk ||
+          src->samples <= 1 || dst->samples != 1 ||
+          !vk_format_is_color(format) || vk_format_is_compressed(format) || vk_format_is_int(format) ||
+          vk_format_get_blocksize(src->format) != vk_format_get_blocksize(format) ||
+          vk_format_get_blocksize(dst->format) != vk_format_get_blocksize(format) ||
+          (src->format != format && !(src->create_flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)) ||
+          (dst->format != format && !(dst->create_flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT))) {
+         vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
+      } else {
+         vk_meta_resolve_image(&cmd->vk, &dev->meta,
+            src, format, pResolveImageInfo->srcImageLayout,
+            dst, format, pResolveImageInfo->dstImageLayout,
+            pResolveImageInfo->regionCount, pResolveImageInfo->pRegions,
+            VK_RESOLVE_MODE_AVERAGE_BIT, VK_RESOLVE_MODE_NONE);
+      }
+   } else
+#endif
+   {
+      vk_meta_resolve_image2(&cmd->vk, &dev->meta, pResolveImageInfo);
+   }
 
    nvk_meta_end_gfx(cmd, &save);
 }

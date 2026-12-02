@@ -1,0 +1,189 @@
+[
+  {
+    "build": "7d7fe7a EC + shared measurement",
+    "boot": 109623,
+    "scope": {
+      "filetime": [
+        134403664798815232,
+        134403665189569003
+      ],
+      "program": "system-arm64ec.exe, session 1, GM20B offscreen; category counts include desktop processes"
+    },
+    "counts": {
+      "17": 484,
+      "8": 165,
+      "6": 2805,
+      "16": 1620,
+      "30": 1106,
+      "11": 142,
+      "1": 74,
+      "2": 74,
+      "3": 74,
+      "33": 74,
+      "14": 740,
+      "7": 370,
+      "4": 74,
+      "15": 888,
+      "18": 441,
+      "13": 222,
+      "5": 74,
+      "36": 2
+    },
+    "invalid": 0,
+    "events_lost": 0,
+    "buffers_lost": 0,
+    "parser": "ProcessTrace=0 matched=9429 invalid=0 events_lost=0 buffers_lost=0 end_time=134403665190053022 buffers_written=31",
+    "key_records": [
+      {
+        "pid": 4132,
+        "process_start": 134403664814465457,
+        "begin_qpc": 2279876201,
+        "end_qpc": 2319134903,
+        "kind": "cold",
+        "choice": 0,
+        "group": 0,
+        "order": "000",
+        "idx": 0,
+        "lookup_ms": 0,
+        "remember_ms": 0.0,
+        "total_ms": 268.99699999999996,
+        "aliases": []
+      },
+      {
+        "pid": 2640,
+        "process_start": 134403665150308268,
+        "begin_qpc": 2925385032,
+        "end_qpc": 2933718188,
+        "kind": "cold",
+        "choice": 1,
+        "group": 7,
+        "order": "101",
+        "idx": 66,
+        "lookup_ms": 16.65671875,
+        "remember_ms": 0.010885416666666667,
+        "total_ms": 72.78,
+        "aliases": []
+      },
+      {
+        "pid": 6624,
+        "process_start": 134403665182061459,
+        "begin_qpc": 2986340730,
+        "end_qpc": 2992669782,
+        "kind": "warm",
+        "choice": 1,
+        "group": -1,
+        "order": "warm",
+        "idx": 73,
+        "lookup_ms": 1.13640625,
+        "remember_ms": 0.0,
+        "total_ms": 11.783999999999999,
+        "aliases": [
+          0,
+          2
+        ]
+      }
+    ],
+    "events": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/cold.jsonl",
+      "sha256": "69c6577421bad9eaf652110a5700eb1803fab793cd726100bf5674b90be41a31"
+    },
+    "etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/cold.etl",
+      "sha256": "6942726e47770c095f363bd73512970d4a97216ec9fb5d166e68629beffe8902"
+    }
+  },
+  {
+    "build": "same diagnostics + retained genuine-miss hunk",
+    "boot": 109800,
+    "scope": {
+      "filetime": [
+        134403670058514208,
+        134403670498461252
+      ],
+      "program": "system-arm64ec.exe, session 1, GM20B offscreen; category counts include desktop processes"
+    },
+    "counts": {
+      "16": 1788,
+      "30": 1188,
+      "11": 163,
+      "6": 2930,
+      "17": 478,
+      "8": 165,
+      "1": 74,
+      "2": 74,
+      "3": 74,
+      "33": 74,
+      "14": 740,
+      "7": 370,
+      "4": 74,
+      "15": 888,
+      "18": 441,
+      "13": 222,
+      "5": 74,
+      "20": 2,
+      "36": 2
+    },
+    "invalid": 0,
+    "events_lost": 0,
+    "buffers_lost": 0,
+    "parser": "ProcessTrace=0 matched=9821 invalid=0 events_lost=0 buffers_lost=0 end_time=134403670499697546 buffers_written=31",
+    "key_records": [
+      {
+        "pid": 7536,
+        "process_start": 134403670074921094,
+        "begin_qpc": 2163709483,
+        "end_qpc": 2196560872,
+        "kind": "cold",
+        "choice": 0,
+        "group": 0,
+        "order": "000",
+        "idx": 0,
+        "lookup_ms": 0,
+        "remember_ms": 0.0,
+        "total_ms": 231.428,
+        "aliases": []
+      },
+      {
+        "pid": 7560,
+        "process_start": 134403670335325803,
+        "begin_qpc": 2663886420,
+        "end_qpc": 2671929112,
+        "kind": "cold",
+        "choice": 1,
+        "group": 4,
+        "order": "010",
+        "idx": 37,
+        "lookup_ms": 43.29911458333333,
+        "remember_ms": 0.009947916666666667,
+        "total_ms": 80.86099999999999,
+        "aliases": []
+      },
+      {
+        "pid": 5276,
+        "process_start": 134403670489891535,
+        "begin_qpc": 2960621680,
+        "end_qpc": 2968190519,
+        "kind": "warm",
+        "choice": 1,
+        "group": -1,
+        "order": "warm",
+        "idx": 73,
+        "lookup_ms": 1.3800520833333332,
+        "remember_ms": 0.0,
+        "total_ms": 16.651,
+        "aliases": [
+          0,
+          2
+        ]
+      }
+    ],
+    "events": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/miss-fix/cold.jsonl",
+      "sha256": "d3d12894eb751823cd91af8a9afa73c1c678586a7bbcf3cc7eb49dec779c3c50"
+    },
+    "etl": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q8/miss-fix/cold.etl",
+      "sha256": "40b02a8451915dd69872dc9aa4c61aacacbbff389b47d1ac72b8c54e12de8cb8"
+    }
+  }
+]

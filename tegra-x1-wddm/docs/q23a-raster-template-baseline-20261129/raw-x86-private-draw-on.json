@@ -1,0 +1,34 @@
+{
+    "name":  "x86-private-draw-on",
+    "abi":  "x86",
+    "pid":  2184,
+    "birth":  134404647507081916,
+    "finished":  true,
+    "exit":  0,
+    "identity":  true,
+    "output_ok":  true,
+    "gpu":  0,
+    "boot":  119998,
+    "desktop":  {
+                    "dwm":  [
+                                1424
+                            ],
+                    "explorer":  [
+                                     5592
+                                 ]
+                },
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\TegraGpuD3DVk.dll":  "0e8306ff26a74c6bd52864883d9f4906a3711ae51edba1b8149b41390bda9164",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\libvulkan_nouveau.dll":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\TegraGpuD3DVk.dll":  "0e8306ff26a74c6bd52864883d9f4906a3711ae51edba1b8149b41390bda9164",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\raster-template-d17b5c725e7b\\replacement\\x86\\libvulkan_nouveau.dll":  "2d0f4bdae7cb555456642c7d6228ea65b73421a132107ea7773e1286a5bd9094"
+               },
+    "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ23ARaster-20261129\\interop\\private-draw-v3.exe",
+    "exe_sha":  "3e4d2ff106ed10e0a1506915f233dc53747508aa38f8750fa20e79ecb38e8ba5",
+    "checks":  [
+                   "verified pixels 16/16",
+                   "kernel-adapter-close 00000000"
+               ]
+}

@@ -1,0 +1,23 @@
+{
+  "production_blocks": [
+    {
+      "file": "src/nouveau/vulkan/nvk_cmd_draw.c",
+      "original_candidate_sha256": "52773b37bfa985cee8a2c84f08fc8dccd33d95442cbb869e96ffd4b7aa5197de",
+      "integrated_sha256": "52773b37bfa985cee8a2c84f08fc8dccd33d95442cbb869e96ffd4b7aa5197de",
+      "identical": true
+    },
+    {
+      "file": "src/nouveau/vulkan/nvk_cmd_meta.c",
+      "original_candidate_sha256": "7104c18fe34eeb40852635ba0f63243001fac50b727e80a77c926e87952fb663",
+      "integrated_sha256": "7104c18fe34eeb40852635ba0f63243001fac50b727e80a77c926e87952fb663",
+      "identical": true
+    },
+    {
+      "file": "src/vulkan/util/vk_internal_exts.h",
+      "original_candidate_sha256": "c707c36ba2a2d4a69aa94950b9cdd356556107d306ced6a058c13f6be040e260",
+      "integrated_sha256": "c707c36ba2a2d4a69aa94950b9cdd356556107d306ced6a058c13f6be040e260",
+      "identical": true
+    }
+  ],
+  "scope": "Previously passed NVK low-level TIR/resolve CPU controls are retained for identical implementation files. All three integrated NVK targets were rebuilt, and each actual ABI still needs this round hardware validation. No use of prior GPU result as current binary acceptance."
+}

@@ -1,0 +1,396 @@
+{
+  "abi": "arm64",
+  "baseline_source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-control-v2.cpp",
+    "sha256": "ae86eb88336f6c9cc02f20191fa0546287011255cd244812d82048ae92a44546"
+  },
+  "binary": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-arm64-v2.exe",
+    "sha256": "4c7e5ee86c8c6d1ff645b0a0b40c9ac40e426b11ddf08c6d81ecf888fd8bfa6e"
+  },
+  "compile": [
+    "/Users/rujian/.local/share/mesa-switch-woa-build/toolchain/llvm-mingw-20261104-ucrt-macos-universal/bin/aarch64-w64-mingw32-clang++",
+    "-Isrc/nouveau/tgd3d/tests/tgd3d-contracts.exe.p",
+    "-Isrc/nouveau/tgd3d/tests",
+    "-I../../../../../../switch-gm20b-q23a-depth-blend-20261129/src/nouveau/tgd3d/tests",
+    "-Iinclude",
+    "-I../../../../../../switch-gm20b-q23a-depth-blend-20261129/include",
+    "-Isrc",
+    "-I../../../../../../switch-gm20b-q23a-depth-blend-20261129/src",
+    "-I../../../../../../switch-gm20b-q23a-depth-blend-20261129/include/winddk",
+    "-Isrc/nouveau/tgd3d",
+    "-I../../../../../../switch-gm20b-q23a-depth-blend-20261129/src/nouveau/tgd3d",
+    "-Isubprojects/dxbc-spirv",
+    "-I../../../../../../switch-gm20b-q23a-depth-blend-20261129/subprojects/dxbc-spirv",
+    "-Isrc/util",
+    "-Isrc/util/format",
+    "-I/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/umd/cache-umd-native/headers",
+    "-fdiagnostics-color=always",
+    "-DNDEBUG",
+    "-D_FILE_OFFSET_BITS=64",
+    "-Wall",
+    "-Winvalid-pch",
+    "-std=c++17",
+    "-O3",
+    "-D__STDC_CONSTANT_MACROS",
+    "-D__STDC_FORMAT_MACROS",
+    "-D__STDC_LIMIT_MACROS",
+    "-DPACKAGE_VERSION=\"26.2.4\"",
+    "-DPACKAGE_BUGREPORT=\"https://gitlab.freedesktop.org/mesa/mesa/-/issues\"",
+    "-DHAVE_OPENGL=0",
+    "-DHAVE_OPENGL_ES_1=0",
+    "-DHAVE_OPENGL_ES_2=0",
+    "-DMESA_SYSTEM_HAS_KMS_DRM=0",
+    "-DVIDEO_CODEC_VC1DEC=0",
+    "-DVIDEO_CODEC_H264DEC=0",
+    "-DVIDEO_CODEC_H264ENC=0",
+    "-DVIDEO_CODEC_H265DEC=0",
+    "-DVIDEO_CODEC_H265ENC=0",
+    "-DVIDEO_CODEC_AV1DEC=0",
+    "-DVIDEO_CODEC_AV1ENC=0",
+    "-DVIDEO_CODEC_VP9DEC=0",
+    "-DVIDEO_CODEC_MPEG12DEC=0",
+    "-DVIDEO_CODEC_JPEGDEC=0",
+    "-DHAVE_WINDOWS_PLATFORM",
+    "-DUSE_LIBGLVND=0",
+    "-DGLAPI_EXPORT_PROTO_ENTRY_POINTS=1",
+    "-DALLOW_KCMP",
+    "-DMESA_DEBUG=0",
+    "-DENABLE_SHADER_CACHE",
+    "-DHAVE___BUILTIN_BSWAP32",
+    "-DHAVE___BUILTIN_BSWAP64",
+    "-DHAVE___BUILTIN_CLZ",
+    "-DHAVE___BUILTIN_CLZLL",
+    "-DHAVE___BUILTIN_CTZ",
+    "-DHAVE___BUILTIN_EXPECT",
+    "-DHAVE___BUILTIN_FFS",
+    "-DHAVE___BUILTIN_FFSLL",
+    "-DHAVE___BUILTIN_POPCOUNT",
+    "-DHAVE___BUILTIN_POPCOUNTLL",
+    "-DHAVE___BUILTIN_UNREACHABLE",
+    "-DHAVE___BUILTIN_TYPES_COMPATIBLE_P",
+    "-DHAVE___BUILTIN_ADD_OVERFLOW",
+    "-DHAVE_FUNC_ATTRIBUTE_CONST",
+    "-DHAVE_FUNC_ATTRIBUTE_FLATTEN",
+    "-DHAVE_FUNC_ATTRIBUTE_MALLOC",
+    "-DHAVE_FUNC_ATTRIBUTE_PURE",
+    "-DHAVE_FUNC_ATTRIBUTE_UNUSED",
+    "-DHAVE_FUNC_ATTRIBUTE_WARN_UNUSED_RESULT",
+    "-DHAVE_FUNC_ATTRIBUTE_WEAK",
+    "-DHAVE_FUNC_ATTRIBUTE_FORMAT",
+    "-DHAVE_FUNC_ATTRIBUTE_PACKED",
+    "-DHAVE_FUNC_ATTRIBUTE_RETURNS_NONNULL",
+    "-DHAVE_FUNC_ATTRIBUTE_ALIAS",
+    "-DHAVE_FUNC_ATTRIBUTE_NORETURN",
+    "-DHAVE_FUNC_ATTRIBUTE_COLD",
+    "-DHAVE_FUNC_ATTRIBUTE_VISIBILITY",
+    "-DHAVE_UINT128",
+    "-D_WIN32_WINNT=0x0A00",
+    "-DWINVER=0x0A00",
+    "-D_GNU_SOURCE",
+    "-DUSE_GCC_ATOMIC_BUILTINS",
+    "-DHAS_SCHED_H",
+    "-DHAVE_ENDIAN_H",
+    "-DHAVE_CET_H",
+    "-DHAVE_STRTOF",
+    "-DHAVE_STRTOK_R",
+    "-DHAVE_QSORT_S",
+    "-DHAVE_STRUCT_TIMESPEC",
+    "-DWIN32_LEAN_AND_MEAN",
+    "-DDRAW_LLVM_AVAILABLE=0",
+    "-DAMD_LLVM_AVAILABLE=0",
+    "-DGALLIVM_USE_ORCJIT=0",
+    "-DTHREAD_SANITIZER=0",
+    "-DHAVE_RENDERDOC_INTEGRATION=0",
+    "-Werror=return-type",
+    "-Werror=empty-body",
+    "-Wmisleading-indentation",
+    "-Wno-non-virtual-dtor",
+    "-Wno-missing-field-initializers",
+    "-Wno-format-truncation",
+    "-fno-math-errno",
+    "-fno-trapping-math",
+    "-Qunused-arguments",
+    "-Wno-unknown-pragmas",
+    "-Wno-microsoft-enum-value",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-Wno-unused-variable",
+    "-Wno-unused-but-set-variable",
+    "-DXXH_FORCE_ALIGN_CHECK=0",
+    "-DXXH_FORCE_MEMORY_ACCESS=0",
+    "-DDXBC_SPV_ENABLE_SM5",
+    "-DDXBC_SPV_ENABLE_SPIRV",
+    "-DNOMINMAX",
+    "-MD",
+    "-MQ",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-arm64-v2.obj",
+    "-MF",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-arm64-v2.obj.d",
+    "-o",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-arm64-v2.obj",
+    "-c",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-control-v2.cpp"
+  ],
+  "link": [
+    "/Users/rujian/.local/share/mesa-switch-woa-build/toolchain/llvm-mingw-20261104-ucrt-macos-universal/bin/aarch64-w64-mingw32-clang++",
+    "-o",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-arm64-v2.exe",
+    "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-arm64-v2.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/runtime_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/runtime_queue_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/resource_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/shader_cache_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/program_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/ddi11_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/device_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/offer_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/overlap_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/video_contracts.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_blit.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_clear.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_cmd.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_compute.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_ddi11.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_device.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_draw.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_dxgi.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_entry.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_device.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_draw.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_texture.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_format.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_offer.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_query.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_resource.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_runtime.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_runtime_queue.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_shader.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_shader_cache.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_state.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_trace.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_upload.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_vk.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_csc.c.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_h264_map.c.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_video.cpp.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._.._nvdec_nvdec_sha256.c.obj",
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._.._vulkan_nvkmd_windows_nvdec_native.c.obj",
+    "-Wl,-O1",
+    "-Wl,--nxcompat",
+    "-Wl,--dynamicbase",
+    "-static-libgcc",
+    "-static-libstdc++",
+    "-static",
+    "-Wl,--start-group",
+    "subprojects/dxbc-spirv/libdxbc_spv.a",
+    "src/util/libmesa_util.a",
+    "src/util/libmesa_util_simd.a",
+    "src/util/blake3/libblake3.a",
+    "src/c11/impl/libmesa_util_c11.a",
+    "-static",
+    "-static-libgcc",
+    "-static-libstdc++",
+    "-lm",
+    "-lsynchronization",
+    "-lshell32",
+    "-ladvapi32",
+    "-lgdi32",
+    "-lsynchronization",
+    "-lshell32",
+    "-Wl,--subsystem,console",
+    "-lkernel32",
+    "-luser32",
+    "-lwinspool",
+    "-lole32",
+    "-loleaut32",
+    "-luuid",
+    "-lcomdlg32",
+    "-Wl,--end-group"
+  ],
+  "reused_baseline_contract_objects": {
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/runtime_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/runtime_contracts.cpp.obj",
+      "sha256": "25c22d392f57edc6b78faf568dacb4fa66f058f074b94f26dc77f090cd43e110"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/runtime_queue_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/runtime_queue_contracts.cpp.obj",
+      "sha256": "52170d30843e1c705caacc13c19805c443d3c86ed8ac6bec1cd50b4975ea46df"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/resource_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/resource_contracts.cpp.obj",
+      "sha256": "27c14e12037272004b52ec70c15e8fdc932585a7a6f028c457ae04edbe675124"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/shader_cache_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/shader_cache_contracts.cpp.obj",
+      "sha256": "97d408992f3ec23580601783934702565e3d0b4f7f5b5114f8acac737e861c4c"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/program_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/program_contracts.cpp.obj",
+      "sha256": "8eb196381826f5d010aa087b0d517ea5c060b21838a15d9351d8be24d3205882"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/ddi11_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/ddi11_contracts.cpp.obj",
+      "sha256": "6ff337e58d618a4227bb4f95b4e68f0f4b2a87fe6169b7b7f5ced873998d9593"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/device_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/device_contracts.cpp.obj",
+      "sha256": "d62367cbb4e1b0e10cea98f07046ea1aad44813349a1a8813f6fb52cbcdc6a00"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/offer_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/offer_contracts.cpp.obj",
+      "sha256": "b398df57d124d800bf1b5c20a1c4a24797ed30b231d78331e00e6cac34cba5ee"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/overlap_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/overlap_contracts.cpp.obj",
+      "sha256": "6621285d8bd8646ed896767eb198fa2a6f4bc6476786f60e67955045c09b42db"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/video_contracts.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/video_contracts.cpp.obj",
+      "sha256": "7c0f964e363030c16fcbea86fdda6f6955aa3a7842df81e6212240d9e211dd2e"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_blit.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_blit.cpp.obj",
+      "sha256": "6023c9660b01e3a641b0236df57e6fea758d805e43d21f190caa5288bf7fd1ef"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_clear.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_clear.cpp.obj",
+      "sha256": "4d2c147e72ededfad25bfbf68d5d0da4a6eca7d3a1ac7fbd32db619522a635a6"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_cmd.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_cmd.cpp.obj",
+      "sha256": "54d963440564c0f54643bac90cafac0c6911899f8d9812ee8d7084fbcb3a575f"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_compute.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_compute.cpp.obj",
+      "sha256": "6275ec52488ac66e974962803e168668acb717021401e998be1fde1955d8703d"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_ddi11.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_ddi11.cpp.obj",
+      "sha256": "12bd40c30c548831cc120c07f470c8714b843050b9d63dd9329fbf672de4037d"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_device.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_device.cpp.obj",
+      "sha256": "5403104c96c9e46feb0e2120f24331f52202fa5923376e9e18b008ef99c700f9"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_draw.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_draw.cpp.obj",
+      "sha256": "2d7eaa0a5cd3b7c54e04425ad4c9dd1c2f30cc8fd50d6e490e615e487ba320c1"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_dxgi.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_dxgi.cpp.obj",
+      "sha256": "1a6a3a7fe17b459a0f4f7a1112d30922c0c88349f72e9a0633eed9e9b710ef04"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_entry.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_entry.cpp.obj",
+      "sha256": "9e5cbb15f7463fc6607401e19cd84a95a19a84b489e19957c4906a90179261db"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9.cpp.obj",
+      "sha256": "5b7dbd4cb874c65bae4b2a267e3d5db505775679e848514b363353a209cc2956"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_device.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_device.cpp.obj",
+      "sha256": "5feb0322988741b5977fbb792f3f2793d2e2856ddd71ba2fc25c6b30f9f95908"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_draw.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_draw.cpp.obj",
+      "sha256": "800f1271a57ab6e2c8c263a8b1c2ce5710285045b5c12991d3148d3e081876d6"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_texture.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_legacy9_texture.cpp.obj",
+      "sha256": "75c7ae55e86dceefbf760e6b647a7f84fa9bc8692c87b20fa10f1dc6e5895440"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_format.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_format.cpp.obj",
+      "sha256": "baf23c4da643bddac009bb0a57427ce5aeef817aae02c4d4c36bd967bc2f0df9"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_offer.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_offer.cpp.obj",
+      "sha256": "aacc2b2a521b20d8e5bf15746cc8b7fe37b1915ac926f7b081782af4b7ce9fa3"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_query.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_query.cpp.obj",
+      "sha256": "b6d1f8bfa79f0596c53735d33214086708f71499a2a7b215faac7999f8229759"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_resource.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_resource.cpp.obj",
+      "sha256": "a869a10640dbb6123b442d2b2719f6757242409e0b78eac9392befca2e21d5b5"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_runtime.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_runtime.cpp.obj",
+      "sha256": "8b8b834380016c1fe6350bb43d822e220430c247033c71f1800965d59d3e4a01"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_runtime_queue.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_runtime_queue.cpp.obj",
+      "sha256": "1bd2bb1b549b44791843090df8490f4a01bb6f08c3c2d16b407c99e91ec1cb06"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_shader.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_shader.cpp.obj",
+      "sha256": "a53c8e9948329c61854b177481d60466b6a39e3285a7cd92da350c30610dff00"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_shader_cache.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_shader_cache.cpp.obj",
+      "sha256": "a6d33431a30e18a9b3de5dad8ae05bda0fab3b2df151d72d2ac816ea6d98ed0c"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_state.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_state.cpp.obj",
+      "sha256": "7a4a62bc4db12849f2a8a98e9bf2a0fac3d94db254df2a42079057ed282d2dad"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_trace.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_trace.cpp.obj",
+      "sha256": "973ebdb743f3a267d779f410ec47bea67d40f7aec11226d78823a64228ae2e4a"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_upload.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_upload.cpp.obj",
+      "sha256": "733ec221e33248c49224ce66d5b225e7b52a290c84965a520c0dc50790444c51"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_vk.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_vk.cpp.obj",
+      "sha256": "76390907b85e3d0529da2ea175b552fb244b83f3d5002890b6715d30d0385097"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_csc.c.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_csc.c.obj",
+      "sha256": "82b2854e6a3cab715122f73304dba3f00038b517cd3dcb730c482886f5d0b340"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_h264_map.c.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_h264_map.c.obj",
+      "sha256": "e78ded7839adb272070e72fbe96fd5f2afeed795a68d2d315ad0c6497b66da13"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_video.cpp.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._tgd3d_video.cpp.obj",
+      "sha256": "bf3b0c33c38915133ff928abb1db578b72c6e42bafaec599ed9e970a52b53fa6"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._.._nvdec_nvdec_sha256.c.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._.._nvdec_nvdec_sha256.c.obj",
+      "sha256": "c20501a94c8c04cedf224bfaa4a2770e27df0f2b7ccbd835977835174b5636a8"
+    },
+    "src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._.._vulkan_nvkmd_windows_nvdec_native.c.obj": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/nouveau/tgd3d/tests/tgd3d-contracts.exe.p/.._.._vulkan_nvkmd_windows_nvdec_native.c.obj",
+      "sha256": "b78b5cabfc6c4551820ad646516a7fc8d999fd215544af4419e1f6e27ae1eeac"
+    },
+    "subprojects/dxbc-spirv/libdxbc_spv.a": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/subprojects/dxbc-spirv/libdxbc_spv.a",
+      "sha256": "40ab850f05c75c5cee0403b074d1d84156df8555e5e3132fe586b6c06ac32ec0"
+    },
+    "src/util/libmesa_util.a": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/util/libmesa_util.a",
+      "sha256": "77cc3f92231219c1f023628e073eee0416569b47a64db57e0f04709bb115e603"
+    },
+    "src/util/libmesa_util_simd.a": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/util/libmesa_util_simd.a",
+      "sha256": "edb85c99702a99c9d4ab957bcb3df06e3998e3dc1bbe23b52324d538c87ff224"
+    },
+    "src/util/blake3/libblake3.a": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/util/blake3/libblake3.a",
+      "sha256": "f79e023fc065b885219babe2454d90f928d6048157706c3c360043ee656cb61d"
+    },
+    "src/c11/impl/libmesa_util_c11.a": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/a-depthblend/umd-arm64-initial/build/src/c11/impl/libmesa_util_c11.a",
+      "sha256": "997f982d60d6bd5c64b2034db5d8a70bc8cec9c1bc474e3f25bf1f2bb6a3187c"
+    }
+  },
+  "production_sources_modified": false
+}

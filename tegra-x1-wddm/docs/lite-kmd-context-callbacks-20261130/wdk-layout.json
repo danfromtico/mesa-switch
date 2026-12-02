@@ -1,0 +1,30 @@
+{
+  "kit": "10.0.26100.0",
+  "interface": "WDDM2_6",
+  "target": "aarch64-pc-windows-msvc",
+  "byte_offsets": {
+    "Size": 0,
+    "Version": 4,
+    "DeviceHandle": 8,
+    "DxgkCbGetDeviceInformation": 24,
+    "DxgkCbMapMemory": 40,
+    "DxgkCbQueueDpc": 48,
+    "DxgkCbSynchronizeExecution": 72,
+    "DxgkCbUnmapMemory": 80,
+    "DxgkCbNotifyInterrupt": 128,
+    "DxgkCbNotifyDpc": 136,
+    "DxgkCbQueryVidPnInterface": 144,
+    "DxgkCbAcquirePostDisplayOwnership": 216,
+    "DxgkCbReserveGpuVirtualAddressRange": 280,
+    "DxgkCbAcquireHandleData": 288,
+    "DxgkCbReleaseHandleData": 296,
+    "DxgkCbAllocateContiguousMemory": 368,
+    "DxgkCbFreeContiguousMemory": 376,
+    "DxgkCbAllocatePagesForMdl": 384,
+    "DxgkCbReportDiagnostic": 448,
+    "DxgkCbSignalEvent": 456,
+    "DxgkCbSaveMemoryForHotUpdate": 472
+  },
+  "required_bytes": 384,
+  "full_bytes": 480
+}

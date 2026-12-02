@@ -1,0 +1,23 @@
+pixels depth-less 16/16
+pixels readonly-depth 16/16
+pixels stencil-reference 16/16
+pixels readonly-stencil 16/16
+pixels stencil-masks 16/16
+pixels front-stencil 16/16
+pixels back-stencil 16/16
+pixels alpha-blend 16/16
+pixels blend-factor 16/16
+pixels write-mask 16/16
+pixels dual-source-on 16/16
+pixels dual-source-null 16/16
+pixels dual-source-ordinary 16/16
+pixels dual-source-rebound 16/16
+pixels mrt-fallback 16/16
+pixels logic-xor-0 16/16
+pixels logic-xor-1 16/16
+pixels clear-state 16/16
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\state-templates-8a1b363cb564\app\TegraGpuD3DVk.dll
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\state-templates-8a1b363cb564\app\libvulkan_nouveau.dll
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\state-templates-8a1b363cb564\app\tg_d3d_arm64.DLL
+loaded C:\ProgramData\SwitchWOA\GpuUpdate\state-templates-8a1b363cb564\app\tg_nvk_arm64.DLL
+depth-stencil blend templates 18 pixel oracles normal cleanup

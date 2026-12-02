@@ -1,0 +1,12 @@
+{
+  "production_source": "8fcde6a4d32262180b479c9497740702b33e3314",
+  "full_target": "implementation/kmd-rgba-8fcde6a4/result.json",
+  "control_count": 14,
+  "passed": 14,
+  "thirteen_unaffected_controls": "kmd-cpu-result.json",
+  "corrected_context_control": "kmd-context-fixed-qualified.json",
+  "fixture_fix": "context-control-fix.json",
+  "original_failure_preserved": true,
+  "kernel_binary_unchanged_by_fixture_fix": true,
+  "hardware_rendering": "not yet tested"
+}

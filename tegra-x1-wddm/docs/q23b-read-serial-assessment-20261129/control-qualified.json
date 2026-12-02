@@ -1,0 +1,31 @@
+{
+  "baseline_source": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "boot": 120366,
+  "controls": {
+    "arm64": {
+      "exit": 0,
+      "done": true,
+      "passes": 7,
+      "stderr": ""
+    },
+    "arm64ec": {
+      "exit": 0,
+      "done": true,
+      "passes": 7,
+      "stderr": ""
+    },
+    "x86": {
+      "exit": 0,
+      "done": true,
+      "passes": 7,
+      "stderr": ""
+    }
+  },
+  "raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/windows-read-serial-v2.stdout",
+    "sha256": "eaa060102784fc09210361fec219ecfec63c9ce858f43a94befaecc9d729e64c"
+  },
+  "components_changed": false,
+  "no_gpu_driver_opened": true,
+  "count_scope": "Actual baseline command functions with fake Vulkan/WDDM callbacks; not real GPU barrier timing."
+}

@@ -1,0 +1,34 @@
+{
+  "decision": "done",
+  "date": "2026-11-28",
+  "scope": "Private x86 D3D11 hardware draw and normal exit; registration and FPS are outside this observation.",
+  "registered_wow": {
+    "value": "UserModeDriverNameWow",
+    "observed": null,
+    "inf": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback/package/package/tegragpurender.inf",
+      "sha256": "37cc85db5530e688c2148072ac2ca30817931d46db60585e274b68c51504c8c0"
+    },
+    "rollback_registry": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/delivery-20261128/rollback-inventory.stdout",
+      "sha256": "86aa37b5b3fb59e492b7bd47c16f9c3e56c68211917a1e64b4ca63a0e19ab046"
+    }
+  },
+  "ordinary_d3d11": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/x86-runtime-paths.json",
+    "sha256": "060dc9695ede78f8f265b80c01dce2708e2de869ed42d836c642161d1cbb5aa9"
+  },
+  "original_entry": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q10/entry-and-fixture.json",
+    "sha256": "f72f3083f1390d37632dce7daacd10ba6960656a31e43a3aae90851120f2e3cb"
+  },
+  "private_draw_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/hardware-results.json",
+    "sha256": "c011dcedc8df2869f47f7cbab82d10642aa6b0b43f67881757338c4dbcd807d7"
+  },
+  "restore_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-fastpath/tegra-x1-wddm/docs/gm20b-q10-private-x86-20261128/cleanup.json",
+    "sha256": "95f9d7f96e19d5f5d655df92a0b60b77da32f499e826756cc8c83e946e841a65"
+  },
+  "next": "Q4"
+}

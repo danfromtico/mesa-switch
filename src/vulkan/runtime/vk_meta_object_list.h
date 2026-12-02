@@ -7,6 +7,8 @@
 #ifndef VK_META_OBJECT_LIST_H
 #define VK_META_OBJECT_LIST_H
 
+#include <stdbool.h>
+
 #include "vk_object.h"
 
 #include "util/u_dynarray.h"
@@ -23,19 +25,25 @@ void vk_meta_object_list_reset(struct vk_device *device,
 void vk_meta_object_list_finish(struct vk_device *device,
                                 struct vk_meta_object_list *mol);
 
-static inline void
+static inline bool
 vk_meta_object_list_add_obj(struct vk_meta_object_list *mol,
                             struct vk_object_base *obj)
 {
-   util_dynarray_append(&mol->arr, obj);
+   struct vk_object_base **slot =
+      (struct vk_object_base **)util_dynarray_grow(&mol->arr,
+                                                   struct vk_object_base *, 1);
+   if (slot == NULL)
+      return false;
+   *slot = obj;
+   return true;
 }
 
-static inline void
+static inline bool
 vk_meta_object_list_add_handle(struct vk_meta_object_list *mol,
                                VkObjectType obj_type,
                                uint64_t handle)
 {
-   vk_meta_object_list_add_obj(mol,
+   return vk_meta_object_list_add_obj(mol,
       vk_object_base_from_u64_handle(handle, obj_type));
 }
 

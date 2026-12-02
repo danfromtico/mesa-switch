@@ -1,0 +1,12 @@
+{
+  "failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/staged-candidate.stderr",
+    "sha256": "9c75fae1996fb997f1baa864d5bf518657e0040c866afcbb67fcd6715c62af4b"
+  },
+  "cause": "The root tools ACL helper targets the legacy TegraGpuD3D.dll package; the current tgd3d-trial helper targets TegraGpuD3DVk.dll. Original failure stopped before ACL changes.",
+  "resolved": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q27/integrated-lite/finish-staged-candidate.stdout",
+    "sha256": "a4856fc35b30921fcb2793c37048a0ab00e0430c3356cdc949705b148e27715f"
+  },
+  "driver_selection_unchanged": true
+}

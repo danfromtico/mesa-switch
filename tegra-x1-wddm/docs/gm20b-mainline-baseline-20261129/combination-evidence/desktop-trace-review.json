@@ -1,0 +1,21 @@
+{
+  "matched": 4638,
+  "by_image": {
+    "dwm.exe": 3164,
+    "Explorer.EXE": 574,
+    "stage-probe-arm64.exe": 218,
+    "stage-probe-x64.exe": 218,
+    "stage-probe-arm64ec.exe": 218,
+    "system-arm64.exe": 82,
+    "system-x64.exe": 82,
+    "system-arm64ec.exe": 82
+  },
+  "trace_health": {
+    "done": true,
+    "info": "ProcessTrace=0 matched=4638 invalid=0 events_lost=0 buffers_lost=0 end_time=134404449074548177 buffers_written=16\r\n",
+    "exit": 0
+  },
+  "pending_entry_markers": 1016,
+  "actual_error_events": [],
+  "classification": "0x8000000a is E_PENDING, explicitly emitted for entry/phase/wait markers by tgd3d; no error/resource-failure events or other failing HRESULTs were observed. This is not a claim that 1016 operations failed."
+}

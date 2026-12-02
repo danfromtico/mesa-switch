@@ -1,0 +1,441 @@
+{
+    "start":  {
+                  "utc":  "2026-11-30T12:06:11.3047520Z",
+                  "boot":  124428,
+                  "code":  0,
+                  "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                  "inf":  "oem1.inf",
+                  "uptime":  0,
+                  "startGate":  0,
+                  "persistent":  false,
+                  "oneTime":  true,
+                  "token":  0,
+                  "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\nvk_windows_icd.json",
+                  "modules":  [
+                                  {
+                                      "pid":  1440,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:02:15.3656938Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  1440,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:02:15.3656938Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                  },
+                                  {
+                                      "pid":  1440,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:02:15.3656938Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  1440,
+                                      "proc":  "dwm",
+                                      "start":  "2026-11-30T12:02:15.3656938Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  },
+                                  {
+                                      "pid":  5668,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:02:46.1447479Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                      "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                  },
+                                  {
+                                      "pid":  5668,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:02:46.1447479Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                      "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                  },
+                                  {
+                                      "pid":  5668,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:02:46.1447479Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                      "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                  },
+                                  {
+                                      "pid":  5668,
+                                      "proc":  "explorer",
+                                      "start":  "2026-11-30T12:02:46.1447479Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                      "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                  }
+                              ],
+                  "latest_system":  124500
+              },
+    "power_line_before":  "Online",
+    "system_interval":  [
+                            {
+                                "record":  124428,
+                                "provider":  "Microsoft-Windows-Kernel-General",
+                                "message":  "操作系统已在系统时间 ‎2026‎-‎11‎-‎30T12:01:26.342228200Z 启动。",
+                                "id":  12
+                            },
+                            {
+                                "record":  124411,
+                                "provider":  "User32",
+                                "message":  "进程 C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) 由于以下原因已代表用户 DESKTOP-5RCUK3G\\ruje 启动计算机 DESKTOP-5RCUK3G 的 重启: 没有找到这个原因的标题\r\n 原因代码: 0x800000ff\r\n 关机类型: 重启\r\n 注释: SwitchWOA GM20B Q26REUSE1 q26reuse1-repeat-arm",
+                                "id":  1074
+                            }
+                        ],
+    "before_power":  {
+                         "Utc":  "2026-11-30T12:06:13.3537122Z",
+                         "Power":  {
+                                       "Version":  2,
+                                       "IsLite":  1,
+                                       "CpuConfigured":  1,
+                                       "PowerMode":  7,
+                                       "CpuTargetKhz":  1497600,
+                                       "CpuActualKhz":  1497600,
+                                       "CpuBootKhz":  998400,
+                                       "CpuMv":  1120,
+                                       "RamActualKhz":  1600000,
+                                       "GpuPolicyMode":  0,
+                                       "GpuPolicyMinKhz":  460800,
+                                       "GpuPolicyMaxKhz":  460800,
+                                       "GpuReportedKhz":  460800,
+                                       "GpuReportedUv":  800000,
+                                       "GpuStatusWord":  10561556,
+                                       "TempC":  42,
+                                       "TempValid":  1,
+                                       "FanDuty":  51,
+                                       "Flags":  21,
+                                       "CpuPolicyMinKhz":  102000,
+                                       "CpuPolicyMaxKhz":  1581000,
+                                       "CpuRequestedMaxKhz":  1581000,
+                                       "GpuRequestedMaxKhz":  460800,
+                                       "CpuSpeedo":  1630,
+                                       "CpuProcessId":  0,
+                                       "CpuDfllAvailable":  1,
+                                       "CpuDfllActive":  0,
+                                       "CpuLastError":  0,
+                                       "CpuLoadPermille":  714,
+                                       "GpuSampleAgeMs":  266,
+                                       "SocTempC":  42,
+                                       "BoardTempC":  38,
+                                       "TempSampleAgeMs":  625
+                                   }
+                     },
+    "trial_bookmark":  {
+                           "schema":  1,
+                           "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+                           "components":  {
+                                              "tegragpurender.sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                                              "TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                              "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                              "tg_d3d_arm64.dll":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628",
+                                              "tg_d3d_x64.dll":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                              "tg_nvk_arm64.dll":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8",
+                                              "tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953",
+                                              "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+                                          },
+                           "first_record":  124410,
+                           "prior_boot":  124340
+                       },
+    "after_power":  {
+                        "Utc":  "2026-11-30T12:06:31.2520845Z",
+                        "Power":  {
+                                      "Version":  2,
+                                      "IsLite":  1,
+                                      "CpuConfigured":  1,
+                                      "PowerMode":  7,
+                                      "CpuTargetKhz":  1497600,
+                                      "CpuActualKhz":  1497600,
+                                      "CpuBootKhz":  998400,
+                                      "CpuMv":  1120,
+                                      "RamActualKhz":  1600000,
+                                      "GpuPolicyMode":  0,
+                                      "GpuPolicyMinKhz":  460800,
+                                      "GpuPolicyMaxKhz":  460800,
+                                      "GpuReportedKhz":  460800,
+                                      "GpuReportedUv":  800000,
+                                      "GpuStatusWord":  10561556,
+                                      "TempC":  42,
+                                      "TempValid":  1,
+                                      "FanDuty":  51,
+                                      "Flags":  21,
+                                      "CpuPolicyMinKhz":  102000,
+                                      "CpuPolicyMaxKhz":  1581000,
+                                      "CpuRequestedMaxKhz":  1581000,
+                                      "GpuRequestedMaxKhz":  460800,
+                                      "CpuSpeedo":  1630,
+                                      "CpuProcessId":  0,
+                                      "CpuDfllAvailable":  1,
+                                      "CpuDfllActive":  0,
+                                      "CpuLastError":  0,
+                                      "CpuLoadPermille":  714,
+                                      "GpuSampleAgeMs":  218,
+                                      "SocTempC":  42,
+                                      "BoardTempC":  38,
+                                      "TempSampleAgeMs":  578
+                                  }
+                    },
+    "desktop":  {
+                    "dwm":  [
+                                1440
+                            ],
+                    "explorer":  [
+                                     5668
+                                 ]
+                },
+    "last":  124500,
+    "cases":  [
+                  {
+                      "name":  "cache-init-arm64",
+                      "abi":  "arm64",
+                      "pid":  6820,
+                      "birth":  134405139744485974,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  124428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1440
+                                              ],
+                                      "explorer":  [
+                                                       5668
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.dll":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.dll":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\interop\\system-fl110-arm64.exe",
+                      "exe_sha":  "5fc42b4cdef82259e461758437c5de6891949ec6829c58af38a7d15fc463ee52",
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ]
+                  },
+                  {
+                      "name":  "cache-init-x64",
+                      "abi":  "x64",
+                      "pid":  3712,
+                      "birth":  134405139787347192,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  124428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1440
+                                              ],
+                                      "explorer":  [
+                                                       5668
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.dll":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\interop\\system-fl110-x64.exe",
+                      "exe_sha":  "9301d0d4d7b54f2c4d765d604fbee0cba1c5eb6aa4c391ddd77742b21e8bfd9f",
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ]
+                  },
+                  {
+                      "name":  "cache-init-arm64ec",
+                      "abi":  "arm64ec",
+                      "pid":  1864,
+                      "birth":  134405139814218609,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  124428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1440
+                                              ],
+                                      "explorer":  [
+                                                       5668
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.dll":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.dll":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_x64.DLL":  "f31884eb3c7baa7733aed69b44b231b34a68b43c97319f0c8f90c530085eec30",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_x64.DLL":  "652dabf0ff6d3f15f06162164999735f7bcf980c932ab4a59846920d34c64953"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\interop\\system-fl110-arm64ec.exe",
+                      "exe_sha":  "7b2e12a8a3d9d5611f60f9b7406cc409fe6db0541a248b57d121e29c1eda1973",
+                      "checks":  [
+                                     "requested-feature-level\tb000",
+                                     "runtime\thardware\tb000",
+                                     "triangle-readback\t280\t309",
+                                     "complete\t1"
+                                 ]
+                  },
+                  {
+                      "name":  "cache-init-x86",
+                      "abi":  "x86",
+                      "pid":  2888,
+                      "birth":  134405139859394613,
+                      "finished":  true,
+                      "exit":  0,
+                      "identity":  true,
+                      "output_ok":  true,
+                      "gpu":  0,
+                      "boot":  124428,
+                      "desktop":  {
+                                      "dwm":  [
+                                                  1440
+                                              ],
+                                      "explorer":  [
+                                                       5668
+                                                   ]
+                                  },
+                      "expected":  {
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\replacement\\x86\\TegraGpuD3DVk.dll":  "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6",
+                                       "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\replacement\\x86\\libvulkan_nouveau.dll":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+                                   },
+                      "actual":  {
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\replacement\\x86\\TegraGpuD3DVk.dll":  "f197b0cf5b304f941e1092a3fbda77433262907f57158db33becf48c764d9ed6",
+                                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\replacement\\x86\\libvulkan_nouveau.dll":  "bb408808c7ca20b33040aca9780978c6b2eac1b94e77373911ed50eb8d8b44fe"
+                                 },
+                      "exe":  "C:\\ProgramData\\SwitchWOA\\Gm20bQ26Reuse1-20261130\\interop\\dynamic-buffer-private-x86.exe",
+                      "exe_sha":  "53fe858857e607ebd95568575fb14d1c98cfc259c800ab92ce76c687dfc97fef",
+                      "checks":  [
+                                     "x86 immutable depth/blend objects, live reference and rebound",
+                                     "verified pixels 16/16",
+                                     "umd-adapter-close 00000000",
+                                     "kernel-adapter-close 00000000",
+                                     "dynamic-readback\t36864\t36864"
+                                 ]
+                  }
+              ],
+    "end":  {
+                "utc":  "2026-11-30T12:06:28.5624963Z",
+                "boot":  124428,
+                "code":  0,
+                "sys":  "4503d75ab7215103569c5ce60ec123f94eed14d7f808427537cee9994a28d963",
+                "inf":  "oem1.inf",
+                "uptime":  0,
+                "startGate":  0,
+                "persistent":  false,
+                "oneTime":  true,
+                "token":  0,
+                "dir":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840",
+                "slots":  [
+                              "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll",
+                              "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                              "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                              "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_cd5b83402b539116\\tegragpuno3d.dll"
+                          ],
+                "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\nvk_windows_icd.json",
+                "modules":  [
+                                {
+                                    "pid":  1440,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T12:02:15.3656938Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                },
+                                {
+                                    "pid":  1440,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T12:02:15.3656938Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                    "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                },
+                                {
+                                    "pid":  1440,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T12:02:15.3656938Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                },
+                                {
+                                    "pid":  1440,
+                                    "proc":  "dwm",
+                                    "start":  "2026-11-30T12:02:15.3656938Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                    "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                },
+                                {
+                                    "pid":  5668,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T12:02:46.1447479Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\TegraGpuD3DVk.dll",
+                                    "sha":  "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff"
+                                },
+                                {
+                                    "pid":  5668,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T12:02:46.1447479Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_d3d_arm64.DLL",
+                                    "sha":  "104af56c0893beb3371a38986cb25277698ff613f36af4bb2dfdd9fdbbf13628"
+                                },
+                                {
+                                    "pid":  5668,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T12:02:46.1447479Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\libvulkan_nouveau.dll",
+                                    "sha":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+                                },
+                                {
+                                    "pid":  5668,
+                                    "proc":  "explorer",
+                                    "start":  "2026-11-30T12:02:46.1447479Z",
+                                    "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\resource-reuse-07c0a6adb840\\app\\tg_nvk_arm64.DLL",
+                                    "sha":  "5ca53740776824b12463f0b7e79f26a2ff13ca8517844d4d4328a0b0a15f87c8"
+                                }
+                            ],
+                "latest_system":  124500
+            },
+    "first":  124496,
+    "events":  [
+
+               ],
+    "power_line_after":  "Online",
+    "failure":  ""
+}

@@ -1,0 +1,2 @@
+# Preserve Windows receipt bytes and recognize their CRLF record endings.
+*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol

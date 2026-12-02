@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "source_commit": "8a1b363cb564f9e2da301d32644a1df4c60c02b1",
+  "production_files_modified": false,
+  "files": {
+    "decision.json": {
+      "sha256": "10139ed387bc3ebba295eb3f39aa5ec2d32cdfed597034e70cc106d5af8cfab4",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/decision.json"
+    },
+    "control-qualified.json": {
+      "sha256": "e96e12b5e0fafac940f0045659d7c1153854b0e2f4003dc073546ca6222d6e61",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/control-qualified.json"
+    },
+    "cleanup-qualified.json": {
+      "sha256": "a0f0aaf8db8341ffb2c47996086d7a361ea5b637859ef9b4b7dcb9a13a96d07a",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/cleanup-qualified.json"
+    },
+    "raw-windows-control.stdout": {
+      "sha256": "eaa060102784fc09210361fec219ecfec63c9ce858f43a94befaecc9d729e64c",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/windows-read-serial-v2.stdout"
+    },
+    "raw-first-observer.stdout": {
+      "sha256": "ee96219889d8aef52b4dd2c57449341bcc011490aa3fe29ca437175c4a277653",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/windows-read-serial.stdout"
+    },
+    "raw-final-cleanup.stdout": {
+      "sha256": "ad14cb69138dcd3b01f33a50afb2492bbb56eddda83c2c9aaf7607d09afe27d2",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/cleanup-control.stdout"
+    },
+    "read-serial-control.cpp": {
+      "sha256": "ae86eb88336f6c9cc02f20191fa0546287011255cd244812d82048ae92a44546",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/read-serial-control-v2.cpp"
+    },
+    "baseline-fixture.inc": {
+      "sha256": "b47b4d07ddba2a1de8202686cd95c5696427da0b2e5db9a6d9aee777c0843353",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/baseline-fixture.inc"
+    },
+    "fixture-source.json": {
+      "sha256": "272b2e07da0f9fbd5c26817926cc84bd1358fa9f76bf31db62972e352fa2f785",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/fixture-source.json"
+    },
+    "build-control.py": {
+      "sha256": "d8fd110c76e1a8cd6a190ef4f9792785ecf8da0a0ce89c5596a3bf2bd4e4ead3",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/build-control.py"
+    },
+    "build-arm64.json": {
+      "sha256": "6b1d7462772581b65d9cc2da18ffce120fd3041cfde2d7ba05873198f344f706",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/build-arm64-v2.json"
+    },
+    "build-arm64ec.json": {
+      "sha256": "a47278efc4dd07f83130da1173e35baa4143a65f43ac01c8e5b9fd2e85931e2a",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/build-arm64ec-v2.json"
+    },
+    "build-x86.json": {
+      "sha256": "bbf0e4cc0ce4808753f9b291ab62ecb83f26692cb4fa5eea14ea91669dbf28dd",
+      "original": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q23/b/build-x86-v2.json"
+    }
+  },
+  "reproduction": "The fixture is the exact8a1 source prefix excluding its main. The focused control links already built baseline contract objects; commands/full input hashes are in build-ABI.json. Original local artifacts and scripts remain underqueue-q23/b. No new production binaries were generated or deployed."
+}

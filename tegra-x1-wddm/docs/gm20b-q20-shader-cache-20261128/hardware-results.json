@@ -1,0 +1,1367 @@
+{
+  "boot": 114419,
+  "trial": {
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "4a4ccc9a7c80d074462b2e659837367aa56a1aa35b88ca30455f359c6e53acc9",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "ada4e37e91e028f949f83c9bfe410f93366d16b8a9191711cff88ce3b1827868",
+      "tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2",
+      "TegraGpuD3DVk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+      "tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8",
+      "tg_d3d_arm64.dll": "6f9d4a6db77fc2475c4177d4480eac17b466469b26f92936714a9bce9def045f"
+    },
+    "private_umd": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/umd-v3-x86/signed-TegraGpuD3DVk.dll",
+      "sha256": "a0e642d6322d1e6b0fc24c742c9c3683e1217f19a7138e3bb3894a3b3d7da231"
+    },
+    "private_icd": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4",
+    "original_loader": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+    "authorization": "one-use, token consumed, no permanent permit"
+  },
+  "fixtures": [
+    {
+      "name": "CS.dxbc",
+      "bytes": 688,
+      "sha": "9aa58ef12f14036cd8a521078ddbd3091f13ddfa3967e8d7b715f8d751bdba97"
+    },
+    {
+      "name": "DS.dxbc",
+      "bytes": 752,
+      "sha": "62ba9820e6379254a7172130c8483d642a70ea0894900a7374c49e93136c7bd8"
+    },
+    {
+      "name": "GS.dxbc",
+      "bytes": 620,
+      "sha": "47725bdee39cddde2a77dcd90748e40c0610b3fb30f25b20632eaf40cdbacd52"
+    },
+    {
+      "name": "HS.dxbc",
+      "bytes": 900,
+      "sha": "cb8f69e860b83d1b00c58f3a93fc1907ee0830efe054194e9d8f250fb44c5b6d"
+    },
+    {
+      "name": "PS.dxbc",
+      "bytes": 584,
+      "sha": "1d9f8936dcc5ea0eeb655137927a7c96a3a0f9557caaa1ed5c9f9957dab55e27"
+    },
+    {
+      "name": "VS.dxbc",
+      "bytes": 632,
+      "sha": "3e8aacf6f8c2666ebf31386fc67bb572f1ad3af4b46651e7b75cd31256259eeb"
+    }
+  ],
+  "cases": [
+    {
+      "name": "arm64-off-cold",
+      "arch": "arm64",
+      "phase": "off-cold",
+      "switch": "off",
+      "pid": 8088,
+      "birth": 134404003939066755,
+      "qpc": [
+        2305191407,
+        2315986058
+      ],
+      "hz": 19200000,
+      "clock_samples": 3,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 562.22140625,
+      "shader_ms": 135.96099999999998,
+      "frontend_ms": 18.4974,
+      "backend_ms": 117.37389999999999,
+      "source_hits": 0,
+      "source_misses": 0,
+      "opaque_events": {
+        "0": 8,
+        "2": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 44.312,
+          "frontend_ms": 2.5977,
+          "backend_ms": 41.7007
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 14.757,
+          "frontend_ms": 4.7988,
+          "backend_ms": 9.9359
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 45.394999999999996,
+          "frontend_ms": 4.3606,
+          "backend_ms": 41.0137
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 8.259,
+          "frontend_ms": 2.0392,
+          "backend_ms": 6.2078
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 8.096,
+          "frontend_ms": 2.7669,
+          "backend_ms": 5.3184
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 15.142,
+          "frontend_ms": 1.9342,
+          "backend_ms": 13.1974
+        }
+      },
+      "cache_files": [
+        0,
+        16
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_arm64.dll": "6f9d4a6db77fc2475c4177d4480eac17b466469b26f92936714a9bce9def045f",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-off-cold.json",
+        "sha256": "ac71ef31cfb5043795d66f94ef07778fdc629229855ae146ed6e763fab7b1f83"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-off-cold.stdout",
+        "sha256": "4c823a492a5e417d7877275f396e8dd8f422fe6480c7cf4b6a13194d150092cf"
+      }
+    },
+    {
+      "name": "arm64-default-cold",
+      "arch": "arm64",
+      "phase": "default-cold",
+      "switch": "default",
+      "pid": 7484,
+      "birth": 134404003961291400,
+      "qpc": [
+        2347905369,
+        2355236331
+      ],
+      "hz": 19200000,
+      "clock_samples": 2,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 381.8209375,
+      "shader_ms": 112.61,
+      "frontend_ms": 20.0053,
+      "backend_ms": 92.51689999999999,
+      "source_hits": 0,
+      "source_misses": 8,
+      "opaque_events": {
+        "0": 8,
+        "2": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            139322
+          ],
+          "shader_ms": 13.668,
+          "frontend_ms": 2.7121,
+          "backend_ms": 10.9456
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 2,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            131302,
+            130677
+          ],
+          "shader_ms": 15.594000000000001,
+          "frontend_ms": 5.0373,
+          "backend_ms": 10.534500000000001
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 2,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            136041,
+            138750
+          ],
+          "shader_ms": 58.055,
+          "frontend_ms": 4.9375,
+          "backend_ms": 53.098299999999995
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            137447
+          ],
+          "shader_ms": 6.42,
+          "frontend_ms": 2.1534,
+          "backend_ms": 4.2548
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            135156
+          ],
+          "shader_ms": 8.054,
+          "frontend_ms": 2.8796,
+          "backend_ms": 5.1625
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            132968
+          ],
+          "shader_ms": 10.819,
+          "frontend_ms": 2.2854,
+          "backend_ms": 8.5212
+        }
+      },
+      "cache_files": [
+        0,
+        24
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_arm64.dll": "6f9d4a6db77fc2475c4177d4480eac17b466469b26f92936714a9bce9def045f",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-default-cold.json",
+        "sha256": "dc5e4264a5c96770af6f63ebaa8e389bc9170315c4f9a537d95006fb57a02724"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-default-cold.stdout",
+        "sha256": "4c823a492a5e417d7877275f396e8dd8f422fe6480c7cf4b6a13194d150092cf"
+      }
+    },
+    {
+      "name": "arm64-off-warm",
+      "arch": "arm64",
+      "phase": "off-warm",
+      "switch": "off",
+      "pid": 3248,
+      "birth": 134404003980837427,
+      "qpc": [
+        2385431994,
+        2390087889
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 242.49453125,
+      "shader_ms": 29.069,
+      "frontend_ms": 19.7025,
+      "backend_ms": 9.2774,
+      "source_hits": 0,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 8.325,
+          "frontend_ms": 2.7896,
+          "backend_ms": 5.5228
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 5.491,
+          "frontend_ms": 4.442,
+          "backend_ms": 1.0265
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 4.840999999999999,
+          "frontend_ms": 3.6952,
+          "backend_ms": 1.1258
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 2.634,
+          "frontend_ms": 2.1148,
+          "backend_ms": 0.5081
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 5.357,
+          "frontend_ms": 4.8074,
+          "backend_ms": 0.5372
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 2.421,
+          "frontend_ms": 1.8535,
+          "backend_ms": 0.557
+        }
+      },
+      "cache_files": [
+        16,
+        16
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_arm64.dll": "6f9d4a6db77fc2475c4177d4480eac17b466469b26f92936714a9bce9def045f",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-off-warm.json",
+        "sha256": "53fc8d611d96a9c4fb20b0df678acefdc40aceabcf84e6b06fa252d95a01cbf7"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-off-warm.stdout",
+        "sha256": "4c823a492a5e417d7877275f396e8dd8f422fe6480c7cf4b6a13194d150092cf"
+      }
+    },
+    {
+      "name": "arm64-warm",
+      "arch": "arm64",
+      "phase": "warm",
+      "switch": "default",
+      "pid": 3692,
+      "birth": 134404003998751394,
+      "qpc": [
+        2419830977,
+        2424426578
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 239.35421875,
+      "shader_ms": 10.349,
+      "frontend_ms": 2.9704,
+      "backend_ms": 7.327500000000001,
+      "source_hits": 8,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 5.597,
+          "frontend_ms": 0.4806,
+          "backend_ms": 5.1059
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 1.321,
+          "frontend_ms": 0.6759999999999999,
+          "backend_ms": 0.6335
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 1.3820000000000001,
+          "frontend_ms": 0.762,
+          "backend_ms": 0.6085
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.789,
+          "frontend_ms": 0.4599,
+          "backend_ms": 0.3224
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.61,
+          "frontend_ms": 0.3103,
+          "backend_ms": 0.2942
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.65,
+          "frontend_ms": 0.2816,
+          "backend_ms": 0.363
+        }
+      },
+      "cache_files": [
+        24,
+        24
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_arm64.dll": "6f9d4a6db77fc2475c4177d4480eac17b466469b26f92936714a9bce9def045f",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_arm64.dll": "13ae4c9c5c347529e3d3fa76c52fda31ce014842946f3c90e05d0e10d8d8e5e8"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-warm.json",
+        "sha256": "e93da3e21d17c5ac622182decde3652e346b34002aed3d587dbea015cdf31b33"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64-warm.stdout",
+        "sha256": "4c823a492a5e417d7877275f396e8dd8f422fe6480c7cf4b6a13194d150092cf"
+      }
+    },
+    {
+      "name": "x64-default-cold",
+      "arch": "x64",
+      "phase": "default-cold",
+      "switch": "default",
+      "pid": 8172,
+      "birth": 134404004042835707,
+      "qpc": [
+        2504048320,
+        2531866780
+      ],
+      "hz": 19200000,
+      "clock_samples": 6,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 1448.878125,
+      "shader_ms": 78.47200000000001,
+      "frontend_ms": 17.882,
+      "backend_ms": 60.4787,
+      "source_hits": 0,
+      "source_misses": 8,
+      "opaque_events": {
+        "0": 8,
+        "2": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            173593
+          ],
+          "shader_ms": 25.661,
+          "frontend_ms": 5.4816,
+          "backend_ms": 20.1657
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 2,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            152552,
+            128229
+          ],
+          "shader_ms": 13.997,
+          "frontend_ms": 3.6646,
+          "backend_ms": 10.3011
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 2,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            136197,
+            158593
+          ],
+          "shader_ms": 12.66,
+          "frontend_ms": 2.7625,
+          "backend_ms": 9.8718
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            131458
+          ],
+          "shader_ms": 9.935,
+          "frontend_ms": 2.5295,
+          "backend_ms": 7.3923
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            188541
+          ],
+          "shader_ms": 7.879,
+          "frontend_ms": 1.8737,
+          "backend_ms": 5.9908
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            146197
+          ],
+          "shader_ms": 8.34,
+          "frontend_ms": 1.5701,
+          "backend_ms": 6.757
+        }
+      },
+      "cache_files": [
+        0,
+        24
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_x64.dll": "ada4e37e91e028f949f83c9bfe410f93366d16b8a9191711cff88ce3b1827868",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-default-cold.json",
+        "sha256": "35c114ca6b4f59b649cacf988ffb072c0032234c6e00b13ea6031888ece93e7d"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-default-cold.stdout",
+        "sha256": "540b1f4eb3cd03d8a801da0ec18337e47f666eb3dfb8d6fc7488a466036a1482"
+      }
+    },
+    {
+      "name": "x64-off-cold",
+      "arch": "x64",
+      "phase": "off-cold",
+      "switch": "off",
+      "pid": 6536,
+      "birth": 134404004072306759,
+      "qpc": [
+        2561066693,
+        2569875799
+      ],
+      "hz": 19200000,
+      "clock_samples": 2,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 458.8076041666667,
+      "shader_ms": 93.633,
+      "frontend_ms": 14.418800000000001,
+      "backend_ms": 79.1188,
+      "source_hits": 0,
+      "source_misses": 0,
+      "opaque_events": {
+        "0": 8,
+        "2": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 16.255,
+          "frontend_ms": 2.8107,
+          "backend_ms": 13.4339
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 14.524999999999999,
+          "frontend_ms": 4.8052,
+          "backend_ms": 9.6923
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 42.224999999999994,
+          "frontend_ms": 1.9060000000000001,
+          "backend_ms": 40.296099999999996
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 8.674,
+          "frontend_ms": 2.2625,
+          "backend_ms": 6.3992
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 6.909,
+          "frontend_ms": 1.6722,
+          "backend_ms": 5.2255
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 5.045,
+          "frontend_ms": 0.9622,
+          "backend_ms": 4.0718
+        }
+      },
+      "cache_files": [
+        0,
+        16
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_x64.dll": "ada4e37e91e028f949f83c9bfe410f93366d16b8a9191711cff88ce3b1827868",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-off-cold.json",
+        "sha256": "33faf20da1141e1d36e899b0ba15f72966429252b517d19d2c3da02693ea3ffa"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-off-cold.stdout",
+        "sha256": "540b1f4eb3cd03d8a801da0ec18337e47f666eb3dfb8d6fc7488a466036a1482"
+      }
+    },
+    {
+      "name": "x64-off-warm",
+      "arch": "x64",
+      "phase": "off-warm",
+      "switch": "off",
+      "pid": 6000,
+      "birth": 134404004091651452,
+      "qpc": [
+        2598208714,
+        2604386150
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 321.74145833333336,
+      "shader_ms": 24.645,
+      "frontend_ms": 14.8646,
+      "backend_ms": 9.6974,
+      "source_hits": 0,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 9.151,
+          "frontend_ms": 3.3491,
+          "backend_ms": 5.789
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 4.155,
+          "frontend_ms": 3.1254999999999997,
+          "backend_ms": 1.0105
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 3.966,
+          "frontend_ms": 2.7801,
+          "backend_ms": 1.1668
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 2.763,
+          "frontend_ms": 2.1757,
+          "backend_ms": 0.5756
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 2.969,
+          "frontend_ms": 2.4092,
+          "backend_ms": 0.5485
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 1.641,
+          "frontend_ms": 1.025,
+          "backend_ms": 0.607
+        }
+      },
+      "cache_files": [
+        16,
+        16
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_x64.dll": "ada4e37e91e028f949f83c9bfe410f93366d16b8a9191711cff88ce3b1827868",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-off-warm.json",
+        "sha256": "211f9d9d4185d2cb4c00b52eee22e673b5df789c62b01f4cf20241ff2cfaa64a"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-off-warm.stdout",
+        "sha256": "540b1f4eb3cd03d8a801da0ec18337e47f666eb3dfb8d6fc7488a466036a1482"
+      }
+    },
+    {
+      "name": "x64-warm",
+      "arch": "x64",
+      "phase": "warm",
+      "switch": "default",
+      "pid": 6876,
+      "birth": 134404004109640058,
+      "qpc": [
+        2632748990,
+        2638653115
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 307.5065104166667,
+      "shader_ms": 11.121,
+      "frontend_ms": 3.2016,
+      "backend_ms": 7.8595,
+      "source_hits": 8,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 5.926,
+          "frontend_ms": 0.5207,
+          "backend_ms": 5.3931
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 1.299,
+          "frontend_ms": 0.6513,
+          "backend_ms": 0.635
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 1.476,
+          "frontend_ms": 0.7945,
+          "backend_ms": 0.6674
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.947,
+          "frontend_ms": 0.5358,
+          "backend_ms": 0.4038
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.739,
+          "frontend_ms": 0.386,
+          "backend_ms": 0.3454
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.734,
+          "frontend_ms": 0.3133,
+          "backend_ms": 0.4148
+        }
+      },
+      "cache_files": [
+        24,
+        24
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_x64.dll": "ada4e37e91e028f949f83c9bfe410f93366d16b8a9191711cff88ce3b1827868",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-warm.json",
+        "sha256": "5b2807d4032d85afe860a2a0830c007100e9f9e589dca29d0807863e3aa506b6"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x64-warm.stdout",
+        "sha256": "540b1f4eb3cd03d8a801da0ec18337e47f666eb3dfb8d6fc7488a466036a1482"
+      }
+    },
+    {
+      "name": "arm64ec-warm",
+      "arch": "arm64ec",
+      "phase": "warm",
+      "switch": "default",
+      "pid": 1512,
+      "birth": 134404004128288231,
+      "qpc": [
+        2668130564,
+        2674801347
+      ],
+      "hz": 19200000,
+      "clock_samples": 2,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 347.4366145833333,
+      "shader_ms": 10.873,
+      "frontend_ms": 2.9596999999999998,
+      "backend_ms": 7.8578,
+      "source_hits": 8,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 8
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 6.08,
+          "frontend_ms": 0.4956,
+          "backend_ms": 5.5727
+        },
+        "GS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 1.19,
+          "frontend_ms": 0.6029,
+          "backend_ms": 0.5734
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 1.5,
+          "frontend_ms": 0.758,
+          "backend_ms": 0.7302
+        },
+        "HS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.827,
+          "frontend_ms": 0.4864,
+          "backend_ms": 0.3335
+        },
+        "DS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.63,
+          "frontend_ms": 0.3303,
+          "backend_ms": 0.2936
+        },
+        "CS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 0.646,
+          "frontend_ms": 0.2865,
+          "backend_ms": 0.3544
+        }
+      },
+      "cache_files": [
+        24,
+        24
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tegragpud3dvk.dll": "9ff198aeabf1bcfad98410733d19bacd85e580e65023738be5641826936ba3ff",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_d3d_x64.dll": "ada4e37e91e028f949f83c9bfe410f93366d16b8a9191711cff88ce3b1827868",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\trial-v3\\app\\tg_nvk_x64.dll": "4f2829a2a8723b7db226402eb0937e2e984705b8444966b711a273a5e2e118e2"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64ec-warm.json",
+        "sha256": "3061553d287cd6730b3030e80c9a89679aa704f7073a009b04c768731e9b1dc5"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/arm64ec-warm.stdout",
+        "sha256": "540b1f4eb3cd03d8a801da0ec18337e47f666eb3dfb8d6fc7488a466036a1482"
+      }
+    },
+    {
+      "name": "x86-off-cold",
+      "arch": "x86",
+      "phase": "off-cold",
+      "switch": "off",
+      "pid": 4532,
+      "birth": 134404004174629549,
+      "qpc": [
+        2757103048,
+        2780630913
+      ],
+      "hz": 19200000,
+      "clock_samples": 4,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 1225.4096354166666,
+      "shader_ms": 403.407,
+      "frontend_ms": 104.41239999999999,
+      "backend_ms": 298.80760000000004,
+      "source_hits": 0,
+      "source_misses": 0,
+      "opaque_events": {
+        "0": 3,
+        "2": 3
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 366.236,
+          "frontend_ms": 91.0372,
+          "backend_ms": 275.0889
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 37.171,
+          "frontend_ms": 13.3752,
+          "backend_ms": 23.7187
+        }
+      },
+      "cache_files": [
+        0,
+        7
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\tegragpud3dvk.dll": "a0e642d6322d1e6b0fc24c742c9c3683e1217f19a7138e3bb3894a3b3d7da231",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\libvulkan_nouveau.dll": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-off-cold.json",
+        "sha256": "24a1bbb073a3b05301cb7acc27e104b93463734e526f3710872596552ccb63ee"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-off-cold.stdout",
+        "sha256": "ddd8a1263bd784417be4297711ab4cf313d2f589963c6e1a6767573d91ee02aa"
+      }
+    },
+    {
+      "name": "x86-default-cold",
+      "arch": "x86",
+      "phase": "default-cold",
+      "switch": "default",
+      "pid": 3244,
+      "birth": 134404004203096267,
+      "qpc": [
+        2812163444,
+        2818151559
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 311.88098958333336,
+      "shader_ms": 49.679,
+      "frontend_ms": 12.5592,
+      "backend_ms": 37.0492,
+      "source_hits": 0,
+      "source_misses": 3,
+      "opaque_events": {
+        "0": 3,
+        "2": 3
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 1,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            1039895
+          ],
+          "shader_ms": 31.128,
+          "frontend_ms": 6.919,
+          "backend_ms": 24.1865
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 2,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [
+            227708,
+            208854
+          ],
+          "shader_ms": 18.551000000000002,
+          "frontend_ms": 5.6402,
+          "backend_ms": 12.8627
+        }
+      },
+      "cache_files": [
+        0,
+        10
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\tegragpud3dvk.dll": "a0e642d6322d1e6b0fc24c742c9c3683e1217f19a7138e3bb3894a3b3d7da231",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\libvulkan_nouveau.dll": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-default-cold.json",
+        "sha256": "2743c96f116a92d57fe70c792a8693755c6d2fc77c81e3e36ae74c94d8c4e746"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-default-cold.stdout",
+        "sha256": "ddd8a1263bd784417be4297711ab4cf313d2f589963c6e1a6767573d91ee02aa"
+      }
+    },
+    {
+      "name": "x86-off-warm",
+      "arch": "x86",
+      "phase": "off-warm",
+      "switch": "off",
+      "pid": 4316,
+      "birth": 134404004220963688,
+      "qpc": [
+        2846454362,
+        2851307001
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 252.74161458333333,
+      "shader_ms": 22.144,
+      "frontend_ms": 12.270700000000001,
+      "backend_ms": 9.797,
+      "source_hits": 0,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 3
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 1,
+          "direct_miss_ns": [],
+          "shader_ms": 14.145,
+          "frontend_ms": 6.1703,
+          "backend_ms": 7.9471
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 0,
+          "misses": 0,
+          "no_source_lookup": 2,
+          "direct_miss_ns": [],
+          "shader_ms": 7.999,
+          "frontend_ms": 6.1004000000000005,
+          "backend_ms": 1.8498999999999999
+        }
+      },
+      "cache_files": [
+        7,
+        7
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\tegragpud3dvk.dll": "a0e642d6322d1e6b0fc24c742c9c3683e1217f19a7138e3bb3894a3b3d7da231",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\libvulkan_nouveau.dll": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-off-warm.json",
+        "sha256": "5973741c3a59f8b35c735881bc784b35ee975aa2fb3cd1fb7308882aa39b0e96"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-off-warm.stdout",
+        "sha256": "ddd8a1263bd784417be4297711ab4cf313d2f589963c6e1a6767573d91ee02aa"
+      }
+    },
+    {
+      "name": "x86-warm",
+      "arch": "x86",
+      "phase": "warm",
+      "switch": "default",
+      "pid": 7284,
+      "birth": 134404004238185992,
+      "qpc": [
+        2879531565,
+        2884009873
+      ],
+      "hz": 19200000,
+      "clock_samples": 1,
+      "temp_c": [
+        42,
+        42
+      ],
+      "process_wall_ms": 233.24520833333332,
+      "shader_ms": 13.065999999999999,
+      "frontend_ms": 4.5504,
+      "backend_ms": 8.4128,
+      "source_hits": 3,
+      "source_misses": 0,
+      "opaque_events": {
+        "1": 3
+      },
+      "stages": {
+        "VS": {
+          "invocations": 1,
+          "hits": 1,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 10.03,
+          "frontend_ms": 2.8616,
+          "backend_ms": 7.0995
+        },
+        "PS": {
+          "invocations": 2,
+          "hits": 2,
+          "misses": 0,
+          "no_source_lookup": 0,
+          "direct_miss_ns": [],
+          "shader_ms": 3.036,
+          "frontend_ms": 1.6888,
+          "backend_ms": 1.3133
+        }
+      },
+      "cache_files": [
+        10,
+        10
+      ],
+      "components": {
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\tegragpud3dvk.dll": "a0e642d6322d1e6b0fc24c742c9c3683e1217f19a7138e3bb3894a3b3d7da231",
+        "c:\\programdata\\switchwoa\\gm20bqueueq20-20261128\\v3\\replacement\\x86\\libvulkan_nouveau.dll": "cc343903b674b61aeeee52708a32c9a75997bd082768c1a9e2626f825d7312d4"
+      },
+      "raw_case": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-warm.json",
+        "sha256": "97e1210dd8a660d4e74afc1875fed039044c1e2ca126a5f1ca508c37dcbdd75a"
+      },
+      "readbacks": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/x86-warm.stdout",
+        "sha256": "ddd8a1263bd784417be4297711ab4cf313d2f589963c6e1a6767573d91ee02aa"
+      }
+    }
+  ],
+  "system": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/observed-test2/system.json",
+    "sha256": "e5c7992648f2d7b4bf0747c908cfc1fe94235fe64f9a308c5aa3ed3c6c9daecb"
+  },
+  "terminal": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-terminal-test2.json",
+    "sha256": "34dddd8457b5c7499ca4f7b76af61ead1c811ef34feae0cd8056062bdcf36168"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-test2.zip",
+    "sha256": "fde5bcc1e7b7eefc1d9878db8272f7428d2cb969fdd6d8c3644d76866fdbb6e9"
+  },
+  "preliminary_off_only": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/fixed-analysis-test1.json",
+    "sha256": "3f238d5861f91cc01643cee66f3d0bb82e5f0d2d2e14aa7a1286b0a3ca685131"
+  },
+  "additional_archives": {
+    "coldcontrol": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-coldcontrol.zip",
+      "sha256": "54fb021016c6ed7ec79ae64342bc65338309ba6ec7ac644093eb26cfeb82027f"
+    },
+    "recheck1": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-recheck1.zip",
+      "sha256": "9ab1613cdf28c0f34a581fca47a1e41f60df3508a69dcefe304882e534a278bc"
+    },
+    "recheck1r": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-recheck1r.zip",
+      "sha256": "c1acc9e7e22b26eb8dab6e6cd7e4993884b9b8f0b30c51322494972d491796d6"
+    },
+    "recheck2": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/q20-recheck2.zip",
+      "sha256": "5d60960ef175807ade0420cef7e4ec01bcb68f5fee398a81d641372974562f6d"
+    }
+  },
+  "system_storage": {
+    "SearchIndexer": {
+      "read": 0,
+      "write": 0,
+      "cpu100ns": 0,
+      "reads": 0,
+      "writes": 0,
+      "other": 52376,
+      "windows": 26
+    }
+  },
+  "repeat_comparison": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q20/repeat-with-storage.json",
+    "sha256": "e787c063b578c237399a005f8383713e49eb78d42344fe28014bcedaf289bc59"
+  }
+}
