@@ -984,3 +984,13 @@ three-ABI CPU runs all pass. All 145 attempt files were archived and six
 temporary roots removed; the failure dump and application events remain
 retained. The final device observation remains boot 140252, Code 0, with the
 selected owner baseline and permanent permission unchanged.
+
+
+The `depth` client suite plans 220 images per ABI: 126 depth/stencil cases and
+94 affected vertex/stream/instancing regressions. It checks all eight depth and
+stencil comparisons, depth writes/disable/detach, clipping/empty/viewport clears,
+invalid attachment sizes, lock rejection while drawing, readable/writable D16
+and D32F depth data, all eight stencil operations under pass/fail/depth-fail,
+read/write masks, independent clear-plane preservation and both stencil faces.
+Actual D16/D32F numeric readback bytes are saved separately. Four target clients
+compile and pass PE inspection. These new GPU results are still pending.

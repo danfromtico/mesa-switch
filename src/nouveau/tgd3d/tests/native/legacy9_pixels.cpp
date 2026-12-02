@@ -37,7 +37,7 @@ struct Run {
    D3DDDI_DEVICEFUNCS api{};
    std::vector<HANDLE> resources, declarations, vertexShaders, pixelShaders;
    HANDLE target = nullptr;
-   bool locked = false;
+   HANDLE lockedResource = nullptr;
    unsigned contexts = 0, contextsClosed = 0, queues = 0, queuesClosed = 0, cleanupErrors = 0;
    unsigned fences = 0, fencesClosed = 0;
    unsigned images = 0;
@@ -189,25 +189,32 @@ struct Run {
       const RECT rect{0,0,32,32};
       check(api.pfnClear(device, &c, 1, &rect), "clear magenta");
    }
-   void read(const std::string &name, const std::array<BYTE,4> &expected) {
+   void save(const std::string &name, const BYTE *bytes, DWORD size) {
+      const std::wstring file = output + L"\\" + std::wstring(name.begin(), name.end());
+      HANDLE f = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+      require(f != INVALID_HANDLE_VALUE, "new pixel artifact"); DWORD written = 0;
+      const BOOL saved = WriteFile(f, bytes, size, &written, nullptr); CloseHandle(f);
+      require(saved && written == size, "save pixel artifact");
+   }
+   void read(const std::string &name, const std::array<BYTE,4> &expected, const RECT *inside = nullptr,
+             const std::array<BYTE,4> &outside = {0,0,0,0}) {
       D3DDDIARG_LOCK lock{}; lock.hResource = target; lock.Flags.ReadOnly = 1;
-      check(api.pfnLock(device, &lock), "readback lock"); locked = true;
+      check(api.pfnLock(device, &lock), "readback lock"); lockedResource = target;
       require(lock.pSurfData && lock.Pitch >= 32 * 4, "readback layout");
       std::array<BYTE,32 * 32 * 4> image{}; unsigned mismatches = 0;
       const unsigned bgra[]{2,1,0,3};
       for (UINT y = 0; y < 32; ++y) {
          const auto *row = static_cast<const BYTE *>(lock.pSurfData) + y * size_t(lock.Pitch);
          std::memcpy(image.data() + y * 128, row, 128);
-         for (UINT x = 0; x < 32; ++x) for (UINT c = 0; c < 4; ++c)
-            mismatches += std::abs(int(row[4*x+c]) - int(expected[bgra[c]])) > 1;
+         for (UINT x = 0; x < 32; ++x) {
+            const auto &value = !inside || (LONG(x) >= inside->left && LONG(x) < inside->right &&
+               LONG(y) >= inside->top && LONG(y) < inside->bottom) ? expected : outside;
+            for (UINT c = 0; c < 4; ++c) mismatches += std::abs(int(row[4*x+c]) - int(value[bgra[c]])) > 1;
+         }
       }
       D3DDDIARG_UNLOCK unlock{}; unlock.hResource = target;
-      check(api.pfnUnlock(device, &unlock), "readback unlock"); locked = false;
-      const std::wstring file = output + L"\\" + std::wstring(name.begin(), name.end()) + L".bgra";
-      HANDLE f = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
-      require(f != INVALID_HANDLE_VALUE, "new pixel artifact"); DWORD written = 0;
-      const BOOL saved = WriteFile(f, image.data(), DWORD(image.size()), &written, nullptr); CloseHandle(f);
-      require(saved && written == image.size(), "save pixel artifact");
+      check(api.pfnUnlock(device, &unlock), "readback unlock"); lockedResource = nullptr;
+      save(name+".bgra",image.data(),DWORD(image.size()));
       std::printf("pixels\t%s\t32x32\tRGBA=%u,%u,%u,%u\tmismatches=%u\n", name.c_str(),
          expected[0],expected[1],expected[2],expected[3],mismatches);
       require(!mismatches, "GPU pixel mismatch");
@@ -216,7 +223,7 @@ struct Run {
    void closed(HRESULT hr) { if (FAILED(hr)) { ++cleanupErrors; std::fprintf(stderr,"cleanup: %08lx\n",(unsigned long)hr); } }
    void close() {
       if (device) {
-         if (locked) { D3DDDIARG_UNLOCK a{}; a.hResource = target; closed(api.pfnUnlock(device, &a)); locked = false; }
+         if (lockedResource) { D3DDDIARG_UNLOCK a{}; a.hResource = lockedResource; closed(api.pfnUnlock(device, &a)); lockedResource = nullptr; }
          for (auto x : declarations) closed(api.pfnDeleteVertexShaderDecl(device,x)); declarations.clear();
          for (auto x : pixelShaders) closed(api.pfnDeletePixelShader(device,x)); pixelShaders.clear();
          for (auto x : vertexShaders) closed(api.pfnDeleteVertexShaderFunc(device,x)); vertexShaders.clear();
@@ -694,28 +701,173 @@ static void instance_pixels(Run &r) {
    clear();check(a.pfnDrawPrimitive(d,&plain,nullptr),"ordinary draw after instancing reset");r.read("inst-reset-ordinary",{32,0,0,0});
 }
 
+static void depth_pixels(Run &r) {
+   auto &a=r.api;const HANDLE d=r.device;
+   UINT count=0;D3DDDIARG_GETCAPS caps{};caps.Type=D3DDDICAPS_GETFORMATCOUNT;caps.DataSize=sizeof(count);caps.pData=&count;
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&caps),"depth format count");require(count>=7 && count<64,"depth formats enumerated");
+   std::vector<FORMATOP> formats(count);caps.Type=D3DDDICAPS_GETFORMATDATA;caps.DataSize=UINT(formats.size()*sizeof(FORMATOP));caps.pData=formats.data();
+   check(r.adapters.pfnGetCaps(r.driverAdapter,&caps),"depth format table");
+   for(auto f:{D3DDDIFMT_D16,D3DDDIFMT_D16_LOCKABLE,D3DDDIFMT_D24S8,D3DDDIFMT_D24X8,D3DDDIFMT_D32F_LOCKABLE})
+      require(std::count_if(formats.begin(),formats.end(),[&](const auto &row){return row.Format==f && (row.Operations&FORMATOP_ZSTENCIL);})==1,"reported depth format");
+   std::printf("depth-formats\tcount=%u\tD16/D16_LOCKABLE/D24S8/D24X8/D32F_LOCKABLE\n",count);
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);D3DDDIARG_SETRENDERTARGET rt{};rt.hRenderTarget=r.target;
+   check(a.pfnSetRenderTarget(d,&rt),"depth color target");
+   const auto viewport=[&](UINT width=32) {const D3DDDIARG_VIEWPORTINFO v{0,0,width,32};check(a.pfnSetViewport(d,&v),"depth viewport");};viewport();
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SCISSORTESTENABLE,FALSE);
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC vc{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER pc{sizeof(ps)};
+   check(a.pfnCreateVertexShaderFunc(d,&vc,vs),"depth VS");r.vertexShaders.push_back(vc.ShaderHandle);
+   check(a.pfnCreatePixelShader(d,&pc,ps),"depth PS");r.pixelShaders.push_back(pc.ShaderHandle);
+   check(a.pfnSetVertexShaderFunc(d,vc.ShaderHandle),"depth bind VS");check(a.pfnSetPixelShader(d,pc.ShaderHandle),"depth bind PS");
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"depth declaration");
+   r.declarations.push_back(decl.ShaderHandle);check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"depth bind declaration");
+   const auto surface=[&](D3DDDIFORMAT format,UINT size=32) {
+      D3DDDI_SURFACEINFO info{};info.Width=info.Height=size;info.Depth=1;
+      D3DDDIARG_CREATERESOURCE2 c{};c.Format=format;c.Pool=D3DDDIPOOL_VIDEOMEMORY;c.Flags.ZBuffer=1;
+      c.SurfCount=c.MipLevels=1;c.pSurfList=&info;check(a.pfnCreateResource2(d,&c),"create depth surface");
+      r.resources.push_back(c.hResource);return c.hResource;
+   };
+   const auto bind=[&](HANDLE depth) {const D3DDDIARG_SETDEPTHSTENCIL b{depth};check(a.pfnSetDepthStencil(d,&b),"bind depth surface");};
+   const RECT full{0,0,32,32},left{0,0,16,32};
+   const auto clear=[&](UINT flags,float z=1,UINT stencil=0,const RECT *rect=nullptr,UINT n=1) {
+      if(!rect && n) rect=&full;
+      D3DDDIARG_CLEAR c{};c.Flags=flags;c.FillDepth=z;c.FillStencil=stencil;check(a.pfnClear(d,&c,n,rect),"depth/stencil clear");
+   };
+   const auto draw=[&](float z,UINT color,bool reverse=false) {
+      FLOAT v[][4]{{-1,-1,z,1},{-1,3,z,1},{3,-1,z,1}};
+      if(reverse) for(unsigned i=0;i<4;++i) std::swap(v[1][i],v[2][i]);
+      const auto bytes=rgba(color);const FLOAT c[]{bytes[0]/255.f,bytes[1]/255.f,bytes[2]/255.f,bytes[3]/255.f};
+      const D3DDDIARG_SETPIXELSHADERCONST constant{0,1};check(a.pfnSetPixelShaderConst(d,&constant,c),"depth color constant");
+      const D3DDDIARG_SETSTREAMSOURCEUM stream{0,16};check(a.pfnSetStreamSourceUm(d,&stream,v),"depth vertices");
+      D3DDDIARG_DRAWPRIMITIVE p{};p.PrimitiveType=D3DPT_TRIANGLELIST;p.PrimitiveCount=1;return a.pfnDrawPrimitive(d,&p,nullptr);
+   };
+   const auto paint=[&](float z,UINT color,bool reverse=false) {check(draw(z,color,reverse),"depth/stencil draw");};
+   const auto reset=[&]() {
+      r.state(D3DDDIRS_ZENABLE,TRUE);r.state(D3DDDIRS_ZWRITEENABLE,TRUE);r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);
+      r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_TWOSIDEDSTENCILMODE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+      r.state(D3DDDIRS_STENCILMASK,0xff);r.state(D3DDDIRS_STENCILWRITEMASK,0xff);r.state(D3DDDIRS_STENCILREF,0);
+      r.state(D3DDDIRS_STENCILFUNC,D3DCMP_ALWAYS);r.state(D3DDDIRS_STENCILFAIL,D3DSTENCILOP_KEEP);
+      r.state(D3DDDIRS_STENCILZFAIL,D3DSTENCILOP_KEEP);r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_KEEP);
+   };
+   constexpr UINT red=0xffff0000,green=0xff00ff00;
+   HANDLE stencilSurface=nullptr;
+   for(auto format:{D3DDDIFMT_D16,D3DDDIFMT_D16_LOCKABLE,D3DDDIFMT_D24S8,D3DDDIFMT_D24X8,D3DDDIFMT_D32F_LOCKABLE}) {
+      HANDLE depth=surface(format);bind(depth);reset();const std::string name="depth-"+std::to_string(UINT(format));
+      if(format==D3DDDIFMT_D24S8) stencilSurface=depth;
+      for(UINT cmp=1;cmp<=8;++cmp) {
+         clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,.5f);r.state(D3DDDIRS_ZFUNC,cmp);paint(.25f,red);
+         const bool pass=cmp==D3DCMP_LESS || cmp==D3DCMP_LESSEQUAL || cmp==D3DCMP_NOTEQUAL || cmp==D3DCMP_ALWAYS;
+         r.read(name+"-cmp-"+std::to_string(cmp),rgba(pass?red:0));
+      }
+      r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER);
+      r.state(D3DDDIRS_ZWRITEENABLE,FALSE);paint(.25f,red);r.state(D3DDDIRS_ZWRITEENABLE,TRUE);paint(.5f,green);r.read(name+"-write-off",rgba(green));
+      clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER);paint(.25f,red);paint(.5f,green);r.read(name+"-write-on",rgba(red));
+      r.state(D3DDDIRS_ZENABLE,FALSE);paint(.75f,green);r.read(name+"-disabled",rgba(green));r.state(D3DDDIRS_ZENABLE,TRUE);
+      bind(nullptr);paint(.9f,red);r.read(name+"-detached",rgba(red));bind(depth);
+      clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER);clear(D3DCLEAR_ZBUFFER,0,0,&left);paint(.5f,red);r.read(name+"-rect",rgba(0),&left,rgba(red));
+      clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER);viewport(16);clear(8|D3DCLEAR_ZBUFFER,0,0,nullptr,0);viewport();
+      paint(.5f,red);r.read(name+"-compute-rect",rgba(0),&left,rgba(red));
+      clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER);clear(D3DCLEAR_ZBUFFER,0,0,nullptr,0);paint(.5f,red);r.read(name+"-empty-clear",rgba(red));
+      HANDLE small=surface(format,16);bind(small);clear(D3DCLEAR_TARGET);require(draw(.5f,red)==D3DERR_INVALIDCALL,"small depth rejected");
+      r.read(name+"-small-rejected",rgba(0));bind(depth);
+      const bool lockable=format==D3DDDIFMT_D16_LOCKABLE || format==D3DDDIFMT_D32F_LOCKABLE;
+      D3DDDIARG_LOCK lock{};lock.hResource=depth;lock.Flags.ReadOnly=1;
+      if(!lockable) require(a.pfnLock(d,&lock)==D3DERR_INVALIDCALL,"ordinary depth not lockable");
+      else {
+         clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,.5f);check(a.pfnLock(d,&lock),"raw depth readback");r.lockedResource=depth;
+         const UINT bytes=format==D3DDDIFMT_D16_LOCKABLE?2:4;require(lock.pSurfData && lock.Pitch>=32*bytes,"depth readback pitch");
+         std::vector<BYTE> raw(32*32*bytes);unsigned mismatches=0;
+         for(UINT y=0;y<32;++y) for(UINT x=0;x<32;++x) {
+            const BYTE *from=static_cast<const BYTE *>(lock.pSurfData)+y*lock.Pitch+x*bytes;
+            std::memcpy(raw.data()+(y*32+x)*bytes,from,bytes);
+            if(bytes==2){UINT16 value;std::memcpy(&value,from,2);mismatches+=std::abs(int(value)-32768)>1;}
+            else{float value;std::memcpy(&value,from,4);mismatches+=!std::isfinite(value)||std::abs(value-.5f)>1e-6f;}
+         }
+         require(draw(.25f,red)==D3DERR_INVALIDCALL,"locked depth rejects draw");
+         D3DDDIARG_UNLOCK unlock{};unlock.hResource=depth;check(a.pfnUnlock(d,&unlock),"depth readback unlock");r.lockedResource=nullptr;
+         r.save(name+".depth",raw.data(),DWORD(raw.size()));std::printf("depth-readback\t%s\tbytes=%u\tmismatches=%u\n",name.c_str(),bytes,mismatches);
+         require(!mismatches,"depth numeric readback");r.read(name+"-locked-rejected",rgba(0));
+         lock.Flags.ReadOnly=0;lock.Flags.WriteOnly=1;lock.Flags.AreaValid=1;lock.Area=left;
+         check(a.pfnLock(d,&lock),"depth region write lock");r.lockedResource=depth;
+         for(UINT y=0;y<32;++y) std::memset(static_cast<BYTE *>(lock.pSurfData)+y*lock.Pitch,0,16*bytes);
+         check(a.pfnUnlock(d,&unlock),"depth region write unlock");r.lockedResource=nullptr;
+         paint(.25f,red);r.read(name+"-locked-region-write",rgba(0),&left,rgba(red));
+      }
+      if(format!=D3DDDIFMT_D24S8) {D3DDDIARG_CLEAR bad{};bad.Flags=D3DCLEAR_TARGET|D3DCLEAR_STENCIL;
+         require(a.pfnClear(d,&bad,1,&full)==D3DERR_INVALIDCALL,"absent stencil rejects entire clear");}
+   }
+   bind(stencilSurface);reset();r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,TRUE);
+   for(UINT cmp=1;cmp<=8;++cmp) {
+      clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER|D3DCLEAR_STENCIL,1,0x50);r.state(D3DDDIRS_STENCILFUNC,cmp);r.state(D3DDDIRS_STENCILREF,0x25);paint(.5f,red);
+      const bool pass=cmp==D3DCMP_LESS || cmp==D3DCMP_LESSEQUAL || cmp==D3DCMP_NOTEQUAL || cmp==D3DCMP_ALWAYS;
+      r.read("stencil-cmp-"+std::to_string(cmp),rgba(pass?red:0));
+   }
+   const auto stencilCheck=[&](const std::string &name,UINT value,bool reverse=false) {
+      r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);r.state(D3DDDIRS_STENCILFUNC,D3DCMP_EQUAL);
+      r.state(D3DDDIRS_STENCILREF,value);r.state(D3DDDIRS_STENCILFAIL,D3DSTENCILOP_KEEP);
+      r.state(D3DDDIRS_STENCILZFAIL,D3DSTENCILOP_KEEP);r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_KEEP);
+      paint(.5f,green,reverse);r.read(name,rgba(green));
+   };
+   for(UINT trigger=0;trigger<3;++trigger) for(UINT op=1;op<=8;++op) {
+      const UINT initial=op==D3DSTENCILOP_INCRSAT || op==D3DSTENCILOP_INCR?0xff:op==D3DSTENCILOP_DECRSAT || op==D3DSTENCILOP_DECR?0:0x3c;
+      reset();r.state(D3DDDIRS_STENCILENABLE,TRUE);clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER|D3DCLEAR_STENCIL,.5f,initial);
+      r.state(D3DDDIRS_COLORWRITEENABLE,0);r.state(D3DDDIRS_STENCILREF,0x27);
+      r.state(D3DDDIRS_STENCILFUNC,trigger==1?D3DCMP_NEVER:D3DCMP_ALWAYS);
+      r.state(D3DDDIRS_ZENABLE,trigger==2);r.state(D3DDDIRS_ZFUNC,D3DCMP_NEVER);
+      r.state(trigger==0?D3DDDIRS_STENCILPASS:trigger==1?D3DDDIRS_STENCILFAIL:D3DDDIRS_STENCILZFAIL,op);paint(.5f,red);
+      const UINT expected=op==D3DSTENCILOP_KEEP?initial:op==D3DSTENCILOP_ZERO?0:op==D3DSTENCILOP_REPLACE?0x27:
+         op==D3DSTENCILOP_INCRSAT?std::min(initial+1,255u):op==D3DSTENCILOP_DECRSAT?(initial?initial-1:0):
+         op==D3DSTENCILOP_INVERT?(initial^255):op==D3DSTENCILOP_INCR?((initial+1)&255):((initial-1)&255);
+      stencilCheck("stencil-op-"+std::to_string(trigger)+"-"+std::to_string(op),expected);
+   }
+   reset();r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,TRUE);
+   clear(D3DCLEAR_TARGET|D3DCLEAR_STENCIL,1,0xa5);r.state(D3DDDIRS_STENCILFUNC,D3DCMP_EQUAL);r.state(D3DDDIRS_STENCILREF,0x15);
+   r.state(D3DDDIRS_STENCILMASK,0x0f);paint(.5f,red);r.read("stencil-read-mask",rgba(red));
+   clear(D3DCLEAR_TARGET);r.state(D3DDDIRS_STENCILMASK,0xff);paint(.5f,red);r.read("stencil-read-mask-restored",rgba(0));
+   clear(D3DCLEAR_TARGET|D3DCLEAR_STENCIL,1,0xa0);r.state(D3DDDIRS_STENCILWRITEMASK,0x0f);r.state(D3DDDIRS_STENCILFUNC,D3DCMP_ALWAYS);
+   r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_REPLACE);r.state(D3DDDIRS_STENCILREF,0x3c);r.state(D3DDDIRS_COLORWRITEENABLE,0);paint(.5f,red);
+   stencilCheck("stencil-write-mask",0xac);r.state(D3DDDIRS_STENCILWRITEMASK,0xff);
+   clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER|D3DCLEAR_STENCIL,1,0x66);clear(D3DCLEAR_ZBUFFER,.25f);stencilCheck("depth-clear-preserves-stencil",0x66);
+   clear(D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER|D3DCLEAR_STENCIL,.25f,0);clear(D3DCLEAR_STENCIL,1,0x66);
+   r.state(D3DDDIRS_ZENABLE,TRUE);r.state(D3DDDIRS_ZFUNC,D3DCMP_LESS);paint(.5f,red);r.read("stencil-clear-preserves-depth",rgba(0));
+   r.state(D3DDDIRS_ZFUNC,D3DCMP_GREATER);paint(.5f,green);r.read("stencil-clear-depth-greater",rgba(green));
+   clear(D3DCLEAR_TARGET|D3DCLEAR_STENCIL,1,0);clear(D3DCLEAR_STENCIL,1,7,&left);r.state(D3DDDIRS_ZENABLE,FALSE);
+   r.state(D3DDDIRS_STENCILREF,7);paint(.5f,red);r.read("stencil-partial-clear",rgba(red),&left,rgba(0));
+   for(UINT reverse=0;reverse<3;++reverse) {
+      reset();r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,TRUE);clear(D3DCLEAR_TARGET|D3DCLEAR_STENCIL,1,0);
+      r.state(D3DDDIRS_TWOSIDEDSTENCILMODE,reverse!=2);r.state(D3DDDIRS_STENCILFUNC,D3DCMP_ALWAYS);r.state(D3DDDIRS_CCW_STENCILFUNC,D3DCMP_ALWAYS);
+      r.state(D3DDDIRS_STENCILPASS,D3DSTENCILOP_REPLACE);r.state(D3DDDIRS_CCW_STENCILPASS,D3DSTENCILOP_INVERT);
+      r.state(D3DDDIRS_STENCILREF,7);r.state(D3DDDIRS_COLORWRITEENABLE,0);paint(.5f,red,reverse!=0);
+      r.state(D3DDDIRS_TWOSIDEDSTENCILMODE,FALSE);stencilCheck("stencil-two-sided-"+std::to_string(reverse),reverse==1?255:7);
+   }
+   bind(nullptr);reset();
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
    const bool instancing=argc==4 && !lstrcmpW(argv[3],L"instancing");
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
+   const bool depth=argc==4 && !lstrcmpW(argv[3],L"depth");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
       if (samplers) sampler_pixels(run); else {
-         pixels(run);if(streams || instancing) stream_pixels(run);if(instancing) instance_pixels(run);
+         pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(samplers?126u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
