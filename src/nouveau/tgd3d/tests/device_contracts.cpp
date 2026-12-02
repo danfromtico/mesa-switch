@@ -150,6 +150,7 @@ static void legacy9_depth_resources()
       UINT creates,destroys,views,viewDestroys,copies,maps,unmaps,clears,colorClears;
       UINT lastFlags,stencil;
       FLOAT depth;
+      std::vector<View *> colorViews;
       bool failResource,failView,failMap;
    } seen;
    seen={};
@@ -214,7 +215,9 @@ static void legacy9_depth_resources()
       auto *v=static_cast<View *>(h.pDrvPrivate);CHECK(v->type==ViewType::DSV);
       seen.lastFlags=flags;seen.depth=value;seen.stencil=stencil;++seen.clears;
    };
-   device.graphics.pfnClearRenderTargetView=[](D3D10DDI_HDEVICE,D3D10DDI_HRENDERTARGETVIEW,FLOAT[4]) APIENTRY {++seen.colorClears;};
+   device.graphics.pfnClearRenderTargetView=[](D3D10DDI_HDEVICE,D3D10DDI_HRENDERTARGETVIEW h,FLOAT[4]) APIENTRY {
+      ++seen.colorClears;seen.colorViews.push_back(static_cast<View *>(h.pDrvPrivate));
+   };
    D3DDDI_SURFACEINFO info{};info.Width=32;info.Height=32;info.Depth=1;
    D3DDDIARG_CREATERESOURCE2 create{};create.Format=D3DDDIFMT_A8R8G8B8;create.Pool=D3DDDIPOOL_VIDEOMEMORY;
    create.SurfCount=create.MipLevels=1;create.pSurfList=&info;create.Flags.RenderTarget=1;
@@ -260,10 +263,38 @@ static void legacy9_depth_resources()
    CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
    create.Flags.RenderTarget=0;create.Pool=D3DDDIPOOL_SYSTEMMEM;
    CHECK(table.pfnCreateResource2(&device,&create)==D3DERR_NOTAVAILABLE && !create.hResource);
-   CHECK(table.pfnDestroyResource(&device,color)==S_OK && !device.target && !graphics.rtv[0]);
+   HANDLE colors[4]{color};
+   create.Format=D3DDDIFMT_A8R8G8B8;create.Pool=D3DDDIPOOL_VIDEOMEMORY;create.Flags.Value=0;create.Flags.RenderTarget=1;
+   const D3DDDIARG_VIEWPORTINFO smallViewport{2,3,16,17};CHECK(table.pfnSetViewport(&device,&smallViewport)==S_OK);
+   const RECT expectedBounds{2,3,18,20};
+   for(UINT i=1;i<4;++i) {
+      create.hResource=nullptr;CHECK(table.pfnCreateResource2(&device,&create)==S_OK);colors[i]=create.hResource;
+      rt.RenderTargetIndex=i;rt.hRenderTarget=colors[i];CHECK(table.pfnSetRenderTarget(&device,&rt)==S_OK);
+      CHECK(device.targets[i]==colors[i] && graphics.rtv[i]==reinterpret_cast<View *>(static_cast<Surface *>(colors[i])->view));
+      const RECT bounds=clear_bounds(&device);CHECK(EqualRect(&bounds,&expectedBounds));
+      graphics.dirty=DIRTY_TEXTURES;CHECK(table.pfnSetRenderTarget(&device,&rt)==S_OK && graphics.dirty==DIRTY_TEXTURES);
+   }
+   rt.RenderTargetIndex=4;CHECK(table.pfnSetRenderTarget(&device,&rt)==E_INVALIDARG);
+   rt.RenderTargetIndex=2;rt.hRenderTarget=color;CHECK(table.pfnSetRenderTarget(&device,&rt)==D3DERR_INVALIDCALL && device.targets[2]==colors[2]);
+   rt.hRenderTarget=reinterpret_cast<HANDLE>(uintptr_t(1));CHECK(table.pfnSetRenderTarget(&device,&rt)==E_INVALIDARG && device.targets[2]==colors[2]);
+   rt.RenderTargetIndex=0;rt.hRenderTarget=color;CHECK(table.pfnSetRenderTarget(&device,&rt)==S_OK);
+   const RECT restoredBounds=clear_bounds(&device),fullBounds{0,0,32,32};CHECK(EqualRect(&restoredBounds,&fullBounds));
+   D3DDDIARG_CLEAR all{};all.Flags=8|D3DCLEAR_TARGET;all.FillColor=0xff123456;
+   auto *last=static_cast<Surface *>(colors[3]);last->locked=true;const UINT priorClears=seen.colorClears;
+   CHECK(table.pfnClear(&device,&all,0,nullptr)==E_INVALIDARG && seen.colorClears==priorClears);last->locked=false;
+   seen.colorViews.clear();CHECK(table.pfnClear(&device,&all,0,nullptr)==S_OK && seen.colorViews.size()==4);
+   for(UINT i=0;i<4;++i) CHECK(seen.colorViews[i]==graphics.rtv[i]);
+   create.hResource=nullptr;create.Format=D3DDDIFMT_D16;create.Flags.Value=0;create.Flags.ZBuffer=1;
+   CHECK(table.pfnCreateResource2(&device,&create)==S_OK);HANDLE depth=create.hResource;
+   D3DDDIARG_SETDEPTHSTENCIL ds{depth};CHECK(table.pfnSetDepthStencil(&device,&ds)==S_OK);
+   CHECK(table.pfnDestroyResource(&device,colors[2])==S_OK && !device.targets[2] && !graphics.rtv[2] && graphics.dsv);
+   CHECK(graphics.rtv[0] && graphics.rtv[1] && graphics.rtv[3]);
+   CHECK(table.pfnDestroyResource(&device,depth)==S_OK && !graphics.dsv && graphics.rtv[0] && graphics.rtv[1] && graphics.rtv[3]);
+   for(UINT i:{0u,1u,3u}) CHECK(table.pfnDestroyResource(&device,colors[i])==S_OK && !device.targets[i] && !graphics.rtv[i]);
    CHECK(seen.data.empty() && seen.creates==seen.destroys && seen.views==seen.viewDestroys && seen.maps==seen.unmaps);
    destroy_draw_state(&device);
    std::puts("PASS: native legacy9 depth formats, binding lifetime, lock pitches, clear masks and allocation failure/retry (CPU substitutes)");
+   std::puts("PASS: legacy9 MRT independent bindings, viewport reset scope, atomic clear validation and slot-specific resource lifetime (CPU substitutes)");
 }
 
 static void legacy9_upload_contracts(HANDLE device, const D3DDDI_DEVICEFUNCS &table)

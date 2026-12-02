@@ -80,7 +80,7 @@ float vk_factor(VkBlendFactor f, unsigned c, const Color &s, const Color &d, con
 
 float reference(const BlendParameters &p, unsigned c, const Color &s, const Color &d, const Color &k)
 {
-   if (!(p.writeMask & (1u << c))) return d[c];
+   if (!(p.writeMask[0] & (1u << c))) return d[c];
    if (!p.enabled) return s[c];
    const bool alpha = p.separateAlpha && c == 3;
    const auto op = alpha ? p.operationAlpha : p.operation;
@@ -103,7 +103,7 @@ float reference(const BlendParameters &p, unsigned c, const Color &s, const Colo
 float translated(const BlendParameters &p, unsigned c, const Color &s, const Color &d, const Color &k,
                  bool opaque = false)
 {
-   if (!(p.writeMask & (1u << c))) return d[c];
+   if (!(p.writeMask[0] & (1u << c))) return d[c];
    if (!p.enabled) return s[c];
    const auto eq = p.equation(opaque);
    const auto op = c == 3 ? eq.alphaBlendOp : eq.colorBlendOp;
@@ -124,7 +124,17 @@ void state_contracts()
 {
    BlendParameters p;
    auto eq = p.equation();
-   CHECK(!p.enabled && !p.separateAlpha && p.writeMask == 15 && p.constant == UINT32_MAX);
+   CHECK(!p.enabled && !p.separateAlpha && p.writeMask[0] == 15 && p.constant == UINT32_MAX);
+   for (uint32_t i = 1; i < 4; ++i) {
+      const auto state = D3DRS_COLORWRITEENABLE1 + i - 1;
+      CHECK(p.writeMask[i] == 15);
+      for (uint32_t mask = 0; mask < 16; ++mask) {
+         accepted(p, state, mask);
+         CHECK(p.writeMask[i] == mask && p.writeMask[0] == 15);
+         CHECK(p.update(state, mask) == BlendUpdate::Unchanged);
+      }
+      CHECK(p.update(state, 16) == BlendUpdate::Invalid && p.writeMask[i] == 15);
+   }
    CHECK(eq.srcColorBlendFactor == VK_BLEND_FACTOR_ONE && eq.dstColorBlendFactor == VK_BLEND_FACTOR_ZERO);
    CHECK(eq.srcAlphaBlendFactor == VK_BLEND_FACTOR_ONE && eq.dstAlphaBlendFactor == VK_BLEND_FACTOR_ZERO);
    CHECK(!p.uses_constant());
@@ -155,7 +165,7 @@ void state_contracts()
    accepted(p, D3DRS_SRCBLEND, D3DBLEND_ONE);
    CHECK(p.equation().dstColorBlendFactor == VK_BLEND_FACTOR_DST_COLOR);
 
-   static_assert(sizeof(BlendParameters) == 10 * sizeof(uint32_t));
+   static_assert(sizeof(BlendParameters) == 13 * sizeof(uint32_t));
    const auto before = p;
    for (uint32_t state : {D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_SRCBLENDALPHA, D3DRS_DESTBLENDALPHA}) {
       for (uint32_t value : {0u, 18u, 0x7fffffffu, UINT32_MAX}) {

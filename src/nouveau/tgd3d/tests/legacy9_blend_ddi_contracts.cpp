@@ -51,7 +51,7 @@ void legacy9_blend_ddi_contracts()
    target.width = target.height = 32;
    target.format = DXGI_FORMAT_B8G8R8A8_UNORM;
    target.target = true;
-   legacy.target = &target;
+   legacy.targets[0] = &target;
 
    D3DDDIVERTEXELEMENT elements[] = {{0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITIONT, 0}};
    D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
@@ -134,7 +134,7 @@ void legacy9_blend_ddi_contracts()
    opaque.width = opaque.height = 32;
    opaque.format = DXGI_FORMAT_B8G8R8X8_UNORM;
    opaque.target = true;
-   legacy.target = &opaque;
+   legacy.targets[0] = &opaque;
    device.dirty = 0;
    draw_target_changed(&legacy);
    CHECK(device.dirty == DIRTY_BLEND);
@@ -143,12 +143,30 @@ void legacy9_blend_ddi_contracts()
          bound->equations[0].dstColorBlendFactor == VK_BLEND_FACTOR_ZERO);
    changed(D3DRS_SRCBLEND, D3DBLEND_SRCALPHASAT);
    CHECK(bound->equations[0].srcColorBlendFactor == VK_BLEND_FACTOR_ZERO);
-   legacy.target = &target;
+   legacy.targets[0] = &target;
    draw_target_changed(&legacy);
    emit();
    CHECK(bound->equations[0].srcColorBlendFactor == VK_BLEND_FACTOR_SRC_ALPHA_SATURATE &&
          bound->equations[0].dstColorBlendFactor == VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA);
    CHECK(drawCalls == 6);
+   legacy.targets[1] = &opaque;
+   draw_target_changed(&legacy, 1);
+   changed(D3DRS_COLORWRITEENABLE1, 1);
+   changed(D3DRS_COLORWRITEENABLE2, 6);
+   changed(D3DRS_COLORWRITEENABLE3, 8);
+   emit();
+   CHECK(bound->desc.RenderTargetWriteMask[0] == 0 && bound->desc.RenderTargetWriteMask[1] == 1 &&
+         bound->desc.RenderTargetWriteMask[2] == 6 && bound->desc.RenderTargetWriteMask[3] == 8);
+   CHECK(bound->desc.BlendEnable[0] && bound->desc.BlendEnable[1] && bound->desc.BlendEnable[2] && bound->desc.BlendEnable[3]);
+   CHECK(bound->equations[0].srcColorBlendFactor == VK_BLEND_FACTOR_SRC_ALPHA_SATURATE &&
+         bound->equations[1].srcColorBlendFactor == VK_BLEND_FACTOR_ZERO);
+   for (auto state : {D3DRS_COLORWRITEENABLE1,D3DRS_COLORWRITEENABLE2,D3DRS_COLORWRITEENABLE3}) {
+      device.dirty = DIRTY_TEXTURES;
+      CHECK(set(state, 16) == E_INVALIDARG && device.dirty == DIRTY_TEXTURES);
+   }
+   legacy.targets[1] = nullptr;
+   draw_target_changed(&legacy, 1);
+   CHECK(bound->desc.RenderTargetWriteMask[1] == 1); // Inactive target state survives unbinding.
    destroy_draw_state(&legacy);
    CHECK(!legacy.draw && !device.blend && !device.rasterizer && !device.depthStencil && !device.inputLayout);
    std::puts("PASS: D3D9 blend DDI mutation, draw binding, dedup, rejection and teardown (CPU substitutes)");

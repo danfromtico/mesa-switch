@@ -12,6 +12,7 @@ constexpr UINT max_vertex_index = 0xffff;
 constexpr UINT max_primitives = 0xffff;
 constexpr UINT max_stream_stride = 0xffff;
 constexpr UINT max_vertex_streams = 16;
+constexpr UINT max_render_targets = 4;
 
 struct DrawState;
 struct ShaderState;
@@ -23,7 +24,7 @@ struct LegacyDevice {
    HRESULT error = S_OK;
    PFND3DDDI_PRESENTCB present = nullptr;
    Surface *surfaces = nullptr;
-   Surface *target = nullptr;
+   std::array<Surface *, max_render_targets> targets{};
    Surface *depthTarget = nullptr;
    std::array<Surface *, max_vertex_streams> vertexStreams{};
    Surface *indexStream = nullptr;
@@ -107,7 +108,7 @@ UINT programmable_shader_mask(const LegacyDevice *dev);
 HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel);
 void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
-void draw_target_changed(LegacyDevice *dev);
+void draw_target_changed(LegacyDevice *dev, UINT index = 0);
 void draw_depth_changed(LegacyDevice *dev);
 void destroy_draw_state(LegacyDevice *dev);
 }

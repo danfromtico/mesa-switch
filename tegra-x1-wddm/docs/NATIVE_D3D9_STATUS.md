@@ -596,7 +596,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable sixteen-stream input with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Indexed instancing now uses real common instanced draws and per-stream divisors, with matching four-client offscreen pixels. Other primitive topologies and fixed-function multi-stream integration remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
-| Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state and two-sided stencil pass the four-client offscreen subset below. Single RT; no legacy multisampling yet. | Additional formats/depth textures, MRT, MSAA/resolve and ordinary runtime coverage. |
+| Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state and two-sided stencil pass the four-client offscreen subset below. Four-target MRT is CPU-qualified below; no legacy multisampling yet. | Additional formats/depth textures, MRT, MSAA/resolve and ordinary runtime coverage. |
 | Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips with cached linear/sRGB views, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
 | Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
@@ -1050,3 +1050,35 @@ policy or binary was bypassed/changed for this repair. A preceding local linker
 input-name check and transport argument-length failure are also retained.
 See the [bias closure receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/bias-gpu-batch-closed.json).
 Full Q35 ordinary runtime/game/promotion acceptance remains incomplete.
+
+
+## Multiple render targets — CPU-qualified local candidate
+
+Legacy9 now owns four color attachment slots and reports four simultaneous
+render targets with independent write masks. Each binding updates the existing
+common RTV array while preserving the DSV and the other slots. RT0 binding
+retains viewport reset behavior; secondary bindings preserve the viewport, and
+identical secondary bindings preserve pending dirty state. Invalid indices,
+unregistered/locked surfaces and duplicate attachment aliases are rejected
+before changing bindings. Draw validates all bound dimensions/locks, and
+invalidates every written color shadow. Resource destruction clears only the
+affected color slot; depth destruction preserves all color targets.
+
+Clear validates all requested planes/locks/rectangles before emission and
+clears every bound color target, independently of write masks. Computed clears
+use RT0 viewport/scissor bounds, selecting full clears only when all active
+attachment bounds match. COLORWRITEENABLE1/2/3 retain separate validated masks;
+all targets use the shared blend parameters with format-specific X8 destination
+alpha translation. Existing common commands, shader output locations, cache
+identity and retirement are reused. NVK/KMD and model-specific paths are unchanged.
+
+Complete ARM64/ARM64EC/x86 builds and Windows CPU contracts pass, including
+12,126 native shader-DDI assertions per ABI and dedicated MRT binding, viewport,
+clear validation, independent blend and destruction checks. The changed blend
+translator passes 691,417 assertions in each optimized and ASan/UBSan host run.
+The first compile attempt retained an obsolete no-padding assertion of ten
+scalar words; the four masks require thirteen, and the corrected attempt passes.
+Actual MRT pixels, render-target textures/subresources, additional formats,
+MSAA and ordinary runtime/game acceptance remain pending. The general
+MRTPOSTPIXELSHADERBLENDING cap is not claimed while alpha-test/fog work remains.
+Semantics follow Microsoft [Multiple Render Targets](https://learn.microsoft.com/en-us/windows/win32/direct3d9/multiple-render-targets).

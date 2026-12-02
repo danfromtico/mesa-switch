@@ -254,9 +254,19 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    return finish_surface(res, args->hResource);
 }
 
+static HRESULT bind_color_targets(LegacyDevice *dev, const std::array<Surface *, max_render_targets> &targets)
+{
+   D3D10DDI_HRENDERTARGETVIEW views[max_render_targets]{};
+   for (UINT i = 0; i < max_render_targets; ++i)
+      if (targets[i]) views[i] = targets[i]->rtv();
+   dev->graphics.pfnSetRenderTargets(dev->handle(), views, max_render_targets, 0,
+      dev->depthTarget ? dev->depthTarget->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
+   return dev->error;
+}
+
 HRESULT APIENTRY set_target(HANDLE h, const D3DDDIARG_SETRENDERTARGET *args)
 {
-   if (!h || !args || args->SubResourceIndex || args->RenderTargetIndex) return E_INVALIDARG;
+   if (!h || !args || args->SubResourceIndex || args->RenderTargetIndex >= max_render_targets) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
    dev->begin();
@@ -264,11 +274,15 @@ HRESULT APIENTRY set_target(HANDLE h, const D3DDDIARG_SETRENDERTARGET *args)
    auto *res = dev->surfaces;
    while (res && res != args->hRenderTarget) res = res->next;
    if (args->hRenderTarget && (!res || !res->target || res->locked)) return E_INVALIDARG;
-   D3D10DDI_HRENDERTARGETVIEW view = res ? res->rtv() : D3D10DDI_HRENDERTARGETVIEW{};
-   dev->graphics.pfnSetRenderTargets(dev->handle(), &view, 1, 0, dev->depthTarget ? dev->depthTarget->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
-   if (SUCCEEDED(dev->error)) {
-      dev->target = res;
-      draw_target_changed(dev);
+   const UINT index = args->RenderTargetIndex;
+   if (index && dev->targets[index] == res) return S_OK;
+   for (UINT i = 0; res && i < max_render_targets; ++i)
+      if (i != index && dev->targets[i] == res) return D3DERR_INVALIDCALL;
+   auto targets = dev->targets;
+   targets[index] = res;
+   if (SUCCEEDED(bind_color_targets(dev, targets))) {
+      dev->targets = targets;
+      draw_target_changed(dev, index);
    }
    return dev->error;
 }
@@ -305,7 +319,10 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    Surface *depth = dev->depthTarget;
-   if ((args->Flags & D3DCLEAR_TARGET) && (!dev->target || dev->target->locked)) return E_INVALIDARG;
+   if ((args->Flags & D3DCLEAR_TARGET) && (!dev->targets[0] || dev->targets[0]->locked)) return E_INVALIDARG;
+   if (args->Flags & D3DCLEAR_TARGET)
+      for (auto *target : dev->targets)
+         if (target && target->locked) return E_INVALIDARG;
    if ((args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) && (!depth || depth->locked)) return D3DERR_INVALIDCALL;
    if ((args->Flags & D3DCLEAR_STENCIL) && !depth->stencil) return D3DERR_INVALIDCALL;
    if ((args->Flags & D3DCLEAR_ZBUFFER) && (!std::isfinite(args->FillDepth) || args->FillDepth < 0 || args->FillDepth > 1))
@@ -314,8 +331,11 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
       if (rects[i].left > rects[i].right || rects[i].top > rects[i].bottom) return E_INVALIDARG;
    const auto apply = [&](UINT n, const RECT *areas) -> HRESULT {
       if (args->Flags & D3DCLEAR_TARGET) {
-         const HRESULT hr = color_clear(dev->target, args->FillColor, n, areas);
-         if (FAILED(hr)) return hr;
+         for (auto *target : dev->targets) {
+            if (!target) continue;
+            const HRESULT hr = color_clear(target, args->FillColor, n, areas);
+            if (FAILED(hr)) return hr;
+         }
       }
       if (args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) {
          const UINT flags = ((args->Flags & D3DCLEAR_ZBUFFER) ? D3D10_DDI_CLEAR_DEPTH : 0) |
@@ -332,9 +352,13 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
    const RECT bounds = clear_bounds(dev);
    if (IsRectEmpty(&bounds)) return S_OK;
    if (!count) {
-      const RECT colorBounds = dev->target ? dev->target->bounds() : RECT{};
       const RECT depthBounds = depth ? depth->bounds() : RECT{};
-      const bool allColor = !(args->Flags & D3DCLEAR_TARGET) || EqualRect(&bounds, &colorBounds);
+      bool allColor = true;
+      if (args->Flags & D3DCLEAR_TARGET)
+         for (auto *target : dev->targets) {
+            const RECT area = target ? target->bounds() : RECT{};
+            if (target && !EqualRect(&bounds, &area)) allColor = false;
+         }
       const bool allDepth = !(args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) || EqualRect(&bounds, &depthBounds);
       return allColor && allDepth ? apply(0, nullptr) : apply(1, &bounds);
    }
@@ -656,9 +680,12 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    while (res && res != resource) res=res->next;
    if (!res) return E_INVALIDARG;
    dev->begin();
-   if (dev->target==res) {
-      dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,1,dev->depthTarget ? dev->depthTarget->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
-      dev->target=nullptr;
+   UINT removed = max_render_targets;
+   for (UINT i = 0; i < max_render_targets; ++i)
+      if (dev->targets[i] == res) { dev->targets[i] = nullptr; removed = std::min(removed, i); }
+   if (removed < max_render_targets) {
+      bind_color_targets(dev, dev->targets);
+      draw_target_changed(dev, removed);
    }
    if (dev->depthTarget==res) {
       dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,0,{});

@@ -169,7 +169,7 @@ struct NativeFixture : Fixture {
       adapter.vk.caps.maxSamplerAnisotropy = 16;
       adapter.vk.caps.maxSamplerLodBias = 16;
       adapter.vk.caps.nonSeamlessCubeMap = true;
-      legacy.target = &target;
+      legacy.targets[0] = &target;
       state_fill_table(&legacy.graphics);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
                                              D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE) APIENTRY {
@@ -2071,6 +2071,14 @@ void native_depth_states()
    CHECK(!f.device.rasterizer->exactUnormBias && !f.device.rasterizer->desc.SlopeScaledDepthBias);
    f.device.dirty=DIRTY_TEXTURES;
    CHECK(set(D3DRS_DEPTHBIAS,0)==S_OK && set(D3DRS_SLOPESCALEDEPTHBIAS,0)==S_OK && f.device.dirty==DIRTY_TEXTURES);
+   Surface extra{};extra.owner=&f.legacy;extra.target=true;extra.width=96;extra.height=64;extra.format=DXGI_FORMAT_B8G8R8A8_UNORM;
+   f.legacy.targets[3]=&extra;extra.shadowCurrent=f.target.shadowCurrent=true;
+   CHECK(render()==S_OK && !extra.shadowCurrent && !f.target.shadowCurrent);
+   const UINT beforeMrt=f.io.draws;
+   extra.locked=true;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.locked=false;
+   extra.width=95;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.width=96;
+   extra.height=63;CHECK(render()==D3DERR_INVALIDCALL && f.io.draws==beforeMrt);extra.height=64;
+   CHECK(render()==S_OK);f.legacy.targets[3]=nullptr;
    bind.hZBuffer=nullptr;CHECK(t.pfnSetDepthStencil(device,&bind)==S_OK);
    f.legacy.surfaces=depth.next;reinterpret_cast<View *>(depth.view)->~View();
 }

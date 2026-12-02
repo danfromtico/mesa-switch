@@ -17,7 +17,7 @@ struct BlendParameters {
    uint32_t source = D3DBLEND_ONE, destination = D3DBLEND_ZERO;
    uint32_t sourceAlpha = D3DBLEND_ONE, destinationAlpha = D3DBLEND_ZERO;
    uint32_t operation = D3DBLENDOP_ADD, operationAlpha = D3DBLENDOP_ADD;
-   uint32_t writeMask = 0xf, constant = 0xffffffff;
+   uint32_t writeMask[4]{0xf, 0xf, 0xf, 0xf}, constant = 0xffffffff;
 
    BlendUpdate update(uint32_t state, uint32_t value)
    {
@@ -25,9 +25,10 @@ struct BlendParameters {
       switch (state) {
       case D3DRS_ALPHABLENDENABLE: field = &enabled; value = value != 0; break;
       case D3DRS_SEPARATEALPHABLENDENABLE: field = &separateAlpha; value = value != 0; break;
-      case D3DRS_COLORWRITEENABLE:
+      case D3DRS_COLORWRITEENABLE: case D3DRS_COLORWRITEENABLE1:
+      case D3DRS_COLORWRITEENABLE2: case D3DRS_COLORWRITEENABLE3:
          if (value & ~0xfu) return BlendUpdate::Invalid;
-         field = &writeMask;
+         field = &writeMask[state == D3DRS_COLORWRITEENABLE ? 0 : 1 + state - D3DRS_COLORWRITEENABLE1];
          break;
       case D3DRS_BLENDFACTOR: field = &constant; break;
       case D3DRS_SRCBLEND: case D3DRS_DESTBLEND:

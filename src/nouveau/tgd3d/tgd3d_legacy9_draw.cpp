@@ -130,15 +130,15 @@ void draw_depth_changed(LegacyDevice *dev)
    encode_depth_bias(dev, s);
 }
 
-void draw_target_changed(LegacyDevice *dev)
+void draw_target_changed(LegacyDevice *dev, UINT index)
 {
    if (dev->draw) {
       encode_blend(dev, *dev->draw);
       dev->slot.state->dirty |= DIRTY_BLEND;
    }
-   if (dev->draw && dev->target) {
-      dev->draw->viewport = {0, 0, dev->target->width, dev->target->height};
-      dev->draw->scissor = dev->target->bounds();
+   if (!index && dev->draw && dev->targets[0]) {
+      dev->draw->viewport = {0, 0, dev->targets[0]->width, dev->targets[0]->height};
+      dev->draw->scissor = dev->targets[0]->bounds();
       dev->draw->depthRange = {0, 1};
    }
 }
@@ -147,7 +147,7 @@ RECT clear_bounds(const LegacyDevice *dev)
 {
    const DrawState *s = dev->draw;
    if (!s)
-      return dev->target ? dev->target->bounds() : dev->depthTarget ? dev->depthTarget->bounds() : RECT{};
+      return dev->targets[0] ? dev->targets[0]->bounds() : dev->depthTarget ? dev->depthTarget->bounds() : RECT{};
    const auto &v = s->viewport;
    RECT bounds{LONG(v.X), LONG(v.Y), LONG(v.X + v.Width), LONG(v.Y + v.Height)};
    if (s->raster.desc.ScissorEnable) {
@@ -160,10 +160,12 @@ RECT clear_bounds(const LegacyDevice *dev)
 
 static void encode_blend(const LegacyDevice *dev, DrawState &s)
 {
-   const FormatInfo *format = dev->target ? format_info(dev->target->format) : nullptr;
-   s.blend.desc.BlendEnable[0] = s.blendParameters.enabled;
-   s.blend.desc.RenderTargetWriteMask[0] = s.blendParameters.writeMask;
-   s.blend.equations[0] = s.blendParameters.equation(format && (format->flags & FMT_ALPHA_ONE));
+   for (UINT i = 0; i < max_render_targets; ++i) {
+      const FormatInfo *format = dev->targets[i] ? format_info(dev->targets[i]->format) : nullptr;
+      s.blend.desc.BlendEnable[i] = s.blendParameters.enabled;
+      s.blend.desc.RenderTargetWriteMask[i] = s.blendParameters.writeMask[i];
+      s.blend.equations[i] = s.blendParameters.equation(format && (format->flags & FMT_ALPHA_ONE));
+   }
    s.blend.usesBlendFactor = s.blendParameters.uses_constant();
    s.blend.dualSource = false;
    s.blend.dualSourceEncoded = true;
@@ -514,7 +516,7 @@ static HRESULT APIENTRY set_viewport(HANDLE handle, const D3DDDIARG_VIEWPORTINFO
    if (!handle || !viewport || !viewport->Width || !viewport->Height)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   auto *target = dev->target;
+   auto *target = dev->targets[0];
    if (target && (viewport->Width > target->width || viewport->X > target->width - viewport->Width ||
                   viewport->Height > target->height || viewport->Y > target->height - viewport->Height))
       return D3DERR_INVALIDCALL;
@@ -533,7 +535,7 @@ static HRESULT APIENTRY set_scissor(HANDLE handle, const RECT *rect)
    if (rect->left < 0 || rect->top < 0 || rect->left > rect->right || rect->top > rect->bottom)
       return D3DERR_INVALIDCALL;
    // The system D3D9 runtime initializes rasterizer state before binding RT0.
-   if (dev->target && (UINT(rect->right) > dev->target->width || UINT(rect->bottom) > dev->target->height))
+   if (dev->targets[0] && (UINT(rect->right) > dev->targets[0]->width || UINT(rect->bottom) > dev->targets[0]->height))
       return D3DERR_INVALIDCALL;
    auto *s = draw_state(dev);
    if (!s)
@@ -594,8 +596,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_EMISSIVEMATERIALSOURCE: case D3DDDIRS_SOFTWAREVERTEXPROCESSING:
    case D3DDDIRS_POINTSIZE: case D3DDDIRS_POINTSIZE_MIN: case D3DDDIRS_POINTSIZE_MAX:
    case D3DDDIRS_POINTSCALE_A: case D3DDDIRS_POINTSCALE_B: case D3DDDIRS_POINTSCALE_C:
-   case D3DDDIRS_MULTISAMPLEANTIALIAS: case D3DDDIRS_COLORWRITEENABLE1:
-   case D3DDDIRS_COLORWRITEENABLE2: case D3DDDIRS_COLORWRITEENABLE3:
+   case D3DDDIRS_MULTISAMPLEANTIALIAS:
    case D3DDDIRS_PATCHEDGESTYLE: case D3DDDIRS_PATCHSEGMENTS: case D3DDDIRS_TWEENFACTOR:
    case D3DDDIRS_POSITIONDEGREE: case D3DDDIRS_NORMALDEGREE: case D3DDDIRS_MINTESSELLATIONLEVEL:
    case D3DDDIRS_MAXTESSELLATIONLEVEL: case D3DDDIRS_ADAPTIVETESS_X: case D3DDDIRS_ADAPTIVETESS_Y:
@@ -994,9 +995,15 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (shaderMask && shaderMask != 3) return D3DERR_NOTAVAILABLE;
    const bool programmable = shaderMask == 3;
    DrawState *s = dev->draw;
-   if (!dev->target || dev->target->locked || !s || !s->decl) return D3DERR_INVALIDCALL;
-   if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->target->width ||
-       dev->depthTarget->height < dev->target->height)) return D3DERR_INVALIDCALL;
+   if (!dev->targets[0] || dev->targets[0]->locked || !s || !s->decl) return D3DERR_INVALIDCALL;
+   // Bindings may be changed one at a time; validate the assembled draw set.
+   for (UINT i = 1; i < max_render_targets; ++i) {
+      const auto *target = dev->targets[i];
+      if (target && (target->locked || target->width != dev->targets[0]->width ||
+                     target->height != dev->targets[0]->height)) return D3DERR_INVALIDCALL;
+   }
+   if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->targets[0]->width ||
+       dev->depthTarget->height < dev->targets[0]->height)) return D3DERR_INVALIDCALL;
    if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
    if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
       return D3DERR_NOTAVAILABLE;
@@ -1177,7 +1184,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       if (s->indexedInstances) table.pfnDrawInstanced(h, count, s->instances, 0, 0);
       else table.pfnDraw(h, count, 0);
    }
-   dev->target->shadowCurrent = false;
+   for (auto *target : dev->targets)
+      if (target) target->shadowCurrent = false;
    if (dev->depthTarget) dev->depthTarget->shadowCurrent = false;
    return dev->error;
 }
