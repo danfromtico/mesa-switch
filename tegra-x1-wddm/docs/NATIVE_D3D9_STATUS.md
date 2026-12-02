@@ -922,3 +922,13 @@ All 135 files were archived and four temporary roots removed. The instance-only
 index-boundary counterexample was added before these runs. The preceding 308
 multi-stream images do not qualify this new candidate; instancing GPU pixels
 remain pending.
+
+
+The separate `instancing` pixel mode adds seventeen images. Additive overlapping
+instances expose the count and divisors in the resulting color, including two
+instance streams with different divisors. Cases also cover a short buffer that
+is valid for a large divisor, rejection before drawing when it becomes too
+short, UP mutation, zero stride, geometry/index fallback, 32-bit indices and
+reset to ordinary drawing. The mode retains the 77 vertex/stream regressions
+because this increment changes their common draw path. All four clients compile
+and pass PE inspection; these 94-image hardware runs remain pending.

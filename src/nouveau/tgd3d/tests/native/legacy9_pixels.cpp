@@ -604,25 +604,118 @@ static void stream_pixels(Run &r) {
    check(a.pfnDrawPrimitive(d,&draw,nullptr),"all sixteen streams warm"); r.read("stream-all-sixteen",{120,60,30,120});
 }
 
+static void instance_pixels(Run &r) {
+   auto &a=r.api;const HANDLE d=r.device;
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);
+   D3DDDIARG_SETRENDERTARGET rt{};rt.hRenderTarget=r.target;check(a.pfnSetRenderTarget(d,&rt),"instance target");
+   D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"instance viewport");
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_ZWRITEENABLE,FALSE);
+   r.state(D3DDDIRS_SRCBLEND,D3DBLEND_ONE);r.state(D3DDDIRS_DESTBLEND,D3DBLEND_ONE);
+   r.state(D3DDDIRS_BLENDOP,D3DBLENDOP_ADD);r.state(D3DDDIRS_ALPHABLENDENABLE,TRUE);
+   const auto vertexShader=[&](const std::vector<UINT> &code) {
+      D3DDDIARG_CREATEVERTEXSHADERFUNC c{UINT(code.size()*4)};check(a.pfnCreateVertexShaderFunc(d,&c,code.data()),"instance VS");
+      r.vertexShaders.push_back(c.ShaderHandle);return c.ShaderHandle;
+   };
+   const HANDLE vs=vertexShader({0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x0200001f,0x80000005,0x900f0001,
+      0x02000001,0xc00f0000,0x90e40000,0x02000001,0xe00f0000,0x90e40001,0xffff});
+   const UINT ps[]{0xffff0200,0x0200001f,0x80000000,0xb00f0000,0x02000001,0x800f0800,0xb0e40000,0xffff};
+   D3DDDIARG_CREATEPIXELSHADER pc{sizeof(ps)};check(a.pfnCreatePixelShader(d,&pc,ps),"instance PS");r.pixelShaders.push_back(pc.ShaderHandle);
+   check(a.pfnSetVertexShaderFunc(d,vs),"instance bind VS");check(a.pfnSetPixelShader(d,pc.ShaderHandle),"instance bind PS");
+   const auto declaration=[&](const std::vector<D3DDDIVERTEXELEMENT> &elements) {
+      D3DDDIARG_CREATEVERTEXSHADERDECL c{};c.NumVertexElements=UINT(elements.size());
+      check(a.pfnCreateVertexShaderDecl(d,&c,elements.data()),"instance declaration");r.declarations.push_back(c.ShaderHandle);
+      check(a.pfnSetVertexShaderDecl(d,c.ShaderHandle),"instance bind declaration");return c.ShaderHandle;
+   };
+   const HANDLE decl=declaration({{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+      {15,0,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0}});
+   const auto bind=[&](UINT slot,HANDLE buffer,UINT offset,UINT stride) {
+      const D3DDDIARG_SETSTREAMSOURCE s{slot,buffer,offset,stride};check(a.pfnSetStreamSource(d,&s),"instance stream binding");
+   };
+   const auto frequency=[&](UINT slot,UINT value) {
+      const D3DDDIARG_SETSTREAMSOURCEFREQ f{slot,value};check(a.pfnSetStreamSourceFreq(d,&f),"instance frequency");
+   };
+   const auto rates=[&](UINT count,UINT divisor) {
+      frequency(0,D3DSTREAMSOURCE_INDEXEDDATA|count);frequency(15,D3DSTREAMSOURCE_INSTANCEDATA|divisor);
+   };
+   const FLOAT vertices[][4]{{10,10,.5f,1},{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1},{10,10,.5f,1}};
+   UINT colors[]{0,0x00200000,0x00002000,0x00000020};
+   HANDLE geometry=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(vertices),1,vertices);
+   HANDLE color=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(colors),1,colors);
+   bind(0,geometry,0,16);bind(15,color,4,4);
+   const UINT16 small[]{2,3,4};const UINT large[]{2,3,4};
+   HANDLE ib=r.resource(D3DDDIFMT_INDEX16,sizeof(small),1,small,true);
+   const auto indices=[&](HANDLE buffer,UINT size) {
+      D3DDDIARG_SETINDICES s{};s.hIndexBuffer=buffer;s.Stride=size;check(a.pfnSetIndices(d,&s),"instance index binding");
+   };
+   indices(ib,2);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE draw{};draw.PrimitiveType=D3DPT_TRIANGLELIST;draw.PrimitiveCount=1;
+   draw.BaseVertexIndex=-1;draw.MinIndex=2;draw.NumVertices=3;
+   const auto clear=[&]() {
+      D3DDDIARG_CLEAR c{};c.Flags=D3DCLEAR_TARGET;const RECT rect{0,0,32,32};check(a.pfnClear(d,&c,1,&rect),"clear instance black");
+   };
+   const auto sample=[&](const std::string &name,std::array<BYTE,4> expected,HRESULT wanted=S_OK) {
+      clear();const HRESULT hr=a.pfnDrawIndexedPrimitive(d,&draw);
+      if(SUCCEEDED(wanted)) check(hr,"indexed instance draw");else require(hr==wanted,"instance bounds must reject before drawing");
+      r.read(name,expected);
+   };
+   // Additive overlapping instances make the count and each frequency divisor
+   // visible in every pixel. Contributions stay below target saturation.
+   rates(1,1);sample("inst-one",{32,0,0,0});
+   rates(5,2);sample("inst-five-div2",{64,64,32,0});sample("inst-five-div2-warm",{64,64,32,0});
+   rates(3,1);sample("inst-three-div1",{32,32,32,0});
+   rates(2,2);sample("inst-two-div2",{64,0,0,0});
+   rates(7,3);sample("inst-seven-div3",{96,96,32,0});
+   const UINT shortColors[]{0,0x00200000};HANDLE shortColor=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(shortColors),1,shortColors);
+   bind(15,shortColor,4,4);rates(3,7);sample("inst-short-valid-div7",{96,0,0,0});
+   rates(3,1);sample("inst-short-rejected",{0,0,0,0},E_INVALIDARG);
+   D3DDDIARG_SETSTREAMSOURCEUM up{15,4};check(a.pfnSetStreamSourceUm(d,&up,colors+1),"instance UP");
+   rates(5,2);sample("inst-up",{64,64,32,0});colors[2]=0x00001000;sample("inst-up-mutated",{64,32,32,0});
+   bind(15,color,4,4);sample("inst-resident-restored",{64,64,32,0});
+   bind(15,color,4,0);rates(3,1);sample("inst-zero-stride",{96,0,0,0});
+   bind(15,color,4,4);rates(5,2);up={0,16};check(a.pfnSetStreamSourceUm(d,&up,vertices),"instance geometry UP");
+   sample("inst-geometry-fallback",{64,64,32,0});
+   bind(0,geometry,0,16);check(a.pfnSetIndicesUm(d,2,small),"instance index UP");sample("inst-index-fallback",{64,64,32,0});
+   HANDLE wide=r.resource(D3DDDIFMT_INDEX32,sizeof(large),1,large,true);indices(wide,4);sample("inst-index32",{64,64,32,0});
+   HANDLE pairVs=vertexShader({0xfffe0200,0x0200001f,0x80000000,0x900f0000,
+      0x0200001f,0x80000005,0x900f0001,0x0200001f,0x80010005,0x900f0002,
+      0x02000001,0xc00f0000,0x90e40000,0x03000002,0xe00f0000,0x90e40001,0x90e40002,0xffff});
+   check(a.pfnSetVertexShaderFunc(d,pairVs),"two instance streams VS");
+   declaration({{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+      {7,0,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0},
+      {15,0,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,1}});
+   const UINT first[]{0x00080000,0x00000800,0x00000008},second[]{0x00000008,0x00000800};
+   bind(7,r.resource(D3DDDIFMT_VERTEXDATA,sizeof(first),1,first),0,4);
+   bind(15,r.resource(D3DDDIFMT_VERTEXDATA,sizeof(second),1,second),0,4);
+   frequency(7,D3DSTREAMSOURCE_INSTANCEDATA|2);rates(5,3);sample("inst-two-rates",{16,32,32,0});
+   frequency(0,1);frequency(7,1);frequency(15,1);check(a.pfnSetVertexShaderFunc(d,vs),"restore ordinary VS");
+   check(a.pfnSetVertexShaderDecl(d,decl),"restore ordinary declaration");bind(15,color,4,0);
+   r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);
+   D3DDDIARG_DRAWPRIMITIVE plain{};plain.PrimitiveType=D3DPT_TRIANGLELIST;plain.PrimitiveCount=1;plain.VStart=1;
+   clear();check(a.pfnDrawPrimitive(d,&plain,nullptr),"ordinary draw after instancing reset");r.read("inst-reset-ordinary",{32,0,0,0});
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams]\n"); return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
+   const bool instancing=argc==4 && !lstrcmpW(argv[3],L"instancing");
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (samplers) sampler_pixels(run); else { pixels(run); if (streams) stream_pixels(run); }
-      require(run.images==(samplers?126u:streams?77u:48u),"complete image matrix");
+      if (samplers) sampler_pixels(run); else {
+         pixels(run);if(streams || instancing) stream_pixels(run);if(instancing) instance_pixels(run);
+      }
+      require(run.images==(samplers?126u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
