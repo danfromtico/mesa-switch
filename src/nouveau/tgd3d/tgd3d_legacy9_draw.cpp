@@ -19,6 +19,8 @@ struct NativeLayout {
    ElementLayout layout{};
    std::shared_ptr<const ShaderInterface> signature;
    uint32_t liveMask = 0;
+   uint32_t unmatchedMask = 0;
+   UINT nullSlot = UINT_MAX;
 };
 
 struct Declaration {
@@ -172,42 +174,65 @@ static DXGI_FORMAT declaration_format(UINT type, UINT &bytes)
    }
 }
 
-static HRESULT programmable_layout(Declaration &decl, Shader *vertex, ElementLayout **out)
+static HRESULT programmable_layout(Declaration &decl, Shader *vertex, ElementLayout **out, UINT *nullSlot)
 {
    try {
       const auto signature = vertex->legacy->reflection();
       if (!signature) return D3DERR_NOTAVAILABLE;
+      const bool requiresAllSemantics = vertex->legacy->major() < 2;
       for (const auto &cached : decl.layouts) {
          if (cached->liveMask != vertex->inputRegisters) continue;
          if (cached->signature == signature || (cached->signature->attributeCount == signature->attributeCount &&
              cached->signature->attributes == signature->attributes)) {
+            if (requiresAllSemantics && cached->unmatchedMask) return D3DERR_INVALIDCALL;
             *out = &cached->layout;
+            *nullSlot = cached->nullSlot;
             return S_OK;
          }
       }
       auto next = std::make_unique<NativeLayout>();
       next->signature = signature;
       next->liveMask = vertex->inputRegisters;
+      uint32_t usedSlots = 0;
       for (UINT i = 0; i < signature->attributeCount; ++i) {
          const auto &input = signature->attributes[i];
-         if (!(vertex->inputRegisters & (1u << input.location))) continue;
          const D3DDDIVERTEXELEMENT *element = nullptr;
          for (UINT j = 0; j < decl.elementCount; ++j) {
             const auto &candidate = decl.elements[j];
             if (UINT(candidate.Usage) == input.usage && candidate.UsageIndex == input.index) { element = &candidate; break; }
          }
-         if (!element) return D3DERR_NOTAVAILABLE; // Missing-input default stream is not wired yet.
+         if (!element) {
+            next->unmatchedMask |= 1u << input.location;
+            if (requiresAllSemantics) return D3DERR_INVALIDCALL;
+            continue;
+         }
+         if (!(vertex->inputRegisters & (1u << input.location))) continue;
          UINT bytes;
          const auto format = declaration_format(element->Type, bytes);
          if (format == DXGI_FORMAT_UNKNOWN) return D3DERR_NOTAVAILABLE;
          auto &layout = next->layout;
-         layout.elements[layout.count++] = {0, element->Offset, format, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, input.location};
+         layout.elements[layout.count++] = {element->Stream, element->Offset, format, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, input.location};
          layout.registerMask |= 1u << input.location;
+         usedSlots |= 1u << element->Stream;
+      }
+      const uint32_t missing = next->unmatchedMask & vertex->inputRegisters;
+      if (missing) {
+         // At most 16 legacy inputs, with at least one missing, leave a spare
+         // binding among the 16 slots. Do not reserve an application stream.
+         next->nullSlot = __builtin_ctz((~usedSlots) & 0xffffu);
+         for (uint32_t mask = missing; mask; mask &= mask - 1) {
+            const UINT location = __builtin_ctz(mask);
+            auto &layout = next->layout;
+            layout.elements[layout.count++] = {next->nullSlot, 0, DXGI_FORMAT_R32G32B32_FLOAT,
+               D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, location};
+            layout.registerMask |= 1u << location;
+         }
       }
       if (next->layout.registerMask != vertex->inputRegisters) return D3DERR_NOTAVAILABLE;
       auto *created = next.get();
       decl.layouts.push_back(std::move(next));
       *out = &created->layout;
+      *nullSlot = created->nullSlot;
       return S_OK;
    } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
 }
@@ -913,11 +938,12 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const bool textured = !programmable && dev->sampled[0] && s->stage.color[0] != D3DTOP_DISABLE;
    const UINT uploadStride = programmable ? s->decl->extent : sizeof(ColorVertex);
    ElementLayout *layout = textured ? &s->textureLayout : &s->layout;
+   UINT nullSlot = UINT_MAX;
    HRESULT hr;
    if (programmable) {
       Shader *vertex, *pixel;
       hr = prepare_programmable_shaders(dev, &vertex, &pixel);
-      if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, &layout);
+      if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, &layout, &nullSlot);
       if (SUCCEEDED(hr)) hr = programmable_textures(dev, *s, vertex, pixel);
    } else {
       hr = textured ? texture_pipeline(dev, *s) : color_shaders(dev, *s);
@@ -972,6 +998,13 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    }
    table.pfnIaSetInputLayout(h, {layout});
    table.pfnIaSetVertexBuffers(h, 0, 1, &vertices, &stride, &start);
+   if (nullSlot != UINT_MAX) {
+      // VS2+ leaves whole unmatched inputs undefined. Select (0,0,0,1) using
+      // the already-enabled nullDescriptor feature and format component fill.
+      D3D10DDI_HRESOURCE empty{};
+      const UINT zero = 0;
+      table.pfnIaSetVertexBuffers(h, nullSlot, 1, &empty, &zero, &zero);
+   }
    if (residentIndexed || dev->slot.state->indexBuffer)
       table.pfnIaSetIndexBuffer(h, residentIndexed ? indexBuffer->resource() : D3D10DDI_HRESOURCE{},
          residentIndexed && indices->size == 4 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT,

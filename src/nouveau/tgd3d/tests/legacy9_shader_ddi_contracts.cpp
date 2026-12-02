@@ -1432,6 +1432,116 @@ void native_volume_controls()
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
 }
 
+void native_missing_vertex_inputs()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   HANDLE device = &f.legacy;
+   static struct {
+      UINT realMask, missingMask, stride;
+      DXGI_FORMAT formats[16];
+   } expected;
+   expected = {};
+   f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT start) APIENTRY {
+      auto *d = D(h);
+      CHECK(count == 3 && !start && d->inputLayout);
+      CHECK(d->inputLayout->registerMask == (expected.realMask | expected.missingMask));
+      UINT realSlots = 0, nullSlots = 0;
+      for (UINT i = 0; i < d->inputLayout->count; ++i) {
+         const auto &e = d->inputLayout->elements[i];
+         const auto &vb = d->vb[e.InputSlot];
+         if (expected.missingMask & (1u << e.InputRegister)) {
+            CHECK(!vb.buffer && !vb.stride && !vb.offset && !e.AlignedByteOffset);
+            CHECK(e.Format == DXGI_FORMAT_R32G32B32_FLOAT);
+            nullSlots |= 1u << e.InputSlot;
+         } else {
+            CHECK(expected.realMask & (1u << e.InputRegister));
+            CHECK(vb.buffer && nativeIo->memory.count(vb.buffer) && vb.stride == expected.stride);
+            CHECK(e.Format == expected.formats[e.InputRegister]);
+            realSlots |= 1u << e.InputSlot;
+         }
+      }
+      CHECK(!(realSlots & nullSlots));
+      CHECK(nullSlots == (expected.missingMask ? (expected.realMask ? 2u : 1u) : 0u));
+      ++nativeIo->draws;
+   };
+   const auto makeVs = [&](UINT major, bool readNormal, bool onlyNormal = false) {
+      const UINT dcl = major == 1 ? 0x1f : 0x0200001f;
+      const UINT mov = major == 1 ? 1 : 0x02000001;
+      std::vector<UINT> code{0xfffe0000 | (major << 8) | (major == 1 ? 1u : 0u)};
+      if (!onlyNormal) code.insert(code.end(), {dcl, 0x80000000, 0x900f0000});
+      code.insert(code.end(), {dcl, 0x80000003, onlyNormal ? 0x900f0000u : 0x900f0001u});
+      if (major == 3) code.insert(code.end(), {dcl, 0x80000000, 0xe00f0000, dcl, 0x80000005, 0xe00f0001});
+      code.insert(code.end(), {mov, major == 3 ? 0xe00f0000u : 0xc00f0000u,
+         onlyNormal ? 0xa0e40000u : 0x90e40000u, mov, major == 3 ? 0xe00f0001u : 0xe00f0000u,
+         readNormal ? (onlyNormal ? 0x90e40000u : 0x90e40001u) : 0xa0e40000u, 0xffff});
+      D3DDDIARG_CREATEVERTEXSHADERFUNC v{UINT(code.size() * 4)};
+      CHECK(t.pfnCreateVertexShaderFunc(device, &v, code.data()) == S_OK);
+      return v.ShaderHandle;
+   };
+   const HANDLE vs1 = makeVs(1, true), vs2 = makeVs(2, true), vs3 = makeVs(3, true);
+   const HANDLE unused1 = makeVs(1, false), unused2 = makeVs(2, false), allMissing = makeVs(3, true, true);
+   const UINT ps[]{0xffff0200, 0x0200001f, 0x80000000, 0xb00f0000,
+      0x02000001, 0x800f0800, 0xb0e40000, 0xffff};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreatePixelShader(device, &p, ps) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   const float data[3][8]{{-1,-1,0.5f,1, 0,0,1,0}, {1,-1,0.5f,1, 0,1,0,0}, {0,1,0.5f,1, 1,0,0,0}};
+   D3DDDIARG_SETSTREAMSOURCEUM stream{0, sizeof(data[0])};
+   CHECK(t.pfnSetStreamSourceUm(device, &stream, data) == S_OK);
+   const FLOAT constant[]{0, 0, 0.5f, 1};
+   D3DDDIARG_SETVERTEXSHADERCONST c{0, 1};
+   CHECK(t.pfnSetVertexShaderConst(device, &c, constant) == S_OK);
+   std::vector<HANDLE> declarations;
+   const auto makeDecl = [&](BYTE type, bool normal) {
+      const D3DDDIVERTEXELEMENT elems[]{{0,0,type,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+         {0,16,D3DDECLTYPE_FLOAT3,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_NORMAL,0}};
+      D3DDDIARG_CREATEVERTEXSHADERDECL d{};
+      d.NumVertexElements = normal ? 2 : 1;
+      CHECK(t.pfnCreateVertexShaderDecl(device, &d, elems) == S_OK);
+      declarations.push_back(d.ShaderHandle);
+      return d.ShaderHandle;
+   };
+   const HANDLE position = makeDecl(D3DDECLTYPE_FLOAT3, false), complete = makeDecl(D3DDECLTYPE_FLOAT3, true);
+   D3DDDIARG_DRAWPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.PrimitiveCount = 1;
+   const auto render = [&]() { return t.pfnDrawPrimitive(device, &draw, nullptr); };
+   CHECK(t.pfnSetVertexShaderDecl(device, position) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, vs1) == S_OK && render() == D3DERR_INVALIDCALL && !f.io.draws);
+   expected.realMask = 1; expected.missingMask = 2; expected.stride = 12;
+   expected.formats[0] = expected.formats[1] = DXGI_FORMAT_R32G32B32_FLOAT;
+   CHECK(t.pfnSetVertexShaderFunc(device, vs2) == S_OK && render() == S_OK);
+   auto *missingLayout = f.device.inputLayout;
+   CHECK(t.pfnSetVertexShaderFunc(device, vs3) == S_OK && render() == S_OK && f.device.inputLayout == missingLayout);
+   UINT compiled = creates;
+   CHECK(render() == S_OK && creates == compiled && f.device.inputLayout == missingLayout);
+   const UINT beforeInvalid = f.io.draws;
+   CHECK(t.pfnSetVertexShaderFunc(device, vs1) == S_OK && render() == D3DERR_INVALIDCALL && f.io.draws == beforeInvalid);
+   expected.realMask = 3; expected.missingMask = 0; expected.stride = 28;
+   CHECK(t.pfnSetVertexShaderDecl(device, complete) == S_OK && render() == S_OK); // Valid VS1.1 + external declaration.
+   auto *completeLayout = f.device.inputLayout;
+   CHECK(t.pfnSetVertexShaderFunc(device, vs3) == S_OK && render() == S_OK && f.device.inputLayout == completeLayout);
+   expected.realMask = 1; expected.stride = 12;
+   CHECK(t.pfnSetVertexShaderDecl(device, position) == S_OK && t.pfnSetVertexShaderFunc(device, unused2) == S_OK && render() == S_OK);
+   const UINT beforeUnused = f.io.draws;
+   CHECK(t.pfnSetVertexShaderFunc(device, unused1) == S_OK && render() == D3DERR_INVALIDCALL && f.io.draws == beforeUnused);
+   expected.realMask = 0; expected.missingMask = 1;
+   CHECK(t.pfnSetVertexShaderFunc(device, allMissing) == S_OK && render() == S_OK && !f.device.vb[0].buffer);
+   expected.realMask = 1; expected.missingMask = 2;
+   CHECK(t.pfnSetVertexShaderFunc(device, vs3) == S_OK && render() == S_OK && f.device.vb[0].buffer);
+   CHECK(f.device.inputLayout == missingLayout); // Real stream restored after using null slot zero.
+   const DXGI_FORMAT formats[]{DXGI_FORMAT_R32_FLOAT, DXGI_FORMAT_R32G32_FLOAT,
+      DXGI_FORMAT_R32G32B32_FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT};
+   compiled = creates;
+   for (BYTE components = 1; components <= 4; ++components) {
+      const HANDLE d = makeDecl(D3DDECLTYPE_FLOAT1 + components - 1, false);
+      expected.formats[0] = formats[components - 1]; expected.stride = components * 4;
+      CHECK(t.pfnSetVertexShaderDecl(device, d) == S_OK && render() == S_OK && creates == compiled);
+   }
+   for (HANDLE d : declarations) CHECK(t.pfnDeleteVertexShaderDecl(device, d) == S_OK);
+   CHECK(!f.device.inputLayout && !f.io.samplerCreates); // No default-input GPU allocation or sampler.
+}
+
 void native_dynamic_textures()
 {
    for (UINT minor : {1u, 2u, 3u, 4u}) {
@@ -1979,6 +2089,7 @@ void legacy9_shader_ddi_contracts()
    native_sampler_states();
    common_sampler_cube_mode();
    native_dynamic_textures();
+   native_missing_vertex_inputs();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }
