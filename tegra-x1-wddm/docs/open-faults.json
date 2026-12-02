@@ -3206,6 +3206,27 @@
       ],
       "candidate_promotion_blocked": true,
       "acceptance_qualified": false
+    },
+    {
+      "id": "FL110-LEGACY-DDI-DESKTOP-BLACK-138433",
+      "status": "open",
+      "kind": "black-desktop",
+      "affected_scopes": [
+        "presentation",
+        "wddm",
+        "display"
+      ],
+      "trigger": "One-use boot138433 with original5ad KMD and3cca UMD defaultFL11_0/modernDDIopt-in. User saw black screen before any drawing or browser workload.",
+      "cause": "Unproven. Actual row-scan binding remains720x1280/pitch2880 butSourceVisible0,WIN_OPTIONS0,PresentId0; KMD still advertisesMPO/DirectFlip/MPO3 while default UMD omits modernDDI. Exact failing callback and introducing commit are not established.",
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/fl110-webgl-optin-20261202/black-138433.json",
+          "sha256": "7ae9af59955cbbd4ea600633daa41ebe1ca5d799ebde07c21bf1b25076fa8b06"
+        }
+      ],
+      "daily_workaround": "Do not select this unqualified combination; retain registered87a recovery and prior measured5ad/e5 artifacts. WebGL remains deferred.",
+      "close_when": "Locate the actual failing contract and validate the repaired default desktop and affected rendering/resource paths on the exact component set.",
+      "resolution": null
     }
   ],
   "independent_qualifications": [

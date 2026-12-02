@@ -1984,8 +1984,8 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     e->Tables->Scanout.Bytes=TG_GPU_DIRECT_FLIP_SEGMENT_BYTES;
     CHECK(NT_SUCCESS(TgGpuDdiQueryDisplayAdapterInfo(e,&a)));
     CHECK(driver.SupportSmoothRotation && driver.SupportDirectFlip &&
-          driver.SupportMultiPlaneOverlay && driver.MaxOverlayPlanes==1);
-    CHECK(driver.MaxQueuedMultiPlaneOverlayFlipVSync==1 && !driver.SupportMultiPlaneOverlayImmediateFlip);
+          !driver.SupportMultiPlaneOverlay && !driver.MaxOverlayPlanes);
+    CHECK(!driver.MaxQueuedMultiPlaneOverlayFlipVSync && !driver.SupportMultiPlaneOverlayImmediateFlip);
     CHECK(driver.PresentationCaps.NoCacheCoherentApertureMemory &&
           driver.PresentationCaps.NoScreenToScreenBlt && driver.PresentationCaps.NoOverlapScreenBlt &&
           !output[1].desc.Flags.CacheCoherent && !driver.PresentationCaps.SupportKernelModeCommandBuffer);

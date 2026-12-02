@@ -1,0 +1,176 @@
+{
+  "utc": "2026-12-02T06:56:14.784782+00:00",
+  "source": "9fb6232c1b5f70987915f8059c8a8b86c7e6c625",
+  "boot": 138433,
+  "selected_kmd": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+  "loaded_umd": "3ccaf6ea892b941704afbb4b6aae8f2c7eee5a17399743edff53891e81d8c8ad",
+  "gpu_code": 0,
+  "one_time": true,
+  "permanent": false,
+  "user_observation": "似乎是黑屏",
+  "display": {
+    "utc": "2026-12-02T06:50:31.306Z",
+    "status": "00000000",
+    "requested_luid": "000000000000643d",
+    "flags": 7,
+    "path_rotation": 2,
+    "source_visible": 0,
+    "target_active": 1,
+    "state_before": 0,
+    "state_after": 0,
+    "interrupt_status": 0,
+    "underflow": 9,
+    "options": 0,
+    "pitch": 2880,
+    "h_offset": 0,
+    "v_offset": 0,
+    "surface_kind": 0,
+    "output_size": 83886800,
+    "prescaled_size": 83888960,
+    "dda": 268439552,
+    "panel_active": 83886800,
+    "address": "00000000e9200000",
+    "pending_address": "0000000000000000",
+    "displayed_address": "00000000e9200000",
+    "pending_present": 0,
+    "displayed_present": 0,
+    "rotation": 0,
+    "width": 720,
+    "height": 1280,
+    "pixels": [
+      {
+        "x": 180,
+        "y": 320,
+        "bgra": "00000000"
+      },
+      {
+        "x": 540,
+        "y": 320,
+        "bgra": "00000000"
+      },
+      {
+        "x": 180,
+        "y": 960,
+        "bgra": "00000000"
+      },
+      {
+        "x": 540,
+        "y": 960,
+        "bgra": "00000000"
+      }
+    ],
+    "pending_binding": {
+      "address": "0000000000000000",
+      "present": 0,
+      "submission": 0,
+      "width": 0,
+      "height": 0,
+      "pitch": 0,
+      "storage_rotation": 0,
+      "mode_rotation": 0,
+      "plane_rotation": 0,
+      "origin": 0,
+      "physical_rotation": 0,
+      "visible": 0
+    },
+    "displayed_binding": {
+      "address": "00000000e9200000",
+      "present": 0,
+      "submission": 1,
+      "width": 720,
+      "height": 1280,
+      "pitch": 2880,
+      "storage_rotation": 1,
+      "mode_rotation": 2,
+      "plane_rotation": 1,
+      "origin": 2,
+      "physical_rotation": 0,
+      "visible": 0
+    },
+    "next_submission": 1,
+    "completed_submission": 1
+  },
+  "adapter_caps": {
+    "luid": "000000000000643d",
+    "source_id": 0,
+    "source_flags": 1,
+    "path_flags": 1,
+    "target_available": 1,
+    "target_rotation": 2,
+    "mpo_status": "00000000",
+    "mpo": 1,
+    "direct_status": "00000000",
+    "direct": 1,
+    "mpo3_status": "00000000",
+    "mpo3": 1,
+    "kernel_caps_status": "00000000",
+    "kernel_caps": 1,
+    "caps_status": "00000000",
+    "max_planes": 1,
+    "rgb_planes": 1,
+    "caps": 2050,
+    "close_status": "00000000"
+  },
+  "desktop_pids": {
+    "dwm": [
+      1444
+    ],
+    "explorer": [
+      5656
+    ]
+  },
+  "webgl_started": false,
+  "controlled_drawing_cases_started": false,
+  "trace": {
+    "loss": {
+      "events": 1,
+      "buffers": 0
+    },
+    "counts": {
+      "dwm:221": 704,
+      "dwm:222": 704,
+      "dwm:223": 704,
+      "dwm:224": 704,
+      "dwm:225": 704,
+      "dxg:33": 27,
+      "dxg:34": 16,
+      "dxg:36": 27,
+      "dxg:37": 16,
+      "umd:20": 1,
+      "umd:6": 45,
+      "umd:8": 5
+    },
+    "dwm_overlay_attempts": 704,
+    "dwm_umd_events_retained": 0,
+    "note": "Passive12s only; one lost event prevents exhaustive absence claims. No startup trace; this does not identify the first failure."
+  },
+  "cause_confirmed": false,
+  "candidate_qualified": false,
+  "promoted": false,
+  "github_pushed": false,
+  "facts": [
+    "The prior e5 UMD on the same5ad/NVK loaded successfully and passed FL11_0 window rendering through modern DDI",
+    "The only production difference between that UMD and9fb is the separate default modern-DDI and FL11_1 opt-in gates",
+    "Current KMD advertises MPO/DirectFlip/MPO3; Q27 used a DWM modern-DDI exception, while9fb disables that default desktop route",
+    "Physical snapshot is still row scan720x1280/pitch2880 with source hidden, scan window disabled and displayedPresent0; no observed column fetch failure"
+  ],
+  "inference": "Prior DC/MPO capability changes may have left an incompatible old-DDI desktop route. Exact failing callback and causally introducing commit remain unproven.",
+  "evidence": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/trial/black-screen-initial.json",
+      "sha256": "705f55751b860533b1fa0dd8f3348131ca848e6de7f13d36096367c050f2e019"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/trial/black-display-read.json",
+      "sha256": "4cbb1d6a138daab918a3be5b613b338367a062a6fef767249a101c061ebf409e"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/trial/black-passive.etl",
+      "sha256": "a9d8af04a021612f6bb2253631447f00c1b5d9292e9f2f28f61472a936e6e719"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/fl110-default-webgl-optin-20261202/trial/black-decoded.json",
+      "sha256": "a59c82c25405b92ed5f6033b4ded42d588aa9555b6b616122e9636a00c271a0d"
+    }
+  ]
+}

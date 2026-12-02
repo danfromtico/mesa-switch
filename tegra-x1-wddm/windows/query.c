@@ -54,13 +54,14 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;
-        /* Windows requires DirectFlip when MPO is advertised. The compact
-         * panel segment still supports regular primary flips and GDI copies. */
+        /* Preserve ordinary primary DirectFlip and GDI copies, but do not
+         * advertise hardware overlays. Older desktop UMD negotiation must
+         * not be routed to an overlay callback it does not expose. */
         const BOOLEAN direct_flip=display && TgGpuScanoutSupportsDirectFlip(e->Tables);
         caps.SupportDirectFlip=direct_flip;
-        caps.SupportMultiPlaneOverlay=direct_flip;
-        caps.MaxOverlayPlanes=direct_flip?1:0;
-        caps.MaxQueuedMultiPlaneOverlayFlipVSync=direct_flip?1:0;
+        caps.SupportMultiPlaneOverlay=FALSE;
+        caps.MaxOverlayPlanes=0;
+        caps.MaxQueuedMultiPlaneOverlayFlipVSync=0;
         /* QUERYSEGMENT4 exposes only a noncoherent paging aperture. */
         caps.PresentationCaps.NoCacheCoherentApertureMemory=display;
         /* The fixed-panel Present path copies between shadow and primary;
