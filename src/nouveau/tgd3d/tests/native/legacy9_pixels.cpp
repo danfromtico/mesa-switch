@@ -22,6 +22,7 @@
 #include "legacy9_flow_shaders.h"
 #include "legacy9_fixed_cases.h"
 #include "legacy9_point_cases.h"
+#include "legacy9_line_cases.h"
 extern "C" {
 #include "kmt.h"
 }
@@ -1831,6 +1832,64 @@ static void point_pixels(Run &r) {
    r.state(D3DDDIRS_POINTSPRITEENABLE,FALSE);require(r.images-first==pt::images,"point image matrix");
 }
 
+static void line_pixels(Run &r) {
+   namespace lt=legacy9_line_test;namespace pt=legacy9_point_test;
+   auto &a=r.api;const HANDLE d=r.device;const UINT first=r.images;
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);const D3DDDIARG_SETRENDERTARGET target{0,r.target,0};check(a.pfnSetRenderTarget(d,&target),"line target");
+   const D3DDDIARG_SETDEPTHSTENCIL noDepth{};check(a.pfnSetDepthStencil(d,&noDepth),"line no depth");
+   const D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"line viewport");
+   const RECT full{0,0,32,32};check(a.pfnSetScissorRect(d,&full),"line scissor");
+   r.state(D3DDDIRS_SCISSORTESTENABLE,TRUE);r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_ZENABLE,FALSE);
+   r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_ALPHATESTENABLE,FALSE);
+   r.state(D3DDDIRS_FOGENABLE,FALSE);r.state(D3DDDIRS_SPECULARENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   r.state(D3DDDIRS_LASTPIXEL,FALSE);r.state(D3DDDIRS_ANTIALIASEDLINEENABLE,FALSE);
+   check(a.pfnSetPixelShader(d,nullptr),"line fixed pixel shader");
+   const auto state=[&](UINT stage,D3DDDITEXTURESTAGESTATETYPE name,UINT value){const D3DDDIARG_TEXTURESTAGESTATE s{stage,name,value};check(a.pfnSetTextureStageState(d,&s),"line texture state");};
+   for(UINT i=0;i<8;++i){check(a.pfnSetTexture(d,i,nullptr),"line unbind texture");state(i,D3DDDITSS_COLOROP,D3DTOP_DISABLE);state(i,D3DDDITSS_ALPHAOP,D3DTOP_DISABLE);}
+   state(0,D3DDDITSS_COLOROP,D3DTOP_SELECTARG1);state(0,D3DDDITSS_ALPHAOP,D3DTOP_SELECTARG1);
+   state(0,D3DDDITSS_COLORARG1,D3DTA_DIFFUSE);state(0,D3DDDITSS_ALPHAARG1,D3DTA_DIFFUSE);
+   HANDLE declarations[2]{};
+   for(UINT shader=0;shader<2;++shader) {
+      const D3DDDIVERTEXELEMENT e[]{{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,BYTE(shader?D3DDECLUSAGE_POSITION:D3DDECLUSAGE_POSITIONT),0},
+         {0,20,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0},{0,36,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0}};
+      D3DDDIARG_CREATEVERTEXSHADERDECL c{};c.NumVertexElements=3;check(a.pfnCreateVertexShaderDecl(d,&c,e),"line declaration");declarations[shader]=c.ShaderHandle;r.declarations.push_back(c.ShaderHandle);
+   }
+   const auto code=pt::vertex_shader(pt::VertexMode::Shader2,false);D3DDDIARG_CREATEVERTEXSHADERFUNC create{UINT(code.size()*4)};
+   check(a.pfnCreateVertexShaderFunc(d,&create,code.data()),"line VS");r.vertexShaders.push_back(create.ShaderHandle);
+   const auto bind=[&](bool shader,const std::vector<pt::Point> &points) {
+      check(a.pfnSetVertexShaderDecl(d,declarations[shader]),"line bind declaration");check(a.pfnSetVertexShaderFunc(d,shader?create.ShaderHandle:nullptr),"line bind VS");
+      pt::Case pack;pack.vertex=shader?pt::VertexMode::Shader2:pt::VertexMode::Transformed;std::vector<pt::Vertex> vertices;
+      for(const auto &point:points)vertices.push_back(pt::pack(pack,point));
+      const HANDLE vb=r.resource(D3DDDIFMT_VERTEXDATA,UINT(vertices.size()*sizeof(pt::Vertex)),1,vertices.data());
+      const D3DDDIARG_SETSTREAMSOURCE stream{0,vb,0,sizeof(pt::Vertex)};check(a.pfnSetStreamSource(d,&stream),"line vertices");
+   };
+   for(const auto &c:lt::cases()) {
+      bind(c.shader,c.points);const D3DPRIMITIVETYPE type=c.strip?D3DPT_LINESTRIP:D3DPT_LINELIST;
+      const UINT count=UINT(c.order.empty()?c.points.size():c.order.size()),primitives=c.strip?count-1:count/2;
+      D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&clear,1,&full),"line clear");
+      if(c.indices==lt::Indices::None) {
+         const D3DDDIARG_DRAWPRIMITIVE draw{type,0,primitives};check(a.pfnDrawPrimitive(d,&draw,nullptr),"line draw");check(a.pfnDrawPrimitive(d,&draw,nullptr),"line warm draw");
+      } else if(c.indices==lt::Indices::Borrowed32) {
+         const D3DDDIARG_DRAWINDEXEDPRIMITIVE2 draw{type,0,0,UINT(c.points.size()),0,primitives};
+         check(a.pfnDrawIndexedPrimitive2(d,&draw,4,c.order.data(),nullptr),"line borrowed draw");
+      } else {
+         const bool high=c.indices==lt::Indices::Resident16High;std::vector<UINT16> indices;
+         if(high)for(UINT value:c.order)indices.push_back(UINT16(65532+value));
+         const UINT size=high?2:4;const HANDLE ib=r.resource(high?D3DDDIFMT_INDEX16:D3DDDIFMT_INDEX32,count*size,1,high?static_cast<const void *>(indices.data()):c.order.data(),true);
+         const D3DDDIARG_SETINDICES index{ib,size};check(a.pfnSetIndices(d,&index),"line index buffer");
+         D3DDDIARG_DRAWINDEXEDPRIMITIVE draw{};draw.PrimitiveType=type;draw.PrimitiveCount=primitives;draw.NumVertices=UINT(c.points.size());
+         if(high){draw.BaseVertexIndex=-65532;draw.MinIndex=65532;}
+         check(a.pfnDrawIndexedPrimitive(d,&draw),"line indexed draw");check(a.pfnDrawIndexedPrimitive(d,&draw),"line indexed warm draw");
+      }
+      r.read_grid(c.name,lt::reference(c));
+   }
+   r.state(D3DDDIRS_LASTPIXEL,TRUE);bind(true,{{0,32},{0,-32},{64,32}});
+   D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&clear,1,&full),"line transition clear");
+   const D3DDDIARG_DRAWPRIMITIVE triangle{D3DPT_TRIANGLELIST,0,1};check(a.pfnDrawPrimitive(d,&triangle,nullptr),"line to triangle");
+   r.read_grid("line-transition-triangle",lt::Grid(32*32,{255,255,255,255}));
+   require(r.images-first==lt::images,"line image count");
+}
+
 int wmain(int argc, wchar_t **argv) {
    if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow") && lstrcmpW(argv[3],L"fixed-fragment"))) {
       std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow|fixed-fragment]\n");return 2;
@@ -1852,7 +1911,7 @@ int wmain(int argc, wchar_t **argv) {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (fixedFragment) {msaa_query_pixels(run);flow_pixels(run);fixed_fragment_pixels(run);point_pixels(run);}
+      if (fixedFragment) {msaa_query_pixels(run);flow_pixels(run);fixed_fragment_pixels(run);point_pixels(run);line_pixels(run);}
       else if (renderFlow) {msaa_query_pixels(run);flow_pixels(run);}
       else if (msaaQueries) msaa_query_pixels(run);
       else if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
@@ -1862,7 +1921,7 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images+legacy9_point_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images+legacy9_point_test::images+legacy9_line_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");

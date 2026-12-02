@@ -1725,3 +1725,21 @@ their existing evidence is reused. Local build and identity records are in
 [the qualification receipt](q35-line-base-20261202/local.json); Windows/GPU,
 ordinary runtime, final ARM64X and publication remain pending. Device access is
 still held by the user.
+
+## Line client added to the combined batch (2026-12-02)
+
+The `fixed-fragment` client now adds thirteen line images, bringing the batch
+to 349 images per entry (1,396 across four entries). Both POSITIONT and VS2
+cover eight integer directions, a closed strip, viewport clipping and degenerate
+segments, resident 16-bit index 65535 with a negative base, resident 32-bit
+indices and borrowed 32-bit indices. A final full-screen triangle checks the
+transition out of line rasterization while LASTPIXEL is TRUE.
+
+[Client qualification](q35-line-client-20261202/local.json) records all four
+client builds and PE metadata, the expected grids and the unchanged shader
+inputs reused from the previous point/fixed client. The integer reference-grid
+generator checks the independently specified coverage areas. The production
+driver remains `d2385832f637a1ab900b36ef7c467846cc8b44a2`; it was not rebuilt for
+this test-only change. These are local preparations, not Windows or hardware
+acceptance. Inclusive endpoints, antialiased lines and the rest of Q35 still
+require implementation and acceptance; no device access or publication occurred.
