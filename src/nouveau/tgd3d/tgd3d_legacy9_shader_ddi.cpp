@@ -11,7 +11,7 @@ namespace {
 struct ShaderObject {
    LegacyDevice *owner;
    ShaderStage stage;
-   bool ready = false, samplers2D = false;
+   bool ready = false, samplersNative = false;
    alignas(Shader) BYTE storage[sizeof(Shader)];
    std::vector<std::unique_ptr<ShaderObject>> links;
    std::vector<uint8_t> linkIdentity;
@@ -20,7 +20,7 @@ struct ShaderObject {
    Shader *shader() { return reinterpret_cast<Shader *>(storage); }
    void compiled() {
       ready = true;
-      samplers2D = shader_2d_bindings(stage, shader()->samplerMask, shader()->srvMask);
+      samplersNative = shader_native_bindings(stage, shader()->samplerMask, shader()->srvMask);
    }
    ~ShaderObject() {
       if (ready) owner->graphics.pfnDestroyShader(owner->handle(), {storage});
@@ -288,10 +288,10 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
    if (FAILED(dev->error)) return dev->error;
    auto &vs = *state->bound[0];
    auto &ps = *state->bound[1];
-   // Stage-valid 2D samplers share the existing resource path. Immutable
-   // slot/dimension qualification was cached at creation, including imports.
-   // Cube/volume/dynamic-SM1 dimensions, MRT and mixed stages remain gaps.
-   if (!vs.shader()->legacy->explicit_vertex_inputs() || !vs.samplers2D || !ps.samplers2D ||
+   // Stage-valid static 2D/cube samplers share the existing resource path.
+   // Immutable slot/dimension qualification is cached, including on imports.
+   // Volume/dynamic-SM1 dimensions, MRT and mixed stages remain gaps.
+   if (!vs.shader()->legacy->explicit_vertex_inputs() || !vs.samplersNative || !ps.samplersNative ||
        (ps.shader()->outputRegisters & ~1u))
       return D3DERR_NOTAVAILABLE;
    try {

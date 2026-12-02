@@ -113,14 +113,26 @@ constexpr uint32_t shader_texture_slot(uint32_t sampler, uint32_t dimension) {
    return 3 * sampler + dimension;
 }
 
-// Qualify immutable reflection once per shader object, not on every draw. Only
-// 2D SRVs belonging to declared, stage-valid samplers may use the current bridge.
-constexpr bool shader_2d_bindings(ShaderStage stage, uint32_t samplers, const uint32_t srv[4]) {
-   if (samplers & ~shader_sampler_mask(stage)) return false;
-   uint64_t allowed = 0;
-   for (uint32_t i = 0; i < shader_sampler_count(stage); ++i)
-      if (samplers & (1u << i)) allowed |= uint64_t(1) << shader_texture_slot(i, 0);
+// A qualified shader has at most one static dimension per sampler. Three
+// means no image (an unused declaration), not an alias for a 2D image.
+constexpr uint32_t shader_texture_dimension(uint32_t sampler, const uint32_t srv[4]) {
    const uint64_t actual = uint64_t(srv[0]) | (uint64_t(srv[1]) << 32);
+   const uint32_t bits = (actual >> shader_texture_slot(sampler, 0)) & 7;
+   return bits == 1 ? 0 : bits == 2 ? 1 : bits == 4 ? 2 : 3;
+}
+
+// Qualify immutable reflection once per shader object, not on every draw. Only
+// static 2D/cube SRVs of declared, stage-valid samplers use the current bridge.
+constexpr bool shader_native_bindings(ShaderStage stage, uint32_t samplers, const uint32_t srv[4]) {
+   if (samplers & ~shader_sampler_mask(stage)) return false;
+   const uint64_t actual = uint64_t(srv[0]) | (uint64_t(srv[1]) << 32);
+   uint64_t allowed = 0;
+   for (uint32_t i = 0; i < shader_sampler_count(stage); ++i) {
+      if (!(samplers & (1u << i))) continue;
+      const auto slot = shader_texture_slot(i, 0);
+      if (((actual >> slot) & 7) > 2) return false;
+      allowed |= uint64_t(3) << slot;
+   }
    return !(actual & ~allowed) && !srv[2] && !srv[3];
 }
 

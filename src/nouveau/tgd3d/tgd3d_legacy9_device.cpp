@@ -121,7 +121,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    if (!h || !args || !args->pSurfList || !args->SurfCount) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
-   if (args->Flags.Texture)
+   if (args->Flags.Texture || args->Flags.CubeMap)
       return create_texture(dev, args, displayable);
    if (args->Flags.VertexBuffer || args->Flags.IndexBuffer || args->Format == D3DDDIFMT_VERTEXDATA ||
        args->Format == D3DDDIFMT_INDEX16 || args->Format == D3DDDIFMT_INDEX32)

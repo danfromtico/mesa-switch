@@ -7,9 +7,9 @@
 
 namespace tgd3d::legacy9 {
 
-// These fixed-function textures cannot be render targets. Their CPU copy is
-// authoritative, so independent levels can be locked without mapping an image
-// that earlier draws still reference. Uploads are ordered on the graphics queue.
+// Sampled 2D/cube textures cannot yet be render targets. Their CPU copy is
+// authoritative, so independent face/mip subresources can be locked without
+// mapping an image that earlier draws reference. Uploads use the common queue.
 static HRESULT upload(Surface *surface, UINT subresource, const RECT &area)
 {
    const auto &level = surface->texture[subresource];
@@ -36,7 +36,7 @@ HRESULT prepare_texture(Surface *surface)
 {
    if (surface->lockedLevels) return D3DERR_INVALIDCALL;
    if (!surface->needsTextureUpload) return S_OK;
-   for (UINT i = 0; i < surface->levels; ++i) {
+   for (UINT i = 0; i < surface->subresources(); ++i) {
       HRESULT hr = upload_pending(surface, i);
       if (FAILED(hr)) return hr;
    }
@@ -47,7 +47,7 @@ HRESULT prepare_texture(Surface *surface)
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable)
 {
    D3DDDI_RESOURCEFLAGS allowed{};
-   allowed.CpuOptimized = allowed.Texture = allowed.Dynamic = allowed.HintStatic = allowed.WriteOnly = allowed.NotLockable = 1;
+   allowed.CpuOptimized = allowed.Texture = allowed.CubeMap = allowed.Dynamic = allowed.HintStatic = allowed.WriteOnly = allowed.NotLockable = 1;
    if (displayable || (args->Flags.Value & ~allowed.Value) ||
        args->MultisampleType != D3DDDIMULTISAMPLE_NONE || args->MultisampleQuality)
       return D3DERR_NOTAVAILABLE;
@@ -63,13 +63,10 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    }
    const UINT width = args->pSurfList[0].Width, height = args->pSurfList[0].Height;
    const UINT limit = dev->slot.state->caps->maxImageDimension2D;
-   if (!width || !height || width > limit || height > limit || width > UINT_MAX / 4 || height > INT_MAX)
+   const bool cube = args->Flags.CubeMap;
+   if (!texture_shape_valid(width, height, args->MipLevels, args->SurfCount, cube, limit))
       return E_INVALIDARG;
-   UINT maxLevels = 1;
-   for (UINT size = std::max(width, height); size > 1; size >>= 1)
-      ++maxLevels;
-   if (!args->MipLevels || args->MipLevels != args->SurfCount || args->MipLevels > maxLevels)
-      return E_INVALIDARG;
+   const UINT count = texture_subresource_count(args->MipLevels, cube);
 
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
@@ -82,16 +79,18 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    surface->format = format;
    surface->lockable = !args->Flags.NotLockable;
    surface->system = system;
-   surface->texture.reset(new (std::nothrow) TextureLevel[surface->levels]());
+   surface->cube = cube;
+   surface->texture.reset(new (std::nothrow) TextureLevel[count]());
    if (!surface->texture) return E_OUTOFMEMORY;
 
-   std::array<D3D10DDI_MIPINFO, 32> mips{};
-   std::array<D3D10_DDIARG_SUBRESOURCE_UP, 32> initial{};
-   for (UINT i = 0; i < surface->levels; ++i) {
+   std::array<D3D10DDI_MIPINFO, texture_max_levels> mips{};
+   std::array<D3D10_DDIARG_SUBRESOURCE_UP, texture_max_levels * texture_cube_faces> initial{};
+   for (UINT i = 0; i < surface->subresources(); ++i) {
       const auto &src = args->pSurfList[i];
       auto &level = surface->texture[i];
-      level.width = std::max(1u, width >> i);
-      level.height = std::max(1u, height >> i);
+      const UINT mip = i % surface->levels;
+      level.width = std::max(1u, width >> mip);
+      level.height = std::max(1u, height >> mip);
       level.pitch = level.width * 4;
       if (src.Width != level.width || src.Height != level.height || src.Depth > 1 ||
           (src.pSysMem && src.SysMemPitch < level.pitch))
@@ -115,16 +114,18 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
                std::memcpy(level.bytes + size_t(y) * level.pitch, input + size_t(y) * src.SysMemPitch, level.pitch);
          }
       }
-      mips[i] = {level.width, level.height, 1, level.width, level.height, 1};
+      if (i < surface->levels)
+         mips[i] = {level.width, level.height, 1, level.width, level.height, 1};
       initial[i] = {level.bytes, level.pitch, 0};
    }
    if (!system) {
       D3D10DDIARG_CREATERESOURCE desc{};
-      desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
+      desc.ResourceDimension = cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
       desc.Format = format;
       desc.Usage = D3D10_DDI_USAGE_DEFAULT;
       desc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE;
-      desc.SampleDesc.Count = desc.ArraySize = 1;
+      desc.SampleDesc.Count = 1;
+      desc.ArraySize = cube ? texture_cube_faces : 1;
       desc.MipLevels = surface->levels;
       desc.pMipInfoList = mips.data();
       desc.pInitialDataUP = initial.data();
@@ -133,9 +134,13 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
       D3D10DDIARG_CREATESHADERRESOURCEVIEW srv{};
       srv.hDrvResource = surface->resource();
       srv.Format = format;
-      srv.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
-      srv.Tex2D.MipLevels = surface->levels;
-      srv.Tex2D.ArraySize = 1;
+      srv.ResourceDimension = desc.ResourceDimension;
+      if (cube) {
+         srv.TexCube.MipLevels = surface->levels;
+      } else {
+         srv.Tex2D.MipLevels = surface->levels;
+         srv.Tex2D.ArraySize = 1;
+      }
       dev->graphics.pfnCreateShaderResourceView(dev->handle(), &srv, {surface->view}, {});
       if (FAILED(dev->error)) {
          dev->graphics.pfnDestroyResource(dev->handle(), surface->resource());
@@ -148,11 +153,9 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    return S_OK;
 }
 
-HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args)
+// The public entry and TexBlt each hold the DDI scope for the whole operation.
+static HRESULT update_subresource_locked(LegacyDevice *dev, const D3DDDIARG_UPDATESUBRESOURCEUP *args)
 {
-   auto *dev = static_cast<LegacyDevice *>(handle);
-   if (!dev || !args || !args->hResource) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    D3DDDIARG_COPYFLAGS allowed{};
    allowed.BoxValid = allowed.Discard = allowed.NoOverwrite = 1;
    if ((args->Flags.Value & ~allowed.Value) || (args->Flags.Discard && args->Flags.NoOverwrite))
@@ -160,7 +163,7 @@ HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESO
    auto *surface = static_cast<Surface *>(args->hResource);
    if (surface->owner != dev || surface->locked) return D3DERR_INVALIDCALL;
    const UINT sub = args->SubResourceIndex;
-   if (sub >= (surface->texture ? surface->levels : 1)) return E_INVALIDARG;
+   if (sub >= surface->subresources()) return E_INVALIDARG;
    auto *level = surface->texture ? &surface->texture[sub] : nullptr;
    if (level && level->locked) return D3DERR_INVALIDCALL;
    dev->begin();
@@ -224,19 +227,34 @@ HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESO
    return S_OK;
 }
 
+HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args)
+{
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   if (!dev || !args || !args->hResource) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
+   return update_subresource_locked(dev, args);
+}
+
 HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
 {
    auto *dev = static_cast<LegacyDevice *>(h);
    if (!dev || !args || !args->hSrcResource || !args->hDstResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
-   auto *src = static_cast<Surface *>(args->hSrcResource);
-   auto *dst = static_cast<Surface *>(args->hDstResource);
-   if (src->owner != dev || dst->owner != dev || !src->texture || !dst->texture || dst->system ||
-       src == dst || src->format != dst->format || args->CubeMapFace) return D3DERR_INVALIDCALL;
+   DeviceDdiScope scope(dev->slot.state);
+   Surface *src = nullptr, *dst = nullptr;
+   for (auto *surface = dev->surfaces; surface; surface = surface->next) {
+      if (surface == args->hSrcResource) src = surface;
+      if (surface == args->hDstResource) dst = surface;
+   }
+   if (!src || !dst || !src->texture || !dst->texture || dst->system ||
+       src == dst || src->format != dst->format || src->cube != dst->cube ||
+       args->CubeMapFace >= (src->cube ? texture_cube_faces : 1)) return D3DERR_INVALIDCALL;
+   const UINT srcFace = args->CubeMapFace * src->levels;
+   const UINT dstFace = args->CubeMapFace * dst->levels;
    if (FAILED(dev->slot.state->lost)) return dev->slot.state->lost;
    UINT first = 0;
-   while (first < src->levels && (src->texture[first].width != dst->width ||
-                                  src->texture[first].height != dst->height))
+   while (first < src->levels && (src->texture[srcFace + first].width != dst->width ||
+                                  src->texture[srcFace + first].height != dst->height))
       ++first;
    if (first == src->levels) return D3DERR_INVALIDCALL;
    RECT area = args->SrcRect;
@@ -246,7 +264,7 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
    // Each nonempty source region contributes at least its last texel in
    // smaller NPOT mips, even when the last row or column rounded away.
    auto sourceRect = [&](UINT mip) {
-      const auto &level = src->texture[mip];
+      const auto &level = src->texture[srcFace + mip];
       const UINT right = std::min(level.width, 1u + ((UINT(area.right) - 1) >> mip));
       const UINT bottom = std::min(level.height, 1u + ((UINT(area.bottom) - 1) >> mip));
       return RECT{LONG(std::min(UINT(area.left) >> mip, right - 1)),
@@ -260,11 +278,11 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
 
    const UINT count = std::min(src->levels - first, dst->levels);
    for (UINT i = 0; i < count; ++i)
-      if (src->texture[first + i].locked || dst->texture[i].locked) return D3DERR_INVALIDCALL;
+      if (src->texture[srcFace + first + i].locked || dst->texture[dstFace + i].locked) return D3DERR_INVALIDCALL;
    dev->begin();
    for (UINT i = 0; i < count; ++i) {
-      const auto &from = src->texture[first + i];
-      const auto &to = dst->texture[i];
+      const auto &from = src->texture[srcFace + first + i];
+      const auto &to = dst->texture[dstFace + i];
       const RECT r = sourceRect(first + i);
       const UINT x = std::min(startX >> i, to.width - 1);
       const UINT y = std::min(startY >> i, to.height - 1);
@@ -274,12 +292,12 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
       const UINT height = std::min(UINT(r.bottom - r.top), to.height - y);
       D3DDDIARG_UPDATESUBRESOURCEUP update{};
       update.hResource = dst;
-      update.SubResourceIndex = i;
+      update.SubResourceIndex = dstFace + i;
       update.DstBox = {x, y, x + width, y + height, 0, 1};
       update.Flags.BoxValid = 1;
       update.pSysMemUP = from.bytes + size_t(r.top) * from.pitch + size_t(r.left) * 4;
       update.RowPitch = from.pitch;
-      HRESULT hr = update_subresource(dev, &update);
+      HRESULT hr = update_subresource_locked(dev, &update);
       if (FAILED(hr)) return hr;
    }
    return S_OK;
@@ -287,7 +305,7 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
 
 HRESULT lock_texture(Surface *surface, D3DDDIARG_LOCK *args)
 {
-   if (!surface->lockable || args->SubResourceIndex >= surface->levels) return D3DERR_INVALIDCALL;
+   if (!surface->lockable || args->SubResourceIndex >= surface->subresources()) return D3DERR_INVALIDCALL;
    if (FAILED(surface->owner->slot.state->lost)) return surface->owner->slot.state->lost;
    auto &level = surface->texture[args->SubResourceIndex];
    if (level.locked) return D3DERR_INVALIDCALL;
@@ -312,7 +330,7 @@ HRESULT lock_texture(Surface *surface, D3DDDIARG_LOCK *args)
 
 HRESULT unlock_texture(Surface *surface, const D3DDDIARG_UNLOCK *args)
 {
-   if (args->SubResourceIndex >= surface->levels) return E_INVALIDARG;
+   if (args->SubResourceIndex >= surface->subresources()) return E_INVALIDARG;
    auto &level = surface->texture[args->SubResourceIndex];
    D3DDDI_UNLOCKFLAGS allowed{};
    allowed.NotifyOnly = surface->system && !level.owned;

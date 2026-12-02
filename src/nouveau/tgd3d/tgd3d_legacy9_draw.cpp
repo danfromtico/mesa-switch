@@ -641,8 +641,10 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
 }
 
 // Shared binding only: never bind the fixed-function shaders or their CB0 here.
-static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *texture, Stage stage, UINT index)
+static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *texture, Stage stage, UINT index,
+                               UINT dimension = 0)
 {
+   if (texture && UINT(texture->cube) != dimension) return D3DERR_INVALIDCALL;
    if (texture) {
       const HRESULT hr = prepare_texture(texture);
       if (FAILED(hr)) return hr;
@@ -673,7 +675,7 @@ static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *tex
    D3D10DDI_HSHADERRESOURCEVIEW srv{texture ? texture->view : nullptr};
    const auto resources = stage == STAGE_VS ? table.pfnVsSetShaderResources : table.pfnPsSetShaderResources;
    const auto samplers = stage == STAGE_VS ? table.pfnVsSetSamplers : table.pfnPsSetSamplers;
-   resources(h, shader_texture_slot(index, 0), 1, &srv);
+   resources(h, shader_texture_slot(index, dimension), 1, &srv);
    samplers(h, index, 1, &sampler);
    return dev->error;
 }
@@ -686,9 +688,11 @@ static HRESULT programmable_textures(LegacyDevice *dev, DrawState &s, Shader *ve
       const UINT base = shader_sampler_base(legacyStage);
       for (UINT mask = shaders[stage]->samplerMask; mask; mask &= mask - 1) {
          const UINT index = __builtin_ctz(mask);
+         const UINT dimension = shader_texture_dimension(index, shaders[stage]->srvMask);
+         if (dimension == 3) continue;
          const UINT slot = base + index;
          const HRESULT hr = texture_sampler(dev, s.samplers[slot], dev->sampled[slot],
-            stage == UINT(ShaderStage::Vertex) ? STAGE_VS : STAGE_PS, index);
+            stage == UINT(ShaderStage::Vertex) ? STAGE_VS : STAGE_PS, index, dimension);
          if (FAILED(hr)) return hr;
       }
    }

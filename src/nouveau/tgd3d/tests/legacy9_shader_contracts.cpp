@@ -4,6 +4,7 @@
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_constants.h"
 #include "tgd3d_legacy9_buffer.h"
+#include "tgd3d_legacy9_texture.h"
 #include "ir/ir_legalize.h"
 #include "ir/ir_disasm.h"
 #include "ir/passes/ir_pass_lower_io.h"
@@ -79,6 +80,16 @@ const std::vector<Fixture> fixtures = {
       0x02000001, 0xe00f0000, 0x90e40000, 0x02000001, 0xe00f0001, 0x80e40000, 0xffff}},
    {"ps_3_0_sampler15", ShaderStage::Pixel, {0xffff0300,
       0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, 0x90000000, 0xa00f080f,
+      0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
+      0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff}},
+   {"vs_3_0_cube_sampler3", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x80000005, 0xe00f0001,
+      0x0200001f, 0x98000000, 0xa00f0803,
+      0x0300005f, 0x800f0000, 0xa0e40000, 0xa0e40803,
+      0x02000001, 0xe00f0000, 0x90e40000, 0x02000001, 0xe00f0001, 0x80e40000, 0xffff}},
+   {"ps_3_0_cube_sampler15", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, 0x98000000, 0xa00f080f,
       0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
       0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff}},
    {"ps_3_0_multi_sampler", ShaderStage::Pixel, {0xffff0300,
@@ -286,13 +297,13 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       std::set<uint32_t> expectedTextures;
       uint32_t samplerMask = 0, srvMask[4]{};
       for (auto i : expectedSamplers) {
-         const auto slot = shader_texture_slot(i, 0);
+         const auto slot = shader_texture_slot(i, std::strstr(f.name, "cube") ? 1 : 0);
          expectedTextures.insert(slot);
          samplerMask |= 1u << i;
          srvMask[slot / 32] |= 1u << (slot % 32);
       }
       require(mapping.textures == expectedTextures, "dimension-distinct high SRV slots");
-      require(shader_2d_bindings(f.stage, samplerMask, srvMask), "native 2D binding qualification");
+      require(shader_native_bindings(f.stage, samplerMask, srvMask), "native static dimension binding qualification");
       require(reflection.bufferBytes[uint32_t(ShaderBuffer::Sampler)] == shader_sampler_count(f.stage) * 28,
          "maximum per-stage sampler parameter layout");
    }
@@ -302,6 +313,17 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
    }
    if (!std::strcmp(f.name, "ps_2_0_cube"))
       require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 1)}, "cube resource slot");
+   if (std::strstr(f.name, "cube")) {
+      bool cubeImage = false;
+      for (size_t i = 5; i < binary.size();) {
+         const uint32_t words = binary[i] >> 16;
+         require(words && words <= binary.size() - i, "bounded SPIR-V instructions");
+         if ((binary[i] & 0xffff) == 25 && words >= 9 && binary[i + 3] == 3)
+            cubeImage = true; // OpTypeImage Dim=Cube, not a 2D descriptor alias.
+         i += words;
+      }
+      require(cubeImage, "actual SPIR-V cube image type emitted");
+   }
    if (!std::strcmp(f.name, "ps_2_0_volume"))
       require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 2)}, "volume resource slot");
    if (!std::strcmp(f.name, "ps_3_0_flow")) {
@@ -412,27 +434,65 @@ void sampler_controls() {
    require(legacy_sampler_count == 20 && shader_sampler_base(ShaderStage::Pixel) == 0 &&
       shader_sampler_base(ShaderStage::Vertex) == 16, "independent pixel/vertex sampler namespaces");
    for (auto stage : {ShaderStage::Vertex, ShaderStage::Pixel}) {
-      uint32_t allSrv[4]{};
+      uint32_t allSrv[4]{}, mixedSrv[4]{}, unused[4]{};
+      require(shader_native_bindings(stage, shader_sampler_mask(stage), unused), "unused declarations need no image");
       const uint32_t count = shader_sampler_count(stage);
       for (uint32_t i = 0; i < count; ++i) {
          uint32_t srv[4]{};
          const uint32_t slot = shader_texture_slot(i, 0);
          srv[slot / 32] = 1u << (slot % 32);
          allSrv[slot / 32] |= srv[slot / 32];
-         require(shader_2d_bindings(stage, 1u << i, srv), "every stage-valid 2D sampler accepted");
-         require(!shader_2d_bindings(stage, 0, srv), "orphan SRV rejected");
+         require(shader_native_bindings(stage, 1u << i, srv), "every stage-valid 2D sampler accepted");
+         require(shader_texture_dimension(i, srv) == 0 && shader_texture_dimension(i, unused) == 3,
+            "2D and unused reflection remain distinct");
+         const uint32_t mixedSlot = shader_texture_slot(i, i & 1);
+         mixedSrv[mixedSlot / 32] |= 1u << (mixedSlot % 32);
+         require(!shader_native_bindings(stage, 0, srv), "orphan SRV rejected");
          for (uint32_t dimension : {1u, 2u}) {
             uint32_t other[4]{};
             const auto index = shader_texture_slot(i, dimension);
             other[index / 32] = 1u << (index % 32);
-            require(!shader_2d_bindings(stage, 1u << i, other), "cube/volume rejected at every slot");
+            require(shader_native_bindings(stage, 1u << i, other) == (dimension == 1),
+               "static cube accepted and volume rejected at every slot");
+            require(shader_texture_dimension(i, other) == dimension, "actual immutable dimension lookup");
+            other[slot / 32] |= 1u << (slot % 32);
+            require(!shader_native_bindings(stage, 1u << i, other), "dynamic/multiple dimensions rejected");
          }
       }
-      require(shader_2d_bindings(stage, shader_sampler_mask(stage), allSrv), "all stage samplers simultaneously fit");
-      require(!shader_2d_bindings(stage, 1u << count, allSrv), "stage sampler overflow rejected");
+      require(shader_native_bindings(stage, shader_sampler_mask(stage), allSrv), "all stage samplers simultaneously fit");
+      require(shader_native_bindings(stage, shader_sampler_mask(stage), mixedSrv), "mixed static 2D/cube slots fit");
+      require(!shader_native_bindings(stage, 1u << count, allSrv), "stage sampler overflow rejected");
       allSrv[3] = 1;
-      require(!shader_2d_bindings(stage, shader_sampler_mask(stage), allSrv), "unmapped high SRV rejected");
+      require(!shader_native_bindings(stage, shader_sampler_mask(stage), allSrv), "unmapped high SRV rejected");
    }
+}
+
+void texture_layout_controls() {
+   for (uint32_t levels = 1; levels <= 32; ++levels) {
+      require(texture_subresource_count(levels, false) == levels, "2D subresource count preserved");
+      require(texture_subresource_count(levels, true) == 6 * levels, "all six face mip chains counted");
+   }
+   for (uint32_t invalid : {0u, 33u, UINT32_MAX})
+      require(!texture_subresource_count(invalid, true), "invalid levels rejected before multiplication");
+   for (uint32_t size : {1u, 2u, 3u, 4u, 7u, 16384u}) {
+      uint32_t maximum = 1;
+      while ((size >> maximum) && maximum < 31) ++maximum;
+      for (uint32_t levels = 1; levels <= maximum; ++levels) {
+         const auto count = texture_subresource_count(levels, true);
+         require(texture_shape_valid(size, size, levels, count, true, 16384), "square partial/full NPOT cube chain accepted");
+         require(!texture_shape_valid(size, size, levels, count - 1, true, 16384) &&
+                 !texture_shape_valid(size, size, levels, count + 1, true, 16384), "incomplete/extra cube faces rejected");
+         require(!texture_shape_valid(size, size, levels, count, true, size - 1), "device limit checked");
+      }
+      require(!texture_shape_valid(size, size, maximum + 1, 6 * (maximum + 1), true, 16384), "excess mip levels rejected");
+   }
+   require(!texture_shape_valid(4, 2, 2, 12, true, 16384), "nonsquare cube rejected");
+   require(texture_shape_valid(4, 2, 2, 2, false, 16384), "nonsquare 2D remains valid");
+   require(!texture_shape_valid(0, 4, 1, 6, true, 16384) &&
+           !texture_shape_valid(4, 0, 1, 6, true, 16384), "empty dimensions rejected");
+   require(!texture_shape_valid(UINT32_MAX, UINT32_MAX, 32, 192, true, UINT32_MAX), "row byte overflow rejected");
+   require(!texture_shape_valid(1, UINT32_MAX, 32, 32, false, UINT32_MAX), "signed rectangle height checked");
+   require(!texture_shape_valid(4, 4, UINT32_MAX, 0, true, 16384), "invalid level count cannot alias empty storage");
 }
 
 void link_controls(const char *out) {
@@ -501,6 +561,13 @@ void link_controls(const char *out) {
    Fixture high = fixture("ps_3_0_sampler15");
    high.name = "ps_3_0_sampler15_linked";
    compile_fixture(high, out, pixelSampled);
+   const auto cubeProducer = snapshot(fixture("vs_3_0_cube_sampler3"))->reflection();
+   require(cubeProducer && cubeProducer->outputs, "cube vertex sampling producer interface");
+   Fixture cube = fixture("ps_3_0_cube_sampler15");
+   cube.name = "ps_3_0_cube_sampler15_linked";
+   auto cubeLinked = ShaderSource::link_pixel(snapshot(cube), cubeProducer->outputs);
+   require(bool(cubeLinked), "cube VS to cube PS semantic link");
+   compile_fixture(cube, out, cubeLinked);
 }
 
 void invalid_controls() {
@@ -568,6 +635,7 @@ void legacy9_shader_contracts() {
    link_controls(nullptr);
    sampler_controls();
    buffer_controls();
+   texture_layout_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
@@ -581,6 +649,7 @@ int main(int argc, char **argv) {
    link_controls(out);
    sampler_controls();
    buffer_controls();
+   texture_layout_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);

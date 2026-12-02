@@ -3,6 +3,7 @@
 #include "tgd3d.h"
 #include "tgd3d_legacy9_shader.h"
 #include "tgd3d_legacy9_buffer.h"
+#include "tgd3d_legacy9_texture.h"
 #include <d3d9.h>
 #include <memory>
 namespace tgd3d::legacy9 {
@@ -55,7 +56,8 @@ struct Surface {
    std::unique_ptr<BYTE[]> ownedBytes;
    std::unique_ptr<TextureLevel[]> texture;
    UINT levels = 0, lockedLevels = 0;
-   bool needsTextureUpload = false;
+   bool needsTextureUpload = false, cube = false;
+   UINT subresources() const { return texture ? texture_subresource_count(levels, cube) : 1; }
    UINT indexSize = 0; // Zero for vertex buffers, two or four bytes for index buffers.
    BufferUploadState bufferUpload;
    UINT lockedOffset = 0, lockedBytes = 0;
