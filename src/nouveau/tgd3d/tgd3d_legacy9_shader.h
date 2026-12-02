@@ -17,6 +17,35 @@ namespace tgd3d::legacy9 {
 enum class ShaderStage : uint32_t { Vertex, Pixel };
 enum class ShaderError { None, Invalid, Unsupported };
 
+constexpr uint32_t pixel_sampler_count = 16, vertex_sampler_count = 4;
+constexpr uint32_t legacy_sampler_count = pixel_sampler_count + vertex_sampler_count;
+constexpr uint32_t ddi_displacement_sampler = pixel_sampler_count;
+constexpr uint32_t ddi_vertex_sampler_first = ddi_displacement_sampler + 1;
+constexpr uint32_t api_displacement_sampler = 256, api_vertex_sampler_first = 257;
+
+// WDDM DDI uses 16 for DMAP and 17..20 for VS; retain API-style 256/257..260
+// aliases too. Neither displacement-map encoding may alias vertex sampler zero.
+constexpr bool legacy_displacement_sampler(uint32_t stage) {
+   return stage == ddi_displacement_sampler || stage == api_displacement_sampler;
+}
+constexpr uint32_t legacy_sampler_index(uint32_t stage) {
+   if (stage < pixel_sampler_count) return stage;
+   if (stage >= ddi_vertex_sampler_first && stage < ddi_vertex_sampler_first + vertex_sampler_count)
+      return pixel_sampler_count + stage - ddi_vertex_sampler_first;
+   if (stage >= api_vertex_sampler_first && stage < api_vertex_sampler_first + vertex_sampler_count)
+      return pixel_sampler_count + stage - api_vertex_sampler_first;
+   return legacy_sampler_count;
+}
+constexpr uint32_t shader_sampler_count(ShaderStage stage) {
+   return stage == ShaderStage::Vertex ? vertex_sampler_count : pixel_sampler_count;
+}
+constexpr uint32_t shader_sampler_base(ShaderStage stage) {
+   return stage == ShaderStage::Vertex ? pixel_sampler_count : 0;
+}
+constexpr uint32_t shader_sampler_mask(ShaderStage stage) {
+   return (1u << shader_sampler_count(stage)) - 1;
+}
+
 // Separate typed CBVs preserve independent float/int/bool register namespaces.
 // Legacy render-state types use scalar block layout, already required by tgd3d.
 enum class ShaderBuffer : uint32_t {
@@ -82,6 +111,17 @@ std::vector<uint8_t> shader_link_identity(const dxbc_spv::ir::IoMap &outputs);
 // dimension dynamically, so aliasing all three declarations to one slot is wrong.
 constexpr uint32_t shader_texture_slot(uint32_t sampler, uint32_t dimension) {
    return 3 * sampler + dimension;
+}
+
+// Qualify immutable reflection once per shader object, not on every draw. Only
+// 2D SRVs belonging to declared, stage-valid samplers may use the current bridge.
+constexpr bool shader_2d_bindings(ShaderStage stage, uint32_t samplers, const uint32_t srv[4]) {
+   if (samplers & ~shader_sampler_mask(stage)) return false;
+   uint64_t allowed = 0;
+   for (uint32_t i = 0; i < shader_sampler_count(stage); ++i)
+      if (samplers & (1u << i)) allowed |= uint64_t(1) << shader_texture_slot(i, 0);
+   const uint64_t actual = uint64_t(srv[0]) | (uint64_t(srv[1]) << 32);
+   return !(actual & ~allowed) && !srv[2] && !srv[3];
 }
 
 } // namespace tgd3d::legacy9

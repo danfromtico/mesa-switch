@@ -434,32 +434,6 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
    return dev->error;
 }
 
-HRESULT APIENTRY destroy_resource(HANDLE h, HANDLE resource)
-{
-   if (!h || !resource) return E_INVALIDARG;
-   auto *dev=static_cast<LegacyDevice *>(h);
-   auto *res=static_cast<Surface *>(resource);
-   if (res->owner!=dev) return E_INVALIDARG;
-   dev->begin();
-   if (dev->target==res) {
-      dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,1,{});
-      dev->target=nullptr;
-   }
-   if (res->target) dev->graphics.pfnDestroyRenderTargetView(dev->handle(),res->rtv());
-   if (res->hasShadow) dev->graphics.pfnDestroyResource(dev->handle(),res->staging());
-   if (dev->vertexStream == res) dev->vertexStream = nullptr;
-   if (dev->indexStream == res) dev->indexStream = nullptr;
-   if (dev->sampled == res) dev->sampled = nullptr;
-   if (res->texture && !res->system)
-      dev->graphics.pfnDestroyShaderResourceView(dev->handle(), {res->view});
-   if (!res->isBuffer() && !(res->system && res->texture)) dev->graphics.pfnDestroyResource(dev->handle(),res->resource());
-   Surface **prev=&dev->surfaces;
-   while (*prev!=res) prev=&(*prev)->next;
-   *prev=res->next;
-   delete res;
-   return dev->error;
-}
-
 HRESULT APIENTRY buffer_blt(HANDLE h, const D3DDDIARG_BUFFERBLT1 *args)
 {
    if (!h || !args || !args->hDstResource || !args->hSrcResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
@@ -609,6 +583,35 @@ HRESULT APIENTRY destroy_device(HANDLE h)
    delete dev;
    return S_OK;
 }
+}
+
+HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
+{
+   if (!h || !resource) return E_INVALIDARG;
+   auto *dev=static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
+   auto *res=dev->surfaces;
+   while (res && res != resource) res=res->next;
+   if (!res) return E_INVALIDARG;
+   dev->begin();
+   if (dev->target==res) {
+      dev->graphics.pfnSetRenderTargets(dev->handle(),nullptr,0,1,{});
+      dev->target=nullptr;
+   }
+   if (res->target) dev->graphics.pfnDestroyRenderTargetView(dev->handle(),res->rtv());
+   if (res->hasShadow) dev->graphics.pfnDestroyResource(dev->handle(),res->staging());
+   if (dev->vertexStream == res) dev->vertexStream = nullptr;
+   if (dev->indexStream == res) dev->indexStream = nullptr;
+   for (UINT i=0; i<dev->sampled.size(); ++i)
+      if (dev->sampled[i] == res) dev->bind_texture(i, nullptr);
+   if (res->texture && !res->system)
+      dev->graphics.pfnDestroyShaderResourceView(dev->handle(), {res->view});
+   if (!res->isBuffer() && !(res->system && res->texture)) dev->graphics.pfnDestroyResource(dev->handle(),res->resource());
+   Surface **prev=&dev->surfaces;
+   while (*prev!=res) prev=&(*prev)->next;
+   *prev=res->next;
+   delete res;
+   return dev->error;
 }
 
 HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args)

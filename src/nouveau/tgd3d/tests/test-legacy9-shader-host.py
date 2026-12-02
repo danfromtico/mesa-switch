@@ -74,7 +74,7 @@ def main():
             '-I' + str(source / 'src/nouveau/tgd3d'), files[1], files[2], build / 'libdxbc_spv.a', '-o', out / 'contracts'])
         run('controls', [out / 'contracts', out])
         names = re.findall(r'^compiled (\S+) ', (out / 'controls.stdout').read_text(), re.M)
-        assert len(names) >= 27 and len(set(names)) == len(names), 'fixture output missing'
+        assert len(names) >= 31 and len(set(names)) == len(names), 'fixture output missing'
         for name in names:
             run('validate-' + name, [args.spirv_val, '--target-env', 'vulkan1.3', '--scalar-block-layout', out / (name + '.spv')])
         assert initial == {str(p.relative_to(source)): digest(p) for p in files}, 'inputs changed while testing'

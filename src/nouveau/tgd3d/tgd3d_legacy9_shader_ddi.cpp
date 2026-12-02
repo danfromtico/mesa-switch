@@ -11,13 +11,17 @@ namespace {
 struct ShaderObject {
    LegacyDevice *owner;
    ShaderStage stage;
-   bool ready = false;
+   bool ready = false, samplers2D = false;
    alignas(Shader) BYTE storage[sizeof(Shader)];
    std::vector<std::unique_ptr<ShaderObject>> links;
    std::vector<uint8_t> linkIdentity;
    std::shared_ptr<const dxbc_spv::ir::IoMap> activeOutputs;
    ShaderObject *activeLink = nullptr;
    Shader *shader() { return reinterpret_cast<Shader *>(storage); }
+   void compiled() {
+      ready = true;
+      samplers2D = shader_2d_bindings(stage, shader()->samplerMask, shader()->srvMask);
+   }
    ~ShaderObject() {
       if (ready) owner->graphics.pfnDestroyShader(owner->handle(), {storage});
    }
@@ -61,7 +65,7 @@ HRESULT create(LegacyDevice *dev, const UINT *code, UINT bytes, ShaderStage stag
       auto object = std::unique_ptr<ShaderObject>(new ShaderObject{dev, stage});
       const HRESULT hr = create_legacy9_shader(dev->slot.state, source, reinterpret_cast<Shader *>(object->storage));
       if (FAILED(hr)) return hr;
-      object->ready = true;
+      object->compiled();
       HANDLE handle = object.get();
       dev->shaderState->objects.emplace(handle, std::move(object));
       *out = handle; // Publish only after compilation and ownership registration.
@@ -78,7 +82,7 @@ HRESULT compile_object(LegacyDevice *dev, const std::shared_ptr<const ShaderSour
    auto object = std::unique_ptr<ShaderObject>(new ShaderObject{dev, source->stage()});
    const HRESULT hr = create_legacy9_shader(dev->slot.state, source, object->shader());
    if (FAILED(hr)) return hr;
-   object->ready = true;
+   object->compiled();
    result = std::move(object);
    return S_OK;
 }
@@ -115,7 +119,8 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
                p.values[1] = p.values[2] = p.values[3] = float_bits(1.0f);
             }
             if (bank == ShaderBuffer::Sampler) {
-               if (p.values.size() % 7) return E_INVALIDARG;
+               if (p.values.size() != 7 * shader_sampler_count(stage)) return E_INVALIDARG;
+               dev->samplerBindingDirty[uint32_t(stage)] |= shader_sampler_mask(stage);
                for (size_t i = 0; i < p.values.size(); i += 7) {
                   p.values[i] = 2; // sm3::TextureType::eTexture2D
                   p.values[i + 3] = 1; // Null texture until the sampler path is bound.
@@ -125,16 +130,19 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
             }
          }
          if (p.values.size() * 4 < bytes) return E_INVALIDARG;
-         if (bank == ShaderBuffer::Sampler && stage == ShaderStage::Pixel) {
-            // Only native pixel sampler zero / 2D is currently accepted. A
-            // texture rebind changes descriptors, not shader identity; only
-            // null/non-null transitions change this sampler-state word.
-            if (p.values.size() < 7) return E_INVALIDARG;
-            const uint32_t nullTexture = dev->sampled ? 0u : 1u;
-            if (p.values[3] != nullTexture) {
-               p.values[3] = nullTexture;
-               p.dirty = true;
+         if (bank == ShaderBuffer::Sampler) {
+            if (p.values.size() != 7 * shader_sampler_count(stage)) return E_INVALIDARG;
+            auto &dirty = dev->samplerBindingDirty[uint32_t(stage)];
+            if (dirty & ~shader_sampler_mask(stage)) return E_INVALIDARG;
+            // O(changed bindings), not a full per-draw scan. Once values are
+            // captured here, GPU upload failure is retained by p.dirty below.
+            for (uint32_t mask = dirty; mask; mask &= mask - 1) {
+               const uint32_t index = __builtin_ctz(mask);
+               const uint32_t nullTexture = dev->sampled[shader_sampler_base(stage) + index] ? 0u : 1u;
+               auto &value = p.values[index * 7 + 3];
+               if (value != nullTexture) { value = nullTexture; p.dirty = true; }
             }
+            dirty = 0;
          }
          data = p.values.data();
       }
@@ -280,14 +288,11 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
    if (FAILED(dev->error)) return dev->error;
    auto &vs = *state->bound[0];
    auto &ps = *state->bound[1];
-   // Native 2D pixel sampler zero shares the existing texture/sampler path.
-   // Other samplers, cube/volume/dynamic-SM1 dimensions, MRT and mixed stages
-   // remain explicit gaps, never silently replaced by fixed function.
-   const auto *pixelShader = ps.shader();
-   if (!vs.shader()->legacy->explicit_vertex_inputs() || vs.shader()->samplerMask ||
-       (pixelShader->samplerMask & ~1u) || (pixelShader->srvMask[0] & ~1u) ||
-       pixelShader->srvMask[1] || pixelShader->srvMask[2] || pixelShader->srvMask[3] ||
-       (pixelShader->outputRegisters & ~1u))
+   // Stage-valid 2D samplers share the existing resource path. Immutable
+   // slot/dimension qualification was cached at creation, including imports.
+   // Cube/volume/dynamic-SM1 dimensions, MRT and mixed stages remain gaps.
+   if (!vs.shader()->legacy->explicit_vertex_inputs() || !vs.samplers2D || !ps.samplers2D ||
+       (ps.shader()->outputRegisters & ~1u))
       return D3DERR_NOTAVAILABLE;
    try {
       HRESULT hr;

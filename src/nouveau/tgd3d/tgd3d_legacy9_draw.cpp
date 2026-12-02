@@ -44,6 +44,14 @@ struct TextureStage {
 };
 static_assert(sizeof(TextureStage) == 32);
 
+struct SamplingState {
+   UINT addressU = D3DTADDRESS_WRAP, addressV = D3DTADDRESS_WRAP, addressW = D3DTADDRESS_WRAP;
+   UINT minFilter = D3DTEXF_POINT, magFilter = D3DTEXF_POINT, mipFilter = D3DTEXF_NONE;
+   UINT maxMip = 0;
+   Sampler sampler{};
+   bool ready = false, dirty = true;
+};
+
 struct DrawState {
    Declaration *declarations = nullptr;
    Declaration *decl = nullptr;
@@ -61,11 +69,8 @@ struct DrawState {
    float blendConstant[4]{1, 1, 1, 1};
    ElementLayout layout{}, textureLayout{};
    TextureStage stage{};
-   UINT addressU = D3DTADDRESS_WRAP, addressV = D3DTADDRESS_WRAP;
-   UINT minFilter = D3DTEXF_POINT, magFilter = D3DTEXF_POINT, mipFilter = D3DTEXF_NONE;
-   UINT maxMip = 0;
-   Sampler sampler{};
-   bool samplerReady = false, samplerDirty = true, constantsReady = false, constantsDirty = true;
+   std::array<SamplingState, legacy_sampler_count> samplers{};
+   bool constantsReady = false, constantsDirty = true;
    alignas(Resource) BYTE constants[sizeof(Resource)];
    alignas(Shader) BYTE textureVs[sizeof(Shader)], texturePs[sizeof(Shader)];
    bool textureVsReady = false, texturePsReady = false;
@@ -528,6 +533,9 @@ static HRESULT color_shaders(LegacyDevice *dev, DrawState &s)
    return S_OK;
 }
 
+static_assert(D3DDMAPSAMPLER == api_displacement_sampler && D3DVERTEXTEXTURESAMPLER0 == api_vertex_sampler_first);
+static_assert(D3DVERTEXTEXTURESAMPLER3 == api_vertex_sampler_first + vertex_sampler_count - 1);
+
 static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
@@ -535,13 +543,15 @@ static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
    DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
-   if (stage) return resource ? D3DERR_NOTAVAILABLE : S_OK;
-   if (dev->sampled == resource) return S_OK;
+   if (legacy_displacement_sampler(stage)) return resource ? D3DERR_NOTAVAILABLE : S_OK;
+   const UINT index = legacy_sampler_index(stage);
+   if (index == legacy_sampler_count) return E_INVALIDARG;
+   if (dev->sampled[index] == resource) return S_OK;
    Surface *surface = dev->surfaces;
    while (surface && surface != resource) surface = surface->next;
    if (resource && (!surface || !surface->texture || surface->system))
       return D3DERR_INVALIDCALL;
-   dev->sampled = surface;
+   dev->bind_texture(index, surface);
    return S_OK;
 }
 
@@ -552,20 +562,20 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
-   if (args->Stage) {
-      if (args->Stage >= 16 && (args->Stage < D3DDMAPSAMPLER || args->Stage > D3DVERTEXTEXTURESAMPLER3))
-         return E_INVALIDARG;
-      // State for a disabled stage has no effect. Reject attempts to enable
-      // additional combiners or to bind a second texture.
-      if (args->State == D3DDDITSS_COLOROP && args->Value != D3DTOP_DISABLE) return D3DERR_NOTAVAILABLE;
-      return args->State >= D3DDDITSS_COLOROP && args->State <= D3DDDITSS_TEXTURECOLORKEYVAL ? S_OK : E_INVALIDARG;
-   }
-   auto *s = draw_state(static_cast<LegacyDevice *>(handle));
+   const UINT index = legacy_sampler_index(args->Stage);
+   if (index == legacy_sampler_count)
+      return legacy_displacement_sampler(args->Stage) ? D3DERR_NOTAVAILABLE : E_INVALIDARG;
+   auto *s = draw_state(dev);
    if (!s) return E_OUTOFMEMORY;
+   auto &sampling = s->samplers[index];
    const UINT value = args->Value;
    UINT *field = nullptr;
    switch (args->State) {
    case D3DDDITSS_COLOROP: case D3DDDITSS_ALPHAOP:
+      // Extra fixed-function combiners stay disabled. Native shaders ignore
+      // these combiner states; sampler/filter states below are per slot.
+      if (args->Stage)
+         return args->State == D3DDDITSS_COLOROP && value != D3DTOP_DISABLE ? D3DERR_NOTAVAILABLE : S_OK;
       if (value < D3DTOP_DISABLE || value > D3DTOP_MODULATE) return D3DERR_NOTAVAILABLE;
       if (args->State == D3DDDITSS_ALPHAOP && value == D3DTOP_DISABLE) return D3DERR_NOTAVAILABLE;
       field = args->State == D3DDDITSS_COLOROP ? s->stage.color : s->stage.alpha;
@@ -573,18 +583,20 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    case D3DDDITSS_COLORARG1: case D3DDDITSS_COLORARG2: case D3DDDITSS_ALPHAARG1: case D3DDDITSS_ALPHAARG2:
       if (value & ~(D3DTA_SELECTMASK | D3DTA_COMPLEMENT | D3DTA_ALPHAREPLICATE) ||
           (value & D3DTA_SELECTMASK) > D3DTA_TEXTURE) return D3DERR_NOTAVAILABLE;
+      if (args->Stage) return S_OK;
       field = args->State <= D3DDDITSS_COLORARG2 ? &s->stage.color[1 + args->State - D3DDDITSS_COLORARG1]
                                                  : &s->stage.alpha[1 + args->State - D3DDDITSS_ALPHAARG1];
       break;
-   case D3DDDITSS_ADDRESSU: case D3DDDITSS_ADDRESSV:
+   case D3DDDITSS_ADDRESSU: case D3DDDITSS_ADDRESSV: case D3DDDITSS_ADDRESSW:
       if (value != D3DTADDRESS_WRAP && value != D3DTADDRESS_CLAMP) return D3DERR_NOTAVAILABLE;
-      field = args->State == D3DDDITSS_ADDRESSU ? &s->addressU : &s->addressV;
+      field = args->State == D3DDDITSS_ADDRESSU ? &sampling.addressU :
+              args->State == D3DDDITSS_ADDRESSV ? &sampling.addressV : &sampling.addressW;
       break;
    case D3DDDITSS_MINFILTER: case D3DDDITSS_MAGFILTER: case D3DDDITSS_MIPFILTER:
       if (value != D3DTEXF_POINT && value != D3DTEXF_LINEAR &&
           !(value == D3DTEXF_NONE && args->State == D3DDDITSS_MIPFILTER)) return D3DERR_NOTAVAILABLE;
-      field = args->State == D3DDDITSS_MINFILTER ? &s->minFilter :
-              args->State == D3DDDITSS_MAGFILTER ? &s->magFilter : &s->mipFilter;
+      field = args->State == D3DDDITSS_MINFILTER ? &sampling.minFilter :
+              args->State == D3DDDITSS_MAGFILTER ? &sampling.magFilter : &sampling.mipFilter;
       break;
    case D3DDDITSS_BUMPENVMAT00: case D3DDDITSS_BUMPENVMAT01:
    case D3DDDITSS_BUMPENVMAT10: case D3DDDITSS_BUMPENVMAT11:
@@ -596,9 +608,7 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
       return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDITSS_MAXANISOTROPY:
       return value == 1 ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDITSS_ADDRESSW:
-      return value == D3DTADDRESS_WRAP || value == D3DTADDRESS_CLAMP ? S_OK : D3DERR_NOTAVAILABLE;
-   case D3DDDITSS_MAXMIPLEVEL: field = &s->maxMip; break;
+   case D3DDDITSS_MAXMIPLEVEL: field = &sampling.maxMip; break;
    case D3DDDITSS_TEXCOORDINDEX: case D3DDDITSS_SRGBTEXTURE: case D3DDDITSS_TEXTURETRANSFORMFLAGS:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDITSS_RESULTARG: return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
@@ -607,50 +617,69 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    if (*field != value) {
       *field = value;
       if (args->State <= D3DDDITSS_ALPHAARG2) s->constantsDirty = true;
-      else s->samplerDirty = true;
+      else sampling.dirty = true;
    }
    return S_OK;
 }
 
 // Shared binding only: never bind the fixed-function shaders or their CB0 here.
-static HRESULT texture_sampler(LegacyDevice *dev, DrawState &s)
+static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *texture, Stage stage, UINT index)
 {
-   if (dev->sampled) {
-      const HRESULT hr = prepare_texture(dev->sampled);
+   if (texture) {
+      const HRESULT hr = prepare_texture(texture);
       if (FAILED(hr)) return hr;
    }
    auto &table = dev->graphics;
    const auto h = dev->handle();
-   if (s.samplerDirty) {
-      if (s.samplerReady) {
+   if (s.dirty) {
+      if (s.ready) {
          table.pfnDestroySampler(h, {&s.sampler});
-         s.samplerReady = false;
+         s.ready = false;
       }
       D3D10_DDI_SAMPLER_DESC desc{};
       desc.Filter = static_cast<D3D10_DDI_FILTER>((s.minFilter == D3DTEXF_LINEAR ? 0x10 : 0) |
                     (s.magFilter == D3DTEXF_LINEAR ? 4 : 0) | (s.mipFilter == D3DTEXF_LINEAR ? 1 : 0));
       desc.AddressU = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(s.addressU);
       desc.AddressV = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(s.addressV);
-      desc.AddressW = D3D10_DDI_TEXTURE_ADDRESS_CLAMP;
+      desc.AddressW = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(s.addressW);
       desc.MinLOD = float(s.maxMip);
       desc.MaxLOD = s.mipFilter == D3DTEXF_NONE ? desc.MinLOD : D3D10_FLOAT32_MAX;
       desc.MaxAnisotropy = 1;
       desc.ComparisonFunc = D3D10_DDI_COMPARISON_ALWAYS;
       table.pfnCreateSampler(h, &desc, {&s.sampler}, {});
       if (FAILED(dev->error)) return dev->error;
-      s.samplerReady = true;
-      s.samplerDirty = false;
+      s.ready = true;
+      s.dirty = false;
    }
    D3D10DDI_HSAMPLER sampler{&s.sampler};
-   D3D10DDI_HSHADERRESOURCEVIEW srv{dev->sampled ? dev->sampled->view : nullptr};
-   table.pfnPsSetShaderResources(h, 0, 1, &srv);
-   table.pfnPsSetSamplers(h, 0, 1, &sampler);
+   D3D10DDI_HSHADERRESOURCEVIEW srv{texture ? texture->view : nullptr};
+   const auto resources = stage == STAGE_VS ? table.pfnVsSetShaderResources : table.pfnPsSetShaderResources;
+   const auto samplers = stage == STAGE_VS ? table.pfnVsSetSamplers : table.pfnPsSetSamplers;
+   resources(h, shader_texture_slot(index, 0), 1, &srv);
+   samplers(h, index, 1, &sampler);
    return dev->error;
+}
+
+static HRESULT programmable_textures(LegacyDevice *dev, DrawState &s, Shader *vertex, Shader *pixel)
+{
+   const Shader *shaders[]{vertex, pixel};
+   for (UINT stage = 0; stage < 2; ++stage) {
+      const auto legacyStage = ShaderStage(stage);
+      const UINT base = shader_sampler_base(legacyStage);
+      for (UINT mask = shaders[stage]->samplerMask; mask; mask &= mask - 1) {
+         const UINT index = __builtin_ctz(mask);
+         const UINT slot = base + index;
+         const HRESULT hr = texture_sampler(dev, s.samplers[slot], dev->sampled[slot],
+            stage == UINT(ShaderStage::Vertex) ? STAGE_VS : STAGE_PS, index);
+         if (FAILED(hr)) return hr;
+      }
+   }
+   return S_OK;
 }
 
 static HRESULT texture_pipeline(LegacyDevice *dev, DrawState &s)
 {
-   HRESULT hr = texture_sampler(dev, s);
+   HRESULT hr = texture_sampler(dev, s.samplers[0], dev->sampled[0], STAGE_PS, 0);
    if (FAILED(hr)) return hr;
    if (!s.textureVsReady) {
       if (FAILED(create_color_shader(dev, STAGE_VS, texture_vs, s.textureVs, texture_vs_in, texture_vs_out)))
@@ -804,7 +833,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    source += size_t(offset);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
-   const bool textured = !programmable && dev->sampled && s->stage.color[0] != D3DTOP_DISABLE;
+   const bool textured = !programmable && dev->sampled[0] && s->stage.color[0] != D3DTOP_DISABLE;
    const UINT uploadStride = programmable ? s->decl->extent : sizeof(ColorVertex);
    const uint64_t uploadBytes = uint64_t(count) * uploadStride;
    if (uploadBytes > UINT_MAX) return E_OUTOFMEMORY;
@@ -813,8 +842,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (programmable) {
       Shader *vertex, *pixel;
       hr = prepare_programmable_shaders(dev, &vertex, &pixel);
-      if (SUCCEEDED(hr) && pixel->samplerMask) hr = texture_sampler(dev, *s);
       if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, &layout);
+      if (SUCCEEDED(hr)) hr = programmable_textures(dev, *s, vertex, pixel);
    } else {
       hr = textured ? texture_pipeline(dev, *s) : color_shaders(dev, *s);
    }
@@ -940,7 +969,8 @@ void destroy_draw_state(LegacyDevice *dev)
    table.pfnSetRasterizerState(h, {});
    if (s->capacity)
       table.pfnDestroyResource(h, {s->vertices});
-   if (s->samplerReady) table.pfnDestroySampler(h, {&s->sampler});
+   for (auto &sampler : s->samplers)
+      if (sampler.ready) table.pfnDestroySampler(h, {&sampler.sampler});
    if (s->constantsReady) table.pfnDestroyResource(h, {s->constants});
    if (s->texturePsReady) table.pfnDestroyShader(h, {s->texturePs});
    if (s->textureVsReady) table.pfnDestroyShader(h, {s->textureVs});

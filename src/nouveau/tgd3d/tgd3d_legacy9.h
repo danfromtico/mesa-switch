@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #pragma once
 #include "tgd3d.h"
+#include "tgd3d_legacy9_shader.h"
 #include <d3d9.h>
 #include <memory>
 namespace tgd3d::legacy9 {
@@ -22,7 +23,15 @@ struct LegacyDevice {
    Surface *target = nullptr;
    Surface *vertexStream = nullptr;
    Surface *indexStream = nullptr;
-   Surface *sampled = nullptr;
+   std::array<Surface *, legacy_sampler_count> sampled{}; // PS 0..15, VS 16..19.
+   uint32_t samplerBindingDirty[2]{};
+   void bind_texture(UINT index, Surface *texture) {
+      if (bool(sampled[index]) != bool(texture)) {
+         const auto stage = index < pixel_sampler_count ? ShaderStage::Pixel : ShaderStage::Vertex;
+         samplerBindingDirty[uint32_t(stage)] |= 1u << (index - shader_sampler_base(stage));
+      }
+      sampled[index] = texture;
+   }
    DrawState *draw = nullptr;
    ShaderState *shaderState = nullptr;
    D3D10DDI_HDEVICE handle() { return {&slot}; }
@@ -65,6 +74,7 @@ struct Surface {
 };
 
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable);
+HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);
 HRESULT APIENTRY texture_blt(HANDLE handle, const D3DDDIARG_TEXBLT1 *args);
 HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args);
 HRESULT prepare_texture(Surface *surface);

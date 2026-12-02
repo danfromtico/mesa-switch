@@ -143,8 +143,9 @@ no cross-build or CPU control is presented as GPU/game/FPS acceptance.
 
 ## Fourth local implementation: native 2D pixel sampling
 
-The [native draw path](../../src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp) now supports
-statically used 2D pixel sampler zero with both application shader stages bound.
+This increment connected the [native draw path](../../src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp)
+for statically used 2D pixel sampler zero with both application shader stages bound.
+The fifth increment below extends this to all 16 PS and 4 VS 2D sampler slots.
 It reuses the existing A8/X8 2D texture/mipmap storage, pending upload rectangles,
 views and common descriptor/state bindings. Upload errors prevent drawing and keep
 the pending rectangle for retry; locked texture levels cannot be sampled. The
@@ -170,7 +171,7 @@ The original POSITIONT fixed-function texture path uses that same helper.
   texture path rather than silently skipping the application's shader. Full Q35
   and public shader caps remain pending.
 
-The latest [optimized host receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v11/manifest.json)
+The fourth-increment [optimized host receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v11/manifest.json)
 and [full-compiler ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v11-asan/manifest.json)
 each pass 27 SPIR-V fixtures and 68,297 CPU assertions. The three added programs
 cover an SM2 texcoord producer, a sampled-and-modulated pixel shader and its actual
@@ -181,6 +182,59 @@ reuse, failed sampler creation/retry, no combiner-CB0 clobber, locked-level and
 cube/volume rejection, bad handles and sampler teardown. These DDI controls still
 require Windows execution. Cross-builds and host translation do not establish
 hardware texture pixels, game acceptance or measured FPS/frame-time improvements.
+
+## Fifth local implementation: independent PS/VS 2D sampler slots
+
+The [native bridge](../../src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp) now binds all
+16 pixel and 4 vertex samplers for statically typed 2D sampling, including VS3
+`texldl`. Pixel DDI slots 0..15 and vertex DDI slots 17..20 have separate texture
+references and point/linear, wrap/clamp U/V/W and max-mip shadows. Public-API vertex
+aliases 257..260 map to the same VS records. Displacement-map encodings 16 and 256
+are not aliased to VS0; their non-null binding remains unsupported. This matches
+the normalization and stage separation in Microsoft's published DDI reference
+([mapping](https://github.com/microsoft/D3D9On12/blob/8edda2de8a2118eaeb900a4daaa3a306e4021deb/include/9on12PipelineStateStructures.h#L510-L525),
+[slot constants](https://github.com/microsoft/D3D9On12/blob/8edda2de8a2118eaeb900a4daaa3a306e4021deb/include/pch.h#L97-L105));
+that code is reference only, not a renderer dependency or substitute path. Additional
+fixed-function combiners are still disabled, not silently implemented by accepting
+extra native texture slots. The existing fixed-function stage-zero path uses the
+same slot-zero helper.
+
+- Immutable slot/dimension qualification is [computed once at shader creation](../../src/nouveau/tgd3d/tgd3d_legacy9_shader_ddi.cpp),
+  including cache imports, rather than rescanning SRV masks on each draw. The
+  [portable qualifier](../../src/nouveau/tgd3d/tgd3d_legacy9_shader.h) rejects
+  cube/volume/dynamic dimensions, stage overflow and SRVs without a matching
+  sampler. Resource slots remain dimension-distinct: VS s3 -> SRV9; PS s15 ->
+  SRV45, crossing into the second resource-mask word.
+- Each stage keeps null/non-null binding dirty bits. Sampler-bank synchronization
+  visits changed bits only; the unchanged hot path skips the full 20-binding
+  scan. Non-null image changes leave the sampler CB and shader key untouched.
+  CPU capture can clear binding dirty bits before a GPU map succeeds because
+  the parameter bank's independent dirty flag retains failed-upload retry.
+  Pinned sampler ABI2 remains four VS / sixteen PS records of seven words.
+- Only statically used samplers allocate GPU sampler objects. Existing objects
+  survive unchanged settings, and one shared image's pending upload is consumed
+  once even when referenced in both stages. Descriptor setters retain the common
+  backend's pointer-state dedup. This is reduced CPU work/implementation scope,
+  **not a measured game-FPS or frame-time claim**.
+- [Resource destruction](../../src/nouveau/tgd3d/tgd3d_legacy9_device.cpp) now clears
+  all 20 texture references and marks the corresponding stage records dirty.
+  It checks the owned-resource registry before dereferencing stale/foreign
+  handles, and serializes teardown with drawing. Common view/resource destruction
+  and completion-safe retirement remain in use.
+
+The current [optimized receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v13/manifest.json)
+and [full-compiler ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v13-asan/manifest.json)
+each pass 31 emitted/validated SPIR-V programs and 68,905 CPU assertions. Added
+programs sample VS s3, PS s15, PS s0+s15, and link the sampled vertex producer to
+the sampled pixel consumer. Every stage-valid 2D slot and rejected dimensions,
+orphan/high SRVs and sampler overflow are covered by portable controls. Expanded
+[DDI controls](../../src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp)
+cover all 20 canonical DDI bindings plus API vertex aliases, independent filters,
+real SRV9/SRV45 state, shared-image
+upload reuse, unchanged/non-null rebind dedup, failed null-bank upload retry,
+multiple simultaneous PS samples, all-slot teardown and stale handles. These
+controls are cross-built; Windows execution, GPU pixels, ordinary runtime/game
+acceptance, full Q35 and public shader-cap qualification remain pending.
 
 ## Validation boundaries
 
@@ -238,7 +292,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 2D pixel sampler zero exist; 27 portable compiler fixtures pass. General sampling, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
+| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D samplers exist; 31 portable compiler fixtures pass. Further dimensions/states, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; CPU-expanded triangle list/strip and 16/32-bit indices. Five formats, implicit VS1/missing-input defaults, streams, instancing, GPU-resident/indexed reuse and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
@@ -250,8 +304,8 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next implementation focus is additional pixel/vertex samplers and texture
-dimensions, mixed-stage native draws, complete input/default/stream handling and
+The next implementation focus is remaining texture dimensions/sampler states,
+mixed-stage native draws, complete input/default/stream handling and
 GPU-resident geometry reuse, alongside the
 remaining instruction, fixed-function and resource/state requirements. Device
 access requires new explicit authorization for this chat; local implementation

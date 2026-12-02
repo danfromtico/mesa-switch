@@ -70,6 +70,22 @@ const std::vector<Fixture> fixtures = {
       0x0200001f, 0x80000000, 0xb00f0000, 0x0200001f, 0x90000000, 0xa00f0800,
       0x03000042, 0x800f0000, 0xb0e40000, 0xa0e40800,
       0x02000001, 0x800f0800, 0x80e40000, 0xffff}},
+   {"vs_3_0_sampler3", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000,
+      0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x80000005, 0xe00f0001,
+      0x0200001f, 0x90000000, 0xa00f0803,
+      0x0300005f, 0x800f0000, 0xa0e40000, 0xa0e40803,
+      0x02000001, 0xe00f0000, 0x90e40000, 0x02000001, 0xe00f0001, 0x80e40000, 0xffff}},
+   {"ps_3_0_sampler15", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, 0x90000000, 0xa00f080f,
+      0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
+      0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff}},
+   {"ps_3_0_multi_sampler", ShaderStage::Pixel, {0xffff0300,
+      0x0200001f, 0x80000005, 0x900f0000,
+      0x0200001f, 0x90000000, 0xa00f0800, 0x0200001f, 0x90000000, 0xa00f080f,
+      0x03000042, 0x800f0000, 0x90e40000, 0xa0e40800,
+      0x03000042, 0x800f0001, 0x90e40000, 0xa0e4080f,
+      0x03000002, 0x800f0800, 0x80e40000, 0x80e40001, 0xffff}},
    {"vs_3_0", ShaderStage::Vertex, {0xfffe0300,
       0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x8000000a, 0x900f0001,
       0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x8000000a, 0xe00f0001,
@@ -260,6 +276,25 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       require(mapping.samplers.count(0), "texture sampler reflected");
       require(mapping.textures.count(shader_texture_slot(0, 0)), "2D image descriptor");
    }
+   if (std::strstr(f.name, "sampler")) {
+      std::set<uint32_t> expectedSamplers;
+      if (std::strstr(f.name, "sampler3")) expectedSamplers = {3};
+      else if (std::strstr(f.name, "sampler15")) expectedSamplers = {15};
+      else expectedSamplers = {0, 15};
+      require(mapping.samplers == expectedSamplers, "high/multiple sampler indices preserved");
+      std::set<uint32_t> expectedTextures;
+      uint32_t samplerMask = 0, srvMask[4]{};
+      for (auto i : expectedSamplers) {
+         const auto slot = shader_texture_slot(i, 0);
+         expectedTextures.insert(slot);
+         samplerMask |= 1u << i;
+         srvMask[slot / 32] |= 1u << (slot % 32);
+      }
+      require(mapping.textures == expectedTextures, "dimension-distinct high SRV slots");
+      require(shader_2d_bindings(f.stage, samplerMask, srvMask), "native 2D binding qualification");
+      require(reflection.bufferBytes[uint32_t(ShaderBuffer::Sampler)] == shader_sampler_count(f.stage) * 28,
+         "maximum per-stage sampler parameter layout");
+   }
    if (!std::strcmp(f.name, "ps_1_4_texture")) {
       require(mapping.textures.count(shader_texture_slot(0, 1)), "dynamic cube descriptor distinct");
       require(mapping.textures.count(shader_texture_slot(0, 2)), "dynamic volume descriptor distinct");
@@ -318,6 +353,45 @@ void constant_controls() {
    require(stored[0] == 0x7fc01234 && !values.dirty(ShaderStage::Pixel, ShaderBuffer::Float), "owned data and stage isolation");
    require(values.update(ShaderStage(2), ShaderBuffer::Float, 0, 1, raw) == ConstantUpdate::Invalid &&
       values.update(ShaderStage::Vertex, ShaderBuffer::Fog, 0, 1, raw) == ConstantUpdate::Invalid, "typed bank validation");
+}
+
+void sampler_controls() {
+   for (uint32_t i = 0; i < legacy_sampler_count; ++i) {
+      const uint32_t ddi = i < pixel_sampler_count ? i : ddi_vertex_sampler_first + i - pixel_sampler_count;
+      require(legacy_sampler_index(ddi) == i, "canonical DDI pixel/vertex sampler encoding");
+      if (i >= pixel_sampler_count)
+         require(legacy_sampler_index(api_vertex_sampler_first + i - pixel_sampler_count) == i, "API vertex alias matches DDI slot");
+   }
+   for (uint32_t dmap : {16u, 256u})
+      require(legacy_displacement_sampler(dmap) && legacy_sampler_index(dmap) == legacy_sampler_count,
+         "neither displacement sampler aliases VS0");
+   for (uint32_t invalid : {21u, 255u, 261u, UINT32_MAX})
+      require(!legacy_displacement_sampler(invalid) && legacy_sampler_index(invalid) == legacy_sampler_count,
+         "invalid API/DDI sampler number rejected");
+   require(legacy_sampler_count == 20 && shader_sampler_base(ShaderStage::Pixel) == 0 &&
+      shader_sampler_base(ShaderStage::Vertex) == 16, "independent pixel/vertex sampler namespaces");
+   for (auto stage : {ShaderStage::Vertex, ShaderStage::Pixel}) {
+      uint32_t allSrv[4]{};
+      const uint32_t count = shader_sampler_count(stage);
+      for (uint32_t i = 0; i < count; ++i) {
+         uint32_t srv[4]{};
+         const uint32_t slot = shader_texture_slot(i, 0);
+         srv[slot / 32] = 1u << (slot % 32);
+         allSrv[slot / 32] |= srv[slot / 32];
+         require(shader_2d_bindings(stage, 1u << i, srv), "every stage-valid 2D sampler accepted");
+         require(!shader_2d_bindings(stage, 0, srv), "orphan SRV rejected");
+         for (uint32_t dimension : {1u, 2u}) {
+            uint32_t other[4]{};
+            const auto index = shader_texture_slot(i, dimension);
+            other[index / 32] = 1u << (index % 32);
+            require(!shader_2d_bindings(stage, 1u << i, other), "cube/volume rejected at every slot");
+         }
+      }
+      require(shader_2d_bindings(stage, shader_sampler_mask(stage), allSrv), "all stage samplers simultaneously fit");
+      require(!shader_2d_bindings(stage, 1u << count, allSrv), "stage sampler overflow rejected");
+      allSrv[3] = 1;
+      require(!shader_2d_bindings(stage, shader_sampler_mask(stage), allSrv), "unmapped high SRV rejected");
+   }
 }
 
 void link_controls(const char *out) {
@@ -379,6 +453,13 @@ void link_controls(const char *out) {
    Fixture tex = fixture("ps_2_0_texture_modulate");
    tex.name = "ps_2_0_texture_linked_modulate";
    compile_fixture(tex, out, texLinked);
+   const auto vertexSampled = snapshot(fixture("vs_3_0_sampler3"))->reflection();
+   require(vertexSampled && vertexSampled->outputs, "vertex sampling producer interface");
+   const auto pixelSampled = ShaderSource::link_pixel(snapshot(fixture("ps_3_0_sampler15")), vertexSampled->outputs);
+   require(bool(pixelSampled), "vertex-to-pixel sampling link");
+   Fixture high = fixture("ps_3_0_sampler15");
+   high.name = "ps_3_0_sampler15_linked";
+   compile_fixture(high, out, pixelSampled);
 }
 
 void invalid_controls() {
@@ -444,6 +525,7 @@ void invalid_controls() {
 void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
    link_controls(nullptr);
+   sampler_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
@@ -455,6 +537,7 @@ int main(int argc, char **argv) {
    const char *out = argc == 2 ? argv[1] : nullptr;
    for (const auto &fixture : fixtures) compile_fixture(fixture, out);
    link_controls(out);
+   sampler_controls();
    constant_controls();
    invalid_controls();
    std::printf("legacy9 shader: %zu CPU assertions passed; no Windows/GPU execution\n", checks);
