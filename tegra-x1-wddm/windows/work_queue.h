@@ -9,6 +9,9 @@
 #define TG_GPU_PAGING_PRIVATE_ENTRIES 8u
 #define TG_GPU_PAGING_BUFFER_MAGIC 0x50474754u
 #define TG_GPU_QUEUE_TAG 0x51674754u
+/* Bounded resident control records. Exhaustion requests recovery; it never
+ * allocates in the DISPATCH_LEVEL preemption callback or drops a fence. */
+#define TG_GPU_PREEMPT_RESERVE 64u
 typedef struct _TG_GPU_PAGING_BUFFER {
     TG_GPU_CONTEXT_ENGINE *Engine;
     PVOID CpuAddress;
@@ -49,9 +52,18 @@ typedef struct _TG_GPU_WORK_QUEUE {
     UINT Preemptions; /* owned markers still in Pending, excludes Current */
     UINT TraceStage; /* worker phase, published under Lock */
     BOOLEAN Servicing, Paused;
+    KSPIN_LOCK PreemptLock;
+    LIST_ENTRY FreePreempt;
+    TG_GPU_QUEUE_ENTRY *PreemptStorage;
+    UINT PreemptReserved;
 } TG_GPU_WORK_QUEUE;
 
 NTSTATUS TgGpuInitializeWorkQueue(TG_GPU_WORK_QUEUE *,TG_GPU_CONTEXT_ENGINE *);
+_IRQL_requires_max_(DISPATCH_LEVEL)
+TG_GPU_QUEUE_ENTRY *TgGpuReservePreempt(TG_GPU_WORK_QUEUE *);
+/* Only a record rejected before queue ownership may take this fast path. */
+_IRQL_requires_max_(DISPATCH_LEVEL)
+VOID TgGpuReturnUnusedPreempt(TG_GPU_WORK_QUEUE *,TG_GPU_QUEUE_ENTRY *);
 /* Close admission and cancel gate waiters. Does not release a held mutex,
  * retire work, or free storage. Queue storage stays alive through worker join. */
 static __inline VOID TgGpuPauseWorkQueue(TG_GPU_WORK_QUEUE *q)
@@ -97,8 +109,8 @@ NTSTATUS TgGpuResumeWorkQueue(TG_GPU_WORK_QUEUE *,const struct tg_gpu_power *);
 /* Detach only after the current item and the pending list have been retired. */
 NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *);
 /* Copies scalars under queue/engine locks, emits after releasing both.
- * Caller keeps the engine/queue alive, as for preemption and reset DDIs. */
-_IRQL_requires_max_(DISPATCH_LEVEL)
+ * Caller keeps the engine/queue alive at PASSIVE_LEVEL (e.g. worker/reset). */
+_IRQL_requires_(PASSIVE_LEVEL)
 VOID TgGpuTraceExecutionState(TG_GPU_CONTEXT_ENGINE *,enum tg_gpu_execution_source,
     NTSTATUS,UINT,const DXGKARG_SUBMITCOMMANDVIRTUAL *);
 /* Reset only: caller has paused admission, joined the worker and acquired

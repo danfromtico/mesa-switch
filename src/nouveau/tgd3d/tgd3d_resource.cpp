@@ -180,6 +180,11 @@ HRESULT image_create(Device *dev, Resource *res)
          ici.pNext = &external;
       }
    }
+   const size_t deferredCount = (!runtime && (res->tiledShared ||
+      (runtime_private_allocations(dev) && res->hRT.handle))) ? 3 : 2;
+   DeferredReserveScope deferredReserve(dev, deferredCount);
+   if (!deferredReserve.ok())
+      return E_OUTOFMEMORY;
    trace(TGD3D_TRACE_RESOURCE_PHASE, E_PENDING, 1, (uintptr_t)res);
    HRESULT hr = resource_result(dev->vk.CreateImage(dev->vkdev, &ici, nullptr, &res->storage.image));
    trace(TGD3D_TRACE_RESOURCE_PHASE, hr, 1, (uintptr_t)res);
@@ -284,7 +289,9 @@ HRESULT image_create(Device *dev, Resource *res)
       if (res->storage.memory)
          dev->vk.FreeMemory(dev->vkdev, res->storage.memory, nullptr);
       res->storage.memory = VK_NULL_HANDLE;
+      return hr;
    }
+   deferredReserve.commit();
    return hr;
 }
 
@@ -301,16 +308,22 @@ void storage_destroy(Device *dev, ImageStorage &storage, bool immediate)
       if (!storage.image || it->type != DeferredType::ImageView || it->image != storage.image) {
          ++it;
       } else if (ready) {
-         dev->vk.DestroyImageView(dev->vkdev, (VkImageView)it->handle, nullptr);
-         it = dev->deferred.erase(it);
+         auto doneIt = it++;
+         VkImageView viewHandle = (VkImageView)doneIt->handle;
+         dev->freeDeferred.splice(dev->freeDeferred.end(), dev->deferred, doneIt);
+         dev->vk.DestroyImageView(dev->vkdev, viewHandle, nullptr);
       } else {
          it->seq = seq;
          ++it;
       }
    }
    auto retire_view = [&](VkImageView handle) {
-      if (ready) dev->vk.DestroyImageView(dev->vkdev, handle, nullptr);
-      else defer(dev, DeferredType::ImageView, (uint64_t)handle, seq, storage.image);
+      if (ready) {
+         dev->vk.DestroyImageView(dev->vkdev, handle, nullptr);
+         unreserve_deferred(dev, 1);
+      } else {
+         defer(dev, DeferredType::ImageView, (uint64_t)handle, seq, storage.image);
+      }
    };
    for (auto &view : storage.blitViews) {
       if (view.handle) retire_view(view.handle);
@@ -327,11 +340,17 @@ void storage_destroy(Device *dev, ImageStorage &storage, bool immediate)
    if (ready) {
       /* The image and its memory go first: freeing the memory is what
        * releases this device's GPU mapping of a runtime allocation. */
-      if (storage.image)
+      if (storage.image) {
          dev->vk.DestroyImage(dev->vkdev, storage.image, nullptr);
-      if (storage.memory)
+         unreserve_deferred(dev, 1);
+      }
+      if (storage.memory) {
          dev->vk.FreeMemory(dev->vkdev, storage.memory, nullptr);
+         unreserve_deferred(dev, 1);
+      }
       if (storage.runtime) {
+         if (storage.image)
+            unreserve_deferred(dev, 1);
          HRESULT hr = runtime_destroy(storage.runtime);
          if (FAILED(hr))
             TG_ERROR(dev, hr);
@@ -847,15 +866,10 @@ VkImageView view_get(View *view, bool arrayed)
       if (!entry.view && !slot)
          slot = &entry;
    }
-   if (!slot) {
-      /* More backings than slots: drop the oldest entry once the queue has
-       * passed every use of it. */
-      slot = &view->cache[0];
-      defer(dev, DeferredType::ImageView, (uint64_t)slot->view, dev->lastSeq(), slot->image);
-      for (size_t i = 0; i + 1 < sizeof(view->cache) / sizeof(view->cache[0]); i++)
-         view->cache[i] = view->cache[i + 1];
-      slot = &view->cache[sizeof(view->cache) / sizeof(view->cache[0]) - 1];
-      *slot = {};
+   DeferredReserveScope deferredReserve(dev, 1);
+   if (!deferredReserve.ok()) {
+      TG_ERROR(dev, E_OUTOFMEMORY);
+      return VK_NULL_HANDLE;
    }
    VkImageViewCreateInfo info = view->info;
    info.image = image;
@@ -871,6 +885,17 @@ VkImageView view_get(View *view, bool arrayed)
       TG_ERROR(dev, resource_result(result));
       return VK_NULL_HANDLE;
    }
+   if (!slot) {
+      /* More backings than slots: drop the oldest entry once the queue has
+       * passed every use of it. */
+      slot = &view->cache[0];
+      defer(dev, DeferredType::ImageView, (uint64_t)slot->view, dev->lastSeq(), slot->image);
+      for (size_t i = 0; i + 1 < sizeof(view->cache) / sizeof(view->cache[0]); i++)
+         view->cache[i] = view->cache[i + 1];
+      slot = &view->cache[sizeof(view->cache) / sizeof(view->cache[0]) - 1];
+      *slot = {};
+   }
+   deferredReserve.commit();
    *slot = {image, handle, key};
    return handle;
 }
@@ -883,18 +908,25 @@ VkBufferView view_get_buffer(View *view)
    const VkDeviceSize offset = res->slice.offset + view->bufferOffset;
    if (view->bufferView && view->bufferViewBuffer == buffer && view->bufferViewOffset == offset)
       return view->bufferView;
-   defer(dev, DeferredType::BufferView, (uint64_t)view->bufferView, dev->lastSeq());
-   view->bufferView = VK_NULL_HANDLE;
+   DeferredReserveScope deferredReserve(dev, 1);
+   if (!deferredReserve.ok()) {
+      TG_ERROR(dev, E_OUTOFMEMORY);
+      return VK_NULL_HANDLE;
+   }
    VkBufferViewCreateInfo info = {VK_STRUCTURE_TYPE_BUFFER_VIEW_CREATE_INFO};
    info.buffer = buffer;
    info.format = view->bufferFormat;
    info.offset = offset;
    info.range = view->bufferRange;
-   const VkResult result = dev->vk.CreateBufferView(dev->vkdev, &info, nullptr, &view->bufferView);
+   VkBufferView nextView = VK_NULL_HANDLE;
+   const VkResult result = dev->vk.CreateBufferView(dev->vkdev, &info, nullptr, &nextView);
    if (result != VK_SUCCESS) {
       TG_ERROR(dev, resource_result(result));
       return VK_NULL_HANDLE;
    }
+   defer(dev, DeferredType::BufferView, (uint64_t)view->bufferView, dev->lastSeq());
+   deferredReserve.commit();
+   view->bufferView = nextView;
    view->bufferViewBuffer = buffer;
    view->bufferViewOffset = offset;
    return view->bufferView;

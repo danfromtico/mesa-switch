@@ -1,0 +1,44 @@
+{
+  "utc": "2026-12-01T20:32:41.879682+00:00",
+  "boot": 135785,
+  "source": "7e61ca54c9779ee2ad50f3777d8cc4486c763f62",
+  "first_webgl_passed": true,
+  "reuse_trial_passed": false,
+  "symptom": "SSH timeout after second fresh-profile WebGL launch; live trace stopped without TraceEnd; physical display confirmation pending",
+  "bugcheck_confirmed": false,
+  "root_cause_proven": false,
+  "last_new_gpu_pid": 1784,
+  "actual_create_device_interface": "0xb0020",
+  "actual_create_device_status": "0x0",
+  "live": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/reuse-user-live.jsonl",
+    "sha256": "801df7a7686dc1ddf9637d254df13b55f8cf830ebb0bb8bcc5e05a030bb3ec41"
+  },
+  "live_transport": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/reuse-user-live-meta.json",
+    "sha256": "4a055294f530a841045bfe95b47e45964db53b3f772ab9bd082e91e40510fed6"
+  },
+  "candidate_start": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/candidate-start-qualified.json",
+    "sha256": "31fe463d6324f2d7a2de46a299e9e0b27b9f2252a17c05cf0fbca19ebe11fcb9"
+  },
+  "first_browser_raw": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/captured/edge-browser-result.json",
+    "sha256": "6b5b826450e4cccad769b28637215d9c9b6a4c7f13eab1445af98f1a1956550b"
+  },
+  "first_trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/user-trace-qualified.json",
+    "sha256": "20733bb61162f3a64f82e24c526ecc603f7c6e0eb7f50a06e829c209e6c24a31"
+  },
+  "promotion_blocked": true,
+  "actions": "Stop expanding test. Read-only reconnect, collect retained target records, restore accepted87a if device is unhealthy. No unchanged candidate replay.",
+  "user_observation": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/refactor2/trial/reuse-user-observation.json",
+    "sha256": "91f1fe56d87dddbb38ba1aad71f293927a1b1cdc016df540d00aa849564ee5c7",
+    "answer": "黑屏或画面卡住",
+    "clarification": "画面卡住了"
+  },
+  "hardware_acceptance": false,
+  "source_frozen_at": "7e61ca54c9779ee2ad50f3777d8cc4486c763f62",
+  "fault": "DPC-PREEMPT-RESERVE-EDGE-REUSE-135785"
+}

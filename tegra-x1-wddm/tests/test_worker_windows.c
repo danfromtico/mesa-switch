@@ -108,6 +108,8 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
     CHECK(q==&queue && io==&hardware.Io && power==&hardware.Power && !queue.Lock && !model.terminated);
     CHECK(model.services<3);return model.service[model.services++];
 }
+VOID TgGpuStartFaultWork(TG_GPU_CONTEXT_ENGINE *e)
+{CHECK(e==&engine && worker.Thread && !queue.Lock);}
 NTSTATUS TgGpuRequestEngineRecoveryAt(TG_GPU_CONTEXT_ENGINE *e,NTSTATUS status,
     enum tg_gpu_recovery_source source,const DXGKARG_SUBMITCOMMANDVIRTUAL *submit)
 {

@@ -49,6 +49,19 @@ static void cache_remove(Device *dev, Chunk *chunk)
    chunk->reuseNext = nullptr;
 }
 
+static bool reserve_deferred_slice(Device *dev)
+{
+   const size_t needed = dev->liveSlices + 1;
+   while (dev->deferredSlices.size() + dev->freeDeferredSlices.size() < needed) {
+      try {
+         dev->freeDeferredSlices.emplace_back();
+      } catch (const std::bad_alloc &) {
+         return false;
+      }
+   }
+   return true;
+}
+
 static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chunk **out,
                              D3D10DDI_HRTRESOURCE resource = {})
 {
@@ -56,6 +69,12 @@ static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chun
    Chunk *chunk = new (std::nothrow) Chunk();
    if (!chunk)
       return E_OUTOFMEMORY;
+   try {
+      dev->chunks.reserve(dev->chunks.size() + 1);
+   } catch (const std::bad_alloc &) {
+      delete chunk;
+      return E_OUTOFMEMORY;
+   }
    VkBufferCreateInfo info = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
    info.size = size;
    info.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT |
@@ -136,6 +155,7 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
    if (FAILED(dev->lost)) return dev->lost;
    if (!res->hRT.handle || !res->size || res->size > TG_GPU_MEMORY_BUDGET_BYTES)
       return E_INVALIDARG;
+   if (!reserve_deferred_slice(dev)) return E_OUTOFMEMORY;
    const bool eligible = reusable_resource(res);
    const bool reuse = eligible && resource_reuse_enabled(dev);
    if (reuse && res->idleSlices) {
@@ -148,6 +168,7 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
          return hr;
       }
       chunk->live = 1;
+      ++dev->liveSlices;
       chunk->used = res->size;
       ++dev->resourceSliceReuses;
       *out = fresh;
@@ -161,6 +182,7 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
    if (eligible) ++dev->resourceSliceAllocations;
    if (reuse && chunk->reuseCharge <= MAX_RESOURCE_IDLE_BYTES) chunk->reuseOwner = res;
    chunk->live = 1;
+   ++dev->liveSlices;
    chunk->used = res->size;
    *out = {chunk, 0, res->size};
    return S_OK;
@@ -200,12 +222,15 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
       size = 1;
    if (alignment < 16)
       alignment = 16;
+   if (!reserve_deferred_slice(dev))
+      return E_OUTOFMEMORY;
    if (size >= DEDICATED_THRESHOLD) {
       Chunk *chunk = nullptr;
       HRESULT hr = chunk_create(dev, (size + 4095) & ~VkDeviceSize(4095), true, &chunk);
       if (FAILED(hr))
          return hr;
       chunk->live = 1;
+      ++dev->liveSlices;
       chunk->used = size;
       out->chunk = chunk;
       out->size = size;
@@ -218,6 +243,7 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
          if (offset + size <= chunk->size) {
             chunk->used = offset + size;
             chunk->live++;
+            ++dev->liveSlices;
             out->chunk = chunk;
             out->offset = offset;
             out->size = size;
@@ -250,10 +276,31 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
        FAILED(runtime_make_resident(dev, slice.chunk->runtime)))
       TG_ERROR(dev, DXGI_ERROR_DEVICE_REMOVED);
    if (lastUse && !sequence_done(dev, lastUse)) {
-      dev->deferredSlices.push_back({slice, lastUse});
+      if (!dev->freeDeferredSlices.empty()) {
+         auto it = dev->freeDeferredSlices.begin();
+         *it = {slice, lastUse};
+         dev->deferredSlices.splice(dev->deferredSlices.end(), dev->freeDeferredSlices, it);
+         return;
+      }
+      try {
+         dev->deferredSlices.push_back({slice, lastUse});
+         return;
+      } catch (const std::bad_alloc &) {
+      }
+      /* Keep live ref ownership on the chunk without releasing, caching or
+       * advancing any fence on CPU. Mark the device lost; teardown drains
+       * dev->chunks only after idle proof. */
+      Chunk *chunk = slice.chunk;
+      chunk->reuseOwner = nullptr;
+      chunk->unqueuedDeferred++;
+      if (lastUse > chunk->unqueuedSeq)
+         chunk->unqueuedSeq = lastUse;
+      TG_ERROR(dev, DXGI_ERROR_DEVICE_REMOVED);
       return;
    }
    Chunk *chunk = slice.chunk;
+   if (dev->liveSlices)
+      --dev->liveSlices;
    if (--chunk->live)
       return;
    if (chunk->dedicated) {
@@ -295,6 +342,8 @@ void upload_destroy(Device *dev)
    trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 3, dev->peakResourceSliceBytes);
    trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 4, dev->peakResourceSliceCount);
    dev->deferredSlices.clear();
+   dev->freeDeferredSlices.clear();
+   dev->liveSlices = 0;
    while (!dev->chunks.empty())
       chunk_destroy(dev, dev->chunks.back());
 }

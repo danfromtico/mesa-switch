@@ -334,9 +334,13 @@ VkResult create_compute_shader_layout(Device *dev, const std::vector<ShaderBindi
    VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
    info.bindingCount = static_cast<uint32_t>(entries.size());
    info.pBindings = entries.data();
+   DeferredReserveScope deferredReserve(dev, 2);
+   if (!deferredReserve.ok())
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
    VkDescriptorSetLayout set = VK_NULL_HANDLE;
    VkResult rc = dev->vk.CreateDescriptorSetLayout(dev->vkdev, &info, nullptr, &set);
-   if (rc != VK_SUCCESS) return rc;
+   if (rc != VK_SUCCESS)
+      return rc;
    VkPipelineLayoutCreateInfo layout{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
    layout.setLayoutCount = 1;
    layout.pSetLayouts = &set;
@@ -346,6 +350,7 @@ VkResult create_compute_shader_layout(Device *dev, const std::vector<ShaderBindi
       dev->vk.DestroyDescriptorSetLayout(dev->vkdev, set, nullptr);
       return rc;
    }
+   deferredReserve.commit();
    outSet = set;
    outLayout = pipeline;
    return VK_SUCCESS;
@@ -560,8 +565,14 @@ VkResult import_graphics_shader(GraphicsShaderShortcut &s, const VkShaderCreateI
       *handle = VK_NULL_HANDLE;
    }
    if (result != VK_SUCCESS) {
-      if (pipeline) shader.dev->vk.DestroyPipelineLayout(shader.dev->vkdev, pipeline, nullptr);
-      if (set) shader.dev->vk.DestroyDescriptorSetLayout(shader.dev->vkdev, set, nullptr);
+      if (pipeline) {
+         shader.dev->vk.DestroyPipelineLayout(shader.dev->vkdev, pipeline, nullptr);
+         unreserve_deferred(shader.dev, 1);
+      }
+      if (set) {
+         shader.dev->vk.DestroyDescriptorSetLayout(shader.dev->vkdev, set, nullptr);
+         unreserve_deferred(shader.dev, 1);
+      }
       return result;
    }
    // Variants reuse the base object's reflection and device-owned layouts,

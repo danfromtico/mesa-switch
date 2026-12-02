@@ -27,7 +27,8 @@ C_ASSERT(sizeof(TG_GPU_RECOVERY_EVENT)==72);
  * Addresses are opaque identities; the trace never reads command memory. */
 enum tg_gpu_execution_source {
     TgGpuExecutionPreempt=1, TgGpuExecutionWorkerFailure,
-    TgGpuExecutionSubmitFailure, TgGpuExecutionResetBegin, TgGpuExecutionResetEnd
+    TgGpuExecutionSubmitFailure, TgGpuExecutionResetBegin, TgGpuExecutionResetEnd,
+    TgGpuExecutionPreemptDequeued
 };
 enum tg_gpu_execution_stage {
     TgGpuExecutionIdle, TgGpuExecutionSoftware, TgGpuExecutionPaging,

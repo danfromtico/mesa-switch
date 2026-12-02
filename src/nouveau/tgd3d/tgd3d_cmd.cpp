@@ -196,6 +196,7 @@ void cmd_destroy(Device *dev)
    dev->framePools.clear();
    dev->freePools.clear();
    dev->submittedCommands.clear();
+   dev->freeDeferred.clear();
    dev->sharedImages.clear();
    if (dev->cmdPool)
       dev->vk.DestroyCommandPool(dev->vkdev, dev->cmdPool, nullptr);
@@ -472,10 +473,80 @@ void flush_pending_clears(Device *dev, const View *except_bound)
 
 /* ------------------------------------------------------------------ */
 
+static void destroy_deferred(Device *dev, const Deferred &d);
+
+bool reserve_deferred(Device *dev, size_t count)
+{
+   while (dev->freeDeferred.size() < dev->deferredReserved + count) {
+      try {
+         dev->freeDeferred.emplace_back();
+      } catch (const std::bad_alloc &) {
+         return false;
+      }
+   }
+   dev->deferredReserved += count;
+   return true;
+}
+
+void unreserve_deferred(Device *dev, size_t count)
+{
+   dev->deferredReserved = dev->deferredReserved > count ? dev->deferredReserved - count : 0;
+}
+
+static bool has_pending_dependent(const Device *dev, DeferredType type, uint64_t handle)
+{
+   for (const Deferred &item : dev->deferred) {
+      if (type == DeferredType::Image) {
+         if (item.type == DeferredType::ImageView && item.image == (VkImage)handle)
+            return true;
+      } else if (type == DeferredType::Memory) {
+         if (item.type == DeferredType::ImageView || item.type == DeferredType::Image)
+            return true;
+      } else if (type == DeferredType::Runtime) {
+         if (item.type == DeferredType::ImageView || item.type == DeferredType::Image ||
+             item.type == DeferredType::Memory)
+            return true;
+      }
+   }
+   return false;
+}
+
 void defer(Device *dev, DeferredType type, uint64_t handle, uint64_t seq, VkImage image)
 {
-   if (handle)
+   if (!handle)
+      return;
+   if (dev->deferredReserved)
+      --dev->deferredReserved;
+   if (!dev->freeDeferred.empty()) {
+      auto it = dev->freeDeferred.begin();
+      *it = {type, seq, handle, image};
+      dev->deferred.splice(dev->deferred.end(), dev->freeDeferred, it);
+      return;
+   }
+   try {
       dev->deferred.push_back({type, seq, handle, image});
+      return;
+   } catch (const std::bad_alloc &) {
+   }
+   if (SUCCEEDED(dev->lost) && (seq == 0 || sequence_done(dev, seq))) {
+      retire(dev, false);
+      if (!dev->freeDeferred.empty()) {
+         auto it = dev->freeDeferred.begin();
+         *it = {type, seq, handle, image};
+         dev->deferred.splice(dev->deferred.end(), dev->freeDeferred, it);
+         return;
+      }
+      if (SUCCEEDED(dev->lost) && !has_pending_dependent(dev, type, handle)) {
+         destroy_deferred(dev, {type, seq, handle, image});
+         return;
+      }
+   }
+   /* Host allocation for an in-flight retirement record failed, or an earlier
+    * dependent handle could not be drained before this parent/backing. Never
+    * prematurely free the handle or advance the queue fence on CPU; mark the
+    * device lost and retain device/ICD ownership until process exit. */
+   dev->unqueuedDeferredHandles = true;
+   TG_ERROR(dev, DXGI_ERROR_DEVICE_REMOVED);
 }
 
 static void destroy_deferred(Device *dev, const Deferred &d)
@@ -566,24 +637,42 @@ void retire(Device *dev, bool force)
    /* Deferred objects are queued in sequence order per kind, but a resource
     * destroyed early may carry an older sequence than its neighbours. */
    retire_shader_programs(dev, done);
-   for (size_t i = 0; i < dev->deferred.size();) {
-      if (dev->deferred[i].seq <= done) {
-         Deferred d = dev->deferred[i];
-         dev->deferred.erase(dev->deferred.begin() + i);
+   for (auto it = dev->deferred.begin(); it != dev->deferred.end();) {
+      if (it->seq <= done) {
+         Deferred d = *it;
+         auto doneIt = it++;
+         dev->freeDeferred.splice(dev->freeDeferred.end(), dev->deferred, doneIt);
          destroy_deferred(dev, d);
       } else {
-         i++;
+         ++it;
       }
    }
-   for (size_t i = 0; i < dev->deferredSlices.size();) {
-      if (dev->deferredSlices[i].seq <= done) {
-         Slice slice = dev->deferredSlices[i].slice;
-         dev->deferredSlices.erase(dev->deferredSlices.begin() + i);
+   for (auto it = dev->deferredSlices.begin(); it != dev->deferredSlices.end();) {
+      if (it->seq <= done) {
+         Slice slice = it->slice;
+         auto doneIt = it++;
+         dev->freeDeferredSlices.splice(dev->freeDeferredSlices.end(), dev->deferredSlices, doneIt);
          slice_release(dev, slice, 0);
       } else {
-         i++;
+         ++it;
       }
    }
+   for (size_t i = 0; i < dev->chunks.size();) {
+      Chunk *chunk = dev->chunks[i];
+      if (!chunk->unqueuedDeferred || (!force && chunk->unqueuedSeq > done)) {
+         ++i;
+         continue;
+      }
+      const uint32_t count = chunk->unqueuedDeferred;
+      chunk->unqueuedDeferred = 0;
+      chunk->unqueuedSeq = 0;
+      for (uint32_t n = 0; n < count; ++n)
+         slice_release(dev, {chunk, 0, 0}, 0);
+      if (i < dev->chunks.size() && dev->chunks[i] == chunk)
+         ++i;
+   }
+   while (dev->deferred.empty() && dev->freeDeferred.size() > dev->deferredReserved + 64)
+      dev->freeDeferred.pop_back();
 }
 
 static HRESULT wait_cpu(Device *dev, uint64_t seq, tgd3d_wait_reason reason)
@@ -688,6 +777,7 @@ static HRESULT flush_recorded(Device *dev, bool waitForSpace)
 {
    if (FAILED(dev->lost))
       return dev->lost;
+   bool submittedWork = false;
    if (dev->cmd && dev->cmdHasWork) {
       end_rendering(dev);
       if (FAILED(dev->lost))
@@ -824,6 +914,7 @@ static HRESULT flush_recorded(Device *dev, bool waitForSpace)
       dev->cmd = VK_NULL_HANDLE;
       dev->cmdHasWork = false;
       dev->submitted = value;
+      submittedWork = true;
       dev->stats.submits++;
       if (submit_begin) {
          const uint64_t qpc[4] = {dev->firstCommandQpc, submit_begin, qpc_now(), 0};
@@ -876,7 +967,10 @@ static HRESULT flush_recorded(Device *dev, bool waitForSpace)
       }
    }
 #endif
-   return FAILED(hr) ? hr : dev->lost;
+   const HRESULT out = FAILED(hr) ? hr : dev->lost;
+   if (submittedWork && SUCCEEDED(out))
+      mark_amortized_processing(dev);
+   return out;
 }
 
 HRESULT flush(Device *dev, bool waitForSpace)

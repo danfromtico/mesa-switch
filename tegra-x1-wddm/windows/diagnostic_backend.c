@@ -221,6 +221,7 @@ static NTSTATUS preempt_then_draw(TG_GPU_DIAGNOSTIC_BACKEND *b,UINT seed)
         irql=KeRaiseIrqlToDpcLevel();
         status=TgGpuDdiPreemptCommand(&b->Engine,&a);
         KeLowerIrql(irql);++b->Progress.preemptions;
+        (VOID)TgGpuServiceDeferredFault(&b->Engine);
         if(NT_SUCCESS(status))status=enqueue(b,2,0,draw_words);
     }
     (VOID)KeReleaseMutex(&b->Queue.DispatchGate,FALSE);

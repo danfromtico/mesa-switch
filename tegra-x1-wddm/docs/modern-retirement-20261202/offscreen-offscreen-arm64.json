@@ -1,0 +1,117 @@
+{
+    "name":  "offscreen-arm64",
+    "abi":  "arm64",
+    "pid":  3528,
+    "exe":  "C:\\ProgramData\\SwitchWOA\\ModernRetirement-e6c121f2faf5-20261202T050107Z\\system-fl110-arm64-verified.exe",
+    "exe_sha256":  "7159e7ad38b19972a5ce527f042ae17e4eb02de3ed833445aa47ec5180efef7d",
+    "arguments":  "--hardware-draw",
+    "expected":  {
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll":  "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                     "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.dll":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+                 },
+    "actual":  {
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.DLL":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll":  "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+                   "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+               },
+    "finished":  true,
+    "exit_code":  0,
+    "identity":  true,
+    "pixel_checks":  true,
+    "checks":  [
+                   "requested-feature-level\tb000",
+                   "runtime\thardware\tb000",
+                   "triangle-readback\t280\t309",
+                   "complete\t1"
+               ],
+    "state":  {
+                  "utc":  "2026-12-02T05:30:32.9523962Z",
+                  "boot":  138254,
+                  "code":  0,
+                  "kmd":  "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+                  "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5",
+                  "permanent":  false,
+                  "one_time":  true,
+                  "token":  0,
+                  "hardware_status":  0,
+                  "start_gate":  0,
+                  "slots":  [
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_84ee88d6b9e84304\\tegragpuno3d.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_84ee88d6b9e84304\\tegragpuno3d.dll"
+                            ],
+                  "icd":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\nvk_windows_icd.json",
+                  "last_system":  138322,
+                  "loaded_kmd":  {
+                                     "kernel_reported_path":  "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+                                     "path":  "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+                                     "sha256":  "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f"
+                                 },
+                  "modules":  [
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\Windows\\system32\\D3D10Warp.dll",
+                                      "pid":  1424,
+                                      "sha256":  "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                      "pid":  1424,
+                                      "sha256":  "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+                                      "pid":  1424,
+                                      "sha256":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:00.4755606Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.DLL",
+                                      "pid":  1424,
+                                      "sha256":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                                      "process":  "dwm"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\TegraGpuD3DVk.dll",
+                                      "pid":  6116,
+                                      "sha256":  "e5f2f5036f1befa05d34f1029e34b4b26f9f0c2355ff364f26962562757cfd35",
+                                      "process":  "explorer"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\libvulkan_nouveau.dll",
+                                      "pid":  6116,
+                                      "sha256":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                                      "process":  "explorer"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\modern-retirement-e6c121f2faf5\\app\\tg_nvk_arm64.DLL",
+                                      "pid":  6116,
+                                      "sha256":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                                      "process":  "explorer"
+                                  },
+                                  {
+                                      "start":  "2026-12-02T05:27:46.1054436Z",
+                                      "path":  "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+                                      "pid":  6116,
+                                      "sha256":  "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+                                      "process":  "explorer"
+                                  }
+                              ],
+                  "dwm":  [
+                              1424
+                          ],
+                  "explorer":  [
+                                   6116
+                               ]
+              }
+}

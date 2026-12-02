@@ -49,6 +49,7 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     if(shutdown)e->ShutdownFinal=TRUE;
     if(reset && !e->RecoveryPending){e->RecoveryPending=TRUE;e->RecoveryStatus=STATUS_IO_TIMEOUT;}
     KeReleaseSpinLock(&e->Lock,engine_irql);KeReleaseSpinLock(&q->Lock,irql);
+    TgGpuStopFaultWork(e);
     if(q->Engine)(VOID)KeSetEvent(&q->Stop,IO_NO_INCREMENT,FALSE);
     /* Never join while holding DispatchGate: a waking worker may be waiting
      * for it. Resetting also suppresses a late worker recovery notification.

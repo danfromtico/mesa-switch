@@ -292,8 +292,16 @@ static void APIENTRY CreateSampler(D3D10DDI_HDEVICE hDevice, const D3D10_DDI_SAM
          info.pNext = &border;
       }
    }
-   if (dev->vk.CreateSampler(dev->vkdev, &info, nullptr, &sampler->sampler) != VK_SUCCESS)
+   DeferredReserveScope deferredReserve(dev, 1);
+   if (!deferredReserve.ok()) {
       TG_ERROR(dev, E_OUTOFMEMORY);
+      return;
+   }
+   if (dev->vk.CreateSampler(dev->vkdev, &info, nullptr, &sampler->sampler) != VK_SUCCESS) {
+      TG_ERROR(dev, E_OUTOFMEMORY);
+      return;
+   }
+   deferredReserve.commit();
 }
 
 static void APIENTRY DestroySampler(D3D10DDI_HDEVICE hDevice, D3D10DDI_HSAMPLER handle)

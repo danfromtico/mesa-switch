@@ -96,12 +96,13 @@ NTSTATUS APIENTRY TgGpuDdiPreemptCommand(HANDLE adapter,const DXGKARG_PREEMPTCOM
     status=e->Stopping?STATUS_DEVICE_NOT_READY:STATUS_SUCCESS;KeReleaseSpinLock(&e->Lock,irql);
     if(!a || a->NodeOrdinal || a->EngineOrdinal || a->Flags.Value)status=STATUS_INVALID_PARAMETER;
     if(NT_SUCCESS(status)) {
-        entry=ExAllocatePool2(POOL_FLAG_NON_PAGED,sizeof(*entry),TG_GPU_QUEUE_TAG);
+        entry=TgGpuReservePreempt(q);
         status=entry?TgGpuQueuePreempt(q,a,entry):STATUS_NO_MEMORY;
-        if(entry && !NT_SUCCESS(status))ExFreePoolWithTag(entry,TG_GPU_QUEUE_TAG);
+        if(entry && !NT_SUCCESS(status))TgGpuReturnUnusedPreempt(q,entry);
     }
-    TgGpuTraceExecutionState(e,TgGpuExecutionPreempt,status,a?a->PreemptionFenceId:0,NULL);
-    if(!NT_SUCCESS(status))(VOID)TgGpuRequestEngineRecoveryAt(e,status,TgGpuRecoveryPreempt,NULL);
+    /* The worker snapshots successful markers at dequeue. A failure only
+     * latches its scalar cause here; tracing and WDDM recovery run at PASSIVE. */
+    if(!NT_SUCCESS(status))(VOID)TgGpuDeferEngineRecovery(e,status,TgGpuRecoveryPreempt);
     KeAcquireSpinLock(&e->Lock,&irql);--e->Creating;KeReleaseSpinLock(&e->Lock,irql);
     return STATUS_SUCCESS;
 }
@@ -142,7 +143,7 @@ static NTSTATUS APIENTRY submit_legacy(HANDLE adapter, const DXGKARG_SUBMITCOMMA
         e->LastSubmittedFence=args->SubmissionFenceId;e->SubmittedFenceValid=TRUE;
         KeReleaseSpinLock(&e->Lock,irql);
     }
-    (VOID)TgGpuRequestEngineRecoveryAt(e,STATUS_NOT_SUPPORTED,TgGpuRecoveryLegacySubmit,NULL);
+    (VOID)TgGpuDeferEngineRecovery(e,STATUS_NOT_SUPPORTED,TgGpuRecoveryLegacySubmit);
     return STATUS_SUCCESS;
 }
 

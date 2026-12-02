@@ -1,0 +1,35 @@
+{
+  "utc": "2026-12-02T04:17:06.596976+00:00",
+  "requests": [
+    "恢复5adfa2ea01db，但是普通应用跟Q27一样默认也不要启用 WDDM 2.0／DXGI 1.4 路径",
+    "这个设置为最新基线，并且注明DDI全开WebGL会崩溃待查",
+    "桌面的那个WebGL测试工具对他开放现代DDI，我留做以后测试"
+  ],
+  "target_kmd": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f",
+  "retained_nvk_source": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "compositor_policy": "System DWM follows its existing MPO3 capability query, as Q27. No desktop-only DDI10 restriction.",
+  "application_policy": "Default interface list retains D3D11.1; exact TGD3D_WDDM20_APPLICATION=1 opts ordinary processes into WDDM2.0/DXGI1.4. Feature-level capability checks unchanged.",
+  "manual_webgl_launcher": "Only hardware WebGL ProcessStartInfo child environment sets opt-in1; unique browser profile prevents reuse of an unrelated pre-existing GPU process. No automatic execution or monitoring.",
+  "known_issue": {
+    "label": "Full modern interface exposure has observed WebGL blue-screen/freeze failures; investigation remains open.",
+    "root_cause_proven": false,
+    "related_faults": [
+      "MODERN-DDI-WEBVIEW-DPC-134176",
+      "NAK-ISOLATION-EDGE-DPC-134606",
+      "DPC-PREEMPT-RESERVE-EDGE-REUSE-135785",
+      "DPC-RESUBMISSION-DIAG-WATCHDOG-136146"
+    ]
+  },
+  "state": "implementation-candidate; not yet built/deployed/selected/published",
+  "q27_diff": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/restore87a-user-20261202/q27-to87a-comparison.json",
+    "sha256": "24d855599eb556a30454034b477ca32d42dd6c2a59865c7dd849fe2b54505ba8"
+  },
+  "remote_tip": {
+    "commit": "ea3b7c9d9b2ecdb114511906a4f4f6099a88db83",
+    "receipt": {
+      "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/restore87a-user-20261202/remote-latest.stdout",
+      "sha256": "4667ae7934f23616056a80b7db061208392389541035b1ac78d0c1d10f213632"
+    }
+  }
+}

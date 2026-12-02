@@ -81,6 +81,8 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
          const HRESULT paced = dev->framePacer.finish(&pacing_ns);
          if (FAILED(paced)) hr = paced;
       }
+      if (SUCCEEDED(hr) && SUCCEEDED(dev->lost))
+         mark_amortized_processing(dev);
    }
    const uint64_t completed = dev->completed();
    const uint64_t value[6] = {args->Flags.Value, (uint64_t)args->FlipInterval,
@@ -253,6 +255,8 @@ static HRESULT APIENTRY PresentMultiplaneOverlay(DXGI_DDI_ARG_PRESENTMULTIPLANEO
       const HRESULT paced = dev->framePacer.finish();
       if (FAILED(paced)) return paced;
    }
+   if (SUCCEEDED(hr) && SUCCEEDED(dev->lost))
+      mark_amortized_processing(dev);
    return hr;
 }
 
@@ -339,6 +343,8 @@ static HRESULT APIENTRY PresentMultiplaneOverlay1(DXGI_DDI_ARG_PRESENTMULTIPLANE
       const HRESULT paced = dev->framePacer.finish();
       if (FAILED(paced)) return result(TGD3D_MPO1_PACING, paced);
    }
+   if (SUCCEEDED(hr) && SUCCEEDED(dev->lost))
+      mark_amortized_processing(dev);
    return result(TGD3D_MPO1_CALLBACK, hr);
 }
 

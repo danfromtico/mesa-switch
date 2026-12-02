@@ -1,0 +1,70 @@
+{
+  "boot": 135344,
+  "candidate": "1d07e4dc1d6501d3edfa2358eaabc1c8f6ddb558",
+  "package_revision": "infr2",
+  "kmd_sha256": "9fde7a1e04aeaae3128ffaf36fd96c073e2b8a0829138190fd6cc37421cd5809",
+  "user_photo": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/trial/bugcheck135344.jpg",
+    "sha256": "fd60c29e5e7025367c0d16a3e1569557c0939c7140398c8aeb3cb719e779f471"
+  },
+  "stop": "DPC_WATCHDOG_VIOLATION",
+  "code": "0x133",
+  "parameters_photo": [
+    "0x0",
+    "0x501",
+    "0x500",
+    "0xfffff80048119338"
+  ],
+  "hardware_acceptance": false,
+  "promotion": false,
+  "new_tests_stopped": true,
+  "live_trace_path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/trial/browser-user-live.jsonl",
+  "utc": "2026-12-01T19:48:56.603983+00:00",
+  "recovery": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e; pending connectivity",
+  "manual_reboot_confirmed": true,
+  "manual_reboot_user_reply": "已重新开机",
+  "live_trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/trial/browser-user-live.jsonl",
+    "sha256": "daac094a204207f7faba7a1f9845c0ccf1ab7c5d2d2b44ef819b3b12bb503046",
+    "bytes": 3556719,
+    "record_types": {
+      "TraceStart": 1,
+      "RawRecord": 6118,
+      "TraceState": 25
+    },
+    "parse_errors": [],
+    "last_state": {
+      "event": "TraceState",
+      "time": 134406280665978795,
+      "pid": 3688,
+      "session": "DcDpcUser-1d07-135344",
+      "clock": "qpc",
+      "clock_context": 1,
+      "qpc_stamp": 9891270583,
+      "qpc_frequency": 19200000,
+      "query_status": 0,
+      "process_status": 0,
+      "matched": 0,
+      "invalid": 0,
+      "raw_matched": 5773,
+      "flush_interval_ms": 250,
+      "flush_status": 0,
+      "events_lost": 0,
+      "log_buffers_lost": 0,
+      "realtime_buffers_lost": 0
+    },
+    "trace_end_present": false
+  },
+  "four_abi_offscreen": {
+    "path": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/trial/hardware-native/result.json",
+    "sha256": "36cbcef318b442fa4a5104e688f2e592ab218bf8eb6cb7a82b659ae056d359bd",
+    "passed": true
+  },
+  "startup_dwm_recreated": {
+    "old_pid": 1436,
+    "new_pid": 3316,
+    "cause": "not established",
+    "trace": "/Users/rujian/Documents/Codex/switch-dc-column-evidence-20261130/on-q27/watchdog-local-deep/trial/startup-all-events-data.json"
+  },
+  "candidate_recovery_pending": true
+}

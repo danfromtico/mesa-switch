@@ -1,0 +1,58 @@
+{
+  "observed_utc": "2026-12-02T01:23:59.393398+00:00",
+  "before_candidate_activation": true,
+  "candidate_selected": false,
+  "kmd": {
+    "kernel_reported_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+    "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+    "sha256": "5adfa2ea01db8e2e473e6fb15d685ec5dc96192414298214facb9488201ae74f"
+  },
+  "boots": [
+    137231,
+    137312
+  ],
+  "events": [
+    {
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>41</EventID><Version>9</Version><Level>1</Level><Task>63</Task><Opcode>0</Opcode><Keywords>0x8000400000000002</Keywords><TimeCreated SystemTime='2026-12-02T00:48:36.9712851Z'/><EventRecordID>137330</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BugcheckCode'>0</Data><Data Name='BugcheckParameter1'>0x0</Data><Data Name='BugcheckParameter2'>0x0</Data><Data Name='BugcheckParameter3'>0x0</Data><Data Name='BugcheckParameter4'>0x0</Data><Data Name='SleepInProgress'>0</Data><Data Name='PowerButtonTimestamp'>0</Data><Data Name='BootAppStatus'>0</Data><Data Name='Checkpoint'>0</Data><Data Name='ConnectedStandbyInProgress'>false</Data><Data Name='SystemSleepTransitionsToOn'>0</Data><Data Name='CsEntryScenarioInstanceId'>0</Data><Data Name='BugcheckInfoFromEFI'>false</Data><Data Name='CheckpointStatus'>0</Data><Data Name='CsEntryScenarioInstanceIdV2'>0</Data><Data Name='LongPowerButtonPressDetected'>false</Data><Data Name='LidReliability'>false</Data><Data Name='InputSuppressionState'>0</Data><Data Name='PowerButtonSuppressionState'>0</Data><Data Name='LidState'>3</Data></EventData></Event>",
+      "record": 137330,
+      "utc": "2026-12-02T00:48:36.9712851Z"
+    },
+    {
+      "id": 6008,
+      "message": "上一次系统的 8:35:55 在 ‎2026/‎12/‎2 上的关闭是意外的。",
+      "provider": "EventLog",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-02T01:19:01.3076850Z'/><EventRecordID>137321</EventRecordID><Correlation/><Execution ProcessID='1948' ThreadID='2044'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>8:35:55</Data><Data>‎2026/‎12/‎2</Data><Data></Data><Data></Data><Data>63</Data><Data></Data><Data></Data><Binary>EA070C00030002000800230037009001EA070C00030002000000230037009001DC0500003C00000001000000DC050000000000001E0000000100000000000000</Binary></EventData></Event>",
+      "record": 137321,
+      "utc": "2026-12-02T01:19:01.3076850Z"
+    },
+    {
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎02T00:48:30.442260200Z 启动。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-02T00:48:32.5958898Z'/><EventRecordID>137312</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-02T00:48:30.4422602Z</Data></EventData></Event>",
+      "record": 137312,
+      "utc": "2026-12-02T00:48:32.5958898Z"
+    },
+    {
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>41</EventID><Version>9</Version><Level>1</Level><Task>63</Task><Opcode>0</Opcode><Keywords>0x8000400000000002</Keywords><TimeCreated SystemTime='2026-12-01T23:54:01.7166123Z'/><EventRecordID>137249</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BugcheckCode'>0</Data><Data Name='BugcheckParameter1'>0x0</Data><Data Name='BugcheckParameter2'>0x0</Data><Data Name='BugcheckParameter3'>0x0</Data><Data Name='BugcheckParameter4'>0x0</Data><Data Name='SleepInProgress'>0</Data><Data Name='PowerButtonTimestamp'>0</Data><Data Name='BootAppStatus'>0</Data><Data Name='Checkpoint'>0</Data><Data Name='ConnectedStandbyInProgress'>false</Data><Data Name='SystemSleepTransitionsToOn'>0</Data><Data Name='CsEntryScenarioInstanceId'>0</Data><Data Name='BugcheckInfoFromEFI'>false</Data><Data Name='CheckpointStatus'>0</Data><Data Name='CsEntryScenarioInstanceIdV2'>0</Data><Data Name='LongPowerButtonPressDetected'>false</Data><Data Name='LidReliability'>false</Data><Data Name='InputSuppressionState'>0</Data><Data Name='PowerButtonSuppressionState'>0</Data><Data Name='LidState'>3</Data></EventData></Event>",
+      "record": 137249,
+      "utc": "2026-12-01T23:54:01.7166123Z"
+    },
+    {
+      "id": 6008,
+      "message": "上一次系统的 8:30:38 在 ‎2026/‎12/‎2 上的关闭是意外的。",
+      "provider": "EventLog",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-02T00:35:51.3549031Z'/><EventRecordID>137240</EventRecordID><Correlation/><Execution ProcessID='2016' ThreadID='1404'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>8:30:38</Data><Data>‎2026/‎12/‎2</Data><Data></Data><Data></Data><Data>3036</Data><Data></Data><Data></Data><Binary>EA070C000300020008001E0026000202EA070C000300020000001E0026000202DC0500003C00000001000000DC050000010000001E0000000100000001000000</Binary></EventData></Event>",
+      "record": 137240,
+      "utc": "2026-12-02T00:35:51.3549031Z"
+    }
+  ],
+  "classification": "unclassified pre-selection shutdown; owner information pending; not attributed to GPU",
+  "promotion_or_fault_closure": false
+}

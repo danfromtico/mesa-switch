@@ -32,10 +32,10 @@ using HRESULT=int32_t;
 #define IS_DXGI1_1_BASE_FUNCTIONS(i,v) true
 struct Handle {void *pDrvPrivate;};using D3D10DDI_HADAPTER=Handle;
 struct RuntimeHandle {void *handle;};
-struct Callbacks {void *pfnCreateContextVirtualCb,*pfnEvictCb,*pfnSetErrorCb;};
+struct Callbacks {void *pfnCreateContextVirtualCb,*pfnEvictCb,*pfnSetErrorCb,*pfnPerformAmortizedProcessingCb;};
 struct D3D10DDI_DEVICEFUNCS {};
 struct Adapter {struct {bool nvk;int caps;} vk;};
-struct Device {Adapter *adapter;RuntimeHandle hRTDevice,hRTCoreLayer;Callbacks kt{},um{};void *createContextVirtual{},*dxgi{};unsigned interfaceVersion{};int *caps{};bool nvk{};};
+struct Device {Adapter *adapter;RuntimeHandle hRTDevice,hRTCoreLayer;Callbacks kt{},um{};void *performAmortizedProcessing{},*createContextVirtual{},*dxgi{};unsigned interfaceVersion{};int *caps{};bool nvk{};};
 struct DeviceSlot {Device *state;};
 using Retrieve=void(*)();
 struct D3D10DDIARG_CREATEDEVICE {
@@ -74,7 +74,7 @@ tests=r'''
 int main(){
  for(bool native:{false,true})for(unsigned version:{1u,2u,3u})for(unsigned failure=0;failure<3;++failure){
   Adapter adapter{};adapter.vk.nvk=native;
-  Callbacks cb{(void*)1,(void*)2,(void*)3};D3D10DDI_DEVICEFUNCS table{};DeviceSlot slot{};Retrieve retrieve=nullptr;
+  Callbacks cb{(void*)1,(void*)2,(void*)3,(void*)4};D3D10DDI_DEVICEFUNCS table{};DeviceSlot slot{};Retrieve retrieve=nullptr;
   D3D10DDIARG_CREATEDEVICE a{};a.hDrvDevice={&slot};a.hRTDevice={(void*)4};a.hRTCoreLayer={(void*)5};
   a.pKTCallbacks=a.pUMCallbacks=a.p11UMCallbacks=a.pWDDM2_0UMCallbacks=&cb;
   a.pDeviceFuncs=a.p11_1DeviceFuncs=a.pWDDM2_0DeviceFuncs=&table;
@@ -89,7 +89,7 @@ int main(){
   else{
    assert(initialized==1 && used_runtime==native && allowed_independent==(native&&(version==1||version==3)));
    if(fails)assert(released==1&&!slot.state&&!tables);
-   else{assert(slot.state&&tables==1);assert(slot.state->hRTDevice.handle==(void*)4);release_device(&slot);}
+   else{assert(slot.state&&tables==1);assert(slot.state->hRTDevice.handle==(void*)4);assert(slot.state->performAmortizedProcessing==(version==3?nullptr:(void*)4));release_device(&slot);}
   }
  }
  puts("PASS: production CreateDevice native DDI11.1/WDDM2/legacy routes, generic path, callback rejection and initialization rollback (18 host controls)");

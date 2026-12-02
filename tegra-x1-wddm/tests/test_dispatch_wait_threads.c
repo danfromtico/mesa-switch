@@ -166,6 +166,7 @@ NTSTATUS TgGpuServiceWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io
 }
 static NTSTATUS TgGpuRequestEngineRecoveryAt(TG_GPU_CONTEXT_ENGINE *e,NTSTATUS status,int source,
     const DXGKARG_SUBMITCOMMANDVIRTUAL *a){(void)e;(void)status;assert(source==TgGpuRecoveryWorker&&!a);++recoveries;return STATUS_SUCCESS;}
+static void TgGpuStartFaultWork(TG_GPU_CONTEXT_ENGINE *e){assert(e);}
 #include "../windows/worker.c"
 
 static TG_GPU_CONTEXT_ENGINE engine={TRUE};static TG_GPU_HARDWARE hardware;

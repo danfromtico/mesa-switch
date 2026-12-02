@@ -25,6 +25,8 @@ static void APIENTRY Flush(D3D10DDI_HDEVICE hDevice)
     * takes its early-return path and needs a notification for this DDI. */
    const bool wasLost = FAILED(dev->lost);
    HRESULT hr = flush(dev, true);
+   if (SUCCEEDED(hr) && SUCCEEDED(dev->lost))
+      mark_amortized_processing(dev);
    if (FAILED(hr) && wasLost)
       TG_ERROR(dev, hr);
 }
@@ -127,6 +129,10 @@ static bool device_teardown(Device *dev)
          }
          retire(dev);
       }
+      if (dev->unqueuedDeferredHandles) {
+         trace_message("untracked deferred handles remain; retaining device until process exit");
+         return false;
+      }
       /* The device is idle: release everything still deferred. */
       retire(dev, true);
       destroy_shader_programs(dev);
@@ -149,12 +155,58 @@ static bool device_teardown(Device *dev)
    return true;
 }
 
+void mark_amortized_processing(Device *dev)
+{
+   if (dev && SUCCEEDED(dev->lost) && !dev->destroying &&
+       !dev->ddiMutex.inAmortized && dev->performAmortizedProcessing)
+      dev->ddiMutex.amortizedPending = true;
+}
+
+AmortizedToken amortized_prepare(Device *dev)
+{
+   AmortizedToken token{};
+   if (!dev || dev->ddiMutex.depth != 1)
+      return token;
+   const bool run = dev->ddiMutex.amortizedPending && !dev->ddiMutex.inAmortized &&
+      !dev->destroying && SUCCEEDED(dev->lost) && dev->performAmortizedProcessing;
+   dev->ddiMutex.amortizedPending = false;
+   if (!run)
+      return token;
+   dev->ddiMutex.inAmortized = true;
+   dev->ddiMutex.amortizedThread = GetCurrentThreadId();
+   InterlockedIncrement(&dev->ddiRefs);
+   token.callback = dev->performAmortizedProcessing;
+   token.coreLayer = dev->hRTCoreLayer;
+   return token;
+}
+
+void amortized_finish(Device *dev, AmortizedToken token)
+{
+   token.callback(token.coreLayer);
+   EnterCriticalSection(&dev->ddiMutex.section);
+   dev->ddiMutex.inAmortized = false;
+   dev->ddiMutex.amortizedPending = false;
+   dev->ddiMutex.amortizedThread = 0;
+   WakeAllConditionVariable(&dev->amortizedCv);
+   LeaveCriticalSection(&dev->ddiMutex.section);
+   if (InterlockedDecrement(&dev->ddiRefs) == 0)
+      delete dev;
+}
+
 void release_device(DeviceSlot *slot)
 {
    Device *dev = slot->state;
    bool destroyed;
    {
       DeviceDdiScope scope(dev);
+      dev->destroying = true;
+      dev->ddiMutex.amortizedPending = false;
+      while (dev->ddiMutex.inAmortized &&
+             dev->ddiMutex.amortizedThread != GetCurrentThreadId()) {
+         --dev->ddiMutex.depth;
+         SleepConditionVariableCS(&dev->amortizedCv, &dev->ddiMutex.section, INFINITE);
+         ++dev->ddiMutex.depth;
+      }
       destroyed = device_teardown(dev);
       if (!destroyed) {
          /* No work may subsequently be submitted through this runtime slot.
@@ -170,7 +222,8 @@ void release_device(DeviceSlot *slot)
       }
       slot->state = nullptr;
    }
-   if (destroyed) delete dev;
+   if (destroyed && InterlockedDecrement(&dev->ddiRefs) == 0)
+      delete dev;
 }
 
 static void APIENTRY DestroyDevice(D3D10DDI_HDEVICE hDevice)
@@ -326,9 +379,11 @@ HRESULT APIENTRY CreateDevice(D3D10DDI_HADAPTER hAdapter, D3D10DDIARG_CREATEDEVI
     * using the current SDK's size or cast the two context-create signatures. */
    if (modern) {
       dev->um.pfnSetErrorCb = args->pWDDM2_0UMCallbacks->pfnSetErrorCb;
+      dev->performAmortizedProcessing = args->pWDDM2_0UMCallbacks->pfnPerformAmortizedProcessingCb;
       dev->createContextVirtual = args->pWDDM2_0UMCallbacks->pfnCreateContextVirtualCb;
    } else if (ddi11) {
       dev->um.pfnSetErrorCb = args->p11UMCallbacks->pfnSetErrorCb;
+      dev->performAmortizedProcessing = args->p11UMCallbacks->pfnPerformAmortizedProcessingCb;
    } else {
       dev->um.pfnSetErrorCb = args->pUMCallbacks->pfnSetErrorCb;
    }

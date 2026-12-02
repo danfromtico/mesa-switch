@@ -29,6 +29,8 @@ NTSTATUS APIENTRY TgGpuDdiAddDevice(PDEVICE_OBJECT physical,PVOID *out)
     if(!a)return STATUS_NO_MEMORY;
     a->PhysicalDevice=physical;
     TgGpuInitializeContextLifetime(&a->Engine);
+    NTSTATUS status=TgGpuCreateFaultWork(&a->Engine,physical);
+    if(!NT_SUCCESS(status)){ExFreePoolWithTag(a,TAG);return status;}
     TgGpuDockInitialize(a);
     KeInitializeMutex(&a->Brightness.Gate,0);
     a->Brightness.Stopping=TRUE;
@@ -56,6 +58,7 @@ NTSTATUS APIENTRY TgGpuDdiStopDevice(PVOID context)
         a->Engine.Stopping=TRUE;a->Engine.AdapterIdentityReady=FALSE;
         KeReleaseSpinLock(&a->Engine.Lock,irql);
     }
+    TgGpuStopFaultWork(&a->Engine);
     if(a->QueueReady)TgGpuPauseWorkQueue(&a->Queue);
     status=TgNvdecAdapterStop(a);
     if(status!=STATUS_SUCCESS)return status;
@@ -148,6 +151,7 @@ NTSTATUS APIENTRY TgGpuDdiRemoveDevice(PVOID context)
      * clamp/reset isolation proof captured prior to resource unmap (A05 / T7). */
     TgGpuHandOffUnresolvedRail(&a->Platform,a->Platform.PreservedGpuIsolated);
     (VOID)TgGpuRetryUnresolvedRailRelease();
+    TgGpuDestroyFaultWork(&a->Engine);
     ExFreePoolWithTag(a,TAG);return STATUS_SUCCESS;
 }
 NTSTATUS TgGpuStartAdapterHardware(TG_GPU_ADAPTER *a,const struct tg_gpu_power_io *io,

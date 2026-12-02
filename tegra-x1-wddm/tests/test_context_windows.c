@@ -40,6 +40,39 @@ void *memcpy(void *p,const void *source,size_t n)
 int memcmp(const void *a,const void *b,size_t n)
 {const UCHAR *x=a,*y=b;for(;n--;++x,++y)if(*x!=*y)return (int)*x-(int)*y;return 0;}
 static KIRQL level;
+static TG_GPU_CONTEXT_ENGINE *prepare_probe_engine;
+static TG_GPU_CONTEXT_WORK *prepare_probe_work;
+static UINT prepare_probe_calls;
+/* Only the context fixture redirects this call. Execute the real control
+ * buffer encoder after checking its IRQL and retained ownership. */
+bool TestPrepareIndirect(void *commands,size_t bytes,uint64_t physical,uint64_t va,
+    void *instance,size_t instance_bytes,uint64_t instance_physical,
+    uint64_t app_va,uint32_t app_bytes,uint64_t indirect_va,uint32_t indirect_bytes,
+    uint32_t suffix_offset,uint32_t fence_value,uint32_t *gp_put)
+{
+    CHECK(level==PASSIVE_LEVEL);
+    if(prepare_probe_engine) {
+        TG_GPU_CONTEXT_ENGINE *e=prepare_probe_engine;
+        TG_GPU_CONTEXT_WORK *w=prepare_probe_work;
+        CHECK(w && !e->Lock && e->Active==w && w->HardwareBusy && w->Context && w->Context->References);
+        CHECK(TgGpuDdiDestroyContext(w->Context)==STATUS_DEVICE_BUSY);
+        CHECK(TgGpuSignalContextWork(e,w,NULL)==STATUS_DEVICE_BUSY);
+        CHECK(TgGpuContextWorkFinished(e,w)==STATUS_DEVICE_BUSY);
+        TG_GPU_ROOT_TABLE canonical=w->Context->Root;
+        NTSTATUS root_status=w->Context->RootStatus;
+        DXGKARG_SETROOTPAGETABLE request={.hContext=w->Context,
+            .Address=canonical.Address,.NumEntries=canonical.Entries};
+        TgGpuDdiSetRootPageTable(e,&request);
+        CHECK(w->Context->RootStatus==STATUS_GRAPHICS_ALLOCATION_BUSY &&
+              !w->Context->Root.Valid && w->Root.Valid &&
+              w->Root.DeviceAddress==canonical.DeviceAddress);
+        /* Restore only fixture input for subsequent independent controls. */
+        w->Context->Root=canonical;w->Context->RootStatus=root_status;
+        ++prepare_probe_calls;
+    }
+    return tg_gpu_prepare_indirect_submission(commands,bytes,physical,va,instance,instance_bytes,
+        instance_physical,app_va,app_bytes,indirect_va,indirect_bytes,suffix_offset,fence_value,gp_put);
+}
 static POBJECT_TYPE context_file_type=(POBJECT_TYPE)(ULONG_PTR)0x46494c45u;
 POBJECT_TYPE *IoFileObjectType=&context_file_type;
 static DRIVER_OBJECT restart_driver;
@@ -170,8 +203,56 @@ NTSTATUS (NTAPI *const __imp_ObReferenceObjectByHandle)(HANDLE,ACCESS_MASK,POBJE
 PDEVICE_OBJECT (NTAPI *const __imp_IoGetRelatedDeviceObject)(PFILE_OBJECT)=ContextRelatedDevice;
 static UCHAR restart_workitem_buf[4][64];
 static BOOLEAN restart_workitem_used[4];
+static struct {
+    BOOLEAN used;
+    PDEVICE_OBJECT device;
+    PIO_WORKITEM_ROUTINE routine;
+    PVOID context;
+} fault_workitems[8];
+static BOOLEAN fault_workitem_fail;
+static VOID RunFaultWorkItem(TG_GPU_CONTEXT_ENGINE *e)
+{
+    CHECK(level==PASSIVE_LEVEL);
+    for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if((PVOID)e->FaultWorkItem==&fault_workitems[i]) {
+        PIO_WORKITEM_ROUTINE routine=fault_workitems[i].routine;
+        CHECK(fault_workitems[i].used && routine && fault_workitems[i].context==e);
+        fault_workitems[i].routine=NULL;
+        routine(fault_workitems[i].device,e);return;
+    }
+    CHECK(FALSE);
+}
+static VOID NTAPI RundownInitialize(PEX_RUNDOWN_REF r){r->Count=0;}
+static BOOLEAN NTAPI RundownAcquire(PEX_RUNDOWN_REF r)
+{CHECK(level<=DISPATCH_LEVEL);if(r->Count&1)return FALSE;r->Count+=2;return TRUE;}
+static VOID NTAPI RundownRelease(PEX_RUNDOWN_REF r)
+{CHECK(level<=DISPATCH_LEVEL && r->Count>=2);r->Count-=2;}
+static VOID NTAPI RundownWait(PEX_RUNDOWN_REF r)
+{
+    CHECK(level==PASSIVE_LEVEL);r->Count|=1;
+    for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if(fault_workitems[i].routine) {
+        TG_GPU_CONTEXT_ENGINE *e=fault_workitems[i].context;
+        if(&e->FaultWorkRundown==r)RunFaultWorkItem(e);
+    }
+    CHECK(r->Count==1);
+}
+static VOID NTAPI RundownReinitialize(PEX_RUNDOWN_REF r)
+{CHECK(level==PASSIVE_LEVEL && r->Count==1);r->Count=0;}
+__typeof__(&ExInitializeRundownProtection) const __imp_ExInitializeRundownProtection=RundownInitialize;
+__typeof__(&ExAcquireRundownProtection) const __imp_ExAcquireRundownProtection=RundownAcquire;
+__typeof__(&ExReleaseRundownProtection) const __imp_ExReleaseRundownProtection=RundownRelease;
+__typeof__(&ExWaitForRundownProtectionRelease) const __imp_ExWaitForRundownProtectionRelease=RundownWait;
+__typeof__(&ExReInitializeRundownProtection) const __imp_ExReInitializeRundownProtection=RundownReinitialize;
 static PIO_WORKITEM NTAPI ContextAllocWorkItem(PDEVICE_OBJECT d)
 {
+    if(d!=&restart_owner_device) {
+        CHECK(d && level==PASSIVE_LEVEL);
+        if(fault_workitem_fail)return NULL;
+        for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if(!fault_workitems[i].used) {
+            fault_workitems[i].used=TRUE;fault_workitems[i].device=d;
+            return (PIO_WORKITEM)&fault_workitems[i];
+        }
+        return NULL;
+    }
     CHECK(restart_fixture.active && level==PASSIVE_LEVEL && d==&restart_owner_device);
     for(UINT i=0;i<4;++i)if(!restart_workitem_used[i]){
         restart_workitem_used[i]=TRUE;++restart_fixture.owner_refs;
@@ -181,6 +262,10 @@ static PIO_WORKITEM NTAPI ContextAllocWorkItem(PDEVICE_OBJECT d)
 }
 static VOID NTAPI ContextFreeWorkItem(PIO_WORKITEM w)
 {
+    for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if((PVOID)w==&fault_workitems[i]) {
+        CHECK(level==PASSIVE_LEVEL && fault_workitems[i].used && !fault_workitems[i].routine);
+        memset(&fault_workitems[i],0,sizeof(fault_workitems[i]));return;
+    }
     CHECK(restart_fixture.active);
     for(UINT i=0;i<4;++i)if((PVOID)w==restart_workitem_buf[i] && restart_workitem_used[i]){
         restart_workitem_used[i]=FALSE;
@@ -191,6 +276,11 @@ static VOID NTAPI ContextFreeWorkItem(PIO_WORKITEM w)
 }
 static VOID NTAPI ContextQueueWorkItem(PIO_WORKITEM w,PIO_WORKITEM_ROUTINE r,WORK_QUEUE_TYPE q,PVOID ctx)
 {
+    for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if((PVOID)w==&fault_workitems[i]) {
+        CHECK(level<=DISPATCH_LEVEL && fault_workitems[i].used && r &&
+              q==DelayedWorkQueue && !fault_workitems[i].routine);
+        fault_workitems[i].routine=r;fault_workitems[i].context=ctx;return;
+    }
     CHECK(restart_fixture.active && w && r && q==DelayedWorkQueue);
     r(&restart_owner_device,ctx);
 }
@@ -335,7 +425,7 @@ static TG_GPU_FAULT_ISR_EVENT fault_isr_record;
 static UINT fault_isr_records;
 VOID TgGpuTraceFaultIsr(const TG_GPU_FAULT_ISR_EVENT *record)
 {
-    CHECK(record && record->Version==2 && level<=DISPATCH_LEVEL && !in_sync);
+    CHECK(record && record->Version==2 && level==PASSIVE_LEVEL && !in_sync);
     fault_isr_record=*record;++fault_isr_records;
 }
 static PKSPIN_LOCK published_context_lock;
@@ -429,7 +519,7 @@ static PVOID NTAPI Pool(POOL_FLAGS flags,SIZE_T bytes,ULONG tag)
 {
     UINT i;
     CHECK(flags==POOL_FLAG_NON_PAGED && bytes<=sizeof(pools[0]) && tag!=0 &&
-        (level==PASSIVE_LEVEL || (level==DISPATCH_LEVEL && tag==TG_GPU_QUEUE_TAG)));
+        level==PASSIVE_LEVEL);
     if(fail_pool) return NULL;
     if(pool_fail_after!=UINT32_MAX) {
         if(!pool_fail_after) return NULL;
@@ -442,7 +532,7 @@ static PVOID NTAPI Pool(POOL_FLAGS flags,SIZE_T bytes,ULONG tag)
 }
 static VOID NTAPI FreePool(PVOID p,ULONG tag)
 {
-    UINT i; CHECK(tag!=0 && (level==PASSIVE_LEVEL || (level==DISPATCH_LEVEL && tag==TG_GPU_QUEUE_TAG)));
+    UINT i; CHECK(tag!=0 && level==PASSIVE_LEVEL);
     for(i=0;i<64;++i) if(p==pools[i]) { CHECK(pool_used[i]);pool_used[i]=FALSE;return; }
     CHECK(FALSE);
 }
@@ -593,7 +683,7 @@ static VOID NTAPI Interrupt(HANDLE device,DXGKARGCB_NOTIFY_INTERRUPT_DATA *data)
 static BOOLEAN NTAPI Queue(HANDLE device)
 { CHECK(device==(HANDLE)1 && in_sync);++queues;return FALSE; /* DPC already queued */ }
 static VOID NTAPI Dpc(HANDLE device)
-{ CHECK(device==(HANDLE)1 && !in_sync);++dpcs; }
+{ CHECK(device==(HANDLE)1 && level==DISPATCH_LEVEL && !in_sync);++dpcs; }
 static NTSTATUS NTAPI Reserve(HANDLE device,DXGKARGCB_RESERVEGPUVIRTUALADDRESSRANGE *a)
 {
     CHECK(device==(HANDLE)1 && level==PASSIVE_LEVEL && a->hDxgkProcess==(HANDLE)100);
@@ -2828,6 +2918,7 @@ static __declspec(noinline) VOID TestAdapterTerminalShutdown(const DXGKRNL_INTER
             CHECK(TgGpuServiceFaultIsr(&a.Engine.FaultIsr,&a.Engine.Dxgk));
             in_sync=FALSE;level=old;
             old=level;level=DISPATCH_LEVEL;TgGpuDdiDpcRoutine(&a.Engine);level=old;
+            CHECK(TgGpuServiceDeferredFault(&a.Engine));
             CHECK(a.Engine.FaultIsr.Faulted==1 && a.Engine.RecoveryPending &&
                   a.Engine.RecoveryNotified && a.Queue.Paused);
             a.Queue.Failure=STATUS_IO_TIMEOUT;
@@ -3756,8 +3847,11 @@ static void TestSubmitGateFailure(const DXGKRNL_INTERFACE *dxgk)
 static VOID RequestPreempt(TG_GPU_CONTEXT_ENGINE *e,UINT fence)
 {
     DXGKARG_PREEMPTCOMMAND a={.PreemptionFenceId=fence};UINT accesses=hw.reads+hw.writes;
+    UINT pools_before=PoolsInUse(),traces_before=execution_records,faults_before=recovery_interrupts;
     level=DISPATCH_LEVEL;CHECK(TgGpuDdiPreemptCommand(e,&a)==STATUS_SUCCESS);
-    CHECK(level==DISPATCH_LEVEL && !e->Creating && hw.reads+hw.writes==accesses);level=PASSIVE_LEVEL;
+    CHECK(level==DISPATCH_LEVEL && !e->Creating && hw.reads+hw.writes==accesses &&
+        PoolsInUse()==pools_before && execution_records==traces_before && recovery_interrupts==faults_before);
+    level=PASSIVE_LEVEL;
 }
 static __declspec(noinline) VOID TestPreemption(const DXGKRNL_INTERFACE *dxgk)
 {
@@ -3779,30 +3873,53 @@ static __declspec(noinline) VOID TestPreemption(const DXGKRNL_INTERFACE *dxgk)
     CHECK(TgGpuDdiCreateDevice(&e,&device)==STATUS_SUCCESS);
     CHECK(TgGpuDdiCreateContext(device.hDevice,&create)==STATUS_SUCCESS);c=create.hContext;
     root.hContext=c;TgGpuDdiSetRootPageTable(&e,&root);CHECK(c->Root.Valid);
+    UINT before_reserve=PoolsInUse();
+    fail_pool=TRUE;
+    CHECK(TgGpuInitializeWorkQueue(&q,&e)==STATUS_NO_MEMORY && !q.Engine &&
+        !e.QueueOwner && PoolsInUse()==before_reserve);
+    fail_pool=FALSE;
     CHECK(TgGpuInitializeWorkQueue(&q,&e)==STATUS_SUCCESS);pools=PoolsInUse();
+    TG_GPU_WORK_QUEUE refused={0};
+    CHECK(TgGpuInitializeWorkQueue(&refused,&e)==STATUS_DEVICE_BUSY && !refused.Engine &&
+        e.QueueOwner==&q && PoolsInUse()==pools);
     memset(&hw,0,sizeof(hw));hw.mc=0x100;hw.pb=hw.map=hw.sched=1;hw.expected_root=0x900000;
     hw.cpu_fence=(UINT32 *)((UCHAR *)e.Commands.CpuAddress+TG_GPU_COMMAND_FENCE);
     owner.Engine=&e;owner.Ready=TRUE;owner.Power=power;e.HardwareOwner=&owner;
     e.UserdBar1Ready=TRUE;e.UserdBar1Offset=0x13000;e.LastCompletedFence=17;
+    /* Preallocated records survive allocator failure, and stop cannot release
+     * the pool while a DISPATCH caller still owns a detached record. */
+    TG_GPU_QUEUE_ENTRY *held[TG_GPU_PREEMPT_RESERVE];
+    level=DISPATCH_LEVEL;
+    for(UINT i=0;i<TG_GPU_PREEMPT_RESERVE;++i) {
+        held[i]=TgGpuReservePreempt(&q);CHECK(held[i]);
+        for(UINT j=0;j<i;++j)CHECK(held[i]!=held[j]);
+    }
+    CHECK(!TgGpuReservePreempt(&q) && PoolsInUse()==pools);
+    level=PASSIVE_LEVEL;CHECK(TgGpuStopWorkQueue(&q)==STATUS_DEVICE_BUSY && q.Engine==&e);
+    level=DISPATCH_LEVEL;
+    for(UINT i=0;i<TG_GPU_PREEMPT_RESERVE;++i)TgGpuReturnUnusedPreempt(&q,held[i]);
+    level=PASSIVE_LEVEL;CHECK(!q.PreemptReserved && TgGpuResumeWorkQueue(&q,&power)==STATUS_SUCCESS);
+    e.Creating=1;CHECK(TgGpuStopWorkQueue(&q)==STATUS_DEVICE_BUSY && q.PreemptStorage);
+    e.Creating=0;CHECK(TgGpuResumeWorkQueue(&q,&power)==STATUS_SUCCESS);
     notify_engine=&e;notify_context=c;notify_references=0;
     TgGpuRegisterAdapterDdis(&ddi);CHECK(ddi.DxgkDdiPreemptCommand==TgGpuDdiPreemptCommand);
     CHECK(ddi.DxgkDdiResetFromTimeout==TgGpuDdiResetFromTimeout &&
         ddi.DxgkDdiRestartFromTimeout==TgGpuDdiRestartFromTimeout);
     trace_engine=&e;
     UINT execution_before=execution_records;
-    expected_preemption=500;expected_preempt_completed=17;RequestPreempt(&e,500);
+    expected_preemption=500;expected_preempt_completed=17;fail_pool=TRUE;RequestPreempt(&e,500);fail_pool=FALSE;
+    CHECK(execution_records==execution_before && q.Preemptions==1 && q.PreemptReserved==1 &&
+        PoolsInUse()==pools && preemption_interrupts==events);
+    CHECK(TgGpuServiceWorkQueue(&q,NULL,NULL)==STATUS_SUCCESS && preemption_interrupts==events+1);
     CHECK(execution_records==execution_before+1 &&
-        execution_record.Source==TgGpuExecutionPreempt && execution_record.Status==STATUS_SUCCESS &&
+        execution_record.Source==TgGpuExecutionPreemptDequeued && execution_record.Status==STATUS_SUCCESS &&
         execution_record.RequestFence==500 && execution_record.LastCompletedFence==17 &&
-        !execution_record.WorkFlags && (execution_record.QueueFlags&24)==24 &&
-        execution_trace_level==DISPATCH_LEVEL && !execution_gate_held);
+        execution_trace_level==PASSIVE_LEVEL && execution_gate_held);
     TG_GPU_DEBUG_REPORT debug;
     CHECK(TgGpuCopyDebugReport(&e.DebugCache,e.LastCompletedFence,0x141,&debug,sizeof(debug))==STATUS_SUCCESS);
     CHECK(debug.Flags==TgGpuDebugExecutionValid && debug.Execution.RequestFence==500 &&
-        debug.Execution.Source==TgGpuExecutionPreempt);
-    CHECK(q.Preemptions==1 && PoolsInUse()==pools+1 && preemption_interrupts==events);
-    CHECK(TgGpuServiceWorkQueue(&q,NULL,NULL)==STATUS_SUCCESS && preemption_interrupts==events+1);
-    CHECK(!q.Preemptions && PoolsInUse()==pools && e.LastCompletedFence==17 && interrupts==dma);
+        debug.Execution.Source==TgGpuExecutionPreemptDequeued);
+    CHECK(!q.Preemptions && !q.PreemptReserved && PoolsInUse()==pools && e.LastCompletedFence==17 && interrupts==dma);
     /* Cancel only the admitted prefix; the newer null-render packet remains. */
     e.EngineQueryFence=UINT32_MAX; /* the new idle-to-busy admission must resample */
     submit.hContext=c;submit.SubmissionFenceId=200;CHECK(SubmitModel(&e,&submit)==STATUS_SUCCESS);
@@ -3830,6 +3947,8 @@ static __declspec(noinline) VOID TestPreemption(const DXGKRNL_INTERFACE *dxgk)
         !*(UINT *)((UCHAR *)e.Commands.CpuAddress+TG_GPU_COMMAND_CAPTURE) &&
         !((UCHAR *)e.Commands.CpuAddress)[TG_GPU_COMMAND_BYTES-1]);
     expected_preemption=502;expected_preempt_completed=202;RequestPreempt(&e,502);
+    /* Full snapshots remain available to an explicit PASSIVE observer. */
+    TgGpuTraceExecutionState(&e,TgGpuExecutionPreempt,STATUS_SUCCESS,502,NULL);
     CHECK(execution_record.Source==TgGpuExecutionPreempt && execution_record.RequestFence==502 &&
         execution_record.Context==(UINT64)(ULONG_PTR)c && execution_record.SubmissionFence==202 &&
         execution_record.LastCompletedFence==201 && execution_record.Stage==TgGpuExecutionGpuFence &&
@@ -3908,17 +4027,26 @@ static __declspec(noinline) VOID TestPreemption(const DXGKRNL_INTERFACE *dxgk)
         execution_record.Status==STATUS_UNSUCCESSFUL && execution_record.QueueFailure==STATUS_UNSUCCESSFUL &&
         execution_record.Stage==TgGpuExecutionNotify && execution_gate_held &&
         execution_trace_level==PASSIVE_LEVEL);
-    CHECK(PoolsInUse()==pools+1 && preemption_interrupts==events+6);
+    CHECK(PoolsInUse()==pools && q.PreemptReserved==1 && preemption_interrupts==events+6);
     fail_sync=FALSE;CHECK(TgGpuResetWorkQueue(&q,NULL,&power,&clock)==STATUS_SUCCESS);
     CHECK(!e.Notification && !q.Current.Engine && PoolsInUse()==pools && e.LastCompletedFence==204);
     CHECK(TgGpuResumeWorkQueue(&q,&power)==STATUS_SUCCESS);
     UINT records=recovery_records;
-    trace_engine=&e;fail_pool=TRUE;accesses=hw.reads+hw.writes;RequestPreempt(&e,507);fail_pool=FALSE;
+    level=DISPATCH_LEVEL;
+    for(UINT i=0;i<TG_GPU_PREEMPT_RESERVE;++i){held[i]=TgGpuReservePreempt(&q);CHECK(held[i]);}
+    level=PASSIVE_LEVEL;
+    trace_engine=&e;accesses=hw.reads+hw.writes;RequestPreempt(&e,507);
+    CHECK(!e.RecoveryPending && !e.RecoveryNotified && e.DeferredRecovery &&
+        recovery_interrupts==faults && recovery_records==records && e.LastCompletedFence==204);
+    CHECK(TgGpuServiceDeferredFault(&e));
+    level=DISPATCH_LEVEL;
+    for(UINT i=0;i<TG_GPU_PREEMPT_RESERVE;++i)TgGpuReturnUnusedPreempt(&q,held[i]);
+    level=PASSIVE_LEVEL;
     trace_engine=NULL;
     CHECK(e.RecoveryPending && e.RecoveryNotified && e.RecoveryStatus==STATUS_NO_MEMORY && q.Paused);
     CHECK(recovery_interrupts==faults+1 && preemption_interrupts==events+6 && e.LastCompletedFence==204);
     CHECK(recovery_records==records+1 && recovery_interrupts_at_trace==faults &&
-        recovery_trace_level==DISPATCH_LEVEL && recovery_record.Source==TgGpuRecoveryPreempt &&
+        recovery_trace_level==PASSIVE_LEVEL && recovery_record.Source==TgGpuRecoveryPreempt &&
         recovery_record.Status==STATUS_NO_MEMORY && recovery_record.LastCompletedFence==204 &&
         !recovery_record.Context && !recovery_record.Flags && !recovery_record.DmaBytes &&
         !recovery_record.PrivateBytes && !recovery_record.UmdPrivateBytes && !recovery_record.SubmissionFence);
@@ -4232,9 +4360,23 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
         CHECK(TgGpuCancelContextNotification(&e,&fake_work)==STATUS_SUCCESS);
     }
 
+    /* Another processor owns both object locks. DPC must only notify WDDM
+     * and signal resident storage, without taking either lock or doing ETW. */
+    fault_workitem_fail=TRUE;
+    CHECK(TgGpuCreateFaultWork(&e,(PDEVICE_OBJECT)1)==STATUS_INSUFFICIENT_RESOURCES && !e.FaultWorkItem);
+    fault_workitem_fail=FALSE;
+    CHECK(TgGpuCreateFaultWork(&e,(PDEVICE_OBJECT)1)==STATUS_SUCCESS);
+    e.Lock=q.Lock=1;
     old=level;level=DISPATCH_LEVEL;
     TgGpuDdiDpcRoutine(&e);
+    TgGpuDdiDpcRoutine(&e);
     level=old;
+    CHECK(e.Lock==1 && q.Lock==1 && e.FaultWorkQueued==1 && e.FaultWorkRundown.Count==2 &&
+          e.FaultIsr.DpcPending==1 && fault_isr_records==before_isr && recovery_records==before_rec);
+    e.Lock=q.Lock=0;
+    RunFaultWorkItem(&e);
+    CHECK(!e.FaultWorkQueued && !e.FaultWorkRundown.Count);
+    CHECK(!TgGpuServiceDeferredFault(&e));
     CHECK(e.FaultIsr.DpcPending==0 && e.FaultIsr.DpcCount==1);
     CHECK(fault_isr_records==before_isr+1 && recovery_records==before_rec+1);
     CHECK(fault_isr_record.Version==2u && fault_isr_record.Epoch==1u &&
@@ -4387,7 +4529,19 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     old=level;level=DISPATCH_LEVEL;
     TgGpuDdiDpcRoutine(&e);
     level=old;
+    /* Stop drains the queued stale work before any queue reinitialization.
+     * Further DPCs cannot acquire a reference until explicitly reopened. */
+    TgGpuStopFaultWork(&e);
+    CHECK(e.FaultWorkClosed && !e.FaultWorkQueued && e.FaultWorkRundown.Count==1);
     CHECK(fault_isr_records==before_stale && !q.Paused && !e.RecoveryPending);
+    InterlockedExchange(&e.FaultIsr.DpcPending,1);
+    old=level;level=DISPATCH_LEVEL;TgGpuDdiDpcRoutine(&e);level=old;
+    CHECK(!e.FaultWorkQueued && e.FaultWorkRundown.Count==1);
+    TgGpuStartFaultWork(&e);
+    CHECK(!e.FaultWorkClosed && e.FaultWorkQueued && e.FaultWorkRundown.Count==2);
+    RunFaultWorkItem(&e);
+    CHECK(!q.Paused && !e.RecoveryPending && fault_isr_records==before_stale);
+    TgGpuDestroyFaultWork(&e);CHECK(!e.FaultWorkItem);
 
     /* B08: Fresh epoch with 0xffffffff on PTIMER 0x9084 & SYS-only PRIV_RING bit8. */
     gpu_regs[0x100/4]=0u;
@@ -4971,7 +5125,9 @@ void start(void)
     CHECK(*fence==~work.Expected && instance[0x800/4]==0);
     CHECK(TgGpuSignalContextWork(&e,&work,&upload)==STATUS_DEVICE_NOT_READY && !c->MmeInitialized && !c->Cb0End);
     ((UINT64 *)table)[1]=0; /* VidMm made the reserved root entry invalid */
+    prepare_probe_engine=&e;prepare_probe_work=&work;
     CHECK(NT_SUCCESS(TgGpuPrepareContextWork(&e,&work)));
+    CHECK(prepare_probe_calls==1);prepare_probe_engine=NULL;prepare_probe_work=NULL;
     TestGraphicsImage(&e,c,&((TG_GPU_PROCESS *)process.hKmdProcess)->Internal);
     CHECK(tg_gpu_pde_small((UINT64)((TG_GPU_PROCESS *)process.hKmdProcess)->Internal.Leaf.SystemPhysicalAddress.QuadPart,&pde));
     CHECK(((UINT64 *)table)[1]==pde && ((UINT64 *)table)[0]==0);
@@ -5033,7 +5189,8 @@ void start(void)
     CHECK(NT_SUCCESS(TgGpuSignalContextWork(&e,&work,&upload)) && work.Notified);
     CHECK(interrupts==1 && queues==1 && !c->References && !e.Notification);
     CHECK(NT_SUCCESS(TgGpuSignalContextWork(&e,&work,&upload)) && interrupts==1);
-    ddi.DxgkDdiDpcRoutine(&e);CHECK(dpcs==1);
+    {KIRQL saved=level;level=DISPATCH_LEVEL;ddi.DxgkDdiDpcRoutine(&e);level=saved;}
+    CHECK(dpcs==1);
     CHECK(NT_SUCCESS(ddi.DxgkDdiQueryCurrentFence(&e,&query)) && query.CurrentFence==7);
     CHECK(NT_SUCCESS(TgGpuRetireContextWork(&e,&work,&io,&power)) && !work.Context && !c->References);
     CHECK(!e.Channel.referenced && !hw.inst && !hw.runlist && hw.flushes==6 && hw.tlbs==2);

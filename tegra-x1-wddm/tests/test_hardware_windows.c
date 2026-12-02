@@ -36,6 +36,8 @@ static UINT reset_trace_records;
 static BOOLEAN reset_trace_open;
 static NTSTATUS reset_trace_status;
 static UINT packet_trace_calls;
+VOID TgGpuStopFaultWork(TG_GPU_CONTEXT_ENGINE *e)
+{CHECK(e==&engine && level==PASSIVE_LEVEL && !engine.Lock && !queue.Lock && !gate_depth && e->Resetting);}
 VOID TgGpuTraceFaultIsr(const TG_GPU_FAULT_ISR_EVENT *record)
 { (void)record; }
 VOID TgGpuTraceResetWork(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io *i,
