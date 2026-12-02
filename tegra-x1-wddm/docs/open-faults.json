@@ -3254,6 +3254,28 @@
           "sha256": "a941ec77f539526f34bc28d62ef2e99b4693c9c6f9277afe31d6c53e863cf3f0"
         }
       ]
+    },
+    {
+      "id": "Q35-SYSTEM-D3D9-CREATEDEVICE-AV-144373",
+      "status": "open",
+      "kind": "application-access-violation",
+      "affected_scopes": [
+        "native-d3d9",
+        "d3d9-device-creation",
+        "q35"
+      ],
+      "trigger": "ARM64 ordinary System32 D3D9 classic HAL/HWVP CreateDevice on frozen18c9ab8de0a, once boot144373. Public caps/type now S_OK; native UMD CreateDevice S_OK once, then process4460 exits0xc0000005 before returning to the client, zero pixels.",
+      "cause": "Not yet located. Lossless native ETW and journal preserved, but no WER event/dump found. Do not infer a null callback or GPU reset solely from this exception.",
+      "daily_workaround": "Keep Q35 candidate unaccepted; stop the remaining batch and restore exact owner-selected5d45. Existing daily component selection and unrelated open faults are unchanged.",
+      "close_when": "Identify the exception boundary and fix the underlying initialization error; verify the affected ordinary D3D9/9Ex creation/scenes and normal release across applicable process ABIs with exact loaded component identities.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/create-device-av.json",
+          "sha256": "95a43a7ffcb011496d5239801b7623dc3f9f6762bec05eeb8537dfeb5c25a803"
+        }
+      ],
+      "continuity": "Boot144373 and Code0 unchanged; DWM1428/explorer5828 unchanged; no recorded System fault/reboot events in this client interval. This is an application failure, not evidence of a system reboot."
     }
   ],
   "independent_qualifications": [

@@ -1,0 +1,109 @@
+{
+  "status": "local-qualified; next actual-fault capture pending",
+  "client_source_content": "22506f12962fbfb7acb6ee7082699f424d4c11df52bab10560cad9e288cb4862",
+  "changed_inputs": {
+    "src/nouveau/tgd3d/tests/native/legacy9_runtime_scenes.h": "8832ba20c8db9d6cea660460b42fd0b2692b9878c87c4a3ed4e13ca213b4c140",
+    "tegra-x1-wddm/tools/system_d3d9_identity.cpp": "7b839d9de840f29fa8b46c09288401ab7312aeb6bdd6309c8322fb3e1ba88067"
+  },
+  "production_unchanged": true,
+  "production_commit": "18c9ab8de0acc22362c1fa317f071fd5c2704b11",
+  "production_source_content": "6040928b879b0f97deb002b24faa213bdfa7ce55e27b9a2e114a7a76b9de108d",
+  "driver_qualification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/separate-fog-v2-qualified.json",
+    "sha256": "2b3282b01dc64899bbfc2b73d49bc1afabcefa55fefe603682d26323707d9b3b"
+  },
+  "clients": [
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-arm64-v1/build-result.json",
+        "sha256": "c0343b4bc4685becdd29e79eb1f84c500452a2e6ac61828e1c790b473a51a06d"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-arm64-v1/legacy9-runtime.exe",
+        "sha256": "66314eb0c66bac6479ed11375a632caf10c412a213e1f1a847eaf4169fd9c874"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-arm64-v1/pe.txt",
+        "sha256": "467a44391a70cb7a6a86832f07facdc4969fb436dfb5f61a2dda1168ab70bd2e"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-arm64ec-v1/build-result.json",
+        "sha256": "3cc2195c916c66f6cab582d8e7f9a98ae193011ebc5f2f602ffeec53d6abef97"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-arm64ec-v1/legacy9-runtime.exe",
+        "sha256": "d5f234148b28d5cdde444c292bb7584216ee652f786a718dae987612c939b422"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-arm64ec-v1/pe.txt",
+        "sha256": "f9cdd9465125401ade21531ec57f4f9371436d8b22e575fb96b9fde67884db24"
+      }
+    },
+    {
+      "abi": "x64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-x64-v1/build-result.json",
+        "sha256": "c7905876cba2bbf032029687d347c7e7931801ad2a6eeff867fafcf375c617fa"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-x64-v1/legacy9-runtime.exe",
+        "sha256": "4f7fed45b99590b268d87d90ec596d25a00e166c2e310e8b7919f0d48f3bcbdc"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-x64-v1/pe.txt",
+        "sha256": "abe2bedd448cf6ef620fecc01a564057d4a414d46045fa9d1fe1954a1bb0811a"
+      }
+    },
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-x86-v1/build-result.json",
+        "sha256": "dba0494c9aae8293e88dee6575ec66b8013aaa0bfd5080d56d3318420c0097a7"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-x86-v1/legacy9-runtime.exe",
+        "sha256": "565328216066afe640b79ea017d13701a53d425c416fce71242ccebbf4bf0e1b"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-x86-v1/pe.txt",
+        "sha256": "2e0cba8c13255e3d033563beccf976dd9a2b32a44bdf7f1c91ebf551cd721389"
+      }
+    }
+  ],
+  "cpu_fixture": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-selftest-v1/verified.json",
+    "sha256": "af0139539cf1a2ea00b5e8bc5f06c9937c6f7961ec92326fb93f48c2ee008465"
+  },
+  "cpu_fixture_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-exception-selftest-v1/output.zip",
+    "sha256": "f8719a306d90361a7e26bc9f5d734ec420e8c966599eb943b1c4f6eeb517b149"
+  },
+  "limits": {
+    "normal_minidump_only": true,
+    "maximum_dump_bytes": 33554432,
+    "dump_cancel_ms": 20000,
+    "exception_handler_wait_ms": 25000,
+    "no_WER_registry_changes": true,
+    "no_external_debugger_attach": true
+  },
+  "scope": "Existing ordinary system D3D9/9Ex client records loaded graphics hashes before CreateDevice and preserves exception/CONTEXT plus bounded inbox DbgHelp minidump from an already waiting worker. CPU fixture raises a known noncontinuable exception before inspect()/KMT/runtime/GPU, verifies minidump exception stream and fault PC matches raw CONTEXT. Only ARM64 fixture executed; four ABI builds qualified. This does not diagnose or fix the actual CreateDevice AV.",
+  "open_fault": "Q35-SYSTEM-D3D9-CREATEDEVICE-AV-144373",
+  "actual_failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/ordinary-runtime-create-device-av-v1.json",
+    "sha256": "95a43a7ffcb011496d5239801b7623dc3f9f6762bec05eeb8537dfeb5c25a803"
+  },
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-trial-v1/verified-restore.json",
+    "sha256": "c6c8f5db4ebee5462d06efca3baab2cc29f25bb88b5762f498690787dca10f58"
+  },
+  "gpu_acceptance": false,
+  "published": false,
+  "primary_docs": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/minidumpapiset/nf-minidumpapiset-minidumpwritedump",
+    "https://learn.microsoft.com/en-us/windows/win32/api/minidumpapiset/ns-minidumpapiset-minidump_exception_information"
+  ]
+}

@@ -5,6 +5,7 @@
 #pragma once
 #include <tlhelp32.h>
 #include <wincrypt.h>
+#include <minidumpapiset.h>
 #include <array>
 #include <vector>
 #include <stdexcept>
@@ -32,6 +33,78 @@ struct Handle {
    explicit Handle(HANDLE value):h(value){}
    Handle(const Handle&)=delete;
    ~Handle(){if(h!=INVALID_HANDLE_VALUE && h)CloseHandle(h);}
+};
+// Keep the actual exception context when system CreateDevice fails before it
+// returns. The already-created worker uses inbox DbgHelp; normal runs only wake
+// it for shutdown. No registry/WER policy, debugger attachment or full heap dump.
+struct ExceptionCapture {
+   inline static ExceptionCapture *active=nullptr;
+   Handle event{nullptr},worker{nullptr};HMODULE library=nullptr;
+   decltype(&MiniDumpWriteDump) writeDump=nullptr;
+   LPTOP_LEVEL_EXCEPTION_FILTER previous=nullptr;
+   EXCEPTION_POINTERS *exception=nullptr;DWORD thread=0;LONG claimed=0;
+   std::wstring contextPath,recordPath,dumpPath,pendingPath;
+   HANDLE file=INVALID_HANDLE_VALUE;ULONGLONG started=0;
+   static void save(const wchar_t *path,const void *data,DWORD bytes) {
+      HANDLE h=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+      if(h==INVALID_HANDLE_VALUE)return;DWORD written=0;WriteFile(h,data,bytes,&written,nullptr);FlushFileBuffers(h);CloseHandle(h);
+   }
+   static BOOL CALLBACK callback(void *value,const PMINIDUMP_CALLBACK_INPUT in,MINIDUMP_CALLBACK_OUTPUT *out) {
+      auto *self=static_cast<ExceptionCapture *>(value);
+      switch(in->CallbackType) {
+      case CancelCallback:out->CheckCancel=TRUE;out->Cancel=GetTickCount64()-self->started>=20000;break;
+      case IoStartCallback:out->Status=S_FALSE;break;
+      case IoWriteAllCallback: {
+         constexpr ULONGLONG limit=32ull*1024*1024;
+         if(in->Io.Offset>limit || in->Io.BufferBytes>limit-in->Io.Offset){out->Status=HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);return FALSE;}
+         LARGE_INTEGER offset{};offset.QuadPart=in->Io.Offset;DWORD written=0;
+         if(!SetFilePointerEx(self->file,offset,nullptr,FILE_BEGIN) || !WriteFile(self->file,in->Io.Buffer,in->Io.BufferBytes,&written,nullptr))out->Status=HRESULT_FROM_WIN32(GetLastError());
+         else out->Status=written==in->Io.BufferBytes?S_OK:E_FAIL;
+         return SUCCEEDED(out->Status);
+      }
+      case IoFinishCallback:out->Status=S_OK;break;
+      default:break;
+      }
+      return TRUE;
+   }
+   static DWORD WINAPI collect(void *value) {
+      auto *self=static_cast<ExceptionCapture *>(value);
+      if(WaitForSingleObject(self->event.h,INFINITE)!=WAIT_OBJECT_0 || !self->exception)return 0;
+      self->file=CreateFileW(self->pendingPath.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+      if(self->file==INVALID_HANDLE_VALUE){row("exception-dump\tcreate-error=%lu",GetLastError());return 1;}
+      self->started=GetTickCount64();MINIDUMP_EXCEPTION_INFORMATION info{self->thread,self->exception,FALSE};
+      MINIDUMP_CALLBACK_INFORMATION cb{callback,self};
+      const BOOL ok=self->writeDump(GetCurrentProcess(),GetCurrentProcessId(),self->file,
+         MINIDUMP_TYPE(MiniDumpNormal|MiniDumpWithThreadInfo|MiniDumpWithUnloadedModules),&info,nullptr,&cb);
+      const DWORD error=ok?ERROR_SUCCESS:GetLastError();FlushFileBuffers(self->file);CloseHandle(self->file);self->file=INVALID_HANDLE_VALUE;
+      const BOOL saved=ok && MoveFileW(self->pendingPath.c_str(),self->dumpPath.c_str());
+      row("exception-dump\tcomplete=%u\terror=%lu\telapsed-ms=%llu",unsigned(saved),saved?0:error?error:GetLastError(),GetTickCount64()-self->started);
+      return saved?0:1;
+   }
+   static LONG WINAPI caught(EXCEPTION_POINTERS *info) {
+      auto *self=active;if(!self || InterlockedCompareExchange(&self->claimed,1,0))return EXCEPTION_CONTINUE_SEARCH;
+      self->exception=info;self->thread=GetCurrentThreadId();
+      save(self->contextPath.c_str(),info->ContextRecord,sizeof(*info->ContextRecord));
+      save(self->recordPath.c_str(),info->ExceptionRecord,sizeof(*info->ExceptionRecord));
+      row("exception\tcode=%08lx\taddress=%p\tthread=%lu",info->ExceptionRecord->ExceptionCode,info->ExceptionRecord->ExceptionAddress,self->thread);
+      SetEvent(self->event.h);const DWORD wait=WaitForSingleObject(self->worker.h,25000);
+      row("exception-worker\twait=%lu",wait);return EXCEPTION_EXECUTE_HANDLER;
+   }
+   bool begin(const std::wstring &directory) {
+      contextPath=directory+L"\\exception-context.bin";recordPath=directory+L"\\exception-record.bin";
+      dumpPath=directory+L"\\exception.dmp";pendingPath=dumpPath+L".pending";
+      library=LoadLibraryExW(L"dbghelp.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
+      if(!library)return false;
+      writeDump=reinterpret_cast<decltype(writeDump)>(reinterpret_cast<void *>(GetProcAddress(library,"MiniDumpWriteDump")));
+      event.h=CreateEventW(nullptr,TRUE,FALSE,nullptr);if(!writeDump || !event.h)return false;
+      worker.h=CreateThread(nullptr,0,collect,this,0,nullptr);if(!worker.h)return false;
+      active=this;previous=SetUnhandledExceptionFilter(caught);return true;
+   }
+   ~ExceptionCapture(){
+      if(active==this){SetUnhandledExceptionFilter(previous);active=nullptr;}
+      if(worker.h){SetEvent(event.h);WaitForSingleObject(worker.h,INFINITE);}
+      if(library)FreeLibrary(library);
+   }
 };
 static std::string hash_file(const wchar_t *path,std::wstring &final) {
    struct Hash {
@@ -235,7 +308,8 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
    // Its exact KMT LUID, not a fabricated PCI vendor ID, selects the GM20B.
    require(row("adapter-identity\tLUID=%016llx\tvendor=%08lx\tdevice=%08lx",native,expected.VendorId,expected.DeviceId),"native adapter identity journal");
    UINT classicAdapter=UINT_MAX;matches=0;for(UINT i=0;i<classic->GetAdapterCount();++i){D3DADAPTER_IDENTIFIER9 id{};check(classic->GetAdapterIdentifier(i,0,&id),"classic adapter identity");if(id.VendorId==expected.VendorId && id.DeviceId==expected.DeviceId && !std::strcmp(id.DeviceName,expected.DeviceName)){classicAdapter=i;++matches;}}
-   require(matches==1,"classic adapter matches native Ex LUID");Window window;UINT total=0;
+   require(matches==1,"classic adapter matches native Ex LUID");
+   loaded_modules("before-create",dll,umd,nvk);Window window;UINT total=0;
    for(bool isEx:{false,true}){
       window.size(32,32);Scene scene(window,directory,isEx);auto p=scene.parameters();require(row("enter\t%s\tCreateDevice-HWVP",scene.api),"create journal");
       constexpr DWORD flags=D3DCREATE_HARDWARE_VERTEXPROCESSING|D3DCREATE_FPU_PRESERVE;

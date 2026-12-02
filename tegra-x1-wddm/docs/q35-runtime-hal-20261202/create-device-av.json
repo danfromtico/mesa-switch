@@ -1,0 +1,52 @@
+{
+  "status": "open-unaccepted",
+  "candidate_commit": "18c9ab8de0acc22362c1fa317f071fd5c2704b11",
+  "boot": 144373,
+  "pid": 4460,
+  "exit_code": "0xc0000005",
+  "proved": "Both public classic/Ex GetDeviceCaps and CheckDeviceType return S_OK with SM3; native UMD CreateDevice reports S_OK exactly once. Previous FOGINFVF HAL rejection resolved in this actual scope.",
+  "failure": "Public classic CreateDevice-HWVP crashes after native device initialization and before returning to the client. Zero accepted images; no normal device-release or complete client module-SHA receipt.",
+  "not_proved": "No ordinary runtime/device scene acceptance, no other ABI or private suite executed, no candidate promotion/publication. Root cause of this AV not yet determined.",
+  "continuity": {
+    "code_before": 0,
+    "code_after": 0,
+    "boot_unchanged": true,
+    "dwm_before": [
+      1428
+    ],
+    "dwm_after": [
+      1428
+    ],
+    "explorer_before": [
+      5828
+    ],
+    "explorer_after": [
+      5828
+    ],
+    "system_fault_events": []
+  },
+  "trace": {
+    "client_events": 123,
+    "events_lost": 0,
+    "buffers_lost": 0,
+    "native_device_creations": 1
+  },
+  "evidence": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-trial-v1/runtime-v2-arm64/result.json",
+    "sha256": "da9f1b0228aa05c8a21c331dea9ed6e163b99df02bddd46b8deb3f0aef5cd5a6"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-trial-v1/runtime-v2-arm64/archive-verified.json",
+    "sha256": "aef8a2171f2e5f94d17cdd4b0e2901bcfb1e2e1cbe74ce89c6a795c8493b00e0"
+  },
+  "native_events": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-trial-v1/runtime-v2-arm64/native-client-events.json",
+    "sha256": "801260c77ff863e8eeb27ad1d05989414f7e1280d3eca897565a8f54128c5d70"
+  },
+  "fault_intake": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/gpu-separate-fog-v1-runtime-arm64-fault-intake.stdout",
+    "sha256": "59d920143f27f357a0c277c4b982fc2455e84ec7fc853c8e2eb82680d5661e0f"
+  },
+  "wer_dump_found": false,
+  "next": "Collect existing close-candidate controller66937, restore exact5d45 baseline; retain failure. Add bounded exception-context/dump capture to the existing runtime client, then diagnose this initialization AV; no speculative callback enabling."
+}

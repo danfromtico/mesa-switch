@@ -155,7 +155,8 @@ static int inspect(const wchar_t *directory=nullptr,const wchar_t *expectedUmd=n
 int wmain(int argc, wchar_t **argv)
 {
 #ifdef TGD3D_D3D9_RUNTIME_SCENES
-    if (argc != 4) return 2; // journal path, expected UMD SHA256, expected NVK SHA256
+    const bool captureTest=argc==3 && !wcscmp(argv[2],L"--capture-self-test");
+    if (argc != 4 && !captureTest) return 2; // journal path, expected UMD SHA256, expected NVK SHA256
 #else
     if (argc != 2) return 2;
 #endif
@@ -166,7 +167,14 @@ int wmain(int argc, wchar_t **argv)
 #ifdef TGD3D_D3D9_RUNTIME_SCENES
     const std::wstring path=argv[1];const auto split=path.find_last_of(L"/\\");
     const std::wstring directory=split==std::wstring::npos?L".":path.substr(0,split);
-    const int result = inspect(directory.c_str(),argv[2],argv[3]);
+    int result=7;
+    {
+        legacy9_runtime::ExceptionCapture capture;
+        if(capture.begin(directory)) {
+            if(captureTest) {row("capture-self-test\tCPU-only\tno KMT/runtime/GPU");RaiseException(0xe0550001,EXCEPTION_NONCONTINUABLE,0,nullptr);}
+            else result=inspect(directory.c_str(),argv[2],argv[3]);
+        } else row("capture-setup-failure\t%lu",GetLastError());
+    }
 #else
     const int result = inspect();
 #endif
