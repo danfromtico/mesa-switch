@@ -1,0 +1,71 @@
+{
+  "source_content": "b31a0338d325a3e0ebbe6f01c0398b3edf48f88efc72f209c6eb3535d26c92ea",
+  "parent": "976a7abd6f23d78cc1f36c5160c84d0e2a1b0aa0",
+  "changed_files": {
+    "src/nouveau/tgd3d/tests/contracts.cpp": "900a0b842fc7210ed22498008e2c7b55b37e3ae586d4159dd8c2cff101c00b5c",
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "d16b379f1a25a796c37ce6d894ea1f24d265b745ad693b92647baa8a23a75e01",
+    "src/nouveau/tgd3d/tgd3d.h": "4b87dd954d582d7612a8e412e639957eaeeda97e1004f85286ab7288cb9d257b",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp": "b5fcb939fe764bfbb33e05f560fb18eae4faebe31851580a82a8fdc2ae1b4fa4",
+    "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "e94ca6a43cb432cf457e07aa5800de33ae0e1a7b553a506b3a703945d6988f19",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp": "f5b0a6264df981bb1b9389ad45a19d99e7e5fae087ef64d22eb59ffa4207f66a",
+    "src/nouveau/tgd3d/tgd3d_vk.h": "41a5348aab4fcc963da977231e0fe063f6ca925a5a952b05bea1266a4c0839dd"
+  },
+  "builds": [
+    {
+      "abi": "x86",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-base-v1-x86/build-result.json",
+      "receipt_sha256": "3532c95db6a822bbc2154fa9e6661fd6a7ce6cb9ef04764ef5591582e9ce8658",
+      "artifacts": 15,
+      "pe_images": 7,
+      "cache_hit": true,
+      "elapsed_seconds": 3.9810252920142375
+    },
+    {
+      "abi": "arm64",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-base-v1-arm64/build-result.json",
+      "receipt_sha256": "c93ad8bbb4a6e33affcebb0b33cbddcdd8f55406ce45a8aabd8e97e4bf7783b8",
+      "artifacts": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 21.19998812500853
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-base-v1-arm64ec/build-result.json",
+      "receipt_sha256": "5e05a22e3c290125dcd5e578af33466654bd1a4f6fd126a324fb23ca8754cd86",
+      "artifacts": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 21.60187912499532
+    }
+  ],
+  "verified_artifacts": 45,
+  "verified_pe_images": 21,
+  "host_reuse": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-base-host-reuse.json",
+    "sha256": "66ca4bf0a61f8c55c9fd56dcfe928f15dd1cd027a89fc6c9147425837b3d59e3"
+  },
+  "reference": {
+    "urls": [
+      "https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3drenderstatetype",
+      "https://learn.microsoft.com/en-us/windows/win32/direct3d9/outline-and-fill-state",
+      "https://docs.vulkan.org/spec/latest/chapters/primsrast.html"
+    ],
+    "local_sources": {
+      "src/gallium/drivers/nouveau/nvc0/nvc0_state.c": "98baec09691b34eeebdba756f0ee5eee27a5e1409d58904347a8a67a9b097b9b",
+      "src/nouveau/headers/nvidia/classes/clb197.h": "175c50f29798b39c6858cafe31497e9e9798c70ca068a64856719003b5d088d7",
+      "src/nouveau/vulkan/nvk_cmd_draw.c": "52773b37bfa985cee8a2c84f08fc8dccd33d95442cbb869e96ffd4b7aa5197de",
+      "src/nouveau/vulkan/nvk_physical_device.c": "7c7dcbe41f3267de8a41ecba65cd22ffc86d5598dffa00c531ad46614a609c85"
+    },
+    "finding": "NVC0 explicitly ignores line_last_pixel; inspected Maxwell/NVK source supplies Bresenham but no verified inclusive control. This is not proof of hardware inability. MSAA render targets use aliased lines per Microsoft D3D9 state documentation."
+  },
+  "implemented": "Native LINELIST and LINESTRIP for LASTPIXEL=FALSE; private topologies disable strip restart and select Bresenham, restore default for D3D10/11. Retain native input buffers/instancing and snapshot fallbacks. No NVK/KMD or shader compiler changes.",
+  "unfinished": "LASTPIXEL=TRUE defaults and retains state, but line draws reject it. Inclusive endpoints and antialiased lines still require implementation. This is not full line/Q35 completion.",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "full_arm64x_assembled": false,
+  "candidate_staged": false,
+  "published": false,
+  "next": "Extend existing combined GPU client with exclusive-endpoint line coverage, then implement inclusive endpoints with correct clipping/interpolation/blend/query semantics. Hardware awaits explicit return to this chat."
+}

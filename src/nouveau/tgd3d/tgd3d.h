@@ -70,6 +70,9 @@ constexpr UINT D3D9_RUNTIME_INTERFACE = 9;
 // d3d10umddi.h reserves value 6 for legacy triangle fans. Used only by legacy9;
 // it is not an additional public D3D10/11 primitive topology.
 constexpr auto legacy_triangle_fan = D3D10_DDI_PRIMITIVE_TOPOLOGY(6);
+// Private legacy lines select Bresenham rasterization and never strip-cut.
+constexpr auto legacy_line_list = D3D10_DDI_PRIMITIVE_TOPOLOGY(7);
+constexpr auto legacy_line_strip = D3D10_DDI_PRIMITIVE_TOPOLOGY(8);
 HRESULT legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args);
 UINT native_pipeline_levels(const Adapter *adapter);
 void adapter_fill_queries(D3D10_2DDI_ADAPTERFUNCS *table);

@@ -2219,6 +2219,35 @@ static void descriptor_contract()
       table.pfnIaSetTopology({&dev},topology); table.pfnDraw({&dev},4,0);
       CHECK(topologyWrites==writes+1 && vertexUpdates==3 && streamUpdates==3);
    }
+   static VkLineRasterizationModeEXT lineMode;
+   static UINT lineWrites,stippleWrites;
+   lineWrites=stippleWrites=0;
+   adapter.vk.caps.bresenhamLines=true;
+   dev.vk.CmdSetLineRasterizationModeEXT=[](VkCommandBuffer,VkLineRasterizationModeEXT mode) VKAPI_CALL {
+      lineMode=mode;++lineWrites;
+   };
+   dev.vk.CmdSetLineStippleEnableEXT=[](VkCommandBuffer,VkBool32 enabled) VKAPI_CALL {
+      CHECK(!enabled);++stippleWrites;
+   };
+   dev.dirty|=DIRTY_STATIC;
+   for(auto topology:{legacy_line_list,legacy_line_strip,D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP,
+                     legacy_line_strip,legacy_triangle_fan,D3D10_DDI_PRIMITIVE_TOPOLOGY_LINELIST}) {
+      const UINT before=lineWrites;
+      table.pfnIaSetTopology({&dev},topology);table.pfnDraw({&dev},4,0);
+      const bool legacy=topology==legacy_line_list || topology==legacy_line_strip;
+      CHECK(lineWrites==before+1 && stippleWrites==1);
+      CHECK(lineMode==(legacy?VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT:VK_LINE_RASTERIZATION_MODE_DEFAULT_EXT));
+      CHECK(emittedRestart==(topology==D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP));
+      CHECK(emittedTopology==(topology==legacy_triangle_fan?VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN:
+         topology==legacy_line_strip || topology==D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP?
+         VK_PRIMITIVE_TOPOLOGY_LINE_STRIP:VK_PRIMITIVE_TOPOLOGY_LINE_LIST));
+      table.pfnIaSetTopology({&dev},topology);table.pfnDraw({&dev},4,0);
+      CHECK(lineWrites==before+1);
+   }
+   adapter.vk.caps.bresenhamLines=false;
+   const UINT before=lineWrites;
+   table.pfnIaSetTopology({&dev},D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST);table.pfnDraw({&dev},4,0);
+   CHECK(lineWrites==before);
    std::puts("PASS: all 42 constant-buffer slots; immutable full snapshots after one-slot changes");
    std::puts("PASS: sparse and repeated vertex slots preserve order, clean and unrelated draws skip vertex updates, full invalidation rebuilds state");
 }

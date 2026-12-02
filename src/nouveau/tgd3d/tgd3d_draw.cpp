@@ -539,6 +539,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          vk.CmdSetTessellationDomainOriginEXT(cmd, VK_TESSELLATION_DOMAIN_ORIGIN_UPPER_LEFT);
       if (caps.transformFeedback) vk.CmdSetRasterizationStreamEXT(cmd, 0);
       vk.CmdSetLineWidth(cmd, 1.0f);
+      if (caps.bresenhamLines) vk.CmdSetLineStippleEnableEXT(cmd, VK_FALSE);
       vk.CmdSetDepthBoundsTestEnable(cmd, VK_FALSE);
       vk.CmdSetAlphaToOneEnableEXT(cmd, VK_FALSE);
    }
@@ -583,6 +584,8 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       case D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP:
          topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP; strip = true; break;
       case legacy_triangle_fan: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN; break;
+      case legacy_line_list: topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST; break;
+      case legacy_line_strip: topology = VK_PRIMITIVE_TOPOLOGY_LINE_STRIP; break;
       case D3D10_DDI_PRIMITIVE_TOPOLOGY_LINELIST_ADJ:
          topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY; break;
       case D3D10_DDI_PRIMITIVE_TOPOLOGY_LINESTRIP_ADJ:
@@ -600,6 +603,11 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       }
       vk.CmdSetPrimitiveTopology(cmd, topology);
       vk.CmdSetPrimitiveRestartEnable(cmd, strip);   /* strip-cut index, always on in D3D10 */
+      if (caps.bresenhamLines) {
+         const bool legacy = dev->topology == legacy_line_list || dev->topology == legacy_line_strip;
+         vk.CmdSetLineRasterizationModeEXT(cmd, legacy ? VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT :
+                                                       VK_LINE_RASTERIZATION_MODE_DEFAULT_EXT);
+      }
    }
 
    if (dirty & DIRTY_RASTERIZER) {

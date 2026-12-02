@@ -71,6 +71,7 @@ struct DrawState {
    uint64_t rateVersion = 1;
    UINT instances = 1;
    bool indexedInstances = false;
+   bool lastPixel = true;
    const BYTE *userIndices = nullptr;
    UINT indexSize = 0;
    D3DDDIARG_VIEWPORTINFO viewport{};
@@ -613,7 +614,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
       return value ? S_OK : D3DERR_NOTAVAILABLE;
    // These values are only consumed by stages that the current caps exclude,
    // or by system vertex processing before POSITIONT vertices reach this DDI.
-   case D3DDDIRS_LASTPIXEL: case D3DDDIRS_FOGVERTEXMODE:
+   case D3DDDIRS_FOGVERTEXMODE:
    case D3DDDIRS_STENCILFAIL: case D3DDDIRS_STENCILZFAIL: case D3DDDIRS_STENCILPASS:
    case D3DDDIRS_STENCILFUNC: case D3DDDIRS_STENCILREF: case D3DDDIRS_STENCILMASK:
    case D3DDDIRS_STENCILWRITEMASK: case D3DDDIRS_CCW_STENCILFAIL: case D3DDDIRS_CCW_STENCILZFAIL:
@@ -688,6 +689,11 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
          s->sampleMask = args->Value;
          dev->slot.state->dirty |= DIRTY_BLEND;
       }
+      return S_OK;
+   case D3DRS_LASTPIXEL:
+      // Preserve the state even on non-line draws. Inclusive endpoints need
+      // additional work; do not silently draw an exclusive line for TRUE.
+      s->lastPixel = args->Value != FALSE;
       return S_OK;
    case D3DRS_MULTISAMPLEANTIALIAS: {
       const bool centered = args->Value == FALSE;
@@ -1067,12 +1073,15 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (s->indexedInstances && (!nativeVertex || !indices)) return D3DERR_NOTAVAILABLE;
    if (s->decl->positionT == nativeVertex)
       return D3DERR_NOTAVAILABLE;
-   if (primitive != D3DPT_POINTLIST && primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
+   const bool line = primitive == D3DPT_LINELIST || primitive == D3DPT_LINESTRIP;
+   if (!line && primitive != D3DPT_POINTLIST && primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
       return D3DERR_NOTAVAILABLE;
+   if (line && (s->lastPixel || !dev->slot.state->caps->bresenhamLines)) return D3DERR_NOTAVAILABLE;
    if (primitive == D3DPT_POINTLIST && indices) return D3DERR_INVALIDCALL;
    if (primitive == D3DPT_POINTLIST && !dev->slot.state->caps->pointClippingUserOnly) return D3DERR_NOTAVAILABLE;
    if (primitives > max_primitives) return D3DERR_INVALIDCALL;
-   const UINT count = primitive == D3DPT_POINTLIST ? primitives : primitive == D3DPT_TRIANGLELIST ? primitives * 3 : primitives + 2;
+   const UINT count = primitive == D3DPT_POINTLIST ? primitives : primitive == D3DPT_LINELIST ? primitives * 2 :
+      primitive == D3DPT_LINESTRIP ? primitives + 1 : primitive == D3DPT_TRIANGLELIST ? primitives * 3 : primitives + 2;
    UINT minimum = 0, verticesInRange = count;
    if (indices) {
       if (!indices->vertices || indices->minimum > max_vertex_index ||
@@ -1216,7 +1225,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    static_assert(UINT(D3DPT_TRIANGLELIST) == UINT(D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST) &&
                  UINT(D3DPT_TRIANGLESTRIP) == UINT(D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP) &&
                  UINT(D3DPT_TRIANGLEFAN) == UINT(legacy_triangle_fan));
-   table.pfnIaSetTopology(h, D3D10_DDI_PRIMITIVE_TOPOLOGY(primitive));
+   table.pfnIaSetTopology(h, primitive == D3DPT_LINELIST ? legacy_line_list :
+      primitive == D3DPT_LINESTRIP ? legacy_line_strip : D3D10_DDI_PRIMITIVE_TOPOLOGY(primitive));
    const auto &v = s->viewport;
    // D3D9 pixel centers differ by half a pixel. Shift the viewport, not every
    // vertex shader: no correction instructions, private CBV, or VS recompile.

@@ -49,11 +49,13 @@ struct FeatureChain {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT};
    VkPhysicalDeviceDepthBiasControlFeaturesEXT depthBias = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT};
+   VkPhysicalDeviceLineRasterizationFeaturesEXT lines = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_LINE_RASTERIZATION_FEATURES_EXT};
 
    VkPhysicalDeviceTransformFeedbackFeaturesEXT xfb = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_FEATURES_EXT};
 
    void link(bool with_divisor, bool with_4444, bool with_xfb, bool with_maintenance5,
-             bool with_non_seamless_cube, bool with_depth_bias)
+             bool with_non_seamless_cube, bool with_depth_bias, bool with_lines)
    {
       core.pNext = &v11;
       v11.pNext = &v12;
@@ -91,7 +93,12 @@ struct FeatureChain {
       }
       if (with_depth_bias) {
          *tail = &depthBias;
-         depthBias.pNext = nullptr;
+         tail = &depthBias.pNext;
+         *tail = nullptr;
+      }
+      if (with_lines) {
+         *tail = &lines;
+         lines.pNext = nullptr;
       }
    }
 };
@@ -293,8 +300,10 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    const bool has_maintenance5 = ext.has(VK_KHR_MAINTENANCE_5_EXTENSION_NAME);
    const bool has_non_seamless_cube = ext.has(VK_EXT_NON_SEAMLESS_CUBE_MAP_EXTENSION_NAME);
    const bool has_depth_bias = ext.has(VK_EXT_DEPTH_BIAS_CONTROL_EXTENSION_NAME);
-   have.link(has_divisor, has_4444, has_xfb, has_maintenance5, has_non_seamless_cube, has_depth_bias);
+   const bool has_lines = ext.has(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME);
+   have.link(has_divisor, has_4444, has_xfb, has_maintenance5, has_non_seamless_cube, has_depth_bias, has_lines);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
+   caps.bresenhamLines = has_lines && have.lines.bresenhamLines;
    const VkPhysicalDeviceFeatures &f = have.core.features;
    struct { VkBool32 value; const char *name; } needed[] = {
       {f.independentBlend, "independentBlend"}, {f.depthBiasClamp, "depthBiasClamp"},
@@ -455,10 +464,10 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
 {
    FeatureChain have, want;
    have.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5,
-             caps.nonSeamlessCubeMap, caps.exactUnormDepthBias);
+             caps.nonSeamlessCubeMap, caps.exactUnormDepthBias, caps.bresenhamLines);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
    want.link(caps.instanceDivisor, caps.formatA4B4G4R4 || caps.formatA4R4G4B4, caps.transformFeedback, caps.maintenance5,
-             caps.nonSeamlessCubeMap, caps.exactUnormDepthBias);
+             caps.nonSeamlessCubeMap, caps.exactUnormDepthBias, caps.bresenhamLines);
    const VkPhysicalDeviceFeatures &hf = have.core.features;
    VkPhysicalDeviceFeatures &f = want.core.features;
    f.independentBlend = f.depthBiasClamp = f.fillModeNonSolid = f.samplerAnisotropy = VK_TRUE;
@@ -502,6 +511,7 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    want.divisor.vertexAttributeInstanceRateZeroDivisor = caps.instanceZeroDivisor;
    want.fmt4444.formatA4B4G4R4 = caps.formatA4B4G4R4;
    want.fmt4444.formatA4R4G4B4 = caps.formatA4R4G4B4;
+   want.lines.bresenhamLines = caps.bresenhamLines;
 
    std::vector<const char *> extensions = {
       VK_EXT_SHADER_OBJECT_EXTENSION_NAME,
@@ -514,6 +524,8 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    }
    if (caps.instanceDivisor)
       extensions.push_back(VK_EXT_VERTEX_ATTRIBUTE_DIVISOR_EXTENSION_NAME);
+   if (caps.bresenhamLines)
+      extensions.push_back(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME);
    if (caps.sampleLocations)
       extensions.push_back(VK_EXT_SAMPLE_LOCATIONS_EXTENSION_NAME);
    if (caps.formatA4B4G4R4 || caps.formatA4R4G4B4)
@@ -595,6 +607,8 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X)
 #undef X
    if (caps.exactUnormDepthBias && !api->CmdSetDepthBias2EXT)
+      result = VK_ERROR_INITIALIZATION_FAILED;
+   if (caps.bresenhamLines && (!api->CmdSetLineRasterizationModeEXT || !api->CmdSetLineStippleEnableEXT))
       result = VK_ERROR_INITIALIZATION_FAILED;
    if (caps.sampleLocations && (!api->CmdSetSampleLocationsEXT || !api->CmdSetSampleLocationsEnableEXT))
       result = VK_ERROR_INITIALIZATION_FAILED;

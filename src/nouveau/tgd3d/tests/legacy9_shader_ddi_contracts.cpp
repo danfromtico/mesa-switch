@@ -1882,18 +1882,23 @@ void native_multiple_streams()
    CHECK(t.pfnSetStreamSource(device,&bindPosition)==E_INVALIDARG && !f.legacy.vertexStreams[0]);
 }
 
-void native_triangle_fans()
+void native_small_topology(D3DPRIMITIVETYPE primitive)
 {
    NativeFixture f;
    auto &t = f.table; const HANDLE device = &f.legacy;
+   const bool line=primitive==D3DPT_LINELIST || primitive==D3DPT_LINESTRIP;
+   const UINT primitives=primitive==D3DPT_LINESTRIP?3:2;
+   f.adapter.vk.caps.bresenhamLines=true;
    static struct {
       std::array<std::array<FLOAT,4>,4> vertices;
       bool indexed;
+      D3D10_DDI_PRIMITIVE_TOPOLOGY topology;
    } expected;
    expected = {};
+   expected.topology=primitive==D3DPT_LINELIST?legacy_line_list:primitive==D3DPT_LINESTRIP?legacy_line_strip:legacy_triangle_fan;
    static auto verify = +[](D3D10DDI_HDEVICE h, UINT count, UINT start, INT base, bool indexed) {
       auto *d = D(h);
-      CHECK(count == 4 && !start && indexed == expected.indexed && d->topology == legacy_triangle_fan);
+      CHECK(count == 4 && !start && indexed == expected.indexed && d->topology == expected.topology);
       CHECK(d->inputLayout && d->inputLayout->count == 1 && bool(d->indexBuffer) == indexed);
       const auto &vb = d->vb[0]; const auto &bytes = nativeIo->memory.at(vb.buffer);
       for (UINT i = 0; i < 4; ++i) {
@@ -1928,22 +1933,28 @@ void native_triangle_fans()
    D3DDDIARG_SETSTREAMSOURCE stream{0,vb,0,16}; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
    const auto order=[&](std::array<UINT,4> indices) { for (UINT i=0;i<4;++i) expected.vertices[i]=vertices[indices[i]]; };
    order({1,2,3,4});
-   D3DDDIARG_DRAWPRIMITIVE draw{D3DPT_TRIANGLEFAN,1,2};
+   D3DDDIARG_DRAWPRIMITIVE draw{primitive,1,primitives};
+   const auto state=[&](UINT value){const D3DDDIARG_RENDERSTATE s{D3DDDIRS_LASTPIXEL,value};return t.pfnSetRenderState(device,&s);};
+   if(line) {
+      const UINT before=creates;
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_NOTAVAILABLE && !f.io.draws && creates==before);
+      CHECK(state(0)==S_OK);
+   }
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && !f.io.vertexMaps);
    const UINT compiled=creates, updates=f.io.bufferUpdates;
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.bufferUpdates==updates && !f.io.vertexMaps);
-   D3DDDIARG_DRAWPRIMITIVE2 draw2{D3DPT_TRIANGLEFAN,16,2};
+   D3DDDIARG_DRAWPRIMITIVE2 draw2{primitive,16,primitives};
    CHECK(t.pfnDrawPrimitive2(device,&draw2)==S_OK && !f.io.vertexMaps);
    UINT16 indices[]{1,4,2,3}; auto *ib=native_buffer(f,indices,sizeof(indices),false,2);
    D3DDDIARG_SETINDICES bind{ib,2}; CHECK(t.pfnSetIndices(device,&bind)==S_OK);
-   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{}; indexed.PrimitiveType=D3DPT_TRIANGLEFAN;
-   indexed.PrimitiveCount=2; indexed.MinIndex=1; indexed.NumVertices=4;
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{}; indexed.PrimitiveType=primitive;
+   indexed.PrimitiveCount=primitives; indexed.MinIndex=1; indexed.NumVertices=4;
    expected.indexed=true; order({1,4,2,3});
    CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
    D3DDDIARG_SETSTREAMSOURCEFREQ frequency{0,0x40000000u|3};
    CHECK(t.pfnSetStreamSourceFreq(device,&frequency)==S_OK && t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
    frequency.Divider=1; CHECK(t.pfnSetStreamSourceFreq(device,&frequency)==S_OK);
-   // All-ones is a real legacy fan index. Native fan restart stays disabled,
+   // All-ones is a real legacy fan/line index. Native restart stays disabled,
    // so owned buffers can stay resident even when the index is 65535.
    const UINT16 high[]{65532,65535,65533,65534}; auto *highIb=native_buffer(f,high,sizeof(high),false,2);
    bind.hIndexBuffer=highIb; CHECK(t.pfnSetIndices(device,&bind)==S_OK);
@@ -1952,7 +1963,7 @@ void native_triangle_fans()
    order({0,0,0,0}); CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
    // Borrowed 32-bit indices retain the existing ordered snapshot and retry.
    stream.Stride=16; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
-   const UINT borrowed[]{4,1,3,2}; D3DDDIARG_DRAWINDEXEDPRIMITIVE2 up{D3DPT_TRIANGLEFAN,0,1,4,0,2};
+   const UINT borrowed[]{4,1,3,2}; D3DDDIARG_DRAWINDEXEDPRIMITIVE2 up{primitive,0,1,4,0,primitives};
    expected.indexed=false; order({4,1,3,2});
    const UINT before=f.io.draws; f.io.failVertexMap=true;
    CHECK(t.pfnDrawIndexedPrimitive2(device,&up,4,borrowed,nullptr)==E_OUTOFMEMORY && f.io.draws==before);
@@ -1962,6 +1973,16 @@ void native_triangle_fans()
    CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==E_INVALIDARG && f.io.draws==draws);
    draw.PrimitiveCount=max_primitives+1;
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_INVALIDCALL && f.io.draws==draws);
+   if(line) {
+      draw.PrimitiveCount=primitives;
+      f.adapter.vk.caps.bresenhamLines=false;
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_NOTAVAILABLE && f.io.draws==draws);
+      f.adapter.vk.caps.bresenhamLines=true;
+      CHECK(state(9)==S_OK && t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_NOTAVAILABLE && f.io.draws==draws);
+      // The unsupported inclusive endpoint state must not block triangles.
+      draw.PrimitiveType=D3DPT_TRIANGLEFAN;draw.PrimitiveCount=2;expected.topology=legacy_triangle_fan;
+      order({1,2,3,4});CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK);
+   }
 }
 
 void native_fixed_stages()
@@ -3341,7 +3362,9 @@ void legacy9_shader_ddi_contracts()
    native_missing_vertex_inputs();
    native_vertex_formats();
    native_multiple_streams();
-   native_triangle_fans();
+   native_small_topology(D3DPT_TRIANGLEFAN);
+   native_small_topology(D3DPT_LINELIST);
+   native_small_topology(D3DPT_LINESTRIP);
    native_fixed_stages();
    native_fragment_states();
    native_points();

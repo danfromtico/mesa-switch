@@ -594,7 +594,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages are connected by the later fixed-stage increment; complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | Generated native POSITIONT stages and eight pixel combiners now support all 26 texture operations, arguments/TEMP/constants, projection and bump offsets/luminance; fixed/application stages can mix. The later fragment-state increment wires alpha test and Z/vertex fog. Untransformed T&L/material/transforms/texgen use the Windows runtime converter route, still requiring shader-capability activation and ordinary-runtime acceptance; bump formats and W-fog remain gaps. These additions are local candidates with host evidence; public caps and GPU acceptance remain incomplete. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Point lists now have a local implementation below; line modes and endpoint rules remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
+| Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and triangle strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Points and exclusive-endpoint line lists/strips have local implementations below; inclusive endpoints and antialiased lines remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
 | Resources/formats | Thirty-two color formats support sampled 2D/cube/volume textures and mips; seventeen physically supported formats have tested render targets. The four-client resource subset covers render-target mip/face binding, upload/copy/readback, cached sRGB views and compressed layouts. Buffers retain resident upload reuse. Remaining formats, autogen mips, sharing and pool/usage gaps remain. | Ordinary runtime/resource lifetime, remaining lock/usage combinations, mip generation and sharing; reuse the qualified resource subset. |
@@ -1690,3 +1690,38 @@ files. Final full ARM64X assembly and four-entry execution remain pending until
 this chat receives device access again. No device call, staging, promotion or
 publication was performed. Continue with line topology and LASTPIXEL locally;
 the full Q35 goal remains open.
+
+## Exclusive-endpoint line lists and strips — local prerequisite (2026-12-02)
+
+LINELIST and LINESTRIP now use native Vulkan draws when LASTPIXEL is FALSE.
+The line extension and Bresenham feature are queried and enabled explicitly.
+Private topology values distinguish legacy lines from D3D10/11 lines, restore
+the default raster mode on exit and disable primitive restart for legacy strips.
+Thus index 65535 remains a real vertex without forcing a CPU-expanded stream.
+Resident buffers, borrowed-data snapshots, instancing, shader/program caches and
+the common draw lifecycle are reused. No NVK or KMD implementation changed.
+
+LASTPIXEL defaults to TRUE and is now stored rather than discarded. Its inclusive
+endpoint behavior is **not implemented**: line draws with TRUE return
+D3DERR_NOTAVAILABLE before shader preparation or drawing. Non-line primitives
+remain usable with either value. This is an intermediate prerequisite, not full
+D3D9 line support, and does not satisfy Q35's remaining endpoint requirement.
+Antialiased lines also remain pending.
+
+Microsoft's [render-state contract](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3drenderstatetype)
+and [outline rules](https://learn.microsoft.com/en-us/windows/win32/direct3d9/outline-and-fill-state)
+require the inclusive mode. Vulkan's [Bresenham rule](https://docs.vulkan.org/spec/latest/chapters/primsrast.html)
+uses an exclusive endpoint. The local Nouveau NVC0 state code explicitly ignores
+`line_last_pixel`; the inspected Maxwell-B class header and NVK line-state emitter
+did not provide a verified inclusive-endpoint control. This absence is not proof
+of a hardware limitation and is not grounds to waive the requirement.
+
+Native DDI controls cover both line topologies, counts, warm reuse, 16-bit 65535
+indices, borrowed 32-bit snapshots and map retry, instancing, range/limit errors,
+feature absence and inclusive-state rejection. Common draw controls also cover
+line/triangle transitions, restart and dynamic-state reuse. They are compiled
+for Windows, not executed on this host. Shader-host inputs remain unchanged and
+their existing evidence is reused. Local build and identity records are in
+[the qualification receipt](q35-line-base-20261202/local.json); Windows/GPU,
+ordinary runtime, final ARM64X and publication remain pending. Device access is
+still held by the user.

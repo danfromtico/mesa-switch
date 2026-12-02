@@ -149,6 +149,8 @@ namespace tgd3d {
 
 /* Loaded only when the matching extension is enabled. */
 #define TGD3D_VK_OPTIONAL_DEVICE_FUNCS(X) \
+   X(CmdSetLineRasterizationModeEXT) \
+   X(CmdSetLineStippleEnableEXT) \
    X(CmdSetDepthBias2EXT) \
    X(CmdSetSampleLocationsEXT) \
    X(CmdSetSampleLocationsEnableEXT) \
@@ -245,6 +247,7 @@ struct VulkanCaps {
    float maxSamplerLodBias = 0.0f;
    float maxPointSize = 1.0f;
    bool pointClippingUserOnly = false;
+   bool bresenhamLines = false;
    bool nonSeamlessCubeMap = false;
    bool exactUnormDepthBias = false;
    float timestampPeriod = 0.0f;
