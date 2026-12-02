@@ -36,6 +36,7 @@ def main():
     suite_options.add_argument('--point-state', action='store_true', help='run point-size and point-coordinate controls')
     suite_options.add_argument('--point-client', action='store_true', help='qualify point GPU-client shaders and reference grids')
     suite_options.add_argument('--line-geometry', action='store_true', help='qualify native line geometry and endpoint coverage')
+    suite_options.add_argument('--clip-state', action='store_true', help='qualify six user clip planes and their parameter ABI')
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[4]
     dependency = source / 'subprojects/dxbc-spirv'
@@ -45,7 +46,7 @@ def main():
         'tgd3d_legacy9_texture.h', 'tgd3d_legacy9_multisample.h', 'tgd3d_legacy9_sampler.h', 'tgd3d_sampler.h',
         'tgd3d_legacy9_line.h')]
     suite = files[2]
-    if args.fixed_function or args.fragment_state or args.fixed_client or args.point_state or args.point_client or args.line_geometry:
+    if args.fixed_function or args.fragment_state or args.fixed_client or args.point_state or args.point_client or args.line_geometry or args.clip_state:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_fixed.h']
     if args.fragment_state:
@@ -64,6 +65,11 @@ def main():
     if args.line_geometry:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_line_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_line.h',
+                  source / 'src/nouveau/tgd3d/tests/native/legacy9_point_cases.h',
+                  source / 'src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h']
+    if args.clip_state:
+        suite = source / 'src/nouveau/tgd3d/tests/legacy9_clip_host.cpp'
+        files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_clip.h',
                   source / 'src/nouveau/tgd3d/tests/native/legacy9_point_cases.h',
                   source / 'src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h']
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
@@ -105,7 +111,7 @@ def main():
             '-I' + str(source / 'src/nouveau/tgd3d'), files[1], suite, build / 'libdxbc_spv.a', '-o', out / 'contracts'])
         run('controls', [out / 'contracts', out])
         names = re.findall(r'^compiled (\S+) ', (out / 'controls.stdout').read_text(), re.M)
-        assert len(names) >= (3 if args.fragment_state or args.point_state or args.point_client or args.line_geometry else 37) and len(set(names)) == len(names), 'fixture output missing'
+        assert len(names) >= (3 if args.fragment_state or args.point_state or args.point_client or args.line_geometry or args.clip_state else 37) and len(set(names)) == len(names), 'fixture output missing'
         for name in names:
             run('validate-' + name, [args.spirv_val, '--target-env', 'vulkan1.3', '--scalar-block-layout', out / (name + '.spv')])
         assert initial == {str(p.relative_to(source)): digest(p) for p in files}, 'inputs changed while testing'
@@ -113,7 +119,7 @@ def main():
     finally:
         (out / 'manifest.json').write_text(json.dumps({
             'status': status, 'mode': 'ASan+UBSan' if args.sanitize else 'optimized CPU controls',
-            'suite': 'line geometry' if args.line_geometry else 'point GPU client' if args.point_client else 'point states' if args.point_state else 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
+            'suite': 'user clip planes' if args.clip_state else 'line geometry' if args.line_geometry else 'point GPU client' if args.point_client else 'point states' if args.point_state else 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
             'validation': 'Native host translation and SPIR-V validation only; not Windows/DDI/GPU/rendering/FPS acceptance',
             'leak_detection': 'disabled; unsupported by macOS ASan',
             'source_files': initial, 'compiler_build': str(build), 'compiler_options': options,

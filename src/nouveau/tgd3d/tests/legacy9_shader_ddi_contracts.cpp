@@ -2072,6 +2072,25 @@ void native_inclusive_lines()
    CHECK(t.pfnDrawPrimitive(d,&strip,nullptr)==E_OUTOFMEMORY && f.io.draws==stripDraws);
    CHECK(t.pfnDrawPrimitive(d,&strip,nullptr)==S_OK && creates==stripCompiled);
    lastPrimitive=~0u;CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==stripCompiled);
+   // User clip planes share the original VS constant path. Inactive edits
+   // and warm draws must not upload again or rebuild either shader stage.
+   D3DDDIARG_SETCLIPPLANE plane{5,{1,0,0,0}};
+   CHECK(t.pfnSetClipPlane && t.pfnSetClipPlane(d,&plane)==S_OK);
+   const UINT clipMaps=f.io.cbMapAttempts,clipCompiled=creates;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.io.cbMapAttempts==clipMaps);
+   D3DDDIARG_RENDERSTATE clipping{D3DDDIRS_CLIPPLANEENABLE,32};CHECK(t.pfnSetRenderState(d,&clipping)==S_OK);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.io.cbMapAttempts==clipMaps+1 && creates==clipCompiled);
+   const auto clipBuffer=f.device.stage[STAGE_VS].cb[uint32_t(ShaderBuffer::ClipPlanes)];
+   const auto clipWords=f.legacy.clip.words();CHECK(clipBuffer && !std::memcmp(f.io.memory.at(clipBuffer).data(),clipWords.data(),100));
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.io.cbMapAttempts==clipMaps+1);
+   plane.Index=0;plane.Plane[3]=.25f;CHECK(t.pfnSetClipPlane(d,&plane)==S_OK);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.io.cbMapAttempts==clipMaps+1);
+   plane.Index=5;CHECK(t.pfnSetClipPlane(d,&plane)==S_OK);f.io.failConstantMap=true;const UINT clippedDraws=f.io.draws;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==E_OUTOFMEMORY && f.io.draws==clippedDraws);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==clipCompiled);
+   clipping.Value=64;CHECK(t.pfnSetRenderState(d,&clipping)==E_INVALIDARG && f.legacy.clip.mask==32);
+   plane.Index=6;CHECK(t.pfnSetClipPlane(d,&plane)==E_INVALIDARG);
+   clipping.Value=0;CHECK(t.pfnSetRenderState(d,&clipping)==S_OK && t.pfnDrawPrimitive(d,&line,nullptr)==S_OK);
 }
 
 void native_fixed_stages()

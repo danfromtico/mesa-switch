@@ -1,0 +1,52 @@
+{
+  "parent": "81e1d0d5d8fbfe42cf961a2e2e25e6d212057e44",
+  "source_content": "2d6533c0bc58b072f79ada9174dbcbe061a8a89bc8a7721d30dd135f3b40b49b",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/clip-state-v1-source.json",
+    "sha256": "9790851ea9c086e5cec676d354468b014d7534966a146ffb0f46b1562b874432"
+  },
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/clip-state-v1-qualified.json",
+    "sha256": "5d94dba30d6825279fc7b3150cef5d5684fb4fe23aea131d0a617c56c026391b"
+  },
+  "full_artifact_hashes": 45,
+  "pe_images": 21,
+  "host": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/clip-host-dev-v2/manifest.json",
+      "sha256": "30be08ad44495910cdbf7666d64caa5f3308841338f96a597ef6273ae0e58715"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/clip-host-asan-v1/manifest.json",
+      "sha256": "69e6b9b874208921fd32db42cdfa069f4958f9b2a891c45ce4a99bd3edcb4615"
+    }
+  ],
+  "host_checks_per_mode": 25060,
+  "homogeneous_plane_oracles_per_mode": 54,
+  "fixtures_per_mode": 3,
+  "optimized_asan_spirv_ir_identical": true,
+  "initial_host_failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/clip-host-dev-v1/controls.stderr",
+    "sha256": "624056f76d9a19e748d7fa0c1b0b712071c2b9bde4c1aabb46d74db4378004f7"
+  },
+  "host_failure_explanation": "The first oracle evaluated clip helper stores without binding the helper position parameter. The oracle now binds the actual caller argument; production code was unchanged by this correction.",
+  "changes": [
+    "Connect SetClipPlane and the six-bit CLIPPLANEENABLE mask to persistent device state.",
+    "Pack enabled plane equations into the existing 100-byte scalar-block compiler ABI in API-index order.",
+    "Reuse versioned effective-state comparison and existing constant-buffer lifetime; inactive edits and warm draws avoid uploads, failed maps retain dirty data.",
+    "No compiler or shader identity change. Existing VS1/VS2/VS3 clip-distance computation is reused; plane six remains the private point-size plane."
+  ],
+  "native_ddi_controls": "Callback/mask wiring, highest plane, inactive and repeated edits, exact packed bytes, failed-map retry, invalid index/mask, disable. Cross-compiled only.",
+  "primary_sources": [
+    "https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx9-graphics-reference-asm-ps-3-0",
+    "https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3ddevice9-setclipplane",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ns-d3dumddi-_d3dddiarg_setclipplane"
+  ],
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "full_arm64x_assembled": false,
+  "candidate_staged": false,
+  "published": false,
+  "remaining": "Add plane coverage to the combined GPU client. Finish SM2 extended temporary/predicate input acceptance required by SM3 cap declarations, then align public caps and exercise the ordinary system runtime. Public shader caps remain absent pending these prerequisites; full Q35 is unfinished."
+}

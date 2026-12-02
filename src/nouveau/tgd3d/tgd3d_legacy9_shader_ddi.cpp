@@ -126,10 +126,11 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
       } else if (slot < 3) {
          if (bytes > state.constants.bytes(stage, bank)) return E_INVALIDARG;
          data = state.constants.data(stage, bank);
-      } else if (bank == ShaderBuffer::AlphaTest || bank == ShaderBuffer::Fog || bank == ShaderBuffer::Point) {
+      } else if (bank == ShaderBuffer::AlphaTest || bank == ShaderBuffer::Fog || bank == ShaderBuffer::Point || bank == ShaderBuffer::ClipPlanes) {
          const bool alpha = bank == ShaderBuffer::AlphaTest;
          const bool point = bank == ShaderBuffer::Point;
-         const uint64_t version = point ? dev->points.version : alpha ? dev->fragment.alphaVersion : dev->fragment.fogVersion;
+         const bool clip = bank == ShaderBuffer::ClipPlanes;
+         const uint64_t version = clip ? dev->clip.version : point ? dev->points.version : alpha ? dev->fragment.alphaVersion : dev->fragment.fogVersion;
          if (p.stateVersion != version) {
             const auto update = [&](const auto &words) {
                if (bytes != words.size() * sizeof(uint32_t)) return false;
@@ -139,7 +140,7 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
                }
                return true;
             };
-            const bool valid = point ? update(dev->points.words(stage == ShaderStage::Pixel, dev->slot.state->caps->maxPointSize)) :
+            const bool valid = clip ? update(dev->clip.words()) : point ? update(dev->points.words(stage == ShaderStage::Pixel, dev->slot.state->caps->maxPointSize)) :
                alpha ? update(dev->fragment.alpha_words()) : update(dev->fragment.fog_words());
             if (!valid) return E_INVALIDARG;
             p.stateVersion = version; // CPU snapshot; p.dirty retains any failed GPU upload.

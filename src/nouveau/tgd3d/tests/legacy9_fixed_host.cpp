@@ -125,7 +125,7 @@ Trace trace_function(const ir::Builder &module,ir::SsaDef entry,Arguments values
          previous=label;it=module.iter(ir::SsaDef(it->getOperand(target)));--it;
       } else if(it->getOpCode()==ir::OpCode::eOutputStore) {
          const auto &decl=module.getOpForOperand(*it,0);
-         // Point-size and clip-plane state are separate, still-unwired work.
+         // Focused point-size and clip-plane suites evaluate those outputs.
          // Evaluate every generated position/color/fog/texture-coordinate output.
          if(decl.getOpCode()!=ir::OpCode::eDclOutputBuiltIn || ir::BuiltIn(decl.getOperand(1))==ir::BuiltIn::ePosition)
             result.outputs.emplace_back(it->getDef(),eval(2));
@@ -147,6 +147,7 @@ struct FixedInputs {
    std::array<uint32_t,3> alphaWords{7,0,0};
    std::array<uint32_t,9> fogWords{};
    std::array<uint32_t,4> pointWords{0,0x3f800000,0x3f800000,0x3f800000};
+   std::array<uint32_t,25> clipWords{};
    Color pointCoordinate{.125f,.875f,0,0};
    float pointSize=4;
    FixedInputs() {
@@ -194,6 +195,11 @@ void bind_reference_inputs(ir::Builder &module,const FixedInputs &values) {
             for(uint32_t i=0;i<(index==3?3u:1u);++i)value[i]=number(values.fogWords[offset+i]);
          }
          else if(bank==uint32_t(ShaderBuffer::Point)) {require(index<4,"reference point word");integer=values.pointWords[index];value[0]=number(integer);}
+         else if(bank==uint32_t(ShaderBuffer::ClipPlanes)) {
+            require(index<7,"reference clip plane member");
+            if(!index)integer=values.clipWords[0];
+            else for(unsigned c=0;c<4;++c)value[c]=number(values.clipWords[1+4*(index-1)+c]);
+         }
          else if(bank==uint32_t(ShaderBuffer::Sampler)) {
             const auto member=uint32_t(address.getOperand(address.getOperandCount()-1));
             if(member==6)value.fill(1);

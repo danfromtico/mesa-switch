@@ -635,6 +635,16 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    }
 }
 
+static HRESULT APIENTRY set_clip_plane(HANDLE handle, const D3DDDIARG_SETCLIPPLANE *args)
+{
+   if (!handle || !args) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   return dev->clip.set(args->Index, args->Plane) == ClipUpdate::Invalid ? E_INVALIDARG : S_OK;
+}
+
 static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERSTATE *args)
 {
    if (!handle || !args)
@@ -676,6 +686,8 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    case BlendUpdate::Unhandled: break;
    }
    switch (static_cast<D3DRENDERSTATETYPE>(args->State)) {
+   case D3DRS_CLIPPLANEENABLE:
+      return dev->clip.enable(args->Value) == ClipUpdate::Invalid ? E_INVALIDARG : S_OK;
    case D3DRS_TEXTUREFACTOR:
       fixed_color_constant(*s, fixed_factor_register, args->Value);
       return S_OK;
@@ -1386,6 +1398,7 @@ void install_draw_functions(D3DDDI_DEVICEFUNCS *table)
    table->pfnSetScissorRect = set_scissor;
    table->pfnSetZRange = set_depth_range;
    table->pfnSetRenderState = set_render_state;
+   table->pfnSetClipPlane = set_clip_plane;
    install_shader_functions(table);
    table->pfnSetDepthStencil = set_depth_surface;
    table->pfnSetTexture = set_texture;
