@@ -246,6 +246,19 @@ struct Run {
       std::printf("pixels\t%s\t32x32\tRGBA=grid\tcompare-mask=15\tmismatches=%u\n",name.c_str(),mismatches);
       require(!mismatches,"GPU grid mismatch");++images;
    }
+   legacy9_point_test::Grid capture_line_grid(const std::string &name) {
+      D3DDDIARG_LOCK lock{};lock.hResource=target;lock.Flags.ReadOnly=1;
+      check(api.pfnLock(device,&lock),"smooth line readback lock");lockedResource=target;lockedSubresource=0;
+      require(lock.pSurfData && lock.Pitch>=32*4,"smooth line readback layout");
+      std::vector<BYTE> image(32*32*4);legacy9_point_test::Grid grid(32*32);
+      for(UINT y=0;y<32;++y) {
+         const auto *row=static_cast<const BYTE *>(lock.pSurfData)+size_t(y)*lock.Pitch;
+         std::memcpy(image.data()+y*128,row,128);
+         for(UINT x=0;x<32;++x)grid[y*32+x]={row[x*4+2],row[x*4+1],row[x*4],row[x*4+3]};
+      }
+      D3DDDIARG_UNLOCK unlock{};unlock.hResource=target;check(api.pfnUnlock(device,&unlock),"smooth line readback unlock");lockedResource=nullptr;
+      save(name+".bgra",image.data(),DWORD(image.size()));return grid;
+   }
    void closed(HRESULT hr) { if (FAILED(hr)) { ++cleanupErrors; std::fprintf(stderr,"cleanup: %08lx\n",(unsigned long)hr); } }
    void close() {
       if (device) {
@@ -1843,6 +1856,9 @@ static void line_pixels(Run &r) {
    r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_ALPHATESTENABLE,FALSE);
    r.state(D3DDDIRS_FOGENABLE,FALSE);r.state(D3DDDIRS_SPECULARENABLE,FALSE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
    r.state(D3DDDIRS_LASTPIXEL,FALSE);r.state(D3DDDIRS_ANTIALIASEDLINEENABLE,FALSE);
+   r.state(D3DDDIRS_SRGBWRITEENABLE,FALSE);
+   r.state(D3DDDIRS_SEPARATEALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SRCBLEND,D3DBLEND_ONE);
+   r.state(D3DDDIRS_DESTBLEND,D3DBLEND_ONE);r.state(D3DDDIRS_BLENDOP,D3DBLENDOP_ADD);
    check(a.pfnSetPixelShader(d,nullptr),"line fixed pixel shader");
    const auto state=[&](UINT stage,D3DDDITEXTURESTAGESTATETYPE name,UINT value){const D3DDDIARG_TEXTURESTAGESTATE s{stage,name,value};check(a.pfnSetTextureStageState(d,&s),"line texture state");};
    for(UINT i=0;i<8;++i){check(a.pfnSetTexture(d,i,nullptr),"line unbind texture");state(i,D3DDDITSS_COLOROP,D3DTOP_DISABLE);state(i,D3DDDITSS_ALPHAOP,D3DTOP_DISABLE);}
@@ -1865,6 +1881,7 @@ static void line_pixels(Run &r) {
    };
    for(const auto &c:lt::cases()) {
       r.state(D3DDDIRS_LASTPIXEL,c.inclusive);
+      r.state(D3DDDIRS_ALPHABLENDENABLE,c.additive);
       bind(c.shader,c.points);const D3DPRIMITIVETYPE type=c.strip?D3DPT_LINESTRIP:D3DPT_LINELIST;
       const UINT count=UINT(c.order.empty()?c.points.size():c.order.size()),primitives=c.strip?count-1:count/2;
       D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&clear,1,&full),"line clear");
@@ -1884,6 +1901,27 @@ static void line_pixels(Run &r) {
       }
       r.read_grid(c.name,lt::reference(c));
    }
+   r.state(D3DDDIRS_ANTIALIASEDLINEENABLE,TRUE);r.state(D3DDDIRS_ALPHABLENDENABLE,TRUE);
+   r.state(D3DDDIRS_SRCBLEND,D3DBLEND_SRCALPHA);r.state(D3DDDIRS_DESTBLEND,D3DBLEND_ZERO);
+   r.state(D3DDDIRS_SEPARATEALPHABLENDENABLE,TRUE);r.state(D3DDDIRS_SRCBLENDALPHA,D3DBLEND_ONE);
+   r.state(D3DDDIRS_DESTBLENDALPHA,D3DBLEND_ZERO);r.state(D3DDDIRS_BLENDOPALPHA,D3DBLENDOP_ADD);
+   for(bool shader:{false,true})for(bool vertical:{false,true}) {
+      std::vector<pt::Point> points{{4,12.5f,.5f,1,8,{.5f,1,.25f,.5f}},{28,12.5f,.5f,1,8,{.5f,1,.25f,.5f}}};
+      if(vertical)for(auto &p:points)std::swap(p.x,p.y);
+      bind(shader,points);pt::Grid preceding;
+      for(bool last:{false,true}) {
+         const std::string name=std::string(shader?"line-vs2-":"line-tl-")+"smooth-"+(vertical?"v":"h")+"-last"+(last?"1":"0");
+         r.state(D3DDDIRS_LASTPIXEL,last);
+         D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&clear,1,&full),"smooth line clear");
+         const D3DDDIARG_DRAWPRIMITIVE line{D3DPT_LINELIST,0,1};
+         check(a.pfnDrawPrimitive(d,&line,nullptr),"smooth line draw");check(a.pfnDrawPrimitive(d,&line,nullptr),"smooth line warm draw");
+         const auto grid=r.capture_line_grid(name);unsigned mismatches=lt::smooth_mismatches(grid,vertical);
+         if(last)mismatches+=grid!=preceding;else preceding=grid;
+         std::printf("pixels\t%s\t32x32\tRGBA=smooth-bounds\tcompare-mask=15\tmismatches=%u\n",name.c_str(),mismatches);
+         require(!mismatches,"smooth line coverage/alpha or LASTPIXEL mismatch");++r.images;
+      }
+   }
+   r.state(D3DDDIRS_ANTIALIASEDLINEENABLE,FALSE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);r.state(D3DDDIRS_SEPARATEALPHABLENDENABLE,FALSE);
    r.state(D3DDDIRS_LASTPIXEL,TRUE);bind(true,{{0,32},{0,-32},{64,32}});
    D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&clear,1,&full),"line transition clear");
    const D3DDDIARG_DRAWPRIMITIVE triangle{D3DPT_TRIANGLELIST,0,1};check(a.pfnDrawPrimitive(d,&triangle,nullptr),"line to triangle");

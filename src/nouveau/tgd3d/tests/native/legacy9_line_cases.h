@@ -10,7 +10,7 @@ enum class Indices { None, Resident16High, Resident32, Borrowed32 };
 struct Case {
    std::string name;
    bool shader=false,strip=false;
-   bool inclusive=false,pole=false;
+   bool inclusive=false,pole=false,additive=false;
    Indices indices=Indices::None;
    std::vector<Point> points;
    std::vector<uint32_t> order;
@@ -36,6 +36,10 @@ inline std::vector<Case> cases() {
       }
       c=Case{};c.shader=shader;c.inclusive=c.pole=true;c.name=prefix+"projective-pole";
       c.points={{15.75f,16,.5f,.5f,8,{0,0,0,1}},{16,16,.5f,2,8,{1,1,1,1}}};result.push_back(c);
+      for(size_t source:{first+1,first+3,first+4,first+5}) {
+         auto blend=result[source];blend.inclusive=blend.additive=true;blend.name+="-inclusive-blend";
+         for(auto &p:blend.points)p.color={.25f,.25f,.25f,1};result.push_back(blend);
+      }
    }
    return result;
 }
@@ -45,20 +49,52 @@ inline Grid reference(const Case &c) {
    std::vector<uint32_t> order=c.order;
    if(order.empty())for(uint32_t i=0;i<c.points.size();++i)order.push_back(i);
    // Integer horizontal/vertical/diagonal segments avoid implementation-
-   // dependent subpixel tie cases. The inclusive cases are line lists;
-   // the final-endpoint rule for line strips is qualified separately.
+   // dependent subpixel tie cases. Strip joins remain half open, with only
+   // the final segment gaining an endpoint. Blending exposes duplicate joins.
    for(size_t j=0;j+1<order.size();j+=c.strip?1:2) {
       const auto &a=c.points[order[j]],&b=c.points[order[j+1]];
       const int x=int(a.x),y=int(a.y),dx=int(b.x)-x,dy=int(b.y)-y;
       const int steps=std::max(std::abs(dx),std::abs(dy));
       assert(!dx || !dy || std::abs(dx)==std::abs(dy));
       const int sx=(dx>0)-(dx<0),sy=(dy>0)-(dy<0);
-      for(int i=0;i<steps+int(c.inclusive);++i) {
+      const bool include=c.inclusive && (!c.strip || j+2==order.size());
+      for(int i=0;i<steps+int(include);++i) {
          const int px=x+sx*i,py=y+sy*i;
-         if(px>=0 && px<32 && py>=0 && py<32)grid[py*32+px]={255,255,255,255};
+         if(px>=0 && px<32 && py>=0 && py<32) {
+            auto &pixel=grid[py*32+px];
+            if(c.additive) {
+               // Resident draws are repeated warm; the borrowed-index draw
+               // is submitted once by the shared GPU client.
+               const unsigned add=c.indices==Indices::Borrowed32?64:128;
+               for(unsigned k=0;k<3;++k)pixel[k]=uint8_t(std::min(255u,pixel[k]+add));
+               pixel[3]=255;
+            } else pixel={255,255,255,255};
+         }
       }
    }
    return grid;
 }
-inline constexpr uint32_t images=19;
+inline unsigned smooth_mismatches(const Grid &grid,bool vertical) {
+   if(grid.size()!=32*32)return 1;
+   const auto at=[&](unsigned x,unsigned y)->const legacy9_point_test::Pixel& {return grid[vertical?x*32+y:y*32+x];};
+   unsigned mismatches=0;
+   for(unsigned y=0;y<32;++y)for(unsigned x=0;x<32;++x) {
+      const auto &p=at(x,y);
+      if(x<1 || x>30 || y<9 || y>16)for(auto c:p)mismatches+=c!=0;
+      mismatches+=p[1]>129;
+      mismatches+=std::abs(2*int(p[0])-int(p[1]))>2;
+      mismatches+=std::abs(4*int(p[2])-int(p[1]))>4;
+      mismatches+=std::abs(int(p[3])-int(p[1]))>1;
+   }
+   // Native smooth kernels are implementation-dependent. A line halfway
+   // between two rows must give both rows fractional, symmetric coverage;
+   // exact endpoint alpha values are deliberately not prescribed here.
+   for(unsigned x=6;x<26;++x) {
+      const auto &a=at(x,12),&b=at(x,13);
+      for(auto green:{a[1],b[1]})mismatches+=green<8 || green>120;
+      mismatches+=std::abs(int(a[1])-int(b[1]))>8;
+   }
+   return mismatches;
+}
+inline constexpr uint32_t grid_images=27,smooth_images=8,images=grid_images+smooth_images;
 } // namespace legacy9_line_test
