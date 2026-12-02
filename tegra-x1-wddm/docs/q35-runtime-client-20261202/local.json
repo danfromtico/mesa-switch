@@ -1,0 +1,125 @@
+{
+  "driver_commit": "2f212379e63e692d35cf89c70d22246306a6d1a2",
+  "driver_source_content": "b3352eebadcbbf723d35e3542dcc8ff8f81f79b413ab74e54e2954e2dab9b0cb",
+  "driver_sources_unchanged": true,
+  "client_source_content": "d4d84250933df5e913e6ad8f1e49f954539b45cb65700a024c86b56b79c96ee3",
+  "client_changed_files": {
+    "src/nouveau/tgd3d/tests/native/legacy9_runtime_scenes.h": "59850e7b20199bb3cf81d77c23bb1451591f94f06fd4fab8100dfcb46caee4c0",
+    "tegra-x1-wddm/tools/system_d3d9_identity.cpp": "81f94e3472357f29815832464ec714eeb6b547b562935cb82230b59cc187614f"
+  },
+  "builds": [
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-arm64-v1/build-result.json",
+        "sha256": "0dc22059171ec7920dc104cec7b3bb624c9e758d6be246849e817b5d20502198"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-arm64-v1/legacy9-runtime.exe",
+        "sha256": "8c71759b0de55cd69b35fa2a7fb22a9e675280121a1d9c665355bc148bfd8cbd"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-arm64-v1/legacy9-runtime.exe.pe.txt",
+        "sha256": "722acf0b2e0cb52d5f4a9a605a8c2143447e4256e04804d32642f0f48110ffa6"
+      },
+      "raw_machine": "0xaa64",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 2.8387624170281924
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-arm64ec-v1/build-result.json",
+        "sha256": "217c561cdcb552fa79b238d341a567949088c55a85a1daf2978cb4cc84540f5a"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-arm64ec-v1/legacy9-runtime.exe",
+        "sha256": "72f772b182ffc5e057810aa1c4f93491ef4cdd265a5eb9bcb8574a6ed6a95f64"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-arm64ec-v1/legacy9-runtime.exe.pe.txt",
+        "sha256": "d2a9f05b7f7de577b9c77b6bcccee263d9d9265baf8bcae5c0d9477ceebed123"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": true,
+      "elapsed_seconds": 2.8387530419859104
+    },
+    {
+      "abi": "x64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-x64-v1/build-result.json",
+        "sha256": "002d55906202fac67ccedb462a946c831ffb92edc0aa0f254fda07fc0b38f621"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-x64-v1/legacy9-runtime.exe",
+        "sha256": "3ddae098b726ae58205e02041fb9faec281332642bb7afed0b8525b0119c10b6"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-x64-v1/legacy9-runtime.exe.pe.txt",
+        "sha256": "55e1b5ff8d094e980b0ea7159dd3746b095f60909ecf34b893f742b79ed66d96"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 2.8874020840157755
+    },
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-x86-dev-v1/build-result.json",
+        "sha256": "440027f32a6eac1eb352f0bc6a3b832d0ca9d237b7addd054acbc7bb5f98a2d1"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-x86-dev-v1/legacy9-runtime.exe",
+        "sha256": "78b34b2f47747b8d8af4abc334fea176dd2b70af975188170596c165957baad2"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-x86-dev-v1/legacy9-runtime.exe.pe.txt",
+        "sha256": "d44a1fae9fd83c7808c9a775f7cc7b4db3a3443c9103a8c88b4b5b704a7d241b"
+      },
+      "raw_machine": "0x14c",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 2.75141791702481
+    }
+  ],
+  "build_recipe": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/tegra-x1-wddm/tools/build_legacy9_pixels.py",
+    "sha256": "b33b92e965ab90220cac4762eff59d9556ba868b398cfdb95febecfb72361ce1"
+  },
+  "driver_builds_reused": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-caps-v3-qualified.json",
+    "sha256": "992b7a9138c5a567d3918b36f4d98284c4259aeb8b6ba1ae991f812190d91cad"
+  },
+  "shader_host_reused": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-caps-v3-local.json",
+    "sha256": "37025b1d3955fae9e5ce7547616a4d9573239b6afc9f0806c9a4f39b43e1bc92"
+  },
+  "images_per_entry": 22,
+  "classic_images": 10,
+  "ex_images": 12,
+  "planned_total_four_entries": 88,
+  "cases": [
+    "fixed diffuse",
+    "world translation",
+    "directional material lighting",
+    "camera-normal texgen with texture transform",
+    "passthrough texcoords",
+    "SM3",
+    "state-block apply",
+    "user clip plane 5 on/off",
+    "classic Reset with default resources released",
+    "Ex Reset preserving shader/texture binding and state-block"
+  ],
+  "identity": "System32 d3d9, exact native KMT LUID, HAL HWVP, full actual loaded UMD/NVK SHA256 before/after both API batches; no private DDI rendering.",
+  "pixels": "Actual and expected BGRA files; compare RGB tolerance 1, ignore undefined X8 alpha. Present/PresentEx must return D3D_OK. Normal device Release must reach zero.",
+  "primary_references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3ddevice9-getrendertargetdata",
+    "https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3ddevice9ex-resetex"
+  ],
+  "windows_execution": false,
+  "gpu_execution": false,
+  "candidate_staged": false,
+  "published": false,
+  "device_authorized": true,
+  "scope": "Client-only local build qualification. Actual runtime route, rendering, reset, presentation and normal exit still require device acceptance. Native legacy9 trace and registration must corroborate module identity.",
+  "remaining": "9Ex shared/residency contracts, combined four-client hardware batch and games, applicable baseline promotion and publication; pause afterward per direct user instruction."
+}

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * Report system D3D9 and D3D9Ex adapters in the calling process. */
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
 #include <d3d9.h>
 #include <cstdarg>
@@ -104,7 +105,11 @@ static bool enumerate(const char *api, IDirect3D9 *d3d, IDirect3D9Ex *ex, unsign
     return modules(api);
 }
 
-static int inspect()
+#ifdef TGD3D_D3D9_RUNTIME_SCENES
+#include "../../src/nouveau/tgd3d/tests/native/legacy9_runtime_scenes.h"
+#endif
+
+static int inspect(const wchar_t *directory=nullptr,const wchar_t *expectedUmd=nullptr,const wchar_t *expectedNvk=nullptr)
 {
     if (!row("begin\t%lu\t%zu", GetCurrentProcessId(), sizeof(void *) * 8) || !modules("before")) return 3;
     tg_kmt_scan scan{};
@@ -134,18 +139,34 @@ static int inspect()
         ok = row("factory\tex\t%08lx\t%d", (ULONG)result, ex != nullptr);
         if (ex) { ok = ok && enumerate("ex", ex, ex, native); ex->Release(); }
     }
+#ifdef TGD3D_D3D9_RUNTIME_SCENES
+    if (ok) {
+        try { legacy9_runtime::run(dll,native,directory,expectedUmd,expectedNvk); }
+        catch (const std::exception &error) { row("runtime-failure\t%s",error.what()); ok=false; }
+    }
+#endif
     FreeLibrary(dll);
     return ok && row("complete") ? 0 : 6;
 }
 
 int wmain(int argc, wchar_t **argv)
 {
+#ifdef TGD3D_D3D9_RUNTIME_SCENES
+    if (argc != 4) return 2; // journal path, expected UMD SHA256, expected NVK SHA256
+#else
     if (argc != 2) return 2;
+#endif
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     journal = CreateFileW(argv[1], GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_NEW,
                           FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (journal == INVALID_HANDLE_VALUE) return 2;
+#ifdef TGD3D_D3D9_RUNTIME_SCENES
+    const std::wstring path=argv[1];const auto split=path.find_last_of(L"/\\");
+    const std::wstring directory=split==std::wstring::npos?L".":path.substr(0,split);
+    const int result = inspect(directory.c_str(),argv[2],argv[3]);
+#else
     const int result = inspect();
+#endif
     CloseHandle(journal);
     return result;
 }

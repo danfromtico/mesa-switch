@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: MIT
+ * Included by system_d3d9_identity.cpp for the ordinary-runtime client.
+ * Rendering uses only public IDirect3D9/9Ex methods, never private DDIs.
+ */
+#pragma once
+#include <tlhelp32.h>
+#include <wincrypt.h>
+#include <array>
+#include <vector>
+#include <stdexcept>
+#include <cwctype>
+#include <climits>
+#include <cstdlib>
+
+namespace legacy9_runtime {
+static void require(bool ok,const char *what) {
+   if(!ok){row("failure\t%s",what);throw std::runtime_error(what);}
+}
+static void check(HRESULT hr,const char *what) {
+   if(FAILED(hr)){row("failure\t%s\t%08lx",what,(ULONG)hr);throw std::runtime_error(what);}
+}
+template<typename T> struct Com {
+   T *p=nullptr;
+   Com()=default;Com(const Com&)=delete;Com& operator=(const Com&)=delete;
+   ~Com(){reset();}
+   ULONG reset(){if(!p)return 0;auto *old=p;p=nullptr;return old->Release();}
+   T **put(){reset();return &p;}
+   T *operator->()const{return p;}
+};
+struct Handle {
+   HANDLE h=INVALID_HANDLE_VALUE;
+   explicit Handle(HANDLE value):h(value){}
+   Handle(const Handle&)=delete;
+   ~Handle(){if(h!=INVALID_HANDLE_VALUE && h)CloseHandle(h);}
+};
+static std::string hash_file(const wchar_t *path,std::wstring &final) {
+   struct Hash {
+      HCRYPTPROV provider=0;HCRYPTHASH hash=0;
+      ~Hash(){if(hash)CryptDestroyHash(hash);if(provider)CryptReleaseContext(provider,0);}
+   } h;
+   require(CryptAcquireContextW(&h.provider,nullptr,nullptr,PROV_RSA_AES,CRYPT_VERIFYCONTEXT),"SHA256 provider");
+   require(CryptCreateHash(h.provider,CALG_SHA_256,0,0,&h.hash),"SHA256 object");
+   Handle file(CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr));
+   require(file.h!=INVALID_HANDLE_VALUE,"loaded module file");
+   wchar_t name[32768]{};const DWORD length=GetFinalPathNameByHandleW(file.h,name,32768,VOLUME_NAME_DOS|FILE_NAME_NORMALIZED);
+   require(length && length<32768,"loaded module final path");final.assign(name,length);
+   std::array<BYTE,65536> buffer{};DWORD bytes=0;
+   for(;;){require(ReadFile(file.h,buffer.data(),DWORD(buffer.size()),&bytes,nullptr),"module read");if(!bytes)break;require(CryptHashData(h.hash,buffer.data(),bytes,0),"module hash update");}
+   std::array<BYTE,32> hash{};bytes=DWORD(hash.size());require(CryptGetHashParam(h.hash,HP_HASHVAL,hash.data(),&bytes,0) && bytes==32,"module SHA256 result");
+   const char hex[]="0123456789abcdef";std::string result;for(BYTE b:hash){result+=hex[b>>4];result+=hex[b&15];}return result;
+}
+static void loaded_modules(const char *phase,HMODULE runtime,const std::string &umd,const std::string &nvk) {
+   Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPMODULE|TH32CS_SNAPMODULE32,GetCurrentProcessId()));
+   require(snapshot.h!=INVALID_HANDLE_VALUE,"module snapshot");MODULEENTRY32W entry{};entry.dwSize=sizeof(entry);
+   require(Module32FirstW(snapshot.h,&entry),"module enumeration");bool foundRuntime=false,foundUmd=false,foundNvk=false;
+   do {
+      std::wstring name=entry.szModule;for(auto &c:name)c=wchar_t(std::towlower(c));
+      const bool isUmd=name.rfind(L"tegragpud3dvk",0)==0 || name.rfind(L"tg_d3d",0)==0;
+      const bool isNvk=name.rfind(L"tg_nvk",0)==0 || name==L"libvulkan_nouveau.dll";
+      const bool graphics=isUmd || isNvk || name==L"d3d9.dll" || name==L"d3d9on12.dll" || name==L"d3d12.dll" ||
+         name==L"d3d12core.dll" || name==L"d3d10warp.dll" || name==L"dxgi.dll" || name==L"vulkan-1.dll";
+      if(!graphics)continue;
+      std::wstring final;const auto hash=hash_file(entry.szExePath,final);
+      require(row("module-sha256\t%s\t%s\t%s\t%s",phase,utf8(entry.szModule).c_str(),utf8(final.c_str()).c_str(),hash.c_str()),"module journal");
+      foundRuntime|=entry.hModule==runtime;foundUmd|=isUmd && hash==umd;foundNvk|=isNvk && hash==nvk;
+   }while(Module32NextW(snapshot.h,&entry));
+   require(GetLastError()==ERROR_NO_MORE_FILES,"complete module enumeration");
+   require(foundRuntime && foundUmd && foundNvk,"system runtime and expected native UMD/NVK actually loaded");
+}
+struct Window {
+   HWND hwnd=nullptr;
+   Window(){
+      WNDCLASSW type{};type.lpfnWndProc=DefWindowProcW;type.hInstance=GetModuleHandleW(nullptr);type.lpszClassName=L"Tgd3dNative9Acceptance";
+      require(RegisterClassW(&type)!=0,"runtime window class");
+      hwnd=CreateWindowExW(0,type.lpszClassName,L"Native D3D9 acceptance",WS_OVERLAPPEDWINDOW,32,32,96,96,nullptr,nullptr,type.hInstance,nullptr);
+      require(hwnd!=nullptr,"runtime window");size(32,32);ShowWindow(hwnd,SW_SHOW);UpdateWindow(hwnd);pump();
+   }
+   ~Window(){if(hwnd)DestroyWindow(hwnd);UnregisterClassW(L"Tgd3dNative9Acceptance",GetModuleHandleW(nullptr));}
+   void pump(){MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessageW(&message);}require(IsWindow(hwnd),"runtime window remains open");}
+   void size(UINT width,UINT height){RECT rect{0,0,LONG(width),LONG(height)};require(AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE),"window rectangle");require(SetWindowPos(hwnd,nullptr,0,0,rect.right-rect.left,rect.bottom-rect.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE),"window size");}
+};
+static D3DMATRIX identity(){D3DMATRIX m{};m._11=m._22=m._33=m._44=1;return m;}
+struct Vertex {float x,y,z,nx,ny,nz;DWORD color;float u,v;};
+static constexpr DWORD fvf=D3DFVF_XYZ|D3DFVF_NORMAL|D3DFVF_DIFFUSE|D3DFVF_TEX1;
+struct Scene {
+   Com<IDirect3DDevice9> device;IDirect3DDevice9Ex *ex=nullptr;
+   Com<IDirect3DVertexShader9> vertexShader;
+   Com<IDirect3DPixelShader9> colorShader,textureShader;
+   Com<IDirect3DVertexDeclaration9> declaration;
+   Com<IDirect3DTexture9> texture;
+   Com<IDirect3DStateBlock9> block;
+   Window &window;std::wstring directory;const char *api;UINT width=32,height=32,images=0;
+   Scene(Window &win,const wchar_t *out,bool extended):window(win),directory(out),api(extended?"ex":"classic"){}
+   D3DPRESENT_PARAMETERS parameters(){D3DPRESENT_PARAMETERS p{};p.BackBufferWidth=width;p.BackBufferHeight=height;p.BackBufferFormat=D3DFMT_X8R8G8B8;p.BackBufferCount=1;p.SwapEffect=D3DSWAPEFFECT_DISCARD;p.hDeviceWindow=window.hwnd;p.Windowed=TRUE;p.PresentationInterval=D3DPRESENT_INTERVAL_IMMEDIATE;return p;}
+   void viewport(){const D3DVIEWPORT9 v{0,0,width,height,0,1};check(device->SetViewport(&v),"SetViewport");}
+   void state(D3DRENDERSTATETYPE key,DWORD value){check(device->SetRenderState(key,value),"SetRenderState");}
+   void stage(D3DTEXTURESTAGESTATETYPE key,DWORD value){check(device->SetTextureStageState(0,key,value),"SetTextureStageState");}
+   void defaults(){
+      viewport();state(D3DRS_ZENABLE,FALSE);state(D3DRS_ZWRITEENABLE,FALSE);state(D3DRS_STENCILENABLE,FALSE);
+      state(D3DRS_CULLMODE,D3DCULL_NONE);state(D3DRS_ALPHABLENDENABLE,FALSE);state(D3DRS_ALPHATESTENABLE,FALSE);
+      state(D3DRS_FOGENABLE,FALSE);state(D3DRS_SPECULARENABLE,FALSE);state(D3DRS_SRGBWRITEENABLE,FALSE);
+      state(D3DRS_COLORWRITEENABLE,15);state(D3DRS_CLIPPLANEENABLE,0);
+   }
+   void fixed(){
+      defaults();check(device->SetVertexShader(nullptr),"fixed VS");check(device->SetPixelShader(nullptr),"fixed PS");check(device->SetFVF(fvf),"fixed FVF");
+      const auto m=identity();check(device->SetTransform(D3DTS_WORLD,&m),"world identity");check(device->SetTransform(D3DTS_VIEW,&m),"view identity");check(device->SetTransform(D3DTS_PROJECTION,&m),"projection identity");check(device->SetTransform(D3DTS_TEXTURE0,&m),"texture identity");
+      state(D3DRS_LIGHTING,FALSE);state(D3DRS_NORMALIZENORMALS,FALSE);check(device->SetTexture(0,nullptr),"fixed no texture");
+      stage(D3DTSS_COLOROP,D3DTOP_SELECTARG1);stage(D3DTSS_COLORARG1,D3DTA_DIFFUSE);stage(D3DTSS_ALPHAOP,D3DTOP_SELECTARG1);stage(D3DTSS_ALPHAARG1,D3DTA_DIFFUSE);
+      stage(D3DTSS_TEXCOORDINDEX,0);stage(D3DTSS_TEXTURETRANSFORMFLAGS,D3DTTFF_DISABLE);
+      check(device->SetTextureStageState(1,D3DTSS_COLOROP,D3DTOP_DISABLE),"disable texture tail");
+   }
+   template<typename Draw> void paint(const char *name,Draw draw){
+      require(row("enter\t%s\t%s",api,name),"scene journal");window.pump();check(device->Clear(0,nullptr,D3DCLEAR_TARGET,0,1,0),"Clear");check(device->BeginScene(),"BeginScene");
+      try{draw();}catch(...){device->EndScene();throw;}check(device->EndScene(),"EndScene");
+   }
+   void fixed_triangle(DWORD color){const Vertex v[]{{-1,-1,.5f,0,0,1,color,.25f,.75f},{-1,3,.5f,0,0,1,color,.25f,.75f},{3,-1,.5f,0,0,1,color,.25f,.75f}};check(device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,1,v,sizeof(Vertex)),"fixed DrawPrimitiveUP");}
+   void shader_triangle(){const float v[][4]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};check(device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,1,v,sizeof(v[0])),"shader DrawPrimitiveUP");}
+   void save(const std::string &name,const std::vector<BYTE> &data){
+      const std::wstring file=directory+L"\\"+std::wstring(name.begin(),name.end());Handle h(CreateFileW(file.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr));
+      require(h.h!=INVALID_HANDLE_VALUE,"new image artifact");DWORD done=0;require(WriteFile(h.h,data.data(),DWORD(data.size()),&done,nullptr) && done==data.size(),"image artifact write");
+   }
+   void read(const char *name,DWORD color,UINT left=0){
+      Com<IDirect3DSurface9> back,copy;check(device->GetBackBuffer(0,0,D3DBACKBUFFER_TYPE_MONO,back.put()),"GetBackBuffer");D3DSURFACE_DESC d{};check(back->GetDesc(&d),"backbuffer description");
+      require(d.Width==width && d.Height==height && d.Format==D3DFMT_X8R8G8B8 && d.MultiSampleType==D3DMULTISAMPLE_NONE,"backbuffer identity");
+      check(device->CreateOffscreenPlainSurface(width,height,d.Format,D3DPOOL_SYSTEMMEM,copy.put(),nullptr),"readback surface");check(device->GetRenderTargetData(back.p,copy.p),"GetRenderTargetData");
+      std::vector<BYTE> actual(size_t(width)*height*4),expected(actual.size());D3DLOCKED_RECT lock{};check(copy->LockRect(&lock,nullptr,D3DLOCK_READONLY),"readback LockRect");
+      require(lock.pBits && lock.Pitch>=INT(width*4),"readback pitch");UINT mismatches=0;
+      for(UINT y=0;y<height;++y){const auto *rowBytes=static_cast<const BYTE *>(lock.pBits)+size_t(y)*lock.Pitch;std::memcpy(actual.data()+size_t(y)*width*4,rowBytes,width*4);
+         for(UINT x=0;x<width;++x){const DWORD wanted=x<left?0:color;for(UINT c=0;c<4;++c){const BYTE v=c==3?255:BYTE(wanted>>(c*8));expected[(size_t(y)*width+x)*4+c]=v;if(c<3)mismatches+=std::abs(int(rowBytes[x*4+c])-int(v))>1;}}}
+      check(copy->UnlockRect(),"readback UnlockRect");const std::string prefix=std::string(api)+"-"+name;save(prefix+".bgra",actual);save(prefix+".expected.bgra",expected);
+      require(row("pixels\t%s\t%ux%u\tcompare-mask=7\tmismatches=%u",prefix.c_str(),width,height,mismatches),"pixel journal");require(!mismatches,"ordinary-runtime pixel mismatch");++images;
+      require(row("enter\t%s\tPresent",api),"present journal");const HRESULT hr=ex?ex->PresentEx(nullptr,nullptr,nullptr,nullptr,0):device->Present(nullptr,nullptr,nullptr,nullptr);
+      require(row("present\t%s\t%08lx",api,(ULONG)hr),"present result journal");check(hr,"Present");require(hr==D3D_OK,"visible successful Present");window.pump();
+   }
+   void make_texture(){
+      check(device->CreateTexture(2,2,1,D3DUSAGE_DYNAMIC,D3DFMT_A8R8G8B8,D3DPOOL_DEFAULT,texture.put(),nullptr),"CreateTexture");
+      D3DLOCKED_RECT lock{};check(texture->LockRect(0,&lock,nullptr,D3DLOCK_DISCARD),"texture LockRect");const DWORD pixels[]{0xffff0000,0xff00ff00,0xff0000ff,0xffffff00};
+      require(lock.pBits && lock.Pitch>=8,"texture upload layout");
+      for(UINT y=0;y<2;++y)std::memcpy(static_cast<BYTE *>(lock.pBits)+size_t(y)*lock.Pitch,pixels+2*y,8);check(texture->UnlockRect(0),"texture UnlockRect");
+      check(device->SetSamplerState(0,D3DSAMP_MINFILTER,D3DTEXF_POINT),"MINFILTER");check(device->SetSamplerState(0,D3DSAMP_MAGFILTER,D3DTEXF_POINT),"MAGFILTER");check(device->SetSamplerState(0,D3DSAMP_MIPFILTER,D3DTEXF_NONE),"MIPFILTER");
+      check(device->SetSamplerState(0,D3DSAMP_ADDRESSU,D3DTADDRESS_CLAMP),"ADDRESSU");check(device->SetSamplerState(0,D3DSAMP_ADDRESSV,D3DTADDRESS_CLAMP),"ADDRESSV");
+   }
+   void programs(){
+      const DWORD vs[]{0xfffe0300,0x0200001f,0x80000000,0x900f0000,0x0200001f,0x80000000,0xe00f0000,0x02000001,0xe00f0000,0x90e40000,0xffff};
+      const DWORD ps[]{0xffff0300,0x02000001,0x800f0800,0xa0e40000,0xffff};
+      const DWORD tex[]{0xffff0300,0x0200001f,0x90000000,0xa00f0800,0x03000042,0x800f0000,0xa0e40001,0xa0e40800,0x02000001,0x800f0800,0x80e40000,0xffff};
+      check(device->CreateVertexShader(vs,vertexShader.put()),"CreateVertexShader3");check(device->CreatePixelShader(ps,colorShader.put()),"CreatePixelShader3");check(device->CreatePixelShader(tex,textureShader.put()),"CreateTextureShader3");
+      const D3DVERTEXELEMENT9 elements[]{{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},D3DDECL_END()};
+      check(device->CreateVertexDeclaration(elements,declaration.put()),"CreateVertexDeclaration");
+      check(device->SetVertexDeclaration(declaration.p),"SetVertexDeclaration");check(device->SetVertexShader(vertexShader.p),"SetVertexShader3");check(device->SetPixelShader(colorShader.p),"SetPixelShader3");check(device->SetTexture(0,nullptr),"shader no texture");
+      const float blue[]{0,0,1,1};check(device->SetPixelShaderConstantF(0,blue,1),"shader blue constant");
+   }
+   void run(){
+      D3DCAPS9 caps{};check(device->GetDeviceCaps(&caps),"GetDeviceCaps");require(caps.VertexShaderVersion>=D3DVS_VERSION(3,0) && caps.PixelShaderVersion>=D3DPS_VERSION(3,0) &&
+         (caps.DevCaps&D3DDEVCAPS_HWTRANSFORMANDLIGHT) && caps.MaxStreams>=16 && caps.MaxTextureBlendStages>=8 && caps.MaxUserClipPlanes>=6,"native SM3 hardware caps");
+      require(row("caps\t%s\tvs=%08lx\tps=%08lx\tstreams=%u\tstages=%lu\tclip=%lu",api,caps.VertexShaderVersion,caps.PixelShaderVersion,caps.MaxStreams,caps.MaxTextureBlendStages,caps.MaxUserClipPlanes),"caps journal");
+      fixed();paint("fixed-red",[&]{fixed_triangle(0xffff0000);});read("fixed-red",0xffff0000);
+      auto world=identity();world._41=.5f;check(device->SetTransform(D3DTS_WORLD,&world),"translated world");paint("world-shift",[&]{fixed_triangle(0xffff0000);});read("world-shift",0xffff0000,width/4);
+      fixed();D3DMATERIAL9 material{};material.Diffuse={0,1,0,1};check(device->SetMaterial(&material),"SetMaterial");D3DLIGHT9 light{};light.Type=D3DLIGHT_DIRECTIONAL;light.Diffuse={1,1,1,1};light.Direction={0,0,-1};
+      check(device->SetLight(0,&light),"SetLight");check(device->LightEnable(0,TRUE),"LightEnable");state(D3DRS_AMBIENT,0);state(D3DRS_COLORVERTEX,FALSE);state(D3DRS_LIGHTING,TRUE);
+      paint("lighting-green",[&]{fixed_triangle(0xffff0000);});read("lighting-green",0xff00ff00);
+      fixed();make_texture();check(device->SetTexture(0,texture.p),"texgen texture");stage(D3DTSS_COLORARG1,D3DTA_TEXTURE);stage(D3DTSS_ALPHAARG1,D3DTA_TEXTURE);
+      auto matrix=identity();matrix._31=.75f;matrix._32=.25f;check(device->SetTransform(D3DTS_TEXTURE0,&matrix),"texture matrix");stage(D3DTSS_TEXCOORDINDEX,D3DTSS_TCI_CAMERASPACENORMAL);stage(D3DTSS_TEXTURETRANSFORMFLAGS,D3DTTFF_COUNT2);
+      paint("texgen-matrix",[&]{fixed_triangle(0xffff0000);});read("texgen-matrix",0xff00ff00);
+      stage(D3DTSS_TEXCOORDINDEX,0);stage(D3DTSS_TEXTURETRANSFORMFLAGS,D3DTTFF_DISABLE);paint("texgen-passthrough",[&]{fixed_triangle(0xffff0000);});read("texgen-passthrough",0xff0000ff);
+      defaults();programs();paint("shader-blue",[&]{shader_triangle();});read("shader-blue",0xff0000ff);
+      check(device->CreateStateBlock(D3DSBT_ALL,block.put()),"CreateStateBlock");const float red[]{1,0,0,1};check(device->SetPixelShaderConstantF(0,red,1),"mutate shader constant");check(block->Apply(),"Apply state block");
+      paint("stateblock-blue",[&]{shader_triangle();});read("stateblock-blue",0xff0000ff);
+      const float plane[]{1,0,0,0};check(device->SetClipPlane(5,plane),"SetClipPlane5");state(D3DRS_CLIPPLANEENABLE,32);paint("clip-half",[&]{shader_triangle();});read("clip-half",0xff0000ff,width/2);
+      state(D3DRS_CLIPPLANEENABLE,0);paint("clip-disabled",[&]{shader_triangle();});read("clip-disabled",0xff0000ff);
+      if(ex){
+         check(device->SetTexture(0,texture.p),"persistent texture");check(device->SetPixelShader(textureShader.p),"texture shader");const float uv[]{.75f,.25f,0,1};check(device->SetPixelShaderConstantF(1,uv,1),"texture coordinates");
+         paint("texture-before-reset",[&]{shader_triangle();});read("texture-before-reset",0xff00ff00);
+         width=48;window.size(width,height);auto p=parameters();require(row("enter\t%s\tResetEx",api),"reset journal");check(ex->ResetEx(&p,nullptr),"ResetEx");viewport();
+         {Com<IDirect3DBaseTexture9> saved;check(device->GetTexture(0,saved.put()),"GetTexture after ResetEx");require(saved.p==static_cast<IDirect3DBaseTexture9 *>(texture.p),"ResetEx preserves texture binding");}
+         paint("texture-after-reset",[&]{shader_triangle();});read("texture-after-reset",0xff00ff00);
+         check(block->Apply(),"state block after ResetEx");viewport();paint("stateblock-after-reset",[&]{shader_triangle();});read("stateblock-after-reset",0xff0000ff);
+         check(ex->CheckDeviceState(window.hwnd),"CheckDeviceState");require(images==12,"complete Ex image matrix");
+      }else{
+         release_resources();width=48;window.size(width,height);auto p=parameters();require(row("enter\t%s\tReset",api),"reset journal");check(device->Reset(&p),"Reset");fixed();paint("reset-fixed",[&]{fixed_triangle(0xffff0000);});read("reset-fixed",0xffff0000);
+         check(device->TestCooperativeLevel(),"TestCooperativeLevel");require(images==10,"complete classic image matrix");
+      }
+   }
+   void release_resources(){check(device->SetTexture(0,nullptr),"unbind texture");check(device->SetPixelShader(nullptr),"unbind pixel shader");check(device->SetVertexShader(nullptr),"unbind vertex shader");block.reset();texture.reset();declaration.reset();textureShader.reset();colorShader.reset();vertexShader.reset();}
+   void close(){release_resources();const ULONG remaining=device.reset();ex=nullptr;require(row("closed\t%s\tdevice-references=%lu\timages=%u",api,remaining,images),"close journal");require(!remaining,"device released completely");}
+};
+static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,const wchar_t *expectedUmd,const wchar_t *expectedNvk){
+   const auto umd=utf8(expectedUmd),nvk=utf8(expectedNvk);const auto hash=[](const std::string &s){if(s.size()!=64)return false;for(char c:s)if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))return false;return true;};require(hash(umd)&&hash(nvk),"expected full lowercase SHA256 arguments");
+   using Create=IDirect3D9 *(WINAPI *)(UINT);using CreateEx=HRESULT(WINAPI *)(UINT,IDirect3D9Ex **);
+   const auto create=reinterpret_cast<Create>(reinterpret_cast<void *>(GetProcAddress(dll,"Direct3DCreate9")));
+   const auto createEx=reinterpret_cast<CreateEx>(reinterpret_cast<void *>(GetProcAddress(dll,"Direct3DCreate9Ex")));require(create&&createEx,"system factories");
+   Com<IDirect3D9> classic;classic.p=create(D3D_SDK_VERSION);require(classic.p!=nullptr,"system classic factory");Com<IDirect3D9Ex> extended;check(createEx(D3D_SDK_VERSION,extended.put()),"system Ex factory");
+   UINT adapter=UINT_MAX,matches=0;for(UINT i=0;i<extended->GetAdapterCount();++i){LUID id{};check(extended->GetAdapterLUID(i,&id),"GetAdapterLUID");if(luid(id)==native){adapter=i;++matches;}}
+   require(matches==1,"one native runtime adapter");D3DADAPTER_IDENTIFIER9 expected{};check(extended->GetAdapterIdentifier(adapter,0,&expected),"native adapter identity");require(expected.VendorId==0x10de,"NVIDIA native adapter");
+   UINT classicAdapter=UINT_MAX;matches=0;for(UINT i=0;i<classic->GetAdapterCount();++i){D3DADAPTER_IDENTIFIER9 id{};check(classic->GetAdapterIdentifier(i,0,&id),"classic adapter identity");if(id.VendorId==expected.VendorId && id.DeviceId==expected.DeviceId && !std::strcmp(id.DeviceName,expected.DeviceName)){classicAdapter=i;++matches;}}
+   require(matches==1,"classic adapter matches native Ex LUID");Window window;UINT total=0;
+   for(bool isEx:{false,true}){
+      window.size(32,32);Scene scene(window,directory,isEx);auto p=scene.parameters();require(row("enter\t%s\tCreateDevice-HWVP",scene.api),"create journal");
+      constexpr DWORD flags=D3DCREATE_HARDWARE_VERTEXPROCESSING|D3DCREATE_FPU_PRESERVE;
+      if(isEx){IDirect3DDevice9Ex *created=nullptr;check(extended->CreateDeviceEx(adapter,D3DDEVTYPE_HAL,window.hwnd,flags,&p,nullptr,&created),"CreateDeviceEx HWVP");scene.ex=created;scene.device.p=created;}
+      else check(classic->CreateDevice(classicAdapter,D3DDEVTYPE_HAL,window.hwnd,flags,&p,scene.device.put()),"CreateDevice HWVP");
+      loaded_modules(scene.api,dll,umd,nvk);scene.run();loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
+   }
+   require(total==22,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
+}
+} // namespace legacy9_runtime
