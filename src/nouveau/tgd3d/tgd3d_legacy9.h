@@ -81,7 +81,7 @@ HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);
 HRESULT APIENTRY texture_blt(HANDLE handle, const D3DDDIARG_TEXBLT1 *args);
 HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args);
 HRESULT prepare_texture(Surface *surface);
-HRESULT prepare_vertex_buffer(Surface *buffer);
+HRESULT prepare_buffer(Surface *buffer);
 void install_resource_functions(D3DDDI_DEVICEFUNCS *table);
 HRESULT lock_texture(Surface *texture, D3DDDIARG_LOCK *args);
 HRESULT unlock_texture(Surface *texture, const D3DDDIARG_UNLOCK *args);

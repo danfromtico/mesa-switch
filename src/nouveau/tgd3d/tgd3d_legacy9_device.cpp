@@ -69,7 +69,7 @@ HRESULT finish_surface(std::unique_ptr<Surface> &res, HANDLE &output)
 }
 
 // Keep the CPU store for Lock/Unlock, software transformation and UP/indexed
-// snapshots. Native non-indexed draws lazily create a reusable common GPU buffer.
+// snapshots. Native draws lazily create reusable common GPU vertex/index buffers.
 HRESULT create_buffer(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable)
 {
    const auto &desc = args->pSurfList[0];
@@ -626,9 +626,10 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    return dev->error;
 }
 
-HRESULT tgd3d::legacy9::prepare_vertex_buffer(Surface *buffer)
+HRESULT tgd3d::legacy9::prepare_buffer(Surface *buffer)
 {
-   if (!buffer || !buffer->isBuffer() || buffer->indexSize || buffer->external || buffer->locked)
+   if (!buffer || !buffer->isBuffer() || buffer->external || buffer->locked ||
+       (buffer->indexSize && buffer->indexSize != 2 && buffer->indexSize != 4))
       return D3DERR_INVALIDCALL;
    auto *dev = buffer->owner;
    if (FAILED(dev->error)) return dev->error;
@@ -639,7 +640,7 @@ HRESULT tgd3d::legacy9::prepare_vertex_buffer(Surface *buffer)
       D3D10DDIARG_CREATERESOURCE desc{};
       desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
       desc.Usage = D3D10_DDI_USAGE_DEFAULT;
-      desc.BindFlags = D3D10_DDI_BIND_VERTEX_BUFFER;
+      desc.BindFlags = buffer->indexSize ? D3D10_DDI_BIND_INDEX_BUFFER : D3D10_DDI_BIND_VERTEX_BUFFER;
       desc.pMipInfoList = &mip;
       desc.pInitialDataUP = &initial;
       desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;

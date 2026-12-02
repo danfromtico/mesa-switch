@@ -305,14 +305,27 @@ static HRESULT APIENTRY set_stream(HANDLE handle, const D3DDDIARG_SETSTREAMSOURC
    return S_OK;
 }
 
+// The caller holds the DDI scope. Compare handles before any dereference.
+static Surface *registered_draw_resource(LegacyDevice *dev, HANDLE handle)
+{
+   if (!handle) return nullptr;
+   // DestroyResource clears both references under this same scope. Rebinding
+   // a current buffer (including only changing its offset) needs no list scan.
+   if (handle == dev->vertexStream) return dev->vertexStream;
+   if (handle == dev->indexStream) return dev->indexStream;
+   for (auto *surface = dev->surfaces; surface; surface = surface->next)
+      if (surface == handle) return surface;
+   return nullptr;
+}
+
 static HRESULT APIENTRY set_buffer_stream(HANDLE handle, const D3DDDIARG_SETSTREAMSOURCE *args)
 {
    if (!handle || !args) return E_INVALIDARG;
    if (args->Stream || args->Stride > max_stream_stride) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(handle);
    DeviceDdiScope scope(dev->slot.state);
-   auto *buffer = static_cast<Surface *>(args->hVertexBuffer);
-   if (buffer && (buffer->owner != dev || !buffer->isBuffer() || buffer->indexSize || args->Offset > buffer->width))
+   auto *buffer = registered_draw_resource(dev, args->hVertexBuffer);
+   if (args->hVertexBuffer && (!buffer || !buffer->isBuffer() || buffer->indexSize || args->Offset > buffer->width))
       return E_INVALIDARG;
    auto *s = draw_state(dev);
    if (!s) return E_OUTOFMEMORY;
@@ -328,8 +341,9 @@ static HRESULT APIENTRY set_indices(HANDLE handle, const D3DDDIARG_SETINDICES *a
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args)
       return E_INVALIDARG;
-   auto *buffer = static_cast<Surface *>(args->hIndexBuffer);
-   if (buffer && (buffer->owner != dev || !buffer->indexSize || buffer->indexSize != args->Stride))
+   DeviceDdiScope scope(dev->slot.state);
+   auto *buffer = registered_draw_resource(dev, args->hIndexBuffer);
+   if (args->hIndexBuffer && (!buffer || !buffer->isBuffer() || !buffer->indexSize || buffer->indexSize != args->Stride))
       return E_INVALIDARG;
    auto *s = draw_state(dev);
    if (!s)
@@ -345,6 +359,7 @@ static HRESULT APIENTRY set_indices_um(HANDLE handle, UINT size, const void *ind
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || (indices && size != 2 && size != 4))
       return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
@@ -774,6 +789,7 @@ struct IndexSpan {
    uint64_t start;
    uint64_t bytes;
    UINT size, minimum, vertices;
+   Surface *buffer = nullptr; // Only owned resource indices can reuse GPU storage.
 };
 
 static bool valid_span(const BYTE *data, uint64_t bytes, uint64_t start, uint64_t length)
@@ -787,7 +803,7 @@ static bool valid_span(const BYTE *data, uint64_t bytes, uint64_t start, uint64_
 static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitives, int64_t offset,
                     const IndexSpan *indices = nullptr)
 {
-   DeviceDdiScope scope(dev->slot.state);
+   // The caller holds the DDI scope across bound-buffer lookup and this draw.
    if (!primitives)
       return S_OK;
    const UINT shaderMask = programmable_shader_mask(dev);
@@ -834,6 +850,28 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (offset < 0 || !valid_span(source, bytes, uint64_t(offset), span))
       return E_INVALIDARG;
    source += size_t(offset);
+   Surface *buffer = dev->vertexStream;
+   Surface *indexBuffer = indices ? indices->buffer : nullptr;
+   const uint64_t residentOffset = uint64_t(s->streamOffset) + uint64_t(offset);
+   const bool residentVertices = programmable && buffer && !buffer->external && !buffer->locked &&
+      resident_vertex_range(buffer->width, s->stride, residentOffset);
+   bool residentIndexed = residentVertices && indices && indexBuffer && !indexBuffer->external && !indexBuffer->locked &&
+      indexBuffer->indexSize == indices->size && resident_index_range(indexBuffer->width, indices->size, indices->start);
+   if (residentIndexed) {
+      // Owned, unlocked indices cannot change under this DDI scope. Validate
+      // every value before GPU allocation/upload; no CPU vertex expansion.
+      const BYTE *values = indices->data + size_t(indices->start);
+      bool stripCut = false;
+      for (UINT i = 0; i < count; ++i) {
+         UINT value = 0;
+         std::memcpy(&value, values + size_t(i) * indices->size, indices->size);
+         if (!index_in_range(value, minimum, verticesInRange)) return E_INVALIDARG;
+         stripCut |= primitive == D3DPT_TRIANGLESTRIP && index_strip_cut(value, indices->size);
+      }
+      // D3D9 has no strip cut; preserve its ordinary 0xffff vertex by snapshot.
+      residentIndexed = !stripCut;
+   }
+   const bool resident = residentVertices && (!indices || residentIndexed);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    const bool textured = !programmable && dev->sampled[0] && s->stage.color[0] != D3DTOP_DISABLE;
@@ -853,12 +891,9 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const auto h = dev->handle();
    D3D10DDI_HRESOURCE vertices{};
    UINT stride = uploadStride, start = 0;
-   Surface *buffer = dev->vertexStream;
-   const uint64_t residentOffset = uint64_t(s->streamOffset) + uint64_t(offset);
-   const bool resident = programmable && !indices && buffer && !buffer->external && !buffer->locked &&
-      resident_vertex_range(buffer->width, s->stride, residentOffset);
    if (resident) {
-      hr = prepare_vertex_buffer(buffer);
+      hr = prepare_buffer(buffer);
+      if (SUCCEEDED(hr) && residentIndexed) hr = prepare_buffer(indexBuffer);
       if (FAILED(hr)) return hr;
       vertices = buffer->resource();
       stride = s->stride;
@@ -881,7 +916,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
          if (indices) {
             UINT value = 0;
             std::memcpy(&value, indexBytes + size_t(i) * indices->size, indices->size);
-            if (value < minimum || value - minimum >= verticesInRange) {
+            if (!index_in_range(value, minimum, verticesInRange)) {
                valid = false;
                break;
             }
@@ -901,6 +936,10 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    }
    table.pfnIaSetInputLayout(h, {layout});
    table.pfnIaSetVertexBuffers(h, 0, 1, &vertices, &stride, &start);
+   if (residentIndexed || dev->slot.state->indexBuffer)
+      table.pfnIaSetIndexBuffer(h, residentIndexed ? indexBuffer->resource() : D3D10DDI_HRESOURCE{},
+         residentIndexed && indices->size == 4 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT,
+         residentIndexed ? UINT(indices->start) : 0);
    table.pfnIaSetTopology(h, primitive == D3DPT_TRIANGLELIST ? D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST
                                                             : D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
    const auto &v = s->viewport;
@@ -927,7 +966,13 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    table.pfnSetRasterizerState(h, {raster});
    table.pfnSetDepthStencilState(h, {&s->depth}, 0);
    table.pfnSetBlendState(h, {&s->blend}, s->blendConstant, UINT_MAX);
-   table.pfnDraw(h, count, 0);
+   if (residentIndexed) {
+      // VB starts at BaseVertex + MinIndex (already span-checked). Subtract
+      // MinIndex in the GPU fetch, preserving signed API base and raw indices.
+      table.pfnDrawIndexed(h, count, 0, -INT(minimum));
+   } else {
+      table.pfnDraw(h, count, 0);
+   }
    dev->target->shadowCurrent = false;
    return dev->error;
 }
@@ -937,6 +982,7 @@ static HRESULT APIENTRY draw_primitive(HANDLE handle, const D3DDDIARG_DRAWPRIMIT
    if (!handle || !args)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
    int64_t offset = dev->draw ? int64_t(args->VStart) * dev->draw->stride : 0;
    return draw(dev, args->PrimitiveType, args->PrimitiveCount, offset);
 }
@@ -945,19 +991,22 @@ static HRESULT APIENTRY draw_primitive2(HANDLE handle, const D3DDDIARG_DRAWPRIMI
 {
    if (!handle || !args)
       return E_INVALIDARG;
-   return draw(static_cast<LegacyDevice *>(handle), args->PrimitiveType, args->PrimitiveCount, args->FirstVertexOffset);
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
+   return draw(dev, args->PrimitiveType, args->PrimitiveCount, args->FirstVertexOffset);
 }
 
 static HRESULT APIENTRY draw_indexed(HANDLE handle, const D3DDDIARG_DRAWINDEXEDPRIMITIVE *args)
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
    const DrawState *s = dev->draw;
    if (!s || (!dev->indexStream && !s->userIndices)) return D3DERR_INVALIDCALL;
    Surface *buffer = dev->indexStream;
    if (buffer && buffer->locked && !buffer->allowLockedDraw) return D3DERR_INVALIDCALL;
    IndexSpan indices{buffer ? buffer->bufferData() : s->userIndices, uint64_t(args->StartIndex) * s->indexSize,
-                     buffer ? buffer->width : UINT64_MAX, s->indexSize, args->MinIndex, args->NumVertices};
+                     buffer ? buffer->width : UINT64_MAX, s->indexSize, args->MinIndex, args->NumVertices, buffer};
    return draw(dev, args->PrimitiveType, args->PrimitiveCount, int64_t(args->BaseVertexIndex) * s->stride, &indices);
 }
 
@@ -965,9 +1014,11 @@ static HRESULT APIENTRY draw_indexed2(HANDLE handle, const D3DDDIARG_DRAWINDEXED
                                       UINT size, const void *data, const UINT *)
 {
    if (!handle || !args) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(handle);
+   DeviceDdiScope scope(dev->slot.state);
    IndexSpan indices{static_cast<const BYTE *>(data), args->StartIndexOffset, UINT64_MAX,
                      size, args->MinIndex, args->NumVertices};
-   return draw(static_cast<LegacyDevice *>(handle), args->PrimitiveType, args->PrimitiveCount,
+   return draw(dev, args->PrimitiveType, args->PrimitiveCount,
                args->BaseVertexOffset, &indices);
 }
 

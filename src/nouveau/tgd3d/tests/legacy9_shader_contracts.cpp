@@ -381,6 +381,19 @@ void buffer_controls() {
    require(!resident_vertex_range(256, 12, 256) && !resident_vertex_range(256, 12, UINT64_MAX), "resident offset bounds");
    require(!resident_vertex_range(256, 2052, 0) && !resident_vertex_range(256, 14, 0), "wide/unaligned strides retain snapshot");
    require(!resident_vertex_range(256, 12, 1), "unaligned binding retains snapshot");
+   require(resident_index_range(10, 2, 4) && resident_index_range(20, 4, 8), "16/32-bit index byte offsets");
+   require(!resident_index_range(10, 2, 3) && !resident_index_range(20, 4, 6), "unaligned index snapshots");
+   require(!resident_index_range(0, 2, 0) && !resident_index_range(UINT32_MAX, 2, 0), "index signed-box size bounds");
+   require(!resident_index_range(10, 2, 10) && !resident_index_range(10, 2, UINT64_MAX), "index offset bounds");
+   require(!resident_index_range(10, 0, 0) && !resident_index_range(10, 3, 0), "invalid index size never divides");
+   require(index_strip_cut(UINT16_MAX, 2) && !index_strip_cut(UINT16_MAX, 4) && index_strip_cut(UINT32_MAX, 4),
+      "D3D10 strip-cut values must not silently change D3D9 topology");
+   for (uint32_t minimum : {0u, 1u, 65535u})
+      for (uint32_t vertices : {0u, 1u, 2u, 65536u})
+         for (uint32_t value : {0u, 1u, 65534u, 65535u, UINT32_MAX}) {
+            const bool reference = uint64_t(value) >= minimum && uint64_t(value) < uint64_t(minimum) + vertices;
+            require(index_in_range(value, minimum, vertices) == reference, "index subtraction bounds match wide reference");
+         }
 }
 
 void sampler_controls() {

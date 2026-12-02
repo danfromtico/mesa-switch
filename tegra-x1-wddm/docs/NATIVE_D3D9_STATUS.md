@@ -267,7 +267,8 @@ shader/input-layout and viewport/scissor validation remains in place.
   drawing and fixed-function conversion keep per-call snapshots. Source strides
   over 2048, non-four-byte-aligned strides/offsets and sizes outside signed DDI
   update boxes also keep the prefix-copy path. Those cases are not rejected or
-  incorrectly cached. True indexed GPU reuse is still a separate next step.
+  incorrectly cached. True indexed GPU reuse was the separate next step,
+  implemented for the eligible owned-buffer route in the seventh increment below.
 
 The [optimized receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v14/manifest.json)
 and [full-compiler ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v14-asan/manifest.json)
@@ -280,6 +281,54 @@ writes, allocation/upload retry, locked/external/large-stride/indexed snapshots
 and destruction while bound. Their counting assertions are cross-built only,
 not Windows-executed work measurements. GPU snapshots, pixels, ordinary runtime,
 games and FPS still require actual acceptance; no hardware or speedup is claimed.
+
+## Local seventh implementation: native resident indexed draws
+
+Eligible native VS+PS stream-zero draws now use actual common `DrawIndexed`
+with resident 16/32-bit IBs as well as the preceding resident VB path. They no
+longer expand indices into a CPU vertex list or map/discard/copy the resulting
+transient vertex data every draw. The [draw path](../../src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp)
+still checks each referenced index against MinIndex/NumVertices on every draw;
+this is not an unchecked/no-scan optimization or an FPS claim.
+
+- The same [buffer uploader](../../src/nouveau/tgd3d/tgd3d_legacy9_device.cpp)
+  selects the immutable resource's vertex/index bind flag. IB writes use the
+  existing Lock/Unlock/BufBlt/UP dirty tracking and retry rules. First use copies
+  the full owned IB; unchanged draws upload neither VB nor IB. In-flight updates
+  and destruction still use the shared slice-renaming/last-use retirement path.
+- Original index bytes are not rewritten. Bind the IB at the validated StartIndex
+  byte offset, bind the VB at `streamOffset + (BaseVertexIndex + MinIndex) * stride`,
+  then issue `DrawIndexed(count, 0, -MinIndex)`. This preserves negative API bases,
+  raw index values, original stride and bounds. A single DDI scope now covers
+  bound-resource lookup through dispatch, and index setters use that same scope.
+  VB/IB setters resolve non-null handles against the device resource registry
+  before dereferencing them; foreign/stale handles fail without changing bindings.
+  Current bindings have a pointer fast path (destruction clears both references
+  under the same scope); unchanged rebinds and draws do not scan the registry.
+- The common D3D10 backend enables strip restart. D3D9 does not: a strip containing
+  the corresponding cut value (currently valid 16-bit `0xffff`) deliberately
+  retains the old expanded snapshot instead of dropping primitives. The value
+  remains an ordinary GPU index in triangle lists. UP/borrowed indices, active
+  locks, external stores and incompatible VB/IB layouts retain per-call snapshots;
+  switching to those paths or non-indexed draws unbinds the common IB. No new
+  rejection is introduced for these previously supported cases.
+- No new shader variants, compiler changes, shader ABI or backend renderer are
+  introduced. Shared IA setters still mark binding state dirty; this patch does
+  not claim shared IA-state dedup or fewer GPU binding commands. Removed work is
+  CPU vertex expansion/transport and unchanged-resource upload, not the required
+  index bounds scan or first-use allocation/copy.
+
+The [optimized host receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v15/manifest.json)
+and [full-compiler ASan/UBSan receipt](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/host-v15-asan/manifest.json)
+each pass 31 SPIR-V programs and 69,029 CPU assertions, adding 66 actual index
+range/alignment/strip-cut helper checks. [Native DDI controls](../../src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp)
+exercise raw indexed fetches through captured common bindings, negative base,
+nonzero IB offset, 16/32-bit switching, warm no-map/no-upload reuse, allocation and
+upload retry, index writes/bounds, list versus strip `0xffff`, locked/external/UP
+snapshots, indexed/non-indexed transitions, bound VB/IB destruction and
+foreign/stale-handle rejection without state mutation. These DDI
+controls are cross-built only, not Windows-executed. Actual GPU snapshots/pixels,
+ordinary runtime/game/FPS acceptance and the remaining full Q35 scope stay open.
 
 ## Validation boundaries
 
@@ -339,7 +388,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D samplers exist; 31 portable compiler fixtures pass. Further dimensions/states, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible non-indexed VBs now use resident GPU storage and dirty upload reuse. UP/fixed-function/incompatible inputs and 16/32-bit indices keep CPU-expanded triangle list/strip snapshots. True GPU-indexed reuse, five formats, implicit VS1/missing-input defaults, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
+| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Five formats, implicit VS1/missing-input defaults, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
 | Resources/formats | A8/X8 2D textures/mips, buffers and basic lock/upload paths exist. Other required formats, cube/volume, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
@@ -349,9 +398,9 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next independent work-saving implementation is true native GPU-indexed
-reuse instead of CPU vertex expansion. Remaining texture dimensions/sampler
-states, mixed-stage native draws, complete input/default/stream handling,
-instructions, fixed-function and resource/state requirements stay mandatory. Device
+The next capability implementation is native cube texture resource/sampling
+wiring, followed by volume and remaining sampler states rather than stopping
+at the existing static 2D route. Mixed-stage draws, complete input/default/stream
+handling, instructions, fixed-function and resource/state requirements stay mandatory. Device
 access requires new explicit authorization for this chat; local implementation
 is not blocked by that restriction.

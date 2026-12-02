@@ -25,4 +25,18 @@ constexpr bool resident_vertex_range(uint32_t bytes, uint32_t stride, uint64_t o
           stride <= 2048 && !(stride & 3);
 }
 
+constexpr bool resident_index_range(uint32_t bytes, uint32_t size, uint64_t offset) {
+   return bytes && bytes <= INT32_MAX && offset < bytes &&
+          (size == 2 || size == 4) && offset % size == 0;
+}
+
+constexpr bool index_in_range(uint32_t value, uint32_t minimum, uint32_t vertices) {
+   return value >= minimum && value - minimum < vertices;
+}
+
+// The shared D3D10 backend enables strip restart; D3D9 treats this as a vertex.
+constexpr bool index_strip_cut(uint32_t value, uint32_t size) {
+   return size == 2 ? value == UINT16_MAX : value == UINT32_MAX;
+}
+
 } // namespace tgd3d::legacy9

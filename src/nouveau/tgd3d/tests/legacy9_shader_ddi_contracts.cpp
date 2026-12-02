@@ -75,6 +75,10 @@ struct NativeIo {
    uint64_t bufferUploadBytes = 0;
    std::vector<std::pair<UINT, UINT>> bufferBoxes;
    bool failBufferCreate = false, failBufferUpload = false;
+   UINT indexedDraws = 0, indexCreates = 0, indexDestroys = 0, indexUpdates = 0;
+   UINT expectedIndexSize = 2, expectedIndexOffset = 0;
+   INT expectedIndexBase = 0;
+   bool failIndexCreate = false, failIndexUpload = false;
    D3D10_DDI_SAMPLER_DESC lastSampler{};
    std::unordered_map<Sampler *, D3D10_DDI_SAMPLER_DESC> samplerDescriptions;
    bool failConstantMap = false, failSamplerCreate = false, failTextureUpload = false;
@@ -97,6 +101,43 @@ void APIENTRY cpu_map(D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE handle, UINT subresou
    out->pData = nativeIo->memory.at(r).data();
 }
 
+void cpu_draw(D3D10DDI_HDEVICE h, UINT count, UINT start, INT base, bool indexed)
+{
+   auto *d = D(h);
+   CHECK(count == 3 && !start && d->inputLayout && d->inputLayout->count == 1);
+   CHECK(d->inputLayout->elements[0].Format == DXGI_FORMAT_R32G32B32_FLOAT && d->inputLayout->registerMask == 1);
+   CHECK(d->stage[STAGE_VS].shader && d->stage[STAGE_PS].shader && d->stage[STAGE_VS].shader->legacy);
+   const auto &source = d->stage[STAGE_VS].shader->legacy;
+   CHECK(source->identity().size() == 20 + source->code().size() * 4);
+   CHECK(d->viewports[0].TopLeftX == 0.5f && d->viewports[0].TopLeftY == 0.5f);
+   CHECK(d->rasterizer && d->rasterizer->desc.ScissorEnable);
+   const auto &vb = d->vb[0];
+   CHECK(vb.stride == nativeIo->expectedStride && vb.offset == nativeIo->expectedOffset && nativeIo->memory.count(vb.buffer));
+   const auto &bytes = nativeIo->memory.at(vb.buffer);
+   if (indexed) {
+      CHECK(d->indexBuffer && nativeIo->memory.count(d->indexBuffer));
+      CHECK(d->indexOffset == nativeIo->expectedIndexOffset && base == nativeIo->expectedIndexBase);
+      CHECK(d->indexFormat == (nativeIo->expectedIndexSize == 2 ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT));
+   } else CHECK(!d->indexBuffer);
+   for (UINT i = 0; i < 3; ++i) {
+      int64_t vertex = i;
+      if (indexed) {
+         const auto &indices = nativeIo->memory.at(d->indexBuffer);
+         const size_t at = d->indexOffset + size_t(start + i) * nativeIo->expectedIndexSize;
+         CHECK(at + nativeIo->expectedIndexSize <= indices.size());
+         UINT value = 0;
+         std::memcpy(&value, indices.data() + at, nativeIo->expectedIndexSize);
+         vertex = int64_t(value) + base;
+         CHECK(vertex >= 0);
+      }
+      const uint64_t offset = vb.offset + uint64_t(vertex) * vb.stride + d->inputLayout->elements[0].AlignedByteOffset;
+      CHECK(offset + 12 <= bytes.size());
+      CHECK(!std::memcmp(bytes.data() + size_t(offset), nativeIo->expected.data() + 3 * i, 12));
+   }
+   ++nativeIo->draws;
+   if (indexed) ++nativeIo->indexedDraws;
+}
+
 struct NativeFixture : Fixture {
    NativeIo io;
    Surface target{};
@@ -115,9 +156,10 @@ struct NativeFixture : Fixture {
          CHECK(desc->Usage == D3D10_DDI_USAGE_DYNAMIC || desc->Usage == D3D10_DDI_USAGE_DEFAULT);
          if (desc->Usage == D3D10_DDI_USAGE_DEFAULT) {
             ++nativeIo->residentCreateAttempts;
-            CHECK(desc->BindFlags == D3D10_DDI_BIND_VERTEX_BUFFER && !desc->MapFlags && desc->pInitialDataUP);
-            if (nativeIo->failBufferCreate) {
-               nativeIo->failBufferCreate = false;
+            CHECK((desc->BindFlags == D3D10_DDI_BIND_VERTEX_BUFFER || desc->BindFlags == D3D10_DDI_BIND_INDEX_BUFFER) &&
+               !desc->MapFlags && desc->pInitialDataUP);
+            if (nativeIo->failBufferCreate || (desc->BindFlags == D3D10_DDI_BIND_INDEX_BUFFER && nativeIo->failIndexCreate)) {
+               nativeIo->failBufferCreate = nativeIo->failIndexCreate = false;
                nativeIo->owner->error = E_OUTOFMEMORY;
                return;
             }
@@ -129,12 +171,13 @@ struct NativeFixture : Fixture {
          r->dim = desc->ResourceDimension;
          r->kind = ResKind::Buffer;
          r->size = r->width = desc->pMipInfoList[0].TexelWidth;
-         CHECK(r->bind == D3D10_DDI_BIND_CONSTANT_BUFFER || r->bind == D3D10_DDI_BIND_VERTEX_BUFFER);
+         CHECK(r->bind == D3D10_DDI_BIND_CONSTANT_BUFFER || r->bind == D3D10_DDI_BIND_VERTEX_BUFFER || r->bind == D3D10_DDI_BIND_INDEX_BUFFER);
          CHECK(nativeIo->memory.emplace(r, std::vector<BYTE>(r->width)).second);
          if (desc->pInitialDataUP) {
             std::memcpy(nativeIo->memory.at(r).data(), desc->pInitialDataUP->pSysMem, r->width);
             nativeIo->bufferUploadBytes += r->width;
             ++nativeIo->residentCreates;
+            if (r->bind == D3D10_DDI_BIND_INDEX_BUFFER) ++nativeIo->indexCreates;
          }
       };
       legacy.graphics.pfnDestroyResource = [](D3D10DDI_HDEVICE d, D3D10DDI_HRESOURCE h) APIENTRY {
@@ -146,6 +189,8 @@ struct NativeFixture : Fixture {
             for (UINT i = 0; i < D3D_CB_SLOTS; ++i)
                if (stage.cb[i] == r) { stage.cb[i] = nullptr; stage.cbDirty |= 1u << i; }
          for (auto &vb : dev->vb) if (vb.buffer == r) vb.buffer = nullptr;
+         if (dev->indexBuffer == r) dev->indexBuffer = nullptr;
+         if (r->bind == D3D10_DDI_BIND_INDEX_BUFFER) ++nativeIo->indexDestroys;
          r->~Resource();
       };
       install_resource_functions(&table);
@@ -189,18 +234,19 @@ struct NativeFixture : Fixture {
             const D3D10_DDI_BOX *box, const void *data, UINT pitch, UINT) APIENTRY {
          const auto *r = static_cast<Resource *>(h.pDrvPrivate);
          if (r->dim == D3D10DDIRESOURCE_BUFFER) {
-            CHECK(r->usage == D3D10_DDI_USAGE_DEFAULT && r->bind == D3D10_DDI_BIND_VERTEX_BUFFER);
+            CHECK(r->usage == D3D10_DDI_USAGE_DEFAULT && (r->bind == D3D10_DDI_BIND_VERTEX_BUFFER || r->bind == D3D10_DDI_BIND_INDEX_BUFFER));
             CHECK(!subresource && box && data && box->left >= 0 && box->right <= LONG(r->width));
             CHECK(!box->top && !box->front && box->bottom == 1 && box->back == 1 && pitch == UINT(box->right - box->left));
             ++nativeIo->bufferUpdateAttempts;
-            if (nativeIo->failBufferUpload) {
-               nativeIo->failBufferUpload = false;
+            if (nativeIo->failBufferUpload || (r->bind == D3D10_DDI_BIND_INDEX_BUFFER && nativeIo->failIndexUpload)) {
+               nativeIo->failBufferUpload = nativeIo->failIndexUpload = false;
                nativeIo->owner->error = E_OUTOFMEMORY;
                return;
             }
             std::memcpy(nativeIo->memory.at(const_cast<Resource *>(r)).data() + box->left, data, pitch);
             nativeIo->bufferBoxes.emplace_back(box->left, box->right);
             ++nativeIo->bufferUpdates;
+            if (r->bind == D3D10_DDI_BIND_INDEX_BUFFER) ++nativeIo->indexUpdates;
             nativeIo->bufferUploadBytes += pitch;
             return;
          }
@@ -215,48 +261,222 @@ struct NativeFixture : Fixture {
          CHECK(*static_cast<const BYTE *>(data) == 0x5a);
       };
       legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT start) APIENTRY {
-         auto *d = D(h);
-         CHECK(count == 3 && !start && d->inputLayout && d->inputLayout->count == 1);
-         CHECK(d->inputLayout->elements[0].Format == DXGI_FORMAT_R32G32B32_FLOAT && d->inputLayout->registerMask == 1);
-         CHECK(d->stage[STAGE_VS].shader && d->stage[STAGE_PS].shader && d->stage[STAGE_VS].shader->legacy);
-         const auto &source = d->stage[STAGE_VS].shader->legacy;
-         CHECK(source->identity().size() == 20 + source->code().size() * 4); // No viewport shader variant/private CBV.
-         CHECK(d->viewports[0].TopLeftX == 0.5f && d->viewports[0].TopLeftY == 0.5f);
-         CHECK(d->rasterizer && d->rasterizer->desc.ScissorEnable);
-         const auto &vb = d->vb[0];
-         CHECK(vb.stride == nativeIo->expectedStride && vb.offset == nativeIo->expectedOffset && nativeIo->memory.count(vb.buffer));
-         const auto &bytes = nativeIo->memory.at(vb.buffer);
-         for (UINT i = 0; i < 3; ++i) {
-            const size_t offset = vb.offset + size_t(i) * vb.stride + d->inputLayout->elements[0].AlignedByteOffset;
-            CHECK(offset + 12 <= bytes.size());
-            CHECK(!std::memcmp(bytes.data() + offset, nativeIo->expected.data() + 3 * i, 12));
-         }
-         ++nativeIo->draws;
+         cpu_draw(h, count, start, 0, false);
+      };
+      legacy.graphics.pfnDrawIndexed = [](D3D10DDI_HDEVICE h, UINT count, UINT start, INT base) APIENTRY {
+         cpu_draw(h, count, start, base, true);
       };
    }
    ~NativeFixture() {
       destroy_shader_state(&legacy);
       destroy_draw_state(&legacy);
       while (legacy.surfaces) CHECK(table.pfnDestroyResource(&legacy, legacy.surfaces) == S_OK);
-      CHECK(io.memory.empty() && io.samplerDescriptions.empty() && io.samplerCreates == io.samplerDestroys && io.residentCreates == io.residentDestroys);
+      CHECK(io.memory.empty() && io.samplerDescriptions.empty() && io.samplerCreates == io.samplerDestroys && io.residentCreates == io.residentDestroys && io.indexCreates == io.indexDestroys);
       nativeIo = nullptr;
    }
 };
 
-Surface *native_buffer(NativeFixture &f, const void *bytes, UINT size, bool external = false)
+Surface *native_buffer(NativeFixture &f, const void *bytes, UINT size, bool external = false, UINT indexSize = 0)
 {
    D3DDDI_SURFACEINFO info{};
    info.Width = size;
    info.Height = info.Depth = 1;
    info.pSysMem = bytes;
    D3DDDIARG_CREATERESOURCE2 desc{};
-   desc.Format = D3DDDIFMT_VERTEXDATA;
+   desc.Format = indexSize == 2 ? D3DDDIFMT_INDEX16 : indexSize == 4 ? D3DDDIFMT_INDEX32 : D3DDDIFMT_VERTEXDATA;
    desc.Pool = external ? D3DDDIPOOL_SYSTEMMEM : D3DDDIPOOL_VIDEOMEMORY;
    desc.pSurfList = &info;
    desc.SurfCount = desc.MipLevels = 1;
-   desc.Flags.VertexBuffer = desc.Flags.MightDrawFromLocked = 1;
+   desc.Flags.VertexBuffer = !indexSize;
+   desc.Flags.IndexBuffer = indexSize != 0;
+   desc.Flags.MightDrawFromLocked = 1;
    CHECK(!f.table.pfnCreateResource && f.table.pfnCreateResource2(&f.legacy, &desc) == S_OK);
    return static_cast<Surface *>(desc.hResource);
+}
+
+void native_index_residency()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   auto &io = f.io;
+   HANDLE device = &f.legacy;
+   const UINT vs[]{0xfffe0200, 0x0200001f, 0x80000000, 0x900f0000,
+      0x03000005, 0xc00f0000, 0x90e40000, 0xa0e40000, 0xffff};
+   const UINT ps[]{0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   const D3DDDIVERTEXELEMENT element{0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
+   decl.NumVertexElements = 1;
+   CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK && t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   const std::array<FLOAT, 9> ordered{-1, -1, 0.5f, 1, -1, 0.5f, 0, 1, 0.5f};
+   const std::array<FLOAT, 9> thirdFirstSecond{ordered[6], ordered[7], ordered[8], ordered[0], ordered[1], ordered[2], ordered[3], ordered[4], ordered[5]};
+   const std::array<FLOAT, 9> secondThirdFirst{ordered[3], ordered[4], ordered[5], ordered[6], ordered[7], ordered[8], ordered[0], ordered[1], ordered[2]};
+   std::array<BYTE, 128> vertices{};
+   for (UINT i = 0; i < 3; ++i) std::memcpy(vertices.data() + 16 + i * 16, ordered.data() + 3 * i, 12);
+   auto *vb = native_buffer(f, vertices.data(), UINT(vertices.size()));
+   const uint16_t initial[]{0xeeee, 0xeeee, 7, 5, 6}; // Unused prefix is outside the declared draw range.
+   auto *ib = native_buffer(f, initial, sizeof(initial), false, 2);
+   D3DDDIARG_SETSTREAMSOURCE stream{};
+   stream.hVertexBuffer = vb;
+   stream.Stride = 16;
+   CHECK(t.pfnSetStreamSource(device, &stream) == S_OK);
+   D3DDDIARG_SETINDICES bind{};
+   bind.hIndexBuffer = ib;
+   bind.Stride = 2;
+   CHECK(t.pfnSetIndices(device, &bind) == S_OK);
+   auto invalidStream = stream;
+   invalidStream.hVertexBuffer = reinterpret_cast<HANDLE>(uintptr_t(1));
+   CHECK(t.pfnSetStreamSource(device, &invalidStream) == E_INVALIDARG && f.legacy.vertexStream == vb);
+   auto invalidIndex = bind;
+   invalidIndex.hIndexBuffer = reinterpret_cast<HANDLE>(uintptr_t(1));
+   CHECK(t.pfnSetIndices(device, &invalidIndex) == E_INVALIDARG && f.legacy.indexStream == ib);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.PrimitiveCount = 1;
+   draw.BaseVertexIndex = -4;
+   draw.MinIndex = 5;
+   draw.NumVertices = 3;
+   draw.StartIndex = 2;
+   io.expected = thirdFirstSecond;
+   io.expectedStride = io.expectedOffset = 16;
+   io.expectedIndexSize = 2;
+   io.expectedIndexOffset = 4;
+   io.expectedIndexBase = -5;
+   draw.StartIndex = 3;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == E_INVALIDARG && !io.residentCreates && !io.draws);
+   draw.StartIndex = 2;
+   io.failIndexCreate = true;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == E_OUTOFMEMORY && vb->bufferUpload.ready && !ib->bufferUpload.ready && !io.draws);
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexedDraws == 1 && !io.vertexMaps);
+   CHECK(io.residentCreateAttempts == 3 && io.residentCreates == 2 && io.indexCreates == 1);
+   auto *gpuVB = f.device.vb[0].buffer;
+   auto *gpuIB = f.device.indexBuffer;
+   const UINT compiled = creates, constants = io.cbMapAttempts;
+   for (UINT i = 0; i < 3; ++i) CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK);
+   CHECK(!io.vertexMaps && !io.bufferUpdates && io.residentCreates == 2 && creates == compiled && io.cbMapAttempts == constants);
+   CHECK(f.device.indexBuffer == gpuIB && f.device.vb[0].buffer == gpuVB);
+
+   D3DDDIARG_LOCK lock{};
+   lock.hResource = ib;
+   lock.Flags.RangeValid = lock.Flags.ReadOnly = 1;
+   lock.Range.Offset = 4;
+   lock.Range.Size = 6;
+   D3DDDIARG_UNLOCK unlock{};
+   unlock.hResource = ib;
+   CHECK(t.pfnLock(device, &lock) == S_OK && t.pfnUnlock(device, &unlock) == S_OK && !ib->bufferUpload.dirty());
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && !io.indexUpdates);
+   lock.Flags.ReadOnly = 0;
+   lock.Flags.WriteOnly = 1;
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   const uint16_t changed[]{6, 7, 5};
+   std::memcpy(lock.pSurfData, changed, sizeof(changed));
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK && ib->bufferUpload.first == 4 && ib->bufferUpload.end == 10);
+   io.expected = secondThirdFirst;
+   io.failIndexUpload = true;
+   const UINT beforeFailure = io.draws;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == E_OUTOFMEMORY && io.draws == beforeFailure && ib->bufferUpload.dirty());
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexUpdates == 1 && !ib->bufferUpload.dirty());
+   CHECK(io.bufferBoxes.back().first == 4 && io.bufferBoxes.back().second == 10 && !io.vertexMaps);
+   const uint32_t index32[]{0xeeee, 0xeeee, 7, 5, 6};
+   auto *ib32 = native_buffer(f, index32, sizeof(index32), false, 4);
+   bind.hIndexBuffer = ib32;
+   bind.Stride = 4;
+   CHECK(t.pfnSetIndices(device, &bind) == S_OK);
+   io.expected = thirdFirstSecond;
+   io.expectedIndexSize = 4;
+   io.expectedIndexOffset = 8;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexCreates == 2 && !io.vertexMaps);
+   CHECK(creates == compiled && f.device.vb[0].buffer == gpuVB && io.residentCreates == 3);
+
+   bind.hIndexBuffer = ib;
+   bind.Stride = 2;
+   CHECK(t.pfnSetIndices(device, &bind) == S_OK);
+   D3DDDIARG_UPDATESUBRESOURCEUP update{};
+   update.hResource = ib;
+   update.Flags.BoxValid = 1;
+   update.DstBox.Left = 4;
+   update.DstBox.Right = 10;
+   update.DstBox.Bottom = update.DstBox.Back = 1;
+   const uint16_t high[]{65535, 65533, 65534};
+   update.pSysMemUP = high;
+   CHECK(t.pfnUpdateSubresourceUP(device, &update) == S_OK);
+   draw.BaseVertexIndex = -65532;
+   draw.MinIndex = 65533;
+   io.expectedIndexSize = 2;
+   io.expectedIndexOffset = 4;
+   io.expectedIndexBase = -65533;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexUpdates == 2 && !io.vertexMaps); // List: 0xffff is ordinary.
+   const UINT beforeCut = io.indexedDraws;
+   draw.PrimitiveType = D3DPT_TRIANGLESTRIP;
+   io.expectedStride = 12;
+   io.expectedOffset = 0;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexedDraws == beforeCut && io.vertexMaps == 1 && !f.device.indexBuffer);
+   const uint16_t low[]{7, 5, 6};
+   update.pSysMemUP = low;
+   CHECK(t.pfnUpdateSubresourceUP(device, &update) == S_OK);
+   draw.PrimitiveType = D3DPT_TRIANGLELIST;
+   draw.BaseVertexIndex = -4;
+   draw.MinIndex = 5;
+   io.expectedStride = io.expectedOffset = 16;
+   io.expectedIndexBase = -5;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexUpdates == 3);
+   const uint16_t bad[]{8, 5, 6};
+   update.pSysMemUP = bad;
+   CHECK(t.pfnUpdateSubresourceUP(device, &update) == S_OK);
+   const UINT beforeBad = io.draws;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == E_INVALIDARG && io.draws == beforeBad && io.indexUpdates == 3 && ib->bufferUpload.dirty());
+   update.pSysMemUP = low;
+   CHECK(t.pfnUpdateSubresourceUP(device, &update) == S_OK);
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.indexUpdates == 4);
+
+   lock.Flags.WriteOnly = 0;
+   lock.Flags.ReadOnly = lock.Flags.MightDrawFromLocked = 1;
+   CHECK(t.pfnLock(device, &lock) == S_OK);
+   io.expectedStride = 12;
+   io.expectedOffset = 0;
+   const UINT beforeLocked = io.indexedDraws;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.vertexMaps == 2 && io.indexedDraws == beforeLocked && !f.device.indexBuffer);
+   CHECK(t.pfnUnlock(device, &unlock) == S_OK && !ib->bufferUpload.dirty());
+   uint16_t borrowed[]{7, 5, 6};
+   auto *external = native_buffer(f, borrowed, sizeof(borrowed), true, 2);
+   bind.hIndexBuffer = external;
+   CHECK(t.pfnSetIndices(device, &bind) == S_OK);
+   draw.StartIndex = 0;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.vertexMaps == 3 && !external->bufferUpload.ready);
+   borrowed[0] = 6; borrowed[1] = 7; borrowed[2] = 5;
+   io.expected = secondThirdFirst;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.vertexMaps == 4 && !external->bufferUpload.ready);
+   CHECK(t.pfnDestroyResource(device, external) == S_OK);
+   uint16_t user[]{7, 5, 6};
+   CHECK(t.pfnSetIndicesUm(device, 2, user) == S_OK);
+   io.expected = thirdFirstSecond;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.vertexMaps == 5);
+   user[0] = 6; user[1] = 7; user[2] = 5;
+   io.expected = secondThirdFirst;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && io.vertexMaps == 6 && io.indexCreates == 2);
+
+   bind.hIndexBuffer = ib;
+   CHECK(t.pfnSetIndices(device, &bind) == S_OK);
+   draw.StartIndex = 2;
+   io.expected = thirdFirstSecond;
+   io.expectedStride = io.expectedOffset = 16;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && f.device.indexBuffer == gpuIB && io.indexUpdates == 4);
+   D3DDDIARG_DRAWPRIMITIVE plain{};
+   plain.PrimitiveType = D3DPT_TRIANGLELIST;
+   plain.PrimitiveCount = plain.VStart = 1;
+   io.expected = ordered;
+   CHECK(t.pfnDrawPrimitive(device, &plain, nullptr) == S_OK && !f.device.indexBuffer);
+   io.expected = thirdFirstSecond;
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == S_OK && f.device.indexBuffer == gpuIB && !vb->bufferUpload.dirty());
+   CHECK(t.pfnDestroyResource(device, ib) == S_OK && !f.legacy.indexStream && !f.device.indexBuffer);
+   CHECK(io.indexDestroys == 1 && !io.memory.count(gpuIB));
+   CHECK(t.pfnDrawIndexedPrimitive(device, &draw) == D3DERR_INVALIDCALL);
+   CHECK(t.pfnSetIndices(device, &bind) == E_INVALIDARG && !f.legacy.indexStream);
+   CHECK(t.pfnDestroyResource(device, vb) == S_OK && !f.legacy.vertexStream && !f.device.vb[0].buffer);
+   CHECK(t.pfnSetStreamSource(device, &stream) == E_INVALIDARG && !f.legacy.vertexStream);
 }
 
 void native_resident_buffers()
@@ -857,6 +1077,7 @@ void legacy9_shader_ddi_contracts()
    CHECK(destroys == creates);
    native_draw_controls();
    native_resident_buffers();
+   native_index_residency();
    CHECK(destroys == creates);
    native_texture_controls();
    CHECK(destroys == creates);
