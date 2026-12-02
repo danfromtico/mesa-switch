@@ -11,6 +11,7 @@
 #include <vector>
 
 namespace tgd3d::legacy9 {
+inline constexpr uint32_t line_reciprocal_location=16,line_reciprocal_count=2;
 class LineGeometry {
    using Builder=dxbc_spv::ir::Builder;
    using Type=dxbc_spv::ir::Type;
@@ -55,9 +56,9 @@ public:
       if(result->position==~0u)return {};
       return result;
    }
-   uint32_t components() const {uint32_t n=0;for(const auto &o:outputs)n+=o.count;return n;}
+   uint32_t components() const {uint32_t n=line_reciprocal_count;for(const auto &o:outputs)n+=o.count;return n;}
    std::vector<uint32_t> identity() const {
-      std::vector<uint32_t> words{0x4e4c4754,2,uint32_t(outputs.size())}; // TGLN, algorithm ABI
+      std::vector<uint32_t> words{0x4e4c4754,3,uint32_t(outputs.size())}; // TGLN, algorithm ABI
       for(const auto &o:outputs)words.insert(words.end(),{o.builtin,o.location,o.component,o.count});
       return words;
    }
@@ -99,6 +100,9 @@ public:
             values[v].push_back(std::move(data));
          }
       }
+      Value reciprocals[line_reciprocal_count];
+      for(uint32_t i=0;i<line_reciprocal_count;++i)
+         reciprocals[i]=b.add(Op::DclOutput(Scalar::eF32,entry,line_reciprocal_location+i,0));
       // Float CB0: viewport half-width, negative half-height, and X/Y biases.
       const auto cb=b.add(Op::DclCbv(Type(Scalar::eF32).addArrayDimension(4),entry,0,0,1));
       const auto descriptor=b.add(Op::DescriptorLoad(Scalar::eCbv,cb,b.makeConstant(0u)));
@@ -147,38 +151,37 @@ public:
       const auto extension=choose(terminal,add(exit,div(f(.25f),choose(point,one,major))),zero);
       const auto t=add(one,extension);
       const auto wa=div(sub(one,t),clipped[0][3]),wb=div(t,clipped[1][3]),weight=add(wa,wb);
-      // A reciprocal-W pole beyond the original endpoint has no finite
-      // positive homogeneous continuation. Keep a bounded endpoint fallback;
-      // this exceptional extrapolation remains a required reference case.
-      const auto regular=land(test(Code::eFGt,weight,zero),test(Code::eFNe,major,zero));
-      const auto endW=choose(regular,div(one,weight),clipped[1][3]);
+      // Keep geometry homogeneous W positive and constant. Numerators f/W
+      // and reciprocal W remain affine even across an extrapolated pole;
+      // the matching pixel variant reconstructs the projective values.
+      const auto startReciprocal=div(one,choose(point,clipped[1][3],clipped[0][3]));
+      const auto endReciprocal=choose(point,div(one,clipped[1][3]),weight);
       Values start=values[0],endpoint=values[1];
       for(uint32_t i=0;i<outputs.size();++i)for(uint32_t c=0;c<outputs[i].count;++c) {
          if(outputs[i].builtin==uint32_t(BuiltIn::eClipDistance))start[i][c]=endpoint[i][c]=one;
          else if(i!=position) {
             const auto va=lerp(values[0][i][c],values[1][i][c],low),vb=lerp(values[0][i][c],values[1][i][c],high);
-            start[i][c]=choose(point,vb,va);
-            endpoint[i][c]=choose(regular,div(add(mul(va,wa),mul(vb,wb)),weight),vb);
+            start[i][c]=mul(choose(point,vb,va),startReciprocal);
+            endpoint[i][c]=choose(point,mul(vb,endReciprocal),add(mul(va,wa),mul(vb,wb)));
          }
       }
       const auto depth=lerp(div(clipped[0][2],clipped[0][3]),div(clipped[1][2],clipped[1][3]),t);
       const Value scale[]{add(viewport[0],one),sub(viewport[1],one)};
       for(uint32_t c=0;c<2;++c) {
-         const auto startW=choose(point,clipped[1][3],clipped[0][3]);
-         start[position][c]=mul(div(sub(choose(point,window[1][c],window[0][c]),viewport[c+2]),scale[c]),startW);
-         endpoint[position][c]=mul(div(sub(add(window[1][c],mul(direction[c],extension)),viewport[c+2]),scale[c]),endW);
+         start[position][c]=div(sub(choose(point,window[1][c],window[0][c]),viewport[c+2]),scale[c]);
+         endpoint[position][c]=div(sub(add(window[1][c],mul(direction[c],extension)),viewport[c+2]),scale[c]);
       }
-      start[position][2]=choose(point,clipped[1][2],clipped[0][2]);
-      start[position][3]=choose(point,clipped[1][3],clipped[0][3]);
-      endpoint[position][2]=mul(choose(point,div(clipped[1][2],clipped[1][3]),depth),endW);
-      endpoint[position][3]=endW;
-      const auto emit=[&](const Values &data) {
+      start[position][2]=choose(point,div(clipped[1][2],clipped[1][3]),div(clipped[0][2],clipped[0][3]));
+      start[position][3]=endpoint[position][3]=one;
+      endpoint[position][2]=choose(point,div(clipped[1][2],clipped[1][3]),depth);
+      const auto emit=[&](const Values &data,Value reciprocal) {
          for(uint32_t i=0;i<outputs.size();++i)for(uint32_t c=0;c<outputs[i].count;++c)
             b.add(Op::OutputStore(declarations[i],outputs[i].type().isScalarType()?Value():b.makeConstant(c),data[i][c]));
+         for(auto output:reciprocals)b.add(Op::OutputStore(output,Value(),reciprocal));
          b.add(Op::EmitVertex(0));
       };
       const auto extra=b.add(Op::ScopedIf({},valid));
-      emit(start);emit(endpoint);
+      emit(start,startReciprocal);emit(endpoint,endReciprocal);
       b.add(Op::EmitPrimitive(0));const auto end=b.add(Op::ScopedEndIf(extra));
       b.rewriteOp(extra,Op::ScopedIf(end,valid));b.add(Op::Return());
       return result;

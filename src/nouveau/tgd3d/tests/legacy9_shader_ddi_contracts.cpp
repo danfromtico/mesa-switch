@@ -2030,12 +2030,14 @@ void native_inclusive_lines()
    const D3DDDIARG_SETSTREAMSOURCE stream{0,native_buffer(f,data,sizeof(data)),0,16};CHECK(t.pfnSetStreamSource(d,&stream)==S_OK);
    const D3DDDIARG_DRAWPRIMITIVE line{D3DPT_LINELIST,0,1},triangle{D3DPT_TRIANGLELIST,0,1};
    CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK);
-   auto *geometry=f.device.stage[STAGE_GS].shader;const UINT compiled=creates,maps=f.io.cbMapAttempts;
+   auto *geometry=f.device.stage[STAGE_GS].shader,*linePixel=f.device.stage[STAGE_PS].shader;UINT compiled=creates;const UINT maps=f.io.cbMapAttempts;
    CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==compiled && f.io.cbMapAttempts==maps && !f.io.vertexMaps);
    D3DDDIARG_RENDERSTATE last{D3DDDIRS_LASTPIXEL,FALSE};CHECK(t.pfnSetRenderState(d,&last)==S_OK);inclusive=false;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_PS].shader!=linePixel && f.io.cbMapAttempts==maps);
+   compiled=creates;
    CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==compiled && f.io.cbMapAttempts==maps);
    last.Value=TRUE;CHECK(t.pfnSetRenderState(d,&last)==S_OK);inclusive=true;
-   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry && creates==compiled && f.io.cbMapAttempts==maps);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry && f.device.stage[STAGE_PS].shader==linePixel && creates==compiled && f.io.cbMapAttempts==maps);
    inclusive=false;count=3;CHECK(t.pfnDrawPrimitive(d,&triangle,nullptr)==S_OK);
    inclusive=true;count=2;
    const D3DDDIARG_VIEWPORTINFO viewport{4,2,88,60};CHECK(t.pfnSetViewport(d,&viewport)==S_OK);

@@ -79,7 +79,7 @@ public:
       ShaderStage expected, ShaderError &error);
    // Specializations share the immutable snapshot, never copy/rewrite its tokens.
    static std::shared_ptr<const ShaderSource> link_pixel(const std::shared_ptr<const ShaderSource> &source,
-      const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs);
+      const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs, bool linePerspective = false);
    static std::shared_ptr<const ShaderSource> line_geometry(const std::shared_ptr<const ShaderSource> &vertex);
    ShaderStage stage() const { return m_stage; }
    bool explicit_vertex_inputs() const { return m_original ? m_original->explicit_vertex_inputs() : m_explicitVertexInputs; }
@@ -104,6 +104,7 @@ private:
    std::shared_ptr<const LineGeometry> m_lineGeometry;
    bool m_explicitVertexInputs = true;
    bool m_withoutColor0 = false;
+   bool m_linePerspective = false;
    mutable std::shared_ptr<const ShaderInterface> m_reflection;
 };
 

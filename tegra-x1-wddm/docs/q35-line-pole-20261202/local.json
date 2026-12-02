@@ -1,0 +1,67 @@
+{
+  "parent": "af6b862e7fe7aea6589d766473bdedf29209a486",
+  "source_content": "389f74dd6711f600d44ab78e3aba242149b67796f691accd92c153f5a26abb63",
+  "source_files": {
+    "src/nouveau/tgd3d/tests/legacy9_line_host.cpp": "e46a5b33fefbd144a9ba20eee761d173f44c41be03380ec28f00474dab854064",
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "19492d5df5b5a998d83b78a6a26ec8543267a975f527f216ceb1b0d463190474",
+    "src/nouveau/tgd3d/tgd3d_legacy9.h": "d7ca868f3d4f8b53dca01b27002bfb66cba8efbdbd5b1ef9eea24dbfb176ad1f",
+    "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "7922064d6bafb620b5391eb238410c0091f78fb8dcb554be08d712cba3942500",
+    "src/nouveau/tgd3d/tgd3d_legacy9_line.h": "a02aae47908da0b7c8f0ee81763d63156efcbc07b6a6cf713cd25b436ff61505",
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader.cpp": "cde163a8090bea315153512f5d6658b9587e3d699763ded9254a96b9666c202d",
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader.h": "4084867a32f3702926d604e6b0c111d8263bb55c378ea472bba48723df982c14",
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader_ddi.cpp": "64a3d6897ddbea9169b98b97424198a167e60ed8f691d7b8c32f32ec77aa1f0f"
+  },
+  "builds": [
+    {
+      "abi": "x86",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-pole-v1-x86/build-result.json",
+      "sha256": "cca8ef9cef36932187e6749ce594052360b78679b8ddf90442f182c20fd43a02",
+      "files": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 16.179890458006412
+    },
+    {
+      "abi": "arm64",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-pole-v1-arm64/build-result.json",
+      "sha256": "861fc952ed382238c3c951522577bd745e89315c27295e56eadb514828bb9f26",
+      "files": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 15.349096082965843
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-pole-v1-arm64ec/build-result.json",
+      "sha256": "2a83a087c6f6657c946e5a9e7da32ea71c4a688b10cc897c121079d5c328fad2",
+      "files": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 15.72639570798492
+    }
+  ],
+  "artifacts_verified": 45,
+  "pe_images_verified": 21,
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-pole-host-qualified.json",
+    "sha256": "12113f751d11b038ad44e7f8ddd2e3a6127c37a0f27833f4db14f621f3395496"
+  },
+  "implemented": "Remove bounded projective-pole fallback. TGLN3 outputs affine numerators and two reciprocal-W varyings with bounded geometry W=1; LNRP1 pixel variants restore values and FragCoord.w, retaining center/centroid interpolation and normal cache identities.",
+  "baseline_failure": "Quarter-pixel line W=(0.5,2): expected1 versus old fallback0.0769231. Preserved in line-pole-baseline-v1.",
+  "host_checks": 195194,
+  "host_oracles": 58,
+  "host_fixtures": 9,
+  "normal_point_fixtures_unchanged": 20,
+  "fully_qualified": false,
+  "device_access": false,
+  "windows_execution": false,
+  "gpu_execution": false,
+  "full_arm64x_assembled": false,
+  "candidate_staged": false,
+  "published": false,
+  "remaining": [
+    "Smooth LASTPIXEL behavior and line-strip endpoint rules need final resolution",
+    "Inclusive/AA GPU cases not yet added to current349-image client",
+    "Four-entry Windows/GPU, public runtime, 9Ex, games, promotion and publication remain"
+  ]
+}

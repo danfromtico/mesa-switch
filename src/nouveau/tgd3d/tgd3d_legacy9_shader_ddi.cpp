@@ -12,6 +12,7 @@ struct ShaderObject {
    LegacyDevice *owner;
    ShaderStage stage;
    bool ready = false, samplersNative = false;
+   bool linePerspective = false;
    alignas(Shader) BYTE storage[sizeof(Shader)];
    std::vector<std::unique_ptr<ShaderObject>> links;
    std::vector<uint8_t> linkIdentity;
@@ -326,7 +327,7 @@ bool legacy_pixel_projection(const LegacyDevice *dev)
    return source->major() == 1 && source->minor() <= 3;
 }
 
-HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel, const FixedShader *fixed)
+HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel, const FixedShader *fixed, bool linePerspective)
 {
    if (!dev || !vertex || !pixel) return E_INVALIDARG;
    DeviceDdiScope scope(dev->slot.state);
@@ -375,15 +376,16 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
       const auto signature = v->legacy->reflection();
       if (!signature) return D3DERR_NOTAVAILABLE;
       ShaderObject *linked = ps.activeLink;
-      if (!linked || ps.activeOutputs != signature->outputs) {
+      if (!linked || ps.activeOutputs != signature->outputs || linked->linePerspective != linePerspective) {
          const auto &identity = signature->outputIdentity;
          linked = nullptr;
          for (const auto &candidate : ps.links)
-            if (candidate->linkIdentity == identity) { linked = candidate.get(); break; }
+            if (candidate->linkIdentity == identity && candidate->linePerspective == linePerspective) { linked = candidate.get(); break; }
          if (!linked) {
             std::unique_ptr<ShaderObject> next;
-            if (FAILED(hr = compile_object(dev, ShaderSource::link_pixel(ps.shader()->legacy, signature->outputs), next))) return hr;
+            if (FAILED(hr = compile_object(dev, ShaderSource::link_pixel(ps.shader()->legacy, signature->outputs, linePerspective), next))) return hr;
             next->linkIdentity = identity;
+            next->linePerspective = linePerspective;
             linked = next.get();
             ps.links.push_back(std::move(next));
          }

@@ -1801,3 +1801,34 @@ ASan/UBSan geometry runs each pass 166,801 checks and 33 numerical/coverage
 oracles, with matching SPIR-V and IR. The 20 ordinary point-client fixtures retain
 their previous SPIR-V, IR and reference grids. New DDI controls are compiled only;
 the current 349-image GPU client still needs inclusive/antialiased cases added.
+
+## Inclusive-line projective poles — local correction (2026-12-02)
+
+The previous TGLN2 bounded fallback is disproved by a quarter-pixel line with
+endpoint W values 0.5 and 2: the terminal value should be 1, but the fallback
+produces approximately 0.0769231. The failing host evidence is retained.
+
+TGLN3 removes that fallback. Geometry uses W=1 and transmits affine f/W values
+plus reciprocal W at two private locations, for center and centroid inputs.
+An LNRP1 pixel variant reconstructs the original projective values and restores
+FragCoord.w. Geometry remains finite when reciprocal W becomes zero or negative;
+the actual projective division takes place in the pixel shader. Adjacent helper
+values therefore follow the same function as the original line. The line pixel
+variant has a distinct cache identity and is reused across matching interfaces.
+Ordinary vertex/pixel identities and legacy shader ABI3 remain unchanged.
+
+Nine geometry/pixel fixtures pass 195,194 checks and 58 numerical/coverage
+oracles in optimized and full ASan/UBSan builds, with identical SPIR-V and IR.
+The cases include the failing short line, another pole-crossing line, positive,
+negative and zero reciprocal W, center/centroid selection and VPOS preservation.
+The 20 ordinary point-client fixtures retain their previous binaries, IR and
+reference grids. Native DDI controls also check ordinary/inclusive pixel shader
+cache switching; those controls are compiled but not executed on Windows.
+
+The mathematical pole fallback is removed. Actual GPU/reference comparisons,
+smooth-line LASTPIXEL behavior and the remaining full Q35 scope are still pending.
+This local correction is not a claim of complete line or D3D9 acceptance.
+
+[The local receipt](q35-line-pole-20261202/local.json) records the three complete
+ABI builds, 45 artifact hashes and 21 PE images, together with the failed
+baseline and both passing host modes. No candidate was staged or published.

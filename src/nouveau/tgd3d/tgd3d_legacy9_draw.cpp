@@ -1117,7 +1117,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    }
    Shader *vertex, *pixel;
    NativeLayout *native = nullptr;
-   HRESULT hr = prepare_programmable_shaders(dev, &vertex, &pixel, shaderMask == 3 ? nullptr : s->fixedShaders);
+   HRESULT hr = prepare_programmable_shaders(dev, &vertex, &pixel, shaderMask == 3 ? nullptr : s->fixedShaders, inclusiveLine);
    if (SUCCEEDED(hr)) hr = prepare_line_shader(dev, vertex, s->viewport, s->fixedVersions[0], inclusiveLine);
    if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
    if (FAILED(hr)) return hr;

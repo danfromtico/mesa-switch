@@ -453,6 +453,69 @@ bool lower_inputs(ir::Builder &builder, ShaderInterface &reflection)
    }
    return true;
 }
+bool lower_line_perspective(ir::Builder &builder)
+{
+   std::vector<ir::SsaDef> loads;
+   for (const auto &op : builder)
+      if (op.getOpCode() == ir::OpCode::eInputLoad) loads.push_back(op.getDef());
+   ir::SsaDef reciprocals[line_reciprocal_count]{};
+   for (auto use : loads) {
+      const auto load = builder.getOp(use);
+      const auto decl = builder.getOpForOperand(load, 0);
+      const bool generic = decl.getOpCode() == ir::OpCode::eDclInput;
+      const bool position = decl.getOpCode() == ir::OpCode::eDclInputBuiltIn &&
+         ir::BuiltIn(decl.getOperand(1)) == ir::BuiltIn::ePosition;
+      if (!generic && !position) continue;
+      const auto type = load.getType().getBaseType(0);
+      const uint32_t count = type.getVectorSize();
+      if (!load.getType().isBasicType() || type.getBaseType() != ir::ScalarType::eF32 || !count || count > 4)
+         return false;
+      uint32_t first = 0, mode = 0;
+      if (generic) {
+         if (uint32_t(decl.getOperand(1)) >= line_reciprocal_location) return false;
+         const uint32_t flags = decl.getOperandCount() > 3 ? uint32_t(decl.getOperand(3)) : 0;
+         if (flags & ~uint32_t(ir::InterpolationMode::eCentroid)) return false;
+         mode = flags != 0;
+      } else {
+         if (ir::SsaDef(load.getOperand(1))) {
+            const auto &address = builder.getOpForOperand(load, 1);
+            if (!address.isConstant() || !address.getType().isScalarType()) return false;
+            first = uint32_t(address.getOperand(0));
+         }
+         if (first + count > 4) return false;
+         if (first + count <= 3) continue;
+      }
+      if (!reciprocals[mode]) {
+         const auto interpolation = mode ? ir::InterpolationModes(ir::InterpolationMode::eCentroid) : ir::InterpolationModes();
+         reciprocals[mode] = builder.add(ir::Op::DclInput(ir::ScalarType::eF32, ir::SsaDef(decl.getOperand(0)),
+            line_reciprocal_location + mode, 0, interpolation));
+      }
+      const auto reciprocal = builder.addBefore(use, ir::Op::InputLoad(ir::ScalarType::eF32, reciprocals[mode], {}));
+      if (position) {
+         if (count == 1) builder.rewriteDef(use, reciprocal);
+         else {
+            ir::Op value(ir::OpCode::eCompositeConstruct, load.getType());
+            for (uint32_t c = first; c < first + count; ++c)
+               value.addOperand(c == 3 ? reciprocal : builder.addBefore(use,
+                  ir::Op::InputLoad(ir::ScalarType::eF32, decl.getDef(), builder.makeConstant(c))));
+            builder.rewriteOp(use, std::move(value));
+         }
+      } else {
+         const auto raw = builder.addBefore(use, ir::Op::InputLoad(load.getType(), decl.getDef(),
+            ir::SsaDef(load.getOperand(1))).setFlags(load.getFlags()));
+         auto denominator = reciprocal;
+         if (count > 1) {
+            ir::Op value(ir::OpCode::eCompositeConstruct, load.getType());
+            for (uint32_t c = 0; c < count; ++c) value.addOperand(reciprocal);
+            denominator = builder.addBefore(use, std::move(value));
+         }
+         // A true projective pole retains IEEE division semantics. It must
+         // not change geometry W or be silently replaced with endpoint data.
+         builder.rewriteOp(use, ir::Op(ir::OpCode::eFDiv, load.getType()).addOperand(raw).addOperand(denominator));
+      }
+   }
+   return true;
+}
 } // namespace
 
 bool lower_vertex_input_w(ir::Builder &builder, uint32_t classes)
@@ -535,13 +598,14 @@ std::vector<uint8_t> shader_link_identity(const dxbc_spv::ir::IoMap &outputs)
 }
 
 std::shared_ptr<const ShaderSource> ShaderSource::link_pixel(const std::shared_ptr<const ShaderSource> &source,
-   const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs)
+   const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs, bool linePerspective)
 {
    if (!source || source->stage() != ShaderStage::Pixel || !producerOutputs) return {};
    auto linked = std::shared_ptr<ShaderSource>(new ShaderSource());
    linked->m_stage = ShaderStage::Pixel;
    linked->m_original = source->m_original ? source->m_original : source;
    linked->m_producerOutputs = producerOutputs;
+   linked->m_linePerspective = linePerspective;
    return linked;
 }
 
@@ -581,6 +645,10 @@ std::vector<uint8_t> ShaderSource::identity() const
       const auto signature = shader_link_identity(*m_producerOutputs);
       out.insert(out.end(), signature.begin(), signature.end());
    }
+   if (m_linePerspective) {
+      append_u32(out, 0x50524e4c); // LNRP: affine f/W and reciprocal-W inputs.
+      append_u32(out, 1u);
+   }
    return out;
 }
 
@@ -614,6 +682,7 @@ std::unique_ptr<dxbc_spv::ir::Builder> ShaderSource::convert(ShaderInterface *re
       pass.resolveSemanticIo(*m_producerOutputs);
       pass.resolveMismatchedIo(ir::ShaderStage::eVertex, *m_producerOutputs);
    }
+   if (m_linePerspective && !lower_line_perspective(*builder)) return {};
    auto known = std::atomic_load(&m_reflection);
    if (!known) {
       result.inputs = std::make_shared<const ir::IoMap>(ir::IoMap::forInputs(*builder));
