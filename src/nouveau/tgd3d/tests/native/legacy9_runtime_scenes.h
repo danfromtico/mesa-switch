@@ -181,6 +181,45 @@ struct Scene {
          check(device->TestCooperativeLevel(),"TestCooperativeLevel");require(images==10,"complete classic image matrix");
       }
    }
+   UINT shared_scenes(IDirect3D9Ex *factory,UINT adapter){
+      require(ex!=nullptr,"shared Ex producer");Scene consumer(window,directory.c_str(),true);
+      consumer.api="ex-shared";consumer.width=width;consumer.height=height;auto params=consumer.parameters();
+      IDirect3DDevice9Ex *created=nullptr;
+      check(factory->CreateDeviceEx(adapter,D3DDEVTYPE_HAL,window.hwnd,D3DCREATE_HARDWARE_VERTEXPROCESSING|D3DCREATE_FPU_PRESERVE,&params,nullptr,&created),"shared consumer CreateDeviceEx");
+      consumer.device.p=created;consumer.ex=created;consumer.defaults();consumer.programs();
+      check(consumer.device->SetPixelShader(consumer.textureShader.p),"shared texture shader");
+      const float uv[]{.5f,.5f,0,1};check(consumer.device->SetPixelShaderConstantF(1,uv,1),"shared sample coordinates");
+      for(auto state:{D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER})check(consumer.device->SetSamplerState(0,state,D3DTEXF_POINT),"shared point filtering");
+      check(consumer.device->SetSamplerState(0,D3DSAMP_MIPFILTER,D3DTEXF_NONE),"shared no mip filtering");
+      Com<IDirect3DQuery9> completion;check(device->CreateQuery(D3DQUERYTYPE_EVENT,completion.put()),"shared completion query");
+      const auto completed=[&]{
+         check(completion->Issue(D3DISSUE_END),"shared producer completion issue");const ULONGLONG end=GetTickCount64()+10000;BOOL done=FALSE;HRESULT hr=S_FALSE;
+         while((hr=completion->GetData(&done,sizeof(done),D3DGETDATA_FLUSH))==S_FALSE && GetTickCount64()<end){window.pump();Sleep(1);}
+         check(hr,"shared producer completion");require(hr==S_OK && done,"shared producer completed before consumer use");
+      };
+      const auto resident=[&](IDirect3DDevice9Ex *d,IDirect3DTexture9 *t,const char *phase){
+         IDirect3DResource9 *resources[]{t};const HRESULT hr=d->CheckResourceResidency(resources,1);
+         require(row("residency\t%s\t%08lx",phase,(ULONG)hr),"residency journal");
+         require(hr==S_OK || hr==S_RESIDENT_IN_SHARED_MEMORY || hr==S_NOT_RESIDENT,"valid resource residency result");
+      };
+      for(D3DFORMAT format:{D3DFMT_X8R8G8B8,D3DFMT_A8R8G8B8,D3DFMT_A8B8G8R8,D3DFMT_A2B10G10R10,D3DFMT_A16B16G16R16F}){
+         Com<IDirect3DTexture9> source;Com<IDirect3DSurface9> surface;HANDLE shared=nullptr;
+         check(device->CreateTexture(4,4,1,D3DUSAGE_RENDERTARGET,format,D3DPOOL_DEFAULT,source.put(),&shared),"shared producer CreateTexture");require(shared!=nullptr,"shared resource handle");
+         check(source->GetSurfaceLevel(0,surface.put()),"shared producer surface");
+         source->SetPriority(0x78000000);require(source->GetPriority()==0x78000000,"shared priority roundtrip");resident(ex,source.p,"producer");
+         check(consumer.device->SetTexture(0,nullptr),"release previous shared binding");
+         check(consumer.device->CreateTexture(4,4,1,D3DUSAGE_RENDERTARGET,format,D3DPOOL_DEFAULT,consumer.texture.put(),&shared),"shared consumer open");
+         check(consumer.device->SetTexture(0,consumer.texture.p),"shared consumer texture");resident(consumer.ex,consumer.texture.p,"consumer");
+         const std::string prefix="format-"+std::to_string(UINT(format));
+         for(bool green:{false,true}){
+            const DWORD color=green?0xff00ff00:0xffff0000;check(device->ColorFill(surface.p,nullptr,color),"shared producer fill");completed();
+            const auto name=prefix+(green?"-green":"-red");consumer.paint(name.c_str(),[&]{consumer.shader_triangle();});consumer.read(name.c_str(),color);
+         }
+         surface.reset();source.reset();
+         const auto name=prefix+"-producer-released";consumer.paint(name.c_str(),[&]{consumer.shader_triangle();});consumer.read(name.c_str(),0xff00ff00);
+      }
+      const UINT count=consumer.images;require(count==15,"shared five-format matrix");consumer.close();return count;
+   }
    void release_resources(){check(device->SetTexture(0,nullptr),"unbind texture");check(device->SetPixelShader(nullptr),"unbind pixel shader");check(device->SetVertexShader(nullptr),"unbind vertex shader");block.reset();texture.reset();declaration.reset();textureShader.reset();colorShader.reset();vertexShader.reset();}
    void close(){release_resources();const ULONG remaining=device.reset();ex=nullptr;require(row("closed\t%s\tdevice-references=%lu\timages=%u",api,remaining,images),"close journal");require(!remaining,"device released completely");}
 };
@@ -199,8 +238,9 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
       constexpr DWORD flags=D3DCREATE_HARDWARE_VERTEXPROCESSING|D3DCREATE_FPU_PRESERVE;
       if(isEx){IDirect3DDevice9Ex *created=nullptr;check(extended->CreateDeviceEx(adapter,D3DDEVTYPE_HAL,window.hwnd,flags,&p,nullptr,&created),"CreateDeviceEx HWVP");scene.ex=created;scene.device.p=created;}
       else check(classic->CreateDevice(classicAdapter,D3DDEVTYPE_HAL,window.hwnd,flags,&p,scene.device.put()),"CreateDevice HWVP");
-      loaded_modules(scene.api,dll,umd,nvk);scene.run();loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
+      loaded_modules(scene.api,dll,umd,nvk);scene.run();if(isEx)total+=scene.shared_scenes(extended.p,adapter);
+      loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
    }
-   require(total==22,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
+   require(total==37,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
 }
 } // namespace legacy9_runtime

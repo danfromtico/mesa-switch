@@ -4374,6 +4374,11 @@ void frame_pacing_contracts();
 
 int main(int argc, char **argv)
 {
+   if (argc == 2 && !strcmp(argv[1], "--legacy9-integration-only")) {
+      legacy9_shader_ddi_contracts();
+      runtime_contracts();
+      return 0;
+   }
    if (argc == 2 && !strcmp(argv[1], "--legacy9-shader-only")) {
       legacy9_shader_contracts();
       legacy9_shader_ddi_contracts();

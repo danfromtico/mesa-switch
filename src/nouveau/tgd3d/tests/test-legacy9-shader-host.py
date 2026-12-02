@@ -38,6 +38,7 @@ def main():
     suite_options.add_argument('--line-geometry', action='store_true', help='qualify native line geometry and endpoint coverage')
     suite_options.add_argument('--clip-state', action='store_true', help='qualify six user clip planes and their parameter ABI')
     suite_options.add_argument('--component-io', action='store_true', help='qualify packed SM3 semantic components and dynamic I/O')
+    suite_options.add_argument('--semantic-client', action='store_true', help='qualify exact packed-I/O and SM2 GPU client bytecode and numeric colors')
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[4]
     dependency = source / 'subprojects/dxbc-spirv'
@@ -47,7 +48,7 @@ def main():
         'tgd3d_legacy9_texture.h', 'tgd3d_legacy9_multisample.h', 'tgd3d_legacy9_sampler.h', 'tgd3d_sampler.h',
         'tgd3d_legacy9_line.h')]
     suite = files[2]
-    if args.fixed_function or args.fragment_state or args.fixed_client or args.point_state or args.point_client or args.line_geometry or args.clip_state or args.component_io:
+    if args.fixed_function or args.fragment_state or args.fixed_client or args.point_state or args.point_client or args.line_geometry or args.clip_state or args.component_io or args.semantic_client:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_fixed.h']
     if args.fragment_state:
@@ -73,9 +74,9 @@ def main():
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_clip.h',
                   source / 'src/nouveau/tgd3d/tests/native/legacy9_point_cases.h',
                   source / 'src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h']
-    if args.component_io:
+    if args.component_io or args.semantic_client:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_component_host.cpp'
-        files += [suite]
+        files += [suite, source / 'src/nouveau/tgd3d/tests/native/legacy9_semantic_cases.h']
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
     initial = {str(p.relative_to(source)): digest(p) for p in files}
     build = args.compiler_build.resolve()
@@ -113,9 +114,9 @@ def main():
             '-DDXBC_SPV_ENABLE_SM3', '-DDXBC_SPV_ENABLE_SM5', '-DDXBC_SPV_ENABLE_SPIRV',
             '-DTGD3D_LEGACY9_SHADER_STANDALONE', '-I' + str(dependency),
             '-I' + str(source / 'src/nouveau/tgd3d'), files[1], suite, build / 'libdxbc_spv.a', '-o', out / 'contracts'])
-        run('controls', [out / 'contracts', out])
+        run('controls', [out / 'contracts', out, *(['--client'] if args.semantic_client else [])])
         names = re.findall(r'^compiled (\S+) ', (out / 'controls.stdout').read_text(), re.M)
-        assert len(names) >= (3 if args.fragment_state or args.point_state or args.point_client or args.line_geometry or args.clip_state or args.component_io else 37) and len(set(names)) == len(names), 'fixture output missing'
+        assert len(names) >= (3 if args.fragment_state or args.point_state or args.point_client or args.line_geometry or args.clip_state or args.component_io or args.semantic_client else 37) and len(set(names)) == len(names), 'fixture output missing'
         for name in names:
             run('validate-' + name, [args.spirv_val, '--target-env', 'vulkan1.3', '--scalar-block-layout', out / (name + '.spv')])
         assert initial == {str(p.relative_to(source)): digest(p) for p in files}, 'inputs changed while testing'
@@ -123,7 +124,7 @@ def main():
     finally:
         (out / 'manifest.json').write_text(json.dumps({
             'status': status, 'mode': 'ASan+UBSan' if args.sanitize else 'optimized CPU controls',
-            'suite': 'semantic components' if args.component_io else 'user clip planes' if args.clip_state else 'line geometry' if args.line_geometry else 'point GPU client' if args.point_client else 'point states' if args.point_state else 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
+            'suite': 'semantic GPU client' if args.semantic_client else 'semantic components' if args.component_io else 'user clip planes' if args.clip_state else 'line geometry' if args.line_geometry else 'point GPU client' if args.point_client else 'point states' if args.point_state else 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
             'validation': 'Native host translation and SPIR-V validation only; not Windows/DDI/GPU/rendering/FPS acceptance',
             'leak_detection': 'disabled; unsupported by macOS ASan',
             'source_files': initial, 'compiler_build': str(build), 'compiler_options': options,

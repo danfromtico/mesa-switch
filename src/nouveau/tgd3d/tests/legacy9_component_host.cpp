@@ -2,6 +2,7 @@
 #define TGD3D_LEGACY9_FRAGMENT_ONLY
 #include "legacy9_fixed_host.cpp"
 #include "tgd3d_legacy9_line.h"
+#include "native/legacy9_semantic_cases.h"
 
 namespace {
 const Color first{.125f,.25f,.375f,.5f},second{.0625f,.125f,.1875f,.25f};
@@ -120,7 +121,56 @@ void dynamic_dispatch(const Fixture &v,const Fixture &p) {
 }
 }
 
+static void client_controls(const char *directory) {
+   namespace st=legacy9_semantic_test;
+   for(bool reverse:{false,true})for(bool dynamic:{false,true}) {
+      const std::string name="client-components-vs-"+std::to_string(reverse)+"-"+std::to_string(dynamic);
+      const Fixture v{name.c_str(),ShaderStage::Vertex,st::vertex(reverse,dynamic)};
+      compile_fixture(v,directory);const auto source=snapshot(v);auto module=source->convert();
+      bind_reference_inputs(*module,FixedInputs{});ir::legalizeIr(*module,{});const auto data=outputs(*module);
+      require(data.size()==8,"client vertex emits eight packed lanes");
+      for(const auto &entry:*source->reflection()->outputs)if(entry.getType()!=ir::IoEntryType::eBuiltIn) {
+         const auto semantic=source->reflection()->outputs->getSemanticForEntry(entry);
+         for(uint32_t c=0;c<4;++c)if(entry.getComponentMask()&(1u<<c))
+            require(data.at({entry.getLocationIndex(),c})==((dynamic || semantic.index<3)?first:second)[c],"client vertex numeric lane");
+      }
+      ++numericalOracles;
+      for(unsigned mode=0;mode<3;++mode) {
+         const std::string pixelName=name+"-ps-"+std::to_string(mode);
+         const Fixture p{pixelName.c_str(),ShaderStage::Pixel,st::pixel(mode)};
+         const auto linked=ShaderSource::link_pixel(snapshot(p),source->reflection()->outputs);require(bool(linked),"client varying linkage");
+         compile_fixture(p,directory,linked);
+         const Color expected=mode==1?Color{0,0,.375f,0}:dynamic?Color{.25f,.5f,.75f,1}:Color{.1875f,.375f,.5625f,.75f};
+         pixel_values(p,linked,data,expected);
+      }
+   }
+   for(bool vertex:{false,true})for(unsigned component=0;component<4;++component)for(bool negate:{false,true}) {
+      const std::string name="client-sm2-r31-"+std::to_string(vertex)+"-"+std::to_string(component)+"-"+std::to_string(negate);
+      const Fixture f{name.c_str(),vertex?ShaderStage::Vertex:ShaderStage::Pixel,st::sm2(vertex,component,negate)};
+      compile_fixture(f,directory);
+      for(bool flip:{false,true}) {
+         FixedInputs in;in.constants[0]={1,0,1,0};in.constants[1]={.5f,.5f,.5f,.5f};in.constants[2]={1,0,0,1};in.constants[3]={0,1,0,1};
+         if(flip)for(auto &x:in.constants[0])x=1-x;
+         const auto source=snapshot(f);auto module=source->convert();bind_reference_inputs(*module,in);ir::legalizeIr(*module,{});const auto data=outputs(*module);
+         const bool green=((!(component&1))!=flip)!=negate;const Color expected=green?in.constants[3]:in.constants[2];
+         uint32_t location=0;
+         if(vertex){
+            bool found=false;
+            for(const auto &entry:*source->reflection()->outputs)if(entry.getType()!=ir::IoEntryType::eBuiltIn){
+               const auto semantic=source->reflection()->outputs->getSemanticForEntry(entry);
+               if(semantic.name=="texcoord" && !semantic.index){location=entry.getLocationIndex();found=true;}
+            }
+            require(found,"SM2 client texcoord output");
+         }else require(data.size()==4,"SM2 client pixel output");
+         for(unsigned c=0;c<4;++c)require(data.at({location,c})==expected[c],"SM2 client r31/predicate color");
+         ++numericalOracles;
+      }
+   }
+   std::printf("semantic client host: %zu checks;%u numeric oracles;not Windows/GPU\n",checks,numericalOracles);
+}
+
 int main(int argc,char **argv) {
+   if(argc==3 && !std::strcmp(argv[2],"--client")){std::setvbuf(stdout,nullptr,_IONBF,0);client_controls(argv[1]);return 0;}
    require(argc==2,"component output directory");std::setvbuf(stdout,nullptr,_IONBF,0);
    const Color sum{.1875f,.375f,.5625f,.75f};
    for(bool reverse:{false,true}) {

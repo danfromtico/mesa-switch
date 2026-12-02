@@ -18,6 +18,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include "legacy9_semantic_cases.h"
 #include <vector>
 #include "legacy9_flow_shaders.h"
 #include "legacy9_fixed_cases.h"
@@ -1929,6 +1930,58 @@ static void line_pixels(Run &r) {
    require(r.images-first==lt::images,"line image count");
 }
 
+static void semantic_pixels(Run &r) {
+   namespace st=legacy9_semantic_test;auto &a=r.api;const HANDLE d=r.device;const UINT first=r.images;
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);const D3DDDIARG_SETRENDERTARGET target{0,r.target,0};check(a.pfnSetRenderTarget(d,&target),"semantic target");
+   const D3DDDIARG_SETDEPTHSTENCIL noDepth{};check(a.pfnSetDepthStencil(d,&noDepth),"semantic no depth");
+   const D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"semantic viewport");
+   const RECT full{0,0,32,32},inside{4,4,28,28};check(a.pfnSetScissorRect(d,&inside),"semantic scissor");
+   r.state(D3DDDIRS_SCISSORTESTENABLE,TRUE);r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   for(auto state:{D3DDDIRS_ZENABLE,D3DDDIRS_STENCILENABLE,D3DDDIRS_ALPHABLENDENABLE,D3DDDIRS_ALPHATESTENABLE,D3DDDIRS_FOGENABLE,D3DDDIRS_SPECULARENABLE,D3DDDIRS_SRGBWRITEENABLE,D3DDDIRS_CLIPPLANEENABLE})r.state(state,0);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"semantic declaration");r.declarations.push_back(decl.ShaderHandle);
+   check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"semantic bind declaration");
+   const FLOAT triangle[][4]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};
+   const D3DDDIARG_SETSTREAMSOURCEUM um{0,16};check(a.pfnSetStreamSourceUm(d,&um,triangle),"semantic triangle");
+   const auto shader=[&](bool vertex,const std::vector<uint32_t> &code){
+      if(vertex){D3DDDIARG_CREATEVERTEXSHADERFUNC c{UINT(code.size()*4)};check(a.pfnCreateVertexShaderFunc(d,&c,code.data()),"semantic VS");r.vertexShaders.push_back(c.ShaderHandle);return c.ShaderHandle;}
+      D3DDDIARG_CREATEPIXELSHADER c{UINT(code.size()*4)};check(a.pfnCreatePixelShader(d,&c,code.data()),"semantic PS");r.pixelShaders.push_back(c.ShaderHandle);return c.ShaderHandle;
+   };
+   const auto draw=[&]{D3DDDIARG_CLEAR c{};c.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&c,1,&full),"semantic clear");const D3DDDIARG_DRAWPRIMITIVE p{D3DPT_TRIANGLELIST,0,1};check(a.pfnDrawPrimitive(d,&p,nullptr),"semantic draw");check(a.pfnDrawPrimitive(d,&p,nullptr),"semantic warm draw");};
+   for(bool reverse:{false,true})for(bool dynamic:{false,true})for(UINT mode=0;mode<3;++mode){
+      check(a.pfnSetVertexShaderFunc(d,shader(true,st::vertex(reverse,dynamic))),"packed VS");check(a.pfnSetPixelShader(d,shader(false,st::pixel(mode))),"packed PS");
+      draw();const std::string name="components-"+std::to_string(reverse)+"-"+std::to_string(dynamic)+"-"+std::to_string(mode);
+      r.read(name,mode==1?std::array<BYTE,4>{0,0,96,0}:dynamic?std::array<BYTE,4>{64,128,191,255}:std::array<BYTE,4>{48,96,143,191},&inside);
+   }
+   const HANDLE plainVs=shader(true,{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff});
+   const HANDLE plainPs=shader(false,{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff});
+   check(a.pfnSetVertexShaderFunc(d,plainVs),"clip VS");check(a.pfnSetPixelShader(d,plainPs),"clip PS");
+   check(a.pfnSetScissorRect(d,&full),"clip full scissor");const FLOAT blue[]{0,0,1,1};const D3DDDIARG_SETPIXELSHADERCONST color{0,1};check(a.pfnSetPixelShaderConst(d,&color,blue),"clip color");
+   const auto grid=[&](const std::string &name,UINT left,UINT top,bool empty=false){
+      draw();legacy9_point_test::Grid expected(32*32,{0,0,0,0});
+      if(!empty)for(UINT y=top;y<32;++y)for(UINT x=left;x<32;++x)expected[y*32+x]={0,0,255,255};r.read_grid(name,expected);
+   };
+   for(UINT i=0;i<6;++i){D3DDDIARG_SETCLIPPLANE plane{i,{1,0,0,-.03125f}};check(a.pfnSetClipPlane(d,&plane),"individual clip plane");r.state(D3DDDIRS_CLIPPLANEENABLE,1u<<i);grid("clip-plane-"+std::to_string(i),17,0);}
+   for(UINT i=0;i<6;++i){D3DDDIARG_SETCLIPPLANE plane{i,{0,0,0,1}};if(i==0){plane.Plane[0]=1;plane.Plane[3]=-.03125f;}if(i==5){plane.Plane[1]=-1;plane.Plane[3]=-.03125f;}check(a.pfnSetClipPlane(d,&plane),"six-plane composition");}
+   r.state(D3DDDIRS_CLIPPLANEENABLE,63);grid("clip-six-quadrant",17,17);
+   D3DDDIARG_SETCLIPPLANE reject{3,{0,0,0,-1}};check(a.pfnSetClipPlane(d,&reject),"rejecting clip plane");grid("clip-six-rejected",0,0,true);
+   r.state(D3DDDIRS_CLIPPLANEENABLE,0);grid("clip-disabled-again",0,0);
+   check(a.pfnSetScissorRect(d,&inside),"SM2 scissor");
+   const HANDLE bridge=shader(false,{0xffff0300,0x0200001f,0x80000005,0x900f0000,0x02000001,0x800f0800,0x90e40000,0xffff});
+   for(bool vertex:{false,true})for(UINT component=0;component<4;++component)for(bool negate:{false,true}){
+      const HANDLE controlled=shader(vertex,st::sm2(vertex,component,negate));
+      check(a.pfnSetVertexShaderFunc(d,vertex?controlled:plainVs),"SM2 VS");check(a.pfnSetPixelShader(d,vertex?bridge:controlled),"SM2 PS");
+      for(bool flip:{false,true}){
+         FLOAT values[4][4]{{1,0,1,0},{.5f,.5f,.5f,.5f},{1,0,0,1},{0,1,0,1}};if(flip)for(auto &v:values[0])v=1-v;
+         if(vertex){const D3DDDIARG_SETVERTEXSHADERCONST c{0,4};check(a.pfnSetVertexShaderConst(d,&c,values[0]),"SM2 vertex constants");}
+         else{const D3DDDIARG_SETPIXELSHADERCONST c{0,4};check(a.pfnSetPixelShaderConst(d,&c,values[0]),"SM2 pixel constants");}
+         draw();const bool green=((!(component&1))!=flip)!=negate;
+         r.read("sm2-r31-"+std::to_string(vertex)+"-"+std::to_string(component)+"-"+std::to_string(negate)+"-"+std::to_string(flip),green?std::array<BYTE,4>{0,255,0,255}:std::array<BYTE,4>{255,0,0,255},&inside);
+      }
+   }
+   require(r.images-first==st::images,"semantic image count");
+}
+
 int wmain(int argc, wchar_t **argv) {
    if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow") && lstrcmpW(argv[3],L"fixed-fragment"))) {
       std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow|fixed-fragment]\n");return 2;
@@ -1950,7 +2003,7 @@ int wmain(int argc, wchar_t **argv) {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (fixedFragment) {msaa_query_pixels(run);flow_pixels(run);fixed_fragment_pixels(run);point_pixels(run);line_pixels(run);}
+      if (fixedFragment) {msaa_query_pixels(run);flow_pixels(run);fixed_fragment_pixels(run);point_pixels(run);line_pixels(run);semantic_pixels(run);}
       else if (renderFlow) {msaa_query_pixels(run);flow_pixels(run);}
       else if (msaaQueries) msaa_query_pixels(run);
       else if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
@@ -1960,7 +2013,7 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images+legacy9_point_test::images+legacy9_line_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images+legacy9_point_test::images+legacy9_line_test::images+legacy9_semantic_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");

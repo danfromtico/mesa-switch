@@ -2168,7 +2168,13 @@ void native_fixed_stages()
    auto *fixedV=f.device.stage[STAGE_VS].cb[0];
    CHECK(fixedV && fixedV!=appV && f.device.stage[STAGE_PS].cb[0]==appP);
    const FLOAT inverse[]{2.f/96,-2.f/64,1,0,-1,1,0,0};
-   CHECK(!std::memcmp(f.io.memory.at(fixedV).data(),inverse,sizeof(inverse)));
+   FLOAT actualInverse[8];
+   std::memcpy(actualInverse,f.io.memory.at(fixedV).data(),sizeof(actualInverse));
+   // -MinZ/range produces -0 for the default MinZ. Compare exact numeric
+   // values here; the sign of zero is not a different viewport transform.
+   for(UINT i=0;i<8;++i) CHECK(actualInverse[i]==inverse[i]);
+   UINT depthOffsetBits;std::memcpy(&depthOffsetBits,&actualInverse[6],sizeof(depthOffsetBits));
+   std::printf("fixed viewport exact numeric constants passed; depth-offset bits=%08x\n",depthOffsetBits);
    CHECK(!std::memcmp(f.io.memory.at(appV).data(),vData,sizeof(vData)) && !std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
    bind(false,false);CHECK(render()==S_OK && f.device.stage[STAGE_PS].cb[0]==fixedP && f.device.stage[STAGE_VS].cb[0]==fixedV);
    CHECK(!f.io.vertexMaps && f.device.vb[0].buffer==static_cast<Resource *>(vb->resource().pDrvPrivate));
