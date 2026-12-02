@@ -72,6 +72,7 @@ struct DrawState {
    UINT instances = 1;
    bool indexedInstances = false;
    bool lastPixel = true;
+   bool antialiasedLine = false;
    const BYTE *userIndices = nullptr;
    UINT indexSize = 0;
    D3DDDIARG_VIEWPORTINFO viewport{};
@@ -606,7 +607,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_COLORKEYBLENDENABLE: case D3DDDIRS_CLIPPLANEENABLE:
    case D3DDDIRS_INDEXEDVERTEXBLENDENABLE:
    case D3DDDIRS_ENABLEADAPTIVETESSELLATION: case D3DDDIRS_TWOSIDEDSTENCILMODE:
-   case D3DDDIRS_ANTIALIASEDLINEENABLE: case D3DDDIRS_SRGBWRITEENABLE:
+   case D3DDDIRS_SRGBWRITEENABLE:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDIRS_TEXTUREFACTOR:
       return value == UINT32_MAX ? S_OK : D3DERR_NOTAVAILABLE;
@@ -694,6 +695,9 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       // Preserve the state even on non-line draws. Inclusive endpoints need
       // additional work; do not silently draw an exclusive line for TRUE.
       s->lastPixel = args->Value != FALSE;
+      return S_OK;
+   case D3DRS_ANTIALIASEDLINEENABLE:
+      s->antialiasedLine = args->Value != FALSE;
       return S_OK;
    case D3DRS_MULTISAMPLEANTIALIAS: {
       const bool centered = args->Value == FALSE;
@@ -1074,9 +1078,12 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (s->decl->positionT == nativeVertex)
       return D3DERR_NOTAVAILABLE;
    const bool line = primitive == D3DPT_LINELIST || primitive == D3DPT_LINESTRIP;
+   // D3D9 ignores this state for multisample targets: their lines are aliased.
+   const bool smoothLine = line && s->antialiasedLine && dev->targets[0]->samples == VK_SAMPLE_COUNT_1_BIT;
    if (!line && primitive != D3DPT_POINTLIST && primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
       return D3DERR_NOTAVAILABLE;
    if (line && (s->lastPixel || !dev->slot.state->caps->bresenhamLines)) return D3DERR_NOTAVAILABLE;
+   if (smoothLine && !dev->slot.state->caps->smoothLines) return D3DERR_NOTAVAILABLE;
    if (primitive == D3DPT_POINTLIST && indices) return D3DERR_INVALIDCALL;
    if (primitive == D3DPT_POINTLIST && !dev->slot.state->caps->pointClippingUserOnly) return D3DERR_NOTAVAILABLE;
    if (primitives > max_primitives) return D3DERR_INVALIDCALL;
@@ -1095,6 +1102,10 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    dev->points.topology(primitive == D3DPT_POINTLIST);
+   if (s->raster.legacySmoothLine != smoothLine) {
+      s->raster.legacySmoothLine = smoothLine;
+      dev->slot.state->dirty |= DIRTY_RASTERIZER;
+   }
    if (shaderMask != 3) {
       const HRESULT hr = prepare_fixed_sources(dev, *s, shaderMask);
       if (FAILED(hr)) return hr;

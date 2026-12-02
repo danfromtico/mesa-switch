@@ -603,11 +603,12 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
       }
       vk.CmdSetPrimitiveTopology(cmd, topology);
       vk.CmdSetPrimitiveRestartEnable(cmd, strip);   /* strip-cut index, always on in D3D10 */
-      if (caps.bresenhamLines) {
-         const bool legacy = dev->topology == legacy_line_list || dev->topology == legacy_line_strip;
-         vk.CmdSetLineRasterizationModeEXT(cmd, legacy ? VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT :
-                                                       VK_LINE_RASTERIZATION_MODE_DEFAULT_EXT);
-      }
+   }
+   if (caps.bresenhamLines && (dirty & (DIRTY_TOPOLOGY | DIRTY_RASTERIZER))) {
+      const bool legacy = dev->topology == legacy_line_list || dev->topology == legacy_line_strip;
+      const bool smooth = legacy && dev->rasterizer && dev->rasterizer->legacySmoothLine;
+      vk.CmdSetLineRasterizationModeEXT(cmd, smooth ? VK_LINE_RASTERIZATION_MODE_RECTANGULAR_SMOOTH_EXT :
+         legacy ? VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT : VK_LINE_RASTERIZATION_MODE_DEFAULT_EXT);
    }
 
    if (dirty & DIRTY_RASTERIZER) {

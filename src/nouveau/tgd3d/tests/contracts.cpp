@@ -2244,6 +2244,20 @@ static void descriptor_contract()
       table.pfnIaSetTopology({&dev},topology);table.pfnDraw({&dev},4,0);
       CHECK(lineWrites==before+1);
    }
+   adapter.vk.caps.smoothLines=true;
+   RasterizerState smooth{};smooth.legacySmoothLine=true;
+   table.pfnSetRasterizerState({&dev},{&smooth});table.pfnIaSetTopology({&dev},legacy_line_list);
+   table.pfnDraw({&dev},4,0);
+   CHECK(lineMode==VK_LINE_RASTERIZATION_MODE_RECTANGULAR_SMOOTH_EXT && !emittedRestart);
+   const UINT smoothWrites=lineWrites;
+   table.pfnSetRasterizerState({&dev},{&smooth});table.pfnDraw({&dev},4,0);
+   CHECK(lineWrites==smoothWrites);
+   smooth.legacySmoothLine=false;dev.dirty|=DIRTY_RASTERIZER;table.pfnDraw({&dev},4,0);
+   CHECK(lineMode==VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT && lineWrites==smoothWrites+1);
+   smooth.legacySmoothLine=true;dev.dirty|=DIRTY_RASTERIZER;
+   table.pfnIaSetTopology({&dev},D3D10_DDI_PRIMITIVE_TOPOLOGY_LINELIST);table.pfnDraw({&dev},4,0);
+   CHECK(lineMode==VK_LINE_RASTERIZATION_MODE_DEFAULT_EXT);
+   table.pfnSetRasterizerState({&dev},{});
    adapter.vk.caps.bresenhamLines=false;
    const UINT before=lineWrites;
    table.pfnIaSetTopology({&dev},D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST);table.pfnDraw({&dev},4,0);

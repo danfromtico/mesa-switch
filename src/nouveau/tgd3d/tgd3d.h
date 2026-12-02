@@ -310,6 +310,7 @@ struct RasterizerState {
    bool forceSampleCount = false;
    // D3D9 can turn antialiasing off without replacing its multisample buffer.
    bool legacyCenterSamples = false;
+   bool legacySmoothLine = false;
    // Legacy9 supplies a floating-point absolute offset. The legacy state
    // setter converts it for the bound depth format; D3D10/11 keeps its INT.
    float depthBiasUnorm = 0.0f;

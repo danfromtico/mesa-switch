@@ -1,0 +1,25 @@
+{
+  "parent": "a9afca150a88fdc66bbd962b79667c97c4b4f4c4",
+  "source_content": "b37e3bff127f96758f99323bf2fb04a488c413c0dd8f3e322b489c4869739369",
+  "files": {
+    "src/nouveau/tgd3d/tests/contracts.cpp": "fb684a7e05a379ad514e840336415cf004b87d29e50e828467a5760c2a18ee5a",
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "ce9dc495e42c2b22972ba00ecc63fab48ea72f4885258d0aafc700ba359426c7",
+    "src/nouveau/tgd3d/tgd3d.h": "8bc6fdcaa1991d81b1ace2f2b69e36e1db99fb7c5a1c5823662223488f0fad44",
+    "src/nouveau/tgd3d/tgd3d_draw.cpp": "a33bf543045944cb1b3839d9b5d9f84b30ed0118785398f10cd88555f3f9c8db",
+    "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "c2c5f7f3f28c1a88117286d3a0b01ec495574e7f0d72ec37ac477bdfd7519d35",
+    "src/nouveau/tgd3d/tgd3d_vk.cpp": "0e59fd1705e96e14bd94b0922cf8e180c1b4a9f58fe78815deb09fa207c3879a",
+    "src/nouveau/tgd3d/tgd3d_vk.h": "ff31f3e39b1b6be5c1c01a43431aa7e3db0739d7907e2845d01250770871d6fe"
+  },
+  "build": {
+    "abi": "x86",
+    "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-aa-dev-v1-x86/build-result.json",
+    "sha256": "7b6365d82450a62f187390b222049311ee4df597e84021bba8febc26e078fefb",
+    "artifacts_verified": 15
+  },
+  "scope": "Enable physical smoothLines, store ANTIALIASEDLINEENABLE, select RECTANGULAR_SMOOTH only for legacy line primitives on single-sample targets; effective state changes invalidate raster only. MSAA and non-line draws ignore this state. LASTPIXEL=TRUE remains pending.",
+  "arm64_arm64ec_builds": "deferred until related line candidate stabilizes",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "published": false
+}

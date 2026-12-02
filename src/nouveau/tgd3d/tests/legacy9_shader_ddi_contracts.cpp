@@ -1893,12 +1893,14 @@ void native_small_topology(D3DPRIMITIVETYPE primitive)
       std::array<std::array<FLOAT,4>,4> vertices;
       bool indexed;
       D3D10_DDI_PRIMITIVE_TOPOLOGY topology;
+      bool smooth;
    } expected;
    expected = {};
    expected.topology=primitive==D3DPT_LINELIST?legacy_line_list:primitive==D3DPT_LINESTRIP?legacy_line_strip:legacy_triangle_fan;
    static auto verify = +[](D3D10DDI_HDEVICE h, UINT count, UINT start, INT base, bool indexed) {
       auto *d = D(h);
       CHECK(count == 4 && !start && indexed == expected.indexed && d->topology == expected.topology);
+      CHECK(d->rasterizer && d->rasterizer->legacySmoothLine==expected.smooth);
       CHECK(d->inputLayout && d->inputLayout->count == 1 && bool(d->indexBuffer) == indexed);
       const auto &vb = d->vb[0]; const auto &bytes = nativeIo->memory.at(vb.buffer);
       for (UINT i = 0; i < 4; ++i) {
@@ -1943,6 +1945,20 @@ void native_small_topology(D3DPRIMITIVETYPE primitive)
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && !f.io.vertexMaps);
    const UINT compiled=creates, updates=f.io.bufferUpdates;
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.bufferUpdates==updates && !f.io.vertexMaps);
+   const auto aa=[&](UINT value){const D3DDDIARG_RENDERSTATE s{D3DDDIRS_ANTIALIASEDLINEENABLE,value};return t.pfnSetRenderState(device,&s);};
+   if(line) {
+      const UINT before=f.io.draws;
+      CHECK(aa(9)==S_OK && t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_NOTAVAILABLE && f.io.draws==before);
+      f.adapter.vk.caps.smoothLines=true;expected.smooth=true;
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled && f.io.bufferUpdates==updates);
+      CHECK(aa(1)==S_OK && t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled);
+      // AA is ignored for multisample targets, even without smooth-line support.
+      f.target.samples=VK_SAMPLE_COUNT_4_BIT;f.adapter.vk.caps.smoothLines=false;expected.smooth=false;
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && creates==compiled);
+      f.target.samples=VK_SAMPLE_COUNT_1_BIT;
+      CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_NOTAVAILABLE);
+      CHECK(aa(0)==S_OK && t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK);
+   }
    D3DDDIARG_DRAWPRIMITIVE2 draw2{primitive,16,primitives};
    CHECK(t.pfnDrawPrimitive2(device,&draw2)==S_OK && !f.io.vertexMaps);
    UINT16 indices[]{1,4,2,3}; auto *ib=native_buffer(f,indices,sizeof(indices),false,2);
@@ -1980,6 +1996,7 @@ void native_small_topology(D3DPRIMITIVETYPE primitive)
       f.adapter.vk.caps.bresenhamLines=true;
       CHECK(state(9)==S_OK && t.pfnDrawPrimitive(device,&draw,nullptr)==D3DERR_NOTAVAILABLE && f.io.draws==draws);
       // The unsupported inclusive endpoint state must not block triangles.
+      CHECK(aa(1)==S_OK);
       draw.PrimitiveType=D3DPT_TRIANGLEFAN;draw.PrimitiveCount=2;expected.topology=legacy_triangle_fan;
       order({1,2,3,4});CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK);
    }

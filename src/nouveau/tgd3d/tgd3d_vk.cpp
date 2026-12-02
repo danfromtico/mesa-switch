@@ -304,6 +304,7 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    have.link(has_divisor, has_4444, has_xfb, has_maintenance5, has_non_seamless_cube, has_depth_bias, has_lines);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
    caps.bresenhamLines = has_lines && have.lines.bresenhamLines;
+   caps.smoothLines = caps.bresenhamLines && have.lines.smoothLines;
    const VkPhysicalDeviceFeatures &f = have.core.features;
    struct { VkBool32 value; const char *name; } needed[] = {
       {f.independentBlend, "independentBlend"}, {f.depthBiasClamp, "depthBiasClamp"},
@@ -512,6 +513,7 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    want.fmt4444.formatA4B4G4R4 = caps.formatA4B4G4R4;
    want.fmt4444.formatA4R4G4B4 = caps.formatA4R4G4B4;
    want.lines.bresenhamLines = caps.bresenhamLines;
+   want.lines.smoothLines = caps.smoothLines;
 
    std::vector<const char *> extensions = {
       VK_EXT_SHADER_OBJECT_EXTENSION_NAME,

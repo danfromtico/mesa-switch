@@ -1743,3 +1743,20 @@ driver remains `d2385832f637a1ab900b36ef7c467846cc8b44a2`; it was not rebuilt fo
 this test-only change. These are local preparations, not Windows or hardware
 acceptance. Inclusive endpoints, antialiased lines and the rest of Q35 still
 require implementation and acceptance; no device access or publication occurred.
+
+## Line antialiasing state — local development (2026-12-02)
+
+ANTIALIASEDLINEENABLE is now stored and selects the existing physical NVK
+`smoothLines` path for legacy lines on single-sample targets. Multisample targets
+render aliased lines and ignore this state, as required by the D3D9 render-state
+contract. Non-line primitives also ignore it. Only an effective mode change
+invalidates raster state; warm draws retain the existing shader and buffer paths.
+The common emitter restores ordinary D3D10/11 rasterization mode when switching
+away from legacy lines.
+
+[Development qualification](q35-line-aa-20261202/local.json) records the complete
+x86 build and matching hashes. Native controls cover physical capability absence,
+nonzero BOOL values, single-/multisample transitions and warm reuse; they have
+not run on Windows. ARM64/ARM64EC builds are deferred to the stable combined
+line candidate. No GPU acceptance is claimed. LASTPIXEL=TRUE and inclusive
+endpoint handling remain in development, so this is still not full line support.

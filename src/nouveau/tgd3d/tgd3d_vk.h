@@ -248,6 +248,7 @@ struct VulkanCaps {
    float maxPointSize = 1.0f;
    bool pointClippingUserOnly = false;
    bool bresenhamLines = false;
+   bool smoothLines = false;
    bool nonSeamlessCubeMap = false;
    bool exactUnormDepthBias = false;
    float timestampPeriod = 0.0f;
