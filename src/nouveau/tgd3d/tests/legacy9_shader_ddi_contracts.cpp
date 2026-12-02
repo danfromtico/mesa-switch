@@ -2002,6 +2002,57 @@ void native_small_topology(D3DPRIMITIVETYPE primitive)
    }
 }
 
+void native_inclusive_lines()
+{
+   NativeFixture f;auto &t=f.table;const HANDLE d=&f.legacy;
+   f.adapter.vk.caps.geometryShader=true;f.adapter.vk.caps.bresenhamLines=true;f.adapter.vk.caps.depthClamp=true;
+   static bool inclusive;static UINT count;inclusive=true;count=2;
+   f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT n,UINT first) APIENTRY {
+      auto *d=D(h);CHECK(n==count && !first && bool(d->stage[STAGE_GS].shader)==inclusive);
+      CHECK(d->rasterizer && bool(d->rasterizer->desc.DepthClipEnable)!=inclusive);
+      if(inclusive) {
+         CHECK(d->stage[STAGE_GS].shader->legacy->stage()==ShaderStage::Geometry && d->stage[STAGE_GS].cb[0]);
+         FLOAT v[4];std::memcpy(v,nativeIo->memory.at(d->stage[STAGE_GS].cb[0]).data(),sizeof(v));
+         CHECK(d->viewportCount==1 && d->viewports[0].Width==v[0]*2+2 && d->viewports[0].Height==-v[1]*2+2);
+         CHECK(d->viewports[0].TopLeftX==v[2]-v[0]-1 && d->viewports[0].TopLeftY==v[3]+v[1]-1);
+      }
+      ++nativeIo->draws;
+   };
+   const UINT vs[]{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff};
+   const UINT ps[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(d,&v,vs)==S_OK && t.pfnCreatePixelShader(d,&p,ps)==S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(d,v.ShaderHandle)==S_OK && t.pfnSetPixelShader(d,p.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL declaration{};declaration.NumVertexElements=1;
+   CHECK(t.pfnCreateVertexShaderDecl(d,&declaration,&element)==S_OK && t.pfnSetVertexShaderDecl(d,declaration.ShaderHandle)==S_OK);
+   const FLOAT data[][4]{{-1,0,.25f,1},{1,0,.75f,1},{0,1,.5f,1}};
+   const D3DDDIARG_SETSTREAMSOURCE stream{0,native_buffer(f,data,sizeof(data)),0,16};CHECK(t.pfnSetStreamSource(d,&stream)==S_OK);
+   const D3DDDIARG_DRAWPRIMITIVE line{D3DPT_LINELIST,0,1},triangle{D3DPT_TRIANGLELIST,0,1};
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK);
+   auto *geometry=f.device.stage[STAGE_GS].shader;const UINT compiled=creates,maps=f.io.cbMapAttempts;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==compiled && f.io.cbMapAttempts==maps && !f.io.vertexMaps);
+   D3DDDIARG_RENDERSTATE last{D3DDDIRS_LASTPIXEL,FALSE};CHECK(t.pfnSetRenderState(d,&last)==S_OK);inclusive=false;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==compiled && f.io.cbMapAttempts==maps);
+   last.Value=TRUE;CHECK(t.pfnSetRenderState(d,&last)==S_OK);inclusive=true;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry && creates==compiled && f.io.cbMapAttempts==maps);
+   inclusive=false;count=3;CHECK(t.pfnDrawPrimitive(d,&triangle,nullptr)==S_OK);
+   inclusive=true;count=2;
+   const D3DDDIARG_VIEWPORTINFO viewport{4,2,88,60};CHECK(t.pfnSetViewport(d,&viewport)==S_OK);
+   f.io.failConstantMap=true;const UINT drawn=f.io.draws;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==E_OUTOFMEMORY && f.io.draws==drawn);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry && creates==compiled);
+   const FLOAT expected[]{44,-30,48.5f,32.5f};const auto *cb=f.device.stage[STAGE_GS].cb[0];
+   CHECK(cb && !std::memcmp(f.io.memory.at(const_cast<Resource *>(cb)).data(),expected,sizeof(expected)));
+   const UINT vs1[]{0xfffe0101,31,0x80000000,0x900f0000,1,0xc00f0000,0x90e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v1{sizeof(vs1)};CHECK(t.pfnCreateVertexShaderFunc(d,&v1,vs1)==S_OK);
+   const UINT afterCreate=creates;CHECK(t.pfnSetVertexShaderFunc(d,v1.ShaderHandle)==S_OK);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==afterCreate && f.device.stage[STAGE_GS].shader==geometry);
+   const D3DDDIARG_RENDERSTATE aa{D3DDDIRS_ANTIALIASEDLINEENABLE,TRUE};CHECK(t.pfnSetRenderState(d,&aa)==S_OK);
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==D3DERR_NOTAVAILABLE);
+   f.target.samples=4;CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry);
+}
+
 void native_fixed_stages()
 {
    NativeFixture f;
@@ -3382,6 +3433,7 @@ void legacy9_shader_ddi_contracts()
    native_small_topology(D3DPT_TRIANGLEFAN);
    native_small_topology(D3DPT_LINELIST);
    native_small_topology(D3DPT_LINESTRIP);
+   native_inclusive_lines();
    native_fixed_stages();
    native_fragment_states();
    native_points();

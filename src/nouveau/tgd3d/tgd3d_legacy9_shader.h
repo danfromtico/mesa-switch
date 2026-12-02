@@ -14,8 +14,9 @@ namespace dxbc_spv::ir { class Builder; class IoMap; }
 
 namespace tgd3d::legacy9 {
 
-enum class ShaderStage : uint32_t { Vertex, Pixel };
+enum class ShaderStage : uint32_t { Vertex, Pixel, Geometry };
 enum class ShaderError { None, Invalid, Unsupported };
+class LineGeometry;
 
 constexpr uint32_t pixel_sampler_count = 16, vertex_sampler_count = 4;
 constexpr uint32_t legacy_sampler_count = pixel_sampler_count + vertex_sampler_count;
@@ -79,6 +80,7 @@ public:
    // Specializations share the immutable snapshot, never copy/rewrite its tokens.
    static std::shared_ptr<const ShaderSource> link_pixel(const std::shared_ptr<const ShaderSource> &source,
       const std::shared_ptr<const dxbc_spv::ir::IoMap> &producerOutputs);
+   static std::shared_ptr<const ShaderSource> line_geometry(const std::shared_ptr<const ShaderSource> &vertex);
    ShaderStage stage() const { return m_stage; }
    bool explicit_vertex_inputs() const { return m_original ? m_original->explicit_vertex_inputs() : m_explicitVertexInputs; }
    uint32_t major() const { return (code()[0] >> 8) & 0xff; }
@@ -99,6 +101,7 @@ private:
    std::vector<uint32_t> m_code;
    std::shared_ptr<const ShaderSource> m_original;
    std::shared_ptr<const dxbc_spv::ir::IoMap> m_producerOutputs;
+   std::shared_ptr<const LineGeometry> m_lineGeometry;
    bool m_explicitVertexInputs = true;
    bool m_withoutColor0 = false;
    mutable std::shared_ptr<const ShaderInterface> m_reflection;

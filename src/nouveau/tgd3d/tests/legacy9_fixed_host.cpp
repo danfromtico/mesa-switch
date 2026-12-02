@@ -80,8 +80,9 @@ Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &ar
       case ir::OpCode::eUShr:require(y<32,"reference right shift range");value=x>>y;break;
       case ir::OpCode::eConvertItoF:value=bits(float(x));break;
       case ir::OpCode::eFRound:
-         require(ir::RoundMode(op.getOperand(1))==ir::RoundMode::eNearestEven,"reference rounding mode");
-         value=bits(std::nearbyint(f));break;
+         require(ir::RoundMode(op.getOperand(1))==ir::RoundMode::eNearestEven ||
+            ir::RoundMode(op.getOperand(1))==ir::RoundMode::eNegativeInf,"reference rounding mode");
+         value=bits(ir::RoundMode(op.getOperand(1))==ir::RoundMode::eNegativeInf?std::floor(f):std::nearbyint(f));break;
       case ir::OpCode::eFExp2:value=bits(std::exp2(f));break;
       case ir::OpCode::eSelect:value=x?y:z;break;
       default:std::fprintf(stderr,"reference opcode=%u\n",uint32_t(op.getOpCode()));require(false,"supported numerical fixed-function IR operation");

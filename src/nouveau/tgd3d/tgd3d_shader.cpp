@@ -882,7 +882,8 @@ HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::
 {
    if (!dev || !source || !storage || !dev->caps) return E_INVALIDARG;
    if (FAILED(dev->lost)) return dev->lost;
-   const Stage stage = source->stage() == legacy9::ShaderStage::Vertex ? STAGE_VS : STAGE_PS;
+   const Stage stage = source->stage() == legacy9::ShaderStage::Vertex ? STAGE_VS :
+      source->stage() == legacy9::ShaderStage::Geometry ? STAGE_GS : STAGE_PS;
    if (!dev->caps->graphicsStageSupported(stage) || !dev->caps->scalarBlockLayout ||
        dev->caps->cbSlots < legacy9::shader_buffer_count) return DXGI_ERROR_UNSUPPORTED;
    Shader *shader = new (storage) Shader();

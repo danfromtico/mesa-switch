@@ -53,6 +53,10 @@ struct ShaderState {
    ShaderObject *activeFixed[2]{};
    std::shared_ptr<const ShaderSource> activeFixedSource[2];
    std::array<Parameters, 2> fixedFloats;
+   std::vector<std::unique_ptr<ShaderObject>> lineGeometries;
+   ShaderObject *activeLine = nullptr;
+   std::shared_ptr<const dxbc_spv::ir::IoMap> activeLineOutputs;
+   Parameters lineViewport;
 };
 
 namespace {
@@ -395,6 +399,74 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
       *vertex = v;
       *pixel = p;
       return S_OK;
+   } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
+}
+
+HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_VIEWPORTINFO &viewport,
+                            uint64_t version, bool inclusive)
+{
+   const auto h = dev->handle();
+   if (!inclusive) {
+      if (dev->slot.state->stage[STAGE_GS].shader) dev->graphics.pfnGsSetShader(h, {});
+      return dev->error;
+   }
+   if (!dev->shaderState || !vertex || !vertex->legacy || !dev->slot.state->caps->geometryShader)
+      return D3DERR_NOTAVAILABLE;
+   try {
+      auto &state = *dev->shaderState;
+      const auto signature = vertex->legacy->reflection();
+      if (!signature) return D3DERR_NOTAVAILABLE;
+      if (!state.activeLine || state.activeLineOutputs != signature->outputs) {
+         ShaderObject *object = nullptr;
+         for (const auto &cached : state.lineGeometries)
+            if (cached->linkIdentity == signature->outputIdentity) { object = cached.get(); break; }
+         if (!object) {
+            std::unique_ptr<ShaderObject> next;
+            const HRESULT hr = compile_object(dev, ShaderSource::line_geometry(vertex->legacy), next);
+            if (FAILED(hr)) return hr;
+            next->linkIdentity = signature->outputIdentity;
+            object = next.get();
+            state.lineGeometries.push_back(std::move(next));
+         }
+         state.activeLine = object;
+         state.activeLineOutputs = signature->outputs;
+      }
+      auto &p = state.lineViewport;
+      if (p.stateVersion != version || p.values.empty()) {
+         const float x = float(viewport.Width) * .5f, y = float(viewport.Height) * .5f;
+         const std::array<uint32_t,4> words{float_bits(x), float_bits(-y),
+            float_bits(float(viewport.X) + x + .5f), float_bits(float(viewport.Y) + y + .5f)};
+         if (p.values.size() != words.size() || std::memcmp(p.values.data(), words.data(), sizeof(words))) {
+            p.values.assign(words.begin(), words.end());
+            p.dirty = true;
+         }
+         p.stateVersion = version;
+      }
+      if (!p.gpu) {
+         auto next = std::unique_ptr<UniformBuffer>(new UniformBuffer{dev});next->capacity = 16;
+         D3D10DDI_MIPINFO mip{16,1,1,16,1,1};D3D10DDIARG_CREATERESOURCE desc{};
+         desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;desc.Usage = D3D10_DDI_USAGE_DYNAMIC;
+         desc.BindFlags = D3D10_DDI_BIND_CONSTANT_BUFFER;desc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE;
+         desc.pMipInfoList = &mip;desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
+         dev->graphics.pfnCreateResource(h, &desc, {next->storage}, {});
+         if (FAILED(dev->error)) return dev->error;
+         next->ready = true;p.gpu.swap(next);p.dirty = true;
+      }
+      if (p.dirty) {
+         D3D10DDI_MAPPED_SUBRESOURCE mapped{};
+         dev->graphics.pfnDynamicConstantBufferMapDiscard(h, {p.gpu->storage}, 0, D3D10_DDI_MAP_WRITE_DISCARD, 0, &mapped);
+         if (FAILED(dev->error)) return dev->error;
+         if (!mapped.pData) {
+            dev->graphics.pfnDynamicConstantBufferUnmap(h, {p.gpu->storage}, 0);return E_OUTOFMEMORY;
+         }
+         std::memcpy(mapped.pData, p.values.data(), 16);
+         dev->graphics.pfnDynamicConstantBufferUnmap(h, {p.gpu->storage}, 0);
+         if (FAILED(dev->error)) return dev->error;
+         p.dirty = false;
+      }
+      const D3D10DDI_HRESOURCE buffer{p.gpu->storage};dev->graphics.pfnGsSetConstantBuffers(h, 0, 1, &buffer);
+      dev->graphics.pfnGsSetShader(h, {state.activeLine->shader()});
+      return dev->error;
    } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
 }
 

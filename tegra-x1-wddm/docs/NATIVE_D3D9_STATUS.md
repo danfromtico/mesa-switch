@@ -1760,3 +1760,44 @@ nonzero BOOL values, single-/multisample transitions and warm reuse; they have
 not run on Windows. ARM64/ARM64EC builds are deferred to the stable combined
 line candidate. No GPU acceptance is claimed. LASTPIXEL=TRUE and inclusive
 endpoint handling remain in development, so this is still not full line support.
+
+## Inclusive aliased lines — local candidate in progress (2026-12-02)
+
+Aliased LASTPIXEL=TRUE now selects a generated geometry shader. It clips the
+original line against the original viewport, depth interval and user planes,
+then extends the same line through the terminal pixel diamond. It preserves
+the perspective interpolation function along the line, including adjacent
+helper locations used for implicit texture derivatives. The draw uses a
+one-pixel viewport guard, the original scissor and depth clamp; no extra draw
+or point primitive is submitted. GM20B's 16K image limit fits within NVK's 32K
+viewport limit with this guard. LASTPIXEL=FALSE retains the native fast path.
+
+The geometry source uses an independent TGLN algorithm identity (currently 2)
+and the full output layout. Existing vertex/pixel identities and legacy shader
+ABI3 are unchanged. The shader and its 16-byte viewport constant buffer use the
+common program cache and resource retirement path. Active output signatures
+skip repeated geometry generation; matching signatures share a geometry object.
+The viewport version and effective value comparison avoid warm uploads and
+preserve a failed upload for retry. Switching back to ordinary lines or other
+primitives unbinds the geometry stage and restores viewport/depth clipping.
+
+The first prototype emitted a separate constant-valued terminal segment. Its
+central pixel and coverage checks passed, but review found that implicit
+texture derivatives and FragCoord.w would differ. That prototype is retained
+externally and is superseded; it was never deployed. The current oracle also
+checks adjacent helper values and models NVK's declared eight-bit subpixel grid.
+That model is not a substitute for actual GPU rasterization.
+
+**Still incomplete:** smooth lines combined with LASTPIXEL=TRUE are rejected.
+If reciprocal-W extrapolation crosses a pole past the original endpoint, the
+candidate uses a bounded endpoint fallback whose reference semantics still
+need to be established. This boundary is not accepted or waived. Windows DDI,
+GPU, public runtime, full ARM64X, games, promotion and publication remain pending.
+The new candidate must not be described as complete D3D9 line support.
+
+[Local candidate receipt](q35-line-inclusive-20261202/local.json) records three
+complete ABI builds (45 artifact hashes and 21 PE images). Optimized and full
+ASan/UBSan geometry runs each pass 166,801 checks and 33 numerical/coverage
+oracles, with matching SPIR-V and IR. The 20 ordinary point-client fixtures retain
+their previous SPIR-V, IR and reference grids. New DDI controls are compiled only;
+the current 349-image GPU client still needs inclusive/antialiased cases added.

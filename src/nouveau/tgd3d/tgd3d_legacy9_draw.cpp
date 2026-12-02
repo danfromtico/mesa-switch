@@ -692,8 +692,6 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
       }
       return S_OK;
    case D3DRS_LASTPIXEL:
-      // Preserve the state even on non-line draws. Inclusive endpoints need
-      // additional work; do not silently draw an exclusive line for TRUE.
       s->lastPixel = args->Value != FALSE;
       return S_OK;
    case D3DRS_ANTIALIASEDLINEENABLE:
@@ -1082,7 +1080,10 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const bool smoothLine = line && s->antialiasedLine && dev->targets[0]->samples == VK_SAMPLE_COUNT_1_BIT;
    if (!line && primitive != D3DPT_POINTLIST && primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
       return D3DERR_NOTAVAILABLE;
-   if (line && (s->lastPixel || !dev->slot.state->caps->bresenhamLines)) return D3DERR_NOTAVAILABLE;
+   const bool inclusiveLine = line && s->lastPixel;
+   if (line && !dev->slot.state->caps->bresenhamLines) return D3DERR_NOTAVAILABLE;
+   // Smooth endpoint coverage has a different rule and remains explicit work.
+   if (inclusiveLine && (smoothLine || !dev->slot.state->caps->geometryShader || !dev->slot.state->caps->depthClamp)) return D3DERR_NOTAVAILABLE;
    if (smoothLine && !dev->slot.state->caps->smoothLines) return D3DERR_NOTAVAILABLE;
    if (primitive == D3DPT_POINTLIST && indices) return D3DERR_INVALIDCALL;
    if (primitive == D3DPT_POINTLIST && !dev->slot.state->caps->pointClippingUserOnly) return D3DERR_NOTAVAILABLE;
@@ -1106,6 +1107,10 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       s->raster.legacySmoothLine = smoothLine;
       dev->slot.state->dirty |= DIRTY_RASTERIZER;
    }
+   if (bool(s->raster.desc.DepthClipEnable) == inclusiveLine) {
+      s->raster.desc.DepthClipEnable = !inclusiveLine;
+      dev->slot.state->dirty |= DIRTY_RASTERIZER;
+   }
    if (shaderMask != 3) {
       const HRESULT hr = prepare_fixed_sources(dev, *s, shaderMask);
       if (FAILED(hr)) return hr;
@@ -1113,6 +1118,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    Shader *vertex, *pixel;
    NativeLayout *native = nullptr;
    HRESULT hr = prepare_programmable_shaders(dev, &vertex, &pixel, shaderMask == 3 ? nullptr : s->fixedShaders);
+   if (SUCCEEDED(hr)) hr = prepare_line_shader(dev, vertex, s->viewport, s->fixedVersions[0], inclusiveLine);
    if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
    if (FAILED(hr)) return hr;
    auto *layout = &native->layout;
@@ -1245,6 +1251,10 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const float center = 0.5f;
    D3D10_DDI_VIEWPORT viewport{float(v.X) + center, float(v.Y) + center, float(v.Width), float(v.Height),
                                s->depthRange.MinZ, s->depthRange.MaxZ};
+   if (inclusiveLine) {
+      viewport.TopLeftX -= 1.f;viewport.TopLeftY -= 1.f;
+      viewport.Width += 2.f;viewport.Height += 2.f;
+   }
    table.pfnSetViewports(h, 1, 0, &viewport);
    RECT area = s->scissor;
    RasterizerState *raster = &s->raster;

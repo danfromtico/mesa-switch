@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "tgd3d_legacy9_shader.h"
+#include "tgd3d_legacy9_line.h"
 
 #include "ir/ir_builder.h"
 #include "ir/passes/ir_pass_lower_io.h"
@@ -544,6 +545,21 @@ std::shared_ptr<const ShaderSource> ShaderSource::link_pixel(const std::shared_p
    return linked;
 }
 
+std::shared_ptr<const ShaderSource> ShaderSource::line_geometry(const std::shared_ptr<const ShaderSource> &vertex)
+{
+   if (!vertex || vertex->stage() != ShaderStage::Vertex) return {};
+   auto module = vertex->convert();
+   if (!module) return {};
+   auto geometry = LineGeometry::create(*module);
+   // Vulkan's required GS limits cover four vertices with this many outputs.
+   if (!geometry || geometry->components() > 64) return {};
+   auto source = std::shared_ptr<ShaderSource>(new ShaderSource());
+   source->m_stage = ShaderStage::Geometry;
+   source->m_lineGeometry = std::move(geometry);
+   source->m_code = source->m_lineGeometry->identity();
+   return source;
+}
+
 std::vector<uint8_t> ShaderSource::identity() const
 {
    const auto &tokens = code();
@@ -581,14 +597,18 @@ std::shared_ptr<const ShaderInterface> ShaderSource::reflection() const
 std::unique_ptr<dxbc_spv::ir::Builder> ShaderSource::convert(ShaderInterface *reflection) const
 {
    using namespace dxbc_spv;
-   auto builder = std::make_unique<ir::Builder>();
-   sm3::Converter::Options options{};
-   options.name = "main";
-   // Preserve exact legacy zero/NaN multiplication and full 32-bit semantics.
-   const auto &tokens = code();
-   sm3::Converter converter({tokens.data(), tokens.size() * sizeof(uint32_t)}, options);
+   auto builder = m_lineGeometry ? m_lineGeometry->convert() : std::make_unique<ir::Builder>();
    ShaderInterface result{};
-   if (!converter.convertShader(*builder) || !lower_inputs(*builder, result)) return {};
+   if (m_lineGeometry) {
+      result.bufferBytes[uint32_t(ShaderBuffer::Float)] = 16;
+   } else {
+      sm3::Converter::Options options{};
+      options.name = "main";
+      // Preserve exact legacy zero/NaN multiplication and full 32-bit semantics.
+      const auto &tokens = code();
+      sm3::Converter converter({tokens.data(), tokens.size() * sizeof(uint32_t)}, options);
+      if (!converter.convertShader(*builder) || !lower_inputs(*builder, result)) return {};
+   }
    if (m_producerOutputs) {
       ir::LowerIoPass pass(*builder);
       pass.resolveSemanticIo(*m_producerOutputs);

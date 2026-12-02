@@ -1,0 +1,69 @@
+{
+  "status": "local candidate; required edge cases still open",
+  "fully_qualified": false,
+  "parent": "4f43e3150ccb7927859f07c68c424fb843ae9b95",
+  "source_content": "9b5f3ccebfb04b2a75fab6a25adcfa6162b9a964454f048355e745e576db2599",
+  "source_files": {
+    "src/nouveau/tgd3d/tests/legacy9_line_host.cpp": "275977a2877200e428942ef81693531ec624a1a9cd0231df93eed097b647a8ef",
+    "src/nouveau/tgd3d/tgd3d_legacy9_line.h": "8eb6e498cf3ef475fb9863406a9d029bf315e489d042f00ece2dc0479e67074b",
+    "src/nouveau/tgd3d/tests/legacy9_fixed_host.cpp": "7b82e9e7fc5874cde4060e235a2b1c3bcb703916a4958f59f0e0c4e6050405bf",
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "40faf66f64a7f8b037c065f1310b5bf5307ad499d6b0f3acc4438436f6dfd8a5",
+    "src/nouveau/tgd3d/tests/test-legacy9-shader-host.py": "04dfe1666b3b544605b06ed46fd95ad335cebf51b389dec8a467c84abffcab53",
+    "src/nouveau/tgd3d/tgd3d_legacy9.h": "60b4fa539532794481379aaab9e7c7b8a8f4b47b3c1d0d7e18867f1a4cf94c1a",
+    "src/nouveau/tgd3d/tgd3d_legacy9_draw.cpp": "a7dd68d6611aaf80002392f72c3f874efc04630ab9b06206d63377d13fd58870",
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader.cpp": "de099f97ec5839089dfc59399bf8c3d4041fce144ecd13cef5df2e3e11ef93ce",
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader.h": "6017c51c2cce28f3a15d9e239572b47367898ce4093329adcc09fa31eb32c5cb",
+    "src/nouveau/tgd3d/tgd3d_legacy9_shader_ddi.cpp": "3f3e2e812c483a6e3752b1748f0860c3de6c5c8ebc0a469e807139e05476321d",
+    "src/nouveau/tgd3d/tgd3d_shader.cpp": "8dd1f520859db886811c6555c24a1e818cc323ac91e678db3735574fbcc5a7be"
+  },
+  "builds": [
+    {
+      "abi": "x86",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-inclusive-v1-x86/build-result.json",
+      "receipt_sha256": "518cc117517485bfc97e368f310151c5ec05cbce2b702e0a6e70749fd602785f",
+      "artifacts_verified": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 13.896508499979973
+    },
+    {
+      "abi": "arm64",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-inclusive-v1-arm64/build-result.json",
+      "receipt_sha256": "6c2146b6c78c37e5a667248453abe6df08759308c2ce95fd439a21fd69206a7c",
+      "artifacts_verified": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 21.9117702919757
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/builds/line-inclusive-v1-arm64ec/build-result.json",
+      "receipt_sha256": "e4cfc44839b111365713d02eecef9d91278a982e899ca86c5bd94495a409785a",
+      "artifacts_verified": 15,
+      "pe_images": 7,
+      "cache_hit": false,
+      "elapsed_seconds": 22.513217917003203
+    }
+  ],
+  "artifacts_verified": 45,
+  "pe_images_verified": 21,
+  "host": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-inclusive-host-qualified.json",
+    "sha256": "91893b99749a6b9bc6da00ded1b7c6fc5680ff0d257cfe36952f3df400a1551f"
+  },
+  "implementation": "Aliased inclusive lines use one generated GS line with manual clipping, collinear endpoint extension, preserved projective interpolation, original scissor, a one-pixel viewport guard and depth clamp. Interface-keyed shader reuse and a versioned 16-byte GS viewport buffer use the common cache/retirement path. Algorithm identity TGLN2; ordinary legacy shader ABI3 unchanged.",
+  "host_scope": "Three GS fixtures, 166801 checks and 33 coverage/center/helper interpolation oracles in optimized and full ASan/UBSan runs; SPIR-V/IR identical. Eight-bit subpixel model, not GPU pixels. Twenty ordinary point-client fixtures/54926 checks unchanged in SPIR-V/IR and reference grids.",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "full_arm64x_assembled": false,
+  "candidate_staged": false,
+  "published": false,
+  "required_remaining": [
+    "Smooth lines with LASTPIXEL=TRUE still return unavailable",
+    "Reciprocal-W pole extrapolation uses a bounded fallback; reference semantics are not established",
+    "Inclusive and antialiased cases must join the final GPU client; current349-image client predates both features",
+    "Final Windows/DDI and four-entry GPU checks, public runtime/9Ex/game scope, current baseline integration, restoration/promotion/publication remain"
+  ],
+  "superseded_split_prototype": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-geometry-split-superseded.json"
+}
