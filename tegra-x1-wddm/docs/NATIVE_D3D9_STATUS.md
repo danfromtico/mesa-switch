@@ -877,3 +877,14 @@ ASan+UBSan evidence is reused. This candidate is not included in the preceding
 696-image hardware result. Fixed-function multi-stream input, instancing,
 public shader caps and ordinary runtime support remain separate required work;
 this change does not raise those capabilities prematurely.
+
+
+The pixel client has a separate `streams` mode with 29 new images: every stream
+position, simultaneous sixteen-stream input, independent strides and offsets,
+16/32-bit signed-base indexing, UP mutation and return to resident data, zero
+stride, unused/missing inputs, and the stream-zero-only byte-offset DDIs. It also
+runs the 48 vertex images because the common legacy draw implementation changed.
+All four client architectures compile and pass PE inspection; these 77-image
+runs are not yet executed. The multi-stream UMD has separately been linked from
+the CPU-qualified objects into a signed complete ARM64X image, without rebuilding
+NVK or replacing the selected KMD.

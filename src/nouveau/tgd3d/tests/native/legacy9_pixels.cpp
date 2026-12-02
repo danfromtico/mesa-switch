@@ -496,24 +496,133 @@ static void sampler_pixels(Run &r) {
    coords({.5f,.5f,0,0}); sample("bilinear-center",{128,128,128,255});
 }
 
-int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers]\n"); return 2;
+static void stream_pixels(Run &r) {
+   auto &a=r.api; const HANDLE d=r.device;
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);
+   D3DDDIARG_SETRENDERTARGET rt{}; rt.hRenderTarget=r.target; check(a.pfnSetRenderTarget(d,&rt),"stream target");
+   D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32}; check(a.pfnSetViewport(d,&viewport),"stream viewport");
+   r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE); r.state(D3DDDIRS_ZENABLE,FALSE); r.state(D3DDDIRS_ZWRITEENABLE,FALSE);
+   const auto vertexShader=[&](const std::vector<UINT> &code) {
+      D3DDDIARG_CREATEVERTEXSHADERFUNC c{UINT(code.size()*4)}; check(a.pfnCreateVertexShaderFunc(d,&c,code.data()),"stream VS");
+      r.vertexShaders.push_back(c.ShaderHandle); return c.ShaderHandle;
+   };
+   const auto pixelShader=[&](const std::vector<UINT> &code) {
+      D3DDDIARG_CREATEPIXELSHADER c{UINT(code.size()*4)}; check(a.pfnCreatePixelShader(d,&c,code.data()),"stream PS");
+      r.pixelShaders.push_back(c.ShaderHandle); return c.ShaderHandle;
+   };
+   const HANDLE vs=vertexShader({0xfffe0200,0x0200001f,0x80000000,0x900f0000,
+      0x0200001f,0x80000005,0x900f0001,0x02000001,0xc00f0000,0x90e40000,
+      0x02000001,0xe00f0000,0x90e40001,0xffff});
+   const HANDLE ps=pixelShader({0xffff0200,0x0200001f,0x80000000,0xb00f0000,
+      0x02000001,0x800f0800,0xb0e40000,0xffff});
+   check(a.pfnSetVertexShaderFunc(d,vs),"stream bind VS"); check(a.pfnSetPixelShader(d,ps),"stream bind PS");
+   const auto declaration=[&](const std::vector<D3DDDIVERTEXELEMENT> &elements) {
+      D3DDDIARG_CREATEVERTEXSHADERDECL c{}; c.NumVertexElements=UINT(elements.size());
+      check(a.pfnCreateVertexShaderDecl(d,&c,elements.data()),"stream declaration"); r.declarations.push_back(c.ShaderHandle);
+      check(a.pfnSetVertexShaderDecl(d,c.ShaderHandle),"stream bind declaration");
+   };
+   const auto layout=[&](WORD position,WORD color,WORD colorOffset=4,bool unused=false) {
+      std::vector<D3DDDIVERTEXELEMENT> elements{
+         {position,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+         {color,colorOffset,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0}};
+      if (unused) elements.push_back({7,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,1});
+      declaration(elements);
+   };
+   const auto bind=[&](UINT slot,HANDLE buffer,UINT offset,UINT stride) {
+      const D3DDDIARG_SETSTREAMSOURCE s{slot,buffer,offset,stride}; check(a.pfnSetStreamSource(d,&s),"stream binding");
+   };
+   std::array<BYTE,128> positions{};
+   const FLOAT triangle[][4]{{10,10,.5f,1},{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1},{10,10,.5f,1}};
+   for(UINT i=0;i<5;++i) std::memcpy(positions.data()+8+i*24,triangle[i],16);
+   std::array<BYTE,80> colors{};
+   const UINT baseColor=0x804080c0, changedColor=0x4020e060, zeroColor=0xff00ff00;
+   const auto fillColors=[&](UINT first,UINT last,UINT color) {
+      for(UINT i=first;i<=last;++i) std::memcpy(colors.data()+8+i*12,&color,4);
+   };
+   fillColors(0,4,baseColor); fillColors(0,0,zeroColor);
+   const HANDLE positionBuffer=r.resource(D3DDDIFMT_VERTEXDATA,positions.size(),1,positions.data());
+   const HANDLE colorBuffer=r.resource(D3DDDIFMT_VERTEXDATA,colors.size(),1,colors.data());
+   const HANDLE constantColor=r.resource(D3DDDIFMT_VERTEXDATA,4,1,&baseColor);
+   D3DDDIARG_DRAWPRIMITIVE draw{}; draw.PrimitiveType=D3DPT_TRIANGLELIST; draw.PrimitiveCount=1; draw.VStart=1;
+   const auto sample=[&](const std::string &name,UINT color) {
+      r.clear(); check(a.pfnDrawPrimitive(d,&draw,nullptr),"multi-stream draw");
+      check(a.pfnDrawPrimitive(d,&draw,nullptr),"multi-stream warm draw"); r.read(name,rgba(color));
+   };
+   for(WORD slot=0;slot<16;++slot) {
+      const WORD next=(slot+1)%16; layout(slot,next,0);
+      bind(slot,positionBuffer,8,24); bind(next,constantColor,0,0);
+      sample("stream-slot-"+std::to_string(slot),baseColor);
    }
-   const bool samplers=argc==4;
+   layout(3,15); bind(3,positionBuffer,8,24); bind(15,colorBuffer,4,12);
+   sample("stream-resident",baseColor);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{}; indexed.PrimitiveType=D3DPT_TRIANGLELIST; indexed.PrimitiveCount=1;
+   indexed.BaseVertexIndex=-1; indexed.MinIndex=2; indexed.NumVertices=3;
+   for(UINT size:{2u,4u}) {
+      const UINT16 small[]{2,3,4}; const UINT large[]{2,3,4};
+      HANDLE ib=r.resource(size==2?D3DDDIFMT_INDEX16:D3DDDIFMT_INDEX32,3*size,1,size==2?static_cast<const void *>(small):large,true);
+      D3DDDIARG_SETINDICES si{}; si.hIndexBuffer=ib; si.Stride=size; check(a.pfnSetIndices(d,&si),"stream index binding");
+      r.clear(); check(a.pfnDrawIndexedPrimitive(d,&indexed),"stream signed indexed draw");
+      check(a.pfnDrawIndexedPrimitive(d,&indexed),"stream signed indexed warm draw"); r.read("stream-index-"+std::to_string(size*8),rgba(baseColor));
+   }
+   D3DDDIARG_SETSTREAMSOURCEUM up{15,12}; check(a.pfnSetStreamSourceUm(d,&up,colors.data()+4),"stream UP binding");
+   sample("stream-up",baseColor); fillColors(1,3,changedColor); sample("stream-up-mutated",changedColor);
+   bind(15,colorBuffer,4,12); sample("stream-resident-again",baseColor);
+   bind(15,colorBuffer,4,0); sample("stream-zero-stride",zeroColor);
+   bind(15,colorBuffer,4,12); bind(7,nullptr,0,0); layout(3,15,4,true); sample("stream-unused",baseColor);
+   layout(0,15); bind(0,positionBuffer,8,24);
+   const HANDLE missing=vertexShader({0xfffe0200,0x0200001f,0x80000000,0x900f0000,
+      0x0200001f,0x80000005,0x900f0001,0x0200001f,0x80010005,0x900f0002,
+      0x02000001,0xc00f0000,0x90e40000,0x03000002,0xe00f0000,0x90e40001,0x90e40002,0xffff});
+   check(a.pfnSetVertexShaderFunc(d,missing),"stream missing-input VS"); sample("stream-missing",baseColor|0xff000000);
+   check(a.pfnSetVertexShaderFunc(d,vs),"stream restore VS"); sample("stream-missing-restored",baseColor);
+   const UINT offsetColor=0xffd03070;
+   fillColors(0,2,offsetColor); fillColors(3,4,changedColor);
+   HANDLE byteColors=r.resource(D3DDDIFMT_VERTEXDATA,colors.size(),1,colors.data()); bind(15,byteColors,4,12);
+   D3DDDIARG_DRAWPRIMITIVE2 draw2{D3DPT_TRIANGLELIST,24,1};
+   r.clear(); check(a.pfnDrawPrimitive2(d,&draw2),"stream-zero byte offset");
+   check(a.pfnDrawPrimitive2(d,&draw2),"stream-zero byte offset warm"); r.read("stream-draw2",rgba(offsetColor));
+   fillColors(2,4,changedColor); HANDLE indexedColors=r.resource(D3DDDIFMT_VERTEXDATA,colors.size(),1,colors.data()); bind(15,indexedColors,4,12);
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE2 indexed2{D3DPT_TRIANGLELIST,-24,2,3,0,1}; const UINT16 indices[]{2,3,4};
+   r.clear(); check(a.pfnDrawIndexedPrimitive2(d,&indexed2,2,indices,nullptr),"indexed stream-zero byte offset");
+   check(a.pfnDrawIndexedPrimitive2(d,&indexed2,2,indices,nullptr),"indexed stream-zero byte offset warm"); r.read("stream-indexed2",rgba(changedColor));
+   std::vector<UINT> code{0xfffe0300}; std::vector<D3DDDIVERTEXELEMENT> all;
+   const FLOAT contribution[]{1.f/32,1.f/64,1.f/128,1.f/32};
+   for(UINT i=0;i<16;++i) {
+      code.insert(code.end(),{0x0200001f,i?0x80000005u|((i-1)<<16):0x80000000u,0x900f0000u|i});
+      all.push_back({WORD(i),0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,BYTE(i?D3DDECLUSAGE_TEXCOORD:D3DDECLUSAGE_POSITION),BYTE(i?i-1:0)});
+      if(i) bind(i,r.resource(D3DDDIFMT_VERTEXDATA,sizeof(contribution),1,contribution),0,0);
+   }
+   bind(0,positionBuffer,8,24);
+   code.insert(code.end(),{0x0200001f,0x80000000,0xe00f0000,0x0200001f,0x80000005,0xe00f0001,
+      0x02000001,0xe00f0000,0x90e40000,0x02000001,0x800f0000,0x90e40001});
+   for(UINT i=2;i<16;++i) code.insert(code.end(),{0x03000002,0x800f0000,0x80e40000,0x90e40000u|i});
+   code.insert(code.end(),{0x02000001,0xe00f0001,0x80e40000,0xffff});
+   HANDLE full=vertexShader(code), copy=pixelShader({0xffff0300,0x0200001f,0x80000005,0x900f0000,
+      0x02000001,0x800f0800,0x90e40000,0xffff});
+   declaration(all); check(a.pfnSetVertexShaderFunc(d,full),"all streams VS"); check(a.pfnSetPixelShader(d,copy),"all streams PS");
+   r.clear(); check(a.pfnDrawPrimitive(d,&draw,nullptr),"all sixteen streams");
+   check(a.pfnDrawPrimitive(d,&draw,nullptr),"all sixteen streams warm"); r.read("stream-all-sixteen",{120,60,30,120});
+}
+
+int wmain(int argc, wchar_t **argv) {
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams]\n"); return 2;
+   }
+   const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
+   const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
    std::setvbuf(stdout,nullptr,_IONBF,0); SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (samplers) sampler_pixels(run); else pixels(run);
-      require(run.images==(samplers?126u:48u),"complete image matrix");
+      if (samplers) sampler_pixels(run); else { pixels(run); if (streams) stream_pixels(run); }
+      require(run.images==(samplers?126u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,samplers?"samplers":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }
