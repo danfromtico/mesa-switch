@@ -61,36 +61,37 @@ brw_fill_tess_info_from_shader_info(struct brw_tess_info *brw_info,
 
 const unsigned *
 brw_compile_tes(const struct brw_compiler *compiler,
-                brw_compile_tes_params *params)
+                brw_compile_params *params)
 {
    const struct intel_device_info *devinfo = compiler->devinfo;
-   nir_shader *nir = params->base.nir;
+   nir_shader *nir = params->nir;
    const struct brw_tes_prog_key *key =
-      (const struct brw_tes_prog_key *)params->base.key;
+      (const struct brw_tes_prog_key *)params->key;
    struct intel_vue_map input_vue_map;
    struct brw_tes_prog_data *prog_data =
-      (struct brw_tes_prog_data *)params->base.prog_data;
+      (struct brw_tes_prog_data *)params->prog_data;
    const unsigned dispatch_width = brw_geometry_stage_dispatch_width(compiler->devinfo);
 
-   const bool debug_enabled = brw_should_print_shader(nir, DEBUG_TES, params->base.source_hash);
+   const bool debug_enabled = brw_should_print_shader(
+      nir, DEBUG_TES, prog_data->base.base.source_hash);
 
    brw_pass_tracker pt_ = {
       .nir = nir,
       .dispatch_width = dispatch_width,
       .compiler = compiler,
       .key = &key->base,
-      .archiver = params->base.archiver,
+      .archiver = params->archiver,
    }, *pt = &pt_;
 
    BRW_NIR_SNAPSHOT("first");
 
-   brw_prog_data_init(&prog_data->base.base, &params->base);
+   brw_prog_data_init(&prog_data->base.base, params);
 
-   if (params->input_vue_map != NULL) {
+   if (params->tes.input_vue_map != NULL) {
       assert(!key->separate_tess_vue_layout);
       nir->info.inputs_read = key->inputs_read;
       nir->info.patch_inputs_read = key->patch_inputs_read;
-      memcpy(&input_vue_map, params->input_vue_map,
+      memcpy(&input_vue_map, params->tes.input_vue_map,
              sizeof(input_vue_map));
    } else {
       brw_compute_tess_vue_map(&input_vue_map,
@@ -125,8 +126,8 @@ brw_compile_tes(const struct brw_compiler *compiler,
 
    assert(output_size_bytes >= 1);
    if (output_size_bytes > GFX7_MAX_DS_URB_ENTRY_SIZE_BYTES) {
-      params->base.error_str = ralloc_strdup(params->base.mem_ctx,
-                                             "DS outputs exceed maximum size");
+      params->error_str = ralloc_strdup(params->mem_ctx,
+                                        "DS outputs exceed maximum size");
       return NULL;
    }
 
@@ -149,20 +150,20 @@ brw_compile_tes(const struct brw_compiler *compiler,
 
    const brw_shader_params shader_params = {
       .compiler                = compiler,
-      .mem_ctx                 = params->base.mem_ctx,
+      .mem_ctx                 = params->mem_ctx,
       .nir                     = nir,
       .key                     = &key->base,
       .prog_data               = &prog_data->base.base,
       .dispatch_width          = dispatch_width,
-      .needs_register_pressure = params->base.stats != NULL,
-      .log_data                = params->base.log_data,
+      .needs_register_pressure = params->stats != NULL,
+      .log_data                = params->log_data,
       .debug_enabled           = debug_enabled,
-      .archiver                = params->base.archiver,
+      .archiver                = params->archiver,
    };
    brw_shader v(&shader_params);
    if (!run_tes(v)) {
-      params->base.error_str =
-         ralloc_strdup(params->base.mem_ctx, v.fail_msg);
+      params->error_str =
+         ralloc_strdup(params->mem_ctx, v.fail_msg);
       return NULL;
    }
 
@@ -173,7 +174,7 @@ brw_compile_tes(const struct brw_compiler *compiler,
 
    const brw_to_binary_params to_binary_params = {
       .compiler = compiler,
-      .params = &params->base,
+      .params = params,
       .prog_data = &prog_data->base.base,
       .shaders = { &v },
    };

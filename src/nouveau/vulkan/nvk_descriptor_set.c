@@ -150,9 +150,9 @@ get_sampled_image_view_desc(VkDescriptorType descriptor_type,
 
       *plane_count = view->plane_count;
       for (uint8_t plane = 0; plane < *plane_count; plane++) {
-         assert(view->planes[plane].sampled_desc_index > 0);
-         assert(view->planes[plane].sampled_desc_index < (1 << 20));
-         desc[plane].image_index = view->planes[plane].sampled_desc_index;
+         assert(view->planes[plane].sampled.desc_index > 0);
+         assert(view->planes[plane].sampled.desc_index < (1 << 20));
+         desc[plane].image_index = view->planes[plane].sampled.desc_index;
       }
    }
 
@@ -212,10 +212,10 @@ get_storage_image_view_desc(const struct nvk_physical_device *pdev,
       assert(view->plane_count == 1);
       uint8_t plane = 0;
 
-      assert(view->planes[plane].storage_desc_index > 0);
-      assert(view->planes[plane].storage_desc_index < (1 << 20));
+      assert(view->planes[plane].storage.desc_index > 0);
+      assert(view->planes[plane].storage.desc_index < (1 << 20));
 
-      desc.image_index = view->planes[plane].storage_desc_index;
+      desc.image_index = view->planes[plane].storage.desc_index;
    }
 
    return desc;
@@ -233,8 +233,9 @@ get_kepler_storage_image_view_desc(const struct nvk_physical_device *pdev,
 
       /* Storage images are always single plane */
       assert(view->plane_count == 1);
+      const uint8_t plane = 0;
 
-      desc.su_info = view->su_info;
+      desc.su_info = view->planes[plane].storage.desc.su_info;
    } else {
       desc.su_info = nil_fill_null_su_info(&pdev->info);
    }
@@ -258,36 +259,6 @@ write_storage_image_view_desc(struct nvk_descriptor_writer *w,
    }
 }
 
-static union nvk_buffer_descriptor
-ubo_desc(const struct nvk_physical_device *pdev,
-         VkDeviceAddressRangeKHR addr_range)
-{
-   const uint32_t min_cbuf_alignment = nvk_min_cbuf_alignment(&pdev->info);
-
-   assert(addr_range.address % min_cbuf_alignment == 0);
-   assert(addr_range.size <= NVK_MAX_CBUF_SIZE);
-
-   addr_range.address = ROUND_DOWN_TO(addr_range.address, min_cbuf_alignment);
-   addr_range.size = align(addr_range.size, min_cbuf_alignment);
-
-   if (nvk_use_bindless_cbuf_2(&pdev->info)) {
-      return (union nvk_buffer_descriptor) { .cbuf2 = {
-         .base_addr_shift_6 = addr_range.address >> 6,
-         .size_shift_4 = addr_range.size >> 4,
-      }};
-   } else if (nvk_use_bindless_cbuf(&pdev->info)) {
-      return (union nvk_buffer_descriptor) { .cbuf = {
-         .base_addr_shift_4 = addr_range.address >> 4,
-         .size_shift_4 = addr_range.size >> 4,
-      }};
-   } else {
-      return (union nvk_buffer_descriptor) { .addr = {
-         .base_addr = addr_range.address,
-         .size = addr_range.size,
-      }};
-   }
-}
-
 static void
 write_ubo_desc(struct nvk_descriptor_writer *w,
                const VkDescriptorBufferInfo *const info,
@@ -297,7 +268,8 @@ write_ubo_desc(struct nvk_descriptor_writer *w,
    const VkDeviceAddressRangeKHR addr_range =
       vk_device_address_range(&buffer->vk, info->offset, info->range);
 
-   const union nvk_buffer_descriptor desc = ubo_desc(w->pdev, addr_range);
+   const union nvk_buffer_descriptor desc =
+      nvk_ubo_descriptor(w->pdev, addr_range);
    write_desc(w, binding, elem, &desc, sizeof(desc));
 }
 
@@ -313,19 +285,7 @@ write_dynamic_ubo_desc(struct nvk_descriptor_writer *w,
    const struct nvk_descriptor_set_binding_layout *binding_layout =
       &w->layout->binding[binding];
    w->set->dynamic_buffers[binding_layout->dynamic_buffer_index + elem] =
-      ubo_desc(w->pdev, addr_range);
-}
-
-static union nvk_buffer_descriptor
-ssbo_desc(const struct nvk_physical_device *pdev,
-          VkDeviceAddressRangeKHR addr_range)
-{
-   assert(addr_range.size <= UINT32_MAX);
-
-   return (union nvk_buffer_descriptor) { .addr = {
-      .base_addr = addr_range.address,
-      .size = addr_range.size,
-   }};
+      nvk_ubo_descriptor(w->pdev, addr_range);
 }
 
 static void
@@ -337,7 +297,7 @@ write_ssbo_desc(struct nvk_descriptor_writer *w,
    const VkDeviceAddressRangeKHR addr_range =
       vk_device_address_range(&buffer->vk, info->offset, info->range);
 
-   const union nvk_buffer_descriptor desc = ssbo_desc(w->pdev, addr_range);
+   const union nvk_buffer_descriptor desc = nvk_ssbo_descriptor(w->pdev, addr_range);
    write_desc(w, binding, elem, &desc, sizeof(desc));
 }
 
@@ -351,9 +311,9 @@ write_dynamic_ssbo_desc(struct nvk_descriptor_writer *w,
       vk_device_address_range(&buffer->vk, info->offset, info->range);
 
    const struct nvk_descriptor_set_binding_layout *binding_layout =
-      &w->layout->binding[binding];
+      &w->set->layout->binding[binding];
    w->set->dynamic_buffers[binding_layout->dynamic_buffer_index + elem] =
-      ssbo_desc(w->pdev, addr_range);
+      nvk_ssbo_descriptor(w->pdev, addr_range);
 }
 
 static struct nvk_edb_buffer_view_descriptor
@@ -1237,7 +1197,7 @@ nvk_GetDescriptorEXT(VkDevice _device,
             .size = pDescriptorInfo->data.pUniformBuffer->range,
          };
       }
-      union nvk_buffer_descriptor desc = ubo_desc(pdev, addr_range);
+      union nvk_buffer_descriptor desc = nvk_ubo_descriptor(pdev, addr_range);
       assert(sizeof(desc) <= dataSize);
       memcpy(pDescriptor, &desc, sizeof(desc));
       break;
@@ -1252,7 +1212,7 @@ nvk_GetDescriptorEXT(VkDevice _device,
             .size = pDescriptorInfo->data.pStorageBuffer->range,
          };
       }
-      union nvk_buffer_descriptor desc = ssbo_desc(pdev, addr_range);
+      union nvk_buffer_descriptor desc = nvk_ssbo_descriptor(pdev, addr_range);
       assert(sizeof(desc) <= dataSize);
       memcpy(pDescriptor, &desc, sizeof(desc));
       break;

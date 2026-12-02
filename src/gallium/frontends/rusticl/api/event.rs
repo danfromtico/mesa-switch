@@ -28,7 +28,7 @@ unsafe impl CLInfo<cl_event_info> for cl_event {
                 v.write::<cl_context>(cl_context::from_ptr(ptr))
             }
             CL_EVENT_COMMAND_QUEUE => {
-                let ptr = match event.queue.as_ref() {
+                let ptr = match event.queue() {
                     // Note we use as_ptr here which doesn't increase the reference count.
                     Some(queue) => Weak::as_ptr(queue),
                     None => ptr::null_mut(),
@@ -36,7 +36,7 @@ unsafe impl CLInfo<cl_event_info> for cl_event {
                 v.write::<cl_command_queue>(cl_command_queue::from_ptr(ptr))
             }
             CL_EVENT_REFERENCE_COUNT => v.write::<cl_uint>(Event::refcnt(*self)?),
-            CL_EVENT_COMMAND_TYPE => v.write::<cl_command_type>(event.cmd_type),
+            CL_EVENT_COMMAND_TYPE => v.write::<cl_command_type>(event.cmd_type()),
             _ => Err(CL_INVALID_VALUE),
         }
     }
@@ -47,18 +47,18 @@ unsafe impl CLInfo<cl_profiling_info> for cl_event {
     fn query(&self, q: cl_profiling_info, v: CLInfoValue) -> CLResult<CLInfoRes> {
         let event = Event::ref_from_raw(*self)?;
 
-        if event.is_user() {
+        let Some(gpu) = event.gpu_event() else {
             // CL_PROFILING_INFO_NOT_AVAILABLE [...] if event is a user event object.
             return Err(CL_PROFILING_INFO_NOT_AVAILABLE);
-        }
+        };
 
         let res = match *q {
-            CL_PROFILING_COMMAND_QUEUED => event.get_time(EventTimes::Queued),
-            CL_PROFILING_COMMAND_SUBMIT => event.get_time(EventTimes::Submit),
-            CL_PROFILING_COMMAND_START => event.get_time(EventTimes::Start),
-            CL_PROFILING_COMMAND_END => event.get_time(EventTimes::End),
+            CL_PROFILING_COMMAND_QUEUED => gpu.get_time(EventTimes::Queued),
+            CL_PROFILING_COMMAND_SUBMIT => gpu.get_time(EventTimes::Submit),
+            CL_PROFILING_COMMAND_START => gpu.get_time(EventTimes::Start),
+            CL_PROFILING_COMMAND_END => gpu.get_time(EventTimes::End),
             // For now, we treat Complete the same as End
-            CL_PROFILING_COMMAND_COMPLETE => event.get_time(EventTimes::End),
+            CL_PROFILING_COMMAND_COMPLETE => gpu.get_time(EventTimes::End),
             _ => return Err(CL_INVALID_VALUE),
         };
 
@@ -174,13 +174,25 @@ pub fn create_and_queue(
     deps: Vec<Arc<Event>>,
     event: *mut cl_event,
     block: bool,
-    work: EventSig,
+    work: Option<EventSig>,
+) -> CLResult<()> {
+    create_and_queue_with_cleanup(q, cmd_type, deps, event, block, work, None)
+}
+
+pub fn create_and_queue_with_cleanup(
+    q: Arc<Queue>,
+    cmd_type: cl_command_type,
+    deps: Vec<Arc<Event>>,
+    event: *mut cl_event,
+    block: bool,
+    work: Option<EventSig>,
+    cleanup: Option<CleanupSig>,
 ) -> CLResult<()> {
     if deps.iter().any(|dep| dep.is_error()) {
         return Err(CL_EXEC_STATUS_ERROR_FOR_EVENTS_IN_WAIT_LIST);
     }
 
-    let e = Event::new(&q, cmd_type, deps, work);
+    let e = Event::new(&q, cmd_type, deps, work, cleanup)?;
     if !event.is_null() {
         // SAFETY: we check for null and valid API use is to pass in a valid pointer
         unsafe {
@@ -190,7 +202,7 @@ pub fn create_and_queue(
     if block {
         q.queue(Arc::clone(&e));
         q.flush(true)?;
-        if e.deps.iter().any(|dep| dep.is_error()) {
+        if e.deps().iter().any(|dep| dep.is_error()) {
             return Err(CL_EXEC_STATUS_ERROR_FOR_EVENTS_IN_WAIT_LIST);
         }
         // return any execution errors when blocking

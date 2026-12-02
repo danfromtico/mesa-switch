@@ -595,6 +595,7 @@ nouveau_device_new(struct nouveau_object *parent, int32_t oclass,
    struct nouveau_horizon_memory_info memory_info;
    nouveau_horizon_device_get_memory_info(hdev, &memory_info);
    device->base.chipset = info->chipset;
+   device->base.info = *info;
    device->base.vram_size = 0;
    device->base.vram_limit = 0;
    device->base.gart_size = memory_info.total_B;

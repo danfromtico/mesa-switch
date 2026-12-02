@@ -37,7 +37,13 @@
 #include "common/v3d_device_info.h"
 #include "wsi_common.h"
 #include "util/sparse_array.h"
+#include "util/perf/u_trace.h"
 #include "v3dv_drirc.h"
+#include "util/perf/u_trace.h"
+
+#ifdef HAVE_PERFETTO
+#include "v3dv_utrace_perfetto.h"
+#endif
 
 struct v3dv_event;
 struct v3dv_format;
@@ -97,8 +103,6 @@ struct v3dv_physical_device {
    const struct v3d_compiler *compiler;
    uint32_t next_program_id;
 
-   alignas(8) uint64_t heap_used;
-
    /* This array holds all our 'struct v3dv_bo' allocations. We use this
     * so we can add a refcount to our BOs and check if a particular BO
     * was already allocated in this device using its GEM handle. This is
@@ -155,6 +159,8 @@ struct v3dv_instance {
    bool pipeline_cache_enabled;
    bool default_pipeline_cache_enabled;
    bool meta_cache_enabled;
+   /* A value of 0 means unlimited caching. */
+   uint32_t pipeline_cache_max_entries;
 };
 
 enum v3dv_queue_type {
@@ -292,6 +298,13 @@ struct v3dv_device {
    uint32_t bo_size;
    uint32_t bo_count;
 
+   /* Monotonically increasing id used to give VK_EXT_device_memory_report
+    * a memObjectId that stays unique across BO cache reuse, since the
+    * cache can hand back the same struct v3dv_bo (and thus the same
+    * kernel handle) for what is logically a new allocation.
+    */
+   uint32_t bo_report_id;
+
    /* Event handling resources.
     *
     * Our implementation of events uses a BO to store event state (signaled vs
@@ -317,7 +330,7 @@ struct v3dv_device {
       /* Vulkan resources to access the event BO from shaders. We have a
        * pipeline that sets the state of an event and another that waits on
        * a single event. Both pipelines require access to the event state BO,
-       * for which we need to allocate a single descripot set.
+       * for which we need to allocate a single descriptor set.
        */
       VkBuffer buffer;
       VkDeviceMemory mem;
@@ -374,6 +387,18 @@ struct v3dv_device {
 
    void *device_address_mem_ctx;
    struct util_dynarray device_address_bo_list; /* Array of struct v3dv_bo * */
+
+   uint32_t job_id_counter;
+
+   struct {
+      struct u_trace_context utrace_ctx;
+#ifdef HAVE_PERFETTO
+      struct v3d_utrace_perfetto utp;
+#endif
+      /* Intended to protect concurrent access to u_trace_context during queue
+       * submission when multiple queues are used */
+      mtx_t process_mutex;
+   } utrace;
 };
 
 struct v3dv_device_memory {

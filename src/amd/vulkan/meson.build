@@ -52,14 +52,14 @@ radv_entrypoints = custom_target(
 
 radv_drirc = custom_target(
   'radv_drirc',
-  input  : [files('radv_drirc_gen.py'), drirc_gen, '00-radv-defaults.conf'],
+  input  : [files('radv_drirc_gen.py'), drirc_gen, '00-radv-defaults.conf', '01-radv-performance.conf'],
   output : ['radv_drirc.c', 'radv_drirc.h'],
   command : [
     prog_python, '@INPUT0@',
     '--import-path', join_paths(dir_source_root, 'src/util'),
     '--drirc-src', '@OUTPUT0@',
     '--drirc-hdr', '@OUTPUT1@',
-    '--validate', '@INPUT2@',
+    '--validate', '@INPUT2@', '@INPUT3@',
   ],
 )
 
@@ -121,7 +121,7 @@ libradv_files = files(
   'nir/radv_nir_rt_stage_functions.c',
   'nir/radv_nir_rt_stage_monolithic.c',
   'nir/radv_nir_rt_traversal_shader.c',
-  'nir/radv_nir_trim_fs_color_exports.c',
+  'nir/radv_nir_trim_fs_exports.c',
   'tools/radv_debug_hang.c',
   'tools/radv_debug_hang.h',
   'tools/radv_debug_nir.c',
@@ -141,6 +141,7 @@ libradv_files = files(
   'radv_acceleration_structure.c',
   'radv_android.c',
   'radv_android.h',
+  'radv_anti_lag.c',
   'radv_buffer.c',
   'radv_buffer.h',
   'radv_buffer_view.c',
@@ -277,7 +278,7 @@ endif
 
 libvulkan_radeon = shared_library(
   'vulkan_radeon',
-  [libradv_files, radv_entrypoints, radv_drirc, sha1_h, radix_sort_spv, bvh_spv, radv_annotate_layer],
+  [libradv_files, radv_entrypoints, radv_drirc, sha1_h, bvh_spv, radv_annotate_layer],
   vs_module_defs : vulkan_api_def,
   include_directories : [
     inc_include, inc_src, inc_amd, inc_amd_common, inc_amd_common_llvm,

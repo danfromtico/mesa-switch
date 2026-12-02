@@ -59,18 +59,6 @@
 
 #include "drm-uapi/drm_fourcc.h"
 
-struct dri2_buffer
-{
-   __DRIbuffer base;
-   struct pipe_resource *resource;
-};
-
-static inline struct dri2_buffer *
-dri2_buffer(__DRIbuffer * driBufferPriv)
-{
-   return (struct dri2_buffer *) driBufferPriv;
-}
-
 /**
  * Invalidate the drawable.
  *
@@ -102,11 +90,6 @@ dri_invalidate_drawable(struct dri_drawable *drawable)
    p_atomic_inc(&drawable->base.stamp);
 }
 
-bool
-dri_image_drawable_get_buffers(struct dri_drawable *drawable,
-                               struct __DRIimageList *images,
-                               const enum st_attachment_type *statts,
-                               unsigned statts_count);
 bool
 dri_image_drawable_get_buffers(struct dri_drawable *drawable,
                                struct __DRIimageList *images,
@@ -154,21 +137,12 @@ dri_image_drawable_get_buffers(struct dri_drawable *drawable,
     *    st_api_make_current
     *    st_manager_validate_framebuffers (part of st_validate_state)
     */
-   return drawable->screen->image.loader->getBuffers(
+   return drawable->screen->loader.image->getBuffers(
                                           drawable,
                                           color_format,
                                           (uint32_t *)&drawable->base.stamp,
                                           drawable->loaderPrivate, buffer_mask,
                                           images);
-}
-
-static void
-dri2_release_buffer(__DRIbuffer *bPriv)
-{
-   struct dri2_buffer *buffer = dri2_buffer(bPriv);
-
-   pipe_resource_reference(&buffer->resource, NULL);
-   FREE(buffer);
 }
 
 void
@@ -183,7 +157,7 @@ dri2_set_in_fence_fd(struct dri_image *img, int fd)
  * Backend functions for pipe_frontend_drawable.
  */
 
-static void
+void
 dri2_allocate_textures(struct dri_context *ctx,
                        struct dri_drawable *drawable,
                        const enum st_attachment_type *statts,
@@ -193,7 +167,7 @@ dri2_allocate_textures(struct dri_context *ctx,
    struct pipe_resource templ;
    bool alloc_depthstencil = false;
    unsigned i, j;
-   const __DRIimageLoaderExtension *image = screen->image.loader;
+   const __DRIimageLoaderExtension *image = screen->loader.image;
    /* Image specific variables */
    struct __DRIimageList images;
 
@@ -262,45 +236,7 @@ dri2_allocate_textures(struct dri_context *ctx,
    templ.depth0 = 1;
    templ.array_size = 1;
 
-   if (images.image_mask & __DRI_IMAGE_BUFFER_FRONT) {
-      struct pipe_resource **buf =
-         &drawable->textures[ST_ATTACHMENT_FRONT_LEFT];
-      struct pipe_resource *texture = images.front->texture;
-
-      drawable->w = texture->width0;
-      drawable->h = texture->height0;
-
-      pipe_resource_reference(buf, texture);
-      dri_image_fence_sync(ctx, images.front);
-   }
-
-   if (images.image_mask & __DRI_IMAGE_BUFFER_BACK) {
-      struct pipe_resource **buf =
-         &drawable->textures[ST_ATTACHMENT_BACK_LEFT];
-      struct pipe_resource *texture = images.back->texture;
-
-      drawable->w = texture->width0;
-      drawable->h = texture->height0;
-
-      pipe_resource_reference(buf, texture);
-      dri_image_fence_sync(ctx, images.back);
-   }
-
-   if (images.image_mask & __DRI_IMAGE_BUFFER_SHARED) {
-      struct pipe_resource **buf =
-         &drawable->textures[ST_ATTACHMENT_BACK_LEFT];
-      struct pipe_resource *texture = images.back->texture;
-
-      drawable->w = texture->width0;
-      drawable->h = texture->height0;
-
-      pipe_resource_reference(buf, texture);
-      dri_image_fence_sync(ctx, images.back);
-
-      ctx->is_shared_buffer_bound = true;
-   } else {
-      ctx->is_shared_buffer_bound = false;
-   }
+   ctx->is_shared_buffer_bound = dri_drawable_bind_images(ctx, drawable, &images);
 
    /* Note: if there is both a back and a front buffer,
     * then they have the same size.
@@ -355,14 +291,14 @@ dri2_allocate_textures(struct dri_context *ctx,
    }
 }
 
-static bool
+bool
 dri2_flush_frontbuffer(struct dri_context *ctx,
                        struct dri_drawable *drawable,
                        enum st_attachment_type statt)
 {
-   const __DRIimageLoaderExtension *image = drawable->screen->image.loader;
+   const __DRIimageLoaderExtension *image = drawable->screen->loader.image;
    const __DRImutableRenderBufferLoaderExtension *shared_buffer_loader =
-      drawable->screen->mutableRenderBuffer.loader;
+      drawable->screen->loader.mutable_render_buffer;
    struct pipe_context *pipe = ctx->st->pipe;
    struct pipe_fence_handle *fence = NULL;
    int fence_fd = -1;
@@ -417,23 +353,15 @@ dri2_flush_frontbuffer(struct dri_context *ctx,
 /**
  * The struct dri_drawable flush_swapbuffers callback
  */
-static void
+void
 dri2_flush_swapbuffers(struct dri_context *ctx,
                        struct dri_drawable *drawable)
 {
-   const __DRIimageLoaderExtension *image = drawable->screen->image.loader;
+   const __DRIimageLoaderExtension *image = drawable->screen->loader.image;
 
    if (image && image->flushSwapBuffers) {
       image->flushSwapBuffers(drawable, drawable->loaderPrivate);
    }
-}
-
-static void
-dri2_update_tex_buffer(struct dri_drawable *drawable,
-                       struct dri_context *ctx,
-                       struct pipe_resource *res)
-{
-   /* no-op */
 }
 
 static const struct dri2_format_mapping r8_b8_g8_mapping = {
@@ -822,8 +750,8 @@ dri_create_image_from_winsys(struct dri_screen *screen,
       struct pipe_resource *tex;
 
       templ.next = img->texture;
-      templ.width0 = width >> map->planes[i].width_shift;
-      templ.height0 = height >> map->planes[i].height_shift;
+      templ.width0 = DIV_ROUND_UP(width, 1 << map->planes[i].width_shift);
+      templ.height0 = DIV_ROUND_UP(height, 1 << map->planes[i].height_shift);
       if (use_lowered)
          templ.format = map->planes[i].dri_format;
       else
@@ -913,6 +841,25 @@ dri_create_image(struct dri_screen *screen,
 
    if (!map)
       return NULL;
+
+   if (modifiers && count > 0) {
+      bool has_valid_modifier = false;
+
+      /* It's acceptable to create an image with INVALID modifier in the list,
+       * but it cannot be on the only modifier (since it will certainly fail
+       * later). While we could easily catch this after modifier creation, doing
+       * the check here is a convenient debug check likely pointing at whatever
+       * interface the client is using to build its modifier list.
+       */
+      for (unsigned i = 0; i < count; i++) {
+         if (modifiers[i] != DRM_FORMAT_MOD_INVALID) {
+            has_valid_modifier = true;
+            break;
+         }
+      }
+      if (!has_valid_modifier)
+         return NULL;
+   }
 
    if (!pscreen->resource_create_with_modifiers && count > 0)
       return NULL;
@@ -1682,19 +1629,6 @@ dri_set_blob_cache_funcs(struct dri_screen *screen, __DRIblobCacheSet set,
       return;
 
    disk_cache_set_callbacks(cache, set, get);
-}
-
-/*
- * Backend function init_screen.
- */
-
-void
-dri2_init_drawable(struct dri_drawable *drawable, bool isPixmap, int alphaBits)
-{
-   drawable->allocate_textures = dri2_allocate_textures;
-   drawable->flush_frontbuffer = dri2_flush_frontbuffer;
-   drawable->update_tex_buffer = dri2_update_tex_buffer;
-   drawable->flush_swapbuffers = dri2_flush_swapbuffers;
 }
 
 /**

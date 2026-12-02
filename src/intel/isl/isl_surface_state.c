@@ -540,7 +540,7 @@ isl_genX(surf_fill_state_s)(const struct isl_device *dev, void *state,
       assert(isl_tiling_is_any_y(info->surf->tiling));
 
    s.TileMode = isl_encode_tiling[info->surf->tiling];
-   if (isl_tiling_is_std_y(info->surf->tiling)) {
+   if (isl_tiling_is_standard(info->surf->tiling)) {
       s.TiledResourceMode = isl_tiling_encode_trmode[info->surf->tiling];
 #if GFX_VER >= 11
       /* Use the ICL swizzles for CMS and UMS surfaces. Although the
@@ -567,7 +567,6 @@ isl_genX(surf_fill_state_s)(const struct isl_device *dev, void *state,
    }
 #elif GFX_VER >= 8
    assert(isl_format_get_layout(info->view->format)->txc != ISL_TXC_ASTC);
-   assert(!isl_tiling_is_std_y(info->surf->tiling));
    s.TileMode = isl_encode_tiling[info->surf->tiling];
 #else
    s.TiledSurface = info->surf->tiling != ISL_TILING_LINEAR,
@@ -720,12 +719,19 @@ isl_genX(surf_fill_state_s)(const struct isl_device *dev, void *state,
 #if GFX_VER >= 7
    if (info->aux_usage != ISL_AUX_USAGE_NONE) {
       /* Check valid aux usages per-gen */
-      if (GFX_VER >= 12) {
+      if (GFX_VERx10 >= 125) {
+         assert(info->aux_usage == ISL_AUX_USAGE_MCS ||
+                info->aux_usage == ISL_AUX_USAGE_CCS_E ||
+                info->aux_usage == ISL_AUX_USAGE_MC ||
+                info->aux_usage == ISL_AUX_USAGE_ZCS ||
+                info->aux_usage == ISL_AUX_USAGE_HIZ_CCS_WT ||
+                info->aux_usage == ISL_AUX_USAGE_MCS_CCS ||
+                info->aux_usage == ISL_AUX_USAGE_STC_CCS);
+      } else if (GFX_VERx10 >= 120) {
          assert(info->aux_usage == ISL_AUX_USAGE_MCS ||
                 info->aux_usage == ISL_AUX_USAGE_CCS_E ||
                 info->aux_usage == ISL_AUX_USAGE_FCV_CCS_E ||
                 info->aux_usage == ISL_AUX_USAGE_MC ||
-                info->aux_usage == ISL_AUX_USAGE_ZCS ||
                 info->aux_usage == ISL_AUX_USAGE_HIZ_CCS_WT ||
                 info->aux_usage == ISL_AUX_USAGE_MCS_CCS ||
                 info->aux_usage == ISL_AUX_USAGE_STC_CCS);
@@ -754,7 +760,7 @@ isl_genX(surf_fill_state_s)(const struct isl_device *dev, void *state,
 
       if (isl_surf_usage_is_depth(info->surf->usage)) {
          assert(isl_aux_usage_has_hiz(info->aux_usage) ||
-                (GFX_VERx10 >= 125 && info->aux_usage == ISL_AUX_USAGE_ZCS));
+                info->aux_usage == ISL_AUX_USAGE_ZCS);
       }
 
       if (isl_surf_usage_is_stencil(info->surf->usage))

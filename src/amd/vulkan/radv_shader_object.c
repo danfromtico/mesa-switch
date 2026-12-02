@@ -201,12 +201,14 @@ radv_shader_object_init_graphics(struct radv_shader_object *shader_obj, struct r
    struct radv_graphics_state_key gfx_state = {0};
 
    gfx_state.vs.has_prolog = true;
-   gfx_state.ps.has_epilog = true;
+   gfx_state.ps.color_outputs_need_epilog = true;
+   gfx_state.ps.depth_output_needs_epilog = true;
+   gfx_state.ps.stencil_output_needs_epilog = true;
+   gfx_state.ps.sample_mask_output_needs_epilog = true;
    gfx_state.dynamic_rasterization_samples = true;
    gfx_state.dynamic_provoking_vtx_mode = true;
-   gfx_state.dynamic_line_rast_mode = true;
+   gfx_state.smooth_lines_may_be_enabled = true;
    gfx_state.rs.polygon_mode_unknown = true;
-   gfx_state.ps.exports_mrtz_via_epilog = true;
 
    for (uint32_t i = 0; i < MAX_RTS; i++)
       gfx_state.ps.epilog.color_map[i] = i;
@@ -316,10 +318,19 @@ static VkResult
 radv_shader_object_init_binary(struct radv_device *device, struct blob_reader *blob, struct radv_shader **shader_out,
                                struct radv_shader_binary **binary_out)
 {
-   const char *binary_blake3 = blob_read_bytes(blob, BLAKE3_KEY_LEN);
-   const uint32_t binary_size = blob_read_uint32(blob);
-   const struct radv_shader_binary *binary = blob_read_bytes(blob, binary_size);
+   const struct radv_shader_binary *binary;
    unsigned char blake3[BLAKE3_KEY_LEN];
+   const char *binary_blake3;
+   uint32_t binary_size;
+
+   binary_blake3 = blob_read_bytes(blob, BLAKE3_KEY_LEN);
+   if (!binary_blake3)
+      return VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT;
+
+   binary_size = blob_read_uint32(blob);
+   binary = blob_read_bytes(blob, binary_size);
+   if (!binary || binary_size < sizeof(*binary) || binary->total_size != binary_size)
+      return VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT;
 
    _mesa_blake3_compute(binary, binary->total_size, blake3);
    if (memcmp(blake3, binary_blake3, BLAKE3_KEY_LEN))
@@ -342,20 +353,20 @@ radv_shader_object_init(struct radv_shader_object *shader_obj, struct radv_devic
    shader_obj->code_type = pCreateInfo->codeType;
 
    if (pCreateInfo->codeType == VK_SHADER_CODE_TYPE_BINARY_EXT) {
-      if (pCreateInfo->codeSize < VK_UUID_SIZE + sizeof(uint32_t)) {
-         return VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT;
-      }
-
       struct blob_reader blob;
       blob_reader_init(&blob, pCreateInfo->pCode, pCreateInfo->codeSize);
 
       const uint8_t *cache_uuid = blob_read_bytes(&blob, VK_UUID_SIZE);
+      if (!cache_uuid)
+         return VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT;
 
       if (memcmp(cache_uuid, pdev->cache_uuid, VK_UUID_SIZE))
          return VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT;
 
       const struct radv_shader_object_metadata *md =
          (struct radv_shader_object_metadata *)blob_read_bytes(&blob, sizeof(struct radv_shader_object_metadata));
+      if (!md)
+         return VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT;
 
       shader_obj->dynamic_offset_count = md->dynamic_offset_count;
 
@@ -465,12 +476,11 @@ radv_shader_object_create_linked(VkDevice _device, uint32_t createInfoCount, con
    struct radv_graphics_state_key gfx_state = {0};
 
    gfx_state.vs.has_prolog = true;
-   gfx_state.ps.has_epilog = true;
+   gfx_state.ps.color_outputs_need_epilog = true;
    gfx_state.dynamic_rasterization_samples = true;
    gfx_state.dynamic_provoking_vtx_mode = true;
-   gfx_state.dynamic_line_rast_mode = true;
+   gfx_state.smooth_lines_may_be_enabled = true;
    gfx_state.rs.polygon_mode_unknown = true;
-   gfx_state.ps.exports_mrtz_via_epilog = true;
 
    for (uint32_t i = 0; i < MAX_RTS; i++)
       gfx_state.ps.epilog.color_map[i] = i;

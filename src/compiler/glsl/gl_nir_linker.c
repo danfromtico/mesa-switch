@@ -1321,8 +1321,11 @@ preprocess_shader(const struct pipe_screen *screen,
    nir_shader_gather_info(prog->nir, nir_shader_get_entrypoint(prog->nir));
 
    if (prog->info.stage == MESA_SHADER_FRAGMENT && consts->HasFBFetch) {
+      unsigned modes = prog->nir->info.fs.advanced_blend_modes &
+                       ~consts->NativeAdvancedBlendModes;
+
       NIR_PASS(_, prog->nir, gl_nir_lower_blend_equation_advanced,
-                 exts->KHR_blend_equation_advanced_coherent);
+                 exts->KHR_blend_equation_advanced_coherent, modes);
    }
 
    /* Set the next shader stage hint for VS and TES. */
@@ -1378,16 +1381,35 @@ preprocess_shader(const struct pipe_screen *screen,
    /* before buffers and vars_to_ssa */
    NIR_PASS(_, nir, gl_nir_lower_images, &screen->caps, true);
 
-   if (prog->nir->info.stage == MESA_SHADER_COMPUTE ||
-       prog->nir->info.stage == MESA_SHADER_TASK ||
-       prog->nir->info.stage == MESA_SHADER_MESH) {
-      nir_variable_mode modes = nir_var_mem_shared | nir_var_mem_task_payload;
-      NIR_PASS(_, prog->nir, nir_lower_vars_to_explicit_types, modes, shared_type_info);
-      NIR_PASS(_, prog->nir, nir_lower_explicit_io, modes, nir_address_format_32bit_offset);
-   }
+   NIR_PASS(_, nir, nir_opt_constant_folding);
+}
+
+/* Lower shared and task_payload memory to explicit offsets.  This is done after
+ * the shader has been through the optimization loop (gl_nir_opts) so that the
+ * deref-based memory optimizations (nir_opt_copy_prop_vars,
+ * nir_opt_dead_write_vars, ...) get a chance to optimize these modes first.
+ */
+static bool
+lower_shared_memory(const struct gl_constants *consts,
+                    struct gl_shader_program *shader_program, nir_shader *nir)
+{
+   if (!mesa_shader_stage_uses_workgroup(nir->info.stage))
+      return true;
+
+   nir_variable_mode modes = nir_var_mem_shared | nir_var_mem_task_payload;
+   NIR_PASS(_, nir, nir_lower_vars_to_explicit_types, modes, shared_type_info);
+   NIR_PASS(_, nir, nir_lower_explicit_io, modes, nir_address_format_32bit_offset);
 
    /* Do a round of constant folding to clean up address calculations */
    NIR_PASS(_, nir, nir_opt_constant_folding);
+
+   if (nir->info.shared_size > consts->MaxComputeSharedMemorySize) {
+      linker_error(shader_program, "Too much shared memory used (%u/%u)\n",
+                   nir->info.shared_size, consts->MaxComputeSharedMemorySize);
+      return false;
+   }
+
+   return true;
 }
 
 static bool
@@ -1419,13 +1441,6 @@ prelink_lowering(const struct pipe_screen *screen,
 
       preprocess_shader(screen, consts, exts, prog, shader_program, shader->Stage);
 
-      if (prog->nir->info.shared_size > consts->MaxComputeSharedMemorySize) {
-         linker_error(shader_program, "Too much shared memory used (%u/%u)\n",
-                      prog->nir->info.shared_size,
-                      consts->MaxComputeSharedMemorySize);
-         return false;
-      }
-
       if (options->lower_to_scalar) {
          NIR_PASS(_, shader->Program->nir, nir_lower_load_const_to_scalar);
       }
@@ -1439,6 +1454,24 @@ prelink_lowering(const struct pipe_screen *screen,
     */
    if (num_shaders == 1)
       gl_nir_opts(linked_shader[0]->Program->nir);
+
+   /* Lower shared and task_payload memory to explicit offsets now that
+    * gl_nir_opts() has had a chance to optimize it as derefs.  Compute
+    * shaders are always single-shader programs so were optimized above,
+    * but task/mesh may be linked with other stages and haven't been
+    * optimized yet, so run the loop on them here first.
+    */
+   for (unsigned i = 0; i < num_shaders; i++) {
+      nir_shader *nir = linked_shader[i]->Program->nir;
+
+      if (num_shaders > 1 &&
+          (nir->info.stage == MESA_SHADER_TASK ||
+           nir->info.stage == MESA_SHADER_MESH))
+         gl_nir_opts(nir);
+
+      if (!lower_shared_memory(consts, shader_program, nir))
+         return false;
+   }
 
    /* nir_opt_access() needs to run before linking so that ImageAccess[]
     * and BindlessImage[].access are filled out with the correct modes.
@@ -2322,36 +2355,38 @@ link_fs_inout_layout_qualifiers(struct gl_shader_program *prog,
    bool origin_upper_left = false;
    bool pixel_center_integer = false;
 
-   if (linked_shader->Stage != MESA_SHADER_FRAGMENT ||
-       (prog->GLSL_Version < 150 && !arb_fragment_coord_conventions_enable))
+   if (linked_shader->Stage != MESA_SHADER_FRAGMENT)
       return;
 
    for (unsigned i = 0; i < num_shaders; i++) {
       struct gl_shader *shader = shader_list[i];
-      /* From the GLSL 1.50 spec, page 39:
-       *
-       *   "If gl_FragCoord is redeclared in any fragment shader in a program,
-       *    it must be redeclared in all the fragment shaders in that program
-       *    that have a static use gl_FragCoord."
-       */
-      if ((redeclares_gl_fragcoord && !shader->redeclares_gl_fragcoord &&
-           shader->uses_gl_fragcoord)
-          || (shader->redeclares_gl_fragcoord && !redeclares_gl_fragcoord &&
-              uses_gl_fragcoord)) {
-             linker_error(prog, "fragment shader defined with conflicting "
-                         "layout qualifiers for gl_FragCoord\n");
-      }
 
-      /* From the GLSL 1.50 spec, page 39:
-       *
-       *   "All redeclarations of gl_FragCoord in all fragment shaders in a
-       *    single program must have the same set of qualifiers."
-       */
-      if (redeclares_gl_fragcoord && shader->redeclares_gl_fragcoord &&
-          (shader->origin_upper_left != origin_upper_left ||
-           shader->pixel_center_integer != pixel_center_integer)) {
-         linker_error(prog, "fragment shader defined with conflicting "
-                      "layout qualifiers for gl_FragCoord\n");
+      if (prog->GLSL_Version >= 150 || arb_fragment_coord_conventions_enable) {
+         /* From the GLSL 1.50 spec, page 39:
+         *
+         *   "If gl_FragCoord is redeclared in any fragment shader in a program,
+         *    it must be redeclared in all the fragment shaders in that program
+         *    that have a static use gl_FragCoord."
+         */
+         if ((redeclares_gl_fragcoord && !shader->redeclares_gl_fragcoord &&
+            shader->uses_gl_fragcoord)
+            || (shader->redeclares_gl_fragcoord && !redeclares_gl_fragcoord &&
+               uses_gl_fragcoord)) {
+               linker_error(prog, "fragment shader defined with conflicting "
+                           "layout qualifiers for gl_FragCoord\n");
+         }
+
+         /* From the GLSL 1.50 spec, page 39:
+          *
+          *   "All redeclarations of gl_FragCoord in all fragment shaders in a
+          *    single program must have the same set of qualifiers."
+          */
+         if (redeclares_gl_fragcoord && shader->redeclares_gl_fragcoord &&
+            (shader->origin_upper_left != origin_upper_left ||
+            shader->pixel_center_integer != pixel_center_integer)) {
+            linker_error(prog, "fragment shader defined with conflicting "
+                        "layout qualifiers for gl_FragCoord\n");
+         }
       }
 
       /* Update the linked shader state.  Note that uses_gl_fragcoord should

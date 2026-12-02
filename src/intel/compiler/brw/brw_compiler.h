@@ -18,7 +18,9 @@
 #include "util/shader_stats.h"
 #include "util/u_math.h"
 #include "brw_isa_info.h"
-#include "compiler/intel_shader_enums.h"
+#include "compiler/intel_nir.h"
+#include "compiler/intel_shader.h"
+#include "compiler/intel_nir.h"
 #include "nir_shader_compiler_options.h"
 
 #ifdef __cplusplus
@@ -42,6 +44,16 @@ struct brw_storage_format {
    uint32_t isl_formats[3];
 };
 
+struct brw_reg_set {
+   struct ra_regs *regs;
+
+   /**
+    * Array of the ra classes for the unaligned contiguous register
+    * block sizes used, indexed by register size.
+    */
+   struct ra_class *classes[REG_CLASS_COUNT];
+};
+
 struct brw_compiler {
    const struct intel_device_info *devinfo;
 
@@ -52,15 +64,8 @@ struct brw_compiler {
 
    struct brw_isa_info isa;
 
-   struct {
-      struct ra_regs *regs;
-
-      /**
-       * Array of the ra classes for the unaligned contiguous register
-       * block sizes used, indexed by register size.
-       */
-      struct ra_class *classes[REG_CLASS_COUNT];
-   } reg_set;
+   struct brw_reg_set reg_set;
+   struct brw_reg_set reg_set_debug;
 
    void (*shader_debug_log)(void *, unsigned *id, const char *str, ...) PRINTFLIKE(3, 4);
    void (*shader_perf_log)(void *, unsigned *id, const char *str, ...) PRINTFLIKE(3, 4);
@@ -72,6 +77,11 @@ struct brw_compiler {
     * This can negatively impact performance.
     */
    bool precise_trig;
+
+   /**
+    * Whether to limit sin/cos inputs to [-2pi, 2pi] to improve accuracy.
+    */
+   bool limit_trig_input_range;
 
    /**
     * Should DPAS instructions be lowered?
@@ -109,14 +119,6 @@ struct brw_compiler {
     * in case the render thread hasn't responded within 2 minutes.
     */
    int spilling_rate;
-
-   /**
-    * Register file size
-    *
-    * Useful to calculate the amount of push data to deliver to a given
-    * shader.
-    */
-   unsigned register_file_size;
 
    /**
     * We perform a quick register pressure estimate at the NIR level before
@@ -227,20 +229,23 @@ struct brw_base_prog_key {
     */
    uint32_t view_mask;
 
+   /** Use efficient 64bit bit mode
+    *
+    * Gfx35+ only.
+    */
+   bool use_efficient_64bit : 1;
+
    enum brw_robustness_flags robust_flags:3;
 
    enum intel_vue_layout vue_layout:2;
 
-   /**
-    * Apply workarounds for SIN and COS input range problems.
-    * This limits input range for SIN and COS to [-2p : 2p] to
-    * avoid precision issues.
-    */
-   bool limit_trig_input_range:1;
-
    enum brw_divergent_atomics_flags divergent_atomics_flags:2;
 
-   uint32_t padding:24;
+   enum intel_atomic_branch_cases atomic_branch_flags:3;
+
+   enum intel_code_motion code_motion:2;
+
+   uint32_t padding:19;
 };
 
 /**
@@ -302,7 +307,15 @@ struct brw_vs_prog_key {
     */
    bool no_vf_slot_compaction : 1;
 
-   uint32_t padding:30;
+   /** Percentage of the register file that should be used for the payload
+    *
+    * Limit the number of vector registers delivered to the payload by
+    * adjusting the VF input data delivered (it'll be fetch from the URB
+    * instead). Range [0, 100].
+    */
+   unsigned max_payload_percent : 8;
+
+   uint32_t padding:22;
 };
 
 /** The program key for Tessellation Control Shaders. */
@@ -404,7 +417,11 @@ struct brw_fs_prog_key {
 
    bool ignore_sample_mask_out:1;
    bool coarse_pixel:1;
-   unsigned pad:13;
+
+   /* Keep the SIMD32 variant even if the throughput model ties it. */
+   bool prefer_simd32:1;
+
+   unsigned pad:12;
 };
 
 static inline bool
@@ -469,8 +486,6 @@ struct brw_stage_prog_data {
     *
     *    (robust_ubo_ranges & (1 << j)) &&
     *    (i < push_reg_mask_param[j] * 16)
-    *
-    * brw_compiler::compact_params must be false if robust_ubo_ranges used
     */
    uint8_t robust_ubo_ranges;
    unsigned push_reg_mask_param;
@@ -502,13 +517,10 @@ struct brw_stage_prog_data {
    unsigned grf_used;
 
    uint64_t source_hash;
-};
 
-/**
- * Convert a number of GRF registers used (grf_used in prog_data) into
- * a number of GRF register blocks supported by the hardware on PTL+.
- */
-unsigned ptl_register_blocks(unsigned grf_used);
+   /* Was this shader compiled with Jay? */
+   bool is_jay;
+};
 
 enum brw_pixel_shader_computed_depth_mode {
    BRW_PSCDEPTH_OFF   = 0, /* PS does not compute depth */
@@ -597,6 +609,18 @@ struct brw_fs_prog_data {
    /** Whether this shader uses the FS config push data value */
    bool uses_fs_config;
 
+   /** Whether this shader uses the FS color offset push data value
+    *
+    * Efficient 64bit mode only
+    */
+   bool uses_fs_color_offset;
+
+   /** Whether this shader uses the FS color map push data value
+    *
+    * Efficient 64bit mode only
+    */
+   bool uses_fs_color_map;
+
    /** Should this shader be dispatched per-sample */
    bool persample_dispatch;
 
@@ -604,6 +628,11 @@ struct brw_fs_prog_data {
     * Shader is ran at the coarse pixel shading dispatch rate (3DSTATE_CPS).
     */
    bool coarse_pixel_dispatch;
+
+   /**
+    * Whether the shader was compiled with a preference for SIMD32.
+    */
+   bool prefer_simd32;
 
    /**
     * Shader writes the SampleMask and this is AND-ed with the API's
@@ -618,23 +647,10 @@ struct brw_fs_prog_data {
    enum intel_sometimes provoking_vertex_last;
 
    /**
-    * If the fragment shader reads FullyCovered, it needs to know what the
-    * state of conservative rasterization is.
-    */
-   enum intel_sometimes conservative_raster;
-
-   /**
     * Push constant location of intel_fs_config (dynamic configuration of the
     * pixel shader) in bytes.
     */
    unsigned fs_config_param;
-
-   /**
-    * Push constant location of the remapping offset in the instruction heap
-    * for Wa_18019110168 in bytes (the value read by the compiler is a
-    * uint16_t).
-    */
-   unsigned per_primitive_remap_param;
 
    /**
     * Mask of which interpolation modes are required by the fragment shader.
@@ -818,6 +834,9 @@ struct brw_cs_prog_data {
    /* True if shader has any sample operation */
    bool uses_sampler;
 
+   /* True if the shader was compiled with SIMD32 forced */
+   bool force_simd32;
+
    struct {
       struct brw_push_const_block cross_thread;
       struct brw_push_const_block per_thread;
@@ -934,7 +953,6 @@ struct brw_vs_prog_data {
 
    bool uses_vertexid;
    bool uses_instanceid;
-   bool uses_is_indexed_draw;
    bool uses_firstvertex;
    bool uses_baseinstance;
    bool uses_drawid;
@@ -1257,15 +1275,58 @@ struct brw_compile_params {
    const struct brw_base_prog_key *key;
    struct brw_stage_prog_data *prog_data;
 
+   /** Filled by the compiler, one entry per compiled variant. */
    struct genisa_stats *stats;
 
    void *log_data;
 
+   /** Filled by the compiler when the compilation fails.  Allocated from
+    * mem_ctx.
+    */
    char *error_str;
 
    uint64_t debug_flag;
 
-   uint64_t source_hash;
+   struct {
+      const struct intel_vue_map *input_vue_map;
+   } tes;
+
+   struct {
+      const struct brw_tue_map *tue_map;
+
+      /** Load provoking vertex for wa_18019110168
+       *
+       * The callback returns a 32bit integer representing the provoking vertex.
+       */
+      void *wa_18019110168_data;
+      nir_def *(*wa_18019110168_load_provoking_vertex)(nir_builder *b,
+                                                       void *data);
+   } mesh;
+
+   struct {
+      const struct intel_vue_map *vue_map;
+      const struct brw_mue_map *mue_map;
+
+      bool use_rep_send;
+      uint8_t max_polygons;
+
+      /** Load per primitive remapping offset for wa_18019110168
+       *
+       * The callback returns a 32bit integer representing the offset of the
+       * table in the instruction heap.
+       */
+      void *wa_18019110168_data;
+      nir_def *(*wa_18019110168_load_per_primitive_remap_table_offset)(
+         nir_builder *b, void *data);
+
+      void *rt_write_data;
+      intel_nir_rt_write_cb rt_write_cb;
+   } fs;
+
+   struct {
+      unsigned num_resume_shaders;
+      struct nir_shader **resume_shaders;
+   } bs;
 
    debug_archiver *archiver;
 };
@@ -1273,118 +1334,6 @@ struct brw_compile_params {
 const unsigned *
 brw_compile(const struct brw_compiler *compiler,
             struct brw_compile_params *params);
-
-/**
- * Parameters for compiling a vertex shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_vs_params {
-   struct brw_compile_params base;
-};
-
-/**
- * Parameters for compiling a tessellation control shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_tcs_params {
-   struct brw_compile_params base;
-};
-
-/**
- * Parameters for compiling a tessellation evaluation shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_tes_params {
-   struct brw_compile_params base;
-
-   const struct intel_vue_map *input_vue_map;
-};
-
-/**
- * Parameters for compiling a geometry shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_gs_params {
-   struct brw_compile_params base;
-};
-
-struct brw_compile_task_params {
-   struct brw_compile_params base;
-};
-
-struct brw_compile_mesh_params {
-   struct brw_compile_params base;
-
-   const struct brw_tue_map *tue_map;
-
-   /** Load provoking vertex for wa_18019110168
-    *
-    * The callback returns a 32bit integer representing the provoking vertex.
-    */
-   void *wa_18019110168_data;
-   nir_def *(*wa_18019110168_load_provoking_vertex)(nir_builder *b, void *data);
-};
-
-/**
- * Parameters for compiling a fragment shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_fs_params {
-   struct brw_compile_params base;
-
-   const struct intel_vue_map *vue_map;
-   const struct brw_mue_map *mue_map;
-
-   bool use_rep_send;
-   uint8_t max_polygons;
-
-   /** Load per primitive remapping offset for wa_18019110168
-    *
-    * The callback returns a 32bit integer representing the offset of the
-    * table in the instruction heap.
-    */
-   void *wa_18019110168_data;
-   nir_def *(*wa_18019110168_load_per_primitive_remap_table_offset)(nir_builder *b, void *data);
-};
-
-/**
- * Parameters for compiling a compute shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_cs_params {
-   struct brw_compile_params base;
-};
-
-/**
- * Parameters for compiling a Bindless shader.
- *
- * Some of these will be modified during the shader compilation.
- */
-struct brw_compile_bs_params {
-   struct brw_compile_params base;
-
-   unsigned num_resume_shaders;
-   struct nir_shader **resume_shaders;
-};
-
-union brw_any_compile_params {
-   struct brw_compile_params base;
-   struct brw_compile_vs_params vs;
-   struct brw_compile_tcs_params tcs;
-   struct brw_compile_tes_params tes;
-   struct brw_compile_gs_params gs;
-   struct brw_compile_fs_params fs;
-   struct brw_compile_cs_params cs;
-   struct brw_compile_bs_params bs;
-   struct brw_compile_task_params task;
-   struct brw_compile_mesh_params mesh;
-};
 
 unsigned
 brw_cs_push_const_total_size(const struct brw_cs_prog_data *cs_prog_data,
@@ -1434,7 +1383,7 @@ brw_stage_has_packed_dispatch(ASSERTED const struct intel_device_info *devinfo,
     * enabled by setting the macro below to true.
     */
    #define ENABLE_TEST_DISPATCH_PACKING false
-   assert(devinfo->ver <= 30);
+   assert(devinfo->ver <= 35);
 
    switch (stage) {
    case MESA_SHADER_FRAGMENT: {
@@ -1514,6 +1463,8 @@ brw_compute_sbe_per_primitive_urb_read(uint64_t inputs_read,
 #define BRW_TASK_MESH_PUSH_CONSTANTS_SIZE_DW \
    (BRW_TASK_MESH_INLINE_DATA_SIZE_DW - BRW_TASK_MESH_PUSH_CONSTANTS_START_DW)
 
+#define BRW_SRCHASH_EMPTY (uint64_t)-1
+
 /**
  * This enum is used as the base indice of the nir_load_topology_id_intel
  * intrinsic. This is used to return different values based on some aspect of
@@ -1531,6 +1482,44 @@ enum brw_topology_id
    /* A value composed of EU ID, thread ID & SIMD lane ID. */
    BRW_TOPOLOGY_ID_EU_THREAD_SIMD,
 };
+
+static inline unsigned
+intel_vrt_register_file_size(const struct intel_device_info *devinfo,
+                             uint64_t source_hash,
+                             unsigned size)
+{
+   if (devinfo->ver < 30)
+      return 128;
+
+   unsigned vrt_size = MIN2(align(size, size > 192 ? 64 : 32), 256);
+
+   // Jay uses vrt_size here to determine its number of GRFs before its RA stage
+   if (unlikely(intel_threads_per_eu_set != (uint32_t)-1)) {
+      if (intel_threads_per_eu_srchash == BRW_SRCHASH_EMPTY ||
+          intel_threads_per_eu_srchash == source_hash) {
+         fprintf(stderr,
+                 "INTEL_THREADS_PER_EU: set=%u for src_hash=0x%" PRIx64 "\n",
+                 intel_threads_per_eu_set, source_hash);
+         vrt_size = ROUND_DOWN_TO(1024 / intel_threads_per_eu_set, 32);
+      }
+   } else if (unlikely(intel_threads_per_eu_min != (uint32_t)-1)) {
+      if (intel_threads_per_eu_srchash == BRW_SRCHASH_EMPTY ||
+          intel_threads_per_eu_srchash == source_hash) {
+         fprintf(stderr,
+                 "INTEL_THREADS_PER_EU: min=%u for src_hash=0x%" PRIx64 "\n",
+                 intel_threads_per_eu_min, source_hash);
+         vrt_size = MIN2(vrt_size, ROUND_DOWN_TO(1024 / intel_threads_per_eu_min, 32));
+      }
+   }
+
+   return vrt_size;
+}
+
+static inline unsigned
+intel_max_vrt_threads(const struct intel_device_info *devinfo, unsigned grfs)
+{
+   return devinfo->ver >= 30 ? MIN2(1024 / grfs, 10) : UINT32_MAX;
+}
 
 #ifdef __cplusplus
 } /* extern "C" */

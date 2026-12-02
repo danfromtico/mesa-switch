@@ -108,6 +108,9 @@ struct panvk_common_sysvals_inner {
 
    /* Address of the printf buffer */
    aligned_u64 printf_buffer_address;
+
+   /* Address of the shader constant data buffer */
+   aligned_u64 constant_data;
 } __attribute__((aligned(FAU_WORD_SIZE)));
 
 struct panvk_common_sysvals {
@@ -404,6 +407,12 @@ struct panvk_shader_variant {
    uint32_t bin_size;
    bool own_bin;
 
+#if PAN_ARCH < 9
+   const void *data_ptr;
+   uint32_t data_size;
+   struct panvk_priv_mem data_mem;
+#endif
+
    struct panvk_priv_mem code_mem;
 
 #if PAN_ARCH < 9
@@ -499,13 +508,15 @@ panvk_shader_variant_get_dev_addr(const struct panvk_shader_variant *shader)
 }
 
 #define panvk_shader_foreach_variant(__shader, __var)                          \
-   for (struct panvk_shader_variant *__var = (__shader)->variants;             \
+   for (struct panvk_shader_variant *__var = (__shader) ?                      \
+                                             (__shader)->variants : NULL;      \
         (__shader) && __var < (__shader)->variants +                           \
                    panvk_shader_num_variants((__shader)->vk.stage);            \
         ++__var)
 
 #define panvk_shader_foreach_variant_const(__shader, __var)                    \
-   for (const struct panvk_shader_variant *__var = (__shader)->variants;       \
+   for (const struct panvk_shader_variant *__var = (__shader) ?                \
+                                                   (__shader)->variants : NULL;\
         (__shader) && __var < (__shader)->variants +                           \
                    panvk_shader_num_variants((__shader)->vk.stage);            \
         ++__var)

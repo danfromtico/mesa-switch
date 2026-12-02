@@ -212,7 +212,7 @@ vce_caps(struct radeon_info *info)
    /* AVC Encode */
    struct ac_video_enc_codec_caps *cap = &info->video_caps.enc[AC_VIDEO_CODEC_AVC];
    cap->ip_type = AMD_IP_VCE;
-   cap->supported = ((info->vce_fw_version & (0xff << 24)) >> 24) >= 40;
+   cap->supported = ((info->vce_fw_version & (0xffu << 24)) >> 24) >= 40;
    cap->min_width = 128;
    cap->min_height = 128;
    cap->max_width = info->family < CHIP_TONGA ? 2048 : 4096;
@@ -424,6 +424,12 @@ vcn_enc_caps(struct radeon_info *info)
    cap->formats.nv12 = 1;
    cap->min_qp = info->vcn_ip_version >= VCN_5_0_0 ? 0 : 1;
    cap->max_qp = 51;
+   /* VCN5 AVC has a FW bug on avg qp */
+   cap->feedback.avg_qp = info->vcn_ip_version < VCN_5_0_0;
+   /* VCN5 AVC does not produce accurate min/max qp */
+   cap->feedback.minmax_qp = info->vcn_ip_version < VCN_5_0_0;
+   cap->feedback.skipped_pixels = true;
+   cap->feedback.partition_count = info->vcn_ip_version >= VCN_2_0_0;
 
    /* HEVC Encode */
    cap = &info->video_caps.enc[AC_VIDEO_CODEC_HEVC];
@@ -471,6 +477,10 @@ vcn_enc_caps(struct radeon_info *info)
     * enabled in CQP mode. */
    cap->min_qp = info->vcn_ip_version < VCN_3_0_0 ? 1 : 0;
    cap->max_qp = 51;
+   cap->feedback.avg_qp = true;
+   cap->feedback.minmax_qp = true;
+   cap->feedback.skipped_pixels = true;
+   cap->feedback.partition_count = info->vcn_ip_version >= VCN_2_0_0;
 
    /* AV1 Encode */
    cap = &info->video_caps.enc[AC_VIDEO_CODEC_AV1];
@@ -487,8 +497,10 @@ vcn_enc_caps(struct radeon_info *info)
    cap->bitstream_address_alignment = 256;
    cap->separate_refs = info->vcn_ip_version >= VCN_5_0_0;
    cap->max_bitrate = 1000000000;
-   cap->width_alignment = info->vcn_ip_version >= VCN_5_0_0 ? 8 : 64;
-   cap->height_alignment = info->vcn_ip_version >= VCN_5_0_0 ? 2 : 16;
+   cap->width_alignment = info->vcn_ip_version >= VCN_5_3_0 ? 1 :
+                          info->vcn_ip_version >= VCN_5_0_0 ? 8 : 64;
+   cap->height_alignment = info->vcn_ip_version >= VCN_5_3_0 ? 1 :
+                           info->vcn_ip_version >= VCN_5_0_0 ? 2 : 16;
    cap->max_slices = 128;
    cap->max_temporal_layers = 4;
    cap->quality_levels = info->vcn_ip_version >= VCN_4_0_0 ? 4 : 3;
@@ -500,7 +512,7 @@ vcn_enc_caps(struct radeon_info *info)
    cap->qp_map_texel_size = 64;
    cap->qp_map_formats.r16_sint = info->vcn_ip_version >= VCN_5_0_0;
    cap->qp_map_formats.r32_sint = info->vcn_ip_version < VCN_5_0_0;
-   cap->av1.single_refs = 1;
+   cap->av1.single_refs = info->vcn_ip_version >= VCN_5_3_0 ? 2 : 1;
    cap->av1.unidir_refs = info->vcn_ip_version >= VCN_5_0_0 ? 2 : 0;
    cap->av1.bidir_refs = info->vcn_ip_version >= VCN_5_0_0 ? 2 : 0;
    cap->av1.bidir_g1_refs = info->vcn_ip_version >= VCN_5_0_0 ? 1 : 0;
@@ -519,6 +531,11 @@ vcn_enc_caps(struct radeon_info *info)
                  info->vcn_ip_version == VCN_4_0_5 ||
                  info->vcn_ip_version == VCN_4_0_6 ? 8 : 1;
    cap->max_qp = 255;
+   cap->feedback.avg_qp = true;
+   cap->feedback.minmax_qp = true;
+   /* VCN5 has different semantics for skipped pixels */
+   cap->feedback.skipped_pixels = info->vcn_ip_version < VCN_5_0_0;
+   cap->feedback.partition_count = true;
 }
 
 static void

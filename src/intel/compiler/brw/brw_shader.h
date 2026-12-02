@@ -143,11 +143,7 @@ public:
    /** Byte-offset for the next logical, non-reused spill slot. */
    unsigned last_logical_scratch;
 
-   brw_reg frag_depth;
-   brw_reg frag_stencil;
-   brw_reg sample_mask;
-   brw_reg outputs[VARYING_SLOT_MAX];
-   brw_reg dual_src_output;
+   brw_reg subgroup_barrier_index;
    /* This includes HW thread payload + push constants + URB(after brw_assign_xs_urb_setup()) */
    int first_non_payload_grf;
 
@@ -197,6 +193,9 @@ public:
    brw_reg final_gs_vertex_count;
    brw_reg control_data_bits;
 
+   /* Only used in efficient 64-bit mode */
+   brw_reg scratch64_surface;
+
    struct {
       unsigned control_data_bits_per_vertex;
       unsigned control_data_header_size_bits;
@@ -206,6 +205,9 @@ public:
       /* Offset of per-primitive locations in bytes */
       int per_primitive_offsets[VARYING_SLOT_MAX];
    } fs;
+
+   /* Whether we've seen an RT write already */
+   bool seen_rt_write;
 
    unsigned grf_used;
    bool spilled_any_registers;
@@ -243,7 +245,15 @@ public:
    } inst_arena;
 };
 
-void brw_print_instructions(const brw_shader &s, FILE *file = stderr);
+enum brw_print_flags {
+   BRW_PRINT_DEFS         = 1 << 0,
+   BRW_PRINT_BLOCKS       = 1 << 1,
+   BRW_PRINT_REG_PRESSURE = 1 << 2,
+};
+
+void brw_print_instructions(const brw_shader &s, FILE *file = stderr,
+                            unsigned flags = BRW_PRINT_DEFS | BRW_PRINT_BLOCKS |
+                                             BRW_PRINT_REG_PRESSURE);
 
 void brw_print_instruction(const brw_shader &s, const brw_inst *inst,
                            FILE *file = stderr,
@@ -269,15 +279,6 @@ brw_dynamic_fs_config(struct brw_fs_prog_data *fs_prog_data)
       brw_uniform_reg(
          fs_prog_data->fs_config_param / REG_SIZE, BRW_TYPE_UD),
       fs_prog_data->fs_config_param % REG_SIZE);
-}
-
-inline brw_reg
-brw_dynamic_per_primitive_remap(const struct brw_fs_prog_data *fs_prog_data)
-{
-   return byte_offset(
-      brw_uniform_reg(
-         fs_prog_data->per_primitive_remap_param / REG_SIZE, BRW_TYPE_UW),
-      fs_prog_data->per_primitive_remap_param % REG_SIZE);
 }
 
 enum intel_barycentric_mode
@@ -345,6 +346,7 @@ bool brw_lower_scalar_fp64_MAD(brw_shader &s);
 bool brw_lower_scoreboard(brw_shader &s);
 bool brw_lower_send_descriptors(brw_shader &s);
 bool brw_lower_send_gather(brw_shader &s);
+bool brw_lower_sendg_ind_desc_to_arf(brw_shader &s);
 bool brw_lower_sends_overlapping_payload(brw_shader &s);
 bool brw_lower_simd_width(brw_shader &s);
 bool brw_lower_src_modifiers(brw_shader &s, brw_inst *inst, unsigned i);
@@ -370,6 +372,7 @@ bool brw_opt_cse_defs(brw_shader &s);
 bool brw_opt_dead_code_eliminate(brw_shader &s);
 bool brw_opt_eliminate_find_live_channel(brw_shader &s);
 bool brw_opt_fill_and_spill(brw_shader &s);
+bool brw_opt_mac(brw_shader &s);
 bool brw_opt_predicate_logic(brw_shader &s);
 bool brw_opt_register_coalesce(brw_shader &s);
 bool brw_opt_remove_extra_rounding_modes(brw_shader &s);
@@ -451,3 +454,5 @@ struct brw_to_binary_params {
 };
 
 const unsigned *brw_to_binary(const brw_to_binary_params *p);
+
+brw_reg brw_get_scratch64_surface_state_addr(brw_shader *shader);

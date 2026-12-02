@@ -11,10 +11,12 @@
 #include "compiler/nir/nir_builder.h"
 #include "dev/intel_debug.h"
 #include "dev/intel_device_info.h"
+#include "util/macros.h"
 #include "util/sparse_bitset.h"
 #include "intel_nir.h"
 #include "nir.h"
 #include "nir_builder_opcodes.h"
+#include "nir_builtin_builder.h"
 #include "nir_intrinsics.h"
 #include "nir_intrinsics_indices.h"
 #include "shader_enums.h"
@@ -172,15 +174,17 @@ io_component(nir_intrinsic_instr *io,
       c += (offset % 16) / 4;
    } else if (nir_intrinsic_has_io_semantics(io)) {
       const nir_io_semantics sem = nir_intrinsic_io_semantics(io);
-      /* The VUE header stores Primitive Shading Rate (.x), Layer (.y),
-       * Viewport (.z), and Point Size (.w) in a single vec4.
-       */
-      if (sem.location == VARYING_SLOT_LAYER)
-         c += 1;
-      else if (sem.location == VARYING_SLOT_VIEWPORT)
-         c += 2;
-      else if (sem.location == VARYING_SLOT_PSIZ)
-         c += 3;
+      if (cb_data->varying_to_slot) {
+         /* The VUE header stores Primitive Shading Rate (.x), Layer (.y),
+          * Viewport (.z), and Point Size (.w) in a single vec4.
+          */
+         if (sem.location == VARYING_SLOT_LAYER)
+            c += 1;
+         else if (sem.location == VARYING_SLOT_VIEWPORT)
+            c += 2;
+         else if (sem.location == VARYING_SLOT_PSIZ)
+            c += 3;
+      }
    }
 
    return c;
@@ -206,10 +210,15 @@ io_base_slot(nir_intrinsic_instr *io,
    } else if (cb_data->per_primitive_byte_offsets &&
               io_sem.location == VARYING_SLOT_PRIMITIVE_COUNT) {
       return 0;
-   } else {
+   } else if (cb_data->varying_to_slot != NULL) {
       const int slot = cb_data->varying_to_slot[io_sem.location];
       assert(slot != -1);
       return slot + cb_data->per_vertex_offset / 16;
+   } else {
+      /* For vertex the slot into the data has been lower to base already, use
+       * that.
+       */
+      return nir_intrinsic_base(io);
    }
 }
 
@@ -419,11 +428,13 @@ store_urb(nir_builder *b,
 }
 
 static nir_def *
-load_push_input(nir_builder *b, nir_intrinsic_instr *io, unsigned byte_offset)
+load_push_input(nir_builder *b, nir_intrinsic_instr *io, unsigned byte_offset,
+                bool vector_payload)
 {
    return nir_load_attribute_payload_intel(b, io->def.num_components,
                                            io->def.bit_size,
-                                           nir_imm_int(b, byte_offset));
+                                           nir_imm_int(b, byte_offset),
+                                           .vector_payload_intel = vector_payload);
 }
 
 static nir_def *
@@ -446,8 +457,11 @@ try_load_push_input(nir_builder *b,
    const uint32_t byte_end_offset =
       byte_offset + (io->def.bit_size / 8) * io->def.num_components;
 
-   if (byte_end_offset > cb_data->max_push_bytes)
+   if (byte_end_offset > cb_data->max_urb_read_length * 32)
       return NULL;
+
+   *cb_data->out_urb_read_length = MAX2(*cb_data->out_urb_read_length,
+                                        DIV_ROUND_UP(byte_end_offset, 32));
 
    if (stage == MESA_SHADER_GEOMETRY) {
       /* GS vertex index isn't part of the offset */
@@ -464,10 +478,14 @@ try_load_push_input(nir_builder *b,
       return &io->def;
    }
 
-   *cb_data->push_input_read_length = MAX2(*cb_data->push_input_read_length,
-                                           DIV_ROUND_UP(byte_end_offset, 32));
+   /* byte_offset above is in terms of the URB entry, but our intrinsic
+    * wants an offset into the register file.  Each unit of URB read length
+    * (2x vec4) corresponds to 8 registers, so scale up accordingly.
+    */
+   const unsigned scale =
+      cb_data->vector_payload ? (8 * reg_unit(cb_data->devinfo)) : 1;
 
-   return load_push_input(b, io, byte_offset);
+   return load_push_input(b, io, byte_offset * scale, cb_data->vector_payload);
 }
 
 static bool
@@ -484,8 +502,17 @@ lower_urb_inputs(nir_builder *b, nir_intrinsic_instr *intrin, void *data)
 
       nir_def *load = try_load_push_input(b, cb_data, intrin, offset);
       if (!load) {
-         load = load_urb(b, cb_data, intrin, input_handle(b, intrin), offset,
-                         ACCESS_CAN_REORDER | ACCESS_NON_WRITEABLE);
+         enum gl_access_qualifier qualifiers = 0;
+         /* Vertex shaders are reading & writing the same location for URB
+          * inputs/outputs, so prevent reorder on that stage so it doesn't
+          * reorder input loads beyond output stores.
+          */
+         if (b->shader->info.stage != MESA_SHADER_VERTEX)
+            qualifiers |= ACCESS_CAN_REORDER | ACCESS_NON_WRITEABLE;
+
+         load = load_urb(b, cb_data, intrin,
+                         input_handle(b, intrin),
+                         offset, qualifiers);
       }
       if (load != &intrin->def)
          nir_def_replace(&intrin->def, load);
@@ -573,7 +600,8 @@ emit_urb_writes(nir_builder *b,
                 const struct intel_device_info *devinfo,
                 nir_scalar *outputs,
                 unsigned num_slots,
-                nir_def *offset)
+                nir_def *offset,
+                enum gl_access_qualifier access)
 {
    nir_def *undef = nir_undef(b, 1, 32);
 
@@ -602,7 +630,8 @@ emit_urb_writes(nir_builder *b,
       if (devinfo->ver >= 20) {
          nir_def *addr = nir_iadd(b, output_handle(b),
                                   nir_imul_imm(b, offset, 16));
-         nir_store_urb_lsc_intel(b, val, addr, .base = 16 * slot);
+         nir_store_urb_lsc_intel(b, val, addr, .base = 16 * slot,
+                                 .access = access);
       } else {
          nir_store_urb_vec4_intel(b, val, output_handle(b), offset,
                                   nir_imm_int(b, vec8 ? 0xff : 0xf),
@@ -621,7 +650,11 @@ brw_nir_lower_deferred_urb_writes(nir_shader *nir,
                                   unsigned extra_urb_slot_offset,
                                   unsigned gs_vertex_stride)
 {
+   struct brw_lower_urb_cb_data cb_data = {
+      .varying_to_slot = vue_map->varying_to_slot,
+   };
    nir_scalar *outputs = calloc(vue_map->num_slots, 4 * sizeof(nir_scalar));
+   bool vs_pull_inputs = false;
 
    nir_function_impl *impl = nir_shader_get_entrypoint(nir);
 
@@ -632,6 +665,10 @@ brw_nir_lower_deferred_urb_writes(nir_shader *nir,
 
          nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
          switch (intrin->intrinsic) {
+         case nir_intrinsic_load_urb_input_handle_intel:
+            if (nir->info.stage == MESA_SHADER_VERTEX)
+               vs_pull_inputs = true;
+            break;
          case nir_intrinsic_store_output:
          case nir_intrinsic_store_per_view_output: {
             nir_src *view_index = nir_get_io_arrayed_index_src(intrin);
@@ -642,7 +679,7 @@ brw_nir_lower_deferred_urb_writes(nir_shader *nir,
                vue_map->varying_to_slot[sem.location] +
                (view_index ? nir_src_as_uint(*view_index) : 0) +
                nir_src_as_uint(*offset);
-            const unsigned c = io_component(intrin, NULL);
+            const unsigned c = io_component(intrin, &cb_data);
             const unsigned mask = nir_intrinsic_write_mask(intrin);
             assert(slot != -1);
             assert(c < 4);
@@ -674,7 +711,8 @@ brw_nir_lower_deferred_urb_writes(nir_shader *nir,
                                                  gs_vertex_stride),
                             extra_urb_slot_offset);
 
-            emit_urb_writes(&b, devinfo, outputs, vue_map->num_slots, offset);
+            emit_urb_writes(&b, devinfo, outputs, vue_map->num_slots,
+                            offset, 0);
             /* After EmitVertex() all outputs are undefined */
             memset(outputs, 0, 4 * vue_map->num_slots * sizeof(nir_scalar));
 
@@ -691,7 +729,8 @@ brw_nir_lower_deferred_urb_writes(nir_shader *nir,
    if (nir->info.stage != MESA_SHADER_GEOMETRY) {
       nir_builder b = nir_builder_at(nir_after_impl(impl));
       emit_urb_writes(&b, devinfo, outputs, vue_map->num_slots,
-                      nir_imm_int(&b, 0));
+                      nir_imm_int(&b, 0),
+                      vs_pull_inputs ? 0 : ACCESS_CAN_REORDER);
    }
 
    free(outputs);
@@ -811,15 +850,15 @@ remap_tess_levels_legacy(nir_builder *b,
 
       nir_def *result;
       if (inner && prim == TESS_PRIMITIVE_TRIANGLES) {
-         result = load_push_input(b, intrin, 4 * sizeof(uint32_t));
+         result = load_push_input(b, intrin, 4 * sizeof(uint32_t), false);
       } else if (prim == TESS_PRIMITIVE_ISOLINES) {
-         result = load_push_input(b, intrin, 6 * sizeof(uint32_t));
+         result = load_push_input(b, intrin, 6 * sizeof(uint32_t), false);
       } else {
          const unsigned start =
             (inner ? 4 : 8) - nir_intrinsic_component(intrin)
                             - intrin->def.num_components;
 
-         nir_def *tmp = load_push_input(b, intrin, start * sizeof(uint32_t));
+         nir_def *tmp = load_push_input(b, intrin, start * sizeof(uint32_t), false);
 
          unsigned reverse[NIR_MAX_VEC_COMPONENTS];
          for (unsigned i = 0; i < tmp->num_components; ++i)
@@ -991,7 +1030,13 @@ brw_nir_should_vectorize_urb(unsigned align_mul, unsigned align_offset,
                              nir_intrinsic_instr *high,
                              void *data)
 {
+   brw_pass_tracker *pt = data;
+
    if (bit_size != 32 || num_components > 8)
+      return false;
+
+   /* vec8 sends are illegal in SIMD32, which may happen for mesh/task */
+   if (pt->nir->info.max_subgroup_size > 16 && num_components > 4)
       return false;
 
    if (num_components > 4 && num_components < 8 &&
@@ -1032,6 +1077,7 @@ brw_nir_opt_vectorize_urb(brw_pass_tracker *pt)
       .round_up_components =
          devinfo->ver >= 20 ? lsc_urb_round_up_components :
                               vec4_urb_round_up_components,
+      .cb_data = pt
    };
    BRW_NIR_PASS(nir_opt_load_store_vectorize, &options);
 }
@@ -1103,8 +1149,219 @@ brw_nir_lower_16bit_io(nir_shader *nir, nir_variable_mode mode)
                                      &mode);
 }
 
+static bool
+brw_nir_pack_vs_input(nir_shader *nir, struct brw_vs_prog_data *prog_data,
+                      unsigned *out_nr_packed_input_components)
+{
+   struct vf_attribute {
+      uint16_t reg_offset;
+      uint8_t  component_mask;
+      bool     is_64bit:1;
+      bool     is_used:1;
+   } *attributes = rzalloc_array(NULL, struct vf_attribute, MAX_HW_VERT_ATTRIB);
+
+   /* IO lowering is going to break dmat inputs into a location each, so we
+    * need to reproduce the 64bit nature of the variable into each slot.
+    */
+   nir_foreach_shader_in_variable(var, nir) {
+      const bool is_64bit = glsl_type_is_64bit(var->type);
+      const uint32_t slots = glsl_count_vec4_slots(var->type, true, false);
+      for (uint32_t i = 0; i < slots; i++)
+         attributes[var->data.location + i].is_64bit = is_64bit;
+   }
+
+   /* First mark all used inputs */
+   nir_foreach_function_impl(impl, nir) {
+      nir_foreach_block(block, impl) {
+         nir_foreach_instr(instr, block) {
+            if (instr->type != nir_instr_type_intrinsic)
+               continue;
+
+            nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
+            if (intrin->intrinsic != nir_intrinsic_load_input)
+               continue;
+
+            assert(intrin->def.bit_size == 32);
+
+            const struct nir_io_semantics io =
+               nir_intrinsic_io_semantics(intrin);
+
+            attributes[io.location].is_used = true;
+
+            /* SKL PRMs, Vol 2a: Command Reference: Instructions,
+             * 3DSTATE_VF_COMPONENT_PACKING:
+             *
+             *    "Software shall enable all components (XYZW) for any and all
+             *     VERTEX_ELEMENTs associated with a 256-bit SURFACE_FORMAT.
+             *     It is INVALID to disable any components in these cases."
+             *
+             * Enable this XYZW for any > 128-bit format.
+             *
+             * SKL PRMs, Vol 2a: Command Reference: Instructions,
+             * 3DSTATE_VF_COMPONENT_PACKING:
+             *
+             *    "No enable bits are provided for Vertex Elements [32-33],
+             *     and therefore no packing is performed on these elements (if
+             *     Valid, all 4 components are stored)."
+             *
+             * Store all for components for anything above and including 32.
+             */
+            if (nir->info.dual_slot_inputs & BITFIELD64_BIT(io.location)) {
+               attributes[io.location].component_mask |= 0xff;
+            } else if (io.location >= VERT_ATTRIB_GENERIC(32)) {
+               attributes[io.location].component_mask |= 0xf;
+            } else {
+               const uint8_t mask =
+                  nir_component_mask(intrin->num_components) <<
+                  nir_intrinsic_component(intrin);
+
+               attributes[io.location].component_mask |= mask;
+            }
+         }
+      }
+   }
+
+   /* SKL PRMs, Vol 2a: Command Reference: Instructions,
+    * 3DSTATE_VF_COMPONENT_PACKING:
+    *
+    *    "At least one component of one "valid" Vertex Element must be
+    *     enabled."
+    */
+   if (nir->info.inputs_read == 0) {
+      if (prog_data->no_vf_slot_compaction) {
+         attributes[VERT_ATTRIB_GENERIC0].is_used = true;
+         attributes[VERT_ATTRIB_GENERIC0].component_mask = 0x1;
+      } else if (!BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_IS_INDEXED_DRAW) &&
+                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FIRST_VERTEX) &&
+                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_BASE_INSTANCE) &&
+                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_VERTEX_ID_ZERO_BASE) &&
+                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_INSTANCE_ID) &&
+                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_DRAW_ID)) {
+         attributes[VERT_ATTRIB_GENERIC0].is_used = true;
+         attributes[VERT_ATTRIB_GENERIC0].component_mask = 0x1;
+      }
+   }
+
+   /* Compute the register offsets */
+   unsigned reg_offset = 0;
+   for (unsigned a = 0; a < MAX_HW_VERT_ATTRIB; a++) {
+      if (!attributes[a].is_used)
+         continue;
+
+      attributes[a].reg_offset = reg_offset;
+
+      reg_offset += util_bitcount(attributes[a].component_mask);
+   }
+
+   /* Remap inputs */
+   bool progress = false;
+   nir_foreach_function_impl(impl, nir) {
+      bool impl_packed = false;
+
+      nir_foreach_block(block, impl) {
+         nir_builder _b = nir_builder_create(impl), *b = &_b;
+
+         nir_foreach_instr_safe(instr, block) {
+            if (instr->type != nir_instr_type_intrinsic)
+               continue;
+
+            nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
+            if (intrin->intrinsic != nir_intrinsic_load_input)
+               continue;
+
+            nir_io_semantics io = nir_intrinsic_io_semantics(intrin);
+            unsigned slot = attributes[io.location].reg_offset / 4;
+            unsigned slot_component =
+               attributes[io.location].reg_offset % 4 +
+               util_bitcount(attributes[io.location].component_mask &
+                             BITFIELD_MASK(io.high_dvec2 * 4 +
+                                           nir_intrinsic_component(intrin)));
+
+            slot += slot_component / 4;
+            slot_component %= 4;
+
+            impl_packed |= nir_intrinsic_base(intrin) != slot ||
+                           nir_intrinsic_component(intrin) != slot_component;
+
+            if (slot_component + intrin->def.num_components > 4) {
+               b->cursor = nir_before_instr(&intrin->instr);
+               nir_def *v1 = nir_load_input(
+                  b,
+                  4 - slot_component,
+                  intrin->def.bit_size,
+                  intrin->src[0].ssa,
+                  .base = slot,
+                  .component = slot_component,
+                  .io_semantics = nir_intrinsic_io_semantics(intrin));
+               nir_def *v2 = nir_load_input(
+                  b,
+                  intrin->def.num_components - v1->num_components,
+                  intrin->def.bit_size,
+                  intrin->src[0].ssa,
+                  .base = slot + 1,
+                  .component = 0,
+                  .io_semantics = nir_intrinsic_io_semantics(intrin));
+               nir_def *comps[4];
+               for (unsigned i = 0; i < v1->num_components; i++)
+                  comps[i] = nir_channel(b, v1, i);
+               for (unsigned i = 0; i < v2->num_components; i++)
+                  comps[v1->num_components + i] = nir_channel(b, v2, i);
+               nir_def *vec = nir_vec(b, comps, intrin->def.num_components);
+               nir_def_replace(&intrin->def, vec);
+            } else {
+               nir_intrinsic_set_base(intrin, slot);
+               nir_intrinsic_set_component(intrin, slot_component);
+            }
+         }
+      }
+
+      progress |= nir_progress(impl_packed, impl, nir_metadata_all);
+   }
+
+   /* Generate the packing array, we start from the first application
+    * attribute : VERT_ATTRIB_GENERIC0
+    */
+   unsigned vf_element_count = 0;
+   for (unsigned a = VERT_ATTRIB_GENERIC0; a < MAX_HW_VERT_ATTRIB && vf_element_count < 32; a++) {
+      /* Consider all attributes used when no slot compaction is active */
+      if (!attributes[a].is_used && !prog_data->no_vf_slot_compaction)
+         continue;
+
+      uint32_t mask;
+      /* Stores masks in attributes[a].component_mask are in terms of 32-bit
+       * components, but the HW depending on the format will interpret
+       * prog_data->vf_component_packing[] bits as either a 32-bit or 64-bit
+       * component. So we need to only consider every other bit.
+       */
+      if (attributes[a].is_64bit) {
+         mask = 0;
+         u_foreach_bit(b, attributes[a].component_mask)
+            mask |= BITFIELD_BIT(b / 2);
+      } else {
+         mask = attributes[a].component_mask;
+      }
+      /* We should only have 4bits enabled max */
+      assert((mask & ~0xfu) == 0);
+
+      prog_data->vf_component_packing[vf_element_count / 8] |=
+         mask << (4 * (vf_element_count % 8));
+      vf_element_count++;
+   }
+
+   *out_nr_packed_input_components = reg_offset;
+
+   ralloc_free(attributes);
+
+   return progress;
+}
+
 void
-brw_nir_lower_vs_inputs(nir_shader *nir)
+brw_nir_lower_vs_inputs(nir_shader *nir,
+                        const struct intel_device_info *devinfo,
+                        const struct brw_vs_prog_key *prog_key,
+                        struct brw_vs_prog_data *prog_data,
+                        unsigned *out_nr_input_components,
+                        unsigned *out_urb_read_length)
 {
    /* Start with the location of the variable's base. */
    nir_foreach_shader_in_variable(var, nir)
@@ -1245,6 +1502,61 @@ brw_nir_lower_vs_inputs(nir_shader *nir)
          }
       }
    }
+
+   memset(prog_data->vf_component_packing, 0,
+          sizeof(prog_data->vf_component_packing));
+   unsigned nr_packed_input_components = 0;
+   if (prog_key->vf_component_packing)
+      NIR_PASS(_, nir, brw_nir_pack_vs_input, prog_data, &nr_packed_input_components);
+
+   unsigned nr_input_slots = util_bitcount64(prog_data->inputs_read);
+   /* gl_VertexID and gl_InstanceID are system values, but arrive via an
+    * incoming vertex attribute.  So, add an extra slot.
+    */
+   if (BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FIRST_VERTEX) ||
+       BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_BASE_INSTANCE) ||
+       BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_VERTEX_ID_ZERO_BASE) ||
+       BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_INSTANCE_ID)) {
+      nr_input_slots++;
+   }
+
+   /* gl_DrawID and IsIndexedDraw share its very own vec4 */
+   if (BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_DRAW_ID) ||
+       BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_IS_INDEXED_DRAW)) {
+      nr_input_slots++;
+   }
+
+   *out_nr_input_components = prog_key->vf_component_packing ?
+                              nr_packed_input_components : (4 * nr_input_slots);
+
+   /* Now that we've packed the VF components that are written into the URB
+    * and loaded in the payload register, we can decide whether to reduce the
+    * payload size if it goes over a certain portion of the register file.
+    */
+   int max_size =
+      (prog_key->max_payload_percent * brw_register_file_size(devinfo)) / 100;
+
+   /* reserve 2 registers for spilling */
+   max_size -= 2 * REG_SIZE * reg_unit(devinfo);
+   /* reserve space for the R0 & R1 header */
+   max_size -= 2 * REG_SIZE * reg_unit(devinfo);
+   /* reserve space for push constants */
+   for (uint32_t i = 0; i < ARRAY_SIZE(prog_data->base.base.push_sizes); i++)
+      max_size -= prog_data->base.base.push_sizes[i];
+
+   const unsigned max_push_bytes = MAX2(max_size, 0);
+
+   /* Each pair of vec4s from the URB takes up 8 registers */
+   const unsigned bytes_per_read = 8 * REG_SIZE * reg_unit(devinfo);
+
+   const struct brw_lower_urb_cb_data cb_data = {
+      .devinfo = devinfo,
+      .vec4_access = true,
+      .vector_payload = true,
+      .max_urb_read_length = max_push_bytes / bytes_per_read,
+      .out_urb_read_length = out_urb_read_length,
+   };
+   NIR_PASS(_, nir, brw_nir_lower_inputs_to_urb_intrinsics, &cb_data);
 }
 
 void
@@ -1262,12 +1574,9 @@ brw_nir_lower_gs_inputs(nir_shader *nir,
    /* Fold constant offset srcs for IO. */
    NIR_PASS(_, nir, nir_opt_constant_folding);
 
-   unsigned urb_read_length = 0;
+   unsigned max_urb_read_length = 0;
 
    if (nir->info.gs.invocations == 1) {
-      /* URB read length is in 256-bit units, which is two vec4s. */
-      urb_read_length = DIV_ROUND_UP(vue_map->num_slots, 2);
-
       /* Because we're operating in scalar mode, the two vec4s take
        * up 8 registers.  Additionally, the GS reads URB Read Length
        * for each vertex being processed, each unit of read length
@@ -1276,19 +1585,14 @@ brw_nir_lower_gs_inputs(nir_shader *nir,
       const unsigned regs_per_read = 8 * nir->info.gs.vertices_in;
 
       /* Limit to 24 registers worth of pushed inputs */
-      const unsigned max_push_regs = 24;
-
-      if (urb_read_length * regs_per_read > max_push_regs)
-         urb_read_length = max_push_regs / regs_per_read;
+      max_urb_read_length = 24 / regs_per_read;
    }
-
-   *out_urb_read_length = urb_read_length;
 
    const struct brw_lower_urb_cb_data cb_data = {
       .devinfo = devinfo,
       .vec4_access = true,
-      /* pushed bytes per vertex */
-      .max_push_bytes = urb_read_length * 8 * sizeof(uint32_t),
+      .max_urb_read_length = max_urb_read_length,
+      .out_urb_read_length = out_urb_read_length,
       .varying_to_slot = vue_map->varying_to_slot,
    };
    NIR_PASS(_, nir, brw_nir_lower_inputs_to_urb_intrinsics, &cb_data);
@@ -1322,8 +1626,8 @@ brw_nir_lower_tes_inputs(nir_shader *nir,
    const struct brw_lower_urb_cb_data cb_data = {
       .devinfo = devinfo,
       .vec4_access = true,
-      .push_input_read_length = out_urb_read_length,
-      .max_push_bytes = 32 * 16, /* 32 vec4s */
+      .max_urb_read_length = 16, /* 32 vec4s */
+      .out_urb_read_length = out_urb_read_length,
       .varying_to_slot = vue_map->varying_to_slot,
       .per_vertex_stride = vue_map->num_per_vertex_slots * 16,
       .dynamic_tes = vue_map->layout == INTEL_VUE_LAYOUT_SEPARATE,
@@ -1557,7 +1861,7 @@ generate_fs_config_state_bits(const struct brw_fs_prog_key *key,
    if (prog_data->provoking_vertex_last == comp_value)
       f |= INTEL_FS_CONFIG_PROVOKING_VERTEX_LAST;
 
-   if (prog_data->conservative_raster == comp_value)
+   if (key->conservative_raster == comp_value)
       f |= INTEL_FS_CONFIG_CONSERVATIVE_RASTER;
 
    if (key->mesh_input == comp_value)
@@ -1624,6 +1928,19 @@ lower_sample_pos(nir_builder *b, nir_intrinsic_instr *intrin)
    nir_def_rewrite_uses_after(&intrin->def, pos);
 }
 
+static void
+lower_barycentric_at_sample(nir_builder *b, nir_intrinsic_instr *intrin)
+{
+   b->cursor = nir_before_instr(&intrin->instr);
+
+   nir_def *sample_id = nir_bcsel(
+      b,
+      nir_test_fs_config_intel(b, 1, INTEL_FS_CONFIG_MULTISAMPLE_FBO),
+      intrin->src[0].ssa, nir_imm_int(b, 0));
+
+   nir_src_rewrite(&intrin->src[0], sample_id);
+}
+
 static bool
 lower_msaa_config(nir_builder *b, nir_intrinsic_instr *intrin, void *data)
 {
@@ -1634,6 +1951,9 @@ lower_msaa_config(nir_builder *b, nir_intrinsic_instr *intrin, void *data)
    case nir_intrinsic_load_sample_pos:
    case nir_intrinsic_load_sample_pos_or_center:
       lower_sample_pos(b, intrin);
+      return true;
+   case nir_intrinsic_load_barycentric_at_sample:
+      lower_barycentric_at_sample(b, intrin);
       return true;
    default:
       return false;
@@ -1920,10 +2240,48 @@ brw_nir_lower_phis_to_scalar_cb(const nir_instr *instr, const void *_)
 #define LOOP_OPT BRW_NIR_LOOP_PASS
 #define LOOP_OPT_NOT_IDEMPOTENT BRW_NIR_LOOP_PASS_NOT_IDEMPOTENT
 
+static enum intel_code_motion
+brw_nir_code_motion(const brw_pass_tracker *pt)
+{
+   /* brw_compile_* passes the option in the key. brw_preprocess_nir() runs
+    * before there is a key, so it passes it in brw_nir_compiler_opts instead.
+    * Each one fills in only its own field, so take whichever is there.
+    */
+   assert(pt->key == NULL || pt->code_motion == INTEL_CODE_MOTION_DEFAULT);
+   const enum intel_code_motion driconf =
+      pt->key != NULL ? pt->key->code_motion : pt->code_motion;
+   if (driconf != INTEL_CODE_MOTION_DEFAULT)
+      return driconf;
+
+   return intel_use_jay(pt->compiler->devinfo, pt->nir) ?
+          INTEL_CODE_MOTION_LICM : INTEL_CODE_MOTION_GCM;
+}
+
+static bool
+brw_nir_licm_filter(nir_instr *instr, nir_loop *loop,
+                    bool instr_block_dominates_exit)
+{
+   if (instr_block_dominates_exit)
+      return true;
+
+   if (instr->type != nir_instr_type_intrinsic)
+      return false;
+
+   nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
+   return nir_intrinsic_has_access(intrin) &&
+          (nir_intrinsic_access(intrin) & ACCESS_CAN_SPECULATE);
+}
+
 void
-brw_nir_optimize(brw_pass_tracker *pt)
+brw_nir_optimize(brw_pass_tracker *pt, bool run_code_motion)
 {
    nir_shader *nir = pt->nir;
+
+   /* brw_nir_code_motion() always picks a pass, so _DEFAULT here means the
+    * caller asked for no code motion at all.
+    */
+   const enum intel_code_motion code_motion =
+      run_code_motion ? brw_nir_code_motion(pt) : INTEL_CODE_MOTION_DEFAULT;
 
    pass_tracker_new_loop(pt);
 
@@ -1996,11 +2354,11 @@ brw_nir_optimize(brw_pass_tracker *pt)
          LOOP_OPT_NOT_IDEMPOTENT(nir_opt_loop_unroll);
       }
       LOOP_OPT(nir_opt_remove_phis);
-      /* Don't hoist texture instructions out of large loops: it extends the
-       * texel results' live ranges across the whole loop and can spike
-       * register pressure enough to lower dispatch width or occupancy.
-       */
-      LOOP_OPT(nir_opt_gcm, false, false);
+      if (code_motion == INTEL_CODE_MOTION_LICM) {
+         LOOP_OPT(nir_opt_licm, brw_nir_licm_filter);
+      } else if (code_motion == INTEL_CODE_MOTION_GCM) {
+         LOOP_OPT(nir_opt_gcm, false);
+      }
       LOOP_OPT(nir_opt_undef);
       LOOP_OPT(nir_lower_pack);
 
@@ -2073,6 +2431,7 @@ lower_bit_size_callback(const nir_instr *instr, void *data)
       case nir_op_flog2:
       case nir_op_fsin:
       case nir_op_fcos:
+      case nir_op_ftanh:
          return 0;
       case nir_op_isign:
          UNREACHABLE("Should have been lowered by nir_opt_algebraic.");
@@ -2187,6 +2546,70 @@ lower_xehp_tg4_offset_filter(const nir_instr *instr, UNUSED const void *data)
    return offset_x < -8 || offset_x > 7 || offset_y < -8 || offset_y > 7;
 }
 
+static bool
+lower_txd_cb(const nir_tex_instr *tex, const void *data)
+{
+   const struct intel_device_info *devinfo = data;
+
+   int min_lod_index = nir_tex_instr_src_index(tex, nir_tex_src_min_lod);
+   if (tex->is_shadow && min_lod_index >= 0)
+      return true;
+
+   int offset_index = nir_tex_instr_src_index(tex, nir_tex_src_offset);
+   if (tex->is_shadow && offset_index >= 0 && min_lod_index >= 0)
+      return true;
+
+   /* Cases that require a sampler header and the payload is already too large
+    * for the HW to handle.
+    */
+   const int sampler_offset_idx =
+      nir_tex_instr_src_index(tex, nir_tex_src_sampler_deref);
+   if (min_lod_index >= 0 && sampler_offset_idx >= 0) {
+      /* if (!nir_src_is_const(tex->src[sampler_offset_idx].src) || */
+      /*     (nir_src_is_const(tex->src[sampler_offset_idx].src) && */
+      /*      (tex->sampler_index + */
+      /*       nir_src_as_uint(tex->src[sampler_offset_idx].src)) >= 16)) */
+         return true;
+   }
+
+   const int sampler_handle_idx =
+      nir_tex_instr_src_index(tex, nir_tex_src_sampler_deref);
+   if (sampler_handle_idx >= 0 && min_lod_index >= 0)
+      return true;
+
+   if (tex->sampler_dim == GLSL_SAMPLER_DIM_CUBE)
+      return true;
+
+   if (devinfo->verx10 >= 125) {
+      /* For below, See bspec 45942, "Enable new message layout for cube
+       * array"
+       */
+      if (tex->sampler_dim == GLSL_SAMPLER_DIM_3D)
+         return true;
+
+      if (tex->is_array)
+         return true;
+   }
+
+   if (tex->is_shadow && offset_index >= 0 &&
+       !brw_nir_tex_offset_in_constant_range(tex, offset_index))
+      return true;
+
+   return false;
+}
+
+static nir_def *
+build_txs_lod0_intel(nir_builder *b,
+                     nir_tex_instr *tex,
+                     void *data)
+{
+   b->cursor = nir_before_instr(&tex->instr);
+
+   return nir_build_texture_query(b, tex, nir_texop_txs_lod0_intel,
+                                  nir_tex_instr_dest_size(tex),
+                                  nir_type_int32, false, true);
+}
+
 /* Does some simple lowering and runs the standard suite of optimizations
  *
  * This is intended to be called more-or-less directly after you get the
@@ -2198,6 +2621,7 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
                    const struct brw_nir_compiler_opts *opts)
 {
    const struct intel_device_info *devinfo = compiler->devinfo;
+   bool jay = intel_use_jay(devinfo, nir);
 
    /* TODO: This is part of the "pre-processing" before the shader is fed to
     * brw_compile_* functions, so there's no debug archiver available yet.
@@ -2206,9 +2630,20 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
    brw_pass_tracker pt_ = {
       .nir = nir,
       .compiler = compiler,
+      .code_motion = opts->code_motion,
    }, *pt = &pt_;
 
    nir_validate_ssa_dominance(nir, "before brw_preprocess_nir");
+
+   /* Geometry stages run at a fixed SIMD width, and raytracing shaders
+    * currently run at that same narrower width (see brw_compile_bs.cpp).
+    */
+   if (nir->info.stage <= MESA_SHADER_GEOMETRY ||
+       mesa_shader_stage_is_rt(nir->info.stage)) {
+      const unsigned simd = brw_geometry_stage_dispatch_width(devinfo);
+      nir->info.min_subgroup_size = simd;
+      nir->info.max_subgroup_size = simd;
+   }
 
    OPT(nir_lower_frexp);
 
@@ -2221,6 +2656,9 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
    if (compiler->precise_trig &&
        !(devinfo->ver >= 10 || devinfo->platform == INTEL_PLATFORM_KBL))
       OPT(brw_nir_apply_trig_workarounds);
+
+   if (compiler->limit_trig_input_range)
+      OPT(brw_nir_limit_trig_input_range_workaround);
 
    /* This workaround existing for performance reasons. Since it requires not
     * setting RENDER_SURFACE_STATE::SurfaceArray when the array length is 1,
@@ -2242,9 +2680,9 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
    if (OPT(nir_opt_memcpy))
       OPT(nir_split_var_copies);
 
-   brw_nir_optimize(pt);
+   brw_nir_optimize(pt, true);
 
-   if (nir->info.ray_queries) {
+   if (devinfo->has_ray_tracing) {
       OPT(nir_opt_ray_queries);
       OPT(nir_opt_ray_query_ranges);
    }
@@ -2297,8 +2735,6 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
    };
    OPT(nir_lower_compute_system_values, &lower_csv_options);
 
-   bool jay = intel_use_jay(devinfo, nir->info.stage);
-
    const nir_lower_subgroups_options subgroups_options = {
       .subgroup_size = brw_nir_api_subgroup_size(nir, 0),
       .ballot_bit_size = 32,
@@ -2309,9 +2745,8 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
       .lower_elect = !jay,
       .lower_inverse_ballot = !jay,
       .lower_rotate_to_shuffle = true,
-      .lower_subgroup_masks = jay,
-      /* TODO: Optimize reduces. Or don't. I'm not your Mom. */
-      .lower_reduce = jay,
+      .lower_subgroup_masks = true,
+      .lower_boolean_reduce = jay,
       .lower_vote = jay,
       .lower_vote_feq = jay,
       .lower_vote_ieq = jay,
@@ -2370,11 +2805,42 @@ brw_preprocess_nir(const struct brw_compiler *compiler, nir_shader *nir,
     * nir_lower_system_values above.
     */
    if (nir->info.stage == MESA_SHADER_TESS_CTRL &&
-       intel_use_tcs_multi_patch(devinfo))
+       intel_use_tcs_multi_patch(devinfo)) {
       OPT(intel_nir_clamp_per_vertex_loads);
+   }
 
    /* Get rid of split copies */
-   brw_nir_optimize(pt);
+   brw_nir_optimize(pt, true);
+
+   const nir_lower_tex_options tex_options = {
+      .lower_txp = ~0,
+      .lower_txf_offset = true,
+      .lower_rect_offset = true,
+      .lower_txb_shadow_clamp = true,
+      .lower_tg4_offsets = true,
+      .lower_txs_lod = true, /* Wa_14012320009 */
+      .lower_offset_filter =
+         devinfo->verx10 >= 125 ? lower_xehp_tg4_offset_filter : NULL,
+      .lower_invalid_implicit_lod = true,
+      .lower_index_to_offset = true,
+      .lower_txd_cb = lower_txd_cb,
+      .lower_txd_data = devinfo,
+      .build_txs_lod0 = opts->lower_tex_use_txs_lod0_intel ? build_txs_lod0_intel : NULL,
+   };
+
+   /* In the case where TG4 coords are lowered to offsets and we have a
+    * lower_xehp_tg4_offset_filter lowering those offsets further, we need to
+    * rerun the pass because the instructions inserted by the first lowering
+    * are not visible during that first pass.
+    */
+   if (OPT(nir_lower_tex, &tex_options))
+      OPT(nir_lower_tex, &tex_options);
+
+   const nir_lower_image_options image_options = {
+      .lower_cube_size = true,
+      .lower_image_samples_to_one = true,
+   };
+   OPT(nir_lower_image, &image_options);
 }
 
 static bool
@@ -2536,11 +3002,15 @@ brw_nir_link_shaders(const struct brw_compiler *compiler,
    brw_pass_tracker pt_producer = { .nir = producer, .compiler = compiler };
    brw_pass_tracker pt_consumer = { .nir = consumer, .compiler = compiler };
 
-   brw_nir_optimize(&pt_producer);
-   brw_nir_optimize(&pt_consumer);
+   /* Code motion is expensive and linking runs the optimization loop up to
+    * three more times per shader. brw_preprocess_nir() has already run it and
+    * brw_postprocess_nir_opts() runs it again, so skip it here.
+    */
+   brw_nir_optimize(&pt_producer, false);
+   brw_nir_optimize(&pt_consumer, false);
 
    if (nir_link_opt_varyings(producer, consumer))
-      brw_nir_optimize(&pt_consumer);
+      brw_nir_optimize(&pt_consumer, false);
 
    NIR_PASS(_, producer, nir_remove_dead_variables, nir_var_shader_out, NULL);
    NIR_PASS(_, consumer, nir_remove_dead_variables, nir_var_shader_in, NULL);
@@ -2558,8 +3028,8 @@ brw_nir_link_shaders(const struct brw_compiler *compiler,
       NIR_PASS(_, producer, nir_lower_global_vars_to_local);
       NIR_PASS(_, consumer, nir_lower_global_vars_to_local);
 
-      brw_nir_optimize(&pt_producer);
-      brw_nir_optimize(&pt_consumer);
+      brw_nir_optimize(&pt_producer, false);
+      brw_nir_optimize(&pt_consumer, false);
 
       if (producer->info.stage == MESA_SHADER_MESH &&
             consumer->info.stage == MESA_SHADER_FRAGMENT) {
@@ -2773,52 +3243,145 @@ get_mem_access_size_align(nir_intrinsic_op intrin, uint8_t bytes,
    const bool is_scratch = intrin == nir_intrinsic_load_scratch ||
                            intrin == nir_intrinsic_store_scratch;
 
-   if (align < 4 || bytes < 4) {
-      /* Choose a byte, word, or dword */
-      bytes = MIN2(bytes, 4);
-      if (bytes == 3)
-         bytes = (is_load && align >= 4) ? 4 : 2;
+   /* On older platforms, we have URB messages routing through HDC with LSC
+    * support in place. So make sure to use older code path for URB accesses.
+    */
+   const bool urb_access =
+      (intrin == nir_intrinsic_load_task_payload ||
+       intrin == nir_intrinsic_store_task_payload ||
+       intrin == nir_intrinsic_load_urb_lsc_intel ||
+       intrin == nir_intrinsic_store_urb_lsc_intel ||
+       intrin == nir_intrinsic_load_urb_vec4_intel ||
+       intrin == nir_intrinsic_store_urb_vec4_intel);
+   const bool via_lsc = urb_access ? devinfo->ver >= 20 : devinfo->has_lsc;
 
-      /* Ensure we split into aligned pieces. We cannot blindly turn an i8vec4
-       * into i32 due to the alignment requirements. It might be possible to
-       * relax this later, though.
+   if (via_lsc) {
+      /* Data size:           D64
+       * Address alignment:   8
+       * Vector size allowed: 2/3/4/8
        */
-      bytes = MIN2(bytes, align);
+      if (align == 8 && bit_size == 64 && bytes >= 8) {
+         bytes = MIN2(bytes, 64);
+         uint32_t comps = bytes / 8;
 
-      if (is_scratch) {
-         /* The way scratch address swizzling works in the back-end, it
-          * happens at a DWORD granularity so we can't have a single load
-          * or store cross a DWORD boundary.
-          */
-         if ((align_offset % 4) + bytes > MIN2(align_mul, 4))
-            bytes = MIN2(align_mul, 4) - (align_offset % 4);
+         /* We would need to SIMD split for dvec3+ */
+         if (mem_cb_data->info->max_subgroup_size > 16)
+            comps = MIN2(comps, 2);
 
-         /* Must be a power of two */
-         if (bytes == 3)
-            bytes = 2;
+         return (nir_mem_access_size_align) {
+            .bit_size = 64,
+            .num_components = comps,
+            .align = 8,
+            .shift = nir_mem_access_shift_method_scalar,
+         };
       }
 
-      return (nir_mem_access_size_align) {
-         .bit_size = bytes * 8,
-         .num_components = 1,
-         .align = MIN2(align, 4),
-         .shift = nir_mem_access_shift_method_scalar,
-      };
-   } else {
-      bytes = MIN2(bytes, 16);
-
-      /* With UGM LSC dataport, we don't need to lower 64bit data access into
-       * two 32bit single vector access since it supports direct 64bit data
-       * operation.
-       */
-      if (devinfo->has_lsc && align == 8 && bit_size == 64 && !is_scratch) {
+      if (devinfo->ver < 35 && align < 4 && bytes > align && is_load) {
+         /* According to hardware bug report 15016519430 fixed on
+          * xe3p, misaligned writes are completely uncached on the
+          * LSC, and reads hit an extremely slow path that leads to
+          * serialization of individual requests and has been reported
+          * to be up to 48x slower than splitting into reads that are
+          * aligned to their bit size.
+          *
+          * This only applies the workaround to loads since splitting
+          * up misaligned stores into sub-dword chunks skips the LSC
+          * cache in the same way as a misaligned full write would, so
+          * there isn't a performance benefit from splitting and we
+          * take the cost of emitting multiple store messages.  For
+          * loads though splitting is substantially faster because it
+          * avoids the pathological behavior of the LSC causing
+          * serialization.
+          *
+          * XXX - Use W/A framework for decision when W/A number is
+          *       available.
+          */
          return (nir_mem_access_size_align) {
-            .bit_size = bit_size,
-            .num_components = bytes / 8,
-            .align = bit_size / 8,
+            .bit_size = align * 8,
+            .num_components = 1,
+            .align = align,
+            .shift = nir_mem_access_shift_method_scalar,
+         };
+      } else if (align < 4 || bytes < 8) {
+         /* Data size:           D8D32,D16D32,D32,D64
+          * Address alignment:   1
+          * Vector size allowed: 1
+          *
+          * When we have bytes 3 or greater than 4 and less than 8, for load,
+          * we can overfetch data but for store, we have only respect what HW
+          * allow us to write at once. For example, for 3 bytes store, we split
+          * it into 2 and next iteration of pass will take care of 1 byte.
+          */
+         bytes = MIN2(bytes, 8);
+         if (bytes == 3)
+            bytes = (is_load && align >= 4) ? 4 : 2;
+         if (bytes > 4 && bytes < 8)
+            bytes = (is_load && align >= 8) ? 8 : 4;
+
+         return (nir_mem_access_size_align) {
+            .bit_size = bytes * 8,
+            .num_components = 1,
+            .align = 1,
             .shift = nir_mem_access_shift_method_scalar,
          };
       } else {
+         /* Data size:           D32
+          * Address alignment:   4
+          * Vector size allowed: 2/3/4/8
+          */
+         bytes = MIN2(bytes, 32);
+         uint32_t comps = bytes / 4;
+
+         /* Reject V5/V6/V7 components and clamp it to supported size. */
+         if (comps > 4 && comps < 8)
+            comps = is_load ? 8 : 4;
+
+         /* We would need to SIMD split for vec8+ */
+         if (mem_cb_data->info->max_subgroup_size > 16)
+            comps = MIN2(4, comps);
+
+         return (nir_mem_access_size_align) {
+            .bit_size = 32,
+            .num_components = is_scratch ? 1 : comps,
+            .align = 4,
+            .shift = nir_mem_access_shift_method_scalar,
+         };
+      }
+   } else {
+      if (align < 4 || bytes < 4) {
+         /* Choose a byte, word, or dword */
+         bytes = MIN2(bytes, 4);
+         if (bytes == 3)
+            bytes = (is_load && align >= 4) ? 4 : 2;
+
+         /* Ensure we split into aligned pieces. We cannot blindly turn an i8vec4
+          * into i32 due to the alignment requirements. It might be possible to
+          * relax this later, though.
+          */
+         bytes = MIN2(bytes, align);
+
+         if (is_scratch) {
+            /* The way scratch address swizzling works in the back-end, it
+             * happens at a DWORD granularity so we can't have a single load
+             * or store cross a DWORD boundary.
+             */
+            if ((align_offset % 4) + bytes > MIN2(align_mul, 4))
+               bytes = MIN2(align_mul, 4) - (align_offset % 4);
+
+            /* Must be a power of two */
+            if (bytes == 3)
+               bytes = 2;
+         }
+
+         return (nir_mem_access_size_align) {
+            .bit_size = bytes * 8,
+            .num_components = 1,
+            .align = MIN2(align, 4),
+            .shift = nir_mem_access_shift_method_scalar,
+         };
+      } else {
+         bytes = MIN2(bytes, 16);
+
          return (nir_mem_access_size_align) {
             .bit_size = 32,
             .num_components = is_scratch ? 1 :
@@ -2960,7 +3523,7 @@ brw_vectorize_lower_mem_access(brw_pass_tracker *pt)
       OPT(nir_opt_constant_folding);
       OPT(nir_opt_copy_prop);
 
-      if (OPT(brw_nir_rebase_const_offset_ubo_loads)) {
+      if (OPT(intel_nir_rebase_const_offset_ubo_loads)) {
          OPT(nir_opt_cse);
          OPT(nir_opt_copy_prop);
 
@@ -2977,6 +3540,7 @@ brw_vectorize_lower_mem_access(brw_pass_tracker *pt)
 
    struct brw_mem_access_cb_data cb_data = {
       .devinfo = devinfo,
+      .info = &pt->nir->info,
    };
 
    nir_lower_mem_access_bit_sizes_options mem_access_options = {
@@ -3002,10 +3566,10 @@ brw_vectorize_lower_mem_access(brw_pass_tracker *pt)
       OPT(intel_nir_lower_scratch);
    }
 
-   /* Do this after the vectorization & brw_nir_rebase_const_offset_ubo_loads
+   /* Do this after the vectorization & intel_nir_rebase_const_offset_ubo_loads
     * so that we maximize the offset put into the messages.
     */
-   if (devinfo->ver >= 20) {
+   if (brw_lsc_supports_base_offset(devinfo)) {
       OPT(brw_nir_ssbo_intel);
 
       const nir_opt_offsets_options offset_options = {
@@ -3016,7 +3580,7 @@ brw_vectorize_lower_mem_access(brw_pass_tracker *pt)
       };
       OPT(nir_opt_offsets, &offset_options);
 
-      OPT(brw_nir_lower_immediate_offsets);
+      OPT(brw_nir_lower_immediate_offsets, devinfo, pt->key->use_efficient_64bit);
    }
 }
 
@@ -3027,58 +3591,6 @@ nir_shader_has_local_variables(const nir_shader *nir)
       if (!exec_list_is_empty(&impl->locals))
          return true;
    }
-
-   return false;
-}
-
-static bool
-lower_txd_cb(const nir_tex_instr *tex, const void *data)
-{
-   const struct intel_device_info *devinfo = data;
-
-   int min_lod_index = nir_tex_instr_src_index(tex, nir_tex_src_min_lod);
-   if (tex->is_shadow && min_lod_index >= 0)
-      return true;
-
-   int offset_index = nir_tex_instr_src_index(tex, nir_tex_src_offset);
-   if (tex->is_shadow && offset_index >= 0 && min_lod_index >= 0)
-      return true;
-
-   /* Cases that require a sampler header and the payload is already too large
-    * for the HW to handle.
-    */
-   const int sampler_offset_idx =
-      nir_tex_instr_src_index(tex, nir_tex_src_sampler_offset);
-   if (min_lod_index >= 0 && sampler_offset_idx >= 0) {
-      if (!nir_src_is_const(tex->src[sampler_offset_idx].src) ||
-          (nir_src_is_const(tex->src[sampler_offset_idx].src) &&
-           (tex->sampler_index +
-            nir_src_as_uint(tex->src[sampler_offset_idx].src)) >= 16))
-         return true;
-   }
-
-   const int sampler_handle_idx =
-      nir_tex_instr_src_index(tex, nir_tex_src_sampler_handle);
-   if (sampler_handle_idx >= 0 && min_lod_index >= 0)
-      return true;
-
-   if (tex->sampler_dim == GLSL_SAMPLER_DIM_CUBE)
-      return true;
-
-   if (devinfo->verx10 >= 125) {
-      /* For below, See bspec 45942, "Enable new message layout for cube
-       * array"
-       */
-      if (tex->sampler_dim == GLSL_SAMPLER_DIM_3D)
-         return true;
-
-      if (tex->is_array)
-         return true;
-   }
-
-   if (tex->is_shadow && offset_index >= 0 &&
-       !brw_nir_tex_offset_in_constant_range(tex, offset_index))
-      return true;
 
    return false;
 }
@@ -3169,7 +3681,7 @@ flag_fused_eu_disable_instr(nir_builder *b, nir_instr *instr, void *data)
    }
 }
 
-static void
+void
 brw_nir_lower_int64(brw_pass_tracker *pt)
 {
    /* Potentially perform this optimization pass twice because it can create
@@ -3179,7 +3691,7 @@ brw_nir_lower_int64(brw_pass_tracker *pt)
       OPT(nir_opt_algebraic_before_lower_int64);
 
    if (OPT(nir_lower_int64))
-      brw_nir_optimize(pt);
+      brw_nir_optimize(pt, true);
 }
 
 /* Prepare the given shader for codegen
@@ -3194,34 +3706,23 @@ brw_postprocess_nir_opts(brw_pass_tracker *pt)
    const struct intel_device_info *devinfo = compiler->devinfo;
    nir_shader *nir = pt->nir;
 
-   const nir_lower_tex_options tex_options = {
-      .lower_txp = ~0,
-      .lower_txf_offset = true,
-      .lower_rect_offset = true,
-      .lower_txb_shadow_clamp = true,
-      .lower_tg4_offsets = true,
-      .lower_txs_lod = true, /* Wa_14012320009 */
-      .lower_offset_filter =
-         devinfo->verx10 >= 125 ? lower_xehp_tg4_offset_filter : NULL,
-      .lower_invalid_implicit_lod = true,
-      .lower_index_to_offset = true,
-      .lower_txd_cb = lower_txd_cb,
-      .lower_txd_data = devinfo,
-   };
-
-   /* In the case where TG4 coords are lowered to offsets and we have a
-    * lower_xehp_tg4_offset_filter lowering those offsets further, we need to
-    * rerun the pass because the instructions inserted by the first lowering
-    * are not visible during that first pass.
+   /* Run after the driver has selected SSBO versus global addressing and
+    * lowered image deref atomics, but before the late optimization/lowering
+    * sequence so the inserted control flow can still be cleaned up.
     */
-   if (OPT(nir_lower_tex, &tex_options))
-      OPT(nir_lower_tex, &tex_options);
+   const unsigned enabled_cases = pt->key->atomic_branch_flags;
+   if (enabled_cases != 0)
+      OPT(intel_nir_opt_atomic_branch, enabled_cases);
+
 
    OPT(brw_nir_lower_mcs_fetch, devinfo);
 
-   bool jay = intel_use_jay(devinfo, nir->info.stage);
+   bool jay = intel_use_jay(devinfo, nir);
 
    OPT(intel_nir_lower_sparse_intrinsics, jay);
+
+   /* Remove texture_index/sampler_index values */
+   OPT(nir_lower_tex, &(nir_lower_tex_options) { .lower_index_to_offset = true, });
 
    /* Any constants leftover should be folded so we have constant textures */
    OPT(nir_opt_constant_folding);
@@ -3235,6 +3736,9 @@ brw_postprocess_nir_opts(brw_pass_tracker *pt)
    OPT(brw_nir_lower_texture);
 
    OPT(nir_lower_bit_size, lower_bit_size_callback, (void *)devinfo);
+
+   if (pt->key->use_efficient_64bit)
+      OPT(intel_nir_lower_vec2_surface_sampler);
 
    OPT(nir_opt_combine_barriers, combine_all_memory_barriers, NULL);
 
@@ -3258,19 +3762,22 @@ brw_postprocess_nir_opts(brw_pass_tracker *pt)
    if (devinfo->ver >= 30)
       NIR_PASS(_, nir, brw_nir_lower_sample_index_in_coord);
 
-   if (mesa_shader_stage_can_set_fragment_shading_rate(nir->info.stage))
-      NIR_PASS(_, nir, intel_nir_lower_shading_rate_output);
+   /* for jay mesh shaders we do this earlier */
+   if (!(jay && nir->info.stage == MESA_SHADER_MESH)) {
+      if (mesa_shader_stage_can_set_fragment_shading_rate(nir->info.stage))
+         NIR_PASS(_, nir, intel_nir_lower_shading_rate_output);
+   }
 
    OPT(brw_nir_tag_speculative_access);
 
-   brw_nir_optimize(pt);
+   brw_nir_optimize(pt, true);
 
    if (nir_shader_has_local_variables(nir)) {
       OPT(nir_lower_vars_to_explicit_types, nir_var_function_temp,
           glsl_get_natural_size_align_bytes);
       OPT(nir_lower_explicit_io, nir_var_function_temp,
           nir_address_format_32bit_offset);
-      brw_nir_optimize(pt);
+      brw_nir_optimize(pt, true);
    }
 
    brw_vectorize_lower_mem_access(pt);
@@ -3336,7 +3843,8 @@ brw_postprocess_nir_opts(brw_pass_tracker *pt)
       OPT(nir_opt_peephole_select, &peephole_select_options);
    }
 
-   OPT(brw_nir_opt_systolic_vectorize, devinfo);
+   if (OPT(brw_nir_opt_systolic_vectorize, devinfo))
+      OPT(nir_lower_vars_to_ssa);
 
    OPT(brw_nir_lower_fsign);
    OPT(brw_nir_opt_fsat);
@@ -3359,19 +3867,23 @@ brw_postprocess_nir_opts(brw_pass_tracker *pt)
    OPT(nir_opt_move, move_all);
    OPT(nir_opt_dead_cf);
 
-   static const nir_lower_subgroups_options subgroups_options = {
+   const nir_lower_subgroups_options subgroups_options = {
       .ballot_bit_size = 32,
       .ballot_components = 1,
-      .lower_elect = true,
+      .lower_elect = !jay,
       .lower_subgroup_masks = true,
+      .lower_boolean_reduce = jay,
+      .lower_vote = jay,
+      .lower_vote_feq = jay,
+      .lower_vote_ieq = jay,
+      .lower_boolean_shuffle = jay,
    };
 
-   if (!intel_use_jay(devinfo, pt->nir->info.stage) &&
-       OPT(nir_opt_uniform_atomics, false))
+   if (OPT(nir_opt_uniform_atomics, false))
       OPT(nir_lower_subgroups, &subgroups_options);
 
    if (pt->key->divergent_atomics_flags)
-      OPT(brw_nir_opt_divergent_atomics, pt->key->divergent_atomics_flags);
+      OPT(brw_nir_opt_divergent_atomics, pt->key->divergent_atomics_flags, false);
 
    /* nir_opt_uniform_subgroup can create some operations (e.g.,
     * load_subgroup_lt_mask) that need to be lowered again.
@@ -3382,7 +3894,7 @@ brw_postprocess_nir_opts(brw_pass_tracker *pt)
        * allows the elimination of some loops over, say, a TXF instruction
        * with a non-uniform texture handle.
        */
-      brw_nir_optimize(pt);
+      brw_nir_optimize(pt, true);
 
       OPT(nir_lower_subgroups, &subgroups_options);
    }
@@ -3557,7 +4069,7 @@ brw_nir_api_subgroup_size(const nir_shader *nir,
 
 void
 brw_nir_apply_key(brw_pass_tracker *pt,
-                  const struct brw_base_prog_key *key,
+                  UNUSED const struct brw_base_prog_key *key,
                   unsigned max_subgroup_size)
 {
    nir_shader *nir = pt->nir;
@@ -3587,12 +4099,6 @@ brw_nir_apply_key(brw_pass_tracker *pt,
       .lower_subgroup_masks = true,
    };
    OPT(nir_lower_subgroups, &subgroups_options);
-
-   if (key->limit_trig_input_range)
-      OPT(brw_nir_limit_trig_input_range_workaround);
-
-   if (pt->progress)
-      brw_nir_optimize(pt);
 }
 
 enum brw_conditional_mod
@@ -3660,6 +4166,7 @@ lsc_op_for_nir_intrinsic(const nir_intrinsic_instr *intrin)
    case nir_intrinsic_load_shared_uniform_block_intel:
    case nir_intrinsic_load_ssbo_block_intel:
    case nir_intrinsic_load_ssbo_uniform_block_intel:
+   case nir_intrinsic_load_ubo:
    case nir_intrinsic_load_ubo_uniform_block_intel:
    case nir_intrinsic_load_scratch:
    case nir_intrinsic_load_scratch_intel:
@@ -4171,196 +4678,4 @@ brw_nir_quick_pressure_estimate(nir_shader *nir,
       simd_estimate[i] = DIV_ROUND_UP(convergent_size, 8 << base_simd) +
                          divergent_size * (1 << (i - base_simd));
    }
-}
-
-/**
- * Provide a rough estimate of the payload size of a vertex shader based on
- * the amount of inputs.
- *
- * This could be improved checking whether packing is enabled and what
- * components are read.
- */
-unsigned
-brw_nir_vs_compute_payload_size(nir_shader *nir,
-                                const struct intel_device_info *devinfo)
-{
-   unsigned n = 2; /* payload registers we can't avoid */
-
-   u_foreach_bit64(b, nir->info.inputs_read) {
-      n += 4 * ((BITFIELD64_BIT(b) & nir->info.dual_slot_inputs) ? 2 : 1);
-   }
-
-   return REG_SIZE * reg_unit(devinfo) * n;
-}
-
-unsigned
-brw_nir_pack_vs_input(nir_shader *nir, struct brw_vs_prog_data *prog_data)
-{
-   struct vf_attribute {
-      unsigned reg_offset;
-      uint8_t  component_mask;
-      bool     is_64bit:1;
-      bool     is_used:1;
-   } attributes[MAX_HW_VERT_ATTRIB] = {};
-
-   /* IO lowering is going to break dmat inputs into a location each, so we
-    * need to reproduce the 64bit nature of the variable into each slot.
-    */
-   nir_foreach_shader_in_variable(var, nir) {
-      const bool is_64bit = glsl_type_is_64bit(var->type);
-      const uint32_t slots = glsl_count_vec4_slots(var->type, true, false);
-      for (uint32_t i = 0; i < slots; i++)
-         attributes[var->data.location + i].is_64bit = is_64bit;
-   }
-
-   /* First mark all used inputs */
-   nir_foreach_function_impl(impl, nir) {
-      nir_foreach_block(block, impl) {
-         nir_foreach_instr(instr, block) {
-            if (instr->type != nir_instr_type_intrinsic)
-               continue;
-
-            nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
-            if (intrin->intrinsic != nir_intrinsic_load_input)
-               continue;
-
-            assert(intrin->def.bit_size == 32);
-
-            const struct nir_io_semantics io =
-               nir_intrinsic_io_semantics(intrin);
-
-            attributes[io.location].is_used = true;
-
-            /* SKL PRMs, Vol 2a: Command Reference: Instructions,
-             * 3DSTATE_VF_COMPONENT_PACKING:
-             *
-             *    "Software shall enable all components (XYZW) for any and all
-             *     VERTEX_ELEMENTs associated with a 256-bit SURFACE_FORMAT.
-             *     It is INVALID to disable any components in these cases."
-             *
-             * Enable this XYZW for any > 128-bit format.
-             *
-             * SKL PRMs, Vol 2a: Command Reference: Instructions,
-             * 3DSTATE_VF_COMPONENT_PACKING:
-             *
-             *    "No enable bits are provided for Vertex Elements [32-33],
-             *     and therefore no packing is performed on these elements (if
-             *     Valid, all 4 components are stored)."
-             *
-             * Store all for components for anything above and including 32.
-             */
-            if (nir->info.dual_slot_inputs & BITFIELD64_BIT(io.location)) {
-               attributes[io.location].component_mask |= 0xff;
-            } else if (io.location >= VERT_ATTRIB_GENERIC(32)) {
-               attributes[io.location].component_mask |= 0xf;
-            } else {
-               const uint8_t mask =
-                  nir_component_mask(intrin->num_components) <<
-                  nir_intrinsic_component(intrin);
-
-               attributes[io.location].component_mask |= mask;
-            }
-         }
-      }
-   }
-
-   /* SKL PRMs, Vol 2a: Command Reference: Instructions,
-    * 3DSTATE_VF_COMPONENT_PACKING:
-    *
-    *    "At least one component of one "valid" Vertex Element must be
-    *     enabled."
-    */
-   if (nir->info.inputs_read == 0) {
-      if (prog_data->no_vf_slot_compaction) {
-         attributes[VERT_ATTRIB_GENERIC0].is_used = true;
-         attributes[VERT_ATTRIB_GENERIC0].component_mask = 0x1;
-      } else if (!BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_IS_INDEXED_DRAW) &&
-                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FIRST_VERTEX) &&
-                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_BASE_INSTANCE) &&
-                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_VERTEX_ID_ZERO_BASE) &&
-                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_INSTANCE_ID) &&
-                 !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_DRAW_ID)) {
-         attributes[VERT_ATTRIB_GENERIC0].is_used = true;
-         attributes[VERT_ATTRIB_GENERIC0].component_mask = 0x1;
-      }
-   }
-
-   /* Compute the register offsets */
-   unsigned reg_offset = 0;
-   for (unsigned a = 0; a < ARRAY_SIZE(attributes); a++) {
-      if (!attributes[a].is_used)
-         continue;
-
-      attributes[a].reg_offset = reg_offset;
-
-      reg_offset += util_bitcount(attributes[a].component_mask);
-   }
-
-   /* Remap inputs */
-   nir_foreach_function_impl(impl, nir) {
-      nir_foreach_block(block, impl) {
-         nir_foreach_instr(instr, block) {
-            if (instr->type != nir_instr_type_intrinsic)
-               continue;
-
-            nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
-            if (intrin->intrinsic != nir_intrinsic_load_input)
-               continue;
-
-            struct nir_io_semantics io = nir_intrinsic_io_semantics(intrin);
-
-            unsigned slot = attributes[io.location].reg_offset / 4;
-            unsigned slot_component =
-               attributes[io.location].reg_offset % 4 +
-               util_bitcount(attributes[io.location].component_mask &
-                             BITFIELD_MASK(io.high_dvec2 * 4 +
-                                           nir_intrinsic_component(intrin)));
-
-            slot += slot_component / 4;
-            slot_component %= 4;
-
-            nir_intrinsic_set_base(intrin, slot);
-            nir_intrinsic_set_component(intrin, slot_component);
-
-            /* The code above generates load_input with
-             * "component + num_component > 4", which is theoretically illegal.
-             */
-            io.no_validate = 1;
-            nir_intrinsic_set_io_semantics(intrin, io);
-         }
-      }
-   }
-
-   /* Generate the packing array, we start from the first application
-    * attribute : VERT_ATTRIB_GENERIC0
-    */
-   unsigned vf_element_count = 0;
-   for (unsigned a = VERT_ATTRIB_GENERIC0; a < ARRAY_SIZE(attributes) && vf_element_count < 32; a++) {
-      /* Consider all attributes used when no slot compaction is active */
-      if (!attributes[a].is_used && !prog_data->no_vf_slot_compaction)
-         continue;
-
-      uint32_t mask;
-      /* Stores masks in attributes[a].component_mask are in terms of 32-bit
-       * components, but the HW depending on the format will interpret
-       * prog_data->vf_component_packing[] bits as either a 32-bit or 64-bit
-       * component. So we need to only consider every other bit.
-       */
-      if (attributes[a].is_64bit) {
-         mask = 0;
-         u_foreach_bit(b, attributes[a].component_mask)
-            mask |= BITFIELD_BIT(b / 2);
-      } else {
-         mask = attributes[a].component_mask;
-      }
-      /* We should only have 4bits enabled max */
-      assert((mask & ~0xfu) == 0);
-
-      prog_data->vf_component_packing[vf_element_count / 8] |=
-         mask << (4 * (vf_element_count % 8));
-      vf_element_count++;
-   }
-
-   nir_validate_shader(nir, __func__);
-   return reg_offset;
 }

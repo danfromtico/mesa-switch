@@ -1303,16 +1303,6 @@ switch_add_configs_for_visuals(_EGLDisplay *dpy)
     return EGL_TRUE;
 }
 
-// Called from st_api_create_context. This is only ever used for detecting
-// whether the ST_MANAGER_BROKEN_INVALIDATE workaround is required.
-static int
-switch_st_get_param(struct pipe_frontend_screen *fscreen, enum st_manager_param param)
-{
-    (void)fscreen;
-    (void)param;
-    return 0;
-}
-
 static void
 switch_st_set_background_context(struct st_context *st,
                                  struct util_queue_monitoring *queue_info)
@@ -1460,7 +1450,6 @@ switch_initialize(_EGLDisplay *dpy)
     }
     display->fscreen = stmgr;
 
-    stmgr->get_param = switch_st_get_param;
     stmgr->set_background_context = switch_st_set_background_context;
 
 #ifdef HAVE_SWITCH_ZINK
@@ -1818,13 +1807,11 @@ switch_swap_interval(_EGLDisplay *dpy, _EGLSurface *surf, EGLint interval)
       if (res) {
          struct switch_egl_context *context =
             switch_egl_context(surface->base.CurrentContext);
-         if (context && context->st)
-            _mesa_glthread_finish(context->st->ctx);
+         if (!context || !context->st)
+            return EGL_TRUE;
+         _mesa_glthread_finish(context->st->ctx);
 
-         struct switch_framebuffer *fb = switch_framebuffer(surface->drawable);
-         struct pipe_screen *zscreen =
-            kopper_get_zink_screen(fb->display->fscreen->screen);
-         zink_kopper_set_swap_interval(zscreen, res, interval);
+         zink_kopper_set_swap_interval(context->st->pipe, res, interval);
          if (!zink_kopper_check(res)) {
             surface->base.Lost = EGL_TRUE;
             return _eglError(

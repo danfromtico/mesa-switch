@@ -13,9 +13,7 @@ issues:
         'blorp': 'blorp'
         'ci': 'CI'
         'clc': 'OpenCL'
-        'clover': 'clover'
         'crocus': 'crocus'
-        'd3d10umd': 'd3d10umd'
         'd3d12': 'd3d12'
         'docs': 'docs'
         'dozen': 'dozen'
@@ -34,16 +32,17 @@ issues:
         'glvnd': 'GLVND'
         'glx': 'GLX'
         'hasvk': 'hasvk'
-        'i915': 'i915'
-        'i965': 'i965'
+        'i915': 'i915g'
         'intel/compiler': 'intel-compiler'
         'intel/brw': 'intel-brw'
         'intel/elk': 'intel-elk'
+        'intel/jay': 'intel-jay'
         'intel/tools': 'intel-tools'
         'intel/executor': 'intel-executor'
         'iris': 'iris'
         'isl': 'ISL'
         'kk': 'KosmicKrisp'
+        'kraid': 'Kraid'
         'lima': 'lima'
         'lima/ppir': 'lima'
         'llvmpipe': 'llvmpipe'
@@ -51,7 +50,6 @@ issues:
         'meson': 'meson'
         'microsoft/compiler': 'd3d12'
         'nak': 'NAK'
-        'nine': 'nine'
         'nir': 'NIR'
         'nir2dxil': 'd3d12'
         'nouveau': 'nouveau'
@@ -65,8 +63,6 @@ issues:
         'pan/midgard': 'panfrost'
         'poly': 'poly'
         'pvr': 'powervr'
-        'r100': 'r100'
-        'r200': 'r200'
         'r300': 'r300'
         'r600': 'r600'
         'radeonsi': 'radeonsi'
@@ -76,7 +72,6 @@ issues:
         'rusticl': 'Rusticl'
         'softpipe': 'softpipe'
         'spirv': 'SPIR-V'
-        'swr': 'swr'
         'swrast': 'swrast'
         'teflon': 'teflon'
         'tegra': 'tegra'
@@ -86,8 +81,6 @@ issues:
         'v3d': 'v3d'
         'vaapi': 'VA-API'
         'vc4': 'vc4'
-        'vdpau': 'VDPAU'
-        'vieux': 'vieux'
         'virgl': 'virgl'
         'vmwgfx': 'vmwgfx'
         'zink': 'zink'
@@ -102,12 +95,9 @@ issues:
         'haiku': 'haiku'
         'regression': 'regression'
 
-        'i915_dri.so': 'i915'
-        'i965_dri.so': 'i965'
+        'i915_dri.so': 'i915g'
         'iris_dri.so': 'iris'
         'nouveau_dri.so': 'nouveau'
-        'nouveau_vieux_dri.so': 'vieux'
-        'r200_dri.so': 'r200'
         'r300_dri.so': 'r300'
         'r600_dri.so': 'r600'
         'radeonsi_dri.so': 'radeonsi'
@@ -124,7 +114,16 @@ merge_requests:
         '^.gitlab/issue_templates/': ['docs']
         '^.gitlab-ci': ['CI']
         '^bin/ci/': ['CI']
-        '^.ci-farms(-disabled)?/collabora': ['CI', 'radeonsi', 'RADV', 'iris', 'ANV', 'panfrost', 'panvk', 'freedreno', 'turnip', 'venus', 'zink']
+        '^.ci-farms(-disabled)?/': ['CI']
+        '^.ci-farms(-disabled)?/austriancoder': ['etnaviv']
+        '^.ci-farms(-disabled)?/collabora': ['radeonsi', 'RADV', 'iris', 'ANV', 'panfrost', 'panvk', 'freedreno', 'turnip', 'venus', 'zink']
+        '^.ci-farms(-disabled)?/igalia': ['vc4', 'v3d', 'v3dv']
+        '^.ci-farms(-disabled)?/imagination': ['powervr']
+        '^.ci-farms(-disabled)?/lumag': ['freedreno']
+        '^.ci-farms(-disabled)?/ondracka': ['r300', 'i915g']
+        '^.ci-farms(-disabled)?/qualcomm': ['freedreno', 'turnip']
+        '^.ci-farms(-disabled)?/valve-kws': ['radeonsi', 'RADV', 'NVK', 'freedreno', 'turnip', 'zink']
+        '^.ci-farms(-disabled)?/valve-mupuf': ['radeonsi', 'RADV', 'NVK', 'freedreno', 'turnip', 'zink']
         '^.*/gitlab-ci(-inc)?.yml': ['CI']
         '^.*/ci/deqp-.*\.toml': ['CI']
         '^.*/ci/.*-(fails|flakes|skips)\.txt': ['CI-Expectations']
@@ -210,31 +209,22 @@ merge_requests:
         '^src/gallium/drivers/radeonsi': ['radeonsi']
         '^src/gallium/drivers/softpipe': ['softpipe']
         '^src/gallium/drivers/svga/': ['svga']
-        '^src/gallium/drivers/swr/': ['swr']
         '^src/gallium/drivers/tegra/': ['tegra']
         '^src/gallium/drivers/v3d/': ['v3d']
         '^src/gallium/drivers/vc4/': ['vc4']
         '^src/gallium/drivers/virgl/': ['virgl']
         '^src/gallium/drivers/zink/': ['zink']
-        '^src/gallium/frontends/clover/': ['clover']
-        '^src/gallium/frontends/d3d10umd/': ['d3d10umd']
         '^src/gallium/frontends/dri/': ['gallium']
-        '^src/gallium/frontends/glx/': ['GLX']
         '^src/gallium/frontends/hgl/': ['haiku']
         '^src/gallium/frontends/lavapipe/': ['lavapipe']
-        '^src/gallium/frontends/nine/': ['nine']
-        '^src/gallium/frontends/omx/': ['omx']
         '^src/gallium/frontends/rusticl/': ['Rusticl']
         '^src/gallium/frontends/teflon/': ['teflon']
         '^src/gallium/frontends/va/': ['VA-API']
-        '^src/gallium/frontends/vdpau/': ['VDPAU']
         '^src/gallium/frontends/wgl/': ['wgl']
         '^src/gallium/frontends/mediafoundation/': ['mediafoundation']
         # '^src/gallium/frontends/xa/': ['']
         '^src/gallium/include/': ['gallium']
         '^src/gallium/targets/': ['gallium']
-        '^src/gallium/targets/d3d10umd': ['d3d10umd']
-        '^src/gallium/targets/opencl/': ['clover']
         '^src/gallium/targets/rusticl/': ['Rusticl']
         '^src/gallium/targets/mediafoundation/': ['mediafoundation']
         '^src/gallium/tests/': ['gallium']
@@ -268,6 +258,7 @@ merge_requests:
         '^src/intel/compiler/': ['intel-compiler']
         '^src/intel/compiler/brw': ['intel-brw']
         '^src/intel/compiler/elk': ['intel-elk']
+        '^src/intel/compiler/jay': ['intel-jay']
         '^src/intel/dev/': ['intel']
         '^src/intel/ds/': ['intel']
         '^src/intel/executor/': ['intel-executor']
@@ -280,12 +271,6 @@ merge_requests:
         '^src/intel/vulkan_hasvk/': ['hasvk']
         '^src/kosmickrisp/': ['KosmicKrisp']
         '^src/loader/': ['loader']
-        '^src/mesa/drivers/dri/i915/': ['i915']
-        '^src/mesa/drivers/dri/i965/': ['i965']
-        '^src/mesa/drivers/dri/nouveau/': ['vieux']
-        '^src/mesa/drivers/dri/r200/': ['r200']
-        '^src/mesa/drivers/dri/radeon/': ['radeon']
-        '^src/mesa/drivers/dri/swrast/': ['swrast']
         '^src/mesa/main/': ['mesa']
         '^src/mesa/state_tracker/.*glsl.*': ['GLSL']
         '^src/mesa/state_tracker/.*tgsi.*': ['TGSI']
@@ -305,6 +290,7 @@ merge_requests:
         '^src/nouveau/vulkan/': ['NVK']
         '^src/nouveau/winsys/': ['NVK']
         '^src/panfrost/': ['panfrost']
+        '^src/panfrost/compiler/kraid/': ['Kraid']
         '^src/panfrost/vulkan/': ['panvk']
         '^src/poly/': ['poly']
         '^src/virtio/vulkan/': ['venus']
@@ -314,6 +300,7 @@ merge_requests:
         '^src/util/': ['util']
         '^src/.*/00-.*-defaults.conf': ['drirc']
         '^src/vulkan/': ['vulkan']
+        '^src/vulkan/runtime/vk_video': ['video']
         '^src/vulkan/wsi/': ['wsi']
         '^src/vulkan/wsi/wsi_common_metal': ['macOS']
         '^src/vulkan/wsi/wsi_common_wayland.c': ['wayland']

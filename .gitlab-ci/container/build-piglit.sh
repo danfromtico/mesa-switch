@@ -13,7 +13,7 @@ section_start piglit "Building piglit"
 # setting up the environment variables locally
 ci_tag_build_time_check "PIGLIT_TAG"
 
-REV="9a0eab5e1f7f009b4f72c25d23faf937b38354a6"
+REV="c25575c9bfc82d48d6895af98eea5d9ed01f23f8"
 
 git clone https://gitlab.freedesktop.org/mesa/piglit.git --single-branch --no-checkout /piglit
 pushd /piglit

@@ -21,12 +21,16 @@ namespace {
  * (1) The first pass collects information for each ssa-def,
  *     propagates reg->reg operands of the same type, inline constants
  *     and neg/abs input modifiers.
- * (2) The second pass combines instructions like mad, omod, clamp and
+ * (2) The second pass rematerializes constants in every block to decrease
+ *     their live ranges.
+ * (3) The third pass combines instructions like mad, omod, clamp and
  *     propagates sgpr's on VALU instructions.
  *     This pass depends on information collected in the first pass.
- * (3) The third pass goes backwards, and selects instructions,
+ * (4) The fourth pass tries to swap cndmask by inverting the condition,
+ *     for better code size and DPP.
+ * (5) The fifth pass goes backwards, and selects instructions,
  *     i.e. decides if a mad instruction is profitable and eliminates dead code.
- * (4) The fourth pass cleans up the sequence: literals get applied and dead
+ * (6) The sixth pass cleans up the sequence: literals get applied and dead
  *     instructions are removed from the sequence.
  */
 
@@ -107,13 +111,13 @@ struct ssa_info {
    {
       if (new_label & temp_labels) {
          label &= ~temp_labels;
-         label &= ~val_labels; /* temp and val alias */
+         label &= ~val_labels;     /* temp and val alias */
          label &= ~label_phys_reg; /* temp and phys_reg alias */
       }
 
       if (new_label & val_labels) {
          label &= ~val_labels;
-         label &= ~temp_labels; /* temp and val alias */
+         label &= ~temp_labels;    /* temp and val alias */
          label &= ~label_phys_reg; /* phys_reg and val alias */
       }
 
@@ -255,6 +259,7 @@ struct opt_ctx {
    std::vector<ssa_info> info;
    std::vector<aco_ptr<Instruction>> pre_combine_instrs;
    std::vector<uint16_t> uses;
+   std::vector<int32_t> cond_weights;
    std::unordered_map<Instruction*, aco_ptr<Instruction>> replacement_instr;
 };
 
@@ -764,9 +769,17 @@ alu_opt_info_is_valid(opt_ctx& ctx, alu_opt_info& info)
          info.opcode = aco_opcode::s_pack_lh_b32_b16;
       } else if (info.operands[0].extract[0].offset() == 2 &&
                  info.operands[1].extract[0].offset() == 0) {
-         if (ctx.program->gfx_level < GFX11) /* TODO try shifting constant */
+         if (ctx.program->gfx_level >= GFX11) {
+            info.opcode = aco_opcode::s_pack_hl_b32_b16;
+         } else if (info.operands[1].op.isConstant()) {
+            /* No s_pack_hl before GFX11, but a constant operand can be shifted
+             * into the high half in order to use s_pack_hh instead.
+             */
+            info.operands[1].op = Operand::c32(info.operands[1].op.constantValue() << 16);
+            info.opcode = aco_opcode::s_pack_hh_b32_b16;
+         } else {
             return false;
-         info.opcode = aco_opcode::s_pack_hl_b32_b16;
+         }
       }
       info.operands[0].extract[0] = SubdwordSel::dword;
       info.operands[1].extract[0] = SubdwordSel::dword;
@@ -1493,6 +1506,10 @@ alu_opt_gather_info(opt_ctx& ctx, Instruction* instr, alu_opt_info& info)
    case aco_opcode::v_subrev_u32:
       std::swap(info.operands[0], info.operands[1]);
       info.opcode = aco_opcode::v_sub_u32;
+      break;
+   case aco_opcode::v_subrev_u16:
+      std::swap(info.operands[0], info.operands[1]);
+      info.opcode = aco_opcode::v_sub_u16;
       break;
    default: break;
    }
@@ -2537,9 +2554,6 @@ extract_apply_extract(opt_ctx& ctx, aco_ptr<Instruction>& instr)
 void
 label_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
 {
-   if (instr->isSMEM())
-      smem_combine(ctx, instr);
-
    for (unsigned i = 0; i < instr->operands.size(); i++) {
       if (!instr->operands[i].isTemp())
          continue;
@@ -2696,6 +2710,9 @@ label_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
          }
       }
    }
+
+   if (instr->isSMEM())
+      smem_combine(ctx, instr);
 
    /* SALU / VALU: propagate inline constants, temps, and imod */
    if (instr->isSALU() || instr->isVALU()) {
@@ -3087,7 +3104,8 @@ label_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
       if (instr->operands[0].constantEquals((unsigned)-1) && instr->operands[1].constantEquals(0)) {
          /* Found a cselect that operates on a uniform bool that comes from eg. s_cmp */
          ctx.info[instr->definitions[0].tempId()].set_uniform_bool(instr->operands[2].getTemp());
-      } else if (instr->operands[2].isTemp() && ctx.info[instr->operands[2].tempId()].is_scc_invert()) {
+      } else if (instr->operands[2].isTemp() &&
+                 ctx.info[instr->operands[2].tempId()].is_scc_invert()) {
          /* Flip the operands to get rid of the scc_invert instruction */
          std::swap(instr->operands[0], instr->operands[1]);
          instr->operands[2].setTemp(ctx.info[instr->operands[2].tempId()].temp);
@@ -3100,6 +3118,34 @@ label_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
    case aco_opcode::p_insert: {
       if (parse_extract(instr.get(), instr->definitions[0].getTemp()))
          ctx.info[instr->definitions[0].tempId()].set_extract();
+      break;
+   }
+   case aco_opcode::v_cmp_lg_i32: {
+      /* (a ? #c : 0) != 0 -> a */
+      if (!instr->usesModifiers() && instr->operands[0].constantEquals(0) &&
+          instr->operands[1].isTemp()) {
+         Instruction* parent = ctx.info[instr->operands[1].tempId()].parent_instr;
+
+         if (parent->opcode == aco_opcode::v_cndmask_b32 && !parent->usesModifiers() &&
+             parent->operands[0].constantEquals(0) && parent->operands[1].isConstant() &&
+             parent->operands[1].constantValue() != 0 && parent->operands[2].isTemp()) {
+            ctx.info[instr->definitions[0].tempId()].set_temp(parent->operands[2].getTemp());
+         }
+      }
+      break;
+   }
+   case aco_opcode::s_cmp_lg_i32: {
+      /* a != 0 -> a if a is already a scalar condition result.*/
+      for (unsigned i = 0; i < 2; i++) {
+         if (instr->operands[!i].constantEquals(0) && instr->operands[i].isTemp()) {
+            Definition def = ctx.info[instr->operands[i].tempId()].parent_instr->definitions.back();
+
+            if (def.isFixed() && def.physReg() == scc &&
+                def.getTemp() == instr->operands[i].getTemp()) {
+               ctx.info[instr->definitions[0].tempId()].set_temp(instr->operands[i].getTemp());
+            }
+         }
+      }
       break;
    }
    default: break;
@@ -3242,6 +3288,16 @@ backpropagate_input_modifiers(opt_ctx& ctx, alu_opt_info& info, const alu_opt_op
    case aco_opcode::s_cvt_f32_f16:
    case aco_opcode::p_v_cvt_f16_f32_rtne:
    case aco_opcode::p_s_cvt_f16_f32_rtne:
+   case aco_opcode::v_trunc_f64:
+   case aco_opcode::v_trunc_f32:
+   case aco_opcode::v_trunc_f16:
+   case aco_opcode::s_trunc_f32:
+   case aco_opcode::s_trunc_f16:
+   case aco_opcode::v_rndne_f64:
+   case aco_opcode::v_rndne_f32:
+   case aco_opcode::v_rndne_f16:
+   case aco_opcode::s_rndne_f32:
+   case aco_opcode::s_rndne_f16:
       for (alu_opt_op& op : info.operands) {
          op.neg &= ~op_info.abs;
          op.abs |= op_info.abs;
@@ -3306,6 +3362,16 @@ backpropagate_input_modifiers(opt_ctx& ctx, alu_opt_info& info, const alu_opt_op
    case aco_opcode::s_max_f16:
    case aco_opcode::v_pk_min_f16:
    case aco_opcode::v_pk_max_f16:
+   case aco_opcode::v_floor_f64:
+   case aco_opcode::v_floor_f32:
+   case aco_opcode::v_floor_f16:
+   case aco_opcode::s_floor_f32:
+   case aco_opcode::s_floor_f16:
+   case aco_opcode::v_ceil_f64:
+   case aco_opcode::v_ceil_f32:
+   case aco_opcode::v_ceil_f16:
+   case aco_opcode::s_ceil_f32:
+   case aco_opcode::s_ceil_f16:
       if (op_info.abs)
          return false;
 
@@ -3337,6 +3403,16 @@ backpropagate_input_modifiers(opt_ctx& ctx, alu_opt_info& info, const alu_opt_op
       case aco_opcode::s_max_f16: info.opcode = aco_opcode::s_min_f16; break;
       case aco_opcode::v_pk_min_f16: info.opcode = aco_opcode::v_pk_max_f16; break;
       case aco_opcode::v_pk_max_f16: info.opcode = aco_opcode::v_pk_min_f16; break;
+      case aco_opcode::v_floor_f64: info.opcode = aco_opcode::v_ceil_f64; break;
+      case aco_opcode::v_floor_f32: info.opcode = aco_opcode::v_ceil_f32; break;
+      case aco_opcode::v_floor_f16: info.opcode = aco_opcode::v_ceil_f16; break;
+      case aco_opcode::s_floor_f32: info.opcode = aco_opcode::s_ceil_f32; break;
+      case aco_opcode::s_floor_f16: info.opcode = aco_opcode::s_ceil_f16; break;
+      case aco_opcode::v_ceil_f64: info.opcode = aco_opcode::v_floor_f64; break;
+      case aco_opcode::v_ceil_f32: info.opcode = aco_opcode::v_floor_f32; break;
+      case aco_opcode::v_ceil_f16: info.opcode = aco_opcode::v_floor_f16; break;
+      case aco_opcode::s_ceil_f32: info.opcode = aco_opcode::s_floor_f32; break;
+      case aco_opcode::s_ceil_f16: info.opcode = aco_opcode::s_floor_f16; break;
       default: UNREACHABLE("invalid op");
       }
       break;
@@ -3351,6 +3427,12 @@ backpropagate_input_modifiers(opt_ctx& ctx, alu_opt_info& info, const alu_opt_op
          }
          info.operands[comp].neg[0] ^= op_info.neg[comp];
       }
+      break;
+   case aco_opcode::v_sin_f32:
+   case aco_opcode::v_sin_f16:
+      if (op_info.abs)
+         return false;
+      info.operands[0].neg ^= op_info.neg;
       break;
    default: return false;
    }
@@ -3514,6 +3596,46 @@ apply_v_not(opt_ctx& ctx, aco_ptr<Instruction>& instr, Instruction* op_instr)
    return op_instr;
 }
 
+aco_opcode
+get_bool_invert(opt_ctx& ctx, Instruction* instr, bool* swap)
+{
+   if (instr->definitions.size() == 2 && ctx.uses[instr->definitions[1].tempId()])
+      return aco_opcode::num_opcodes;
+
+#define INVERT_OP(op1, op2, _swap)                                                                 \
+   case aco_opcode::s_##op1##_b32: *swap = _swap; return aco_opcode::s_##op2##_b32;                \
+   case aco_opcode::s_##op2##_b32: *swap = _swap; return aco_opcode::s_##op1##_b32;                \
+   case aco_opcode::s_##op1##_b64: *swap = _swap; return aco_opcode::s_##op2##_b64;                \
+   case aco_opcode::s_##op2##_b64: *swap = _swap; return aco_opcode::s_##op1##_b64;
+
+   switch (instr->opcode) {
+      INVERT_OP(and, nand, false)
+      INVERT_OP(or, nor, false)
+      INVERT_OP(xor, xnor, false)
+      INVERT_OP(andn2, orn2, true)
+   default:
+      if (!instr->isVOPC())
+         return aco_opcode::num_opcodes;
+      return get_vcmp_inverse(instr->opcode);
+   }
+}
+
+bool
+try_bool_invert(opt_ctx& ctx, Instruction* instr)
+{
+   bool swap = false;
+   aco_opcode opcode = get_bool_invert(ctx, instr, &swap);
+   if (opcode == aco_opcode::num_opcodes)
+      return false;
+
+   instr->opcode = opcode;
+
+   if (swap)
+      std::swap(instr->operands[0], instr->operands[1]);
+
+   return true;
+}
+
 /* s_not_b32(s_and_b32(a, b)) -> s_nand_b32(a, b)
  * s_not_b32(s_or_b32(a, b)) -> s_nor_b32(a, b)
  * s_not_b32(s_xor_b32(a, b)) -> s_xnor_b32(a, b)
@@ -3526,25 +3648,9 @@ apply_s_not(opt_ctx& ctx, aco_ptr<Instruction>& instr, Instruction* op_instr)
 {
    if (op_instr->definitions.size() == 1 && ctx.uses[instr->definitions[1].tempId()])
       return nullptr;
-   else if (op_instr->definitions.size() == 2 && ctx.uses[op_instr->definitions[1].tempId()])
-      return nullptr;
 
-   switch (op_instr->opcode) {
-   case aco_opcode::s_and_b32: op_instr->opcode = aco_opcode::s_nand_b32; break;
-   case aco_opcode::s_or_b32: op_instr->opcode = aco_opcode::s_nor_b32; break;
-   case aco_opcode::s_xor_b32: op_instr->opcode = aco_opcode::s_xnor_b32; break;
-   case aco_opcode::s_and_b64: op_instr->opcode = aco_opcode::s_nand_b64; break;
-   case aco_opcode::s_or_b64: op_instr->opcode = aco_opcode::s_nor_b64; break;
-   case aco_opcode::s_xor_b64: op_instr->opcode = aco_opcode::s_xnor_b64; break;
-   default: {
-      if (!op_instr->isVOPC())
-         return nullptr;
-      aco_opcode new_opcode = get_vcmp_inverse(op_instr->opcode);
-      if (new_opcode == aco_opcode::num_opcodes)
-         return nullptr;
-      op_instr->opcode = new_opcode;
-   }
-   }
+   if (!try_bool_invert(ctx, op_instr))
+      return nullptr;
 
    for (unsigned i = 0; i < op_instr->definitions.size(); i++)
       op_instr->definitions[i] = instr->definitions[i];
@@ -3763,8 +3869,12 @@ apply_load_extract(opt_ctx& ctx, aco_ptr<Instruction>& extract, Instruction* loa
       case aco_opcode::global_load_ushort: load->opcode = aco_opcode::global_load_short_d16; break;
       case aco_opcode::scratch_load_sbyte: load->opcode = aco_opcode::scratch_load_sbyte_d16; break;
       case aco_opcode::scratch_load_ubyte: load->opcode = aco_opcode::scratch_load_ubyte_d16; break;
-      case aco_opcode::scratch_load_sshort: load->opcode = aco_opcode::scratch_load_short_d16; break;
-      case aco_opcode::scratch_load_ushort: load->opcode = aco_opcode::scratch_load_short_d16; break;
+      case aco_opcode::scratch_load_sshort:
+         load->opcode = aco_opcode::scratch_load_short_d16;
+         break;
+      case aco_opcode::scratch_load_ushort:
+         load->opcode = aco_opcode::scratch_load_short_d16;
+         break;
       default: break;
       }
    }
@@ -4129,16 +4239,24 @@ reassoc_omod_cb(opt_ctx& ctx, alu_opt_info& info)
    return false;
 }
 
-template <unsigned bits>
+template <unsigned bits, unsigned num_components = 1>
 bool
 shift_to_mad_cb(opt_ctx& ctx, alu_opt_info& info)
 {
-   aco_type type = {aco_base_type_uint, 1, 32};
-   uint64_t constant = 0;
-   if (!op_info_get_constant(ctx, info.operands[1], type, &constant))
+   aco_type type = {aco_base_type_uint, num_components, bits};
+   uint64_t shift = 0;
+   if (!op_info_get_constant(ctx, info.operands[1], type, &shift))
       return false;
 
-   info.operands[1] = {Operand::c32(1u << (constant % bits))};
+   uint32_t mul = 0;
+   for (unsigned i = 0; i < num_components; i++) {
+      uint32_t constant = (shift >> (i * bits)) & BITFIELD_MASK(bits);
+
+      mul |= (1u << (constant % bits)) << (i * bits);
+   }
+
+   info.operands[1] = {Operand::c32(mul)};
+   info.operands[1].extract[1] = num_components == 1 ? SubdwordSel::dword : SubdwordSel::uword1;
    return true;
 }
 
@@ -4175,6 +4293,29 @@ neg_mul_to_i24_cb(opt_ctx& ctx, alu_opt_info& info)
       if (multiplier < int32_t(0xff80'0000) || multiplier > 0x007f'ffff)
          return false;
       info.operands[i] = {Operand::c32(multiplier)};
+      return true;
+   }
+
+   return false;
+}
+
+bool
+neg_mul_to_i16_cb(opt_ctx& ctx, alu_opt_info& info)
+{
+   aco_type type = {aco_base_type_uint, 2, 16};
+   for (unsigned i = 0; i < 2; i++) {
+      uint64_t constant = 0;
+      if (!op_info_get_constant(ctx, info.operands[i], type, &constant))
+         continue;
+
+      uint32_t multiplier = 0;
+      for (unsigned comp = 0; comp < 2; comp++) {
+         int32_t part = (constant >> (comp * 16)) & 0xffff;
+         multiplier |= ((uint32_t)-part & 0xffffu) << (comp * 16);
+      }
+
+      info.operands[i] = {Operand::c32(multiplier)};
+      info.operands[i].extract[1] = SubdwordSel::uword1;
       return true;
    }
 
@@ -4504,19 +4645,78 @@ combine_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
    } else if (info.opcode == aco_opcode::v_add_u16 && !info.clamp) {
       if (ctx.program->gfx_level < GFX9) {
          add_opt(v_mul_lo_u16, v_mad_legacy_u16, 0x3, "120");
+         add_opt(s_mul_i32, v_mad_legacy_u16, 0x3, "120");
+         add_opt(v_lshlrev_b16, v_mad_legacy_u16, 0x3, "210", shift_to_mad_cb<16>);
+         add_opt(s_lshl_b32, v_mad_legacy_u16, 0x3, "120", shift_to_mad_cb<32>);
       } else {
          add_opt(v_mul_lo_u16, v_mad_u16, 0x3, "120");
          add_opt(v_pk_mul_lo_u16, v_mad_u16, 0x3, "120");
+         add_opt(s_mul_i32, v_mad_u16, 0x3, "120");
+         add_opt(v_lshlrev_b16, v_mad_u16, 0x3, "210", shift_to_mad_cb<16>);
+         add_opt(v_pk_lshlrev_b16, v_mad_u16, 0x3, "210", shift_to_mad_cb<16>);
+         add_opt(s_lshl_b32, v_mad_u16, 0x3, "120", shift_to_mad_cb<32>);
       }
    } else if (info.opcode == aco_opcode::v_add_u16_e64 && !info.clamp) {
       add_opt(v_mul_lo_u16_e64, v_mad_u16, 0x3, "120");
       add_opt(v_pk_mul_lo_u16, v_mad_u16, 0x3, "120");
+      add_opt(s_mul_i32, v_mad_u16, 0x3, "120");
+      add_opt(v_lshlrev_b16_e64, v_mad_u16, 0x3, "210", shift_to_mad_cb<16>);
+      add_opt(v_pk_lshlrev_b16, v_mad_u16, 0x3, "210", shift_to_mad_cb<16>);
+      add_opt(s_lshl_b32, v_mad_u16, 0x3, "120", shift_to_mad_cb<32>);
    } else if (info.opcode == aco_opcode::v_pk_add_u16 && !info.clamp) {
       add_opt(v_pk_mul_lo_u16, v_pk_mad_u16, 0x3, "120");
-      if (ctx.program->gfx_level < GFX10)
+      add_opt(v_pk_lshlrev_b16, v_pk_mad_u16, 0x3, "210", shift_to_mad_cb<16, 2>);
+      add_opt(s_mul_i32, v_pk_mad_u16, 0x3, "120");
+      add_opt(s_lshl_b32, v_pk_mad_u16, 0x3, "120", shift_to_mad_cb<32>);
+      if (ctx.program->gfx_level < GFX10) {
          add_opt(v_mul_lo_u16, v_pk_mad_u16, 0x3, "120");
-      else
+         add_opt(v_lshlrev_b16, v_pk_mad_u16, 0x3, "210", shift_to_mad_cb<16>);
+      } else {
          add_opt(v_mul_lo_u16_e64, v_pk_mad_u16, 0x3, "120");
+         add_opt(v_lshlrev_b16_e64, v_pk_mad_u16, 0x3, "210", shift_to_mad_cb<16>);
+      }
+   } else if (info.opcode == aco_opcode::v_sub_u16 && !info.clamp) {
+      if (ctx.program->gfx_level < GFX9) {
+         add_opt(v_mul_lo_u16, v_mad_legacy_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(s_mul_i32, v_mad_legacy_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(v_lshlrev_b16, v_mad_legacy_u16, 0x2, "210",
+                 and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+         add_opt(s_lshl_b32, v_mad_legacy_u16, 0x2, "120",
+                 and_cb<shift_to_mad_cb<32>, neg_mul_to_i16_cb>);
+      } else {
+         add_opt(v_mul_lo_u16, v_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(v_pk_mul_lo_u16, v_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(s_mul_i32, v_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(v_lshlrev_b16, v_mad_u16, 0x2, "210",
+                 and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+         add_opt(v_pk_lshlrev_b16, v_mad_u16, 0x2, "210",
+                 and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+         add_opt(s_lshl_b32, v_mad_u16, 0x2, "120", and_cb<shift_to_mad_cb<32>, neg_mul_to_i16_cb>);
+      }
+   } else if (info.opcode == aco_opcode::v_sub_u16_e64 && !info.clamp) {
+      add_opt(v_mul_lo_u16_e64, v_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+      add_opt(v_pk_mul_lo_u16, v_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+      add_opt(s_mul_i32, v_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+      add_opt(v_lshlrev_b16_e64, v_mad_u16, 0x2, "210",
+              and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+      add_opt(v_pk_lshlrev_b16, v_mad_u16, 0x2, "210",
+              and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+      add_opt(s_lshl_b32, v_mad_u16, 0x2, "120", and_cb<shift_to_mad_cb<32>, neg_mul_to_i16_cb>);
+   } else if (info.opcode == aco_opcode::v_pk_sub_u16 && !info.clamp) {
+      add_opt(v_pk_mul_lo_u16, v_pk_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+      add_opt(v_pk_lshlrev_b16, v_pk_mad_u16, 0x2, "210",
+              and_cb<shift_to_mad_cb<16, 2>, neg_mul_to_i16_cb>);
+      add_opt(s_mul_i32, v_pk_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+      add_opt(s_lshl_b32, v_pk_mad_u16, 0x2, "120", and_cb<shift_to_mad_cb<32>, neg_mul_to_i16_cb>);
+      if (ctx.program->gfx_level < GFX10) {
+         add_opt(v_mul_lo_u16, v_pk_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(v_lshlrev_b16, v_pk_mad_u16, 0x2, "210",
+                 and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+      } else {
+         add_opt(v_mul_lo_u16_e64, v_pk_mad_u16, 0x2, "120", neg_mul_to_i16_cb);
+         add_opt(v_lshlrev_b16_e64, v_pk_mad_u16, 0x2, "210",
+                 and_cb<shift_to_mad_cb<16>, neg_mul_to_i16_cb>);
+      }
    } else if (info.opcode == aco_opcode::v_or_b32) {
       add_opt(v_not_b32, v_bfi_b32, 0x3, "10", insert_const_cb<2, UINT32_MAX>, true);
       add_opt(s_not_b32, v_bfi_b32, 0x3, "10", insert_const_cb<2, UINT32_MAX>, true);
@@ -4641,6 +4841,14 @@ combine_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
       add_opt(v_add_u32, v_add_lshl_u32, 0x2, "120", nullptr, true);
       add_opt(s_add_u32, v_add_lshl_u32, 0x2, "120", nullptr, true);
       add_opt(s_add_i32, v_add_lshl_u32, 0x2, "120", nullptr, true);
+   } else if (info.opcode == aco_opcode::v_lshrrev_b32) {
+      add_opt(v_lshlrev_b32, v_alignbyte_b32, 0x1, "021",
+              and_cb<remove_const_cb<3>, insert_const_cb<0, 0>>);
+      add_opt(s_lshl_b32, v_alignbyte_b32, 0x1, "012",
+              and_cb<remove_const_cb<3>, insert_const_cb<0, 0>>);
+   } else if (info.opcode == aco_opcode::v_alignbit_b32) {
+      add_opt(v_lshlrev_b32, v_alignbyte_b32, 0x4, "0132", remove_const_cb<3>);
+      add_opt(s_lshl_b32, v_alignbyte_b32, 0x4, "0123", remove_const_cb<3>);
    } else if (info.opcode == aco_opcode::v_and_b32) {
       add_opt(v_not_b32, v_bfi_b32, 0x3, "10", insert_const_cb<1, 0>, true);
       add_opt(s_not_b32, v_bfi_b32, 0x3, "10", insert_const_cb<1, 0>, true);
@@ -4875,6 +5083,165 @@ insert_replacement_instr(opt_ctx& ctx, aco_ptr<Instruction>& instr)
 }
 
 void
+reevaluate_combined_instr(opt_ctx& ctx, aco_ptr<Instruction>& instr)
+{
+   if (!instr.get() || is_dead(ctx.uses, instr.get())) {
+      instr.reset();
+      return;
+   }
+
+   if (instr->definitions.empty() || !ctx.info[instr->definitions[0].tempId()].is_combined())
+      return;
+
+   aco_ptr<Instruction>& prev_instr =
+      ctx.pre_combine_instrs[ctx.info[instr->definitions[0].tempId()].val];
+   /* Re-check combined instructions, revert to using pre combine instruction if
+    * no operand instruction was eliminated.
+    */
+   bool use_prev = std::all_of(prev_instr->operands.begin(), prev_instr->operands.end(),
+                               [&](Operand op)
+                               {
+                                  return !op.isTemp() ||
+                                         (ctx.info[op.tempId()].parent_instr &&
+                                          !is_dead(ctx.uses, ctx.info[op.tempId()].parent_instr));
+                               });
+
+   if (!use_prev)
+      return;
+
+   for (const Operand& op : prev_instr->operands) {
+      if (op.isTemp())
+         ctx.uses[op.tempId()]++;
+   }
+   for (const Operand& op : instr->operands) {
+      if (op.isTemp())
+         decrease_and_dce(ctx, op.getTemp());
+   }
+
+   instr = std::move(prev_instr);
+   for (Definition& def : instr->definitions)
+      ctx.info[def.tempId()].parent_instr = instr.get();
+}
+
+void
+disallow_invert(opt_ctx& ctx, const Operand& op)
+{
+   if (!op.isTemp())
+      return;
+   ctx.cond_weights[op.tempId()] = INT32_MIN;
+}
+
+Instruction*
+get_dpp_mov(opt_ctx& ctx, const Operand& op)
+{
+   if (!op.isTemp())
+      return NULL;
+
+   /* Applying DPP with many uses is unlikely to be profitable. */
+   if (ctx.uses[op.tempId()] > 3)
+      return NULL;
+   Instruction* parent = ctx.info[op.tempId()].parent_instr;
+
+   if (!parent->isDPP() || parent->opcode != aco_opcode::v_mov_b32)
+      return NULL;
+   return parent;
+}
+
+bool
+could_be_literal(opt_ctx& ctx, const Operand& op)
+{
+   if (!op.isTemp() || op.isFixed())
+      return false;
+   auto& temp_info = ctx.info[op.tempId()];
+   return temp_info.is_constant();
+}
+
+void
+compute_cndmask_weights(opt_ctx& ctx, aco_ptr<Instruction>& instr)
+{
+   if (!instr.get())
+      return;
+
+   bool swap = false;
+   /* Check if we can invert the definition. */
+   if (!instr->definitions.empty() &&
+       (ctx.cond_weights[instr->definitions[0].tempId()] <= 0 ||
+        get_bool_invert(ctx, instr.get(), &swap) == aco_opcode::num_opcodes)) {
+      for (const Definition& def : instr->definitions)
+         ctx.cond_weights[def.tempId()] = INT32_MIN;
+   }
+
+   if ((instr->opcode != aco_opcode::v_cndmask_b32 && instr->opcode != aco_opcode::v_cndmask_b16) ||
+       instr->isDPP()) {
+      for (const Operand& op : instr->operands)
+         disallow_invert(ctx, op);
+      return;
+   }
+
+   disallow_invert(ctx, instr->operands[0]);
+   disallow_invert(ctx, instr->operands[1]);
+
+   if (!instr->operands[2].isTemp())
+      return;
+
+   if (ctx.cond_weights[instr->operands[2].tempId()] == INT32_MIN)
+      return;
+
+   /* If DPP can be used, bias for/against swap.
+    * applying DPP means less VALU - apply a great bias.
+    */
+   for (unsigned i = 0; i < 2; i++) {
+      if ((ctx.program->gfx_level >= GFX11_5 || instr->operands[!i].isOfType(RegType::vgpr)) &&
+          !instr->operands[!i].isLiteral() && get_dpp_mov(ctx, instr->operands[i])) {
+         ctx.cond_weights[instr->operands[2].tempId()] += i == 0 ? -5 : 5;
+      }
+   }
+
+   /* 16bit cndmask or modifiers always need VOP3 - no bias. */
+   if (instr->opcode == aco_opcode::v_cndmask_b16 || instr->usesModifiers())
+      return;
+
+   /* Slight bias for more VOP2. */
+   for (unsigned i = 0; i < 2; i++) {
+      if (instr->operands[!i].isOfType(RegType::vgpr) &&
+          (!instr->operands[i].isOfType(RegType::vgpr) ||
+           could_be_literal(ctx, instr->operands[i]))) {
+         ctx.cond_weights[instr->operands[2].tempId()] += i == 0 ? -1 : 1;
+      }
+   }
+}
+
+void
+swap_cndmask_cond(opt_ctx& ctx, aco_ptr<Instruction>& instr)
+{
+   if (!instr.get() || instr->definitions.empty())
+      return;
+
+   if (instr->opcode == aco_opcode::v_cndmask_b32 || instr->opcode == aco_opcode::v_cndmask_b16) {
+      /* Swapping is either not allowed, or not beneficial. */
+      if (ctx.cond_weights[instr->operands[2].tempId()] <= 0)
+         return;
+
+      instr->valu().swapOperands(0, 1);
+
+      if (instr->opcode == aco_opcode::v_cndmask_b32) {
+         if (!instr->usesModifiers() && instr->operands[1].isOfType(RegType::vgpr))
+            instr->format = Format::VOP2;
+         else if (instr->format == Format::VOP2 && !instr->operands[1].isOfType(RegType::vgpr))
+            instr->format = asVOP3(instr->format);
+      }
+   }
+
+   /* Invert the definition when we have to.
+    * This must succeed because we already checked it in the previous pass.
+    */
+   if (ctx.cond_weights[instr->definitions[0].tempId()] > 0) {
+      ASSERTED bool success = try_bool_invert(ctx, instr.get());
+      assert(success && "cndmask condition can't be inverted");
+   }
+}
+
+void
 select_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
 {
    const uint32_t threshold = 4;
@@ -4965,36 +5332,6 @@ select_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
       }
    }
 
-   if (!instr->definitions.empty() && ctx.info[instr->definitions[0].tempId()].is_combined()) {
-      aco_ptr<Instruction>& prev_instr =
-         ctx.pre_combine_instrs[ctx.info[instr->definitions[0].tempId()].val];
-      /* Re-check combined instructions, revert to using pre combine instruction if
-       * no operand instruction was eliminated.
-       */
-      bool use_prev = std::all_of(
-         prev_instr->operands.begin(), prev_instr->operands.end(),
-         [&](Operand op)
-         {
-            return !op.isTemp() || (ctx.info[op.tempId()].parent_instr &&
-                                    !is_dead(ctx.uses, ctx.info[op.tempId()].parent_instr));
-         });
-
-      if (use_prev) {
-         for (const Operand& op : prev_instr->operands) {
-            if (op.isTemp())
-               ctx.uses[op.tempId()]++;
-         }
-         for (const Operand& op : instr->operands) {
-            if (op.isTemp())
-               decrease_and_dce(ctx, op.getTemp());
-         }
-
-         instr = std::move(prev_instr);
-         for (Definition& def : instr->definitions)
-            ctx.info[def.tempId()].parent_instr = instr.get();
-      }
-   }
-
    /* Mark SCC needed, so the uniform boolean transformation won't swap the definitions
     * when it isn't beneficial */
    if (instr->isBranch() && instr->operands.size() && instr->operands[0].isTemp() &&
@@ -5059,12 +5396,8 @@ select_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
    if (instr->isVALU() && std::any_of(instr->operands.begin(), instr->operands.end(),
                                       [&](const Operand& op)
                                       {
-                                         if (!op.isTemp())
-                                            return false;
-                                         Instruction* parent = ctx.info[op.tempId()].parent_instr;
-                                         return parent->isDPP() &&
-                                                parent->opcode == aco_opcode::v_mov_b32 &&
-                                                parent->pass_flags == instr->pass_flags;
+                                         Instruction* parent = get_dpp_mov(ctx, op);
+                                         return parent && parent->pass_flags == instr->pass_flags;
                                       })) {
 
       alu_opt_info input_info;
@@ -5074,15 +5407,8 @@ select_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
       alu_opt_info dpp_info;
       bool progress = false;
       for (unsigned i = 0; i < input_info.operands.size(); i++) {
-         if (!input_info.operands[i].op.isTemp())
-            continue;
-         /* Applying DPP with many uses is unlikely to be profitable. */
-         if (ctx.uses[input_info.operands[i].op.tempId()] > 3)
-            continue;
-         Instruction* parent = ctx.info[input_info.operands[i].op.tempId()].parent_instr;
-
-         if (!parent->isDPP() || parent->opcode != aco_opcode::v_mov_b32 ||
-             parent->pass_flags != instr->pass_flags)
+         Instruction* parent = get_dpp_mov(ctx, input_info.operands[i].op);
+         if (!parent || parent->pass_flags != instr->pass_flags)
             continue;
 
          /* We won't eliminate the DPP mov if the operand is used twice */
@@ -5184,11 +5510,7 @@ select_instruction(opt_ctx& ctx, aco_ptr<Instruction>& instr)
 
    unsigned literal_mask = 0;
    for (unsigned i = 0; i < input_info.operands.size(); i++) {
-      Operand op = input_info.operands[i].op;
-      if (!op.isTemp() || op.isFixed())
-         continue;
-      auto& temp_info = ctx.info[op.tempId()];
-      if (temp_info.is_constant())
+      if (could_be_literal(ctx, input_info.operands[i].op))
          literal_mask |= BITFIELD_BIT(i);
    }
 
@@ -5699,7 +6021,9 @@ validate_opt_ctx(opt_ctx& ctx, bool incorrect_uses_lits)
       abort();
 }
 
-void rename_loop_header_phis(opt_ctx& ctx) {
+void
+rename_loop_header_phis(opt_ctx& ctx)
+{
    for (Block& block : ctx.program->blocks) {
       if (!(block.kind & block_kind_loop_header))
          continue;
@@ -5766,19 +6090,36 @@ optimize(Program* program)
 
    validate_opt_ctx(ctx, false);
 
-   /* 4. Top-Down DAG pass (backward) to select instructions (includes DCE) */
+   /* 4. Optimize cndmask operand order (includes DCE). */
+   ctx.cond_weights = std::vector<int32_t>(program->peekAllocationId());
    for (auto block_rit = program->blocks.rbegin(); block_rit != program->blocks.rend();
         ++block_rit) {
       Block* block = &(*block_rit);
       ctx.fp_mode = block->fp_mode;
       for (auto instr_rit = block->instructions.rbegin(); instr_rit != block->instructions.rend();
-           ++instr_rit)
+           ++instr_rit) {
+         reevaluate_combined_instr(ctx, *instr_rit);
+         compute_cndmask_weights(ctx, *instr_rit);
+      }
+   }
+
+   validate_opt_ctx(ctx, false);
+
+   /* 5. Top-Down DAG pass (backward) to select instructions (includes DCE) */
+   for (auto block_rit = program->blocks.rbegin(); block_rit != program->blocks.rend();
+        ++block_rit) {
+      Block* block = &(*block_rit);
+      ctx.fp_mode = block->fp_mode;
+      for (auto instr_rit = block->instructions.rbegin(); instr_rit != block->instructions.rend();
+           ++instr_rit) {
+         swap_cndmask_cond(ctx, *instr_rit);
          select_instruction(ctx, *instr_rit);
+      }
    }
 
    validate_opt_ctx(ctx, true);
 
-   /* 5. Add literals to instructions */
+   /* 6. Add literals to instructions */
    for (Block& block : program->blocks) {
       ctx.instructions.reserve(block.instructions.size());
       ctx.fp_mode = block.fp_mode;
@@ -5787,6 +6128,7 @@ optimize(Program* program)
       block.instructions = std::move(ctx.instructions);
    }
 
+   /* 7. Optimize FMA-mix instructions */
    for (Block& block : program->blocks) {
       ctx.fp_mode = block.fp_mode;
       for (aco_ptr<Instruction>& instr : block.instructions) {

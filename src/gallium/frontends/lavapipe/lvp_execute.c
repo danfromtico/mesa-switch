@@ -29,9 +29,12 @@
 #include "pipe/p_context.h"
 #include "pipe/p_state.h"
 #include "lvp_conv.h"
+#include "lp_context.h"
+#include "lp_query.h"
+#include "lp_state.h"
+#include "lp_texture.h"
+#include "driver_trace/tr_context.h"
 
-#include "pipe/p_shader_tokens.h"
-#include "tgsi/tgsi_from_mesa.h"
 
 #include "util/blend.h"
 #include "util/format/u_format.h"
@@ -44,7 +47,6 @@
 #include "util/u_prim.h"
 #include "util/u_prim_restart.h"
 #include "util/ptralloc.h"
-#include "tgsi/tgsi_from_mesa.h"
 
 #include "vk_blend.h"
 #include "vk_cmd_enqueue_entrypoints.h"
@@ -90,6 +92,7 @@ struct lvp_conditional_rendering_state {
 
 struct rendering_state {
    struct pipe_context *pctx;
+   struct pipe_context *drv_pctx;
    struct lvp_device *device;
    struct u_upload_mgr *uploader;
    struct cso_context *cso;
@@ -215,7 +218,6 @@ struct rendering_state {
    bool compute_shader_dirty;
 
    bool tess_ccw;
-   void *tess_states[2];
 
    struct util_dynarray push_desc_sets;
 
@@ -795,7 +797,7 @@ update_samplelocs(struct rendering_state *state,
 }
 
 static void
-handle_graphics_stages(struct rendering_state *state, VkShaderStageFlagBits shader_stages, bool dynamic_tess_origin)
+handle_graphics_stages(struct rendering_state *state, VkShaderStageFlagBits shader_stages)
 {
    u_foreach_bit(b, shader_stages) {
       VkShaderStageFlagBits vk_stage = (1 << b);
@@ -819,17 +821,7 @@ handle_graphics_stages(struct rendering_state *state, VkShaderStageFlagBits shad
          state->pctx->bind_tcs_state(state->pctx, state->shaders[MESA_SHADER_TESS_CTRL]->shader_cso);
          break;
       case VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT:
-         state->tess_states[0] = NULL;
-         state->tess_states[1] = NULL;
-         if (dynamic_tess_origin) {
-            state->tess_states[0] = state->shaders[MESA_SHADER_TESS_EVAL]->shader_cso;
-            state->tess_states[1] = state->shaders[MESA_SHADER_TESS_EVAL]->tess_ccw_cso;
-            state->pctx->bind_tes_state(state->pctx, state->tess_states[state->tess_ccw]);
-         } else {
-            state->pctx->bind_tes_state(state->pctx, state->shaders[MESA_SHADER_TESS_EVAL]->shader_cso);
-         }
-         if (!dynamic_tess_origin)
-            state->tess_ccw = false;
+         state->pctx->bind_tes_state(state->pctx, state->shaders[MESA_SHADER_TESS_EVAL]->shader_cso);
          break;
       case VK_SHADER_STAGE_TASK_BIT_EXT:
          state->pctx->bind_ts_state(state->pctx, state->shaders[MESA_SHADER_TASK]->shader_cso);
@@ -902,8 +894,7 @@ static void handle_graphics_pipeline(struct lvp_pipeline *pipeline,
                                      struct rendering_state *state)
 {
    const struct vk_graphics_pipeline_state *ps = &pipeline->graphics_state;
-   lvp_pipeline_shaders_compile(pipeline, true);
-   bool dynamic_tess_origin = BITSET_TEST(ps->dynamic, MESA_VK_DYNAMIC_TS_DOMAIN_ORIGIN);
+   lvp_pipeline_shaders_compile(pipeline);
    unbind_graphics_stages(state,
                           (~pipeline->graphics_state.shader_stages) &
                           (VK_SHADER_STAGE_ALL_GRAPHICS |
@@ -914,7 +905,7 @@ static void handle_graphics_pipeline(struct lvp_pipeline *pipeline,
          state->shaders[sh] = &pipeline->shaders[sh];
    }
 
-   handle_graphics_stages(state, pipeline->graphics_state.shader_stages, dynamic_tess_origin);
+   handle_graphics_stages(state, pipeline->graphics_state.shader_stages);
    lvp_forall_gfx_stage(sh) {
       handle_graphics_pushconsts(state, sh, &pipeline->shaders[sh]);
    }
@@ -1209,10 +1200,16 @@ static void handle_graphics_pipeline(struct lvp_pipeline *pipeline,
    if (!BITSET_TEST(ps->dynamic, MESA_VK_DYNAMIC_IA_PRIMITIVE_RESTART_ENABLE) && ps->ia)
       state->info.primitive_restart = ps->ia->primitive_restart_enable;
 
-   if (ps->ts && !BITSET_TEST(ps->dynamic, MESA_VK_DYNAMIC_TS_PATCH_CONTROL_POINTS)) {
-      if (state->patch_vertices != ps->ts->patch_control_points)
-         state->pctx->set_patch_vertices(state->pctx, ps->ts->patch_control_points);
-      state->patch_vertices = ps->ts->patch_control_points;
+   if (ps->ts) {
+      if (!BITSET_TEST(ps->dynamic, MESA_VK_DYNAMIC_TS_PATCH_CONTROL_POINTS)) {
+         if (state->patch_vertices != ps->ts->patch_control_points)
+            state->pctx->set_patch_vertices(state->pctx, ps->ts->patch_control_points);
+         state->patch_vertices = ps->ts->patch_control_points;
+      }
+      if (!BITSET_TEST(ps->dynamic, MESA_VK_DYNAMIC_TS_DOMAIN_ORIGIN)) {
+         state->tess_ccw = ps->ts->domain_origin == VK_TESSELLATION_DOMAIN_ORIGIN_UPPER_LEFT;
+         llvmpipe_set_tess_ccw_flip(state->drv_pctx, state->tess_ccw);
+      }
    }
 
    if (ps->vp) {
@@ -1258,7 +1255,6 @@ static void handle_pipeline(struct vk_cmd_queue_entry *cmd,
                             struct rendering_state *state)
 {
    VK_FROM_HANDLE(lvp_pipeline, pipeline, cmd->u.bind_pipeline.pipeline);
-   pipeline->used = true;
    if (pipeline->type == LVP_PIPELINE_COMPUTE) {
       handle_compute_pipeline(cmd, state);
    } else if (pipeline->type == LVP_PIPELINE_RAY_TRACING) {
@@ -2666,31 +2662,34 @@ static void handle_copy_image(struct vk_cmd_queue_entry *cmd,
             dst_format = find_depth_format(src_image->vk.format, region->srcSubresource.aspectMask);
          else
             src_format = find_depth_format(dst_image->vk.format, region->dstSubresource.aspectMask);
-         struct pipe_transfer *src_t, *dst_t;
-         void *src_data, *dst_data;
-         src_data = state->pctx->texture_map(state->pctx,
-                                             src_image->planes[src_plane].bo,
-                                             region->srcSubresource.mipLevel,
-                                             PIPE_MAP_READ,
-                                             &src_box,
-                                             &src_t);
-         dst_data = state->pctx->texture_map(state->pctx,
-                                             dst_image->planes[dst_plane].bo,
-                                             region->dstSubresource.mipLevel,
-                                             PIPE_MAP_WRITE,
-                                             &dst_box,
-                                             &dst_t);
-         lvp_image_copy_depth_box(dst_data, dst_format,
-                        dst_t->stride, dst_t->layer_stride,
-                        0, 0, 0,
-                        region->extent.width,
-                        region->extent.height,
-                        dst_box.depth,
-                        src_data, src_format,
-                        src_t->stride, src_t->layer_stride,
-                        0, 0, 0);
-         state->pctx->texture_unmap(state->pctx, src_t);
-         state->pctx->texture_unmap(state->pctx, dst_t);
+         unsigned samples = util_res_sample_count(src_image->planes[src_plane].bo);
+         for (unsigned s = 0; s < samples; s++) {
+            struct pipe_transfer *src_t, *dst_t;
+            void *src_data, *dst_data;
+            src_data = llvmpipe_transfer_map_ms(state->drv_pctx,
+                                                src_image->planes[src_plane].bo,
+                                                region->srcSubresource.mipLevel,
+                                                PIPE_MAP_READ, s,
+                                                &src_box,
+                                                &src_t);
+            dst_data = llvmpipe_transfer_map_ms(state->drv_pctx,
+                                                dst_image->planes[dst_plane].bo,
+                                                region->dstSubresource.mipLevel,
+                                                PIPE_MAP_WRITE, s,
+                                                &dst_box,
+                                                &dst_t);
+            lvp_image_copy_depth_box(dst_data, dst_format,
+                           dst_t->stride, dst_t->layer_stride,
+                           0, 0, 0,
+                           region->extent.width,
+                           region->extent.height,
+                           dst_box.depth,
+                           src_data, src_format,
+                           src_t->stride, src_t->layer_stride,
+                           0, 0, 0);
+            state->drv_pctx->texture_unmap(state->drv_pctx, src_t);
+            state->drv_pctx->texture_unmap(state->drv_pctx, dst_t);
+         }
       } else {
          state->pctx->resource_copy_region(state->pctx, dst_image->planes[dst_plane].bo,
                                           region->dstSubresource.mipLevel,
@@ -4201,8 +4200,7 @@ static void handle_set_tessellation_domain_origin(struct vk_cmd_queue_entry *cmd
    if (tess_ccw == state->tess_ccw)
       return;
    state->tess_ccw = tess_ccw;
-   if (state->tess_states[state->tess_ccw])
-      state->pctx->bind_tes_state(state->pctx, state->tess_states[state->tess_ccw]);
+   llvmpipe_set_tess_ccw_flip(state->drv_pctx, tess_ccw);
 }
 
 static void handle_set_depth_clamp_enable(struct vk_cmd_queue_entry *cmd,
@@ -4443,7 +4441,7 @@ handle_shaders(struct vk_cmd_queue_entry *cmd, struct rendering_state *state)
    if ((new_stages | null_stages) & LVP_STAGE_MASK_GFX) {
       VkShaderStageFlags all_gfx = VK_SHADER_STAGE_ALL_GRAPHICS | VK_SHADER_STAGE_MESH_BIT_EXT | VK_SHADER_STAGE_TASK_BIT_EXT;
       unbind_graphics_stages(state, null_stages & all_gfx);
-      handle_graphics_stages(state, vkstages & all_gfx, true);
+      handle_graphics_stages(state, vkstages & all_gfx);
       u_foreach_bit(i, new_stages) {
          handle_graphics_pushconsts(state, i, state->shaders[i]);
       }
@@ -4783,7 +4781,7 @@ handle_execute_generated_commands_ext(struct vk_cmd_queue_entry *cmd, struct ren
    struct list_head *list = (void*)p;
 
    struct vk_cmd_queue_entry *exec_cmd = list_first_entry(list, struct vk_cmd_queue_entry, cmd_link);
-   if (exec_cmd)
+   if (exec_cmd && llvmpipe_check_render_cond(llvmpipe_context(state->pctx)))
       lvp_execute_cmd_buffer(list, state, print_cmds);
 }
 
@@ -6055,6 +6053,7 @@ VkResult lvp_execute_cmds(struct lvp_device *device,
    struct rendering_state *state = queue->state;
    memset(state, 0, sizeof(*state));
    state->pctx = queue->ctx;
+   state->drv_pctx = trace_get_possibly_threaded_context(queue->ctx);
    state->device = device;
    state->uploader = queue->uploader;
    state->cso = queue->cso;
@@ -6096,6 +6095,7 @@ VkResult lvp_execute_cmds(struct lvp_device *device,
 
    state->start_vb = -1;
    state->num_vb = 0;
+   llvmpipe_set_tess_ccw_flip(state->drv_pctx, false);
    cso_unbind_context(queue->cso);
    for (unsigned i = 0; i < ARRAY_SIZE(state->so_targets); i++) {
       if (state->so_targets[i]) {

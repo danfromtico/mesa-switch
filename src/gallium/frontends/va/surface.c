@@ -64,42 +64,6 @@ vlVaCreateSurfaces(VADriverContextP ctx, int width, int height, int format,
                               NULL, 0);
 }
 
-static void
-vlVaRemoveDpbSurface(vlVaSurface *surf, VASurfaceID id)
-{
-   assert(surf->ctx->templat.entrypoint == PIPE_VIDEO_ENTRYPOINT_ENCODE);
-
-   switch (u_reduce_video_profile(surf->ctx->templat.profile)) {
-   case PIPE_VIDEO_FORMAT_MPEG4_AVC:
-      for (unsigned i = 0; i < surf->ctx->desc.h264enc.dpb_size; i++) {
-         if (surf->ctx->desc.h264enc.dpb[i].id == id) {
-            memset(&surf->ctx->desc.h264enc.dpb[i], 0, sizeof(surf->ctx->desc.h264enc.dpb[i]));
-            break;
-         }
-      }
-      break;
-   case PIPE_VIDEO_FORMAT_HEVC:
-      for (unsigned i = 0; i < surf->ctx->desc.h265enc.dpb_size; i++) {
-         if (surf->ctx->desc.h265enc.dpb[i].id == id) {
-            memset(&surf->ctx->desc.h265enc.dpb[i], 0, sizeof(surf->ctx->desc.h265enc.dpb[i]));
-            break;
-         }
-      }
-      break;
-   case PIPE_VIDEO_FORMAT_AV1:
-      for (unsigned i = 0; i < surf->ctx->desc.av1enc.dpb_size; i++) {
-         if (surf->ctx->desc.av1enc.dpb[i].id == id) {
-            memset(&surf->ctx->desc.av1enc.dpb[i], 0, sizeof(surf->ctx->desc.av1enc.dpb[i]));
-            break;
-         }
-      }
-      break;
-   default:
-      assert(false);
-      break;
-   }
-}
-
 void
 vlVaDestroySurface(vlVaDriver *drv, vlVaSurface *surf)
 {
@@ -107,16 +71,16 @@ vlVaDestroySurface(vlVaDriver *drv, vlVaSurface *surf)
       surf->buffer->destroy(surf->buffer);
    if (surf->pipe_fence)
       drv->pipe->screen->fence_reference(drv->pipe->screen, &surf->pipe_fence, NULL);
-   if (surf->ctx) {
-      assert(_mesa_set_search(surf->ctx->surfaces, surf));
-      _mesa_set_remove_key(surf->ctx->surfaces, surf);
-      if (surf->fence && surf->ctx->decoder && surf->ctx->decoder->destroy_fence) {
-         surf->ctx->decoder->destroy_fence(surf->ctx->decoder, surf->fence);
-         surf->fence = NULL;
-      }
+   if (surf->fence) {
+      assert(surf->codec && surf->codec->destroy_fence);
+      if (surf->codec && surf->codec->destroy_fence)
+         surf->codec->destroy_fence(surf->codec, surf->fence);
    }
-   if (surf->fence && drv->proc && drv->proc->destroy_fence)
-      drv->proc->destroy_fence(drv->proc, surf->fence);
+   pipe_video_codec_reference(&surf->codec, NULL);
+   if (surf->dpb_id)
+      *surf->dpb_id = 0;
+   if (surf->dpb_buffer)
+      *surf->dpb_buffer = NULL;
    if (surf->coded_buf)
       surf->coded_buf->coded_surf = NULL;
    util_dynarray_fini(&surf->subpics);
@@ -140,8 +104,6 @@ vlVaDestroySurfaces(VADriverContextP ctx, VASurfaceID *surface_list, int num_sur
          mtx_unlock(&drv->mutex);
          return VA_STATUS_ERROR_INVALID_SURFACE;
       }
-      if (surf->ctx && surf->is_dpb)
-         vlVaRemoveDpbSurface(surf, surface_list[i]);
       vlVaDestroySurface(drv, surf);
       handle_table_remove(drv->htab, surface_list[i]);
    }
@@ -154,8 +116,8 @@ static VAStatus
 _vlVaSyncSurface(VADriverContextP ctx, VASurfaceID render_target, uint64_t timeout_ns)
 {
    vlVaDriver *drv;
-   vlVaContext *context;
    vlVaSurface *surf;
+   struct pipe_video_codec *codec;
    struct pipe_fence_handle *fence;
 
    if (!ctx)
@@ -173,10 +135,10 @@ _vlVaSyncSurface(VADriverContextP ctx, VASurfaceID render_target, uint64_t timeo
    }
 
    if (surf->coded_buf) {
-      context = surf->coded_buf->ctx;
+      codec = surf->coded_buf->codec;
       fence = surf->coded_buf->fence;
    } else {
-      context = surf->ctx;
+      codec = surf->codec;
       fence = surf->fence;
    }
 
@@ -195,15 +157,21 @@ _vlVaSyncSurface(VADriverContextP ctx, VASurfaceID render_target, uint64_t timeo
       return VA_STATUS_SUCCESS;
    }
 
-   if (!context || !context->decoder) {
+   if (!codec) {
       mtx_unlock(&drv->mutex);
       return VA_STATUS_ERROR_INVALID_CONTEXT;
    }
 
-   mtx_lock(&context->mutex);
+   struct pipe_video_codec *tmp_codec = NULL;
+   pipe_video_codec_reference(&tmp_codec, codec);
+
+   /* Unlock mutex while waiting */
    mtx_unlock(&drv->mutex);
-   int ret = context->decoder->fence_wait(context->decoder, fence, timeout_ns);
-   mtx_unlock(&context->mutex);
+
+   int ret = tmp_codec->fence_wait(tmp_codec, fence, timeout_ns);
+   mtx_lock(&drv->mutex);
+   pipe_video_codec_reference(&tmp_codec, NULL);
+   mtx_unlock(&drv->mutex);
    return ret ? VA_STATUS_SUCCESS : VA_STATUS_ERROR_TIMEDOUT;
 }
 
@@ -349,6 +317,10 @@ vlVaQuerySurfaceAttributes(VADriverContextP ctx, VAConfigID config_id,
    vlVaAddSurfaceFormat(pscreen, config, PIPE_FORMAT_UYVY, attribs, &i);
    vlVaAddSurfaceFormat(pscreen, config, PIPE_FORMAT_YUYV, attribs, &i);
    vlVaAddSurfaceFormat(pscreen, config, PIPE_FORMAT_Y8_U8_V8_440_UNORM, attribs, &i);
+   vlVaAddSurfaceFormat(pscreen, config, PIPE_FORMAT_NV16, attribs, &i);
+
+   /* VA_RT_FORMAT_YUV422_10 */
+   vlVaAddSurfaceFormat(pscreen, config, PIPE_FORMAT_P210, attribs, &i);
 
    /* VA_RT_FORMAT_YUV444 */
    vlVaAddSurfaceFormat(pscreen, config, PIPE_FORMAT_Y8_U8_V8_444_UNORM, attribs, &i);
@@ -748,9 +720,8 @@ fail:
 
 VAStatus
 vlVaHandleSurfaceAllocate(vlVaDriver *drv, vlVaSurface *surface,
-                          struct pipe_video_buffer *templat,
                           const uint64_t *modifiers,
-                          unsigned int modifiers_count)
+                          unsigned modifiers_count)
 {
    struct pipe_surface *surfaces;
    unsigned i;
@@ -759,11 +730,11 @@ vlVaHandleSurfaceAllocate(vlVaDriver *drv, vlVaSurface *surface,
       if (!drv->pipe->create_video_buffer_with_modifiers)
          return VA_STATUS_ERROR_ATTR_NOT_SUPPORTED;
       surface->buffer =
-         drv->pipe->create_video_buffer_with_modifiers(drv->pipe, templat,
+         drv->pipe->create_video_buffer_with_modifiers(drv->pipe, &surface->templat,
                                                        modifiers,
                                                        modifiers_count);
    } else {
-      surface->buffer = drv->pipe->create_video_buffer(drv->pipe, templat);
+      surface->buffer = drv->pipe->create_video_buffer(drv->pipe, &surface->templat);
    }
    if (!surface->buffer)
       return VA_STATUS_ERROR_ALLOCATION_FAILED;
@@ -805,7 +776,7 @@ vlVaGetSurfaceBuffer(vlVaDriver *drv, vlVaSurface *surface)
       return NULL;
    if (surface->buffer)
       return surface->buffer;
-   vlVaHandleSurfaceAllocate(drv, surface, &surface->templat, NULL, 0);
+   vlVaHandleSurfaceAllocate(drv, surface, NULL, 0);
    return surface->buffer;
 }
 
@@ -835,8 +806,10 @@ vlVaSwitchToProtectedContext(vlVaDriver *drv)
          .profile = PIPE_VIDEO_PROFILE_UNKNOWN,
          .entrypoint = PIPE_VIDEO_ENTRYPOINT_PROCESSING,
       };
-      drv->proc->destroy(drv->proc);
+      pipe_video_codec_reference(&drv->proc, NULL);
       drv->proc = vl_create_proc(drv->pipe, &templat);
+      if (drv->proc)
+         pipe_reference_init(&drv->proc->reference, 1);
    }
 }
 
@@ -852,6 +825,8 @@ rt_format_to_fourcc(uint32_t format)
       return VA_FOURCC_P012;
    case VA_RT_FORMAT_YUV422:
       return VA_FOURCC_YUY2;
+   case VA_RT_FORMAT_YUV422_10:
+      return VA_FOURCC('P','2','1','0');
    case VA_RT_FORMAT_YUV444:
       return VA_FOURCC_444P;
    case VA_RT_FORMAT_YUV400:
@@ -1071,8 +1046,7 @@ vlVaCreateSurfaces2(VADriverContextP ctx, unsigned int format,
             surf->templat.bind = PIPE_BIND_LINEAR | PIPE_BIND_SHARED;
 
          if (modifiers) {
-            vaStatus = vlVaHandleSurfaceAllocate(drv, surf, &surf->templat, modifiers,
-                                                 modifiers_count);
+            vaStatus = vlVaHandleSurfaceAllocate(drv, surf, modifiers, modifiers_count);
             if (vaStatus != VA_STATUS_SUCCESS)
                goto free_surf;
          } /* Delayed allocation from vlVaGetSurfaceBuffer otherwise */
@@ -1164,10 +1138,14 @@ static uint32_t pipe_format_to_drm_format(enum pipe_format format)
       return DRM_FORMAT_XBGR2101010;
    case PIPE_FORMAT_NV12:
       return DRM_FORMAT_NV12;
+   case PIPE_FORMAT_NV16:
+      return DRM_FORMAT_NV16;
    case PIPE_FORMAT_P010:
       return DRM_FORMAT_P010;
    case PIPE_FORMAT_P012:
       return DRM_FORMAT_P012;
+   case PIPE_FORMAT_P210:
+      return DRM_FORMAT_P210;
    case PIPE_FORMAT_YUYV:
    case PIPE_FORMAT_R8G8_R8B8_UNORM:
       return DRM_FORMAT_YUYV;

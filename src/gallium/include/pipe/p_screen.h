@@ -68,6 +68,7 @@ struct util_queue_fence;
 struct pipe_video_buffer;
 struct nir_shader;
 struct nir_shader_compiler_options;
+struct pipe_clientptr_range;
 
 typedef struct pipe_vertex_state *
    (*pipe_create_vertex_state_func)(struct pipe_screen *screen,
@@ -860,6 +861,33 @@ struct pipe_screen {
     */
    uint64_t (*resource_get_address)(struct pipe_screen *screen,
                                     struct pipe_resource *resource);
+
+   /**
+    * Returns a pipe_clientptr_heap object pipe_resources can be created within.
+    */
+   struct pipe_clientptr_heap *(*clientptr_heap_create)(struct pipe_screen *screen);
+
+   /**
+    * Releases a pipe_clientptr_heap object when refcount is 0
+    */
+   void (*clientptr_heap_destroy)(struct pipe_screen *screen,
+                                  struct pipe_clientptr_heap *clientptr_heap);
+
+   /**
+    * Reclaims a client pointer range consumed by transfer_map_clientptr_range
+    *
+    * \param clientptr_heap The heap in which unused ranges are searched.
+    * \param reclaim_all    Whether ranges to which cached backings are mapped
+    *                       should also be reclaimed.
+    * \param range          If a range could be reclaimed, it's address and size
+    *                       are copied here.
+    *
+    * \return whether a range could be reclaimed and put into \param range.
+    */
+   bool (*clientptr_range_reclaim)(struct pipe_screen *screen,
+                                   struct pipe_clientptr_heap *clientptr_heap,
+                                   bool reclaim_all,
+                                   struct pipe_clientptr_range *range);
 
    /**
     * pipe_screen is inherited by driver's screen but a simple cast to convert

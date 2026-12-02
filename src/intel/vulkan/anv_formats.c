@@ -541,7 +541,7 @@ anv_get_format(const struct anv_physical_device *device, VkFormat vk_format)
     * disabled.
     */
    if ((format->flags & ANV_FORMAT_FLAG_NO_CBCWF) &&
-       device->instance->drirc.debug.custom_border_colors_without_format)
+       device->drirc.debug.custom_border_colors_without_format)
       return NULL;
 
    return format;
@@ -838,7 +838,7 @@ static VkFormatFeatureFlags2
 anv_get_color_format_features(const struct anv_physical_device *physical_device,
                               const struct anv_format *anv_format,
                               const VkImageTiling vk_tiling,
-                              VkImageUsageFlags usage,
+                              VkImageUsageFlags2KHR usage,
                               VkImageCreateFlags create_flags,
                               VkImageCompressionFlagsEXT comp_flags,
                               const struct isl_drm_modifier_info *isl_mod_info)
@@ -847,12 +847,12 @@ anv_get_color_format_features(const struct anv_physical_device *physical_device,
    VkFormatFeatureFlags2 flags = 0;
    const VkFormat vk_format = anv_format->vk_format;
    const bool is_sparse = (create_flags &
-                           (VK_IMAGE_CREATE_SPARSE_BINDING_BIT |
-                            VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT |
-                            VK_IMAGE_CREATE_SPARSE_ALIASED_BIT)) != 0;
+                           (VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+                            VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR |
+                            VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR)) != 0;
 
    if (anv_format->flags & ANV_FORMAT_FLAG_CAN_VIDEO &&
-         !(create_flags & VK_IMAGE_CREATE_DISJOINT_BIT)) {
+         !(create_flags & VK_IMAGE_CREATE_2_DISJOINT_BIT_KHR)) {
       flags |= ANV_DEBUG(VIDEO_DECODE) ?
                   VK_FORMAT_FEATURE_2_VIDEO_DECODE_OUTPUT_BIT_KHR |
                   VK_FORMAT_FEATURE_2_VIDEO_DECODE_DPB_BIT_KHR : 0;
@@ -931,7 +931,7 @@ anv_get_color_format_features(const struct anv_physical_device *physical_device,
     */
    if ((anv_format->flags & ANV_FORMAT_FLAG_STORAGE_FORMAT_EMULATED) == 0) {
       if (isl_format_supports_typed_reads(devinfo, base_isl_format) ||
-          (physical_device->instance->drirc.debug.read_without_format_emu &&
+          (physical_device->drirc.debug.read_without_format_emu &&
            isl_is_storage_image_format(devinfo, plane_format.isl_format)))
          flags |= VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT;
       if (isl_format_supports_typed_writes(devinfo, base_isl_format))
@@ -1013,7 +1013,7 @@ anv_get_color_format_features(const struct anv_physical_device *physical_device,
     *
     * Remove disallowed flags if any of the plane can support that feature.
     */
-   if (create_flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT) {
+   if (create_flags & VK_IMAGE_CREATE_2_EXTENDED_USAGE_BIT_KHR) {
       for (uint32_t p = 0; p < anv_format->n_planes; p++) {
          const struct anv_format_plane ycbcr_plane_format =
             anv_get_format_plane(physical_device, vk_format, p, vk_tiling);
@@ -1074,10 +1074,10 @@ anv_get_color_format_features(const struct anv_physical_device *physical_device,
        * bits are set, the media engines do not support disjoint.
        */
       if (anv_format->n_planes > 1 &&
-            !(usage & (VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR |
-                       VK_IMAGE_USAGE_VIDEO_DECODE_DPB_BIT_KHR |
-                       VK_IMAGE_USAGE_VIDEO_ENCODE_SRC_BIT_KHR |
-                       VK_IMAGE_USAGE_VIDEO_ENCODE_DPB_BIT_KHR)))
+            !(usage & (VK_IMAGE_USAGE_2_VIDEO_DECODE_DST_BIT_KHR |
+                       VK_IMAGE_USAGE_2_VIDEO_DECODE_DPB_BIT_KHR |
+                       VK_IMAGE_USAGE_2_VIDEO_ENCODE_SRC_BIT_KHR |
+                       VK_IMAGE_USAGE_2_VIDEO_ENCODE_DPB_BIT_KHR)))
          flags |= VK_FORMAT_FEATURE_2_DISJOINT_BIT;
 
       flags &= ~disallowed_ycbcr_image_features;
@@ -1150,15 +1150,19 @@ anv_get_color_format_features(const struct anv_physical_device *physical_device,
 }
 
 static VkFormatFeatureFlags2
-anv_get_image_format_features2(const struct anv_physical_device *physical_device,
-                               const struct anv_format *anv_format,
-                               VkImageTiling vk_tiling,
-                               VkImageUsageFlags usage,
-                               VkImageCreateFlags create_flags,
-                               VkImageCompressionFlagsEXT comp_flags,
-                               const struct isl_drm_modifier_info *isl_mod_info)
+anv_get_image_format_features(const struct anv_physical_device *physical_device,
+                              const struct anv_format *anv_format,
+                              VkImageTiling vk_tiling,
+                              VkImageUsageFlags2KHR usage,
+                              VkImageCreateFlags create_flags,
+                              VkImageCompressionFlagsEXT comp_flags,
+                              const struct isl_drm_modifier_info *isl_mod_info,
+                              VkFormatFeatureFlags4KHR *out_features_4)
 {
    const struct intel_device_info *devinfo = &physical_device->info;
+
+   /* No available flags in there yet */
+   *out_features_4 = 0;
 
    if (anv_format == NULL ||
        anv_format->planes[0].isl_format == ISL_FORMAT_UNSUPPORTED)
@@ -1198,12 +1202,16 @@ anv_get_image_format_features2(const struct anv_physical_device *physical_device
 }
 
 static VkFormatFeatureFlags2
-get_buffer_format_features2(const struct anv_physical_device *physical_device,
-                            VkFormat vk_format,
-                            const struct anv_format *anv_format)
+get_buffer_format_features(const struct anv_physical_device *physical_device,
+                           VkFormat vk_format,
+                           const struct anv_format *anv_format,
+                           VkFormatFeatureFlags4KHR *out_features_4)
 {
    const struct intel_device_info *devinfo = &physical_device->info;
    VkFormatFeatureFlags2 flags = 0;
+
+   /* No available flags in there yet */
+   *out_features_4 = 0;
 
    if (anv_format == NULL)
       return 0;
@@ -1266,18 +1274,20 @@ get_drm_format_modifier_properties_list(const struct anv_physical_device *physic
                           &list->drmFormatModifierCount);
 
    isl_drm_modifier_info_for_each(isl_mod_info) {
+      VkFormatFeatureFlags4KHR features4;
       VkFormatFeatureFlags2 features2 =
-         anv_get_image_format_features2(physical_device, anv_format,
-                                        VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
-                                        0 /* usage */, 0 /* create_flags */,
-                                        VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                        isl_mod_info);
+         anv_get_image_format_features(physical_device, anv_format,
+                                       VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
+                                       0 /* usage */, 0 /* create_flags */,
+                                       VK_IMAGE_COMPRESSION_DEFAULT_EXT,
+                                       isl_mod_info,
+                                       &features4);
       VkFormatFeatureFlags features = vk_format_features2_to_features(features2);
       if (!features)
          continue;
 
       if (physical_device->info.ver >= 20 &&
-          physical_device->instance->drirc.debug.disable_xe2_ccs_modifiers &&
+          physical_device->drirc.debug.disable_xe2_ccs_modifiers &&
           isl_mod_info->supports_render_compression)
          continue;
 
@@ -1308,13 +1318,15 @@ get_drm_format_modifier_properties_list_2(const struct anv_physical_device *phys
                           &list->drmFormatModifierCount);
 
    isl_drm_modifier_info_for_each(isl_mod_info) {
+      VkFormatFeatureFlags4KHR features4;
       VkFormatFeatureFlags2 features2 =
-         anv_get_image_format_features2(physical_device, anv_format,
-                                        VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
-                                        0 /* usage */, 0 /* create_flags */,
-                                        VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                        isl_mod_info);
-      if (!features2)
+         anv_get_image_format_features(physical_device, anv_format,
+                                       VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
+                                       0 /* usage */, 0 /* create_flags */,
+                                       VK_IMAGE_COMPRESSION_DEFAULT_EXT,
+                                       isl_mod_info,
+                                       &features4);
+      if (!features2 && !features4)
          continue;
 
       const uint32_t planes =
@@ -1343,19 +1355,23 @@ void anv_GetPhysicalDeviceFormatProperties2(
    assert(pFormatProperties->sType == VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2);
 
    VkFormatFeatureFlags2 linear2, optimal2, buffer2;
-   linear2 = anv_get_image_format_features2(physical_device, anv_format,
-                                            VK_IMAGE_TILING_LINEAR,
+   VkFormatFeatureFlags4KHR linear4, optimal4, buffer4;
+   linear2 = anv_get_image_format_features(physical_device, anv_format,
+                                           VK_IMAGE_TILING_LINEAR,
+                                           0 /* usage */,
+                                           0 /* create_flags */,
+                                           VK_IMAGE_COMPRESSION_DEFAULT_EXT,
+                                           NULL,
+                                           &linear4);
+   optimal2 = anv_get_image_format_features(physical_device, anv_format,
+                                            VK_IMAGE_TILING_OPTIMAL,
                                             0 /* usage */,
                                             0 /* create_flags */,
                                             VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                            NULL);
-   optimal2 = anv_get_image_format_features2(physical_device, anv_format,
-                                             VK_IMAGE_TILING_OPTIMAL,
-                                             0 /* usage */,
-                                             0 /* create_flags */,
-                                             VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                             NULL);
-   buffer2 = get_buffer_format_features2(physical_device, vk_format, anv_format);
+                                            NULL,
+                                            &optimal4);
+   buffer2 = get_buffer_format_features(physical_device, vk_format, anv_format,
+                                        &buffer4);
 
    pFormatProperties->formatProperties = (VkFormatProperties) {
       .linearTilingFeatures = vk_format_features2_to_features(linear2),
@@ -1363,17 +1379,17 @@ void anv_GetPhysicalDeviceFormatProperties2(
       .bufferFeatures = vk_format_features2_to_features(buffer2),
    };
 
-   vk_foreach_struct(ext, pFormatProperties->pNext) {
+   vk_foreach_struct(sType, ext, pFormatProperties->pNext) {
       /* Use unsigned since some cases are not in the VkStructureType enum. */
-      switch ((unsigned)ext->sType) {
+      switch ((unsigned)sType) {
       case VK_STRUCTURE_TYPE_DRM_FORMAT_MODIFIER_PROPERTIES_LIST_EXT:
          get_drm_format_modifier_properties_list(physical_device, vk_format,
-                                                 (void *)ext);
+                                                 ext);
          break;
 
       case VK_STRUCTURE_TYPE_DRM_FORMAT_MODIFIER_PROPERTIES_LIST_2_EXT:
          get_drm_format_modifier_properties_list_2(physical_device, vk_format,
-                                                   (void *)ext);
+                                                   ext);
          break;
 
       case VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_3: {
@@ -1386,8 +1402,17 @@ void anv_GetPhysicalDeviceFormatProperties2(
       case VK_STRUCTURE_TYPE_VIDEO_PROFILE_LIST_INFO_KHR:
          /* don't have any thing to use this for yet */
          break;
+
+      case VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_4_KHR: {
+         VkFormatProperties4KHR *props = (VkFormatProperties4KHR *)ext;
+         props->linearTilingFeatures = linear4;
+         props->optimalTilingFeatures = optimal4;
+         props->bufferFeatures = buffer4;
+         break;
+      }
+
       default:
-         vk_debug_ignored_stype(ext->sType);
+         vk_debug_ignored_stype(sType);
          break;
       }
    }
@@ -1396,58 +1421,59 @@ void anv_GetPhysicalDeviceFormatProperties2(
 static bool
 anv_format_supports_usage(
    VkFormatFeatureFlags2 format_feature_flags,
-   VkImageUsageFlags usage_flags)
+   VkFormatFeatureFlags4KHR format_feature_flags4,
+   VkImageUsageFlags2KHR usage_flags)
 {
-   if (usage_flags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR) {
       if (!(format_feature_flags & (VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT |
                                     VK_FORMAT_FEATURE_2_BLIT_SRC_BIT))) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR) {
       if (!(format_feature_flags & (VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
                                     VK_FORMAT_FEATURE_2_BLIT_DST_BIT))) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_SAMPLED_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR) {
       if (!(format_feature_flags & VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT)) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_STORAGE_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR) {
       if (!(format_feature_flags & VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT)) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR) {
       if (!(format_feature_flags & VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT)) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR) {
       if (!(format_feature_flags & VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT)) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_TRANSIENT_ATTACHMENT_BIT_KHR) {
       /* Nothing to check. */
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT) {
+   if (usage_flags & VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR) {
       if (!(format_feature_flags & (VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT |
                                     VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT))) {
          return false;
       }
    }
 
-   if (usage_flags & VK_IMAGE_USAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR) {
+   if (usage_flags & VK_IMAGE_USAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR) {
       if (!(format_feature_flags & VK_FORMAT_FEATURE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR)) {
          return false;
       }
@@ -1544,12 +1570,14 @@ anv_formats_gather_format_features(
    VkImageTiling tiling,
    const struct isl_drm_modifier_info *isl_mod_info,
    const VkImageFormatListCreateInfo *format_list_info,
-   VkImageUsageFlags usage,
-   VkImageCreateFlags create_flags)
+   VkImageUsageFlags2KHR usage,
+   VkImageCreateFlags create_flags,
+   VkFormatFeatureFlags4KHR *out_formats_features4)
 {
    const bool allow_texel_compatible =
-      (create_flags & VK_IMAGE_CREATE_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT) != 0;
+      (create_flags & VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR) != 0;
    VkFormatFeatureFlags2 all_formats_feature_flags = 0;
+   VkFormatFeatureFlags4KHR all_formats_feature_flags4 = 0;
 
    /* We need to check that each of the usage bits are allowed for at least
     * one of the potential formats.
@@ -1571,13 +1599,16 @@ anv_formats_gather_format_features(
             if (anv_formats_are_compatible(physical_device,
                                            format, possible_anv_format,
                                            tiling, allow_texel_compatible)) {
+               VkFormatFeatureFlags4KHR view_format_features4;
                VkFormatFeatureFlags2 view_format_features =
-                  anv_get_image_format_features2(physical_device,
-                                                 possible_anv_format, tiling,
-                                                 usage, create_flags,
-                                                 VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                                 isl_mod_info);
+                  anv_get_image_format_features(physical_device,
+                                                possible_anv_format, tiling,
+                                                usage, create_flags,
+                                                VK_IMAGE_COMPRESSION_DEFAULT_EXT,
+                                                isl_mod_info,
+                                                &view_format_features4);
                all_formats_feature_flags |= view_format_features;
+               all_formats_feature_flags4 |= view_format_features4;
             }
          }
       }
@@ -1591,14 +1622,19 @@ anv_formats_gather_format_features(
 
          const struct anv_format *anv_view_format =
             anv_get_format(physical_device, vk_view_format);
+         VkFormatFeatureFlags4KHR view_format_features4;
          VkFormatFeatureFlags2 view_format_features =
-            anv_get_image_format_features2(physical_device, anv_view_format,
-                                           tiling, usage, create_flags,
-                                           VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                           isl_mod_info);
+            anv_get_image_format_features(physical_device, anv_view_format,
+                                          tiling, usage, create_flags,
+                                          VK_IMAGE_COMPRESSION_DEFAULT_EXT,
+                                          isl_mod_info,
+                                          &view_format_features4);
          all_formats_feature_flags |= view_format_features;
+         all_formats_feature_flags4 |= view_format_features4;
       }
    }
+
+   *out_formats_features4 = all_formats_feature_flags4;
 
    return all_formats_feature_flags;
 }
@@ -1650,6 +1686,7 @@ anv_get_image_format_properties(
    VkImageFormatProperties2 *props)
 {
    VkFormatFeatureFlags2 format_feature_flags;
+   VkFormatFeatureFlags4KHR format_feature_flags4;
    VkExtent3D maxExtent;
    uint32_t maxMipLevels;
    uint32_t maxArraySize;
@@ -1661,74 +1698,89 @@ anv_get_image_format_properties(
    const VkImageFormatListCreateInfo *format_list_info = NULL;
    const VkPhysicalDeviceExternalImageFormatInfo *external_info = NULL;
    const VkImageCompressionControlEXT *comp_info = NULL;
+   const VkImageCreateFlags2CreateInfoKHR *create_flags_2_info = NULL;
+   const VkImageUsageFlags2CreateInfoKHR *usage_flags_2_info = NULL;
    VkExternalImageFormatProperties *external_props = NULL;
    VkSamplerYcbcrConversionImageFormatProperties *ycbcr_props = NULL;
    VkTextureLODGatherFormatPropertiesAMD *texture_lod_gather_props = NULL;
    VkImageCompressionPropertiesEXT *comp_props = NULL;
    VkHostImageCopyDevicePerformanceQueryEXT *host_props = NULL;
    const struct wsi_image_create_info *wsi_info = NULL;
-   const bool is_sparse = info->flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT;
+
+   /* Unsupported format or unsupported image format */
+   if (format == NULL ||
+       format->planes[0].isl_format == ISL_FORMAT_UNSUPPORTED)
+      goto unsupported;
 
    /* Extract input structs */
-   vk_foreach_struct_const(s, info->pNext) {
-      switch ((unsigned)s->sType) {
+   vk_foreach_struct_const(sType, s, info->pNext) {
+      switch ((unsigned)sType) {
       case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_IMAGE_FORMAT_INFO:
-         external_info = (const void *) s;
+         external_info = s;
          break;
       case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_DRM_FORMAT_MODIFIER_INFO_EXT:
-         modifier_info = (const void *)s;
+         modifier_info = s;
          break;
       case VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO:
-         format_list_info = (const void *)s;
+         format_list_info = s;
          break;
       case VK_STRUCTURE_TYPE_IMAGE_STENCIL_USAGE_CREATE_INFO:
          /* Ignore but don't warn */
          break;
       case VK_STRUCTURE_TYPE_WSI_IMAGE_CREATE_INFO_MESA:
-         wsi_info = (const void *)s;
+         wsi_info = s;
          break;
       case VK_STRUCTURE_TYPE_VIDEO_PROFILE_LIST_INFO_KHR:
          /* Ignore but don't warn */
          break;
       case VK_STRUCTURE_TYPE_IMAGE_COMPRESSION_CONTROL_EXT:
-         comp_info = (const void *)s;
+         comp_info = s;
+         break;
+      case VK_STRUCTURE_TYPE_IMAGE_USAGE_FLAGS_2_CREATE_INFO_KHR:
+         usage_flags_2_info = s;
+         break;
+      case VK_STRUCTURE_TYPE_IMAGE_CREATE_FLAGS_2_CREATE_INFO_KHR:
+         create_flags_2_info = s;
          break;
       default:
-         vk_debug_ignored_stype(s->sType);
+         vk_debug_ignored_stype(sType);
          break;
       }
    }
 
    /* Extract output structs */
-   vk_foreach_struct(s, props->pNext) {
-      switch (s->sType) {
+   vk_foreach_struct(sType, s, props->pNext) {
+      switch (sType) {
       case VK_STRUCTURE_TYPE_EXTERNAL_IMAGE_FORMAT_PROPERTIES:
-         external_props = (void *) s;
+         external_props = s;
          break;
       case VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_IMAGE_FORMAT_PROPERTIES:
-         ycbcr_props = (void *) s;
+         ycbcr_props = s;
          break;
       case VK_STRUCTURE_TYPE_TEXTURE_LOD_GATHER_FORMAT_PROPERTIES_AMD:
-         texture_lod_gather_props = (void *) s;
+         texture_lod_gather_props = s;
          break;
       case VK_STRUCTURE_TYPE_IMAGE_COMPRESSION_PROPERTIES_EXT:
-         comp_props = (void *) s;
+         comp_props = s;
          break;
       case VK_STRUCTURE_TYPE_HOST_IMAGE_COPY_DEVICE_PERFORMANCE_QUERY_EXT:
-         host_props = (void *) s;
+         host_props = s;
          break;
       default:
-         vk_debug_ignored_stype(s->sType);
+         vk_debug_ignored_stype(sType);
          break;
       }
    }
 
-   if (format == NULL)
-      goto unsupported;
+   const VkImageCreateFlagBits2KHR flags =
+      create_flags_2_info ? create_flags_2_info->flags : info->flags;
+   const VkImageUsageFlagBits2KHR usage =
+      usage_flags_2_info ? usage_flags_2_info->usage : info->usage;
+   const bool is_sparse = flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR;
 
    /* Would require some annoying tracking or kernel support. */
-   if ((info->flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT) &&
-       (info->usage & VK_IMAGE_USAGE_HOST_TRANSFER_BIT_EXT))
+   if ((flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) &&
+       (usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR))
       goto unsupported;
 
    bool ccs_mod = false;
@@ -1740,7 +1792,7 @@ anv_get_image_format_properties(
       ccs_mod = isl_drm_modifier_has_aux(isl_mod_info->modifier);
 
       /* only allow Y-tiling/Tile4 for video decode. */
-      if (info->usage & VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR) {
+      if (usage & VK_IMAGE_USAGE_2_VIDEO_DECODE_DST_BIT_KHR) {
          if (isl_mod_info->tiling != ISL_TILING_Y0 && isl_mod_info->tiling != ISL_TILING_4)
             goto unsupported;
       }
@@ -1783,7 +1835,7 @@ anv_get_image_format_properties(
    /* If any of the format in VkImageFormatListCreateInfo is completely
     * unsupported, report unsupported.
     */
-   if ((info->flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT) &&
+   if ((flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR) &&
        format_list_info != NULL) {
       for (uint32_t i = 0; i < format_list_info->viewFormatCount; i++) {
          const struct anv_format *view_format =
@@ -1809,22 +1861,24 @@ anv_get_image_format_properties(
     * different usage than the image, so we can't always filter on usage.
     * There is one exception to this below for storage.
     */
-   format_feature_flags = anv_get_image_format_features2(physical_device,
-                                                         format,
-                                                         info->tiling,
-                                                         info->usage,
-                                                         info->flags,
-                                                         comp_info ?
-                                                         comp_info->flags :
-                                                         VK_IMAGE_COMPRESSION_DEFAULT_EXT,
-                                                         isl_mod_info);
+   format_feature_flags = anv_get_image_format_features(physical_device,
+                                                        format,
+                                                        info->tiling,
+                                                        usage,
+                                                        flags,
+                                                        comp_info ?
+                                                        comp_info->flags :
+                                                        VK_IMAGE_COMPRESSION_DEFAULT_EXT,
+                                                        isl_mod_info,
+                                                        &format_feature_flags4);
 
-   if (!anv_format_supports_usage(format_feature_flags, info->usage)) {
+   if (!anv_format_supports_usage(format_feature_flags,
+                                  format_feature_flags4, usage)) {
       /* If image format itself does not support the usage, and we don't allow
        * views formats to support it, then we can't support this usage at all.
        */
-      if (!(info->flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT) ||
-          !(info->flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT))
+      if (!(flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR) ||
+          !(flags & VK_IMAGE_CREATE_2_EXTENDED_USAGE_BIT_KHR))
          goto unsupported;
 
       /* We don't want emulated formats to gain unexpected usage (storage in
@@ -1845,14 +1899,17 @@ anv_get_image_format_properties(
       /* Gather all possible format feature flags for the formats listed in
        * the format list or all the compatible formats.
        */
+      VkFormatFeatureFlags4KHR all_formats_feature_flags4;
       VkFormatFeatureFlags2 all_formats_feature_flags = format_feature_flags |
          anv_formats_gather_format_features(physical_device, format,
                                             info->tiling, isl_mod_info,
                                             format_list_info,
-                                            info->usage,
-                                            info->flags);
+                                            usage, flags,
+                                            &all_formats_feature_flags4);
 
-      if (!anv_format_supports_usage(all_formats_feature_flags, info->usage))
+      if (!anv_format_supports_usage(all_formats_feature_flags,
+                                     all_formats_feature_flags4,
+                                     usage))
          goto unsupported;
    }
 
@@ -1870,8 +1927,8 @@ anv_get_image_format_properties(
       sampleCounts = VK_SAMPLE_COUNT_1_BIT;
 
       if (isl_mod_info->supports_clear_color &&
-          (info->usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) &&
-          (info->flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)) {
+          (usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR) &&
+          (flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR)) {
          /* Format reinterpretation generally won't work correctly with the
           * raw clear color channels.
           */
@@ -1879,7 +1936,7 @@ anv_get_image_format_properties(
       }
 
       if (ccs_mod &&
-          !anv_formats_ccs_e_compatible(physical_device, info->flags, info->format,
+          !anv_formats_ccs_e_compatible(physical_device, flags, info->format,
                                         info->tiling, format_list_info)) {
          goto unsupported;
       }
@@ -1900,14 +1957,14 @@ anv_get_image_format_properties(
        info->type == VK_IMAGE_TYPE_2D &&
        (format_feature_flags & (VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT |
                                 VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT)) &&
-       !(info->flags & VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT) &&
-       !(info->usage & VK_IMAGE_USAGE_STORAGE_BIT) &&
-       !(info->usage & VK_IMAGE_USAGE_HOST_TRANSFER_BIT_EXT) &&
+       !(flags & VK_IMAGE_CREATE_2_CUBE_COMPATIBLE_BIT_KHR) &&
+       !(usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR) &&
+       !(usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR) &&
        isl_format_supports_multisampling(devinfo, format->planes[0].isl_format)) {
       sampleCounts = isl_device_get_sample_counts(&physical_device->isl_dev);
    }
 
-   if (info->usage & VK_IMAGE_USAGE_STORAGE_BIT) {
+   if (usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR) {
       /* Non-power-of-two formats can never be used as storage images.  We
        * only check plane 0 because there are no YCbCr formats with
        * non-power-of-two planes.
@@ -1918,7 +1975,7 @@ anv_get_image_format_properties(
          goto unsupported;
    }
 
-   if (info->flags & VK_IMAGE_CREATE_DISJOINT_BIT) {
+   if (flags & VK_IMAGE_CREATE_2_DISJOINT_BIT_KHR) {
       /* From the Vulkan 1.2.149 spec, VkImageCreateInfo:
        *
        *    If format is a multi-planar format, and if imageCreateFormatFeatures
@@ -1937,8 +1994,7 @@ anv_get_image_format_properties(
        * VK_IMAGE_CREATE_ALIAS_BIT, flags must not contain
        * VK_IMAGE_CREATE_DISJOINT_BIT.
        */
-      if (format->n_planes == 1 &&
-          !(info->flags & VK_IMAGE_CREATE_ALIAS_BIT)) {
+      if (format->n_planes == 1 && !(flags & VK_IMAGE_CREATE_2_ALIAS_BIT_KHR)) {
           goto unsupported;
       }
 
@@ -1951,33 +2007,13 @@ anv_get_image_format_properties(
       }
    }
 
-   if ((info->flags & VK_IMAGE_CREATE_ALIAS_BIT) && !wsi_info) {
-      /* Reject aliasing of images with non-linear DRM format modifiers because:
-       *
-       * 1. For modifiers with compression, we store aux tracking state in
-       *    ANV_IMAGE_MEMORY_BINDING_PRIVATE, which is not aliasable because it's
-       *    not client-bound.
-       *
-       * 2. For tiled modifiers without compression, we may attempt to compress
-       *    them behind the scenes, in which case both the aux tracking state
-       *    and the CCS data are bound to ANV_IMAGE_MEMORY_BINDING_PRIVATE.
-       *
-       * 3. For WSI we should ignore ALIAS_BIT because we have the ability to
-       *    bind the ANV_MEMORY_BINDING_PRIVATE from the other WSI image.
-       */
-      if (info->tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT &&
-          isl_mod_info->modifier != DRM_FORMAT_MOD_LINEAR) {
-         goto unsupported;
-      }
-   }
-
-   if ((info->usage & VK_IMAGE_USAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR) &&
+   if ((usage & VK_IMAGE_USAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR) &&
        !devinfo->has_coarse_pixel_primitive_and_cb)
       goto unsupported;
 
    if (is_sparse) {
       if (anv_sparse_image_check_support(physical_device,
-                                         info->flags,
+                                         flags,
                                          info->tiling,
                                          sampleCounts,
                                          info->type,
@@ -2165,7 +2201,7 @@ anv_get_image_format_properties(
       (info->tiling != VK_IMAGE_TILING_LINEAR || devinfo->ver >= 20) &&
       (vk_format_has_depth(info->format) ||
        isl_format_supports_ccs_d(devinfo, format->planes[0].isl_format) ||
-       anv_formats_ccs_e_compatible(physical_device, info->flags, info->format,
+       anv_formats_ccs_e_compatible(physical_device, flags, info->format,
                                     info->tiling, format_list_info));
 
    if (comp_props) {
@@ -2249,21 +2285,42 @@ void anv_GetPhysicalDeviceSparseImageFormatProperties2(
       return;
    }
 
-   vk_foreach_struct_const(ext, pFormatInfo->pNext)
-      vk_debug_ignored_stype(ext->sType);
+   const VkImageUsageFlags2CreateInfoKHR *usage_flags_2_info = NULL;
+   vk_foreach_struct_const(sType, s, pFormatInfo->pNext) {
+      switch ((unsigned)sType) {
+      case VK_STRUCTURE_TYPE_IMAGE_USAGE_FLAGS_2_CREATE_INFO_KHR:
+         usage_flags_2_info = s;
+         break;
+      default:
+         vk_debug_ignored_stype(sType);
+         break;
+      }
+   }
+
+   const VkImageUsageFlagBits2KHR usage =
+      usage_flags_2_info ? usage_flags_2_info->usage : pFormatInfo->usage;
 
    /* Check if the image is supported at all (regardless of being Sparse). */
+   const VkImageCreateFlags2CreateInfoKHR img_create_flags_2 = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_FLAGS_2_CREATE_INFO_KHR,
+      .flags = VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+               VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR,
+   };
+   const VkImageUsageFlags2CreateInfoKHR img_usage_flags_2 = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_USAGE_FLAGS_2_CREATE_INFO_KHR,
+      .pNext = (void *)&img_create_flags_2,
+      .usage = usage,
+   };
    const VkPhysicalDeviceImageFormatInfo2 img_info = {
       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2,
-      .pNext = NULL,
+      .pNext = (void *)&img_usage_flags_2,
       .format = pFormatInfo->format,
       .type = pFormatInfo->type,
       .tiling = pFormatInfo->tiling,
-      .usage = pFormatInfo->usage,
-      .flags = VK_IMAGE_CREATE_SPARSE_BINDING_BIT |
-               VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT,
    };
-   VkImageFormatProperties2 img_props = {};
+   VkImageFormatProperties2 img_props = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2,
+   };
    if (anv_get_image_format_properties(physical_device,
                                        &img_info, &img_props) != VK_SUCCESS)
       return;
@@ -2287,13 +2344,13 @@ void anv_GetPhysicalDeviceSparseImageFormatProperties2(
       assert(isl_format != ISL_FORMAT_UNSUPPORTED);
 
       VkImageCreateFlags vk_create_flags =
-         VK_IMAGE_CREATE_SPARSE_BINDING_BIT |
-         VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT;
+         VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+         VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR;
 
       isl_surf_usage_flags_t isl_usage =
          anv_image_choose_isl_surf_usage(physical_device,
                                          pFormatInfo->format, NULL,
-                                         vk_create_flags, pFormatInfo->usage,
+                                         vk_create_flags, usage,
                                          0, aspect,
                                          VK_IMAGE_COMPRESSION_DEFAULT_EXT);
 

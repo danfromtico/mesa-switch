@@ -19,6 +19,8 @@ struct GenParseTest : public ::testing::Test {
    void *mem_ctx = ralloc_context(NULL);
    gen_inst *insts = nullptr;
    int num_insts = 0;
+   bool *compacted = nullptr;
+   bool collect_compacted = false;
    gen_error *errors = nullptr;
    int num_errors = 0;
 
@@ -43,11 +45,13 @@ struct GenParseTest : public ::testing::Test {
       params.devinfo = &devinfo;
       params.text = text;
       params.text_size = text_size < 0 ? (int)strlen(text) : text_size;
+      params.collect_compacted = collect_compacted;
       params.mem_ctx = mem_ctx;
 
       const bool ok = gen_parse(&params);
       insts = params.insts;
       num_insts = params.num_insts;
+      compacted = params.compacted;
       errors = params.errors;
       num_errors = params.num_errors;
       return ok;
@@ -61,6 +65,77 @@ struct GenParseTest : public ::testing::Test {
       return std::to_string(errors[0].index) + ": " + errors[0].msg;
    }
 };
+
+TEST_F(GenParseTest, ParsesEmptyAnnotation)
+{
+   set_devinfo("skl");
+
+   ASSERT_TRUE(parse("mov (1) r2 0x0 {}\n")) << first_error();
+
+   ASSERT_EQ(num_insts, 1);
+   EXPECT_EQ(insts[0].opcode, GEN_OP_MOV);
+}
+
+TEST_F(GenParseTest, ParsesCompactedAnnotations)
+{
+   set_devinfo("tgl");
+   collect_compacted = true;
+
+   ASSERT_TRUE(parse(
+      "mov (8) r1:f r2:f\n"
+      "mov (8) r1:f r2:f {Compacted}\n"
+      "label:\n"
+      "// {Compacted}\n"
+      "mov (8) r1:f r2:f { Compacted , AccWrEn }\n"
+      "mov (8) r1:f r2:f {AccWrEn,Compacted,Breakpoint}\n"
+      "mov (8) r1:f r2:f {AccWrEn,Compacted}\n"
+      "mov (8) r1:f r2:f {} // {Compacted}\n")) << first_error();
+
+   ASSERT_EQ(num_insts, 6);
+   ASSERT_NE(compacted, nullptr);
+   EXPECT_FALSE(compacted[0]);
+   EXPECT_TRUE(compacted[1]);
+   EXPECT_TRUE(compacted[2]);
+   EXPECT_TRUE(compacted[3]);
+   EXPECT_TRUE(compacted[4]);
+   EXPECT_FALSE(compacted[5]);
+   EXPECT_TRUE(insts[2].acc_wr_control);
+   EXPECT_TRUE(insts[3].acc_wr_control);
+   EXPECT_TRUE(insts[3].debug_control);
+   EXPECT_TRUE(insts[4].acc_wr_control);
+}
+
+TEST_F(GenParseTest, ParsesCompactedAnnotationWithoutOutput)
+{
+   set_devinfo("tgl");
+
+   ASSERT_TRUE(parse("mov (8) r1:f r2:f {Compacted,AccWrEn}\n")) << first_error();
+
+   ASSERT_EQ(num_insts, 1);
+   EXPECT_EQ(compacted, nullptr);
+   EXPECT_TRUE(insts[0].acc_wr_control);
+}
+
+TEST_F(GenParseTest, CollectsCompactedForEmptyInput)
+{
+   set_devinfo("tgl");
+   collect_compacted = true;
+
+   ASSERT_TRUE(parse("// {Compacted}\n")) << first_error();
+
+   EXPECT_EQ(num_insts, 0);
+   EXPECT_EQ(compacted, nullptr);
+}
+
+TEST_F(GenParseTest, RejectsMalformedCompactedAnnotation)
+{
+   set_devinfo("tgl");
+   collect_compacted = true;
+
+   EXPECT_FALSE(parse("mov (8) r1:f r2:f {Compacted Breakpoint}\n"));
+   EXPECT_NE(first_error().find("expected ',' or '}'"), std::string::npos);
+   EXPECT_EQ(compacted, nullptr);
+}
 
 TEST_F(GenParseTest, ParsesDpasFunctionControl)
 {
@@ -193,6 +268,58 @@ TEST_F(GenParseTest, ParsesExecControlWithoutSpaceAfterLscOpcode)
    EXPECT_EQ(insts[0].exec_size, 1u);
    EXPECT_EQ(insts[0].send.sfid, GEN_SFID_UGM);
    EXPECT_EQ(insts[0].send.desc_imm, 0x2229e500u);
+}
+
+TEST_F(GenParseTest, ParsesBlock2dLoad)
+{
+   set_devinfo("bmg");
+
+   ASSERT_TRUE(parse(
+      "(W) load_block2d.ugm.d16t.a64 (1|M0) r10:4 [r80:1 + (8, -2)]\n"))
+      << first_error();
+
+   ASSERT_EQ(num_insts, 1);
+   EXPECT_EQ(insts[0].opcode, GEN_OP_SEND);
+   EXPECT_EQ(insts[0].send.sfid, GEN_SFID_UGM);
+
+   const gen_lsc_desc desc =
+      gen_lsc_desc_decode(&devinfo, insts[0].send.desc_imm);
+   EXPECT_EQ(desc.op, LSC_OP_LOAD_2D_BLOCK);
+   EXPECT_EQ(desc.data_size, LSC_DATA_SIZE_D16);
+   EXPECT_TRUE(desc.transpose);
+   EXPECT_FALSE(desc.vnni);
+
+   const gen_message_desc msg =
+      gen_message_desc_decode(&devinfo, insts[0].send.desc_imm);
+   EXPECT_EQ(msg.msg_length, 1u);
+   EXPECT_EQ(msg.response_length, 4u);
+
+   const gen_lsc_ex_desc ex_desc = gen_lsc_ex_desc_decode(
+      &devinfo, LSC_OP_LOAD_2D_BLOCK, LSC_ADDR_SURFTYPE_FLAT,
+      insts[0].send.ex_desc_imm, 0);
+   EXPECT_EQ(ex_desc.block2d.x_off, 8);
+   EXPECT_EQ(ex_desc.block2d.y_off, -2);
+}
+
+TEST_F(GenParseTest, RejectsMisalignedBlock2dOffsets)
+{
+   set_devinfo("bmg");
+
+   /* offset * data size must be dword aligned in bytes */
+   EXPECT_FALSE(parse(
+      "(W) load_block2d.ugm.d8.a64 (1|M0) r10:4 [r80:1 + (0, 2)]\n"));
+   EXPECT_FALSE(parse(
+      "(W) load_block2d.ugm.d16.a64 (1|M0) r10:4 [r80:1 + (0, 1)]\n"));
+   EXPECT_FALSE(parse(
+      "(W) load_block2d.ugm.d16.a64 (1|M0) r10:4 [r80:1 + (3, 0)]\n"));
+
+   /* signed 10-bit range */
+   EXPECT_FALSE(parse(
+      "(W) load_block2d.ugm.d32.a64 (1|M0) r10:4 [r80:1 + (512, 0)]\n"));
+
+   /* response length is not derivable from the mnemonic */
+   EXPECT_FALSE(parse(
+      "(W) load_block2d.ugm.d32.a64 (1|M0) r10 [r80:1]\n"));
 }
 
 TEST_F(GenParseTest, ParsesInstructionOptions)
@@ -391,6 +518,27 @@ TEST_F(GenParseTest, ParsesLscSlmSourceSyntax)
    EXPECT_EQ(insts[0].send.sfid, GEN_SFID_SLM);
 }
 
+TEST_F(GenParseTest, ParsesLscStoreWithoutNullDestination)
+{
+   set_devinfo("mtl");
+
+   ASSERT_TRUE(parse("store.slm.d32x4.a32 (16|M0) r8 r10\n"))
+      << first_error();
+
+   ASSERT_EQ(num_insts, 1);
+   EXPECT_EQ(insts[0].dst.file, GEN_ARF);
+   EXPECT_EQ(insts[0].dst.nr, GEN_ARF_NULL);
+   EXPECT_EQ(insts[0].src[0].nr, 8u);
+   EXPECT_EQ(insts[0].src[1].nr, 10u);
+   EXPECT_EQ(insts[0].send.sfid, GEN_SFID_SLM);
+   EXPECT_EQ(insts[0].send.src1_len, 8u);
+
+   const gen_message_desc msg =
+      gen_message_desc_decode(&devinfo, insts[0].send.desc_imm);
+   EXPECT_EQ(msg.msg_length, 2u);
+   EXPECT_EQ(msg.response_length, 0u);
+}
+
 TEST_F(GenParseTest, ParsesLscTypedTgmSourceSyntax)
 {
    set_devinfo("mtl");
@@ -404,7 +552,8 @@ TEST_F(GenParseTest, ParsesLscTypedTgmSourceSyntax)
    EXPECT_FALSE(insts[0].send.ex_desc_is_reg);
 
    const gen_lsc_ex_desc ex_desc = gen_lsc_ex_desc_decode(
-      &devinfo, LSC_ADDR_SURFTYPE_BTI, insts[0].send.ex_desc_imm, 0);
+      &devinfo, LSC_OP_LOAD_CMASK, LSC_ADDR_SURFTYPE_BTI,
+      insts[0].send.ex_desc_imm, 0);
    EXPECT_EQ(ex_desc.bti.index, 3u);
    EXPECT_EQ(ex_desc.bti.base_offset, 0);
 

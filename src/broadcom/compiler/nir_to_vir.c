@@ -426,6 +426,14 @@ emit_tmu_general_atomic_writes(struct v3d_compile *c,
         }
 }
 
+static bool
+scratch_store_needs_redirect(struct v3d_compile *c, nir_intrinsic_instr *instr)
+{
+        return c->s->info.stage == MESA_SHADER_FRAGMENT &&
+               instr->intrinsic == nir_intrinsic_store_scratch &&
+               vir_in_nonuniform_control_flow(c);
+}
+
 /**
  * For any TMU general instruction:
  *
@@ -464,6 +472,36 @@ emit_tmu_general_address_write(struct v3d_compile *c,
                 tmua = vir_reg(QFILE_MAGIC, V3D_QPU_WADDR_TMUA);
         else
                 tmua = vir_reg(QFILE_MAGIC, V3D_QPU_WADDR_TMUAU);
+
+        /* Fragment shader scratch stores are done per-quad so helper
+         * invocations write their scratch too. In non-uniform control flow
+         * the per-quad write can't be conditional, since it would also be
+         * done for the inactive lanes of the quad, so instead we redirect
+         * the inactive lanes to a dummy scratch dword of their own.
+         */
+        if (scratch_store_needs_redirect(c, instr)) {
+                struct qreg addr = base_offset;
+                if (const_offset != 0 || dynamic_src) {
+                        if (const_offset != 0)
+                                addr = vir_ADD(c, addr, vir_uniform_ui(c, const_offset));
+                        if (dynamic_src) {
+                                addr = vir_ADD(c, addr,
+                                               ntq_get_src(c, instr->src[offset_src], 0));
+                        }
+                } else {
+                        addr = vir_MOV(c, addr);
+                }
+                struct qreg dummy =
+                        vir_ADD(c, c->spill_base,
+                                vir_uniform_ui(c, V3D_CHANNELS *
+                                                  c->s->scratch_size));
+                vir_MOV_cond(c, V3D_QPU_COND_IFNA, addr, dummy);
+                struct qinst *tmu = vir_MOV_dest(c, tmua, addr);
+                tmu->uniform =
+                        vir_get_uniform_index(c, QUNIFORM_CONSTANT, config);
+                tmu->ldtmu_count = dest_components;
+                return;
+        }
 
         struct qinst *tmu;
         if (dynamic_src) {
@@ -653,12 +691,23 @@ ntq_emit_tmu_general(struct v3d_compile *c, nir_intrinsic_instr *instr,
 
                         /* Only load per-quad if we can't skip helper
                          * invocations.
+                         *
+                         * Scratch is private to each invocation, so helper
+                         * invocations must also be able to write it, or they
+                         * would read back garbage (see
+                         * emit_tmu_general_address_write for the non-uniform
+                         * control flow case).
                          */
-                        uint32_t perquad =
-                                is_load &&
+                        bool load_perquad =
                                 c->s->info.stage == MESA_SHADER_FRAGMENT &&
+                                is_load &&
                                 nir_intrinsic_has_access(instr) &&
-                                !(nir_intrinsic_access(instr) & ACCESS_SKIP_HELPERS) ?
+                                !(nir_intrinsic_access(instr) & ACCESS_SKIP_HELPERS);
+                        bool store_perquad =
+                                c->s->info.stage == MESA_SHADER_FRAGMENT &&
+                                instr->intrinsic == nir_intrinsic_store_scratch;
+                        uint32_t perquad =
+                                load_perquad || store_perquad ?
                                 GENERAL_TMU_LOOKUP_PER_QUAD :
                                 GENERAL_TMU_LOOKUP_PER_PIXEL;
                         config = 0xffffff00 | tmu_op << 3 | perquad;
@@ -1071,6 +1120,13 @@ emit_fragment_varying(struct v3d_compile *c, nir_variable *var,
                 c->interp[input_idx].vp = vary;
                 c->interp[input_idx].C = vir_MOV(c, c_reg);
                 c->interp[input_idx].mode = var->data.interpolation;
+                /* Only smooth varyings are evaluated at the centroid:
+                 * emit_noperspective_varying() has no centroid variant.
+                 */
+                c->interp[input_idx].centroid =
+                        var->data.centroid &&
+                        (var->data.interpolation == INTERP_MODE_NONE ||
+                         var->data.interpolation == INTERP_MODE_SMOOTH);
         }
 
         /* For gl_PointCoord input or distance along a line, we'll be called
@@ -1389,6 +1445,20 @@ ntq_emit_alu(struct v3d_compile *c, nir_alu_instr *instr)
         }
 
         struct qreg result;
+
+        if (instr->op == nir_op_uadd_with_carry_out ||
+            instr->op == nir_op_usub_with_borrow_out) {
+                if (instr->op == nir_op_uadd_with_carry_out)
+                        result = vir_ADD(c, src[0], src[1]);
+                else
+                        result = vir_SUB(c, src[0], src[1]);
+
+                vir_set_pf(c, c->defs[result.index], V3D_QPU_PF_PUSHC);
+                ntq_store_def(c, &instr->def, 0, result);
+                ntq_store_def(c, &instr->def, 1, ntq_emit_cond_to_int(c, V3D_QPU_COND_IFA));
+                return;
+        }
+
 
         switch (instr->op) {
         case nir_op_mov:
@@ -1792,18 +1862,6 @@ ntq_emit_alu(struct v3d_compile *c, nir_alu_instr *instr)
                 result = vir_MAX(c, src[0], vir_NEG(c, src[0]));
                 break;
 
-        case nir_op_uadd_carry:
-                vir_set_pf(c, vir_ADD_dest(c, vir_nop_reg(), src[0], src[1]),
-                           V3D_QPU_PF_PUSHC);
-                result = ntq_emit_cond_to_int(c, V3D_QPU_COND_IFA);
-                break;
-
-        case nir_op_usub_borrow:
-                vir_set_pf(c, vir_SUB_dest(c, vir_nop_reg(), src[0], src[1]),
-                           V3D_QPU_PF_PUSHC);
-                result = ntq_emit_cond_to_int(c, V3D_QPU_COND_IFA);
-                break;
-
         case nir_op_pack_half_2x16_split:
                 result = vir_VFPACK(c, src[0], src[1]);
                 break;
@@ -2190,6 +2248,17 @@ mem_vectorize_callback(unsigned align_mul, unsigned align_offset,
         if (hole_size > 0 || !nir_num_components_valid(num_components))
                 return false;
 
+        /* Keep robust SSBO stores scalar before robustness lowering, so each
+         * one gets an independent bounds check. Once the lowering runs out of
+         * bounds stores will be dropped and we can safely vectorize any
+         * survivors.
+         */
+        const struct v3d_compile *c = data;
+        if (c->key->robust_storage_access && !c->robust_access_lowered &&
+            low->intrinsic == nir_intrinsic_store_ssbo) {
+                return false;
+        }
+
         /* TMU general access only supports 32-bit vectors */
         if (bit_size > 32)
                 return false;
@@ -2287,7 +2356,7 @@ v3d_optimize_nir(struct v3d_compile *c, struct nir_shader *s)
                 NIR_PASS(progress, s, nir_opt_if, false);
                 if (c && !c->disable_gcm) {
                         bool local_progress = false;
-                        NIR_PASS(local_progress, s, nir_opt_gcm, false, true);
+                        NIR_PASS(local_progress, s, nir_opt_gcm, false);
                         c->gcm_progress |= local_progress;
                         progress |= local_progress;
                 }
@@ -2304,6 +2373,7 @@ v3d_optimize_nir(struct v3d_compile *c, struct nir_shader *s)
                                  nir_var_mem_push_const | nir_var_mem_shared |
                                  nir_var_mem_global,
                         .callback = mem_vectorize_callback,
+                        .cb_data = c,
                         .robust_modes = 0,
                 };
                 bool vectorize_progress = false;
@@ -2672,11 +2742,12 @@ vir_emit_tlb_color_read(struct v3d_compile *c, nir_intrinsic_instr *instr)
         int rt = nir_src_as_uint(instr->src[0]);
         assert(rt < V3D_MAX_DRAW_BUFFERS);
 
-        int sample_index = nir_intrinsic_base(instr) ;
+        int sample_index = nir_intrinsic_base(instr);
         assert(sample_index < V3D_MAX_SAMPLES);
 
         int component = nir_intrinsic_component(instr);
-        assert(component < 4);
+        int load_components = instr->def.num_components;
+        assert(component + load_components <= 4);
 
         /* We need to emit our TLB reads after we have acquired the scoreboard
          * lock, or the GPU will hang. Usually, we do our scoreboard locking on
@@ -2701,8 +2772,9 @@ vir_emit_tlb_color_read(struct v3d_compile *c, nir_intrinsic_instr *instr)
                 &c->color_reads[(rt * V3D_MAX_SAMPLES + sample_index) * 4];
 
         if (color_reads_for_sample[component].file == QFILE_NULL) {
-                nir_variable *var = c->output_color_var[rt];
-                int num_components = glsl_get_vector_elements(var->type);
+                /* Load and cache all components requested by this instruction.
+                 */
+                int num_components = component + load_components;
 
                 const bool swap_rb = c->fs_key->swap_color_rb & (1 << rt);
                 if (swap_rb)
@@ -2777,9 +2849,11 @@ vir_emit_tlb_color_read(struct v3d_compile *c, nir_intrinsic_instr *instr)
                 }
         }
 
-        assert(color_reads_for_sample[component].file != QFILE_NULL);
-        ntq_store_def(c, &instr->def, 0,
-                      vir_MOV(c, color_reads_for_sample[component]));
+        for (int i = 0; i < load_components; i++) {
+                assert(color_reads_for_sample[component + i].file != QFILE_NULL);
+                ntq_store_def(c, &instr->def, i,
+                              vir_MOV(c, color_reads_for_sample[component + i]));
+        }
 }
 
 static bool
@@ -3083,11 +3157,10 @@ ntq_get_barycentric_centroid(struct v3d_compile *c,
                              struct qreg *out_x,
                              struct qreg *out_y)
 {
-        struct qreg sample_mask;
-        if (c->output_sample_mask_index != -1)
-                sample_mask = c->outputs[c->output_sample_mask_index];
-        else
-                sample_mask = vir_MSF(c);
+        /* Use the sample mask the hardware used for interpolation. The
+         * shader may have written gl_SampleMask or discarded since.
+         */
+        struct qreg sample_mask = c->start_msf;
 
         struct qreg i0 = vir_uniform_ui(c, 0);
         struct qreg i1 = vir_uniform_ui(c, 1);
@@ -3146,40 +3219,131 @@ ntq_get_barycentric_centroid(struct v3d_compile *c,
         *out_y = offset_y;
 }
 
+/* Centroid sample position relative to the pixel center, plus the Jacobian
+ * of the centroid-shifted position with respect to the pixel position.
+ * Built once per interpolateAtOffset() and shared by all its components.
+ */
+struct v3d_centroid_jacobian {
+        struct qreg x, y;
+        struct qreg dxx, dxy, dyx, dyy;
+        struct qreg inv_det;
+};
+
+static void
+ntq_get_centroid_jacobian(struct v3d_compile *c,
+                          struct v3d_centroid_jacobian *j)
+{
+        ntq_get_barycentric_centroid(c, &j->x, &j->y);
+
+        struct qreg one = vir_uniform_f(c, 1.0f);
+        struct qreg zero = vir_uniform_f(c, 0.0f);
+        struct qreg dxx = vir_FADD(c, one, vir_FDX(c, j->x));
+        struct qreg dxy = vir_FDX(c, j->y);
+        struct qreg dyx = vir_FDY(c, j->x);
+        struct qreg dyy = vir_FADD(c, one, vir_FDY(c, j->y));
+        struct qreg det =
+                vir_FSUB(c, vir_FMUL(c, dxx, dyy), vir_FMUL(c, dxy, dyx));
+        struct qreg inv_det = vir_RECIP(c, det);
+
+        /* The centroid offsets of neighbouring pixels can cancel the pixel
+         * step, making the Jacobian (nearly) singular. Fall back to the
+         * identity, i.e. the unadjusted derivatives, instead of dividing by
+         * a tiny determinant. The threshold (|det| < 1/16) is a heuristic.
+         */
+        struct qreg det2 = vir_FMUL(c, det, det);
+        struct qreg degenerate =
+                vir_FSUB(c, det2, vir_uniform_f(c, 1.0f / 256.0f));
+        vir_set_pf(c, vir_MOV_dest(c, vir_nop_reg(), degenerate),
+                   V3D_QPU_PF_PUSHN);
+        j->dxx = vir_SEL(c, V3D_QPU_COND_IFA, one, dxx);
+        j->dxy = vir_SEL(c, V3D_QPU_COND_IFA, zero, dxy);
+        j->dyx = vir_SEL(c, V3D_QPU_COND_IFA, zero, dyx);
+        j->dyy = vir_SEL(c, V3D_QPU_COND_IFA, one, dyy);
+        j->inv_det = vir_SEL(c, V3D_QPU_COND_IFA, one, inv_det);
+}
+
+/* The varying values are evaluated at the centroid, so their screen-space
+ * derivatives also contain the change of the centroid position. Undo that
+ * to recover the gradient with respect to the position.
+ */
+static void
+ntq_get_centroid_adjusted_derivatives(struct v3d_compile *c,
+                                      const struct v3d_centroid_jacobian *j,
+                                      struct qreg value,
+                                      struct qreg *dx,
+                                      struct qreg *dy)
+{
+        struct qreg value_dx = vir_FDX(c, value);
+        struct qreg value_dy = vir_FDY(c, value);
+
+        *dx = vir_FMUL(c,
+                       vir_FSUB(c, vir_FMUL(c, j->dyy, value_dx),
+                                   vir_FMUL(c, j->dxy, value_dy)),
+                       j->inv_det);
+        *dy = vir_FMUL(c,
+                       vir_FSUB(c, vir_FMUL(c, j->dxx, value_dy),
+                                   vir_FMUL(c, j->dyx, value_dx)),
+                       j->inv_det);
+}
+
+/* centroid_j is NULL unless the input is a centroid-qualified smooth varying
+ * (see v3d_interp_input.centroid).
+ */
 static struct qreg
 ntq_emit_load_interpolated_input(struct v3d_compile *c,
                                  struct qreg p,
                                  struct qreg C,
                                  struct qreg offset_x,
                                  struct qreg offset_y,
-                                 unsigned mode)
+                                 unsigned mode,
+                                 const struct v3d_centroid_jacobian *centroid_j)
 {
         if (mode == INTERP_MODE_FLAT)
                 return C;
 
-        struct qreg sample_offset_x =
-                vir_FSUB(c, vir_FXCD(c), vir_ITOF(c, vir_XCD(c)));
-        struct qreg sample_offset_y =
-                vir_FSUB(c, vir_FYCD(c), vir_ITOF(c, vir_YCD(c)));
+        struct qreg scaleX, scaleY;
+        struct qreg p_dx, p_dy;
 
-        struct qreg scaleX =
-                vir_FADD(c, vir_FSUB(c, vir_uniform_f(c, 0.5f), sample_offset_x),
-                            offset_x);
-        struct qreg scaleY =
-                vir_FADD(c, vir_FSUB(c, vir_uniform_f(c, 0.5f), sample_offset_y),
-                            offset_y);
+        if (centroid_j) {
+                ntq_get_centroid_adjusted_derivatives(c, centroid_j, p,
+                                                      &p_dx, &p_dy);
+                scaleX = vir_FSUB(c, offset_x, centroid_j->x);
+                scaleY = vir_FSUB(c, offset_y, centroid_j->y);
+        } else {
+                struct qreg sample_offset_x =
+                        vir_FSUB(c, vir_FXCD(c), vir_ITOF(c, vir_XCD(c)));
+                struct qreg sample_offset_y =
+                        vir_FSUB(c, vir_FYCD(c), vir_ITOF(c, vir_YCD(c)));
+                scaleX =
+                        vir_FADD(c, vir_FSUB(c, vir_uniform_f(c, 0.5f),
+                                             sample_offset_x), offset_x);
+                scaleY =
+                        vir_FADD(c, vir_FSUB(c, vir_uniform_f(c, 0.5f),
+                                             sample_offset_y), offset_y);
+                p_dx = vir_FDX(c, p);
+                p_dy = vir_FDY(c, p);
+        }
 
         struct qreg pInterp =
-                vir_FADD(c, p, vir_FADD(c, vir_FMUL(c, vir_FDX(c, p), scaleX),
-                                           vir_FMUL(c, vir_FDY(c, p), scaleY)));
+                vir_FADD(c, p, vir_FADD(c, vir_FMUL(c, p_dx, scaleX),
+                                           vir_FMUL(c, p_dy, scaleY)));
 
         if (mode == INTERP_MODE_NOPERSPECTIVE)
                 return vir_FADD(c, pInterp, C);
 
-        struct qreg w = c->payload_w;
+        struct qreg w = centroid_j ? c->payload_w_centroid : c->payload_w;
+        struct qreg w_dx, w_dy;
+        if (centroid_j) {
+                ntq_get_centroid_adjusted_derivatives(c, centroid_j, w,
+                                                      &w_dx, &w_dy);
+        } else {
+                w_dx = vir_FDX(c, w);
+                w_dy = vir_FDY(c, w);
+        }
+
         struct qreg wInterp =
-                vir_FADD(c, w, vir_FADD(c, vir_FMUL(c, vir_FDX(c, w), scaleX),
-                                           vir_FMUL(c, vir_FDY(c, w), scaleY)));
+                vir_FADD(c, w, vir_FADD(c, vir_FMUL(c, w_dx, scaleX),
+                                           vir_FMUL(c, w_dy, scaleY)));
 
         return vir_FADD(c, vir_FMUL(c, pInterp, wInterp), C);
 }
@@ -4002,19 +4166,31 @@ ntq_emit_intrinsic(struct v3d_compile *c, nir_intrinsic_instr *instr)
         }
 
         case nir_intrinsic_load_interpolated_input: {
+                nir_intrinsic_instr *bary = nir_src_as_intrinsic(instr->src[0]);
+                const bool at_offset =
+                        bary && bary->intrinsic == nir_intrinsic_load_barycentric_at_offset;
+
                 assert(nir_src_is_const(instr->src[1]));
                 const uint32_t offset = nir_src_as_uint(instr->src[1]);
+
+                /* Built lazily, once per intrinsic, and shared by all the
+                 * components. Everything stays in the current block, which
+                 * the derivatives require.
+                 */
+                struct v3d_centroid_jacobian centroid_j;
+                bool centroid_j_valid = false;
 
                 for (int i = 0; i < instr->num_components; i++) {
                         const uint32_t input_idx =
                                 (nir_intrinsic_base(instr) + offset) * 4 +
                                 nir_intrinsic_component(instr) + i;
 
-                        /* If we are not in MSAA or if we are not interpolating
-                         * a user varying, just return the pre-computed
-                         * interpolated input.
+                        /* If we are not in MSAA (and not interpolating at an
+                         * offset), or if we are not interpolating a user
+                         * varying, just return the pre-computed interpolated
+                         * input.
                          */
-                        if (!c->fs_key->msaa ||
+                        if ((!c->fs_key->msaa && !at_offset) ||
                             c->interp[input_idx].vp.file == QFILE_NULL) {
                                 ntq_store_def(c, &instr->def, i,
                                               vir_MOV(c, c->inputs[input_idx]));
@@ -4026,15 +4202,24 @@ ntq_emit_intrinsic(struct v3d_compile *c, nir_intrinsic_instr *instr)
                          */
                         struct qreg p = c->interp[input_idx].vp;
                         struct qreg C = c->interp[input_idx].C;
-                        unsigned interp_mode =  c->interp[input_idx].mode;
+                        unsigned interp_mode = c->interp[input_idx].mode;
 
                         struct qreg offset_x = ntq_get_src(c, instr->src[0], 0);
                         struct qreg offset_y = ntq_get_src(c, instr->src[0], 1);
 
+                        const bool centroid =
+                                c->interp[input_idx].centroid && c->fs_key->msaa;
+                        if (centroid && !centroid_j_valid) {
+                                ntq_get_centroid_jacobian(c, &centroid_j);
+                                centroid_j_valid = true;
+                        }
+
                         struct qreg result =
                               ntq_emit_load_interpolated_input(c, p, C,
                                                                offset_x, offset_y,
-                                                               interp_mode);
+                                                               interp_mode,
+                                                               centroid ?
+                                                               &centroid_j : NULL);
                         ntq_store_def(c, &instr->def, i, result);
                 }
                 break;
@@ -4227,10 +4412,10 @@ ntq_emit_intrinsic(struct v3d_compile *c, nir_intrinsic_instr *instr)
 
 
         /* We only use this if alpha to coverage is enabled when using
-         * software blending.
+         * software blending. In Vulkan, alpha to coverage also applies to
+         * single-sampled rasterization, so this can be used without MSAA.
          */
         case nir_intrinsic_alpha_to_coverage:
-                assert(c->fs_key->msaa);
                 ntq_store_def(c, &instr->def, 0,
                               vir_FTOC(c, ntq_get_src(c, instr->src[0], 0)));
                 break;
@@ -4935,6 +5120,9 @@ nir_to_vir(struct v3d_compile *c)
         if (c->s->scratch_size) {
                 v3d_setup_spill_base(c);
                 c->spill_size += V3D_CHANNELS * c->s->scratch_size;
+                /* Dummy dword for scratch stores from inactive lanes */
+                if (c->s->info.stage == MESA_SHADER_FRAGMENT)
+                        c->spill_size += V3D_CHANNELS * sizeof(uint32_t);
         }
 
         switch (c->s->info.stage) {

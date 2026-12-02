@@ -15,8 +15,8 @@ use thiserror::Error;
 #[sorted]
 #[derive(Error, Debug)]
 pub enum Error {
-    /// An error with the Handle
-    #[error("invalid Mesa handle")]
+    /// An error with the handle
+    #[error("invalid handle")]
     InvalidMagmaHandle,
     /// An input/output error occurred.
     #[error("an input/output error occurred: {0}")]
@@ -44,7 +44,7 @@ pub enum Error {
     WithContext(&'static str),
 }
 
-#[cfg(any(target_os = "android", target_os = "linux"))]
+#[cfg(any(target_os = "android", target_os = "linux", target_vendor = "apple"))]
 impl From<RustixError> for Error {
     fn from(e: RustixError) -> Error {
         Error::RustixError(e)

@@ -627,6 +627,11 @@ st_bind_egl_image(struct gl_context *ctx,
          UNREACHABLE("unexpected emulated format");
          break;
       }
+      assert(texFormat != MESA_FORMAT_NONE);
+
+      /* Stored as the YUV format itself, GL_EXT_YUV_target renders to it. */
+      if (stimg->texture->format == stimg->format)
+         texFormat = st_pipe_format_to_mesa_format(stimg->format);
    } else {
       texFormat = st_pipe_format_to_mesa_format(stimg->format);
 
@@ -641,8 +646,9 @@ st_bind_egl_image(struct gl_context *ctx,
             return;
          }
       }
+
+      assert(texFormat != MESA_FORMAT_NONE || util_format_is_yuv(stimg->format));
    }
-   assert(texFormat != MESA_FORMAT_NONE);
 
 
    /* Minify texture size based on level set on the EGLImage. */
@@ -659,6 +665,14 @@ st_bind_egl_image(struct gl_context *ctx,
       st->screen->resource_changed(st->screen, texImage->pt);
 
    texObj->surface_format = stimg->format;
+
+   /* Cache whether the extra YUV plane-view / lowering setup in
+    * st_get_sampler_views() and st_get_external_sampler_key() must run for
+    * this texture. st_finalize_texture() returns early for surface_based
+    * textures without computing this.
+    */
+   texObj->needs_yuv_plane_views =
+      st_needs_yuv_plane_views(st->screen, stimg->format, texObj->pt);
 
    switch (stimg->yuv_color_space) {
    case __DRI_YUV_COLOR_SPACE_ITU_REC709:

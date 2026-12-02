@@ -26,6 +26,7 @@
 #include "v3dv_cmd_buffer.h"
 #include "v3dv_image.h"
 #include "v3dv_entrypoints.h"
+#include "v3dv_tracepoints.h"
 #include "v3dv_version_dispatch.h"
 #include <xf86drm.h>
 
@@ -33,6 +34,7 @@
 #include "broadcom/common/v3d_submit_util.h"
 #include "util/libsync.h"
 #include "util/perf/cpu_trace.h"
+#include "util/perf/u_trace.h"
 #include "vulkan/vulkan_core.h"
 #include "vk_drm_syncobj.h"
 
@@ -568,17 +570,6 @@ handle_timestamp_query_cpu_job(struct v3dv_queue *queue,
    assert(job->type == V3DV_JOB_TYPE_CPU_TIMESTAMP_QUERY);
    struct v3dv_timestamp_query_cpu_job_info *info = &job->cpu.query_timestamp;
 
-   struct drm_v3d_submit_cpu submit = {0};
-
-   submit.bo_handle_count = 1;
-   submit.bo_handles = (uintptr_t)(void *)&info->pool->timestamp.bo->handle;
-
-   struct drm_v3d_timestamp_query timestamp = {0};
-
-   v3d_submit_ext_set(&timestamp.base, NULL, DRM_V3D_EXT_ID_CPU_TIMESTAMP_QUERY, 0);
-
-   timestamp.count = info->count;
-
    uint32_t *offsets =
       (uint32_t *) malloc(sizeof(uint32_t) * info->count);
    uint32_t *syncs =
@@ -593,9 +584,6 @@ handle_timestamp_query_cpu_job(struct v3dv_queue *queue,
       syncs[i] = vk_sync_as_drm_syncobj(query->timestamp.sync)->syncobj;
    }
 
-   timestamp.offsets = (uintptr_t)(void *)offsets;
-   timestamp.syncs = (uintptr_t)(void *)syncs;
-
    struct v3d_multisync ms = {0};
 
    /* The CPU job should be serialized so it only executes after all previously
@@ -603,18 +591,16 @@ handle_timestamp_query_cpu_job(struct v3dv_queue *queue,
     */
    job->serialize = V3DV_BARRIER_ALL;
 
-   if (!set_multisync(&ms, sync_info, NULL, 0, (void *)&timestamp, queue, job,
+   if (!set_multisync(&ms, sync_info, NULL, 0, NULL, queue, job,
                      V3DV_QUEUE_CPU, V3DV_QUEUE_CPU, V3D_CPU)) {
       free(offsets);
       free(syncs);
       return vk_error(device->instance, VK_ERROR_OUT_OF_HOST_MEMORY);
    }
 
-   submit.flags |= DRM_V3D_SUBMIT_EXTENSION;
-   submit.extensions = (uintptr_t)(void *)&ms.ext;
-
-   int ret = v3d_ioctl(device->pdevice->render_fd,
-			DRM_IOCTL_V3D_SUBMIT_CPU, &submit);
+   int ret = v3d_submit_timestamp_query_ioctl(
+      device->pdevice->render_fd, info->pool->timestamp.bo->handle,
+      offsets, syncs, info->count, &ms.ext.base);
 
    free(offsets);
    free(syncs);
@@ -998,23 +984,62 @@ queue_handle_job(struct v3dv_queue *queue,
       job->needs_bcl_sync = job->type == V3DV_JOB_TYPE_GPU_CL;
    }
 
+   job->queue = queue;
+   struct u_trace *trace = job->cmd_buffer ? &job->cmd_buffer->trace : NULL;
+   VkResult result;
+
    switch (job->type) {
    case V3DV_JOB_TYPE_GPU_CL:
-      return handle_cl_job(queue, job, counter_pass_idx, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_CL;
+      trace_begin_job_cl(trace, job);
+      result = handle_cl_job(queue, job, counter_pass_idx, sync_info);
+      trace_end_job_cl(trace, job, job->id, job->serialize,
+                       job->draw_count, job->tmu_dirty_rcl);
+      return result;
    case V3DV_JOB_TYPE_GPU_TFU:
-      return handle_tfu_job(queue, job, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_TFU;
+      trace_begin_job_tfu(trace, job);
+      result = handle_tfu_job(queue, job, sync_info);
+      trace_end_job_tfu(trace, job, job->id, job->serialize);
+      return result;
    case V3DV_JOB_TYPE_GPU_CSD:
-      return handle_csd_job(queue, job, counter_pass_idx, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_CSD;
+      trace_begin_job_csd(trace, job);
+      result = handle_csd_job(queue, job, counter_pass_idx, sync_info);
+      trace_end_job_csd(trace, job, job->id, job->serialize,
+                        job->csd.submit.cfg[1],   /* wg_x */
+                        job->csd.submit.cfg[2],   /* wg_y */
+                        job->csd.submit.cfg[3]);  /* wg_z */
+      return result;
    case V3DV_JOB_TYPE_CPU_RESET_QUERIES:
-      return handle_reset_query_cpu_job(queue, job, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_CPU;
+      trace_begin_job_cpu_reset_queries(trace, job);
+      result = handle_reset_query_cpu_job(queue, job, sync_info);
+      trace_end_job_cpu_reset_queries(trace, job, job->id, job->serialize);
+      return result;
    case V3DV_JOB_TYPE_CPU_END_QUERY:
+      /* V3DV_JOB_TYPE_END_QUERY doesn't involve any submission to the kernel,
+       * so we don't trace it.
+       */
       return handle_end_query_cpu_job(queue, job, counter_pass_idx);
    case V3DV_JOB_TYPE_CPU_COPY_QUERY_RESULTS:
-      return handle_copy_query_results_cpu_job(queue, job, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_CPU;
+      trace_begin_job_cpu_copy_query_results(trace, job);
+      result = handle_copy_query_results_cpu_job(queue, job, sync_info);
+      trace_end_job_cpu_copy_query_results(trace, job, job->id, job->serialize);
+      return result;
    case V3DV_JOB_TYPE_CPU_CSD_INDIRECT:
-      return handle_csd_indirect_cpu_job(queue, job, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_CPU;
+      trace_begin_job_cpu_csd_indirect(trace, job);
+      result = handle_csd_indirect_cpu_job(queue, job, sync_info);
+      trace_end_job_cpu_csd_indirect(trace, job, job->id, job->serialize);
+      return result;
    case V3DV_JOB_TYPE_CPU_TIMESTAMP_QUERY:
-      return handle_timestamp_query_cpu_job(queue, job, sync_info);
+      job->cmd_buffer->trace_queue_mask |= 1 << V3DV_QUEUE_CPU;
+      trace_begin_job_cpu_timestamp_query(trace, job);
+      result = handle_timestamp_query_cpu_job(queue, job, sync_info);
+      trace_end_job_cpu_timestamp_query(trace, job, job->id, job->serialize);
+      return result;
    default:
       UNREACHABLE("Unhandled job type");
    }
@@ -1058,7 +1083,6 @@ merge_syncobjs(struct v3dv_device *device,
    }
 
    /* Import the final accumulated fence fd back into the destination syncobj */
-   assert(accum_fd != -1);
    if (drmSyncobjImportSyncFile(drm_fd, dst_syncobj, accum_fd) != 0)
       goto ioctl_error;
 
@@ -1090,6 +1114,20 @@ v3dv_queue_driver_submit(struct vk_queue *vk_queue,
    for (int i = 0; i < V3DV_QUEUE_COUNT; i++)
       queue->last_job_syncs.first[i] = true;
 
+   /* Reset every cmd_buffer's trace up front. Trace events for a job may
+    * be recorded against a different cmd_buffer than the one currently
+    * being walked below (see the suspend/resume handling), so all traces
+    * must be ready to receive events before any job is submitted.
+    */
+   for (uint32_t i = 0; i < submit->command_buffer_count; i++) {
+      struct v3dv_cmd_buffer *cmd_buffer =
+         container_of(submit->command_buffers[i], struct v3dv_cmd_buffer, vk);
+
+      u_trace_fini(&cmd_buffer->trace);
+      u_trace_init(&cmd_buffer->trace, &queue->device->utrace.utrace_ctx);
+
+      cmd_buffer->trace_queue_mask = 0;
+   }
    struct v3dv_barrier_state pending_barrier = { 0 };
    struct v3dv_job *first_suspend_job = NULL;
    struct v3dv_job *current_suspend_job = NULL;
@@ -1097,6 +1135,8 @@ v3dv_queue_driver_submit(struct vk_queue *vk_queue,
    for (uint32_t i = 0; i < submit->command_buffer_count; i++) {
       struct v3dv_cmd_buffer *cmd_buffer =
          container_of(submit->command_buffers[i], struct v3dv_cmd_buffer, vk);
+      cmd_buffer->trace_marker_job.queue = queue;
+      trace_begin_cmdbuf(&cmd_buffer->trace, &cmd_buffer->trace_marker_job);
       list_for_each_entry_safe(struct v3dv_job, job,
                                &cmd_buffer->jobs, list_link) {
          if (job->suspending) {
@@ -1139,6 +1179,9 @@ v3dv_queue_driver_submit(struct vk_queue *vk_queue,
          }
       }
 
+      trace_end_cmdbuf(&cmd_buffer->trace, &cmd_buffer->trace_marker_job,
+                       cmd_buffer->usage_flags);
+
       /* If the command buffer ends with a barrier, save the pending barrier
        * state so we can apply it on the next command buffer.
        */
@@ -1147,6 +1190,22 @@ v3dv_queue_driver_submit(struct vk_queue *vk_queue,
 
    assert(!first_suspend_job);
    assert(!current_suspend_job);
+
+   /* Now that every chain is fully resolved, regardless of which cmd_buffer(s)
+    * it spanned, it is safe to flush all traces.
+    */
+   for (uint32_t i = 0; i < submit->command_buffer_count; i++) {
+      struct v3dv_cmd_buffer *cmd_buffer =
+         container_of(submit->command_buffers[i], struct v3dv_cmd_buffer, vk);
+      mtx_lock(&queue->device->utrace.process_mutex);
+      u_trace_flush(&cmd_buffer->trace, queue->device,
+                    queue->device->vk.current_frame, false);
+      mtx_unlock(&queue->device->utrace.process_mutex);
+   }
+
+   mtx_lock(&queue->device->utrace.process_mutex);
+   u_trace_context_process(&queue->device->utrace.utrace_ctx, false /* eof */);
+   mtx_unlock(&queue->device->utrace.process_mutex);
 
    /* Handle signaling now */
    if (submit->signal_count > 0) {

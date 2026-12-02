@@ -9,7 +9,7 @@
 #include <sys/resource.h>
 #endif
 
-#include "venus-protocol/vn_protocol_driver_transport.h"
+#include "vn_protocol_driver_transport.h"
 
 #include "vn_cs.h"
 #include "vn_instance.h"
@@ -134,11 +134,11 @@ vn_ring_write_buffer(struct vn_ring *ring, const void *data, uint32_t size)
 
    const uint32_t offset = ring->cur & ring->buffer_mask;
    if (offset + size <= ring->buffer_size) {
-      memcpy(ring->shared.buffer + offset, data, size);
+      memcpy((char *)ring->shared.buffer + offset, data, size);
    } else {
       const uint32_t s = ring->buffer_size - offset;
-      memcpy(ring->shared.buffer + offset, data, s);
-      memcpy(ring->shared.buffer, data + s, size - s);
+      memcpy((char *)ring->shared.buffer + offset, data, s);
+      memcpy(ring->shared.buffer, (const char *)data + s, size - s);
    }
 
    ring->cur += size;
@@ -316,11 +316,11 @@ vn_ring_create(struct vn_instance *instance,
    ring->buffer_size = layout->buffer_size;
    ring->buffer_mask = ring->buffer_size - 1;
 
-   ring->shared.head = shared + layout->head_offset;
-   ring->shared.tail = shared + layout->tail_offset;
-   ring->shared.status = shared + layout->status_offset;
-   ring->shared.buffer = shared + layout->buffer_offset;
-   ring->shared.extra = shared + layout->extra_offset;
+   ring->shared.head = (void *)((char *)shared + layout->head_offset);
+   ring->shared.tail = (void *)((char *)shared + layout->tail_offset);
+   ring->shared.status = (void *)((char *)shared + layout->status_offset);
+   ring->shared.buffer = (char *)shared + layout->buffer_offset;
+   ring->shared.extra = (char *)shared + layout->extra_offset;
 
    mtx_init(&ring->mutex, mtx_plain);
 
@@ -599,6 +599,9 @@ vn_ring_submission_can_direct(const struct vn_ring *ring,
    return vn_cs_encoder_get_len(cs) <= ring->direct_size;
 }
 
+static void
+vn_ring_roundtrip_locked(struct vn_ring *ring);
+
 static struct vn_cs_encoder *
 vn_ring_cs_upload_locked(struct vn_ring *ring, const struct vn_cs_encoder *cs)
 {
@@ -619,7 +622,7 @@ vn_ring_cs_upload_locked(struct vn_ring *ring, const struct vn_cs_encoder *cs)
    vn_cs_encoder_commit(upload);
 
    if (vn_cs_encoder_needs_roundtrip(upload))
-      vn_ring_roundtrip(ring);
+      vn_ring_roundtrip_locked(ring);
 
    return upload;
 }
@@ -662,6 +665,21 @@ vn_ring_submit_locked(struct vn_ring *ring,
       *ring_seqno = seqno;
 
    return VK_SUCCESS;
+}
+
+static void
+vn_ring_roundtrip_locked(struct vn_ring *ring)
+{
+   uint64_t roundtrip_seqno;
+   if (vn_ring_submit_roundtrip(ring, &roundtrip_seqno) != VK_SUCCESS)
+      return;
+
+   uint32_t local_data[8];
+   struct vn_cs_encoder local_enc =
+      VN_CS_ENCODER_INITIALIZER_LOCAL(local_data, sizeof(local_data));
+   vn_encode_vkWaitVirtqueueSeqnoMESA(&local_enc, 0, roundtrip_seqno);
+   vn_cs_encoder_commit(&local_enc);
+   vn_ring_submit_locked(ring, &local_enc, NULL, NULL);
 }
 
 VkResult
@@ -728,7 +746,8 @@ vn_ring_submit_command(struct vn_ring *ring,
 
    if (submit->reply_size) {
       if (likely(submit->ring_seqno_valid)) {
-         void *reply_ptr = submit->reply_shmem->mmap_ptr + reply_offset;
+         void *reply_ptr =
+            (char *)submit->reply_shmem->mmap_ptr + reply_offset;
          submit->reply =
             VN_CS_DECODER_INITIALIZER(reply_ptr, submit->reply_size);
          vn_ring_wait_seqno(ring, submit->ring_seqno);

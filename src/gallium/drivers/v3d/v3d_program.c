@@ -458,6 +458,23 @@ struct v3d_cache_key {
         unsigned char blake3[BLAKE3_KEY_LEN];
 };
 
+/* Shaders are suballocated from the state uploader, so one can end exactly
+ * at the end of the upload buffer: leave room for the QPU prefetch.
+ */
+void
+v3d_upload_shader_code(struct v3d_context *v3d,
+                       struct v3d_compiled_shader *shader,
+                       const uint64_t *qpu_insts, uint32_t qpu_size)
+{
+        void *map = NULL;
+
+        u_upload_alloc_ref(v3d->state_uploader, 0,
+                           qpu_size + V3D_QPU_PREFETCH_PAD, 8,
+                           &shader->offset, &shader->resource, &map);
+        if (map)
+                memcpy(map, qpu_insts, qpu_size);
+}
+
 struct v3d_compiled_shader *
 v3d_get_compiled_shader(struct v3d_context *v3d,
                         struct v3d_key *key,
@@ -504,8 +521,8 @@ v3d_get_compiled_shader(struct v3d_context *v3d,
                 ralloc_steal(shader, shader->prog_data.base);
 
                 if (shader->qpu_size) {
-                        u_upload_data_ref(v3d->state_uploader, 0, shader->qpu_size, 8,
-                                      qpu_insts, &shader->offset, &shader->resource);
+                        v3d_upload_shader_code(v3d, shader, qpu_insts,
+                                               shader->qpu_size);
                 }
 
 #ifdef ENABLE_SHADER_CACHE
@@ -578,8 +595,41 @@ v3d_setup_shared_key(struct v3d_context *v3d, struct v3d_key *key,
         key->robust_storage_access = v3d->robust_buffer;
 }
 
+/* Returns the polygon mode the primitive will be rasterized with.
+ *
+ * The hardware only supports a single polygon mode for both faces, and
+ * v3dX(emit_state) uses the front one unless front faces are culled, so do
+ * the same here.
+ */
+static unsigned
+v3d_polygon_mode(struct v3d_context *v3d, uint8_t prim_mode)
+{
+        if (u_reduced_prim(prim_mode) != MESA_PRIM_TRIANGLES)
+                return PIPE_POLYGON_MODE_FILL;
+
+        const struct pipe_rasterizer_state *rast = &v3d->rasterizer->base;
+
+        return (rast->cull_face & PIPE_FACE_FRONT) ? rast->fill_back
+                                                   : rast->fill_front;
+}
+
+static bool
+v3d_rasterizes_points(struct v3d_context *v3d, uint8_t prim_mode)
+{
+        return prim_mode == MESA_PRIM_POINTS ||
+               v3d_polygon_mode(v3d, prim_mode) == PIPE_POLYGON_MODE_POINT;
+}
+
+static bool
+v3d_rasterizes_lines(struct v3d_context *v3d, uint8_t prim_mode)
+{
+        return (prim_mode >= MESA_PRIM_LINES &&
+                prim_mode <= MESA_PRIM_LINE_STRIP) ||
+               v3d_polygon_mode(v3d, prim_mode) == PIPE_POLYGON_MODE_LINE;
+}
+
 static void
-v3d_update_compiled_fs(struct v3d_context *v3d, uint8_t prim_mode)
+v3d_update_compiled_fs(struct v3d_context *v3d, enum mesa_prim prim_mode)
 {
         struct v3d_job *job = v3d->job;
         struct v3d_fs_key local_key;
@@ -601,9 +651,8 @@ v3d_update_compiled_fs(struct v3d_context *v3d, uint8_t prim_mode)
         memset(key, 0, sizeof(*key));
         v3d_setup_shared_key(v3d, &key->base, &v3d->tex[MESA_SHADER_FRAGMENT]);
         key->ucp_enables = v3d->rasterizer->base.clip_plane_enable;
-        key->is_points = (prim_mode == MESA_PRIM_POINTS);
-        key->is_lines = (prim_mode >= MESA_PRIM_LINES &&
-                         prim_mode <= MESA_PRIM_LINE_STRIP);
+        key->is_points = v3d_rasterizes_points(v3d, prim_mode);
+        key->is_lines = v3d_rasterizes_lines(v3d, prim_mode);
         key->line_smoothing = (key->is_lines &&
                                v3d_line_smoothing_enabled(v3d));
         key->has_gs = v3d->prog.bind_gs != NULL;
@@ -752,7 +801,7 @@ v3d_update_compiled_fs(struct v3d_context *v3d, uint8_t prim_mode)
 }
 
 static void
-v3d_update_compiled_gs(struct v3d_context *v3d, uint8_t prim_mode)
+v3d_update_compiled_gs(struct v3d_context *v3d, enum mesa_prim prim_mode)
 {
         struct v3d_gs_key local_key;
         struct v3d_gs_key *key = &local_key;
@@ -828,7 +877,7 @@ v3d_update_compiled_gs(struct v3d_context *v3d, uint8_t prim_mode)
 }
 
 static void
-v3d_update_compiled_vs(struct v3d_context *v3d, uint8_t prim_mode)
+v3d_update_compiled_vs(struct v3d_context *v3d, enum mesa_prim prim_mode)
 {
         struct v3d_vs_key local_key;
         struct v3d_vs_key *key = &local_key;
@@ -938,7 +987,7 @@ v3d_update_compiled_vs(struct v3d_context *v3d, uint8_t prim_mode)
 }
 
 void
-v3d_update_compiled_shaders(struct v3d_context *v3d, uint8_t prim_mode)
+v3d_update_compiled_shaders(struct v3d_context *v3d, enum mesa_prim prim_mode)
 {
         v3d_update_compiled_fs(v3d, prim_mode);
         v3d_update_compiled_gs(v3d, prim_mode);

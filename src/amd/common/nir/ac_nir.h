@@ -227,12 +227,14 @@ typedef struct {
    bool has_gs_primitives_query;
    bool force_vrs;
    bool compact_primitives;
+   bool skip_face_culling;
    /* Skip culling dependent on the viewport state, which is frustum culling and small prim
     * culling. Set this when the shader writes the viewport index.
     */
    bool skip_viewport_state_culling;
    /* Use the point-triangle intersection to cull small triangles. */
    bool use_point_tri_intersection;
+   bool rasterizer_discard; /* export 0 primitives and vertices */
 
    /* VS */
    unsigned num_vertices_per_primitive;
@@ -335,10 +337,11 @@ typedef struct {
 
    /* Outputs. */
    bool clamp_color;                /* GL only */
-   bool alpha_test_alpha_to_one;    /* GL only, this only affects alpha test */
+   bool alpha_to_one;               /* kill mrt0.alpha if it has no other use, force 1 for alpha test */
    enum compare_func alpha_func;    /* GL only */
    bool keep_alpha_for_mrtz;        /* this prevents killing alpha based on spi_shader_col_format_hint */
-   unsigned spi_shader_col_format_hint; /* this only shrinks and eliminates output stores */
+   uint32_t color_mask;             /* this shrinks/eliminates output stores */
+   uint8_t color_no_signed_zero;    /* whether it matters if color values are -0.0 or +0.0 */
    bool kill_z;
    bool kill_stencil;
    bool kill_samplemask;
@@ -519,6 +522,9 @@ ac_nir_assign_fs_input_locations(nir_shader *nir);
 
 bool
 ac_nir_fixup_smem_loads_null_prt(nir_shader *shader, uint8_t address_prt_wa_control_bit);
+
+bool
+ac_nir_lower_fs_input_loads(nir_shader *nir, const struct ac_shader_args *args);
 
 #ifdef __cplusplus
 }

@@ -71,7 +71,7 @@ radv_probe_video_encode(struct radv_physical_device *pdev)
 
    pdev->video_encode_enabled = false;
 
-   if (instance->debug_flags & RADV_DEBUG_NO_VIDEO)
+   if (RADV_DEBUG(instance, NO_VIDEO))
       return;
 
    /* WRITE_MEMORY is needed for SetEvent and is required to pass CTS */
@@ -649,8 +649,8 @@ radv_enc_slice_control(struct radv_cmd_buffer *cmd_buffer, const struct VkVideoE
    }
 
    RADEON_ENC_BEGIN(pdev->vcn_enc_cmds.slice_control_h264);
-   RADEON_ENC_CS(slice_control_mode);                        // slice control mode
-   RADEON_ENC_CS(num_mbs_in_slice);                          // num mbs per slice
+   RADEON_ENC_CS(slice_control_mode); // slice control mode
+   RADEON_ENC_CS(num_mbs_in_slice);   // num mbs per slice
    RADEON_ENC_END();
 }
 
@@ -1817,9 +1817,8 @@ radv_enc_ctx2(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInfoKHR *in
       RADEON_ENC_CS(0);
       RADEON_ENC_CS(0);
       RADEON_ENC_CS(0);
-      RADEON_ENC_CS(pdev->info.gfx_level >= GFX12 ?
-                    RENCODE_REC_SWIZZLE_MODE_256B_D_GFX12 :
-                    RENCODE_REC_SWIZZLE_MODE_256B_D);
+      RADEON_ENC_CS(pdev->info.gfx_level >= GFX12 ? RENCODE_REC_SWIZZLE_MODE_256B_D_GFX12
+                                                  : RENCODE_REC_SWIZZLE_MODE_256B_D);
       RADEON_ENC_CS(fcb_va >> 32);
       RADEON_ENC_CS(fcb_va & 0xffffffff);
       RADEON_ENC_CS(RENCODE_MAX_METADATA_BUFFER_SIZE_PER_FRAME); // colloc/cdf offset
@@ -1869,8 +1868,8 @@ radv_enc_feedback(struct radv_cmd_buffer *cmd_buffer, uint64_t feedback_query_va
    RADEON_ENC_CS(RENCODE_FEEDBACK_BUFFER_MODE_LINEAR);
    RADEON_ENC_CS(feedback_query_va >> 32);
    RADEON_ENC_CS(feedback_query_va & 0xffffffff);
-   RADEON_ENC_CS(16); // buffer_size
-   RADEON_ENC_CS(40); // data_size
+   RADEON_ENC_CS(16);                                                  // buffer_size
+   RADEON_ENC_CS(RADV_ENC_FEEDBACK_PARTITION_SIZE * sizeof(uint32_t)); // data_size
    RADEON_ENC_END();
 }
 
@@ -1945,7 +1944,8 @@ radv_enc_qp_map_input(struct radv_cmd_buffer *cmd_buffer, const struct VkVideoEn
    if (!(enc_info->flags & VK_VIDEO_ENCODE_WITH_QUANTIZATION_DELTA_MAP_BIT_KHR) || !qp_map)
       return;
 
-   const uint64_t va_in = qp_map->bindings[0].addr;
+   const uint64_t va_in = qp_map->bindings[0].addr + qp_map->planes[0].surface.u.gfx9.surf_offset +
+                          qp_map_view->vk.base_array_layer * qp_map->planes[0].surface.u.gfx9.surf_slice_size;
    radv_cs_add_buffer(device->ws, cs->b, qp_map->bindings[0].bo);
 
    const uint64_t va_out =
@@ -2002,14 +2002,23 @@ radv_enc_qp_map(struct radv_cmd_buffer *cmd_buffer, const struct VkVideoEncodeIn
          const uint32_t qp_map_type =
             rc_method == RENCODE_RATE_CONTROL_METHOD_NONE ? RENCODE_QP_MAP_TYPE_DELTA : RENCODE_QP_MAP_TYPE_MAP_PA;
          radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, qp_map->bindings[0].bo);
-         const uint64_t va = qp_map->bindings[0].addr;
+         const uint64_t va = qp_map->bindings[0].addr + qp_map->planes[0].surface.u.gfx9.surf_offset +
+                             qp_map_view->vk.base_array_layer * qp_map->planes[0].surface.u.gfx9.surf_slice_size;
          RADEON_ENC_CS(qp_map_type);
          RADEON_ENC_CS(va >> 32);
          RADEON_ENC_CS(va & 0xffffffff);
          RADEON_ENC_CS(qp_map->planes[0].surface.u.gfx9.surf_pitch);
       }
    } else {
-      RADEON_ENC_CS(RENCODE_QP_MAP_TYPE_NONE);
+      uint32_t qp_map_type = RENCODE_QP_MAP_TYPE_NONE;
+
+      /* Enable cu_qp_delta on old FW */
+      if (cmd_buffer->video.vid->vk.op == VK_VIDEO_CODEC_OPERATION_ENCODE_H265_BIT_KHR &&
+          !pdev->info.video_caps.enc[AC_VIDEO_CODEC_HEVC].hevc.cu_qp_delta &&
+          radv_enc_rate_control_method(cmd_buffer->video.enc.rate_control_mode) == RENCODE_RATE_CONTROL_METHOD_NONE)
+         qp_map_type = RENCODE_QP_MAP_TYPE_DELTA;
+
+      RADEON_ENC_CS(qp_map_type);
       RADEON_ENC_CS(0);
       RADEON_ENC_CS(0);
       RADEON_ENC_CS(0);
@@ -2101,7 +2110,7 @@ radv_enc_params(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInfoKHR *
                       array_idx * src_img->planes[0].surface.u.gfx9.surf_slice_size;
    uint64_t chroma_va = src_img->plane_count > 1 ? (va + src_img->planes[1].surface.u.gfx9.surf_offset +
                                                     array_idx * src_img->planes[1].surface.u.gfx9.surf_slice_size)
-                                                  : 0;
+                                                 : 0;
    uint32_t pic_type;
    unsigned int slot_idx = 0xffffffff;
    unsigned int max_layers = cmd_buffer->video.enc.rate_control_num_layers;
@@ -2157,9 +2166,9 @@ radv_enc_params(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInfoKHR *
    RADEON_ENC_CS(luma_va & 0xffffffff);
    RADEON_ENC_CS(chroma_va >> 32);
    RADEON_ENC_CS(chroma_va & 0xffffffff);
-   RADEON_ENC_CS(src_img->planes[0].surface.u.gfx9.surf_pitch);   // luma pitch
+   RADEON_ENC_CS(src_img->planes[0].surface.u.gfx9.surf_pitch);                                // luma pitch
    RADEON_ENC_CS(src_img->plane_count > 1 ? src_img->planes[1].surface.u.gfx9.surf_pitch : 0); // chroma pitch
-   RADEON_ENC_CS(src_img->planes[0].surface.u.gfx9.swizzle_mode); // swizzle mode
+   RADEON_ENC_CS(src_img->planes[0].surface.u.gfx9.swizzle_mode);                              // swizzle mode
 
    if (pdev->enc_hw_ver < RADV_VIDEO_ENC_HW_5)
       RADEON_ENC_CS(slot_idx); // ref0_idx
@@ -2272,9 +2281,9 @@ radv_enc_params_h264(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInfo
       RADEON_ENC_CS(slot_idx_0[0]); // ref_list0[0]
       RADEON_ENC_CS(slot_idx_0[1]); // ref_list0[1]
       for (int i = 2; i < RENCODE_H264_MAX_REFERENCE_LIST_SIZE; i++)
-         RADEON_ENC_CS(0);                             // ref_list0[i]
-      RADEON_ENC_CS(num_active_l0_refs);               // num_active_references_l0
-      RADEON_ENC_CS(slot_idx_1);                       // ref_list1[0]
+         RADEON_ENC_CS(0);               // ref_list0[i]
+      RADEON_ENC_CS(num_active_l0_refs); // num_active_references_l0
+      RADEON_ENC_CS(slot_idx_1);         // ref_list1[0]
       for (int i = 1; i < RENCODE_H264_MAX_REFERENCE_LIST_SIZE; i++)
          RADEON_ENC_CS(0);
       RADEON_ENC_CS(slot_idx_1 != 0xffffffff ? 1 : 0); // num_active_references_l1
@@ -2478,13 +2487,13 @@ radv_enc_input_format(struct radv_cmd_buffer *cmd_buffer)
       color_volume = radv_get_encode_color_volume(vid->vk.rgb_conv.rgb_model);
 
    RADEON_ENC_BEGIN(pdev->vcn_enc_cmds.input_format);
-   RADEON_ENC_CS(color_volume);               // input color volume
-   RADEON_ENC_CS(color_space);                // input color space
-   RADEON_ENC_CS(0);                          // input color range (ignored)
-   RADEON_ENC_CS(chroma_subsampling);         // input chroma subsampling
-   RADEON_ENC_CS(0);                          // input chroma location (ignored for RGB)
-   RADEON_ENC_CS(color_bit_depth);            // input color bit depth
-   RADEON_ENC_CS(color_packing_format);       // input color packing format
+   RADEON_ENC_CS(color_volume);         // input color volume
+   RADEON_ENC_CS(color_space);          // input color space
+   RADEON_ENC_CS(0);                    // input color range (ignored)
+   RADEON_ENC_CS(chroma_subsampling);   // input chroma subsampling
+   RADEON_ENC_CS(0);                    // input chroma location (ignored for RGB)
+   RADEON_ENC_CS(color_bit_depth);      // input color bit depth
+   RADEON_ENC_CS(color_packing_format); // input color packing format
    RADEON_ENC_END();
 }
 
@@ -2988,7 +2997,7 @@ radv_vcn_encode_video(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInf
    const struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_enc_state *enc = &cmd_buffer->video.enc;
    struct radv_cmd_stream *cs = cmd_buffer->cs;
-   uint64_t feedback_query_va;
+   uint64_t feedback_query_va, encode_stats_va;
    switch (vid->vk.op) {
    case VK_VIDEO_CODEC_OPERATION_ENCODE_H264_BIT_KHR:
    case VK_VIDEO_CODEC_OPERATION_ENCODE_H265_BIT_KHR:
@@ -3018,11 +3027,18 @@ radv_vcn_encode_video(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInf
 
          feedback_query_va = radv_buffer_get_va(pool->bo);
          feedback_query_va += pool->stride * inline_queries->firstQuery;
+         cmd_buffer->video.status_offset = pool->encode_feedback.status_offset;
+         cmd_buffer->video.statistics_offset = pool->encode_feedback.statistics_offset;
       }
    }
 
    if (!inline_queries)
       feedback_query_va = cmd_buffer->video.feedback_query_va;
+
+   if (cmd_buffer->video.statistics_offset)
+      encode_stats_va = feedback_query_va + cmd_buffer->video.statistics_offset;
+   else
+      encode_stats_va = 0;
 
    // before encode
    // session info
@@ -3071,7 +3087,12 @@ radv_vcn_encode_video(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInf
    radv_enc_feedback(cmd_buffer, feedback_query_va);
 
    // v2 encode statistics
-   if (pdev->enc_hw_ver >= RADV_VIDEO_ENC_HW_2) {
+   if (encode_stats_va) {
+      RADEON_ENC_BEGIN(pdev->vcn_enc_cmds.enc_statistics);
+      RADEON_ENC_CS(RENCODE_STATISTICS_TYPE_0);
+      RADEON_ENC_CS(encode_stats_va >> 32);
+      RADEON_ENC_CS(encode_stats_va & 0xffffffff);
+      RADEON_ENC_END();
    }
    // intra_refresh
    radv_enc_intra_refresh(cmd_buffer, enc_info);
@@ -3093,8 +3114,8 @@ radv_vcn_encode_video(struct radv_cmd_buffer *cmd_buffer, const VkVideoEncodeInf
       radv_vcn_sq_tail(cs, &cmd_buffer->video.sq);
       if (feedback_query_va &&
           pdev->info.video_caps.queue[AMD_IP_VCN_ENC].write_memory == AC_VIDEO_WRITE_MEMORY_SUPPORT_FULL)
-         ac_emit_video_write_memory(cs->b, &pdev->info, cs->hw_ip,
-                                    feedback_query_va + RADV_ENC_FEEDBACK_STATUS_IDX * sizeof(uint32_t), 1);
+         ac_emit_video_write_memory(cs->b, &pdev->info, cs->hw_ip, feedback_query_va + cmd_buffer->video.status_offset,
+                                    1);
    }
 }
 
@@ -3466,10 +3487,13 @@ radv_video_patch_encode_session_parameters(struct radv_device *device, struct vk
             caps->hevc.log2_min_luma_transform_block_size_minus2;
          params->h265_enc.h265_sps[i].base.log2_diff_max_min_luma_transform_block_size =
             caps->hevc.log2_diff_max_min_luma_transform_block_size;
+
+         if (!caps->hevc.sao)
+            params->h265_enc.h265_sps[i].base.flags.sample_adaptive_offset_enabled_flag = 0;
       }
 
       for (unsigned i = 0; i < params->h265_enc.h265_pps_count; i++) {
-         params->h265_enc.h265_pps[i].base.flags.cu_qp_delta_enabled_flag = caps->hevc.cu_qp_delta ? 1 : 0;
+         params->h265_enc.h265_pps[i].base.flags.cu_qp_delta_enabled_flag = 1;
          params->h265_enc.h265_pps[i].base.diff_cu_qp_delta_depth = 0;
          params->h265_enc.h265_pps[i].base.init_qp_minus26 = 0;
          params->h265_enc.h265_pps[i].base.flags.dependent_slice_segments_enabled_flag = 1;
@@ -3623,7 +3647,7 @@ radv_video_get_encode_session_memory_requirements(struct radv_device *device, st
                                                   VkVideoSessionMemoryRequirementsKHR *pMemoryRequirements)
 {
    struct radv_physical_device *pdev = radv_device_physical(device);
-   uint32_t memory_type_bits = (1u << pdev->memory_properties.memoryTypeCount) - 1;
+   uint32_t memory_type_bits = device->memory_types_allowed;
 
    VK_OUTARRAY_MAKE_TYPED(VkVideoSessionMemoryRequirementsKHR, out, pMemoryRequirements, pMemoryRequirementsCount);
 
@@ -3641,10 +3665,11 @@ radv_video_get_encode_session_memory_requirements(struct radv_device *device, st
          m->memoryBindIndex = RADV_BIND_ENCODE_AV1_CDF_STORE;
          m->memoryRequirements.size = VCN_ENC_AV1_DEFAULT_CDF_SIZE;
          m->memoryRequirements.alignment = 0;
-         m->memoryRequirements.memoryTypeBits = 0;
+         m->memoryRequirements.memoryTypeBits = memory_type_bits;
+
          for (unsigned i = 0; i < pdev->memory_properties.memoryTypeCount; i++)
-            if (pdev->memory_properties.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
-               m->memoryRequirements.memoryTypeBits |= (1 << i);
+            if (!(pdev->memory_properties.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))
+               m->memoryRequirements.memoryTypeBits &= ~(1u << i);
       }
    }
 
@@ -3674,7 +3699,7 @@ radv_video_get_encode_session_memory_requirements(struct radv_device *device, st
       vk_outarray_append_typed(VkVideoSessionMemoryRequirementsKHR, &out, m)
       {
          m->memoryBindIndex = RADV_BIND_ENCODE_QP_MAP;
-         m->memoryRequirements.size = map_width * map_height * sizeof(int16_t);
+         m->memoryRequirements.size = ALIGN_POT(map_width, 2) * map_height * sizeof(int16_t);
          m->memoryRequirements.alignment = 0;
          m->memoryRequirements.memoryTypeBits = memory_type_bits;
       }

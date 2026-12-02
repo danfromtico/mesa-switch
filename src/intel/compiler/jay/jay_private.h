@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "jay.h"
 #include "jay_ir.h"
 #include "nir.h"
 
@@ -21,38 +22,54 @@ extern "C" {
 #define JAY_DBG_STRICT      BITFIELD_BIT(6)
 extern int jay_debug;
 
+
+struct jay_fs_perprim_data {
+   int32_t per_primitive_offsets[VARYING_SLOT_MAX];
+   const struct brw_mue_map *mue;
+};
+
 bool jay_nir_lower_bool(nir_shader *nir);
-bool jay_nir_lower_fsign(nir_shader *nir);
+bool jay_nir_lower_fsign(nir_shader *nir, unsigned verx10);
 bool jay_nir_lower_bfloat_math(nir_shader *nir);
 
 void jay_populate_prog_data(const struct intel_device_info *devinfo,
                             nir_shader *nir,
                             union brw_any_prog_data *prog_data,
                             union brw_any_prog_key *key,
-                            unsigned nr_packed_regs);
-unsigned jay_process_nir(const struct intel_device_info *devinfo,
-                         nir_shader *nir,
-                         union brw_any_prog_data *prog_data,
-                         union brw_any_prog_key *key,
-                         debug_archiver *archiver,
-                         bool *track_helpers);
+                            struct jay_fs_perprim_data *fs_perprim);
+void jay_process_nir(const struct intel_device_info *devinfo,
+                     const struct jay_compile_params *params,
+                     struct jay_fs_perprim_data *fs_perprim);
+unsigned jay_select_simd(const struct intel_device_info *, nir_shader *nir);
+void jay_process_nir_for_simd(const struct intel_device_info *devinfo,
+                              const struct jay_compile_params *params,
+                              unsigned simd_width,
+                              bool *track_helpers);
 
 void jay_compute_liveness(jay_function *f);
+void jay_calculate_last_use(jay_function *func);
 void jay_calculate_register_demands(jay_function *f);
 
 void jay_spill(jay_function *func, enum jay_file file, unsigned limit);
 void jay_partition_grf(jay_shader *shader);
-void jay_print_partition(struct jay_partition *p);
+void jay_print_partition(jay_shader *s);
 void jay_register_allocate(jay_shader *s);
 void jay_assign_flags(jay_shader *s);
 void jay_assign_accumulators(jay_shader *s);
 
 const char *jay_file_prefix(enum jay_file file);
 void jay_print_type(FILE *f, enum jay_type t);
-void jay_print_inst(FILE *f, jay_inst *I);
-void jay_print_block(FILE *f, jay_block *block);
+void jay_print_inst_with_lu(
+   FILE *fp, jay_function *func, jay_block *block, jay_inst *I, unsigned *lu);
+void jay_print_block(FILE *f, jay_function *func, jay_block *block);
 void jay_print_func(FILE *fp, jay_function *func);
 void jay_print(FILE *f, jay_shader *s);
+
+static inline void
+jay_print_inst(FILE *fp, jay_function *func, jay_inst *I)
+{
+   jay_print_inst_with_lu(fp, func, NULL, I, NULL);
+}
 
 #ifndef NDEBUG
 void jay_archive(jay_shader *s, const char *name, unsigned idx);
@@ -79,13 +96,16 @@ void jay_opt_propagate_forwards(jay_shader *s);
 void jay_opt_propagate_backwards(jay_shader *s);
 void jay_opt_dead_code(jay_shader *s);
 void jay_opt_predicate(jay_shader *s);
+void jay_opt_postra_vectorize(jay_shader *s);
 
-void jay_schedule_pressure(jay_shader *s);
+void jay_schedule(jay_shader *s);
 
 void jay_lower_flags(jay_shader *s);
 void jay_lower_pre_ra(jay_shader *s);
 void jay_lower_post_ra(jay_shader *s);
 void jay_lower_helpers(jay_shader *s);
+void jay_lower_helpers_pre_ra(jay_shader *s);
+void jay_lower_send(jay_shader *func);
 void jay_lower_spill(jay_function *func);
 void jay_lower_simd_width(jay_shader *s);
 void jay_lower_scoreboard(jay_shader *s);
@@ -98,7 +118,7 @@ gen_pipe jay_inferred_sync_pipe(const struct intel_device_info *devinfo,
 gen_pipe jay_inst_exec_pipe(const struct intel_device_info *devinfo,
                             jay_inst *I);
 
-unsigned jay_latency(jay_shader *s, jay_inst *I);
+unsigned jay_latency(jay_shader *s, jay_inst *I, bool bias_acc);
 unsigned jay_estimate_cycles(jay_function *f);
 
 struct jay_shader_bin *jay_to_binary(jay_shader *s,
@@ -124,6 +144,8 @@ jay_is_early_eot_send(jay_shader *s, const jay_inst *I)
 {
    return I->op == JAY_OPCODE_SEND && jay_send_eot(I) && jay_has_early_eot(s);
 }
+
+void jay_opt_sampler_vectorize(jay_shader *s);
 
 #ifdef __cplusplus
 } /* extern C */

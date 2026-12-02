@@ -30,7 +30,7 @@ impl Byte {
     // NOTE: This method does not resolve sign extension
     fn as_src(&self) -> Src {
         match self {
-            Byte::Imm8(imm8) => Src::imm_u8(*imm8),
+            Byte::Imm8(imm8) => (*imm8).into(),
             Byte::Src(src) => src.as_src(),
         }
     }
@@ -43,7 +43,7 @@ fn src_as_bytes<const N: usize>(src: &Src) -> [Byte; N] {
     } else if N == 2 {
         assert!(src.replicates_half());
     } else if N != 4 {
-        panic!("Invalid mkvec sizze");
+        panic!("Invalid mkvec size");
     }
 
     let mut bytes = [const { Byte::Imm8(0) }; N];
@@ -53,6 +53,12 @@ fn src_as_bytes<const N: usize>(src: &Src) -> [Byte; N] {
             let imm32 = src.swizzle.fold_u32(imm32.get()).unwrap();
             for b in 0..N {
                 bytes[b] = Byte::Imm8((imm32 >> (b * 8)) as u8)
+            }
+        }
+        SrcRef::Imm64(imm64) => {
+            let imm64 = src.swizzle.fold_u64(imm64.get()).unwrap();
+            for b in 0..N {
+                bytes[b] = Byte::Imm8((imm64 >> (b * 8)) as u8)
             }
         }
         _ => {
@@ -81,7 +87,7 @@ fn src_as_byte(src: &Src) -> Byte {
 fn v2i8_as_i16_src(bytes: [&Byte; 2]) -> Option<Src> {
     if let [Byte::Imm8(lo), Byte::Imm8(hi)] = bytes {
         let imm16 = (*lo as u16) | ((*hi as u16) << 8);
-        return Some(Src::imm_u16(imm16 as u16));
+        return Some(imm16.into());
     }
 
     let [Byte::Src(lo), Byte::Src(hi)] = bytes else {
@@ -115,28 +121,15 @@ fn filter_dst_types(
 }
 
 fn try_swizzle_with_copy(b: &mut impl SSABuilder, dst: Dst, src: Src) -> bool {
-    let dst_types = filter_dst_types(OpCopy::VARIANTS, &dst);
-    let swz = src.swizzle;
-    let mut op = Op::from(OpCopy {
-        dst,
-        dst_type: DataType::I8,
-        src,
-    });
-    for dst_type in dst_types {
-        // Borrow mutable
-        let Op::Copy(copy) = &mut op else {
-            unreachable!();
-        };
-        copy.dst_type = dst_type;
+    let DstRef::SSA(dst_vec) = &dst.dst_ref else {
+        return false;
+    };
+    let dst_type = DataType::i(dst_vec.bytes() * 8);
 
-        // Re-borrow shared
-        let Op::Copy(copy) = &op else {
-            unreachable!();
-        };
-        if b.model().op_src_supports_swizzle(&op, &copy.src, swz) {
-            b.push_op(op);
-            return true;
-        }
+    let op = OpCopy { dst, dst_type, src };
+    if op.src_supports_swizzle(&op.src, op.src.swizzle) {
+        b.push_op(op);
+        return true;
     }
     false
 }
@@ -148,7 +141,7 @@ fn try_swizzle_with_iadd(b: &mut impl SSABuilder, dst: Dst, src: Src) -> bool {
         dst,
         dst_type: DataType::V2U16,
         saturate: false,
-        srcs: [src, 0.into()],
+        srcs: [0_u32.into(), src],
     });
     for dst_type in dst_types {
         // Borrow mutable
@@ -161,7 +154,7 @@ fn try_swizzle_with_iadd(b: &mut impl SSABuilder, dst: Dst, src: Src) -> bool {
         let Op::IAdd(add) = &op else {
             unreachable!();
         };
-        if b.model().op_src_supports_swizzle(&op, &add.srcs[0], swz) {
+        if b.model().op_src_supports_swizzle(&op, &add.srcs[1], swz) {
             b.push_op(op);
             return true;
         }
@@ -183,8 +176,8 @@ fn try_swizzle_with_shift_lop(
         logic_op: LogicOp::None,
         not_result: false,
         src0: src,
-        shift: Src::imm_u8(0),
-        src2: 0.into(),
+        shift: 0_u8.into(),
+        src2: 0_u32.into(),
     });
     for dst_type in dst_types {
         // Borrow mutable
@@ -230,6 +223,7 @@ fn try_sign_extend_with_arshift(
     };
 
     src.swizzle = swizzle;
+    let shift: u8 = dst_type.bits() - 1;
     let op = Op::from(OpShiftLop {
         dst,
         dst_type,
@@ -237,8 +231,8 @@ fn try_sign_extend_with_arshift(
         logic_op: LogicOp::None,
         not_result: false,
         src0: src,
-        shift: Src::imm_u8(dst_type.bits() - 1),
-        src2: 0.into(),
+        shift: shift.into(),
+        src2: 0_u32.into(),
     });
     let Op::ShiftLop(lop) = &op else {
         unreachable!();
@@ -293,9 +287,9 @@ fn mkvec_vni8<const N: usize>(
 
     if all_imm_or_zero {
         if N == 1 {
-            b.copy_i8_to(dst, Src::imm_u8(imm32 as u8));
+            b.copy_i8_to(dst, (imm32 as u8).into());
         } else if N == 2 {
-            b.copy_i16_to(dst, Src::imm_u16(imm32 as u16));
+            b.copy_i16_to(dst, (imm32 as u16).into());
         } else {
             b.copy_i32_to(dst, imm32.into());
         }
@@ -349,8 +343,8 @@ fn mkvec_vni8<const N: usize>(
                     logic_op: LogicOp::None,
                     not_result: false,
                     src0: src_byte.as_src(),
-                    shift: Src::imm_u8(7),
-                    src2: 0.into(),
+                    shift: 7_u8.into(),
+                    src2: 0_u32.into(),
                 });
                 let sext_byte = Byte::Src(SrcByte {
                     src_ref: tmp.into(),
@@ -378,7 +372,7 @@ fn mkvec_vni8<const N: usize>(
         b.push_op(OpMkVecV2I8I16 {
             dst,
             srcs: [bytes[0].as_src(), bytes[1].as_src()],
-            accum: Src::imm_u16(0),
+            accum: 0_u16.into(),
         });
     } else {
         if let Some(y16) = v2i8_as_i16_src([&bytes[2], &bytes[3]]) {
@@ -400,7 +394,7 @@ fn mkvec_vni8<const N: usize>(
                 lanes: DstLanes::H0,
             },
             srcs: [bytes[2].as_src(), bytes[3].as_src()],
-            accum: Src::imm_u16(0),
+            accum: 0_u16.into(),
         });
         b.push_op(OpMkVecV2I8I16 {
             dst,
@@ -432,6 +426,80 @@ fn lower_mkvec_v4i8(b: &mut impl SSABuilder, op: Box<OpMkVecV4I8>) {
     mkvec_vni8(b, op.dst, bytes);
 }
 
+fn lower_swz_64(b: &mut impl SSABuilder, dst: Dst, src: Src) {
+    debug_assert_eq!(dst.lanes, DstLanes::All);
+
+    if let Some(x) = src.resolve_imm(DataType::U64) {
+        // A constant that round-trips through 32 bits is a single widening add
+        let widen = if u32::try_from(x).is_ok() {
+            Some((DataType::U64, Swizzle::widen_u32(0)))
+        } else if i32::try_from(x as i64).is_ok() {
+            Some((DataType::S64, Swizzle::widen_s32(0)))
+        } else {
+            None
+        };
+
+        if let Some((dst_type, swizzle)) = widen {
+            // If this gets promoted, it remains 1 instr (maybe even copy-prop)
+            // Otherwise it'll get legalized.
+            b.push_op(OpIAdd {
+                dst,
+                dst_type,
+                saturate: false,
+                srcs: [0u32.into(), Src::from(x as u32).swizzle(swizzle)],
+            });
+        } else {
+            b.copy_i64_to(dst, x.into());
+        }
+        return;
+    }
+
+    // Lower what we can using IADDs and Copies
+    if try_swizzle_with_copy(b, dst.clone(), src.clone())
+        || try_swizzle_with_iadd(b, dst.clone(), src.clone())
+    {
+        return;
+    }
+
+    // Ok, out of tricks, software implementation:
+    if src.swizzle.is_byte_swizzle() {
+        // Byte swizzle the low word, then widen it.  A byte swizzle on a
+        // 64-bit source sign-extends, see Swizzle::fold_u64().
+        let tmp = b.alloc_ssa(32);
+        mkvec_vni8::<4>(b, tmp.into(), src_as_bytes(&src.word(0)));
+        b.push_op(OpIAdd {
+            dst,
+            dst_type: DataType::S64,
+            saturate: false,
+            srcs: [Src::from(tmp).swizzle(Swizzle::widen_s32(0)), 0u32.into()],
+        });
+        return;
+    }
+    debug_assert!(src.swizzle.is_word_swizzle());
+
+    let words = src.swizzle.as_words().unwrap();
+    let dst_vec = dst.dst_ref.as_ssa().unwrap();
+
+    // Src::word() resolves Zero/WordN to a plain copy and SignN to a Swizzle::S3
+    // that only the ARShift path accepts.
+    for i in 0..2 {
+        let wdst = dst_vec[i];
+
+        // Both halves reading the same thing is one op and a copy
+        if i == 1 && words[1] == words[0] {
+            b.copy_i32_to(wdst.into(), dst_vec[0].into());
+            continue;
+        }
+
+        let wsrc = src.clone().word(i as u8);
+        if !try_swizzle_with_copy(b, wdst.into(), wsrc.clone())
+            && !try_sign_extend_with_arshift(b, wdst.into(), wsrc)
+        {
+            unreachable!("32-bit word swizzle should always lower");
+        }
+    }
+}
+
 fn lower_swz(b: &mut impl SSABuilder, op: Box<OpSwz>) {
     // Handle float widens separately
     if op.src.swizzle == Swizzle::HF0 || op.src.swizzle == Swizzle::HF1 {
@@ -440,7 +508,7 @@ fn lower_swz(b: &mut impl SSABuilder, op: Box<OpSwz>) {
             dst_type: DataType::F32,
             round: FRound::NearestEven,
             clamp: FClamp::None,
-            srcs: [op.src, Src::from(0).fneg()],
+            srcs: [op.src, Src::fneg_zero(32)],
         });
         return;
     }
@@ -449,7 +517,7 @@ fn lower_swz(b: &mut impl SSABuilder, op: Box<OpSwz>) {
         8 => mkvec_vni8::<1>(b, op.dst, src_as_bytes(&op.src)),
         16 => mkvec_vni8::<2>(b, op.dst, src_as_bytes(&op.src)),
         32 => mkvec_vni8::<4>(b, op.dst, src_as_bytes(&op.src)),
-        64 => todo!("SWZ.i64"),
+        64 => lower_swz_64(b, op.dst, op.src),
         _ => panic!("Invalid OpSwz::src_type: {}", op.src_type),
     }
 }

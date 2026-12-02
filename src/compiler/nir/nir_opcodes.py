@@ -447,6 +447,7 @@ unop("fquantize2f16", tfloat32, "(fabsf(src0) < ldexpf(1.0, -14)) ? copysignf(0.
 
 unop("fsin", tfloat, "bit_size == 64 ? sin(src0) : sinf(src0)")
 unop("fcos", tfloat, "bit_size == 64 ? cos(src0) : cosf(src0)")
+unop("ftanh", tfloat, "bit_size == 64 ? tanh(src0) : tanhf(src0)")
 
 # dfrexp
 unop_convert("frexp_exp", tint32, tfloat, "frexp(src0, &dst);", valid_fp_math_ctrl = preserve_inf + preserve_nan + exact)
@@ -727,6 +728,12 @@ if (nir_is_rounding_mode_rtz(execution_mode, bit_size)) {
    dst = src0 + src1;
 }
 """)
+binop("fadd_rtne", tfloat, _2src_commutative + inexact_associative,"""
+dst = src0 + src1;
+""", description = """
+Used by lower_round_even in nir_lower_double_ops to correctly round regardless
+of the rounding mode set for the shader.
+""")
 binop("iadd", tint, _2src_commutative + associative, "(uint64_t)src0 + (uint64_t)src1")
 binop("iadd_sat", tint, _2src_commutative, """
       util_add_check_overflow({dest_type}, src0, src1) ?
@@ -878,6 +885,19 @@ binop_convert("usub_borrow", tuint, tuint, "", "src0 < src1", description = """
 Return an integer (1 or 0) representing the borrow resulting from the
 subtraction of the two unsigned arguments.
               """)
+
+opcode("uadd_with_carry_out", 2, tuint, [1, 1], [tuint, tuint],
+       False, _2src_commutative, """
+   dst.x = src0.x + src1.x;
+   dst.y = util_add_check_overflow({dest_type}, src0.x,  src1.x);
+""", needs_dest_type = True)
+
+opcode("usub_with_borrow_out", 2, tuint, [1, 1], [tuint, tuint],
+       False, "", """
+   dst.x = src0.x - src1.x;
+   dst.y = src0.x < src1.x;
+""")
+
 
 # hadd: (a + b) >> 1 (without overflow)
 # x + y = x - (x & ~y) + (x & ~y) + y - (~x & y) + (~x & y)
@@ -1653,6 +1673,12 @@ float src0_f = get_float_source(src0_cv, execution_mode, 32);
 float src1_f = get_float_source(src1_cv, execution_mode, 32);
 dst = (src0_f > src1_f || isnan(src1_f)) ? src0 : src1;
 """, valid_fp_math_ctrl = preserve_inf + preserve_nan)
+
+# Intel multiply-adds
+triop("imad_32x16_intel", tint32, "", "(src0 * (int16_t) src1) + src2",
+      description = "Multiply 32-bits with low 16-bits, with sign extension, then add a 32-bit value")
+triop("umad_32x16_intel", tuint32, "", "(src0 * (uint16_t) src1) + src2",
+      description = "Multiply 32-bits with low 16-bits, with zero extension, then add a 32-bit value")
 
 # NVIDIA PRMT
 opcode("prmt_nv", 0, tuint32, [0, 0, 0], [tuint32, tuint32, tuint32],

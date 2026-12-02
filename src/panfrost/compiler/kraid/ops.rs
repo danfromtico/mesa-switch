@@ -30,10 +30,62 @@ use compiler::float16::F16;
 use kraid_proc_macros::{EnumAsU8, FromVariants, Opcode, variants};
 use std::cmp::Ordering;
 use std::fmt;
+use std::num::FpCategory;
 
 macro_rules! bool_as_mod_str {
-    ($s: expr, $mod: ident) => {
+    ($s: ident . $mod: ident) => {
         if $s.$mod { stringify!(.$mod) } else { "" }
+    };
+    ($gate: expr, $display: expr) => {
+        if $gate { $display } else { "" }
+    };
+}
+
+// Code compilation bug: old rustc versions use
+// llvm.minnum/llvm.maxnum for f32::min/f32::max, the behaviour for
+// signaling NaN values is undefined and this compiles to the aarch64
+// FMINNM/FMAXNM instructions.  Those have a weird sNAN handling where
+// sNAN.min(x) = qNAN, throwing off all folding.
+// Since rustc 1.96.0 they instead use llvm.minimumnum/llvm.maximumnum
+// that compiles to the correct code, see also
+// https://github.com/rust-lang/rust/pull/153343
+// This can be dropped once Mesa's minimum supported rustc is >= 1.96.0,
+// until then we need manual min/max nan handling
+pub trait CorrectFloatExt {
+    fn ieee_min(self, other: Self) -> Self;
+    fn ieee_max(self, other: Self) -> Self;
+
+    /// Flushes subnormals to +-0, not a compiler bug, just useful
+    fn flush_subnormals(self) -> Self;
+}
+
+impl CorrectFloatExt for f32 {
+    fn ieee_min(self, other: Self) -> Self {
+        if self.is_nan() {
+            other
+        } else if other.is_nan() {
+            self
+        } else {
+            self.min(other)
+        }
+    }
+
+    fn ieee_max(self, other: Self) -> Self {
+        if self.is_nan() {
+            other
+        } else if other.is_nan() {
+            self
+        } else {
+            self.max(other)
+        }
+    }
+
+    fn flush_subnormals(self) -> Self {
+        if self.is_subnormal() {
+            0f32.copysign(self)
+        } else {
+            self
+        }
     }
 }
 
@@ -52,16 +104,69 @@ pub struct OpACmpXchg {
     pub offset: u8,
 }
 
-impl fmt::Display for OpACmpXchg {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpACmpXchg {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ACMPXCHG{}", self.data_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = ACMPXCHG{} {} {} #{}",
-            self.dst,
-            self.data_type,
+            " {} {} #{}",
             self.fmt_src(&self.data),
             self.fmt_src(&self.addr),
             self.offset
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpAdr {
+    #[dst_type(I32)]
+    pub dst: Dst,
+
+    pub label: Label,
+}
+
+impl DisplayOp for OpAdr {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ADR")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.label)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpATest {
+    #[dst_type(I32)]
+    pub dst: Dst,
+
+    #[src_type(I32)]
+    pub coverage: Src,
+
+    #[src_type(F32)]
+    pub alpha: Src,
+
+    #[src_type(I32)]
+    pub datum: Src,
+}
+
+impl DisplayOp for OpATest {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ATEST")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.coverage),
+            self.fmt_src(&self.alpha),
+            self.fmt_src(&self.datum),
         )
     }
 }
@@ -145,15 +250,22 @@ pub struct OpAtom {
     pub offset: u8,
 }
 
-impl fmt::Display for OpAtom {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpAtom {
+    fn fmt_dsts(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if !self.dst.dst_ref.is_none() {
-            write!(f, "{} = ", self.dst)?;
+            write!(f, "{}", &self.dst)?;
         }
+        Ok(())
+    }
+
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ATOM.{}", self.data_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "ATOM.{}{} {} {} #{}",
-            self.data_type,
+            "{} {} {} #{}",
             self.atom_op,
             self.fmt_src(&self.data),
             self.fmt_src(&self.addr),
@@ -176,15 +288,22 @@ pub struct OpAtom1 {
     pub offset: u8,
 }
 
-impl fmt::Display for OpAtom1 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpAtom1 {
+    fn fmt_dsts(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if !self.dst.dst_ref.is_none() {
-            write!(f, "{} = ", self.dst)?;
+            write!(f, "{}", &self.dst)?;
         }
+        Ok(())
+    }
+
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ATOM1.{}", self.data_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "ATOM1.{}{} {} #{}",
-            self.data_type,
+            "{} {} #{}",
             self.atom_op,
             self.fmt_src(&self.addr),
             self.offset
@@ -196,9 +315,13 @@ impl fmt::Display for OpAtom1 {
 #[derive(Clone, Opcode)]
 pub struct OpBarrier {}
 
-impl fmt::Display for OpBarrier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpBarrier {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "BARRIER")
+    }
+
+    fn fmt_body(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Ok(())
     }
 }
 
@@ -212,9 +335,13 @@ pub struct OpBitRev {
     pub src: Src,
 }
 
-impl fmt::Display for OpBitRev {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} = BITREV.i32 {}", &self.dst, self.fmt_src(&self.src))
+impl DisplayOp for OpBitRev {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "BITREV.i32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
@@ -226,13 +353,136 @@ impl Foldable for OpBitRev {
     }
 }
 
+/// Performs blending
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(color_type in [V4F16, V4F32, V4S16, V4S32, V4U16, V4U32, V4A32])]
+pub struct OpBlend {
+    pub color_type: DataType,
+
+    #[src_type(I64)]
+    pub descr: Src,
+
+    #[src_type(I32)]
+    pub coverage: Src,
+
+    /// Color, pinned to r0
+    pub color: Src,
+
+    /// N. of bytes to jump if no blend call is needed
+    /// Must be set by lower_blend_call.rs or be set to 0 if no blend calls are
+    /// expected.
+    pub offset: u32,
+
+    /// What render target is this blending?
+    pub render_target_idx: u8,
+}
+
+impl DisplayOp for OpBlend {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "BLEND.{}", self.color_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.descr),
+            self.fmt_src(&self.coverage),
+            self.fmt_src(&self.color)
+        )?;
+
+        if self.offset != 0 {
+            write!(f, " {}", self.offset)?;
+        }
+
+        Ok(())
+    }
+}
+
+/// Represents a call to a Blend shader (BLEND + jump call)
+/// treated as a separate instruction for easier RA handling
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(color_type in [V4F16, V4F32, V4S16, V4S32, V4U16, V4U32, V4A32])]
+pub struct OpBlendCall {
+    pub color_type: DataType,
+
+    #[src_type(I64)]
+    pub descr: Src,
+
+    #[src_type(I32)]
+    pub coverage: Src,
+
+    /// This might be used by blend shaders so the preloaded register must be
+    /// kept clean
+    #[src_type(I32)]
+    pub sample_id: Src,
+
+    /// Color, pinned to r0
+    #[src_type(SR)]
+    pub color: Src,
+
+    /// Optional secondary color, pinned to r4
+    /// only present when has_second_color is true
+    #[src_type(SR)]
+    pub second_color: Src,
+
+    /// What render target is this blending?
+    pub render_target_idx: u8,
+    /// Is second_color present? (otherwise it's SrcRef::Zero)
+    pub has_second_color: bool,
+}
+
+impl DisplayOp for OpBlendCall {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "BLEND_CALL.{}", self.color_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.descr),
+            self.fmt_src(&self.coverage),
+            self.fmt_src(&self.color)
+        )?;
+
+        if self.has_second_color {
+            write!(f, " {}", self.fmt_src(&self.second_color))?;
+        }
+
+        Ok(())
+    }
+}
+
+impl VirtualOpcode for OpBlendCall {
+    fn is_message(&self) -> bool {
+        true
+    }
+
+    fn src_is_staging_reg(&self, src: &Src) -> bool {
+        std::ptr::eq(src, &self.color) || std::ptr::eq(src, &self.second_color)
+    }
+
+    fn src_is_64bit(&self, src: &Src) -> bool {
+        std::ptr::eq(src, &self.descr)
+    }
+}
+
+#[allow(dead_code)]
 #[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
 pub enum BranchCombineOp {
+    /// Branch if != 0
     #[default]
     None,
+    /// Branch if .h0 is != 0
     H0,
+    /// Branch if .h1 is != 0
     H1,
+    /// Branch if == 0xFFFFFFFF
     And,
+    /// Branch if 3..20 are not either all 0s or all 1s
     LowBits,
 }
 
@@ -258,12 +508,22 @@ pub struct OpBranch {
     pub label: Label,
 }
 
-impl fmt::Display for OpBranch {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl OpBranch {
+    pub fn is_unconditional(&self) -> bool {
+        self.cond.is_zero() && self.not
+    }
+}
+
+impl DisplayOp for OpBranch {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "BRANCH")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "BRANCH{} {}{} {}",
-            bool_as_mod_str!(self, not),
+            "{} {}{} {}",
+            bool_as_mod_str!(self.not),
             self.fmt_src(&self.cond),
             self.combine_op,
             self.label,
@@ -287,6 +547,7 @@ impl fmt::Display for SubgroupSize {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Default, PartialEq)]
 pub enum ClperLaneOp {
     #[default]
@@ -315,6 +576,7 @@ impl fmt::Display for ClperLaneOp {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq)]
 pub enum ClperInactiveResult {
     Zero,
@@ -336,6 +598,7 @@ pub enum ClperInactiveResult {
 }
 
 impl ClperInactiveResult {
+    #[allow(dead_code)]
     fn to_bits(self) -> u32 {
         let v2i16 = |u: u16| {
             let u = u32::from(u);
@@ -408,12 +671,15 @@ pub struct OpClper {
     pub lane: Src,
 }
 
-impl fmt::Display for OpClper {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpClper {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CLPER")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = CLPER.{}{}{} {} {}",
-            &self.dst,
+            "{}{}{} {} {}",
             self.subgroup,
             self.lane_op,
             self.inactive,
@@ -436,13 +702,15 @@ pub struct OpClz {
     pub src: Src,
 }
 
-impl fmt::Display for OpClz {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpClz {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CLZ.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = CLZ.{}{} {}",
-            &self.dst,
-            self.src_type,
+            "{} {}",
             if self.mask { ".mask" } else { "" },
             self.fmt_src(&self.src),
         )
@@ -471,15 +739,13 @@ pub struct OpCopy {
     pub src: Src,
 }
 
-impl fmt::Display for OpCopy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = COPY.{} {}",
-            &self.dst,
-            self.dst_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpCopy {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "COPY.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
@@ -503,7 +769,10 @@ impl VirtualOpcode for OpCopy {
     }
 
     fn dst_supported_lanes(&self) -> DstLanesSet {
-        match self.dst_type.total_bits() {
+        // We allow vector types for the purposes of widening.  However, we
+        // don't actually want to allow copies to swizzle so we only allow
+        // dst_lanes corresponding to the scalar size
+        match self.dst_type.bits() {
             8 => DstLanes::ALL_B,
             16 => DstLanes::ALL_H,
             _ => DstLanesSet::from_array([DstLanes::All]),
@@ -526,13 +795,15 @@ pub struct OpCSel {
     pub sel_srcs: [Src; 2],
 }
 
-impl fmt::Display for OpCSel {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpCSel {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CSEL.{}", self.cmp_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = CSEL{}{} {} {} {} {}",
-            &self.dst,
-            self.cmp_type,
+            "{} {} {} {} {}",
             self.cmp_op,
             self.fmt_src(&self.cmp_srcs[0]),
             self.fmt_src(&self.cmp_srcs[1]),
@@ -547,12 +818,179 @@ impl PerCompFoldable for OpCSel {
         let ca = f.get_src(&self.cmp_srcs[0]);
         let cb = f.get_src(&self.cmp_srcs[1]);
 
-        let res = if self.cmp_op.fold(self.cmp_type.scalar_type(), ca, cb) {
+        let c = self.cmp_op.fold_data(self.cmp_type.scalar_type(), ca, cb);
+        let res = if c {
             f.get_src(&self.sel_srcs[0])
         } else {
             f.get_src(&self.sel_srcs[1])
         };
         f.set_dst(&self.dst, res);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpCubeFaceIdx {
+    #[dst_type(I32)]
+    pub dst: Dst,
+
+    #[src_type(F32)]
+    pub coords: [Src; 3],
+}
+
+impl DisplayOp for OpCubeFaceIdx {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CUBE_FACE_IDX")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.coords[0]),
+            self.fmt_src(&self.coords[1]),
+            self.fmt_src(&self.coords[2]),
+        )
+    }
+}
+
+impl Foldable for OpCubeFaceIdx {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let x = f32::from_bits(f.get_src(&self.coords[0]) as u32);
+        let y = f32::from_bits(f.get_src(&self.coords[1]) as u32);
+        let z = f32::from_bits(f.get_src(&self.coords[2]) as u32);
+
+        let max = x.abs().max(y.abs()).max(z.abs());
+        let is_nan = x.is_nan() || y.is_nan() || z.is_nan();
+        let is_inf = max.is_infinite() && !is_nan;
+
+        let face = if is_nan {
+            4
+        } else if z.abs() == max {
+            4 + ((z < 0.0) as u8)
+        } else if y.abs() == max {
+            2 + ((y < 0.0) as u8)
+        } else {
+            0 + ((x < 0.0) as u8)
+        };
+
+        f.set_dst(&self.dst, (face as u64) << 29 | (is_inf as u64) << 16);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpCubeFaceMax {
+    #[dst_type(F32)]
+    pub dst: Dst,
+
+    #[src_type(F32)]
+    pub coords: [Src; 3],
+}
+
+impl DisplayOp for OpCubeFaceMax {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CUBE_FACE_MAX")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.coords[0]),
+            self.fmt_src(&self.coords[1]),
+            self.fmt_src(&self.coords[2]),
+        )
+    }
+}
+
+impl Foldable for OpCubeFaceMax {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let x = f32::from_bits(f.get_src(&self.coords[0]) as u32);
+        let y = f32::from_bits(f.get_src(&self.coords[1]) as u32);
+        let z = f32::from_bits(f.get_src(&self.coords[2]) as u32);
+
+        let max = if x.is_nan() || y.is_nan() || z.is_nan() {
+            f32::NAN
+        } else {
+            // Zero and subnormals give 2.0, infinities give 1.0.
+            let max = x.abs().max(y.abs()).max(z.abs());
+            if max.is_infinite() {
+                1.0
+            } else if max < f32::MIN_POSITIVE {
+                2.0
+            } else {
+                max
+            }
+        };
+
+        f.set_dst(&self.dst, max.to_bits().into());
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum CubeSelCoord {
+    S,
+    T,
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpCubeSel {
+    #[dst_type(F32)]
+    pub dst: Dst,
+
+    pub coord: CubeSelCoord,
+
+    #[src_type(F32)]
+    pub coords: [Src; 2],
+
+    #[src_type(I32)]
+    pub idx: Src,
+}
+
+impl DisplayOp for OpCubeSel {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let coord = match self.coord {
+            CubeSelCoord::S => "S",
+            CubeSelCoord::T => "T",
+        };
+        write!(f, "CUBE_{coord}SEL")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.coords[0]),
+            self.fmt_src(&self.coords[1]),
+            self.fmt_src(&self.idx),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpDiscard {
+    pub cmp_op: CmpOp,
+
+    #[src_type(F32)]
+    pub srcs: [Src; 2],
+}
+
+impl DisplayOp for OpDiscard {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "DISCARD.f32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} {} {}",
+            self.cmp_op,
+            self.fmt_src(&self.srcs[0]),
+            self.fmt_src(&self.srcs[1]),
+        )
     }
 }
 
@@ -565,9 +1003,22 @@ pub struct OpF16ToF32 {
     pub src: Src,
 }
 
-impl fmt::Display for OpF16ToF32 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} = F16_TO_F32 {}", &self.dst, self.fmt_src(&self.src))
+impl DisplayOp for OpF16ToF32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "F16_TO_F32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
+    }
+}
+
+impl Foldable for OpF16ToF32 {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let c = f.get_src(&self.src);
+        let c = f32::from(F16::from_bits(c as u16));
+
+        f.set_dst(&self.dst, c.to_bits() as u64);
     }
 }
 
@@ -579,6 +1030,18 @@ pub enum FRound {
     Down,
     TowardsZero,
     NearestValue,
+}
+
+impl FRound {
+    pub fn fold(&self, x: f32) -> f32 {
+        match self {
+            FRound::NearestEven => x.round_ties_even(),
+            FRound::Up => x.ceil(),
+            FRound::Down => x.floor(),
+            FRound::TowardsZero => x.trunc(),
+            FRound::NearestValue => x.round(),
+        }
+    }
 }
 
 impl fmt::Display for FRound {
@@ -593,13 +1056,65 @@ impl fmt::Display for FRound {
     }
 }
 
-#[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
+#[repr(u8)]
+#[derive(Clone, Copy, Default, EnumAsU8, Eq, Hash, PartialEq)]
 pub enum FClamp {
     #[default]
     None,
     ZeroToInf,
     NegOneToOne,
     ZeroToOne,
+}
+
+impl FClamp {
+    pub fn fold(&self, x: f32) -> f32 {
+        // Don't use f32::clamp as it propagates NaN (the hardware doesn't)
+        let (lo, hi) = match self {
+            FClamp::None => return x,
+            FClamp::ZeroToInf => (0.0, f32::INFINITY),
+            FClamp::NegOneToOne => (-1.0, 1.0),
+            FClamp::ZeroToOne => (0.0, 1.0),
+        };
+        x.ieee_max(lo).ieee_min(hi)
+    }
+
+    pub fn is_none(&self) -> bool {
+        matches!(self, FClamp::None)
+    }
+
+    /// Take the maximum of two clamps and produce the least restrictive clamp
+    pub fn max(self, other: FClamp) -> FClamp {
+        use FClamp::*;
+        match self {
+            None => None,
+            ZeroToInf => match other {
+                ZeroToInf | ZeroToOne => ZeroToInf,
+                None | NegOneToOne => None,
+            },
+            NegOneToOne => match other {
+                ZeroToOne | NegOneToOne => NegOneToOne,
+                None | ZeroToInf => None,
+            },
+            ZeroToOne => other,
+        }
+    }
+
+    /// Take the minimum of two clamps and produce the most restrictive clamp
+    pub fn min(self, other: FClamp) -> FClamp {
+        use FClamp::*;
+        match self {
+            None => other,
+            ZeroToInf => match other {
+                None | ZeroToInf => ZeroToInf,
+                NegOneToOne | ZeroToOne => ZeroToOne,
+            },
+            NegOneToOne => match other {
+                None | NegOneToOne => NegOneToOne,
+                ZeroToInf | ZeroToOne => ZeroToOne,
+            },
+            ZeroToOne => ZeroToOne,
+        }
+    }
 }
 
 impl fmt::Display for FClamp {
@@ -613,27 +1128,30 @@ impl fmt::Display for FClamp {
     }
 }
 
+/// Only available on arch <= 10
 #[repr(C)]
 #[derive(Clone, Opcode)]
-pub struct OpF32ToF16 {
-    #[dst_type(F16)]
+#[variants(dst_type in [S32, U32])]
+pub struct OpF16ToI32 {
     pub dst: Dst,
-    #[src_type(F32)]
+    pub dst_type: DataType,
+    #[src_type(F16)]
     pub src: Src,
     pub round: FRound,
-    pub clamp: FClamp,
 }
 
-impl fmt::Display for OpF32ToF16 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = F32_TO_F16{}{} {}",
-            &self.dst,
-            self.round,
-            self.clamp,
-            self.fmt_src(&self.src)
-        )
+impl DisplayOp for OpF16ToI32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let n = match self.dst_type {
+            DataType::S32 => "S32",
+            DataType::U32 => "U32",
+            _ => panic!("Invalid variant"),
+        };
+        write!(f, "F16_TO_{n}")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.round, self.fmt_src(&self.src))
     }
 }
 
@@ -648,14 +1166,33 @@ pub struct OpF32ToI32 {
     pub round: FRound,
 }
 
-impl fmt::Display for OpF32ToI32 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpF32ToI32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let n = match self.dst_type {
             DataType::S32 => "S32",
             DataType::U32 => "U32",
             _ => panic!("Invalid variant"),
         };
-        write!(f, "{} = F32_TO_{n} {}", &self.dst, self.fmt_src(&self.src))
+        write!(f, "F32_TO_{n}")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.round, self.fmt_src(&self.src))
+    }
+}
+
+impl Foldable for OpF32ToI32 {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let c = f32::from_bits(f.get_src(&self.src) as u32);
+        let c = self.round.fold(c);
+
+        let c = match self.dst_type {
+            DataType::S32 => (c as i32) as u32,
+            DataType::U32 => c as u32,
+            _ => panic!("Invalid variant"),
+        };
+
+        f.set_dst(&self.dst, c.into());
     }
 }
 
@@ -670,13 +1207,15 @@ pub struct OpFAdd {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpFAdd {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFAdd {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FADD.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FADD.{}{}{} {} {}",
-            &self.dst,
-            &self.dst_type,
+            "{}{} {} {}",
             self.round,
             self.clamp,
             self.fmt_src(&self.srcs[0]),
@@ -685,6 +1224,71 @@ impl fmt::Display for OpFAdd {
     }
 }
 
+impl PerCompFoldable for OpFAdd {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let ca = f.get_f32(&self.srcs[0]);
+        let cb = f.get_f32(&self.srcs[1]);
+
+        // TODO: proper rounding
+        let c = self.clamp.fold(ca + cb);
+
+        f.set_f32(&self.dst, c);
+    }
+}
+
+/// Fadd with log-friendly input
+/// src1 is scaled until it lies in the range [0.75, 1.5)
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFAddLScale {
+    #[dst_type(F32)]
+    pub dst: Dst,
+    pub round: FRound,
+    pub clamp: FClamp,
+    #[src_type(F32)]
+    pub srcs: [Src; 2],
+}
+
+impl DisplayOp for OpFAddLScale {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FADD_LSCALE.f32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{} {} {}",
+            self.round,
+            self.clamp,
+            self.fmt_src(&self.srcs[0]),
+            self.fmt_src(&self.srcs[1]),
+        )
+    }
+}
+
+impl Foldable for OpFAddLScale {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let ca = f.get_f32(&self.srcs[0]);
+        let cb = f.get_f32(&self.srcs[1]);
+
+        fn reduce(x: f32) -> f32 {
+            if !x.is_normal() {
+                return x;
+            }
+            // Force exponent to 0
+            let m = f32::from_bits((x.to_bits() & 0x807fffff) | 0x3f800000);
+            // Mantissa is (by construction) in [1.0, 2.0), half it if too large
+            if m.abs() >= 1.5 { m * 0.5 } else { m }
+        }
+
+        // TODO: proper rounding
+        let c = self.clamp.fold(ca + reduce(cb));
+
+        f.set_f32(&self.dst, c);
+    }
+}
+
+#[allow(dead_code)]
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]
 pub enum CmpAccumOp {
     None,
@@ -712,11 +1316,13 @@ impl CmpAccumOp {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]
 pub enum CmpResultType {
     I1,
     F1,
     M1,
+    C,
 }
 
 impl fmt::Display for CmpResultType {
@@ -725,6 +1331,7 @@ impl fmt::Display for CmpResultType {
             CmpResultType::I1 => write!(f, ".i1"),
             CmpResultType::F1 => write!(f, ".f1"),
             CmpResultType::M1 => write!(f, ".m1"),
+            CmpResultType::C => write!(f, ".c"),
         }
     }
 }
@@ -742,10 +1349,12 @@ impl CmpResultType {
             }
             (CmpResultType::F1, _) => panic!("Invalid float length"),
             (CmpResultType::M1, _) => 0xFFFF_FFFF,
+            (CmpResultType::C, _) => panic!("Not a boolean result type"),
         }
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]
 pub enum CmpOp {
     Eq,
@@ -773,53 +1382,63 @@ impl fmt::Display for CmpOp {
     }
 }
 
-impl CmpOp {
-    /// Simulates a hardware comparison for a single scalar component
-    pub fn fold(self, scalar_type: DataType, a: u64, b: u64) -> bool {
-        assert!(scalar_type.comps() == 1);
-        macro_rules! cmp {
-            (float, $a:expr, $b:expr) => {{
-                let (a, b) = ($a, $b);
-                match self {
-                    CmpOp::Eq => a == b,
-                    CmpOp::Gt => a > b,
-                    CmpOp::Ge => a >= b,
-                    CmpOp::Ne => a != b,
-                    CmpOp::Lt => a < b,
-                    CmpOp::Le => a <= b,
-                    CmpOp::GtLt => (a < b) || (a > b),
-                    CmpOp::Total => a.total_cmp(&b) == Ordering::Less,
-                }
-            }};
-            (int, $a:expr, $b:expr) => {{
-                let (a, b) = ($a, $b);
-                match self {
-                    CmpOp::Eq => a == b,
-                    CmpOp::Gt => a > b,
-                    CmpOp::Ge => a >= b,
-                    CmpOp::Ne => a != b,
-                    CmpOp::Lt => a < b,
-                    CmpOp::Le => a <= b,
-                    _ => panic!("Invalid CmpOp for integer"),
-                }
-            }};
-        }
+fn cmp_data(data_type: DataType, a: u64, b: u64) -> Ordering {
+    match data_type {
+        DataType::S8 => (a as i8).cmp(&(b as i8)),
+        DataType::S16 => (a as i16).cmp(&(b as i16)),
+        DataType::S32 => (a as i32).cmp(&(b as i32)),
+        DataType::S64 => (a as i64).cmp(&(b as i64)),
+        DataType::U8 => (a as u8).cmp(&(b as u8)),
+        DataType::U16 => (a as u16).cmp(&(b as u16)),
+        DataType::U32 => (a as u32).cmp(&(b as u32)),
+        DataType::U64 => a.cmp(&b),
+        _ => panic!("Cannot compare {data_type} data"),
+    }
+}
 
-        match scalar_type {
-            DataType::U64 | DataType::U32 | DataType::U16 | DataType::U8 => {
-                cmp!(int, a, b)
-            }
-            DataType::S64 => cmp!(int, a as i64, b as i64),
-            DataType::S32 => cmp!(int, a as i32, b as i32),
-            DataType::S16 => cmp!(int, a as i16, b as i16),
-            DataType::S8 => cmp!(int, a as i8, b as i8),
-            DataType::F32 => {
-                cmp!(float, f32::from_bits(a as u32), f32::from_bits(b as u32))
-            }
-            DataType::F16 => {
-                cmp!(float, F16::from_bits(a as u16), F16::from_bits(b as u16))
-            }
-            _ => panic!("Invalid DataType"),
+fn partial_cmp_data(data_type: DataType, a: u64, b: u64) -> Option<Ordering> {
+    match data_type {
+        DataType::F16 => {
+            F16::from_bits(a as u16).partial_cmp(&F16::from_bits(b as u16))
+        }
+        DataType::F32 => {
+            f32::from_bits(a as u32).partial_cmp(&f32::from_bits(b as u32))
+        }
+        _ => Some(cmp_data(data_type, a, b)),
+    }
+}
+
+fn total_cmp_data(data_type: DataType, a: u64, b: u64) -> Ordering {
+    match data_type {
+        DataType::F16 => {
+            F16::from_bits(a as u16).total_cmp(&F16::from_bits(b as u16))
+        }
+        DataType::F32 => {
+            f32::from_bits(a as u32).total_cmp(&f32::from_bits(b as u32))
+        }
+        _ => panic!("Cannot total compare {data_type} data"),
+    }
+}
+
+impl CmpOp {
+    pub fn fold_ordering(self, ord: Option<Ordering>) -> bool {
+        match self {
+            CmpOp::Eq => ord.is_some_and(|ord| ord.is_eq()),
+            CmpOp::Gt => ord.is_some_and(|ord| ord.is_gt()),
+            CmpOp::Ge => ord.is_some_and(|ord| ord.is_ge()),
+            CmpOp::Ne => !ord.is_some_and(|ord| ord.is_eq()),
+            CmpOp::Lt => ord.is_some_and(|ord| ord.is_lt()),
+            CmpOp::Le => ord.is_some_and(|ord| ord.is_le()),
+            CmpOp::GtLt => ord.is_some_and(|ord| !ord.is_eq()),
+            CmpOp::Total => panic!("Cannot fold .total"),
+        }
+    }
+
+    pub fn fold_data(self, data_type: DataType, a: u64, b: u64) -> bool {
+        if matches!(self, CmpOp::Total) {
+            total_cmp_data(data_type, a, b).is_le()
+        } else {
+            self.fold_ordering(partial_cmp_data(data_type, a, b))
         }
     }
 }
@@ -841,14 +1460,15 @@ pub struct OpFCmp {
     pub accum_op: CmpAccumOp,
 }
 
-impl fmt::Display for OpFCmp {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFCmp {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FCMP{}.{}", self.accum_op, self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FCMP{}.{}{}{} {} {}",
-            &self.dst,
-            self.accum_op,
-            self.src_type,
+            "{}{} {} {}",
             self.res_type,
             self.cmp_op,
             self.fmt_src(&self.srcs[0]),
@@ -868,7 +1488,7 @@ impl PerCompFoldable for OpFCmp {
         let cb = f.get_src(&self.srcs[1]);
         let accum = f.get_src(&self.accum);
 
-        let c = self.cmp_op.fold(self.src_type.scalar_type(), ca, cb);
+        let c = self.cmp_op.fold_data(self.src_type.scalar_type(), ca, cb);
         let c = self.accum_op.fold(c, accum != 0);
         let c = self.res_type.fold(c, self.src_type.bits());
 
@@ -876,6 +1496,128 @@ impl PerCompFoldable for OpFCmp {
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFCosTable {
+    #[dst_type(F32)]
+    pub dst: Dst,
+    #[src_type(U32)]
+    pub src: Src,
+
+    // If true, the hardware will substract a small value
+    // before the table lookup, for some reason (TODO: is this useful?)
+    pub offset: bool,
+}
+
+impl DisplayOp for OpFCosTable {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FCOS_TABLE.u6")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} {}",
+            bool_as_mod_str!(self.offset),
+            self.fmt_src(&self.src),
+        )
+    }
+}
+
+/// Performs 2^x
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFExp16 {
+    #[dst_type(F16)]
+    pub dst: Dst,
+
+    #[src_type(F16)]
+    pub expf: Src,
+}
+
+impl DisplayOp for OpFExp16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FEXP.f16")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.expf))
+    }
+}
+
+/// Performs 2^x
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFExp32 {
+    #[dst_type(F32)]
+    pub dst: Dst,
+
+    /// Exponent as a 8.24-bit fixed-point value
+    #[src_type(I32)]
+    pub expx: Src,
+    /// Original floating-point input, only used for NaN propagation
+    #[src_type(F32)]
+    pub expf: Src,
+}
+
+impl DisplayOp for OpFExp32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FEXP.f32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {}",
+            self.fmt_src(&self.expx),
+            self.fmt_src(&self.expf),
+        )
+    }
+}
+
+/// Performs log2(x)
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFLog16 {
+    #[dst_type(F16)]
+    pub dst: Dst,
+
+    #[src_type(F16)]
+    pub src: Src,
+}
+
+impl DisplayOp for OpFLog16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FLOG.f16")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
+    }
+}
+
+/// Performs log2(x) / (x-1)
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFLogD {
+    #[dst_type(F32)]
+    pub dst: Dst,
+
+    #[src_type(F32)]
+    pub src: Src,
+}
+
+impl DisplayOp for OpFLogD {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FLOGD.f32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
+    }
+}
+
+#[allow(dead_code)]
 #[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
 pub enum FlushNanMode {
     #[default]
@@ -910,18 +1652,74 @@ pub struct OpFlush {
     pub flush_nan: FlushNanMode,
 }
 
-impl fmt::Display for OpFlush {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFlush {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FLUSH{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FLUSH{}{}{}{} {}",
-            &self.dst,
-            self.src_type,
-            bool_as_mod_str!(self, ftz),
-            bool_as_mod_str!(self, flush_inf),
+            "{}{}{} {}",
+            bool_as_mod_str!(self.ftz),
+            bool_as_mod_str!(self.flush_inf),
             self.flush_nan,
             self.fmt_src(&self.src),
         )
+    }
+}
+
+impl PerCompFoldable for OpFlush {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let c = f.get_src(&self.src);
+
+        // TODO: We don't currently account for global float modes,
+        // the real GPU has three flags that apply for each(?) instruction:
+        // nan_mode, flush_to_zero_mode and inf_mode.  Those should do the
+        // same thing we're testing here, but for each float instruction
+        // If we want proper testing we should also skip the f16->f32->f16
+        // conversion we have on each folded instruction (num-traits?)
+        let c = match self.src_type.scalar_type() {
+            DataType::F32 => {
+                let c = f32::from_bits(c as u32);
+                let c = match c.classify() {
+                    FpCategory::Nan => match self.flush_nan {
+                        FlushNanMode::None => c,
+                        FlushNanMode::FlushNan => 0.0,
+                        FlushNanMode::QuietNan => {
+                            f32::from_bits(c.to_bits() | 0x0040_0000)
+                        }
+                    },
+                    FpCategory::Infinite if self.flush_inf => {
+                        f32::MAX.copysign(c)
+                    }
+                    FpCategory::Subnormal if self.ftz => 0f32.copysign(c),
+                    _ => c,
+                };
+                c.to_bits() as u64
+            }
+            DataType::F16 => {
+                let c = F16::from_bits(c as u16);
+                let c = match c.classify() {
+                    FpCategory::Nan => match self.flush_nan {
+                        FlushNanMode::None => c,
+                        FlushNanMode::FlushNan => F16::ZERO,
+                        FlushNanMode::QuietNan => {
+                            F16::from_bits(c.to_bits() | 0x0200)
+                        }
+                    },
+                    FpCategory::Infinite if self.flush_inf => {
+                        F16::MAX.copysign(c)
+                    }
+                    FpCategory::Subnormal if self.ftz => F16::ZERO.copysign(c),
+                    _ => c,
+                };
+                c.to_bits() as u64
+            }
+            _ => unreachable!(),
+        };
+
+        f.set_dst(&self.dst, c);
     }
 }
 
@@ -936,18 +1734,65 @@ pub struct OpFma {
     pub srcs: [Src; 3],
 }
 
-impl fmt::Display for OpFma {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFma {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FMA.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FMA.{}{}{} {} {} {}",
-            &self.dst,
-            &self.dst_type,
+            "{}{} {} {} {}",
             self.round,
             self.clamp,
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
             self.fmt_src(&self.srcs[2]),
+        )
+    }
+}
+
+impl PerCompFoldable for OpFma {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let ca = f.get_f32(&self.srcs[0]);
+        let cb = f.get_f32(&self.srcs[1]);
+        let cc = f.get_f32(&self.srcs[2]);
+
+        // TODO: proper FRound
+        let c = ca.mul_add(cb, cc);
+        f.set_f32(&self.dst, self.clamp.fold(c));
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFmaRScale {
+    #[dst_type(F32)]
+    pub dst: Dst,
+    // Only supports NearestEven and TowardsZero
+    pub round: FRound,
+    pub clamp: FClamp,
+    #[src_type(F32)]
+    pub srcs: [Src; 3],
+    #[src_type(S32)]
+    pub scale: Src,
+}
+
+impl DisplayOp for OpFmaRScale {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FMA_RSCALE.f32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{} {} {} {} {}",
+            self.round,
+            self.clamp,
+            self.fmt_src(&self.srcs[0]),
+            self.fmt_src(&self.srcs[1]),
+            self.fmt_src(&self.srcs[2]),
+            self.fmt_src(&self.scale),
         )
     }
 }
@@ -963,18 +1808,37 @@ pub struct OpFMax {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpFMax {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFMax {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FMAX.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FMAX.{}{}{} {} {}",
-            &self.dst,
-            &self.dst_type,
-            bool_as_mod_str!(self, propagate_nan),
+            "{}{} {} {}",
+            bool_as_mod_str!(self.propagate_nan),
             self.clamp,
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
         )
+    }
+}
+
+impl PerCompFoldable for OpFMax {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let ca = f.get_f32(&self.srcs[0]);
+        let cb = f.get_f32(&self.srcs[1]);
+
+        let c = if self.propagate_nan && (ca.is_nan() || cb.is_nan()) {
+            f32::NAN
+        } else {
+            ca.ieee_max(cb)
+        };
+
+        // The hardware always clamps, making propagate_nan + clamp
+        // encodable, but useless
+        f.set_f32(&self.dst, self.clamp.fold(c));
     }
 }
 
@@ -989,14 +1853,16 @@ pub struct OpFMin {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpFMin {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFMin {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FMIN.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FMIN.{}{}{} {} {}",
-            &self.dst,
-            &self.dst_type,
-            bool_as_mod_str!(self, propagate_nan),
+            "{}{} {} {}",
+            bool_as_mod_str!(self.propagate_nan),
             self.clamp,
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
@@ -1004,25 +1870,20 @@ impl fmt::Display for OpFMin {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Opcode)]
-#[variants(dst_type in [F16, V2F16, F32])]
-pub struct OpFMul {
-    pub dst: Dst,
-    pub dst_type: DataType,
-    pub srcs: [Src; 2],
-}
+impl PerCompFoldable for OpFMin {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let ca = f.get_f32(&self.srcs[0]);
+        let cb = f.get_f32(&self.srcs[1]);
 
-impl fmt::Display for OpFMul {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = FMUL.{} {} {}",
-            &self.dst,
-            &self.dst_type,
-            self.fmt_src(&self.srcs[0]),
-            self.fmt_src(&self.srcs[1]),
-        )
+        let c = if self.propagate_nan && (ca.is_nan() || cb.is_nan()) {
+            f32::NAN
+        } else {
+            ca.ieee_min(cb)
+        };
+
+        // The hardware always clamps, making propagate_nan + clamp
+        // encodable, but useless
+        f.set_f32(&self.dst, self.clamp.fold(c));
     }
 }
 
@@ -1035,18 +1896,27 @@ pub struct OpFRcp {
     pub src: Src,
 }
 
-impl fmt::Display for OpFRcp {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = FRCP.{} {}",
-            &self.dst,
-            &self.dst_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpFRcp {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FRCP.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
+impl PerCompFoldable for OpFRcp {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let c = f.get_f32(&self.src);
+        // Note: flush_subnormals only flushes them for the F32 variant
+        // somehow the hardware doesn't flush subnormals for F16?
+        let c = 1.0 / c.flush_subnormals();
+        f.set_f32(&self.dst, c.flush_subnormals());
+    }
+}
+
+#[allow(dead_code)]
 #[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
 pub enum FrexpMode {
     /// Normal operation F -> (M, E) s.t. F = M * 2^E with abs(M) in [0.5, 1.0)
@@ -1070,23 +1940,27 @@ impl fmt::Display for FrexpMode {
 
 #[repr(C)]
 #[derive(Clone, Opcode)]
+#[variants(src_type in [F16, V2F16, F32])]
 pub struct OpFrexpE {
-    #[dst_type(I32)]
+    #[dst_type(VNIN)]
     pub dst: Dst,
-    #[src_type(F32)]
+    pub src_type: DataType,
     pub src: Src,
     pub mode: FrexpMode,
     pub neg_result: bool,
 }
 
-impl fmt::Display for OpFrexpE {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFrexpE {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FREXPE.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FREXPE.f32{}{} {}",
-            &self.dst,
+            "{}{} {}",
             self.mode,
-            bool_as_mod_str!(self, neg_result),
+            bool_as_mod_str!(self.neg_result),
             self.fmt_src(&self.src),
         )
     }
@@ -1094,45 +1968,52 @@ impl fmt::Display for OpFrexpE {
 
 #[repr(C)]
 #[derive(Clone, Opcode)]
+#[variants(src_type in [F16, V2F16, F32])]
 pub struct OpFrexpM {
-    #[dst_type(I32)]
+    #[dst_type(VNIN)]
     pub dst: Dst,
-    #[src_type(F32)]
+    pub src_type: DataType,
     pub src: Src,
     pub mode: FrexpMode,
 }
 
-impl fmt::Display for OpFrexpM {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = FREXPM.f32{} {}",
-            &self.dst,
-            self.mode,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpFrexpM {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FREXPM.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.mode, self.fmt_src(&self.src))
     }
 }
 
+/// F16 only available in arch <= 10
 #[repr(C)]
 #[derive(Clone, Opcode)]
+#[variants(src_type in [F16, V2F16, F32])]
 pub struct OpFRound {
-    #[dst_type(F32)]
     pub dst: Dst,
-    #[src_type(F32)]
+    pub src_type: DataType,
     pub src: Src,
     pub round: FRound,
 }
 
-impl fmt::Display for OpFRound {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = FROUND.f32{} {}",
-            &self.dst,
-            self.round,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpFRound {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FROUND.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.round, self.fmt_src(&self.src))
+    }
+}
+
+impl PerCompFoldable for OpFRound {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let s = f.get_f32(&self.src);
+        let c = self.round.fold(s);
+
+        f.set_f32(&self.dst, c);
     }
 }
 
@@ -1145,21 +2026,111 @@ pub struct OpFRsq {
     pub src: Src,
 }
 
-impl fmt::Display for OpFRsq {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpFRsq {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FRSQ.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
+    }
+}
+
+impl PerCompFoldable for OpFRsq {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let c = f.get_f32(&self.src);
+        f.set_f32(&self.dst, 1.0 / c.flush_subnormals().sqrt());
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpFSinTable {
+    #[dst_type(F32)]
+    pub dst: Dst,
+    #[src_type(U32)]
+    pub src: Src,
+
+    // If true, the hardware will substract a small value
+    // before the table lookup, for some reason (TODO: is this useful?)
+    pub offset: bool,
+}
+
+impl DisplayOp for OpFSinTable {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FSIN_TABLE.u6")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = FRSQ.{} {}",
-            &self.dst,
-            &self.dst_type,
+            "{} {}",
+            bool_as_mod_str!(self.offset),
             self.fmt_src(&self.src),
         )
+    }
+}
+
+/// Halfing add, aka (A + B) / 2 (only arch <= 10)
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    S8, U8, V2S8, V2U8, V4S8, V4U8,
+    S16, U16, V2S16, V2U16,
+    S32, U32
+])]
+pub struct OpHAdd {
+    pub dst: Dst,
+    pub dst_type: DataType,
+    pub round_up: bool,
+    pub srcs: [Src; 2],
+}
+
+impl DisplayOp for OpHAdd {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "HADD.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let round = if self.round_up {
+            ".round_up"
+        } else {
+            ".round_down"
+        };
+        write!(
+            f,
+            "{round} {} {}",
+            self.fmt_src(&self.srcs[0]),
+            self.fmt_src(&self.srcs[1]),
+        )
+    }
+}
+
+impl PerCompFoldable for OpHAdd {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let a = f.get_src(&self.srcs[0]);
+        let b = f.get_src(&self.srcs[1]);
+
+        let bits = self.dst_type.bits();
+        let is_signed = self.dst_type.num_type() == NumericType::SignedInteger;
+        let sext = |x: u64| (x << (64 - bits)) as i64 >> (64 - bits);
+
+        // get_src zero-extends. the sum cannot overflow i64
+        let (a, b) = if is_signed {
+            (sext(a), sext(b))
+        } else {
+            (a as i64, b as i64)
+        };
+
+        let sum = a + b + i64::from(self.round_up);
+        f.set_dst(&self.dst, (sum >> 1) as u64);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Opcode)]
 #[variants(dst_type in [
+    S8, V2S8, V4S8,
     S16, V2S16, S32
 ])]
 pub struct OpIAbs {
@@ -1168,15 +2139,13 @@ pub struct OpIAbs {
     pub src: Src,
 }
 
-impl fmt::Display for OpIAbs {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = IABS.{} {}",
-            &self.dst,
-            self.dst_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpIAbs {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "IABS.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
@@ -1185,8 +2154,9 @@ impl PerCompFoldable for OpIAbs {
         let src = f.get_src(&self.src);
 
         let res = match self.dst_type.bits() {
-            32 => ((src as u32) as i32).abs() as u64,
-            16 => ((src as u16) as i16).abs() as u64,
+            32 => ((src as u32) as i32).unsigned_abs() as u64,
+            16 => ((src as u16) as i16).unsigned_abs() as u64,
+            8 => ((src as u8) as i8).unsigned_abs() as u64,
             _ => panic!("Unsupported width"),
         };
 
@@ -1194,9 +2164,11 @@ impl PerCompFoldable for OpIAbs {
     }
 }
 
+/// 8-bit versions are only available for arch <= v10
 #[repr(C)]
 #[derive(Clone, Opcode)]
 #[variants(dst_type in [
+    I8, S8, U8, V2I8, V2S8, V2U8, V4I8, V4S8, V4U8,
     I16, S16, U16, V2I16, V2S16, V2U16,
     I32, S32, U32, I64, S64, U64
 ])]
@@ -1207,14 +2179,16 @@ pub struct OpIAdd {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpIAdd {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpIAdd {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "IADD.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sat = if self.saturate { ".sat" } else { "" };
         write!(
             f,
-            "{} = IADD.{}{sat} {} {}",
-            &self.dst,
-            self.dst_type,
+            "{sat} {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
         )
@@ -1237,6 +2211,7 @@ impl PerCompFoldable for OpIAdd {
         let c = match (self.saturate, is_signed, bits) {
             (false, _, _) => a.wrapping_add(b),
             (true, false, _) => a.saturating_add(b).min((1 << bits) - 1),
+            (true, true, 8) => (a as i8).saturating_add(b as i8) as u64,
             (true, true, 16) => (a as i16).saturating_add(b as i16) as u64,
             (true, true, 32) => (a as i32).saturating_add(b as i32) as u64,
             (true, true, 64) => (a as i64).saturating_add(b as i64) as u64,
@@ -1249,7 +2224,10 @@ impl PerCompFoldable for OpIAdd {
 
 #[repr(C)]
 #[derive(Clone, Opcode)]
-#[variants(src_type in [S16, U16, V2S16, V2U16, S32, U32])]
+#[variants(src_type in [
+    S8, U8, V2S8, V2U8, V4S8, V4U8,
+    S16, U16, V2S16, V2U16, S32, U32
+])]
 pub struct OpICmp {
     pub dst: Dst,
 
@@ -1264,14 +2242,15 @@ pub struct OpICmp {
     pub accum_op: CmpAccumOp,
 }
 
-impl fmt::Display for OpICmp {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpICmp {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ICMP{}.{}", self.accum_op, self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = ICMP{}.{}{}{} {} {}",
-            &self.dst,
-            self.accum_op,
-            self.src_type,
+            "{}{} {} {}",
             self.res_type,
             self.cmp_op,
             self.fmt_src(&self.srcs[0]),
@@ -1286,11 +2265,62 @@ impl PerCompFoldable for OpICmp {
         let cb = f.get_src(&self.srcs[1]);
         let accum = f.get_src(&self.accum);
 
-        let c = self.cmp_op.fold(self.src_type.scalar_type(), ca, cb);
+        let c = self.cmp_op.fold_data(self.src_type.scalar_type(), ca, cb);
         let c = self.accum_op.fold(c, accum != 0);
         let c = self.res_type.fold(c, self.src_type.bits());
 
         f.set_dst(&self.dst, c as u64);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(src_type in [S32, U32])]
+pub struct OpICmpMulti {
+    pub dst: Dst,
+
+    pub src_type: DataType,
+    pub res_type: CmpResultType,
+    pub cmp_op: CmpOp,
+
+    pub srcs: [Src; 2],
+    #[src_type(S32)]
+    pub accum: Src,
+}
+
+impl DisplayOp for OpICmpMulti {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ICMP_MULTI.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{} {} {} {}",
+            self.res_type,
+            self.cmp_op,
+            self.fmt_src(&self.srcs[0]),
+            self.fmt_src(&self.srcs[1]),
+            self.fmt_src(&self.accum),
+        )
+    }
+}
+
+impl PerCompFoldable for OpICmpMulti {
+    fn fold_comp(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let ca = f.get_src(&self.srcs[0]);
+        let cb = f.get_src(&self.srcs[1]);
+        let accum = f.get_src(&self.accum) as i32;
+
+        let ord = cmp_data(self.src_type, ca, cb).then(accum.cmp(&0));
+        let res = if matches!(self.res_type, CmpResultType::C) {
+            ord as i8 as u32
+        } else {
+            let c = self.cmp_op.fold_ordering(Some(ord));
+            self.res_type.fold(c, self.src_type.bits())
+        };
+
+        f.set_dst(&self.dst, res.into());
     }
 }
 
@@ -1307,14 +2337,16 @@ pub struct OpIDpAdd {
     pub accum: Src,
 }
 
-impl fmt::Display for OpIDpAdd {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpIDpAdd {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "IDPADD.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sat = if self.saturate { ".sat" } else { "" };
         write!(
             f,
-            "{} = IDPADD.{}.{}.{}{sat} {} {} {}",
-            &self.dst,
-            self.dst_type,
+            ".{}.{}{sat} {} {} {}",
             self.src_types[0],
             self.src_types[1],
             self.fmt_src(&self.srcs[0]),
@@ -1369,9 +2401,10 @@ impl Foldable for OpIDpAdd {
 #[repr(C)]
 #[derive(Clone, Opcode)]
 #[variants(dst_type in [
-    S8, U8, V2S8, V2U8, V4S8, V4U8,
-    S16, U16, V2S16, V2U16,
-    S32, U32, S64, U64,
+    I8, S8, U8, V2I8, V2S8, V2U8, V4I8, V4S8, V4U8,
+    I16, S16, U16, V2I16, V2S16, V2U16,
+    // I64 doesn't exist because 64-bit multiply requires widening
+    I32, S32, U32, S64, U64,
 ])]
 pub struct OpIMul {
     pub dst: Dst,
@@ -1380,14 +2413,16 @@ pub struct OpIMul {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpIMul {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpIMul {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "IMUL.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sat = if self.saturate { ".sat" } else { "" };
         write!(
             f,
-            "{} = IMUL.{}{sat} {} {}",
-            &self.dst,
-            self.dst_type,
+            "{sat} {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
         )
@@ -1426,6 +2461,7 @@ impl PerCompFoldable for OpIMul {
 #[repr(C)]
 #[derive(Clone, Opcode)]
 #[variants(dst_type in [
+    I8, S8, U8, V2I8, V2S8, V2U8, V4I8, V4S8, V4U8,
     I16, S16, U16, V2I16, V2S16, V2U16,
     I32, S32, U32, I64, S64, U64
 ])]
@@ -1436,14 +2472,16 @@ pub struct OpISub {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpISub {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpISub {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ISUB.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sat = if self.saturate { ".sat" } else { "" };
         write!(
             f,
-            "{} = ISUB.{}{sat} {} {}",
-            &self.dst,
-            self.dst_type,
+            "{sat} {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
         )
@@ -1466,6 +2504,7 @@ impl PerCompFoldable for OpISub {
         let c = match (self.saturate, is_signed, bits) {
             (false, _, _) => a.wrapping_sub(b),
             (true, false, _) => a.saturating_sub(b).min((1 << bits) - 1),
+            (true, true, 8) => (a as i8).saturating_sub(b as i8) as u64,
             (true, true, 16) => (a as i16).saturating_sub(b as i16) as u64,
             (true, true, 32) => (a as i32).saturating_sub(b as i32) as u64,
             (true, true, 64) => (a as i64).saturating_sub(b as i64) as u64,
@@ -1476,9 +2515,39 @@ impl PerCompFoldable for OpISub {
     }
 }
 
+/// Only available on arch <= v10
 #[repr(C)]
 #[derive(Clone, Opcode)]
-#[variants(src_type in [S32, U32])]
+#[variants(src_type in [
+    S8, U8, V2S8, V2U8,
+    S16, U16, V2S16, V2U16
+])]
+pub struct OpIToF16 {
+    #[dst_type(VNF16)]
+    pub dst: Dst,
+    pub src_type: DataType,
+    pub src: Src,
+    pub round: FRound,
+}
+
+impl DisplayOp for OpIToF16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}_TO_{}",
+            self.src_type.to_string().to_uppercase(),
+            self.dst_type(&self.dst).to_string().to_uppercase()
+        )
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.round, self.fmt_src(&self.src))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(src_type in [S8, U8, S16, U16, S32, U32])]
 pub struct OpIToF32 {
     #[dst_type(F32)]
     pub dst: Dst,
@@ -1487,19 +2556,51 @@ pub struct OpIToF32 {
     pub round: FRound,
 }
 
-impl fmt::Display for OpIToF32 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpIToF32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let n = match self.src_type {
-            DataType::U32 => "U32",
+            DataType::S8 => "S8",
+            DataType::U8 => "U8",
+            DataType::S16 => "S16",
+            DataType::U16 => "U16",
             DataType::S32 => "S32",
+            DataType::U32 => "U32",
             _ => unreachable!("Invalid variant"),
         };
+        write!(f, "{n}_TO_F32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.round, self.fmt_src(&self.src))
+    }
+}
+
+/// Jump to address in register
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpJump {
+    pub not: bool,
+    #[src_type(I32)]
+    pub cond: Src,
+    #[src_type(S32)]
+    pub address: Src,
+
+    pub combine_op: BranchCombineOp,
+}
+
+impl DisplayOp for OpJump {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "JUMP")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = {n}_TO_F32{} {}",
-            &self.dst,
-            self.round,
-            self.fmt_src(&self.src)
+            "{}{} {} {}",
+            bool_as_mod_str!(self.not),
+            self.combine_op,
+            self.fmt_src(&self.cond),
+            self.fmt_src(&self.address),
         )
     }
 }
@@ -1507,6 +2608,11 @@ impl fmt::Display for OpIToF32 {
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]
 pub enum MemAccess {
     None,
+    /// Hint that the memory being accessed is constant for the duration of
+    /// this shader invocation.  Constant memory will get cached normally but
+    /// constant loads may be reordered with respect to other memory loads and
+    /// stores.
+    Const,
     IStream,
     EStream,
     Force,
@@ -1516,10 +2622,50 @@ impl fmt::Display for MemAccess {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             MemAccess::None => Ok(()),
+            MemAccess::Const => write!(f, ".const"),
             MemAccess::IStream => write!(f, ".istream"),
             MemAccess::EStream => write!(f, ".estream"),
             MemAccess::Force => write!(f, ".force"),
         }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    F16, V2F16, V3F16, V4F16,
+    S16, V2S16, V3S16, V4S16,
+    U16, V2U16, V3U16, V4U16,
+    F32, V2F32, V3F32, V4F32,
+    A32, V2A32, V3A32, V4A32,
+    S32, V2S32, V3S32, V4S32,
+    U32, V2U32, V3U32, V4U32,
+])]
+pub struct OpLdAttr {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    #[src_type(I32)]
+    pub vertex_index: Src,
+    #[src_type(I32)]
+    pub instance_index: Src,
+    #[src_type(I32)]
+    pub handle: Src,
+}
+
+impl DisplayOp for OpLdAttr {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_ATTR.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {}",
+            self.fmt_src(&self.vertex_index),
+            self.fmt_src(&self.instance_index),
+            self.fmt_handle_src(&self.handle),
+        )
     }
 }
 
@@ -1546,13 +2692,15 @@ pub struct OpLdCvt {
     pub offset: u8,
 }
 
-impl fmt::Display for OpLdCvt {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLdCvt {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_CVT.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LD_CVT.{}{} {} #{} {}",
-            &self.dst,
-            self.dst_type,
+            "{} {} #{} {}",
             self.access,
             self.fmt_src(&self.addr),
             self.offset,
@@ -1575,17 +2723,52 @@ pub struct OpLdExp {
     pub scale: Src,
 }
 
-impl fmt::Display for OpLdExp {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLdExp {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LDEXP.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LDEXP.{}{} {} {}",
-            &self.dst,
-            self.dst_type,
+            "{} {} {}",
             self.round,
             self.fmt_src(&self.src),
             self.fmt_src(&self.scale),
         )
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum GClkSource {
+    CycleCounter,
+    SystemTimestamp,
+}
+
+impl fmt::Display for GClkSource {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            GClkSource::CycleCounter => write!(f, ".cycle_counter"),
+            GClkSource::SystemTimestamp => write!(f, ".system_timestamp"),
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpLdGClk {
+    #[dst_type(I64)]
+    pub dst: Dst,
+    pub source: GClkSource,
+}
+
+impl DisplayOp for OpLdGClk {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_GCLK")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.source)
     }
 }
 
@@ -1604,13 +2787,15 @@ pub struct OpLdPka {
     pub handle: Src,
 }
 
-impl fmt::Display for OpLdPka {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLdPka {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_PKA.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LD_PKA.{}{} {} {}",
-            &self.dst,
-            self.dst_type,
+            "{} {} {}",
             self.access,
             self.fmt_src(&self.offset),
             self.fmt_src(&self.handle),
@@ -1638,16 +2823,311 @@ pub struct OpLdTex {
     pub handle: Src,
 }
 
-impl fmt::Display for OpLdTex {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLdTex {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_TEX.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LD_TEX.{} {} {} {}",
-            &self.dst,
-            self.dst_type,
+            " {} {} {}",
             self.fmt_src(&self.coords[0]),
             self.fmt_src(&self.coords[1]),
-            self.fmt_src(&self.handle),
+            self.fmt_handle_src(&self.handle),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    F16, V2F16, V3F16, V4F16,
+    S16, V2S16, V3S16, V4S16,
+    U16, V2U16, V3U16, V4U16,
+    F32, V2F32, V3F32, V4F32,
+    A32, V2A32, V3A32, V4A32,
+    S32, V2S32, V3S32, V4S32,
+    U32, V2U32, V3U32, V4U32,
+])]
+pub struct OpLdTile {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    #[src_type(I32)]
+    pub pixel: Src,
+    #[src_type(I32)]
+    pub coverage: Src,
+
+    /// Ignored if z_stencil
+    #[src_type(I32)]
+    pub conversion: Src,
+
+    pub is_resource: bool,
+    pub z_stencil: bool,
+    pub z_last_read: bool,
+}
+
+impl DisplayOp for OpLdTile {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_TILE.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{} {} {} {}",
+            bool_as_mod_str!(self.z_stencil),
+            bool_as_mod_str!(self.z_last_read),
+            self.fmt_src(&self.pixel),
+            self.fmt_src(&self.coverage),
+            self.fmt_handle_src(&self.conversion),
+        )
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum SamplePosition {
+    Center,
+    Centroid,
+    Sample,
+    Explicit,
+    None,
+}
+
+impl fmt::Display for SamplePosition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Center => write!(f, ".center"),
+            Self::Centroid => write!(f, ".centroid"),
+            Self::Sample => write!(f, ".sample"),
+            Self::Explicit => write!(f, ".explicit"),
+            Self::None => Ok(()),
+        }
+    }
+}
+
+/// The LdVar* family of instructions updates a hidden register in hardware with
+/// computations about the interpolated position.  If a preceding LdVar instr
+/// used the same interpolated position we can skip the computation and load
+/// the old value (acting as a cache).  This enum describes how the instruction
+/// uses the hidden register
+#[derive(Clone, Copy, PartialEq)]
+pub enum VaryingUpdateMode {
+    /// Compute varying-calculations and store it to a hidden register
+    Store,
+    /// Retrieve varying-data from the hidden register (less compute used)
+    Retrieve,
+    /// Overwrites the hidden register with undefined data
+    Clobber,
+    /// Ignore hidden register (neither read nor written)
+    None,
+}
+
+impl fmt::Display for VaryingUpdateMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Store => write!(f, ".store"),
+            Self::Retrieve => write!(f, ".retrieve"),
+            Self::Clobber => write!(f, ".clobber"),
+            Self::None => write!(f, ".none"),
+        }
+    }
+}
+
+/// Loads an interpolated varying through the descriptor (loaded by `handle`)
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    F16, V2F16, V3F16, V4F16,
+    F32, V2F32, V3F32, V4F32,
+    A32, V2A32, V3A32, V4A32,
+])]
+pub struct OpLdVar {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+
+    /// This field depends on sample_position and update
+    #[src_type(I32)]
+    pub src: Src,
+    #[src_type(I32)]
+    pub handle: Src,
+}
+
+impl DisplayOp for OpLdVar {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_VAR.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{} {} {}",
+            self.sample_position,
+            self.update,
+            self.fmt_src(&self.src),
+            self.fmt_handle_src(&self.handle),
+        )
+    }
+}
+
+/// Loads an interpolated varying without reading descriptors, it needs both
+/// a dst_type and a mem_type to handle conversions.  Only usable when we know
+/// the layout of varyings in memory.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    F16, V2F16, V3F16, V4F16,
+    F32, V2F32, V3F32, V4F32,
+])]
+pub struct OpLdVarBuf {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    /// Type stored in memory (either f32 of f16)
+    pub mem_type: DataType,
+    pub sample_position: SamplePosition,
+    /// Ignored for flat shading
+    pub update: VaryingUpdateMode,
+
+    /// This field depends on sample_position and update
+    #[src_type(I32)]
+    pub src: Src,
+    #[src_type(I32)]
+    pub offset: Src,
+}
+
+impl DisplayOp for OpLdVarBuf {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_VAR_BUF.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, ".src_{}{}", self.mem_type, self.sample_position)?;
+
+        write!(
+            f,
+            " {} {}",
+            self.fmt_src(&self.src),
+            self.fmt_src(&self.offset),
+        )
+    }
+}
+
+/// Loads a flat varying without reading descriptors, cannot perform conversion.
+///
+/// On v14+, this maps directly to the hardware LD_VAR_BUF_FLAT instruction.
+/// On v13 and earlier, it maps to LD_VAR_BUF.fN.src_fN.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    I16, V2I16, V3I16, V4I16,
+    I32, V2I32, V3I32, V4I32,
+])]
+pub struct OpLdVarBufFlat {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    // TODO: .explicit_vertex
+    #[src_type(I32)]
+    pub offset: Src,
+}
+
+impl DisplayOp for OpLdVarBufFlat {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_VAR_BUF_FLAT.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.offset))
+    }
+}
+
+/// Loads a flat varying through the descriptor (loaded by `handle`), cannot
+/// perform conversion.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    F16, V2F16, V3F16, V4F16,
+    F32, V2F32, V3F32, V4F32,
+    A32, V2A32, V3A32, V4A32,
+    S32, V2S32, V3S32, V4S32,
+    U32, V2U32, V3U32, V4U32,
+])]
+pub struct OpLdVarFlat {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    #[src_type(I32)]
+    pub handle: Src,
+}
+
+impl DisplayOp for OpLdVarFlat {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_VAR_FLAT.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_handle_src(&self.handle))
+    }
+}
+
+#[allow(dead_code)]
+#[derive(Clone, Copy, PartialEq)]
+pub enum VarSpecialName {
+    /// Point coordinate (x,y from 0.0 to 1.0)
+    Point,
+    /// Barycentric coords
+    Bary,
+    /// Fragment W (fixed function)
+    FragW,
+    /// Fragment Z (fixed function, doesn't support "explicit" position type)
+    FragZ,
+}
+
+impl fmt::Display for VarSpecialName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Point => write!(f, ".point"),
+            Self::Bary => write!(f, ".bary"),
+            Self::FragW => write!(f, ".frag_w"),
+            Self::FragZ => write!(f, ".frag_z"),
+        }
+    }
+}
+
+/// Loads a special varying
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [F32, V2F32])]
+pub struct OpLdVarSpecial {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    #[src_type(I32)]
+    pub src: Src,
+
+    pub name: VarSpecialName,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+}
+
+impl DisplayOp for OpLdVarSpecial {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LD_VAR_SPECIAL.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{}{} {}",
+            self.name,
+            self.sample_position,
+            self.update,
+            self.fmt_src(&self.src)
         )
     }
 }
@@ -1663,12 +3143,15 @@ pub struct OpLeaBuf {
     pub handle: Src,
 }
 
-impl fmt::Display for OpLeaBuf {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLeaBuf {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LEA_BUF")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LEA_BUF {} {}",
-            &self.dst,
+            " {} {}",
             self.fmt_src(&self.index),
             self.fmt_src(&self.handle),
         )
@@ -1686,14 +3169,17 @@ pub struct OpLeaPka {
     pub handle: Src,
 }
 
-impl fmt::Display for OpLeaPka {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLeaPka {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LEA_PKA")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LEA_PKA {} {}",
-            &self.dst,
+            " {} {}",
             self.fmt_src(&self.offset),
-            self.fmt_src(&self.handle),
+            self.fmt_handle_src(&self.handle),
         )
     }
 }
@@ -1709,15 +3195,18 @@ pub struct OpLeaTex {
     pub handle: Src,
 }
 
-impl fmt::Display for OpLeaTex {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLeaTex {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LEA_TEX")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LEA_TEX {} {} {}",
-            &self.dst,
+            " {} {} {}",
             self.fmt_src(&self.coords[0]),
             self.fmt_src(&self.coords[1]),
-            self.fmt_src(&self.handle),
+            self.fmt_handle_src(&self.handle),
         )
     }
 }
@@ -1728,6 +3217,9 @@ impl fmt::Display for OpLeaTex {
 pub struct OpLoad {
     pub dst: Dst,
     pub dst_type: DataType,
+
+    /// Used to determine if this LOAD should count towards the fill count
+    pub is_tls: bool,
     pub access: MemAccess,
 
     #[src_type(I64)]
@@ -1735,13 +3227,16 @@ pub struct OpLoad {
     pub offset: i16,
 }
 
-impl fmt::Display for OpLoad {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpLoad {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "LOAD.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = LOAD.{}{} {} #{}",
-            &self.dst,
-            self.dst_type,
+            "{}{} {} #{}",
+            bool_as_mod_str!(self.is_tls, ".tls"),
             self.access,
             self.fmt_src(&self.addr),
             self.offset,
@@ -1759,12 +3254,15 @@ pub struct OpMkVecV2I8 {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpMkVecV2I8 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpMkVecV2I8 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MKVEC.v2i8")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = MKVEC.v2i8 {} {}",
-            &self.dst,
+            " {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
         )
@@ -1788,12 +3286,15 @@ pub struct OpMkVecV2I8I16 {
     pub accum: Src,
 }
 
-impl fmt::Display for OpMkVecV2I8I16 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpMkVecV2I8I16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MKVEC.v2i8+i16")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = MKVEC.v2i8+i16 {} {} {}",
-            &self.dst,
+            " {} {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
             self.fmt_src(&self.accum),
@@ -1811,12 +3312,15 @@ pub struct OpMkVecV2I16 {
     pub srcs: [Src; 2],
 }
 
-impl fmt::Display for OpMkVecV2I16 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpMkVecV2I16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MKVEC.v2i16")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = MKVEC.v2i16 {} {}",
-            &self.dst,
+            " {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
         )
@@ -1847,12 +3351,15 @@ pub struct OpMkVecV4I8 {
     pub srcs: [Src; 4],
 }
 
-impl fmt::Display for OpMkVecV4I8 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpMkVecV4I8 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MKVEC.v4i8")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = MKVEC.v4i8 {} {} {} {}",
-            &self.dst,
+            " {} {} {} {}",
             self.fmt_src(&self.srcs[0]),
             self.fmt_src(&self.srcs[1]),
             self.fmt_src(&self.srcs[2]),
@@ -1871,6 +3378,153 @@ impl VirtualOpcode for OpMkVecV4I8 {
     }
 }
 
+/// MMUL.v2f16 sources are 4x8 matrices with each MMUL acting on a 4x4
+/// sub-matrix.  Similarly, MMUL.f16 is a 4x4*4x8 matrix multiply where the A
+/// matrix is a 4x4 sub-matrix of the 4x8 input matrix.  This enum selects
+/// which of the two 4x4 sub-matrices in the 4x8 matrix gets read.
+#[allow(dead_code)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum F16SubMat {
+    /// No submatrix operation.  This is used for F32 4x4 source matrices.
+    None,
+    /// Selects the first 4 columns of the 4x8 input matrix
+    F0,
+    /// Selects the last 4 columns of the 4x8 input matrix
+    F1,
+}
+
+impl fmt::Display for F16SubMat {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            F16SubMat::None => Ok(()),
+            F16SubMat::F0 => write!(f, ".f0"),
+            F16SubMat::F1 => write!(f, ".f1"),
+        }
+    }
+}
+
+/// A matrix multiply and add operation on a 4x8 F16 accumulator matrix.  The
+/// multiply operation is fundamentally a (4x4)*(8x4) -> (8x4) matrix multiply.
+/// However, since all F16 MMUL sources read an 8x4 matrix, the A source acts
+/// on a 4x4 sub-matrix of the 4x8 source matrix, specified by `a_submat`.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpMMulF16 {
+    #[dst_type(F16)]
+    pub dst: Dst,
+
+    pub a_submat: F16SubMat,
+
+    #[src_type(V2F16)]
+    pub a: Src,
+    #[src_type(V2F16)]
+    pub b: Src,
+    #[src_type(F16)]
+    pub c: Src,
+}
+
+impl DisplayOp for OpMMulF16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MMUL.f16")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {}{} {} {}",
+            self.fmt_src(&self.a),
+            self.a_submat,
+            self.fmt_src(&self.b),
+            self.fmt_src(&self.c),
+        )
+    }
+}
+
+/// A matrix multiply and add operation on a 4x4 F32 accumulator matrix.  The
+/// multiply operation is fundamentally a (4x4)*(4x4) -> (4x4) matrix multiply
+/// and can operate either on 4x4 F32 source matrices or on 4x4 sub-matrices
+/// of 4x8 F16 matrices.  In the later case, `a_submat` and `b_submat` specify
+/// which of the two possible 4x4 sub-matrices are read from the 4x8 F16 source
+/// matrix.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(src_type in [V2F16, F32])]
+pub struct OpMMulF32 {
+    #[dst_type(F32)]
+    pub dst: Dst,
+
+    pub src_type: DataType,
+    pub a_submat: F16SubMat,
+    pub b_submat: F16SubMat,
+
+    pub a: Src,
+    pub b: Src,
+    #[src_type(F32)]
+    pub c: Src,
+}
+
+impl DisplayOp for OpMMulF32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MMUL.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {}{} {}{} {}",
+            self.fmt_src(&self.a),
+            self.a_submat,
+            self.fmt_src(&self.b),
+            self.b_submat,
+            self.fmt_src(&self.c),
+        )
+    }
+}
+
+/// A matrix multiply and add operation on a 4x4 S32 or U32 accumulator matrix.
+/// The matrix multiply operation is a (4x16)*(16x4) -> (4x4) matrix multiply
+/// acting on source matrices of (possibly signed) bytes.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(mul_type in [V4S8, V4U8])]
+pub struct OpMMulI32 {
+    #[dst_type(X32)]
+    pub dst: Dst,
+
+    /// The type of this multiplication,  This isn't quite the source type or
+    /// destination type.
+    pub mul_type: DataType,
+    pub saturate: bool,
+
+    pub a_type: DataType,
+    pub b_type: DataType,
+
+    #[src_type(V4I8)]
+    pub a: Src,
+    #[src_type(V4I8)]
+    pub b: Src,
+    #[src_type(X32)]
+    pub c: Src,
+}
+
+impl DisplayOp for OpMMulI32 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MMUL.{}", self.mul_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {}.{} {}.{} {}",
+            self.fmt_src(&self.a),
+            self.a_type,
+            self.fmt_src(&self.b),
+            self.b_type,
+            self.fmt_src(&self.c),
+        )
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Opcode)]
 #[variants(dst_type in [V2I16, I32])]
@@ -1880,18 +3534,17 @@ pub struct OpMov {
     pub src: Src,
 }
 
-impl fmt::Display for OpMov {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = MOV.{} {}",
-            &self.dst,
-            self.dst_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpMov {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MOV.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq)]
 pub enum MuxOp {
     Neg,
@@ -1923,13 +3576,15 @@ pub struct OpMux {
     pub sel: Src,
 }
 
-impl fmt::Display for OpMux {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpMux {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "MUX.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = MUX.{}{} {} {} {}",
-            &self.dst,
-            self.dst_type,
+            "{} {} {} {}",
             self.mux_op,
             self.fmt_src(&self.src0),
             self.fmt_src(&self.src1),
@@ -1971,9 +3626,13 @@ impl PerCompFoldable for OpMux {
 #[derive(Clone, Opcode)]
 pub struct OpNop {}
 
-impl fmt::Display for OpNop {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpNop {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "NOP")
+    }
+
+    fn fmt_body(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Ok(())
     }
 }
 
@@ -1986,9 +3645,13 @@ pub struct OpPhiDst {
     pub phi: Phi,
 }
 
-impl fmt::Display for OpPhiDst {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} = PHI_DST.{} {}", &self.dst, self.dst_type, &self.phi)
+impl DisplayOp for OpPhiDst {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "PHI_DST.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", &self.phi)
     }
 }
 
@@ -2011,19 +3674,25 @@ pub struct OpPhiSrc {
     pub src: Src,
 }
 
-impl fmt::Display for OpPhiSrc {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = PHI_SRC.{} {}",
-            &self.phi,
-            self.src_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpPhiSrc {
+    fn fmt_dsts(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", &self.phi)
+    }
+
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "PHI_SRC.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
 impl VirtualOpcode for OpPhiSrc {
+    fn src_supports_imm32(&self, _src: &Src, _imm: u32) -> bool {
+        true
+    }
+
     fn src_supports_swizzle(&self, _src: &Src, swizzle: Swizzle) -> bool {
         match self.src_type {
             DataType::I8 => matches!(
@@ -2050,14 +3719,13 @@ pub struct OpPopCount {
     pub src: Src,
 }
 
-impl fmt::Display for OpPopCount {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = POPCOUNT.i32 {}",
-            &self.dst,
-            self.fmt_src(&self.src)
-        )
+impl DisplayOp for OpPopCount {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "POPCOUNT.i32")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
@@ -2069,6 +3737,39 @@ impl Foldable for OpPopCount {
     }
 }
 
+/// Preload description for pretty-printing
+#[derive(Clone, Copy)]
+pub struct PreloadInfo {
+    pub set: PreloadRegSet,
+    pub comp: u8,
+}
+
+impl fmt::Display for PreloadInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        assert!(!self.set.is_empty());
+        if self.set.len() == 1 {
+            let reg = self.set.iter().next().unwrap();
+            write!(f, "{reg}")?;
+            if reg.reg_size() != 1 {
+                debug_assert!(reg.reg_size() <= 4, "need more swizzle names");
+                let swiz = ['x', 'y', 'z', 'w'];
+
+                write!(f, ".{}", swiz[self.comp as usize])?;
+            }
+        } else {
+            // Components are only for single-register preloads.
+            assert!(self.comp == 0);
+            for (i, reg) in self.set.iter().enumerate() {
+                if i != 0 {
+                    write!(f, ", ")?;
+                }
+                write!(f, "{reg}")?;
+            }
+        }
+        Ok(())
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Opcode)]
 #[variants(dst_type in [I8, I16, I32, I64])]
@@ -2076,11 +3777,21 @@ pub struct OpRegIn {
     pub dst: Dst,
     pub dst_type: DataType,
     pub reg: RegRef,
+    pub preload: Option<PreloadInfo>,
 }
 
-impl fmt::Display for OpRegIn {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} = REG_IN.{} {}", &self.dst, self.dst_type, &self.reg)
+impl DisplayOp for OpRegIn {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "REG_IN.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", &self.reg)?;
+
+        if let Some(info) = self.preload {
+            write!(f, " ({info})")?;
+        }
+        Ok(())
     }
 }
 
@@ -2100,15 +3811,17 @@ pub struct OpRegOut {
     pub src: Src,
 }
 
-impl fmt::Display for OpRegOut {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = REG_OUT.{} {}",
-            &self.reg,
-            self.src_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpRegOut {
+    fn fmt_dsts(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", &self.reg)
+    }
+
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "REG_OUT.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
@@ -2117,6 +3830,25 @@ impl VirtualOpcode for OpRegOut {
         swizzle == Swizzle::from(self.reg.range)
     }
 }
+
+// Virtual operation to mark scheduling barriers, message instructions are not
+// allowed to move across the barrier and must finish by it. This op is not
+// encoded and must be removed at the end of the compiliation pipeline.
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpScheduleBarrier {}
+
+impl DisplayOp for OpScheduleBarrier {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "SCHEDULE_BARRIER")
+    }
+
+    fn fmt_body(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Ok(())
+    }
+}
+
+impl VirtualOpcode for OpScheduleBarrier {}
 
 #[derive(Clone, Copy, Default, PartialEq)]
 pub enum ShiftOp {
@@ -2146,6 +3878,10 @@ impl ShiftOp {
     pub fn is_none(&self) -> bool {
         matches!(self, ShiftOp::None)
     }
+
+    pub fn is_some(&self) -> bool {
+        !self.is_none()
+    }
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -2172,6 +3908,10 @@ impl LogicOp {
     pub fn is_none(&self) -> bool {
         matches!(self, LogicOp::None)
     }
+
+    pub fn is_some(&self) -> bool {
+        !self.is_none()
+    }
 }
 
 #[repr(C)]
@@ -2191,23 +3931,26 @@ pub struct OpShiftLop {
     pub src2: Src,
 }
 
-impl fmt::Display for OpShiftLop {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} = ", &self.dst)?;
+impl DisplayOp for OpShiftLop {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match (self.shift_op, self.logic_op) {
             (ShiftOp::None, LogicOp::None) => write!(f, "NO_SHIFT")?,
             (shift_op, LogicOp::None) => write!(f, "{shift_op}")?,
             (ShiftOp::None, logic_op) => write!(f, "{logic_op}")?,
             (shift_op, logic_op) => write!(f, "{shift_op}_{logic_op}")?,
         }
-        write!(
-            f,
-            ".{} {} {} {}",
-            self.dst_type,
-            self.fmt_src(&self.src0),
-            self.fmt_src(&self.shift),
-            self.fmt_src(&self.src2),
-        )
+        write!(f, ".{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src0))?;
+        if self.shift_op.is_some() {
+            write!(f, " {}", self.fmt_src(&self.shift))?;
+        }
+        if self.logic_op.is_some() {
+            write!(f, " {}", self.fmt_src(&self.src2))?;
+        }
+        Ok(())
     }
 }
 
@@ -2281,12 +4024,15 @@ pub struct OpStCvt {
     pub offset: u8,
 }
 
-impl fmt::Display for OpStCvt {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpStCvt {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ST_CVT.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "ST_CVT.{}{} {} {} #{} {}",
-            self.src_type,
+            "{} {} {} #{} {}",
             self.access,
             self.fmt_src(&self.data),
             self.fmt_src(&self.addr),
@@ -2301,6 +4047,11 @@ impl fmt::Display for OpStCvt {
 #[variants(src_type in [I8, I16, I24, I32, I48, I64, I96, I128])]
 pub struct OpStore {
     pub src_type: DataType,
+
+    /// Used to determine if this STORE should count towards the spill count
+    pub is_tls: bool,
+    /// Is this a glPointSize write?
+    pub is_psiz: bool,
     pub access: MemAccess,
 
     pub data: Src,
@@ -2310,16 +4061,62 @@ pub struct OpStore {
     pub offset: i16,
 }
 
-impl fmt::Display for OpStore {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpStore {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "STORE.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "STORE.{}{} {} {} #{}",
-            self.src_type,
+            "{}{}{} {} {} #{}",
+            bool_as_mod_str!(self.is_tls, ".tls"),
+            bool_as_mod_str!(self.is_psiz, ".psiz"),
             self.access,
             self.fmt_src(&self.data),
             self.fmt_src(&self.addr),
             self.offset,
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(src_type in [
+    F16, V2F16, V3F16, V4F16,
+    S16, V2S16, V3S16, V4S16,
+    U16, V2U16, V3U16, V4U16,
+    F32, V2F32, V3F32, V4F32,
+    A32, V2A32, V3A32, V4A32,
+    S32, V2S32, V3S32, V4S32,
+    U32, V2U32, V3U32, V4U32,
+])]
+pub struct OpStTile {
+    pub src_type: DataType,
+
+    pub data: Src,
+
+    #[src_type(I32)]
+    pub pixel: Src,
+    #[src_type(I32)]
+    pub coverage: Src,
+    #[src_type(I32)]
+    pub conversion: Src,
+}
+
+impl DisplayOp for OpStTile {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ST_TILE.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            " {} {} {} {}",
+            self.fmt_src(&self.data),
+            self.fmt_src(&self.pixel),
+            self.fmt_src(&self.coverage),
+            self.fmt_handle_src(&self.conversion),
         )
     }
 }
@@ -2341,15 +4138,13 @@ pub struct OpSwz {
     pub src: Src,
 }
 
-impl fmt::Display for OpSwz {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} = SWZ.{} {}",
-            &self.dst,
-            self.src_type,
-            self.fmt_src(&self.src),
-        )
+impl DisplayOp for OpSwz {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "SWZ.{}", self.src_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, " {}", self.fmt_src(&self.src))
     }
 }
 
@@ -2360,9 +4155,11 @@ impl VirtualOpcode for OpSwz {
         } else if swizzle.is_none() {
             true
         } else if swizzle.is_word_swizzle() {
+            // Word swizzles only exist for 64-bit sources
             self.src_type.bits() == 64
         } else {
-            self.src_type.bits() <= 32
+            // A byte swizzle applies to the low word and extends from there
+            true
         }
     }
 
@@ -2375,12 +4172,30 @@ impl VirtualOpcode for OpSwz {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+impl Foldable for OpSwz {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        // get_src() already applies the swizzle
+        f.set_dst(&self.dst, f.get_src(&self.src));
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TexDim {
     Cube,
     Tex1D,
     Tex2D,
     Tex3D,
+}
+
+impl TexDim {
+    pub fn coord_comps(&self) -> u8 {
+        match self {
+            TexDim::Cube => 3,
+            TexDim::Tex1D => 1,
+            TexDim::Tex2D => 2,
+            TexDim::Tex3D => 3,
+        }
+    }
 }
 
 impl fmt::Display for TexDim {
@@ -2394,6 +4209,7 @@ impl fmt::Display for TexDim {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq)]
 pub enum TexCoordMode {
     F32,
@@ -2428,6 +4244,7 @@ impl fmt::Display for TexGatherComp {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Default, PartialEq)]
 pub enum TexLodMode {
     #[default]
@@ -2438,17 +4255,6 @@ pub enum TexLodMode {
     ComputedBias,
     ComputedBiasForceDelta,
     GradientDesc,
-}
-
-impl TexLodMode {
-    pub fn force_delta(self) -> TexLodMode {
-        use TexLodMode::*;
-        match self {
-            Computed | ComputedForceDelta => ComputedForceDelta,
-            ComputedBias | ComputedBiasForceDelta => ComputedBiasForceDelta,
-            _ => panic!("No force_delta enum"),
-        }
-    }
 }
 
 impl fmt::Display for TexLodMode {
@@ -2478,6 +4284,19 @@ impl TexWriteMask {
         TexWriteMask(mask)
     }
 
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub fn comps(self) -> u8 {
+        self.0.count_ones() as u8
+    }
+
+    pub fn has_comp(self, c: u8) -> bool {
+        assert!(c < 4);
+        (self.0 & (1 << c)) != 0
+    }
+
     pub fn to_bits(self) -> u8 {
         self.0
     }
@@ -2485,12 +4304,59 @@ impl TexWriteMask {
 
 impl fmt::Display for TexWriteMask {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, ".")?;
         for (i, c) in "rgba".chars().enumerate() {
             if (self.0 & (1 << i)) != 0 {
                 write!(f, "{c}")?;
             }
         }
         Ok(())
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpTexDual {
+    #[dst_type(SR)]
+    pub dst: Dst,
+    pub dst_types: [DataType; 2],
+
+    pub skip: bool,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_masks: [TexWriteMask; 2],
+    pub array_enable: bool,
+    pub texel_offset: bool,
+    pub compare_enable: bool,
+    pub lod_mode: TexLodMode,
+
+    #[src_type(SR)]
+    pub data: Src,
+    #[src_type(I64)]
+    pub handle: Src,
+}
+
+impl DisplayOp for OpTexDual {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "TEX_DUAL.{}.{}", self.dst_types[0], self.dst_types[1])
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{}{}{}{}{}{}{}{} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_masks[0],
+            self.write_masks[1],
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.texel_offset),
+            bool_as_mod_str!(self.compare_enable),
+            self.lod_mode,
+            self.fmt_src(&self.data),
+            self.fmt_src(&self.handle),
+        )
     }
 }
 
@@ -2517,19 +4383,21 @@ pub struct OpTexFetch {
     pub handle: Src,
 }
 
-impl fmt::Display for OpTexFetch {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpTexFetch {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "TEX_FETCH.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = TEX_FETCH.{}{}{}{}{}{}{} {} {}",
-            &self.dst,
-            self.dst_type,
-            bool_as_mod_str!(self, skip),
+            "{}{}{}{}{}{} {} {}",
+            bool_as_mod_str!(self.skip),
             self.dim,
             self.write_mask,
-            bool_as_mod_str!(self, wide_indices),
-            bool_as_mod_str!(self, array_enable),
-            bool_as_mod_str!(self, texel_offset),
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.texel_offset),
             self.fmt_src(&self.data),
             self.fmt_src(&self.handle),
         )
@@ -2563,21 +4431,23 @@ pub struct OpTexGather {
     pub handle: Src,
 }
 
-impl fmt::Display for OpTexGather {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpTexGather {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "TEX_GATHER.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = TEX_GATHER.{}{}{}{}{}{}{}{}{}{}{} {} {}",
-            &self.dst,
-            self.dst_type,
-            bool_as_mod_str!(self, skip),
+            "{}{}{}{}{}{}{}{}{}{} {} {}",
+            bool_as_mod_str!(self.skip),
             self.dim,
-            bool_as_mod_str!(self, projection_enable),
+            bool_as_mod_str!(self.projection_enable),
             self.write_mask,
-            bool_as_mod_str!(self, wide_indices),
-            bool_as_mod_str!(self, array_enable),
-            bool_as_mod_str!(self, texel_offset),
-            bool_as_mod_str!(self, compare_enable),
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.texel_offset),
+            bool_as_mod_str!(self.compare_enable),
             self.coord_mode,
             self.gather_comp,
             self.fmt_src(&self.data),
@@ -2586,7 +4456,7 @@ impl fmt::Display for OpTexGather {
     }
 }
 
-#[derive(Clone, Copy, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum TexGradientCoordMode {
     #[default]
     Coords,
@@ -2606,13 +4476,15 @@ impl fmt::Display for TexGradientCoordMode {
 
 #[repr(C)]
 #[derive(Clone, Opcode)]
+#[variants(dst_type in [A16, V2A16, V3A16, V4A16, A32, V2A32])]
 pub struct OpTexGradient {
-    #[dst_type(I64)]
     pub dst: Dst,
+    pub dst_type: DataType,
 
     pub skip: bool,
     pub dim: TexDim,
     pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
     pub wide_indices: bool,
     pub coord_mode: TexGradientCoordMode,
     pub lod_bias_disable: bool,
@@ -2624,19 +4496,22 @@ pub struct OpTexGradient {
     pub handle: Src,
 }
 
-impl fmt::Display for OpTexGradient {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpTexGradient {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "TEX_GRADIENT.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = TEX_GRADIENT.{}{}{}{}{}{}{} {} {}",
-            &self.dst,
-            bool_as_mod_str!(self, skip),
+            "{}{}{}{}{}{}{} {} {}",
+            bool_as_mod_str!(self.skip),
             self.dim,
-            bool_as_mod_str!(self, projection_enable),
-            bool_as_mod_str!(self, wide_indices),
+            bool_as_mod_str!(self.projection_enable),
+            bool_as_mod_str!(self.wide_indices),
             self.coord_mode,
-            bool_as_mod_str!(self, lod_bias_disable),
-            bool_as_mod_str!(self, lod_clamp_disable),
+            bool_as_mod_str!(self.lod_bias_disable),
+            bool_as_mod_str!(self.lod_clamp_disable),
             self.fmt_src(&self.data),
             self.fmt_src(&self.handle),
         )
@@ -2669,24 +4544,516 @@ pub struct OpTexSingle {
     pub handle: Src,
 }
 
-impl fmt::Display for OpTexSingle {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpTexSingle {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "TEX_SINGLE.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = TEX_SINGLE.{}{}{}{}{}{}{}{}{}{} {} {}",
-            &self.dst,
-            self.dst_type,
-            bool_as_mod_str!(self, skip),
+            "{}{}{}{}{}{}{}{}{} {} {}",
+            bool_as_mod_str!(self.skip),
             self.dim,
-            bool_as_mod_str!(self, projection_enable),
+            bool_as_mod_str!(self.projection_enable),
             self.write_mask,
-            bool_as_mod_str!(self, wide_indices),
-            bool_as_mod_str!(self, array_enable),
-            bool_as_mod_str!(self, texel_offset),
-            bool_as_mod_str!(self, compare_enable),
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.texel_offset),
+            bool_as_mod_str!(self.compare_enable),
             self.lod_mode,
             self.fmt_src(&self.data),
             self.fmt_src(&self.handle),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpV2F32ToV2F16 {
+    #[dst_type(V2F16)]
+    pub dst: Dst,
+    #[src_type(F32)]
+    pub srcs: [Src; 2],
+    pub round: FRound,
+    pub clamp: FClamp,
+}
+
+impl DisplayOp for OpV2F32ToV2F16 {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "V2F32_TO_V2F16")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{} {} {}",
+            self.round,
+            self.clamp,
+            self.fmt_src(&self.srcs[0]),
+            self.fmt_src(&self.srcs[1]),
+        )
+    }
+}
+
+impl Foldable for OpV2F32ToV2F16 {
+    fn fold(&self, _model: &dyn Model, f: &mut impl FoldDataView) {
+        let srcs = [f.get_src(&self.srcs[0]), f.get_src(&self.srcs[1])];
+        let mut dst = 0_u64;
+
+        for i in 0..2 {
+            let c = f32::from_bits(srcs[i] as u32);
+            let c = self.clamp.fold(c);
+
+            let c = match self.round {
+                FRound::NearestEven => F16::from_f32_rtne(c),
+                FRound::Up => F16::from_f32_ru(c),
+                FRound::Down => F16::from_f32_rd(c),
+                FRound::TowardsZero => F16::from_f32_rtz(c),
+                FRound::NearestValue => panic!("Invalid for float conv"),
+            };
+
+            dst |= u64::from(c.to_bits()) << (i * 16);
+        }
+
+        f.set_dst(&self.dst, dst);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpVarTexBufDual {
+    #[dst_type(SR)]
+    pub dst: Dst,
+    pub dst_types: [DataType; 2],
+
+    pub skip: bool,
+    pub var_mem_type: DataType,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_masks: [TexWriteMask; 2],
+    pub array_enable: bool,
+    pub compare_enable: bool,
+    pub lod_mode: TexLodMode,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_buf_offset: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexBufDual {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "VAR_TEX_BUF_DUAL.{}.{}",
+            self.dst_types[0], self.dst_types[1]
+        )
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}.src_{}{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.var_mem_type,
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_masks[0],
+            self.write_masks[1],
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.compare_enable),
+            self.lod_mode,
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_buf_offset),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    A16, V2A16, V3A16, V4A16,
+    A32, V2A32, V3A32, V4A32,
+])]
+pub struct OpVarTexBufGather {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub skip: bool,
+    pub var_mem_type: DataType,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
+    pub wide_indices: bool,
+    pub array_enable: bool,
+    pub compare_enable: bool,
+    pub gather_comp: TexGatherComp,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_buf_offset: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexBufGather {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "VAR_TEX_BUF_GATHER.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}.src_{}{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.var_mem_type,
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_mask,
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.compare_enable),
+            self.gather_comp,
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_buf_offset),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [A16, V2A16, V3A16, V4A16, A32, V2A32])]
+pub struct OpVarTexBufGradient {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub skip: bool,
+    pub var_mem_type: DataType,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
+    pub wide_indices: bool,
+    pub lod_bias_disable: bool,
+    pub lod_clamp_disable: bool,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_buf_offset: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexBufGradient {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "VAR_TEX_BUF_GRADIENT.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}.src_{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.var_mem_type,
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_mask,
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.lod_bias_disable),
+            bool_as_mod_str!(self.lod_clamp_disable),
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_buf_offset),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    A16, V2A16, V3A16, V4A16,
+    A32, V2A32, V3A32, V4A32,
+])]
+pub struct OpVarTexBufSingle {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub skip: bool,
+    pub var_mem_type: DataType,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
+    pub wide_indices: bool,
+    pub array_enable: bool,
+    pub compare_enable: bool,
+    pub lod_mode: TexLodMode,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_buf_offset: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexBufSingle {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "VAR_TEX_BUF_SINGLE.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}.src_{}{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.var_mem_type,
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_mask,
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.compare_enable),
+            self.lod_mode,
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_buf_offset),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpVarTexDual {
+    #[dst_type(SR)]
+    pub dst: Dst,
+    pub dst_types: [DataType; 2],
+
+    pub skip: bool,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_masks: [TexWriteMask; 2],
+    pub array_enable: bool,
+    pub compare_enable: bool,
+    pub lod_mode: TexLodMode,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_handle: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexDual {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "VAR_TEX_DUAL.{}.{}",
+            self.dst_types[0], self.dst_types[1]
+        )
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_masks[0],
+            self.write_masks[1],
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.compare_enable),
+            self.lod_mode,
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_handle),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    A16, V2A16, V3A16, V4A16,
+    A32, V2A32, V3A32, V4A32,
+])]
+pub struct OpVarTexGather {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub skip: bool,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
+    pub wide_indices: bool,
+    pub array_enable: bool,
+    pub compare_enable: bool,
+    pub gather_comp: TexGatherComp,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_handle: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexGather {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "VAR_TEX_GATHER.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_mask,
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.compare_enable),
+            self.gather_comp,
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_handle),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [A16, V2A16, V3A16, V4A16, A32, V2A32])]
+pub struct OpVarTexGradient {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub skip: bool,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
+    pub wide_indices: bool,
+    pub lod_bias_disable: bool,
+    pub lod_clamp_disable: bool,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_handle: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexGradient {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "VAR_TEX_GRADIENT.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_mask,
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.lod_bias_disable),
+            bool_as_mod_str!(self.lod_clamp_disable),
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_handle),
+            self.fmt_src(&self.sample),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Opcode)]
+#[variants(dst_type in [
+    A16, V2A16, V3A16, V4A16,
+    A32, V2A32, V3A32, V4A32,
+])]
+pub struct OpVarTexSingle {
+    pub dst: Dst,
+    pub dst_type: DataType,
+
+    pub skip: bool,
+    pub sample_position: SamplePosition,
+    pub update: VaryingUpdateMode,
+    pub dim: TexDim,
+    pub projection_enable: bool,
+    pub write_mask: TexWriteMask,
+    pub wide_indices: bool,
+    pub array_enable: bool,
+    pub compare_enable: bool,
+    pub lod_mode: TexLodMode,
+
+    #[src_type(I64)]
+    pub tex_handle: Src,
+    #[src_type(I32)]
+    pub var_handle: Src,
+    #[src_type(I32)]
+    pub sample: Src,
+}
+
+impl DisplayOp for OpVarTexSingle {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "VAR_TEX_SINGLE.{}", self.dst_type)
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{}{}{}{}{}{}{}{}{} {} {} {}",
+            bool_as_mod_str!(self.skip),
+            self.sample_position,
+            self.update,
+            self.dim,
+            bool_as_mod_str!(self.projection_enable),
+            self.write_mask,
+            bool_as_mod_str!(self.wide_indices),
+            bool_as_mod_str!(self.array_enable),
+            bool_as_mod_str!(self.compare_enable),
+            self.lod_mode,
+            self.fmt_src(&self.tex_handle),
+            self.fmt_src(&self.var_handle),
+            self.fmt_src(&self.sample),
         )
     }
 }
@@ -2701,14 +5068,55 @@ pub struct OpWMask {
     pub src: Src,
 }
 
-impl fmt::Display for OpWMask {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl DisplayOp for OpWMask {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "WMASK")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.subgroup, self.fmt_src(&self.src),)
+    }
+}
+
+/// Emit Z and/or stencil values for the current thread
+/// MUST be executed after DISCARD and ATEST
+/// Highly recommended to always wait on slot 0 after this, preceding instr must
+/// wait on slot 6
+#[repr(C)]
+#[derive(Clone, Opcode)]
+pub struct OpZSEmit {
+    #[dst_type(I32)]
+    pub dst: Dst,
+
+    #[src_type(I32)]
+    pub depth: Src,
+
+    #[src_type(I32)]
+    pub stencil: Src,
+
+    #[src_type(I32)]
+    pub coverage: Src,
+
+    /// Use depth from this instruction (otherwise fixed-function Z is used)
+    pub use_depth: bool,
+    /// Use stencil from this instruction (otherwise fixed-function is used)
+    pub use_stencil: bool,
+}
+
+impl DisplayOp for OpZSEmit {
+    fn fmt_name(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ZS_EMIT")
+    }
+
+    fn fmt_body(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} = WMASK{} {}",
-            &self.dst,
-            self.subgroup,
-            self.fmt_src(&self.src),
+            "{}{} {} {} {}",
+            bool_as_mod_str!(self.use_depth, ".depth"),
+            bool_as_mod_str!(self.use_stencil, ".stencil"),
+            self.fmt_src(&self.depth),
+            self.fmt_src(&self.stencil),
+            self.fmt_src(&self.coverage),
         )
     }
 }
@@ -2716,41 +5124,68 @@ impl fmt::Display for OpWMask {
 #[derive(Clone, FromVariants, Opcode)]
 pub enum Op {
     ACmpXchg(Box<OpACmpXchg>),
+    Adr(Box<OpAdr>),
+    ATest(Box<OpATest>),
     Atom(Box<OpAtom>),
     Atom1(Box<OpAtom1>),
     Barrier(OpBarrier),
     BitRev(Box<OpBitRev>),
+    Blend(Box<OpBlend>),
+    BlendCall(Box<OpBlendCall>),
     Branch(Box<OpBranch>),
     Clper(Box<OpClper>),
     Clz(Box<OpClz>),
     Copy(Box<OpCopy>),
     CSel(Box<OpCSel>),
+    CubeFaceIdx(Box<OpCubeFaceIdx>),
+    CubeFaceMax(Box<OpCubeFaceMax>),
+    CubeSel(Box<OpCubeSel>),
+    Discard(Box<OpDiscard>),
     F16ToF32(Box<OpF16ToF32>),
-    F32ToF16(Box<OpF32ToF16>),
+    F16ToI32(Box<OpF16ToI32>),
     F32ToI32(Box<OpF32ToI32>),
     FAdd(Box<OpFAdd>),
+    FAddLScale(Box<OpFAddLScale>),
     FCmp(Box<OpFCmp>),
+    FCosTable(Box<OpFCosTable>),
+    FExp16(Box<OpFExp16>),
+    FExp32(Box<OpFExp32>),
+    FLog16(Box<OpFLog16>),
+    FLogD(Box<OpFLogD>),
     Flush(Box<OpFlush>),
     Fma(Box<OpFma>),
+    FmaRScale(Box<OpFmaRScale>),
     FMax(Box<OpFMax>),
     FMin(Box<OpFMin>),
-    FMul(Box<OpFMul>),
     FRcp(Box<OpFRcp>),
     FrexpE(Box<OpFrexpE>),
     FrexpM(Box<OpFrexpM>),
     FRound(Box<OpFRound>),
     FRsq(Box<OpFRsq>),
+    FSinTable(Box<OpFSinTable>),
+    HAdd(Box<OpHAdd>),
     IAbs(Box<OpIAbs>),
     IAdd(Box<OpIAdd>),
     ICmp(Box<OpICmp>),
+    ICmpMulti(Box<OpICmpMulti>),
     IDpAdd(Box<OpIDpAdd>),
     IMul(Box<OpIMul>),
     ISub(Box<OpISub>),
+    IToF16(Box<OpIToF16>),
     IToF32(Box<OpIToF32>),
+    Jump(Box<OpJump>),
+    LdAttr(Box<OpLdAttr>),
     LdCvt(Box<OpLdCvt>),
     LdExp(Box<OpLdExp>),
+    LdGClk(Box<OpLdGClk>),
     LdPka(Box<OpLdPka>),
     LdTex(Box<OpLdTex>),
+    LdTile(Box<OpLdTile>),
+    LdVar(Box<OpLdVar>),
+    LdVarBuf(Box<OpLdVarBuf>),
+    LdVarBufFlat(Box<OpLdVarBufFlat>),
+    LdVarFlat(Box<OpLdVarFlat>),
+    LdVarSpecial(Box<OpLdVarSpecial>),
     LeaBuf(Box<OpLeaBuf>),
     LeaPka(Box<OpLeaPka>),
     LeaTex(Box<OpLeaTex>),
@@ -2759,6 +5194,9 @@ pub enum Op {
     MkVecV2I8I16(Box<OpMkVecV2I8I16>),
     MkVecV2I16(Box<OpMkVecV2I16>),
     MkVecV4I8(Box<OpMkVecV4I8>),
+    MMulF16(Box<OpMMulF16>),
+    MMulF32(Box<OpMMulF32>),
+    MMulI32(Box<OpMMulI32>),
     Mov(Box<OpMov>),
     Mux(Box<OpMux>),
     Nop(OpNop),
@@ -2767,15 +5205,28 @@ pub enum Op {
     PopCount(Box<OpPopCount>),
     RegIn(Box<OpRegIn>),
     RegOut(Box<OpRegOut>),
+    ScheduleBarrier(OpScheduleBarrier),
     ShiftLop(Box<OpShiftLop>),
     StCvt(Box<OpStCvt>),
     Store(Box<OpStore>),
+    StTile(Box<OpStTile>),
     Swz(Box<OpSwz>),
+    TexDual(Box<OpTexDual>),
     TexFetch(Box<OpTexFetch>),
     TexGather(Box<OpTexGather>),
     TexGradient(Box<OpTexGradient>),
     TexSingle(Box<OpTexSingle>),
+    V2F32ToV2F16(Box<OpV2F32ToV2F16>),
+    VarTexBufDual(Box<OpVarTexBufDual>),
+    VarTexBufGather(Box<OpVarTexBufGather>),
+    VarTexBufGradient(Box<OpVarTexBufGradient>),
+    VarTexBufSingle(Box<OpVarTexBufSingle>),
+    VarTexDual(Box<OpVarTexDual>),
+    VarTexGather(Box<OpVarTexGather>),
+    VarTexGradient(Box<OpVarTexGradient>),
+    VarTexSingle(Box<OpVarTexSingle>),
     WMask(Box<OpWMask>),
+    ZSEmit(Box<OpZSEmit>),
 }
 
 #[cfg(target_arch = "aarch64")]
@@ -2783,9 +5234,19 @@ const _: () = {
     assert!(size_of::<Op>() == 16);
 };
 
+#[derive(PartialEq)]
+pub enum MemoryEffect {
+    None,
+    ConstRead,
+    Read,
+    Write,
+    ReadWrite,
+}
+
 impl Op {
     pub fn as_virtual(&self) -> Option<&dyn VirtualOpcode> {
         match self {
+            Op::BlendCall(op) => Some(op.as_ref()),
             Op::Copy(op) => Some(op.as_ref()),
             Op::MkVecV2I8(op) => Some(op.as_ref()),
             Op::MkVecV4I8(op) => Some(op.as_ref()),
@@ -2793,6 +5254,7 @@ impl Op {
             Op::PhiSrc(op) => Some(op.as_ref()),
             Op::RegIn(op) => Some(op.as_ref()),
             Op::RegOut(op) => Some(op.as_ref()),
+            Op::ScheduleBarrier(op) => Some(op),
             Op::Swz(op) => Some(op.as_ref()),
             _ => None,
         }
@@ -2802,13 +5264,142 @@ impl Op {
         !matches!(
             self,
             Op::ACmpXchg(_)
+                | Op::ATest(_)
                 | Op::Atom(_)
                 | Op::Atom1(_)
                 | Op::Barrier(_)
+                | Op::Blend(_)
+                | Op::BlendCall(_)
                 | Op::Branch(_)
+                | Op::Discard(_)
+                | Op::Jump(_)
                 | Op::RegOut(_)
+                | Op::ScheduleBarrier(_)
                 | Op::Store(_)
                 | Op::StCvt(_)
+                | Op::StTile(_)
+                | Op::ZSEmit(_)
         )
+    }
+
+    pub fn memory_effect(&self) -> MemoryEffect {
+        let read_with_access = |access: MemAccess| {
+            if access == MemAccess::Const {
+                MemoryEffect::ConstRead
+            } else {
+                MemoryEffect::Read
+            }
+        };
+        match self {
+            Op::LdAttr(_) => MemoryEffect::ConstRead,
+            Op::LdCvt(op) => read_with_access(op.access),
+            Op::LdPka(op) => read_with_access(op.access),
+            Op::Load(op) => read_with_access(op.access),
+            Op::LdTex(_) | Op::LdTile(_) => MemoryEffect::Read,
+            Op::LdVar(_)
+            | Op::LdVarBuf(_)
+            | Op::LdVarBufFlat(_)
+            | Op::LdVarFlat(_)
+            | Op::TexDual(_)
+            | Op::TexFetch(_)
+            | Op::TexGather(_)
+            | Op::TexGradient(_)
+            | Op::TexSingle(_)
+            | Op::VarTexBufDual(_)
+            | Op::VarTexBufGather(_)
+            | Op::VarTexBufGradient(_)
+            | Op::VarTexBufSingle(_)
+            | Op::VarTexDual(_)
+            | Op::VarTexGather(_)
+            | Op::VarTexGradient(_)
+            | Op::VarTexSingle(_) => MemoryEffect::ConstRead,
+            Op::Blend(_)
+            | Op::BlendCall(_)
+            | Op::StCvt(_)
+            | Op::Store(_)
+            | Op::StTile(_)
+            | Op::ZSEmit(_) => MemoryEffect::Write,
+            Op::ACmpXchg(_) | Op::Atom(_) | Op::Atom1(_) => {
+                MemoryEffect::ReadWrite
+            }
+            _ => MemoryEffect::None,
+        }
+    }
+
+    pub fn var_update_mode(&self) -> VaryingUpdateMode {
+        match self {
+            Op::LdVar(op) => op.update,
+            Op::LdVarBuf(op) => op.update,
+            Op::LdVarSpecial(op) => op.update,
+            Op::VarTexBufDual(op) => op.update,
+            Op::VarTexBufGather(op) => op.update,
+            Op::VarTexBufGradient(op) => op.update,
+            Op::VarTexBufSingle(op) => op.update,
+            Op::VarTexDual(op) => op.update,
+            Op::VarTexGather(op) => op.update,
+            Op::VarTexGradient(op) => op.update,
+            Op::VarTexSingle(op) => op.update,
+            _ => VaryingUpdateMode::None,
+        }
+    }
+
+    pub fn writes_discard(&self) -> bool {
+        // ATEST and ZS_EMIT can both modify the discard state and terminate
+        // discarded threads.
+        matches!(self, Op::ATest(_) | Op::Discard(_) | Op::ZSEmit(_))
+    }
+
+    pub fn reads_discard(&self) -> bool {
+        match self {
+            Op::ACmpXchg(_) | Op::Atom(_) | Op::Atom1(_) => {
+                // Atomics no-op and return zero in discarded lanes
+                true
+            }
+            Op::ATest(_) | Op::Blend(_) | Op::BlendCall(_) | Op::ZSEmit(_) => {
+                // ATEST, BLEND, and ZS_EMIT all take discarded lanes into
+                // account, separate from the coverage mask
+                true
+            }
+
+            // Texture ops have a .skip modifier which tells them to return
+            // zero in helper lanes as an optimization
+            Op::TexDual(op) => op.skip,
+            Op::TexFetch(op) => op.skip,
+            Op::TexGather(op) => op.skip,
+            Op::TexGradient(op) => op.skip,
+            Op::TexSingle(op) => op.skip,
+            Op::VarTexBufDual(op) => op.skip,
+            Op::VarTexBufGather(op) => op.skip,
+            Op::VarTexBufGradient(op) => op.skip,
+            Op::VarTexBufSingle(op) => op.skip,
+            Op::VarTexDual(op) => op.skip,
+            Op::VarTexGather(op) => op.skip,
+            Op::VarTexGradient(op) => op.skip,
+            Op::VarTexSingle(op) => op.skip,
+
+            // Stores are ignored in discarded lanes
+            Op::StTile(_) => true,
+            Op::Store(op) => op.access != MemAccess::Force,
+            Op::StCvt(op) => op.access != MemAccess::Force,
+            _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_clamp_min_max() {
+        for a in FClamp::VARIANTS.iter() {
+            assert!(a.min(a) == a);
+            assert!(a.max(a) == a);
+            for b in FClamp::VARIANTS.iter() {
+                assert!(a.min(b) == b.min(a));
+                assert!(a.max(b) == b.max(a));
+                assert!(a.min(a.max(b)) == a);
+            }
+        }
     }
 }

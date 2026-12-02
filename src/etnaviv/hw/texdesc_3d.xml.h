@@ -8,10 +8,10 @@ http://0x04.net/cgit/index.cgi/rules-ng-ng
 git clone git://0x04.net/rules-ng-ng
 
 The rules-ng-ng source files this header was generated from are:
-- texdesc_3d.xml (   3183 bytes, from 2026-06-11 21:02:17)
+- texdesc_3d.xml (   3183 bytes, from 2026-09-24 21:26:54)
 - copyright.xml  (   1597 bytes, from 2026-03-02 22:49:28)
-- common.xml     (  35664 bytes, from 2026-06-11 21:02:17)
-- common_3d.xml  (  15069 bytes, from 2026-06-11 21:02:17)
+- common.xml     (  35664 bytes, from 2026-09-14 08:57:29)
+- common_3d.xml  (  15069 bytes, from 2026-09-24 21:26:54)
 
 Copyright (C) 2012-2026 by the following authors:
 - Wladimir J. van der Laan <laanwj@gmail.com>
@@ -191,11 +191,11 @@ DEALINGS IN THE SOFTWARE.
 #define TEXDESC_LOG_SIZE_INT_FILTER				0x20000000
 #define TEXDESC_LOG_SIZE_SRGB					0x80000000
 
-#define TEXDESC_BORDER_COLOR_R					0x0000008c
+#define TEXDESC_BORDER_COLOR_B					0x0000008c
 
 #define TEXDESC_BORDER_COLOR_G					0x00000090
 
-#define TEXDESC_BORDER_COLOR_B					0x00000094
+#define TEXDESC_BORDER_COLOR_R					0x00000094
 
 #define TEXDESC_BORDER_COLOR_A					0x00000098
 

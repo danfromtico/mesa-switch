@@ -3,10 +3,10 @@
 
 #![allow(unused_macros)]
 
-extern crate bitview;
+extern crate mesa_util;
 extern crate nvidia_headers;
 
-use bitview::*;
+use mesa_util::bitview::*;
 use nil_rs_bindings::*;
 use nvidia_headers::classes::cl9097::tex as cl9097;
 use nvidia_headers::classes::cl9097::FERMI_A;
@@ -1017,7 +1017,7 @@ impl Descriptor {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn nil_image_view_descriptor(
     dev: &nil_rs_bindings::nv_device_info,
     image: &Image,
@@ -1027,7 +1027,7 @@ pub extern "C" fn nil_image_view_descriptor(
     Descriptor::image_view(dev, image, view, base_address)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn nil_buffer_descriptor(
     dev: &nil_rs_bindings::nv_device_info,
     base_address: u64,
@@ -1037,7 +1037,7 @@ pub extern "C" fn nil_buffer_descriptor(
     Descriptor::buffer(dev, base_address, format, num_elements)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn nil_null_descriptor(
     dev: &nil_rs_bindings::nv_device_info,
     zero_page_address: u64,

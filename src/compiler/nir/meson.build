@@ -84,7 +84,6 @@ with_nir_headers_only = not with_gfx_compute or (
   not [
     with_gallium_va,
     with_any_vk,
-    with_gallium_st_d3d10umd,
     with_gallium_rusticl,
     with_microsoft_clc,
     with_spirv_to_dxil,
@@ -118,7 +117,6 @@ else
   'nir_divergence_analysis.c',
   'nir_dominance.c',
   'nir_dominance_lca.c',
-  'nir_downgrade_pls_vars.c',
   'nir_fixup_is_exported.c',
   'nir_format_convert.c',
   'nir_format_convert.h',
@@ -244,6 +242,7 @@ else
   'nir_lower_wpos_center.c',
   'nir_lower_wpos_ytransform.c',
   'nir_lower_wrmasks.c',
+  'nir_lower_xfb_to_stores.c',
   'nir_lower_bit_size.c',
   'nir_lower_ubo_vec4.c',
   'nir_lower_uniforms_to_ubo.c',
@@ -300,10 +299,12 @@ else
   'nir_opt_reassociate_bfi.c',
   'nir_opt_rematerialize_compares.c',
   'nir_opt_remove_phis.c',
+  'nir_opt_scalar_array_vars_to_vec.c',
   'nir_opt_shared_vars_to_subgroup.c',
   'nir_opt_shrink_stores.c',
   'nir_opt_shrink_vectors.c',
   'nir_opt_sink.c',
+  'nir_opt_uadd_carry.c',
   'nir_opt_undef.c',
   'nir_opt_uniform_atomics.c',
   'nir_opt_uniform_subgroup.c',
@@ -375,17 +376,6 @@ if not with_nir_headers_only
 ]
 endif
 
-_libnir = static_library(
-  'nir',
-  [files_libnir, custom_targets_libnir],
-  include_directories : [inc_include, inc_src],
-  c_args : [c_msvc_compat_args, soong_compat_c_args, no_override_init_args, no_misleading_indentation],
-  gnu_symbol_visibility : 'hidden',
-  dependencies : [idep_compiler, dep_valgrind, idep_mesautil],
-  build_by_default : false,
-  install : host_machine.system() == 'horizon',
-)
-
 inc_nir = include_directories('.')
 
 # Headers-only dependency
@@ -393,6 +383,17 @@ idep_nir_headers = declare_dependency(
   sources : [nir_opcodes_h, nir_builder_opcodes_h, nir_intrinsics_h, nir_intrinsics_indices_h,
              ir_expression_operation_h, builtin_types_h],
   include_directories : [inc_nir, inc_compiler, inc_src, inc_include],
+)
+
+_libnir = static_library(
+  'nir',
+  [files_libnir, custom_targets_libnir],
+  include_directories : [inc_include, inc_src],
+  c_args : [c_msvc_compat_args, soong_compat_c_args, no_override_init_args, no_misleading_indentation],
+  gnu_symbol_visibility : 'hidden',
+  dependencies : [idep_compiler, dep_valgrind, idep_mesautil, idep_nir_headers],
+  build_by_default : false,
+  install : host_machine.system() == 'horizon',
 )
 
 # Also link with nir
@@ -458,6 +459,7 @@ if with_tests and not with_nir_headers_only
           'tests/opt_loop_tests.cpp',
           'tests/opt_peephole_select.cpp',
           'tests/opt_shrink_vectors_tests.cpp',
+          'tests/opt_vectorize_tests.cpp',
           'tests/opt_varyings_tests_bicm_binary_alu.cpp',
           'tests/opt_varyings_tests_bicm_sysval.cpp',
           'tests/opt_varyings_tests_dead_input.cpp',

@@ -60,7 +60,7 @@ static void radeon_vcn_enc_quality_modes(struct radeon_encoder *enc,
     * VCN 5.0.0, where only pre_encode_mode is enabled.
     */
    enc->enc_pic.quality_params.two_pass_search_center_map_mode =
-      (sscreen->info.vcn_ip_version < VCN_5_0_0 &&
+      (sscreen->info.vcn_ip_version != VCN_5_0_0 &&
          enc->enc_pic.quality_modes.pre_encode_mode &&
          !enc->enc_pic.spec_misc.b_picture_enabled) ? 1 : 0;
    enc->enc_pic.quality_params.vbaq_strength = 0;
@@ -249,8 +249,8 @@ static void radeon_vcn_enc_h264_get_session_param(struct radeon_encoder *enc,
    if (enc->enc_pic.session_init.aligned_picture_width)
       return;
 
-   uint32_t align_width = PIPE_H264_MB_SIZE;
-   uint32_t align_height = PIPE_H264_MB_SIZE;
+   uint32_t align_width = enc->caps->width_alignment;
+   uint32_t align_height = enc->caps->height_alignment;
 
    enc->enc_pic.session_init.encode_standard = RENCODE_ENCODE_STANDARD_H264;
    enc->enc_pic.session_init.aligned_picture_width = align(enc->base.width, align_width);
@@ -620,8 +620,8 @@ static void radeon_vcn_enc_hevc_get_session_param(struct radeon_encoder *enc,
    if (enc->enc_pic.session_init.aligned_picture_width)
       return;
 
-   uint32_t align_width = PIPE_H265_ENC_CTB_SIZE;
-   uint32_t align_height = 16;
+   uint32_t align_width = enc->caps->width_alignment;
+   uint32_t align_height = enc->caps->height_alignment;
 
    enc->enc_pic.session_init.encode_standard = RENCODE_ENCODE_STANDARD_HEVC;
    enc->enc_pic.session_init.aligned_picture_width = align(enc->base.width, align_width);
@@ -899,27 +899,23 @@ static void radeon_vcn_enc_av1_get_session_param(struct radeon_encoder *enc,
 
    uint32_t width = enc->enc_pic.pic_width_in_luma_samples;
    uint32_t height = enc->enc_pic.pic_height_in_luma_samples;
-   uint32_t align_width, align_height;
 
-   if (sscreen->info.vcn_ip_version < VCN_5_0_0) {
-      align_width = PIPE_AV1_ENC_SB_SIZE;
-      align_height = 16;
-      enc->enc_pic.session_init.aligned_picture_width = align(width, align_width);
-      enc->enc_pic.session_init.aligned_picture_height = align(height, align_height);
-      if (!(height % 8) && (height % 16))
-         enc->enc_pic.session_init.aligned_picture_height = height + 2;
-      if (sscreen->info.vcn_ip_version == VCN_4_0_2 ||
-          sscreen->info.vcn_ip_version == VCN_4_0_5 ||
-          sscreen->info.vcn_ip_version == VCN_4_0_6)
-         enc->enc_pic.session_init.WA_flags = 1;
-   } else {
-      align_width = 8;
-      align_height = 2;
-      enc->enc_pic.session_init.aligned_picture_width = align(width, align_width);
-      enc->enc_pic.session_init.aligned_picture_height = align(height, align_height);
-   }
+   uint32_t align_width = enc->caps->width_alignment;
+   uint32_t align_height = enc->caps->height_alignment;
+
+   enc->enc_pic.session_init.aligned_picture_width = align(width, align_width);
+   enc->enc_pic.session_init.aligned_picture_height = align(height, align_height);
+
+   if (align_height == 16 && !(height % 8) && (height % 16))
+      enc->enc_pic.session_init.aligned_picture_height = height + 2;
+
    enc->enc_pic.av1.coded_width = enc->enc_pic.session_init.aligned_picture_width;
    enc->enc_pic.av1.coded_height = enc->enc_pic.session_init.aligned_picture_height;
+
+   if (sscreen->info.vcn_ip_version == VCN_4_0_2 ||
+       sscreen->info.vcn_ip_version == VCN_4_0_5 ||
+       sscreen->info.vcn_ip_version == VCN_4_0_6)
+      enc->enc_pic.session_init.WA_flags = 1;
 
    uint32_t padding_width = 0;
    uint32_t padding_height = 0;
@@ -1121,10 +1117,12 @@ static void radeon_vcn_enc_av1_get_param(struct radeon_encoder *enc,
       enc_pic->av1.compound = false;
 
       if (pic->ref_list1[0] != PIPE_H2645_LIST_REF_INVALID_ENTRY) {
-         enc_pic->av1.compound = true; /* BIDIR_COMP */
+         if (pic->compound_reference_mode != 0 || enc->caps->av1.single_refs == 1)
+            enc_pic->av1.compound = true; /* BIDIR_COMP */
          enc_pic->av1_enc_params.lsm_reference_frame_index[1] = pic->ref_list1[0];
       } else if (allow_unidir && pic->ref_list0[1] != PIPE_H2645_LIST_REF_INVALID_ENTRY) {
-         enc_pic->av1.compound = true; /* UNIDIR_COMP */
+         if (pic->compound_reference_mode != 0 || enc->caps->av1.single_refs == 1)
+            enc_pic->av1.compound = true; /* UNIDIR_COMP */
          enc_pic->av1_enc_params.lsm_reference_frame_index[1] = pic->ref_list0[1];
       }
 
@@ -1318,7 +1316,7 @@ static void pre_encode_size(struct radeon_encoder *enc,
          *offset += align((pre_size * 4 + full_size) * sizeof(uint32_t), enc->alignment);
       else if (!is_h264)
          *offset += align((pre_size * 52 + full_size) * sizeof(uint32_t), enc->alignment);
-   } else { /* only for vcn5.x rather than VCN5_0_0 */
+   } else if (sscreen->info.vcn_ip_version != VCN_5_0_0) {
       if (is_h264 && !has_b)
          *offset += align(full_size * 8, enc->alignment);
       else if (!is_h264)
@@ -1860,18 +1858,19 @@ static void radeon_enc_encode_bitstream(struct pipe_video_codec *encoder,
    if (enc->error)
       return;
 
+   struct si_resource *fb_buf = si_vid_create_buffer(enc->screen, PIPE_USAGE_STAGING, 0, 4096);
+   if (!fb_buf) {
+      RADEON_ENC_ERR("Can't create feedback buffer.\n");
+      return;
+   }
+
    enc->get_buffer(destination, &enc->bs_handle, NULL);
    enc->bs_size = destination->width0;
    enc->bs_offset = 0;
 
    *fb = enc->fb = CALLOC_STRUCT(radeon_enc_fb_buffer);
 
-   enc->fb->res = si_vid_create_buffer(enc->screen, PIPE_USAGE_STAGING, 0, 4096);
-   if (!enc->fb->res) {
-      RADEON_ENC_ERR("Can't create feedback buffer.\n");
-      return;
-   }
-
+   enc->fb->res = fb_buf;
    enc->fb->data = radeon_vcn_enc_encode_headers(enc);
    enc->fb->max_bitstream_size = enc->bs_size - enc->bs_offset;
    enc->enc_pic.enc_params.allowed_max_bitstream_size = enc->fb->max_bitstream_size;
@@ -2057,7 +2056,7 @@ static void radeon_enc_get_feedback(struct pipe_video_codec *encoder, void *feed
                                 PIPE_VIDEO_FEEDBACK_METADATA_TYPE_ENCODE_RESULT;
    metadata->encode_result = PIPE_VIDEO_FEEDBACK_METADATA_ENCODE_FLAG_OK;
 
-   if (*size > fb->max_bitstream_size) {
+   if (!*size || *size > fb->max_bitstream_size) {
       metadata->encode_result = PIPE_VIDEO_FEEDBACK_METADATA_ENCODE_FLAG_FAILED;
       *size = fb->max_bitstream_size;
    }

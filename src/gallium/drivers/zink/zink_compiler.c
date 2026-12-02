@@ -1297,7 +1297,6 @@ zink_screen_init_compiler(struct zink_screen *screen)
          nir_lower_bit_count64 |
          nir_lower_find_lsb64 |
          nir_lower_ufind_msb64,
-      .lower_doubles_options = nir_lower_dround_even,
       .lower_uniforms_to_ubo = true,
       .has_fsub = true,
       .has_isub = true,
@@ -2615,18 +2614,81 @@ assign_track_slot_mask(struct io_slot_map *io, nir_variable *var, unsigned slot,
    }
 }
 
+/* varyings which are handled out of band and never assigned a slot */
+static bool
+is_unassigned_slot(unsigned location)
+{
+   switch (location) {
+   case VARYING_SLOT_POS:
+   case VARYING_SLOT_PSIZ:
+   case VARYING_SLOT_LAYER:
+   case VARYING_SLOT_PRIMITIVE_ID:
+   case VARYING_SLOT_CLIP_DIST0:
+   case VARYING_SLOT_CULL_DIST0:
+   case VARYING_SLOT_VIEWPORT:
+   case VARYING_SLOT_FACE:
+   case VARYING_SLOT_TESS_LEVEL_OUTER:
+   case VARYING_SLOT_TESS_LEVEL_INNER:
+      return true;
+   default:
+      return false;
+   }
+}
+
+static unsigned
+get_io_slot_count(mesa_shader_stage stage, nir_variable *var)
+{
+   if (nir_is_arrayed_io(var, stage))
+      return glsl_count_vec4_slots(glsl_get_array_element(var->type), false, false);
+   return glsl_count_vec4_slots(var->type, false, false);
+}
+
+/* Assign slots to all locations used by the assigning stage in ascending
+ * location order. Slot assignment must not depend on the variable list
+ * order: variables spanning multiple slots (e.g. indirectly indexed
+ * arrays on the other side of the interface) require the locations they
+ * cover to map to consecutive slots.
+ */
+static void
+prefill_slot_map(mesa_shader_stage stage, struct io_slot_map *io,
+                 nir_shader *nir, nir_variable_mode mode)
+{
+   uint64_t slot_mask = 0;
+   uint64_t patch_slot_mask = 0;
+
+   nir_foreach_variable_with_modes(var, nir, mode) {
+      unsigned slot = var->data.location;
+      if (var->data.location == -1 || is_unassigned_slot(slot))
+         continue;
+
+      unsigned num_slots = get_io_slot_count(stage, var);
+      if (var->data.patch) {
+         assert(slot >= VARYING_SLOT_PATCH0);
+         slot -= VARYING_SLOT_PATCH0;
+         patch_slot_mask |= BITFIELD64_RANGE(slot, num_slots);
+      } else {
+         slot_mask |= BITFIELD64_RANGE(slot, num_slots);
+      }
+   }
+
+   u_foreach_bit64(slot, slot_mask)
+      io->slot_map[slot] = io->reserved++;
+   u_foreach_bit64(slot, patch_slot_mask)
+      io->patch_slot_map[slot] = io->patch_reserved++;
+}
+
+/* Allocate slots for a TCS output which was not assigned a slot by
+ * prefill_slot_map() because the TES doesn't read it, but which may still
+ * be read in the workgroup.
+ */
 static void
 assign_slot_io(mesa_shader_stage stage, struct io_slot_map *io, nir_variable *var, unsigned slot)
 {
-   unsigned num_slots;
-   if (nir_is_arrayed_io(var, stage))
-      num_slots = glsl_count_vec4_slots(glsl_get_array_element(var->type), false, false);
-   else
-      num_slots = glsl_count_vec4_slots(var->type, false, false);
+   unsigned num_slots = get_io_slot_count(stage, var);
    uint8_t *slot_map = var->data.patch ? io->patch_slot_map : io->slot_map;
+   /* callers must only allocate slots for unassigned locations */
+   assert(slot_map[slot] == 0xff);
    assign_track_slot_mask(io, var, slot, num_slots);
-   if (slot_map[slot] != 0xff)
-      return;
    unsigned *reserved = var->data.patch ? &io->patch_reserved : &io->reserved;
    assert(*reserved + num_slots <= MAX_VARYING);
    assert(*reserved < MAX_VARYING);
@@ -2638,32 +2700,20 @@ static void
 assign_producer_var_io(mesa_shader_stage stage, nir_variable *var, struct io_slot_map *io)
 {
    unsigned slot = var->data.location;
-   switch (slot) {
-   case -1:
+   if (slot == -1)
       UNREACHABLE("there should be no UINT32_MAX location variables!");
-      break;
-   case VARYING_SLOT_POS:
-   case VARYING_SLOT_PSIZ:
-   case VARYING_SLOT_LAYER:
-   case VARYING_SLOT_PRIMITIVE_ID:
-   case VARYING_SLOT_CLIP_DIST0:
-   case VARYING_SLOT_CULL_DIST0:
-   case VARYING_SLOT_VIEWPORT:
-   case VARYING_SLOT_FACE:
-   case VARYING_SLOT_TESS_LEVEL_OUTER:
-   case VARYING_SLOT_TESS_LEVEL_INNER:
+
+   if (is_unassigned_slot(slot)) {
       /* use a sentinel value to avoid counting later */
       var->data.driver_location = UINT32_MAX;
       return;
-
-   default:
-      break;
    }
    if (var->data.patch) {
       assert(slot >= VARYING_SLOT_PATCH0);
       slot -= VARYING_SLOT_PATCH0;
    }
-   assign_slot_io(stage, io, var, slot);
+   assign_track_slot_mask(io, var, slot, get_io_slot_count(stage, var));
+   /* prefill_slot_map() has assigned slots for all producer locations */
    slot = var->data.patch ? io->patch_slot_map[slot] : io->slot_map[slot];
    assert(slot < MAX_VARYING);
    var->data.driver_location = slot;
@@ -2682,22 +2732,10 @@ static bool
 assign_consumer_var_io(mesa_shader_stage stage, nir_variable *var, struct io_slot_map *io)
 {
    unsigned slot = var->data.location;
-   switch (slot) {
-   case VARYING_SLOT_POS:
-   case VARYING_SLOT_PSIZ:
-   case VARYING_SLOT_LAYER:
-   case VARYING_SLOT_PRIMITIVE_ID:
-   case VARYING_SLOT_CLIP_DIST0:
-   case VARYING_SLOT_CULL_DIST0:
-   case VARYING_SLOT_VIEWPORT:
-   case VARYING_SLOT_FACE:
-   case VARYING_SLOT_TESS_LEVEL_OUTER:
-   case VARYING_SLOT_TESS_LEVEL_INNER:
+   if (is_unassigned_slot(slot)) {
       /* use a sentinel value to avoid counting later */
       var->data.driver_location = UINT_MAX;
       return true;
-   default:
-      break;
    }
    if (var->data.patch) {
       assert(slot >= VARYING_SLOT_PATCH0);
@@ -2944,7 +2982,7 @@ split_fs_indirect_arrays(nir_shader *nir)
       exec_node_remove(&var->node);
    }
    /* lower indirect loads to direct+temps and unlower back to convert arrays to slots */
-   NIR_PASS(_, nir, nir_lower_io_indirect_loads, nir_var_shader_in);
+   NIR_PASS(_, nir, nir_lower_io_indirect_loads, nir_var_shader_in, 0);
    NIR_PASS(_, nir, nir_unlower_io_to_vars, false);
 }
 
@@ -3077,6 +3115,7 @@ zink_compiler_assign_io(struct zink_screen *screen, nir_shader *producer, nir_sh
    }
    if (producer->info.stage == MESA_SHADER_TESS_CTRL) {
       /* never assign from tcs -> tes, always invert */
+      prefill_slot_map(consumer->info.stage, &io, consumer, nir_var_shader_in);
       nir_foreach_variable_with_modes(var_in, consumer, nir_var_shader_in)
          assign_producer_var_io(consumer->info.stage, var_in, &io);
       nir_foreach_variable_with_modes_safe(var_out, producer, nir_var_shader_out) {
@@ -3085,6 +3124,7 @@ zink_compiler_assign_io(struct zink_screen *screen, nir_shader *producer, nir_sh
             do_fixup = true;
       }
    } else {
+      prefill_slot_map(producer->info.stage, &io, producer, nir_var_shader_out);
       nir_foreach_variable_with_modes(var_out, producer, nir_var_shader_out)
          assign_producer_var_io(producer->info.stage, var_out, &io);
       nir_foreach_variable_with_modes_safe(var_in, consumer, nir_var_shader_in) {
@@ -3361,8 +3401,7 @@ lower_64bit_vars_function(nir_shader *shader, nir_function_impl *impl, nir_varia
                      unsigned comp_idx = 0;
                      for (unsigned i = 0; i < num_components; member++) {
                         assert(member < glsl_get_length(var_deref->type));
-                        nir_deref_instr *strct = nir_build_deref_struct(&b, var_deref, member);
-                        nir_def *load = nir_load_deref(&b, strct);
+                        nir_def *load = nir_load_struct_field(&b, var_deref, member);
                         unsigned incr = MIN2(remaining, 4);
                         /* repack the loads to 64bit */
                         for (unsigned c = 0; c < incr / 2; c++, comp_idx++)
@@ -3391,8 +3430,7 @@ lower_64bit_vars_function(nir_shader *shader, nir_function_impl *impl, nir_varia
                } else {
                   /* writing > 4 components: access the struct and load the appropriate vec4 members */
                   for (unsigned i = 0; i < 2; i++, num_components -= 4) {
-                     nir_deref_instr *strct = nir_build_deref_struct(&b, deref, i);
-                     nir_def *load = nir_load_deref(&b, strct);
+                     nir_def *load = nir_load_struct_field(&b, deref, i);
                      comp[i * 2] = nir_pack_64_2x32(&b,
                                                     nir_trim_vector(&b, load, 2));
                      if (num_components > 2)
@@ -4531,21 +4569,54 @@ analyze_io(struct zink_shader *zs, nir_shader *shader)
 }
 
 struct zink_bindless_info {
+   /* storage images and storage texel buffers, indexed by binding */
    nir_variable *bindless[4];
+   /* combined image samplers (binding 0) and uniform texel buffers (binding 1), one variable
+    * per exact sampler type so that every texture instr sees the sampler type it expects
+    */
+   struct util_dynarray samplers;
    unsigned bindless_set;
 };
 
-/* this is a "default" bindless texture used if the shader has no texture variables */
 static nir_variable *
-create_bindless_texture(nir_shader *nir, nir_tex_instr *tex, unsigned descriptor_set)
+find_bindless_sampler(const struct zink_bindless_info *bindless, const struct glsl_type *sampler_type)
+{
+   util_dynarray_foreach(&bindless->samplers, nir_variable *, var) {
+      if (glsl_without_array((*var)->type) == sampler_type)
+         return *var;
+   }
+   return NULL;
+}
+
+/* this is a "default" bindless texture used if the shader has no matching texture variable */
+static nir_variable *
+create_bindless_texture(nir_shader *nir, nir_tex_instr *tex, struct zink_bindless_info *bindless)
 {
    unsigned binding = tex->sampler_dim == GLSL_SAMPLER_DIM_BUF ? 1 : 0;
    nir_variable *var;
 
-   const struct glsl_type *sampler_type = glsl_sampler_type(tex->sampler_dim, tex->is_shadow, tex->is_array, GLSL_TYPE_FLOAT);
+   /* only instrs which read the texture have a sampled type */
+   enum glsl_base_type base_type = GLSL_TYPE_FLOAT;
+   if (!nir_tex_instr_is_query(tex) && !tex->is_shadow) {
+      switch (nir_alu_type_get_base_type(tex->dest_type)) {
+      case nir_type_int:
+         base_type = GLSL_TYPE_INT;
+         break;
+      case nir_type_uint:
+         base_type = GLSL_TYPE_UINT;
+         break;
+      default:
+         break;
+      }
+   }
+   const struct glsl_type *sampler_type = glsl_sampler_type(tex->sampler_dim, tex->is_shadow, tex->is_array, base_type);
+   var = find_bindless_sampler(bindless, sampler_type);
+   if (var)
+      return var;
    var = nir_variable_create(nir, nir_var_uniform, glsl_array_type(sampler_type, ZINK_MAX_BINDLESS_HANDLES, 0), "bindless_texture");
-   var->data.descriptor_set = descriptor_set;
+   var->data.descriptor_set = bindless->bindless_set;
    var->data.driver_location = var->data.binding = binding;
+   util_dynarray_append(&bindless->samplers, var);
    return var;
 }
 
@@ -4564,6 +4635,14 @@ create_bindless_image(nir_shader *nir, enum glsl_sampler_dim dim, unsigned descr
    return var;
 }
 
+/* buffer handles are offset by ZINK_MAX_BINDLESS_HANDLES for internal tracking */
+static nir_def *
+bindless_array_index(nir_builder *b, nir_def *handle, bool is_buffer)
+{
+   nir_def *idx = nir_u2uN(b, handle, 32);
+   return is_buffer ? nir_iadd_imm(b, idx, -ZINK_MAX_BINDLESS_HANDLES) : idx;
+}
+
 /* rewrite bindless instructions as array deref instructions */
 static bool
 lower_bindless_instr(nir_builder *b, nir_instr *in, void *data)
@@ -4576,18 +4655,11 @@ lower_bindless_instr(nir_builder *b, nir_instr *in, void *data)
       if (idx == -1)
          return false;
 
-      nir_variable *var = tex->sampler_dim == GLSL_SAMPLER_DIM_BUF ? bindless->bindless[1] : bindless->bindless[0];
-      if (!var) {
-         var = create_bindless_texture(b->shader, tex, bindless->bindless_set);
-         if (tex->sampler_dim == GLSL_SAMPLER_DIM_BUF)
-            bindless->bindless[1] = var;
-         else
-            bindless->bindless[0] = var;
-      }
+      nir_variable *var = create_bindless_texture(b->shader, tex, bindless);
       b->cursor = nir_before_instr(in);
       nir_deref_instr *deref = nir_build_deref_var(b, var);
       if (glsl_type_is_array(var->type))
-         deref = nir_build_deref_array(b, deref, nir_u2uN(b, tex->src[idx].src.ssa, 32));
+         deref = nir_build_deref_array(b, deref, bindless_array_index(b, tex->src[idx].src.ssa, tex->sampler_dim == GLSL_SAMPLER_DIM_BUF));
       nir_src_rewrite(&tex->src[idx].src, &deref->def);
 
       /* bindless sampling uses the variable type directly, which means the tex instr has to exactly
@@ -4599,7 +4671,10 @@ lower_bindless_instr(nir_builder *b, nir_instr *in, void *data)
        * - Warhammer 40k: Dawn of War III
        */
       unsigned needed_components = glsl_get_sampler_coordinate_components(glsl_without_array(var->type));
-      unsigned c = nir_tex_instr_src_index(tex, nir_tex_src_coord);
+      int c = nir_tex_instr_src_index(tex, nir_tex_src_coord);
+      /* txs and query_levels have no coord src */
+      if (c == -1)
+         return true;
       unsigned coord_components = nir_src_num_components(tex->src[c].src);
       if (coord_components < needed_components) {
          nir_def *def = nir_pad_vector(b, tex->src[c].src.ssa, needed_components);
@@ -4641,7 +4716,7 @@ lower_bindless_instr(nir_builder *b, nir_instr *in, void *data)
    b->cursor = nir_before_instr(in);
    nir_deref_instr *deref = nir_build_deref_var(b, var);
    if (glsl_type_is_array(var->type))
-      deref = nir_build_deref_array(b, deref, nir_u2uN(b, instr->src[0].ssa, 32));
+      deref = nir_build_deref_array(b, deref, bindless_array_index(b, instr->src[0].ssa, dim == GLSL_SAMPLER_DIM_BUF));
    nir_src_rewrite(&instr->src[0], &deref->def);
    return true;
 }
@@ -4766,17 +4841,24 @@ handle_bindless_var(nir_shader *nir, nir_variable *var, const struct glsl_type *
       default:
          UNREACHABLE("unknown");
    }
-   if (!bindless->bindless[binding]) {
-      bindless->bindless[binding] = nir_variable_clone(var, nir);
-      bindless->bindless[binding]->data.bindless = 0;
-      bindless->bindless[binding]->data.descriptor_set = bindless->bindless_set;
-      bindless->bindless[binding]->type = glsl_array_type(type, ZINK_MAX_BINDLESS_HANDLES, 0);
-      bindless->bindless[binding]->data.driver_location = bindless->bindless[binding]->data.binding = binding;
-      if (!bindless->bindless[binding]->data.image.format)
-         bindless->bindless[binding]->data.image.format = PIPE_FORMAT_R8G8B8A8_UNORM;
-      nir_shader_add_variable(nir, bindless->bindless[binding]);
+   bool is_sampler = vktype == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER ||
+                     vktype == VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
+   nir_variable *existing = is_sampler ? find_bindless_sampler(bindless, type) : bindless->bindless[binding];
+   if (!existing) {
+      nir_variable *bvar = nir_variable_clone(var, nir);
+      bvar->data.bindless = 0;
+      bvar->data.descriptor_set = bindless->bindless_set;
+      bvar->type = glsl_array_type(type, ZINK_MAX_BINDLESS_HANDLES, 0);
+      bvar->data.driver_location = bvar->data.binding = binding;
+      if (glsl_type_is_image(type) && !bvar->data.image.format)
+         bvar->data.image.format = PIPE_FORMAT_R8G8B8A8_UNORM;
+      nir_shader_add_variable(nir, bvar);
+      if (is_sampler)
+         util_dynarray_append(&bindless->samplers, bvar);
+      else
+         bindless->bindless[binding] = bvar;
    } else {
-      assert(glsl_get_sampler_dim(glsl_without_array(bindless->bindless[binding]->type)) == glsl_get_sampler_dim(glsl_without_array(var->type)));
+      assert(glsl_get_sampler_dim(glsl_without_array(existing->type)) == glsl_get_sampler_dim(type));
    }
    var->data.mode = nir_var_shader_temp;
 }
@@ -5669,7 +5751,7 @@ zink_shader_init(struct zink_screen *screen, struct zink_shader *zs)
 
    if (!screen->info.feats.features.shaderClipDistance && nir->info.clip_distance_array_size) {
       if (nir->info.stage == MESA_SHADER_FRAGMENT)
-         NIR_PASS(_, nir, nir_lower_io_indirect_loads, nir_var_shader_in);
+         NIR_PASS(_, nir, nir_lower_io_indirect_loads, nir_var_shader_in, 0);
       NIR_PASS(_, nir, nir_shader_intrinsics_pass, move_clip_intrins, nir_metadata_control_flow, NULL);
    }
 
@@ -5838,6 +5920,7 @@ zink_shader_init(struct zink_screen *screen, struct zink_shader *zs)
    }
    bool bindless_lowered = false;
    NIR_PASS(bindless_lowered, nir, lower_bindless, &bindless);
+   util_dynarray_fini(&bindless.samplers);
    zs->bindless |= bindless_lowered;
 
    if (!screen->info.feats.features.shaderInt64 || !screen->info.feats.features.shaderFloat64)
@@ -6014,9 +6097,15 @@ struct zink_shader_object
 zink_shader_tcs_compile(struct zink_screen *screen, struct zink_shader *zs, unsigned patch_vertices, bool can_shobj, struct zink_program *pg)
 {
    assert(zs->info.stage == MESA_SHADER_TESS_CTRL);
-   /* shortcut all the nir passes since we just have to change this one word */
-   zs->spirv->words[zs->spirv->tcs_vertices_out_word] = patch_vertices;
-   return zink_shader_spirv_compile(screen, zs, NULL, can_shobj, pg);
+   /* shortcut all the nir passes since we just have to change this one word;
+    * patch a private copy since variants can be compiled from multiple threads
+    */
+   struct spirv_shader spirv = *zs->spirv;
+   spirv.words = mem_dup(zs->spirv->words, zs->spirv->num_words * sizeof(uint32_t));
+   spirv.words[spirv.tcs_vertices_out_word] = patch_vertices;
+   struct zink_shader_object obj = zink_shader_spirv_compile(screen, zs, &spirv, can_shobj, pg);
+   free(spirv.words);
+   return obj;
 }
 
 /* creating a passthrough tcs shader that's roughly:

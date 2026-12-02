@@ -95,8 +95,8 @@ struct ir3_compiler {
     */
    bool unminify_coords;
 
-   /* on a3xx do txf_ms w/ isaml and scaled coords: */
-   bool txf_ms_with_isaml;
+   /* on a3xx do txf_ms w/ isam and scaled coords: */
+   bool txf_ms_with_isam;
 
    /* on a4xx, for array textures we need to add 0.5 to the array
     * index coordinate:
@@ -257,6 +257,8 @@ struct ir3_compiler {
    } delay_slots;
 };
 
+#define IR3_QUIRK(compiler, name) FD_QUIRK((compiler)->info, name)
+
 void ir3_compiler_destroy(struct ir3_compiler *compiler);
 struct ir3_compiler *ir3_compiler_create(struct fd_device *dev,
                                          const struct fd_dev_id *dev_id,
@@ -266,10 +268,6 @@ struct ir3_compiler *ir3_compiler_create(struct fd_device *dev,
 void ir3_disk_cache_init(struct ir3_compiler *compiler);
 void ir3_disk_cache_init_shader_key(struct ir3_compiler *compiler,
                                     struct ir3_shader *shader);
-struct ir3_shader_variant *ir3_retrieve_variant(struct blob_reader *blob,
-                                                struct ir3_compiler *compiler,
-                                                void *mem_ctx);
-void ir3_store_variant(struct blob *blob, const struct ir3_shader_variant *v);
 bool ir3_disk_cache_retrieve(struct ir3_shader *shader,
                              struct ir3_shader_variant *v);
 void ir3_disk_cache_store(struct ir3_shader *shader,
@@ -387,5 +385,24 @@ bool ir3_shader_bisect_select(struct ir3_shader_variant *v);
 bool ir3_shader_bisect_disasm_select(struct ir3_shader_variant *v);
 
 ENDC;
+
+#ifdef __cplusplus
+struct ir3_blob_write : mesa::blob_write {
+   using mesa::blob_write::blob_write;
+
+   void variant(const struct ir3_shader_variant *&v);
+};
+
+struct ir3_blob_read : mesa::blob_read {
+   struct ir3_compiler *const compiler;
+
+   ir3_blob_read(struct blob_reader *r, struct ir3_compiler *c)
+       : mesa::blob_read(r), compiler(c)
+   {
+   }
+
+   void variant(const struct ir3_shader_variant *&v_out);
+};
+#endif /* __cplusplus */
 
 #endif /* IR3_COMPILER_H_ */

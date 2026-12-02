@@ -91,7 +91,8 @@ enum vc4_blitter_op {
         VC4_BLIT          = VC4_SAVE_FRAMEBUFFER | VC4_SAVE_TEXTURES |
                             VC4_SAVE_FRAGMENT_STATE,
         VC4_CLEAR         = VC4_SAVE_FRAGMENT_STATE | VC4_SAVE_FRAGMENT_CONSTANT,
-        VC4_CLEAR_SURFACE = VC4_CLEAR | VC4_SAVE_FRAMEBUFFER
+        VC4_CLEAR_SURFACE = VC4_CLEAR | VC4_SAVE_FRAMEBUFFER,
+        VC4_CLEAR_ZS_SURFACE = VC4_SAVE_FRAGMENT_STATE | VC4_SAVE_FRAMEBUFFER
 };
 
 struct vc4_sampler_view {
@@ -355,7 +356,7 @@ struct vc4_context {
         struct ra_class *reg_class_r4_or_a[2];
         struct ra_class *reg_class_a[2];
 
-        uint8_t prim_mode;
+        enum mesa_prim prim_mode;
 
         /** Maximum index buffer valid for the current shader_rec. */
         uint32_t max_index;
@@ -519,7 +520,7 @@ bool vc4_get_clip_window(struct vc4_context *vc4,
                          struct pipe_scissor_state *clip);
 void vc4_generate_code(struct vc4_context *vc4, struct vc4_compile *c);
 struct qpu_reg *vc4_register_allocate(struct vc4_context *vc4, struct vc4_compile *c);
-bool vc4_update_compiled_shaders(struct vc4_context *vc4, uint8_t prim_mode);
+bool vc4_update_compiled_shaders(struct vc4_context *vc4, enum mesa_prim prim_mode);
 
 bool vc4_rt_format_supported(enum pipe_format f);
 bool vc4_rt_format_is_565(enum pipe_format f);

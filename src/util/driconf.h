@@ -189,6 +189,10 @@
 
 #define DRI_CONF_FORCE_GLSL_VERSION(def) \
    DRI_CONF_OPT_I(force_glsl_version, def, 0, 999, \
+                  "Force a GLSL version as if it was an explicit #version line")
+
+#define DRI_CONF_DEFAULT_GLSL_VERSION(def) \
+   DRI_CONF_OPT_I(default_glsl_version, def, 0, 999, \
                   "Force a default GLSL version for shaders that lack an explicit #version line")
 
 #define DRI_CONF_ALLOW_EXTRA_PP_TOKENS(def) \
@@ -288,6 +292,11 @@
    DRI_CONF_OPT_I(override_vram_size, -1, -1, 2147483647, \
                   "Override the VRAM size advertised to the application in MiB (-1 = default)")
 
+/* 65536 is the largest size core Mesa can represent (MAX_TEXTURE_LEVELS). */
+#define DRI_CONF_LIMIT_MAX_TEXTURE_SIZE() \
+   DRI_CONF_OPT_I(limit_max_texture_size, 0, 0, 65536, \
+                  "Limit the maximum texture size advertised to the application (0 = no limit)")
+
 #define DRI_CONF_FORCE_GL_MAP_BUFFER_SYNCHRONIZED(def) \
    DRI_CONF_OPT_B(force_gl_map_buffer_synchronized, def, "Override GL_MAP_UNSYNCHRONIZED_BIT.")
 
@@ -329,6 +338,10 @@
 #define DRI_CONF_ZERO_INVALIDATED_BUFFERS(def) \
    DRI_CONF_OPT_B(zero_invalidated_buffers, def, \
                   "Zero memory returned by glMapBufferRange with GL_MAP_INVALIDATE_*_BIT, workaround for games that rely on the undefined contents being zero")
+
+#define DRI_CONF_IGNORE_MAP_INVALIDATE_BUFFER(def) \
+   DRI_CONF_OPT_B(ignore_map_invalidate_buffer, def, \
+                  "Ignore GL_MAP_INVALIDATE_*_BIT when the range is the whole buffer, workaround for games that map a whole buffer as invalidated but only rewrite a part of it")
 
 #define DRI_CONF_LIMIT_TRIG_INPUT_RANGE(def) \
    DRI_CONF_OPT_B(limit_trig_input_range, def, \
@@ -379,6 +392,12 @@
 
 #define DRI_CONF_INTEL_DISABLE_THREADED_CONTEXT(def) \
    DRI_CONF_OPT_B(intel_disable_threaded_context, def, "Disable threaded context")
+
+#define DRI_CONF_INTEL_ENABLE_EFFICIENT_64BIT(def) \
+   DRI_CONF_OPT_B(intel_enable_efficient_64bit, def, "Enable efficient 64bit")
+
+#define DRI_CONF_INTEL_FORCE_PROBE \
+   DRI_CONF_OPT_S_NODEF(intel_force_probe, "Default value of INTEL_FORCE_PROBE.")
 
 /**
  * \brief Image quality-related options

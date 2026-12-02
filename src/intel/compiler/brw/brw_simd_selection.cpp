@@ -62,31 +62,7 @@ get_prog_data(brw_simd_selection_state &state)
 static bool
 simd_debug_allowed(mesa_shader_stage stage, unsigned simd)
 {
-   uint64_t start;
-   switch (stage) {
-   case MESA_SHADER_COMPUTE:
-      start = DEBUG_CS_SIMD8;
-      break;
-   case MESA_SHADER_TASK:
-      start = DEBUG_TS_SIMD8;
-      break;
-   case MESA_SHADER_MESH:
-      start = DEBUG_MS_SIMD8;
-      break;
-   case MESA_SHADER_RAYGEN:
-   case MESA_SHADER_ANY_HIT:
-   case MESA_SHADER_CLOSEST_HIT:
-   case MESA_SHADER_MISS:
-   case MESA_SHADER_INTERSECTION:
-   case MESA_SHADER_CALLABLE:
-      start = DEBUG_RT_SIMD8;
-      break;
-   default:
-      UNREACHABLE("unknown shader stage in INTEL_SIMD_DEBUG");
-   }
-
-   assert(simd <= 2);
-   return intel_simd & (start << simd);
+   return intel_simd_debug_allowed_modes(stage) & (1 << simd);
 }
 
 /**
@@ -95,8 +71,7 @@ simd_debug_allowed(mesa_shader_stage stage, unsigned simd)
 static bool
 simd_debug_forced(mesa_shader_stage stage, unsigned simd)
 {
-   return (intel_simd_overridden & (1 << stage)) &&
-          simd_debug_allowed(stage, simd);
+   return intel_simd_debug_forced(stage) && simd_debug_allowed(stage, simd);
 }
 
 bool
@@ -104,6 +79,7 @@ brw_simd_should_compile(brw_simd_selection_state &state, unsigned simd)
 {
    assert(simd < SIMD_COUNT);
    assert(!state.compiled[simd]);
+   assert(!state.failed[simd]);
 
    const auto cs_prog_data = get_cs_prog_data(state);
    const auto prog_data = get_prog_data(state);
@@ -118,6 +94,14 @@ brw_simd_should_compile(brw_simd_selection_state &state, unsigned simd)
    if (width == 32 && cs_prog_data && cs_prog_data->uses_btd_stack_ids) {
       state.error[simd] = "Bindless shader calls not supported";
       return false;
+   }
+
+   /* A wider width will fail if a narrower width failed, even when forced. */
+   for (unsigned i = 0; i < simd; i++) {
+      if (state.failed[i]) {
+         state.error[simd] = "Narrower SIMD width failed to compile";
+         return false;
+      }
    }
 
    if (state.required_width) {
@@ -207,6 +191,16 @@ brw_simd_mark_compiled(brw_simd_selection_state &state, unsigned simd, bool spil
             cs_prog_data->prog_spilled |= 1u << i;
       }
    }
+}
+
+void
+brw_simd_mark_failed(brw_simd_selection_state &state, unsigned simd, const char *error)
+{
+   assert(simd < SIMD_COUNT);
+   assert(!state.compiled[simd]);
+
+   state.error[simd] = error;
+   state.failed[simd] = true;
 }
 
 int

@@ -50,6 +50,26 @@ mtl_new_compute_command_encoder(mtl_command_buffer *cmd_buffer)
 }
 
 void
+mtl_encoder_set_label(void *encoder, const char *label)
+{
+}
+
+void
+mtl_encoder_insert_debug_signpost(void *encoder, const char *label)
+{
+}
+
+void
+mtl_encoder_push_debug_group(void *encoder, const char *label)
+{
+}
+
+void
+mtl_encoder_pop_debug_group(void *encoder)
+{
+}
+
+void
 mtl_copy_from_buffer_to_buffer(mtl_compute_encoder *encoder,
                                mtl_buffer *src_buf, size_t src_offset,
                                mtl_buffer *dst_buf, size_t dst_offset,
@@ -173,6 +193,11 @@ mtl_set_depth_clip_mode(mtl_render_encoder *encoder,
 }
 
 void
+mtl_set_depth_test_bounds(mtl_render_encoder *encoder, float min, float max)
+{
+}
+
+void
 mtl_set_vertex_amplification_count(mtl_render_encoder *encoder,
                                    uint32_t *layer_ids, uint32_t id_count)
 {
@@ -227,8 +252,27 @@ mtl_render_write_timestamp(mtl_render_encoder *encoder,
                            uint32_t index)
 {
 }
+
 void
 mtl_compute_write_timestamp(mtl_compute_encoder *encoder,
                             mtl_counter_heap *heap, uint32_t index)
+{
+}
+
+void
+mtl_render_set_color_store_action(mtl_render_encoder *encoder,
+                                  enum mtl_store_action action, uint32_t index)
+{
+}
+
+void
+mtl_render_set_depth_store_action(mtl_render_encoder *encoder,
+                                  enum mtl_store_action action)
+{
+}
+
+void
+mtl_render_set_stencil_store_action(mtl_render_encoder *encoder,
+                                    enum mtl_store_action action)
 {
 }

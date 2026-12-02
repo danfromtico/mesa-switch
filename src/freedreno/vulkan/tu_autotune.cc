@@ -75,7 +75,7 @@ constexpr bool
 fence_before(uint32_t a, uint32_t b)
 {
    /* Essentially a < b, but handles wrapped values. */
-   return (int32_t) (a - b) < 0;
+   return static_cast<int32_t>(a - b) < 0;
 }
 
 constexpr const char *
@@ -127,13 +127,13 @@ struct PACKED tu_autotune::config_t {
    {
       /* Note: Always keep in sync with rp_history to prevent UB. */
       if (algo == algorithm::BANDWIDTH) {
-         metric_flags |= (uint8_t) metric_flag::SAMPLES;
+         metric_flags |= static_cast<uint8_t>(metric_flag::SAMPLES);
       } else if (algo == algorithm::PROFILED || algo == algorithm::PROFILED_IMM) {
-         metric_flags |= (uint8_t) metric_flag::TS;
+         metric_flags |= static_cast<uint8_t>(metric_flag::TS);
       }
 
-      if (mod_flags & (uint8_t) mod_flag::PREEMPT_OPTIMIZE) {
-         metric_flags |= (uint8_t) metric_flag::TS | (uint8_t) metric_flag::TS_TILE;
+      if (mod_flags & static_cast<uint8_t>(mod_flag::PREEMPT_OPTIMIZE)) {
+         metric_flags |= static_cast<uint8_t>(metric_flag::TS) | static_cast<uint8_t>(metric_flag::TS_TILE);
       }
    }
 
@@ -152,12 +152,12 @@ struct PACKED tu_autotune::config_t {
 
    constexpr bool test(mod_flag f) const
    {
-      return mod_flags & (uint32_t) f;
+      return mod_flags & static_cast<uint32_t>(f);
    }
 
    constexpr bool test(metric_flag f) const
    {
-      return metric_flags & (uint32_t) f;
+      return metric_flags & static_cast<uint32_t>(f);
    }
 
    constexpr bool set_algo(algorithm a)
@@ -172,20 +172,20 @@ struct PACKED tu_autotune::config_t {
 
    constexpr bool disable(mod_flag f)
    {
-      if (!(mod_flags & (uint8_t) f))
+      if (!(mod_flags & static_cast<uint8_t>(f)))
          return false;
 
-      mod_flags &= ~(uint8_t) f;
+      mod_flags &= ~static_cast<uint8_t>(f);
       update_metric_flags();
       return true;
    }
 
    constexpr bool enable(mod_flag f)
    {
-      if (mod_flags & (uint8_t) f)
+      if (mod_flags & static_cast<uint8_t>(f))
          return false;
 
-      mod_flags |= (uint8_t) f;
+      mod_flags |= static_cast<uint8_t>(f);
       update_metric_flags();
       return true;
    }
@@ -196,11 +196,11 @@ struct PACKED tu_autotune::config_t {
    if (algo == algorithm::algo_name)                                                                                   \
       str += #algo_name;
 #define MODF_STR(flag)                                                                                                 \
-   if (mod_flags & (uint8_t) mod_flag::flag) {                                                                         \
+   if (mod_flags & static_cast<uint8_t>(mod_flag::flag)) {                                                             \
       str += #flag " ";                                                                                                \
    }
 #define METRICF_STR(flag)                                                                                              \
-   if (metric_flags & (uint8_t) metric_flag::flag) {                                                                   \
+   if (metric_flags & static_cast<uint8_t>(metric_flag::flag)) {                                                       \
       str += #flag " ";                                                                                                \
    }
 
@@ -298,7 +298,7 @@ tu_autotune::get_env_config()
          }
 
          if (TU_DEBUG(STARTUP))
-            mesa_logi("TU_AUTOTUNE_ALGO=%u (%s)", (uint8_t) algo, algo_strv.data());
+            mesa_logi("TU_AUTOTUNE_ALGO=%u (%s)", static_cast<uint8_t>(algo), algo_strv.data());
       }
 
       /* Parse the flags from the environment variable. */
@@ -306,9 +306,9 @@ tu_autotune::get_env_config()
       uint32_t mod_flags = 0;
       if (flags_env_str) {
          static const struct debug_control tu_at_flags_control[] = {
-            { "big_gmem", (uint32_t) mod_flag::BIG_GMEM },
-            { "tune_small", (uint32_t) mod_flag::TUNE_SMALL },
-            { "preempt_optimize", (uint32_t) mod_flag::PREEMPT_OPTIMIZE },
+            { "big_gmem", static_cast<uint32_t>(mod_flag::BIG_GMEM) },
+            { "tune_small", static_cast<uint32_t>(mod_flag::TUNE_SMALL) },
+            { "preempt_optimize", static_cast<uint32_t>(mod_flag::PREEMPT_OPTIMIZE) },
             { NULL, 0 }
          };
 
@@ -322,8 +322,8 @@ tu_autotune::get_env_config()
          }
       }
 
-      assert((uint8_t) mod_flags == mod_flags);
-      at_config = config_t(algo, (uint8_t) mod_flags);
+      assert(static_cast<uint8_t>(mod_flags) == mod_flags);
+      at_config = config_t(algo, static_cast<uint8_t>(mod_flags));
    });
 
    if (TU_DEBUG(STARTUP))
@@ -335,10 +335,11 @@ tu_autotune::get_env_config()
 uint32_t
 tu_autotune::get_supported_mod_flags(tu_device *device) const
 {
-   uint32_t supported_mod_flags = (uint32_t) mod_flag::BIG_GMEM | (uint32_t) mod_flag::TUNE_SMALL;
+   uint32_t supported_mod_flags =
+      static_cast<uint32_t>(mod_flag::BIG_GMEM) | static_cast<uint32_t>(mod_flag::TUNE_SMALL);
    if (device->physical_device->info->props.max_draw_states > TU_DRAW_STATE_AT_WRITE_RP_HASH &&
        device->physical_device->is_perf_cntr_selectable) {
-      supported_mod_flags |= (uint32_t) mod_flag::PREEMPT_OPTIMIZE;
+      supported_mod_flags |= static_cast<uint32_t>(mod_flag::PREEMPT_OPTIMIZE);
    }
    return supported_mod_flags;
 }
@@ -425,6 +426,13 @@ struct PACKED tu_autotune::rp_gpu_data {
    alignas(16) uint64_t samples_end;
    uint64_t ts_start;
    uint64_t ts_end;
+   /* Binning pass timestamps, only written for GMEM with HW binning. Zero for
+    * SYSMEM or GMEM without binning. Added to (ts_end - ts_start) to get the
+    * true total GMEM cost, including the binning pass that precedes fragment
+    * rendering.  For concurrent binning (CB) this slightly over-counts since
+    * BV and BR overlap, but that is acceptable for the autotuner's purposes. */
+   uint64_t ts_binning_start;
+   uint64_t ts_binning_end;
 };
 
 /* Per-tile values for GMEM rendering, this structure is appended to the end of rp_gpu_data for each tile. */
@@ -553,14 +561,14 @@ struct tu_autotune::rp_entry {
          return;
       }
 
-      map = (uint8_t *) tu_suballoc_bo_map(&bo);
+      map = static_cast<uint8_t *>(tu_suballoc_bo_map(&bo));
       memset(map, 0, total_size);
    }
 
    rp_gpu_data &get_gpu_data()
    {
       assert(map);
-      return *(rp_gpu_data *) map;
+      return *reinterpret_cast<rp_gpu_data *>(map);
    }
 
    tile_gpu_data &get_tile_gpu_data(uint32_t tile_index)
@@ -568,7 +576,7 @@ struct tu_autotune::rp_entry {
       assert(map);
       assert(tile_index < tile_count);
       uint64_t offset = tile_gpu_data::offset(tile_index);
-      return *(tile_gpu_data *) (map + offset);
+      return *reinterpret_cast<tile_gpu_data *>(map + offset);
    }
 
    /** Samples-Passed Metric **/
@@ -639,7 +647,7 @@ struct tu_autotune::rp_entry {
    {
       assert(config.test(metric_flag::TS));
       rp_gpu_data &gpu = get_gpu_data();
-      return gpu.ts_end - gpu.ts_start;
+      return (gpu.ts_end - gpu.ts_start) + (gpu.ts_binning_end - gpu.ts_binning_start);
    }
 
    /* The amount of cycles spent in the longest tile. This is used to calculate the average draw duration for
@@ -660,11 +668,25 @@ struct tu_autotune::rp_entry {
    {
       tu_cs_emit_pkt7(cs, CP_REG_TO_MEM, 3);
       tu_cs_emit(cs, CP_REG_TO_MEM_0_REG(TU_CALLX(device, __CP_ALWAYS_ON_COUNTER)({}).reg) | CP_REG_TO_MEM_0_CNT(2) |
-                        CP_REG_TO_MEM_0_64B);
+                        CP_REG_TO_MEM_0_IS_64B);
       tu_cs_emit_qw(cs, timestamp_iova);
    }
 
    /** CS Emission **/
+
+   void emit_binning_start(struct tu_cs *cs)
+   {
+      assert(map && bo.iova);
+      if (config.test(metric_flag::TS))
+         emit_metric_timestamp(cs, bo.iova + offsetof(rp_gpu_data, ts_binning_start));
+   }
+
+   void emit_binning_end(struct tu_cs *cs)
+   {
+      assert(map && bo.iova);
+      if (config.test(metric_flag::TS))
+         emit_metric_timestamp(cs, bo.iova + offsetof(rp_gpu_data, ts_binning_end));
+   }
 
    void emit_rp_start(struct tu_cmd_buffer *cmd, struct tu_cs *cs)
    {
@@ -726,7 +748,7 @@ tu_autotune::rp_batch_preempt_latency::rp_batch_preempt_latency(struct tu_device
       }
    }
 
-   map = (uint8_t *) tu_suballoc_bo_map(&bo);
+   map = static_cast<uint8_t *>(tu_suballoc_bo_map(&bo));
    memset(map, 0, sizeof(rp_batch_preempt_gpu_data));
 }
 
@@ -743,7 +765,7 @@ tu_autotune::rp_batch_preempt_gpu_data
 tu_autotune::rp_batch_preempt_latency::get_gpu_data()
 {
    assert(allocated);
-   return *(rp_batch_preempt_gpu_data *) map;
+   return *reinterpret_cast<rp_batch_preempt_gpu_data *>(map);
 }
 
 tu_autotune::rp_entry_batch::rp_entry_batch(struct tu_device *device, bool track_preempt_latency)
@@ -813,7 +835,12 @@ tu_autotune::rp_key::rp_key(const struct tu_render_pass *pass,
     */
 
    struct PACKED packed_att_properties {
-      uint64_t iova;
+      /* Use img_id (stable monotonic creation counter) + view offset rather than
+       * IOVA, so that the hash is consistent across separate process runs of the
+       * same API call sequence (e.g. apitrace replay).
+       */
+      uint64_t img_id;
+      uint32_t view_offset;
       bool load;
       bool store;
       bool load_stencil;
@@ -827,8 +854,14 @@ tu_autotune::rp_key::rp_key(const struct tu_render_pass *pass,
       *ptr++ = framebuffer->layers;
 
       for (unsigned i = 0; i < pass->attachment_count; i++) {
+         /* Every image reaching a render pass must have an identity (see
+          * tu_image_id_mode); 0 means a new image path missed assigning one.
+          */
+         assert(cmd->state.attachments[i]->image->id != 0);
+
          packed_att_properties props = {
-            .iova = cmd->state.attachments[i]->image->iova + cmd->state.attachments[i]->view.offset,
+            .img_id = cmd->state.attachments[i]->image->id,
+            .view_offset = cmd->state.attachments[i]->view.offset,
             .load = pass->attachments[i].load,
             .store = pass->attachments[i].store,
             .load_stencil = pass->attachments[i].load_stencil,
@@ -847,7 +880,8 @@ tu_autotune::rp_key::rp_key(const struct tu_render_pass *pass,
     * cases, while only extreme cases need to allocate on the heap.
     */
    size_t data_count = 3 + (pass->attachment_count * sizeof(packed_att_properties) / sizeof(uint32_t));
-   constexpr size_t STACK_MAX_DATA_COUNT = 3 + (5 * 3); /* in u32 units. */
+   constexpr size_t STACK_MAX_DATA_COUNT =
+      3 + (5 * (sizeof(packed_att_properties) / sizeof(uint32_t))); /* in u32 units, up to 5 attachments. */
 
    if (data_count <= STACK_MAX_DATA_COUNT) {
       /* If the data is small enough, we can use the stack. */
@@ -971,7 +1005,7 @@ struct tu_autotune::rp_history {
    uint32_t duplicates; /* The amount of times we've seen this RP, used for identifying repeated RPs. */
 
    std::atomic<uint32_t> refcount = 0; /* Reference count to prevent deletion when active. */
-   std::atomic<uint64_t> last_use_ts;  /* Last time the reference count was updated, in monotonic nanoseconds. */
+   std::atomic<uint64_t> last_use_ts;  /* Last time a reference was dropped, in monotonic nanoseconds. */
 
    rp_history(uint64_t hash): hash(hash), last_use_ts(os_time_get_nano()), profiled(hash)
    {
@@ -1006,8 +1040,8 @@ struct tu_autotune::rp_history {
                extent.width * extent.height * MAX2(cmd_state->pass->num_views, cmd_state->framebuffer->layers);
          }
 
-         uint64_t sysmem_bandwidth = (uint64_t) pass->sysmem_bandwidth_per_pixel * pass_pixel_count;
-         uint64_t gmem_bandwidth = (uint64_t) pass->gmem_bandwidth_per_pixel * pass_pixel_count;
+         uint64_t sysmem_bandwidth = static_cast<uint64_t>(pass->sysmem_bandwidth_per_pixel) * pass_pixel_count;
+         uint64_t gmem_bandwidth = static_cast<uint64_t>(pass->gmem_bandwidth_per_pixel) * pass_pixel_count;
 
          uint64_t total_draw_call_bandwidth = 0;
          uint64_t mean_samples = mean_samples_passed.get();
@@ -1040,7 +1074,8 @@ struct tu_autotune::rp_history {
             ", render_areas[0]=%" PRIu32 "x%" PRIu32 ", sysmem_bandwidth_per_pixel=%" PRIu32
             ", gmem_bandwidth_per_pixel=%" PRIu32 ", sysmem_bandwidth=%" PRIu64 ", gmem_bandwidth=%" PRIu64,
             history.hash, rp_state->drawcall_count, render_mode_str(mode), mean_samples,
-            (float) rp_state->drawcall_bandwidth_per_sample_sum / rp_state->drawcall_count, total_draw_call_bandwidth,
+            static_cast<float>(rp_state->drawcall_bandwidth_per_sample_sum) / rp_state->drawcall_count,
+            total_draw_call_bandwidth,
             extent.width, extent.height, pass->sysmem_bandwidth_per_pixel, pass->gmem_bandwidth_per_pixel,
             sysmem_bandwidth, gmem_bandwidth);
 
@@ -1331,14 +1366,15 @@ tu_autotune::rp_history_handle::~rp_history_handle()
       return;
 
    history->last_use_ts.store(os_time_get_nano(), std::memory_order_relaxed);
-   ASSERTED uint32_t old_refcount = history->refcount.fetch_sub(1, std::memory_order_relaxed);
+
+   /* Release, so that the reaper can't free the history before the accesses through this handle. */
+   ASSERTED uint32_t old_refcount = history->refcount.fetch_sub(1, std::memory_order_release);
    assert(old_refcount != 0); /* Underflow check. */
 }
 
 tu_autotune::rp_history_handle::rp_history_handle(rp_history &history): history(&history)
 {
    history.refcount.fetch_add(1, std::memory_order_relaxed);
-   history.last_use_ts.store(os_time_get_nano(), std::memory_order_relaxed);
 }
 
 tu_autotune::rp_history_handle
@@ -1355,9 +1391,9 @@ tu_autotune::find_rp_history(const rp_key &key)
 tu_autotune::rp_history_handle
 tu_autotune::find_or_create_rp_history(const rp_key &key)
 {
-   rp_history *existing = find_rp_history(key);
+   rp_history_handle existing = find_rp_history(key);
    if (existing)
-      return *existing;
+      return existing;
 
    /* If we reach here, we have to create a new history. */
    std::unique_lock lock(rp_mutex);
@@ -1415,7 +1451,7 @@ tu_autotune::reap_old_rp_histories()
 
    for (auto it = candidates.begin(); it != partition_end; ++it) {
       rp_history &history = (*it)->second;
-      if (history.refcount.load(std::memory_order_relaxed) == 0) {
+      if (history.refcount.load(std::memory_order_acquire) == 0) {
          at_log_base("reaping RP history %016" PRIx64, history.hash);
          rp_histories.erase(*it);
       }
@@ -1433,7 +1469,18 @@ tu_autotune::create_batch() const
 bool
 tu_autotune::supports_preempt_latency_tracking() const
 {
-   return supported_mod_flags & (uint32_t) mod_flag::PREEMPT_OPTIMIZE;
+   return supported_mod_flags & static_cast<uint32_t>(mod_flag::PREEMPT_OPTIMIZE);
+}
+
+void
+tu_autotune::rp_latency_tracker::remove_old_timestamps(uint64_t now)
+{
+   constexpr uint64_t LATENCY_WINDOW_NS = 2'000'000'000; /* 2s */
+
+   recent_latency_timestamps_ns.erase(
+      std::remove_if(recent_latency_timestamps_ns.begin(), recent_latency_timestamps_ns.end(),
+                     [&](uint64_t ts) { return (now - ts) > LATENCY_WINDOW_NS; }),
+      recent_latency_timestamps_ns.end());
 }
 
 void
@@ -1468,6 +1515,7 @@ tu_autotune::cleanup_latency_tracking()
       }
 
       /* Remove tracking entry if no recent latency events and flag is cleared. */
+      tracker.remove_old_timestamps(now);
       if (tracker.recent_latency_timestamps_ns.empty() && !tracker.info.seen_latency_spike) {
          it = rp_latency_tracking.erase(it);
       } else {
@@ -1521,8 +1569,7 @@ tu_autotune::process_entries()
 void
 tu_autotune::process_batch_preempt_data(rp_entry_batch &batch)
 {
-   constexpr uint64_t LATENCY_THRESHOLD_US = 1500;       /* 1.5ms */
-   constexpr uint64_t LATENCY_WINDOW_NS = 2'000'000'000; /* 2s */
+   constexpr uint64_t LATENCY_THRESHOLD_US = 1500; /* 1.5ms */
 
    if (!batch.preempt_latency.allocated)
       return;
@@ -1560,12 +1607,7 @@ tu_autotune::process_batch_preempt_data(rp_entry_batch &batch)
 
    auto &tracker = rp_latency_tracking[gpu_data.preemption_latency_rp_hash];
    tracker.recent_latency_timestamps_ns.push_back(now);
-
-   /* Remove old timestamps outside the window. */
-   tracker.recent_latency_timestamps_ns.erase(
-      std::remove_if(tracker.recent_latency_timestamps_ns.begin(), tracker.recent_latency_timestamps_ns.end(),
-                     [&](uint64_t ts) { return (now - ts) > LATENCY_WINDOW_NS; }),
-      tracker.recent_latency_timestamps_ns.end());
+   tracker.remove_old_timestamps(now);
 
    /* Mark as latency-sensitive if 2+ occurrences in window. */
    if (tracker.recent_latency_timestamps_ns.size() >= 2) {
@@ -1660,7 +1702,7 @@ tu_autotune::tu_autotune(struct tu_device *device, VkResult &result)
          if (TU_DEBUG(STARTUP) || active_config.load().test(mod_flag::PREEMPT_OPTIMIZE))
             mesa_logw("autotune: %s, preemption optimization not supported", fail_reason);
 
-         supported_mod_flags &= ~((uint32_t) mod_flag::PREEMPT_OPTIMIZE);
+         supported_mod_flags &= ~static_cast<uint32_t>(mod_flag::PREEMPT_OPTIMIZE);
          disable_preempt_optimize();
       }
    }
@@ -1762,12 +1804,20 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
    /* Just to ensure a segfault for accesses, in case we don't set it. */
    *rp_ctx = nullptr;
 
+   /* Records why the mode wasn't the autotuner's to pick, for the trace and for anything else that wants to tell a
+    * tuned RP apart from one whose mode was decided for it.
+    */
+   auto forced = [&](const char *reason, render_mode mode) {
+      cmd_buffer->state.rp.force_render_mode_reason = reason;
+      return mode;
+   };
+
    /* If a feedback loop in the subpass caused one of the pipelines used to set
     * SINGLE_PRIM_MODE(FLUSH_PER_OVERLAP_AND_OVERWRITE) or even SINGLE_PRIM_MODE(FLUSH), then that should cause
     * significantly increased SYSMEM bandwidth (though we haven't quantified it).
     */
    if (rp_state->sysmem_single_prim_mode)
-      return render_mode::GMEM;
+      return forced("Uses SINGLE_PRIM_MODE, which is expensive in sysmem", render_mode::GMEM);
 
    /* If the user is using a fragment density map, then this will cause less FS invocations with GMEM, which has a
     * hard-to-measure impact on performance because it depends on how heavy the FS is in addition to how many
@@ -1775,13 +1825,13 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
     * because if SYSMEM is actually faster then they could've just not used the fragment density map.
     */
    if (pass->has_fdm)
-      return render_mode::GMEM;
+      return forced("Uses a fragment density map", render_mode::GMEM);
 
    /* There is a special HW path for unresolves into GMEM, and all known users of MSRTSS are VR apps made for tilers,
     * so they would expect for MSRTSS RPs to be in GMEM mode.
     */
    if (pass->has_msrtss)
-      return render_mode::GMEM;
+      return forced("Uses MSRTSS", render_mode::GMEM);
 
    /* SYSMEM is always a safe default mode when we can't fully engage the autotuner. From testing, we know that for an
     * incorrect decision towards SYSMEM tends to be far less impactful than an incorrect decision towards GMEM, which
@@ -1812,8 +1862,12 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
    bool ignore_small_rp = !config.test(mod_flag::TUNE_SMALL) && rp_state->drawcall_count < 5 &&
                           (!latency_info || !latency_info->seen_latency_spike);
 
-   if (!enabled || simultaneous_use || ignore_small_rp)
-      return default_mode;
+   if (!enabled)
+      return forced("Autotuner is disabled", default_mode);
+   if (simultaneous_use)
+      return forced("VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT", default_mode);
+   if (ignore_small_rp)
+      return forced("Too few draws to tune", default_mode);
 
    /* We can return early with the decision based on the draw call count, instead of needing to hash the renderpass
     * instance and look up the history, which is far more expensive.
@@ -1822,12 +1876,20 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
     * and we cannot do so in those cases.
     */
    bool can_early_return = !config.test(mod_flag::PREEMPT_OPTIMIZE);
+   const char *early_return_reason = nullptr;
    auto early_return_mode = [&]() -> std::optional<render_mode> {
-      if ((config.test(mod_flag::BIG_GMEM) && rp_state->drawcall_count >= 10) ||
-          config.is_enabled(algorithm::PREFER_GMEM))
+      if (config.test(mod_flag::BIG_GMEM) && rp_state->drawcall_count >= 10) {
+         early_return_reason = "TU_AUTOTUNE_FLAGS=big_gmem";
          return render_mode::GMEM;
-      if (config.is_enabled(algorithm::PREFER_SYSMEM))
+      }
+      if (config.is_enabled(algorithm::PREFER_GMEM)) {
+         early_return_reason = "TU_AUTOTUNE_ALGO=prefer_gmem";
+         return render_mode::GMEM;
+      }
+      if (config.is_enabled(algorithm::PREFER_SYSMEM)) {
+         early_return_reason = "TU_AUTOTUNE_ALGO=prefer_sysmem";
          return render_mode::SYSMEM;
+      }
       return std::nullopt;
    }();
 
@@ -1835,7 +1897,7 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
       at_log_base_h("%" PRIu32 " draw calls, using %s (early)",
                     key_opt ? key_opt->hash : rp_key(pass, framebuffer, cmd_buffer).hash, rp_state->drawcall_count,
                     render_mode_str(*early_return_mode));
-      return *early_return_mode;
+      return forced(early_return_reason, *early_return_mode);
    }
 
    rp_key key(0);
@@ -1844,7 +1906,8 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
    else
       key = cb_ctx.generate_rp_key(pass, framebuffer, cmd_buffer);
 
-   rp_history &history = *find_or_create_rp_history(key);
+   rp_history_handle history_handle = find_or_create_rp_history(key);
+   rp_history &history = *history_handle;
    if (config.test(mod_flag::PREEMPT_OPTIMIZE)) {
       if (!latency_info && !key_opt)
          latency_info = get_rp_latency_info(key.hash, true);
@@ -1864,20 +1927,20 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
          history.preempt_optimize.mark_as_latency_sensitive();
       }
    }
-   *rp_ctx = cb_ctx.attach_rp_entry(device, history, config, rp_state->drawcall_count);
+   *rp_ctx = cb_ctx.attach_rp_entry(device, std::move(history_handle), config, rp_state->drawcall_count);
 
    if (config.test(mod_flag::PREEMPT_OPTIMIZE) && history.preempt_optimize.is_latency_sensitive()) {
       /* Try to mitigate the risk of high preemption latency by always using GMEM, which should break up any larger
        * draws into smaller ones with tiling.
        */
       at_log_base_h("high preemption latency risk, using GMEM", key.hash);
-      return render_mode::GMEM;
+      return forced("High preemption latency risk", render_mode::GMEM);
    }
 
    if (early_return_mode) {
       at_log_base_h("%" PRIu32 " draw calls, using %s (late)", key.hash, rp_state->drawcall_count,
                     render_mode_str(*early_return_mode));
-      return *early_return_mode;
+      return forced(early_return_reason, *early_return_mode);
    }
 
    if (config.is_enabled(algorithm::PROFILED) || config.is_enabled(algorithm::PROFILED_IMM))
@@ -1952,24 +2015,23 @@ tu_autotune::write_preempt_counters_to_iova(struct tu_cs *cs,
       tu_cs_emit_wfi(cs);
 
    tu_cs_emit_pkt7(cs, CP_REG_TO_MEM, 3);
-   tu_cs_emit(cs, CP_REG_TO_MEM_0_REG(preemption_latency_counter->counter_reg_lo) | CP_REG_TO_MEM_0_64B);
+   tu_cs_emit(cs, CP_REG_TO_MEM_0_REG(preemption_latency_counter->counter_reg_lo) | CP_REG_TO_MEM_0_IS_64B);
    tu_cs_emit_qw(cs, latency_iova);
 
    tu_cs_emit_pkt7(cs, CP_REG_TO_MEM, 3);
-   tu_cs_emit(cs, CP_REG_TO_MEM_0_REG(always_count_counter->counter_reg_lo) | CP_REG_TO_MEM_0_64B);
+   tu_cs_emit(cs, CP_REG_TO_MEM_0_REG(always_count_counter->counter_reg_lo) | CP_REG_TO_MEM_0_IS_64B);
    tu_cs_emit_qw(cs, always_count_iova);
 
    tu_cs_emit_pkt7(cs, CP_REG_TO_MEM, 3);
    tu_cs_emit(cs, CP_REG_TO_MEM_0_REG(TU_CALLX(device, __CP_ALWAYS_ON_COUNTER)({}).reg) | CP_REG_TO_MEM_0_CNT(2) |
-                     CP_REG_TO_MEM_0_64B);
+                     CP_REG_TO_MEM_0_IS_64B);
    tu_cs_emit_qw(cs, aon_iova);
 }
 
 /** RP-level CS emissions **/
 
 void
-tu_autotune::begin_renderpass(
-   struct tu_cmd_buffer *cmd, struct tu_cs *cs, rp_ctx_t rp_ctx, bool sysmem, uint32_t tile_count)
+tu_autotune::init_renderpass(rp_ctx_t rp_ctx, bool sysmem, uint32_t tile_count)
 {
    if (!rp_ctx)
       return;
@@ -1978,7 +2040,37 @@ tu_autotune::begin_renderpass(
    assert(!sysmem || tile_count == 0);
 
    rp_ctx->allocate(sysmem, tile_count);
+}
+
+void
+tu_autotune::begin_renderpass(struct tu_cmd_buffer *cmd, struct tu_cs *cs, rp_ctx_t rp_ctx)
+{
+   if (!rp_ctx)
+      return;
+
    rp_ctx->emit_rp_start(cmd, cs);
+}
+
+void
+tu_autotune::begin_binning(struct tu_cs *cs, rp_ctx_t rp_ctx)
+{
+   if (!rp_ctx)
+      return;
+
+   assert(!rp_ctx->sysmem);
+
+   rp_ctx->emit_binning_start(cs);
+}
+
+void
+tu_autotune::end_binning(struct tu_cs *cs, rp_ctx_t rp_ctx)
+{
+   if (!rp_ctx)
+      return;
+
+   assert(!rp_ctx->sysmem);
+
+   rp_ctx->emit_binning_end(cs);
 }
 
 void

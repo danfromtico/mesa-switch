@@ -2032,6 +2032,7 @@ agx_init_screen_caps(struct pipe_screen *pscreen)
    caps->query_memory_info = true;
    caps->primitive_restart = true;
    caps->primitive_restart_fixed_index = true;
+   caps->polygon_stipple = true;
    caps->anisotropic_filter = true;
    caps->native_fence_fd = true;
    caps->texture_barrier = true;
@@ -2132,8 +2133,7 @@ agx_init_screen_caps(struct pipe_screen *pscreen)
    caps->max_vertex_element_src_offset = 0xffff;
 
    caps->texture_transfer_modes = PIPE_TEXTURE_TRANSFER_BLIT;
-
-   caps->endianness = PIPE_ENDIAN_LITTLE;
+   caps->device_type = PIPE_DEVICE_TYPE_INTEGRATED_GPU;
 
    caps->shader_group_vote = true;
    caps->shader_ballot = true;

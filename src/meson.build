@@ -99,13 +99,13 @@ endif
 if with_gallium_freedreno or with_freedreno_vk or with_tools.contains('freedreno')
   subdir('freedreno')
 endif
-if with_imagination_vk or with_tools.contains('imagination')
+if with_imagination_vk or with_tools.contains('imagination') or get_option('html-docs').allowed()
   subdir('imagination')
 endif
 if with_any_intel
   subdir('intel')
 endif
-if with_gallium_panfrost or with_gallium_lima or with_panfrost_vk or with_tools.contains('panfrost')
+if with_gallium_lima or with_any_panfrost
   subdir('panfrost')
 endif
 if with_microsoft_clc or with_gallium_d3d12 or with_spirv_to_dxil or with_microsoft_vk

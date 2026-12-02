@@ -10,6 +10,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include "nv_device_info.h"
+
 /* Supported class information, provided by the kernel */
 struct nouveau_sclass {
 	int32_t oclass;
@@ -72,6 +74,8 @@ struct nouveau_device {
 	uint64_t gart_size;
 	uint64_t vram_limit;
 	uint64_t gart_limit;
+
+	struct nv_device_info info;
 };
 
 int nouveau_device_new(struct nouveau_object *parent, int32_t oclass,

@@ -10,11 +10,11 @@
 
 #include "vn_instance.h"
 
-#include "vn_drirc.h"
-#include "venus-protocol/vn_protocol_driver_info.h"
-#include "venus-protocol/vn_protocol_driver_instance.h"
-#include "venus-protocol/vn_protocol_driver_transport.h"
+#include "vn_protocol_driver_info.h"
+#include "vn_protocol_driver_instance.h"
+#include "vn_protocol_driver_transport.h"
 
+#include "vn_drirc.h"
 #include "vn_icd.h"
 #include "vn_physical_device.h"
 #include "vn_renderer.h"
@@ -119,6 +119,7 @@ vn_instance_fini_ring(struct vn_instance *instance)
    list_for_each_entry_safe(struct vn_tls_ring, tls_ring,
                             &instance->ring.tls_rings, vk_head)
       vn_tls_destroy_ring(tls_ring);
+   simple_mtx_destroy(&instance->ring.tls_rings_mutex);
 
    vn_ring_destroy(instance->ring.ring);
 }
@@ -143,6 +144,7 @@ vn_instance_init_ring(struct vn_instance *instance)
    if (!instance->ring.ring)
       return VK_ERROR_OUT_OF_HOST_MEMORY;
 
+   simple_mtx_init(&instance->ring.tls_rings_mutex, mtx_plain);
    list_inithead(&instance->ring.tls_rings);
 
    vn_watchdog_init(&instance->ring.watchdog);

@@ -295,6 +295,11 @@ radv_get_sequence_size_compute(const struct radv_indirect_command_layout *layout
          *cmd_size += 6 * 4;
       }
 
+      if (ies->uses_cs_state_sgpr) {
+         /* PKT3_SET_SH_REG for cs_state */
+         *cmd_size += 3 * 4;
+      }
+
       uses_grid_base_sgpr = ies->uses_grid_base_sgpr;
    }
 
@@ -2579,6 +2584,19 @@ dgc_emit_descriptors(struct dgc_cmdbuf *cs)
       nir_pop_if(b, NULL);
    }
    nir_pop_if(b, NULL);
+
+   nir_def *cs_state_sgpr = load_shader_metadata32(cs, cs_state_sgpr);
+   nir_push_if(b, nir_ine_imm(b, cs_state_sgpr, 0));
+   {
+      nir_def *is_compute_queue = nir_ieq_imm(b, load_param8(b, queue_family), RADV_QUEUE_COMPUTE);
+
+      dgc_cs_begin(cs);
+      dgc_cs_emit_imm(PKT3(PKT3_SET_SH_REG, 1, 0));
+      dgc_cs_emit(cs_state_sgpr);
+      dgc_cs_emit(nir_b2i32(b, is_compute_queue));
+      dgc_cs_end();
+   }
+   nir_pop_if(b, NULL);
 }
 
 static void
@@ -3058,7 +3076,7 @@ radv_GetGeneratedCommandsMemoryRequirementsEXT(VkDevice _device,
 
    get_dgc_cmdbuf_layout(device, layout, ies, pInfo->pNext, pInfo->maxSequenceCount, true, &cmdbuf_layout);
 
-   pMemoryRequirements->memoryRequirements.memoryTypeBits = pdev->memory_types_32bit;
+   pMemoryRequirements->memoryRequirements.memoryTypeBits = device->memory_types_allowed & pdev->memory_types_32bit;
    pMemoryRequirements->memoryRequirements.alignment = radv_dgc_get_buffer_alignment(device);
    pMemoryRequirements->memoryRequirements.size =
       align(cmdbuf_layout.alloc_size, pMemoryRequirements->memoryRequirements.alignment);
@@ -3462,7 +3480,7 @@ radv_update_ies_shader(struct radv_device *device, struct radv_indirect_executio
       return;
    }
 
-   radv_emit_compute_shader(pdev, &cs, shader);
+   radv_emit_compute_shader(pdev, &cs, shader, false);
    if (pdev->info.gfx_level >= GFX12)
       radv_gfx12_emit_buffered_regs(device, &cs);
 
@@ -3479,6 +3497,7 @@ radv_update_ies_shader(struct radv_device *device, struct radv_indirect_executio
    set->uses_grid_base_sgpr |= md.grid_base_sgpr;
    set->uses_upload_sgpr |= !!(md.push_const_sgpr & 0xffff);
    set->uses_indirect_descriptors_sgpr |= md.indirect_descriptors_sgpr;
+   set->uses_cs_state_sgpr |= !!md.cs_state_sgpr;
    set->push_constant_size = MAX2(set->push_constant_size, shader->info.push_constant_size);
    set->compute_scratch_size_per_wave = MAX2(set->compute_scratch_size_per_wave, shader->config.scratch_bytes_per_wave);
    set->compute_scratch_waves = MAX2(set->compute_scratch_waves, radv_get_max_scratch_waves(device, shader));

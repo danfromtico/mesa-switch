@@ -7,7 +7,6 @@
 #include "compiler/nir/nir.h"
 #include "compiler/nir/nir_builder.h"
 #include "pan_nir.h"
-#include "panfrost/model/pan_model.h"
 
 #define DEBUG_PRINT false
 
@@ -94,14 +93,12 @@ pan_print_varying_layout(FILE *f, nir_shader *s,
 
 struct slot_info {
    nir_alu_type type;
-   bool any_highp;
    unsigned count;
    unsigned index;
 };
 
 struct walk_varyings_data {
    struct slot_info *slots;
-   bool trust_varying_flat_highp_types;
 };
 
 static bool
@@ -146,32 +143,15 @@ walk_varyings(UNUSED nir_builder *b, nir_instr *instr, void *data)
 
    nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
 
-   if (sem.no_varying)
+   /* nir_opt_varyings (called in the GL linker) marks clip distance VS outputs
+    * as no_varying but nir_lower_clip_fs actually uses them.
+    */
+   bool is_clip_dist_vs_output = is_store &&
+      (sem.location == VARYING_SLOT_CLIP_DIST0 ||
+       sem.location == VARYING_SLOT_CLIP_DIST1);
+
+   if (sem.no_varying && !is_clip_dist_vs_output)
       return false;
-
-   nir_alu_type base_type = nir_alu_type_get_base_type(type);
-   unsigned size = nir_alu_type_get_type_size(type);
-   assert(base_type & (nir_type_int | nir_type_uint | nir_type_float));
-
-   bool untrusted_type = !wv_data->trust_varying_flat_highp_types &&
-                         sem.location >= VARYING_SLOT_VAR0 &&
-                         !sem.medium_precision &&
-                         !b->shader->info.separate_shader;
-   if (untrusted_type) {
-      /* Don't trust the type, varying_opts might have smashed everything
-       * onto floats.  Replace all flat varyings with ints and smooth varyings
-       * with floats, only exception is 16-bit flat varyings that should be
-       * stored/loaded as ints as the hardware cannot encode 16-bit flat ints.
-       * Read docs/drivers/panfrost/varyings.rst for details.
-       */
-      bool is_flat = intr->intrinsic != nir_intrinsic_load_interpolated_input;
-      base_type = (is_flat && size == 32) ? nir_type_uint : nir_type_float;
-      type = base_type | size;
-      if (is_store)
-         nir_intrinsic_set_src_type(intr, type);
-      else
-         nir_intrinsic_set_dest_type(intr, type);
-   }
 
    /* Count currently contains the number of components accessed by this
     * intrinsics. However, we may be accessing a fractional location,
@@ -187,15 +167,22 @@ walk_varyings(UNUSED nir_builder *b, nir_instr *instr, void *data)
       unsigned index = pan_res_handle_get_index(nir_intrinsic_base(intr)) + offset;
 
       if (slots[location].type) {
-         assert(slots[location].type == type);
+         if (slots[location].type != type) {
+            /* Types can disagree if varying_opts back-propagates partially.
+             * Good news is, when it does that we know that it's surely flat,
+             * we can smash it into ints.  But we need to make the bit-size
+             * agree too so we are wasting a bit of bandwidth.
+             */
+            unsigned orig_len = nir_alu_type_get_type_size(slots[location].type);
+            unsigned new_len = nir_alu_type_get_type_size(type);
+
+            slots[location].type = nir_type_uint | MAX2(orig_len, new_len);
+         }
          assert(slots[location].index == index);
       } else {
          slots[location].type = type;
          slots[location].index = index;
       }
-
-      if (size == 32 && !sem.medium_precision)
-         slots[location].any_highp = true;
 
       slots[location].count = MAX2(slots[location].count, count);
    }
@@ -337,9 +324,7 @@ hw_varying_slot(unsigned arch, mesa_shader_stage stage, gl_varying_slot slot)
 
 void
 pan_varying_collect_formats(struct pan_varying_layout *layout, nir_shader *nir,
-                            uint64_t gpu_id,
-                            bool trust_varying_flat_highp_types,
-                            bool lower_mediump)
+                            unsigned arch)
 {
    assert(nir->info.stage == MESA_SHADER_VERTEX ||
           nir->info.stage == MESA_SHADER_FRAGMENT);
@@ -348,12 +333,10 @@ pan_varying_collect_formats(struct pan_varying_layout *layout, nir_shader *nir,
    struct slot_info slots[64] = {0};
    struct walk_varyings_data wv_data = {
       .slots = slots,
-      .trust_varying_flat_highp_types = trust_varying_flat_highp_types,
    };
 
    nir_shader_instructions_pass(nir, walk_varyings, nir_metadata_all, &wv_data);
 
-   const unsigned gpu_arch = pan_arch(gpu_id);
    unsigned count = 0;
    for (unsigned i = 0; i < ARRAY_SIZE(slots); i++) {
       if (!slots[i].type)
@@ -370,26 +353,10 @@ pan_varying_collect_formats(struct pan_varying_layout *layout, nir_shader *nir,
       assert(layout->slots[idx].alu_type == nir_type_invalid);
 
       if (BITFIELD64_BIT(i) & PAN_HARDWARE_VARYING_BITS) {
-         layout->slots[idx] = hw_varying_slot(gpu_arch, nir->info.stage, i);
+         layout->slots[idx] = hw_varying_slot(arch, nir->info.stage, i);
       } else {
          nir_alu_type type = nir_alu_type_get_base_type(slots[i].type);
          unsigned bit_size = nir_alu_type_get_type_size(slots[i].type);
-
-         /* The Vulkan spec requires types to match across all uses of a
-          * location but doesn't actually require RelaxedPrecision to match
-          * for the whole location.  So we can only apply mediump if every use
-          * of the location is mediump.
-          * Don't lower mediump integers, it has no measured impact and causes
-          * lots of bugs due to gallium shenanigans.
-          * Also allow the client to remove mediump lowering and keep the
-          * original types
-          */
-         bool can_lower_size = lower_mediump &&
-                               bit_size == 32 &&
-                               type == nir_type_float &&
-                               !slots[i].any_highp;
-         if (can_lower_size)
-            bit_size = 16;
 
          layout->slots[idx] = (struct pan_varying_slot){
             .location = i,
@@ -411,11 +378,10 @@ pan_varying_collect_formats(struct pan_varying_layout *layout, nir_shader *nir,
 
 void
 pan_build_varying_layout_compact(struct pan_varying_layout *layout,
-                                 nir_shader *nir, uint64_t gpu_id)
+                                 nir_shader *nir, unsigned arch)
 {
    pan_varying_layout_require_format(layout);
 
-   const unsigned gpu_arch = pan_arch(gpu_id);
    unsigned generic_size_B = 0;
    for (unsigned i = 0; i < layout->count; i++) {
       struct pan_varying_slot *slot = &layout->slots[i];
@@ -424,7 +390,7 @@ pan_build_varying_layout_compact(struct pan_varying_layout *layout,
 
       if (slot->section != PAN_VARYING_SECTION_GENERIC) {
          ASSERTED const struct pan_varying_slot hw_slot =
-            hw_varying_slot(gpu_arch, nir->info.stage, slot->location);
+            hw_varying_slot(arch, nir->info.stage, slot->location);
 
          assert(memcmp(slot, &hw_slot, sizeof(*slot)) == 0);
       } else {

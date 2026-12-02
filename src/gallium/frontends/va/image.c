@@ -45,6 +45,8 @@ static const VAImageFormat formats[] =
    {VA_FOURCC('P','0','1','0')},
    {VA_FOURCC('P','0','1','2')},
    {VA_FOURCC('P','0','1','6')},
+   {VA_FOURCC('P','2','0','8')},
+   {VA_FOURCC('P','2','1','0')},
    {VA_FOURCC('I','4','2','0')},
    {VA_FOURCC('Y','V','1','2')},
    {VA_FOURCC('Y','U','Y','V')},
@@ -155,6 +157,15 @@ vlVaCreateImage(VADriverContextP ctx, VAImageFormat *format, int width, int heig
       img->data_size  = w * h * 3 / 2;
       break;
 
+   case VA_FOURCC('P','2','0','8'): /* NV16 */
+      img->num_planes = 2;
+      img->pitches[0] = w;
+      img->offsets[0] = 0;
+      img->pitches[1] = w;
+      img->offsets[1] = w * h;
+      img->data_size  = w * h * 2;
+      break;
+
    case VA_FOURCC('P','0','1','0'):
    case VA_FOURCC('P','0','1','2'):
    case VA_FOURCC('P','0','1','6'):
@@ -164,6 +175,15 @@ vlVaCreateImage(VADriverContextP ctx, VAImageFormat *format, int width, int heig
       img->pitches[1] = w * 2;
       img->offsets[1] = w * h * 2;
       img->data_size  = w * h * 3;
+      break;
+
+   case VA_FOURCC('P','2','1','0'):
+      img->num_planes = 2;
+      img->pitches[0] = w * 2;
+      img->offsets[0] = 0;
+      img->pitches[1] = w * 2;
+      img->offsets[1] = w * h * 2;
+      img->data_size  = w * h * 4;
       break;
 
    case VA_FOURCC('I','4','2','0'):
@@ -370,9 +390,7 @@ vlVaDeriveImage(VADriverContextP ctx, VASurfaceID surface, VAImage *image)
    img_buf->num_elements = 1;
 
    pipe_resource_reference(&img_buf->derived_surface.resource, buf_resources[0]);
-
-   if (surf->ctx)
-      img_buf->derived_surface.entrypoint = surf->ctx->templat.entrypoint;
+   img_buf->derived_surface.entrypoint = surf->entrypoint;
 
    img->buf = handle_table_add(VL_VA_DRIVER(ctx)->htab, img_buf);
    mtx_unlock(&drv->mutex);
@@ -494,7 +512,7 @@ vlVaGetImage(VADriverContextP ctx, VASurfaceID surface, int x, int y,
          .height = vaimage->height,
       };
       VAStatus ret =
-         vlVaHandleSurfaceAllocate(drv, tmp_surf, &tmp_surf->templat, NULL, 0);
+         vlVaHandleSurfaceAllocate(drv, tmp_surf, NULL, 0);
       if (ret != VA_STATUS_SUCCESS) {
          FREE(tmp_surf);
          mtx_unlock(&drv->mutex);
@@ -674,6 +692,8 @@ vlVaPutImage(VADriverContextP ctx, VASurfaceID surface, VAImageID image,
       return VA_STATUS_ERROR_UNSUPPORTED_RT_FORMAT;
    }
 
+   surf->entrypoint = PIPE_VIDEO_ENTRYPOINT_PROCESSING;
+
    if (format != surf->buffer->buffer_format ||
        dest_width != src_width || dest_height != src_height ||
        src_x != 0 || dest_x != 0 || src_y != 0 || dest_y != 0) {
@@ -687,7 +707,7 @@ vlVaPutImage(VADriverContextP ctx, VASurfaceID surface, VAImageID image,
          .width = vaimage->width,
          .height = vaimage->height,
       };
-      ret = vlVaHandleSurfaceAllocate(drv, tmp_surf, &tmp_surf->templat, NULL, 0);
+      ret = vlVaHandleSurfaceAllocate(drv, tmp_surf, NULL, 0);
       if (ret != VA_STATUS_SUCCESS) {
          FREE(tmp_surf);
          mtx_unlock(&drv->mutex);
@@ -699,10 +719,9 @@ vlVaPutImage(VADriverContextP ctx, VASurfaceID surface, VAImageID image,
          mtx_unlock(&drv->mutex);
          return ret;
       }
-      struct pipe_fence_handle *fence = NULL;
       struct pipe_vpp_desc param = {
          .base = {
-            .out_fence = &fence,
+            .out_fence = &surf->fence,
             .out_pipe_fence = &surf->pipe_fence,
          },
          .src_region = {
@@ -725,10 +744,8 @@ vlVaPutImage(VADriverContextP ctx, VASurfaceID surface, VAImageID image,
          .out_matrix_coefficients = PIPE_VIDEO_VPP_MCF_BT709,
       };
       ret = vlVaPostProc(drv, NULL, tmp_surf->buffer, surf->buffer, &param);
-      if (fence) {
-         drv->proc->fence_wait(drv->proc, fence, UINT64_MAX);
-         drv->proc->destroy_fence(drv->proc, fence);
-      }
+      if (drv->proc && drv->proc->destroy_fence)
+         pipe_video_codec_reference(&surf->codec, drv->proc);
       vlVaDestroySurface(drv, tmp_surf);
       mtx_unlock(&drv->mutex);
       return ret;

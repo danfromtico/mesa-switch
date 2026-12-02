@@ -334,6 +334,14 @@ vc4_draw_vbo(struct pipe_context *pctx, const struct pipe_draw_info *info,
         if (vc4_draw_workaround_line_loop_2(pctx, info, drawid_offset, indirect, draws))
                 return;
 
+        /* Before setting up the draw, do any fixup blits necessary. */
+        vc4_predraw_check_textures(pctx, &vc4->verttex);
+        vc4_predraw_check_textures(pctx, &vc4->fragtex);
+
+        /* The fixup blits above are draws of their own (e.g. the YUV
+         * blit of an imported NV12 dmabuf) that overwrite the cached
+         * clip window, so compute it after them.
+         */
         if (vc4->dirty & VC4_DIRTY_CLIP_WINDOW) {
                 vc4->clip_window_empty =
                         !vc4_get_clip_window(vc4, &vc4->clip_window);
@@ -344,10 +352,6 @@ vc4_draw_vbo(struct pipe_context *pctx, const struct pipe_draw_info *info,
          */
         if (vc4->clip_window_empty)
                 return;
-
-        /* Before setting up the draw, do any fixup blits necessary. */
-        vc4_predraw_check_textures(pctx, &vc4->verttex);
-        vc4_predraw_check_textures(pctx, &vc4->fragtex);
 
         vc4_hw_2116_workaround(pctx, draws[0].count);
 
@@ -691,7 +695,7 @@ vc4_clear_depth_stencil(struct pipe_context *pctx, struct pipe_surface *ps,
 {
         struct vc4_context *vc4 = vc4_context(pctx);
 
-        vc4_blitter_clear_save(pctx, VC4_CLEAR_SURFACE);
+        vc4_blitter_clear_save(pctx, VC4_CLEAR_ZS_SURFACE);
         util_blitter_clear_depth_stencil(vc4->blitter, ps, buffers, depth,
                                          stencil, x, y, w, h);
         util_blitter_restore_textures(vc4->blitter);
@@ -701,6 +705,7 @@ void
 vc4_draw_init(struct pipe_context *pctx)
 {
         pctx->draw_vbo = vc4_draw_vbo;
+        pctx->draw_vbo_buffers = util_draw_vbo_buffers;
         pctx->clear = vc4_clear;
         pctx->clear_render_target = vc4_clear_render_target;
         pctx->clear_depth_stencil = vc4_clear_depth_stencil;

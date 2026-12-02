@@ -293,7 +293,7 @@ st_RenderMode(struct gl_context *ctx, GLenum newMode )
 
    if (newMode == GL_RENDER) {
       /* restore normal VBO draw function */
-      st_init_draw_functions(st->screen, &ctx->Driver);
+      st_update_draw_functions(ctx);
    }
    else if (newMode == GL_SELECT) {
       if (ctx->Const.HardwareAcceleratedSelect)

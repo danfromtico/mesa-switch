@@ -57,10 +57,7 @@ spec@arb_texture_rectangle@tex-miplevel-selection gl2:textureproj 2drect,Crash
 spec@arb_texture_rectangle@tex-miplevel-selection gl2:textureproj 2drect_projvec4,Crash
 spec@arb_texture_rectangle@tex-miplevel-selection gl2:textureproj 2drectshadow,Crash
 spec@arb_transform_feedback_instanced@draw-auto instanced,Fail
-spec@egl 1.4@eglterminate then unbind context,Fail
 spec@egl_khr_gl_image@egl_khr_gl_renderbuffer_image-clear-shared-image gl_depth_component24,Fail
-spec@egl_khr_surfaceless_context@viewport,Fail
-spec@egl_mesa_configless_context@basic,Fail
 spec@ext_base_instance@arb_base_instance-drawarrays_gles3,Fail
 spec@ext_framebuffer_blit@fbo-blit-check-limits,Fail
 spec@ext_transform_feedback2@draw-auto,Fail
@@ -174,7 +171,6 @@ spec@khr_texture_compression_astc@sliced-3d-miptree-gl srgb-fp@sRGB decode full 
 spec@!opengl 1.0@gl-1.0-edgeflag-const,Fail
 spec@!opengl 1.0@gl-1.0-edgeflag,Fail
 spec@!opengl 1.0@gl-1.0-edgeflag-quads,Fail
-spec@!opengl 1.0@gl-1.0-no-op-paths,Fail
 spec@!opengl 1.1@linestipple@Factor 2x,Fail
 spec@!opengl 1.1@linestipple@Factor 3x,Fail
 spec@!opengl 1.1@linestipple,Fail
@@ -211,9 +207,6 @@ spec@!opengl 1.1@polygon-mode-offset@config 6: Expected white pixel on top edge,
 spec@!opengl 1.1@polygon-mode-offset,Fail
 spec@!opengl 2.0@gl-2.0-edgeflag,Fail
 spec@!opengl 2.0@gl-2.0-edgeflag-immediate,Fail
-spec@!opengl 2.1@pbo,Fail
-spec@!opengl 2.1@pbo@test_polygon_stip,Fail
-spec@!opengl 2.1@polygon-stipple-fs,Fail
 spec@!opengl 3.0@gl_vertexid used with glmultidrawarrays,Fail
 spec@!opengl 3.1@primitive-restart-xfb flush,Fail
 spec@!opengl 3.1@primitive-restart-xfb generated,Fail
@@ -275,10 +268,10 @@ afbcp-spec@khr_texture_compression_astc@sliced-3d-miptree-gl srgb-fp,Fail
 afbcp-spec@khr_texture_compression_astc@sliced-3d-miptree-gl srgb-fp@sRGB decode full precision,Fail
 
 # uprev Piglit in Mesa
-afbcp-spec@arb_texture_view@tex-view,Fail
 glx@glx-copy-sub-buffer,Fail
 spec@!opengl 1.1@large-tex,Fail
-spec@arb_texture_view@tex-view,Fail
+spec@arb_framebuffer_object@framebuffer-blit-oblong tall,Fail
+spec@ext_transform_feedback2@draw-auto offset,Fail
 
 # Piglit tests require too much precision in alpha-to-coverage higher sample-counts
 spec@ext_framebuffer_multisample@alpha-to-coverage-dual-src-blend 6,Fail
@@ -297,8 +290,6 @@ dEQP-VK.api.object_management.max_concurrent.device_group,Fail
 # CTS bug: https://gerrit.khronos.org/c/vk-gl-cts/+/19823
 dEQP-VK.api.device_init.create_device_global_priority.basic,Fail
 dEQP-VK.api.device_init.create_device_global_priority_khr.basic,Fail
-dEQP-VK.api.device_init.create_device_global_priority_query.basic,Fail
-dEQP-VK.api.device_init.create_device_global_priority_query_khr.basic,Fail
 
 # Regressions from https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/39987
 # ../src/panfrost/compiler/bifrost/bifrost/bi_pack.c:187: bi_pack_registers: Assertion `!(mode & 0x8)' failed.
@@ -316,22 +307,8 @@ dEQP-VK.glsl.texture_functions.query.texturequerylod.sampler2d_fixed_trilinear_f
 dEQP-VK.glsl.texture_functions.query.texturequerylod.sampler2d_fixed_trilinearnon_zero_base_level_fragment,Fail
 dEQP-VK.glsl.texture_functions.query.texturequerylod.sampler2d_float_trilinear_fragment,Fail
 dEQP-VK.glsl.texture_functions.query.texturequerylod.sampler2d_float_trilinearnon_zero_base_level_fragment,Fail
-dEQP-VK.wsi.acquire_drm_display.acquire_drm_display_invalid_fd,Crash
-dEQP-VK.wsi.acquire_drm_display.acquire_drm_display_not_master,Crash
-dEQP-VK.wsi.acquire_drm_display.acquire_drm_display_unowned_connector_id,Crash
-dEQP-VK.wsi.acquire_drm_display.acquire_drm_display,Crash
-dEQP-VK.wsi.acquire_drm_display.get_drm_display_invalid_connector_id,Crash
-dEQP-VK.wsi.acquire_drm_display.get_drm_display_invalid_fd,Crash
-dEQP-VK.wsi.acquire_drm_display.get_drm_display_not_master,Crash
-dEQP-VK.wsi.acquire_drm_display.get_drm_display_unowned_connector_id,Crash
-dEQP-VK.wsi.acquire_drm_display.get_drm_display,Crash
-dEQP-VK.wsi.acquire_drm_display.release_display,Crash
 
 # VKCTS 1.4.5.3 -> 1.4.6.1 uprev
-dEQP-VK.api.device_init.create_device_unsupported_features.protected_memory_features,Fail
-dEQP-VK.info.device_extension_dependencies,Fail
-dEQP-VK.pipeline.monolithic.push_descriptor.compute.incremental_updates,Crash
-dEQP-VK.pipeline.monolithic.push_descriptor.compute.incremental_updates_template,Crash
 dEQP-VK.rasterization.primitives.no_stipple.lines,Fail
 dEQP-VK.rasterization.primitives.no_stipple.lines_factor_0,Fail
 dEQP-VK.rasterization.primitives.no_stipple.lines_factor_large,Fail

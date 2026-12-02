@@ -242,7 +242,9 @@ zink_bind_vertex_buffers_dynamic(struct zink_context *ctx, const struct pipe_ver
 void
 zink_bind_vertex_buffers(struct zink_context *ctx, const struct pipe_vertex_buffer *vbuffers);
 void
-zink_bind_vertex_addresses(struct zink_context *ctx);
+zink_bind_vertex_addresses(struct zink_context *ctx, const struct pipe_vertex_buffer *vbuffers);
+void
+zink_set_vertex_buffers_unowned(struct zink_context *ctx, unsigned num_buffers, const struct pipe_vertex_buffer *buffers);
 
 #ifdef __cplusplus
 }
@@ -296,6 +298,9 @@ zink_component_mapping(enum pipe_swizzle swizzle)
 
 void
 zink_update_shadow_samplerviews(struct zink_context *ctx, unsigned mask);
+
+void
+zink_bindless_descriptor_unref(struct zink_screen *screen, struct zink_bindless_descriptor *bd);
 
 enum pipe_swizzle
 zink_clamp_void_swizzle(const struct util_format_description *desc, enum pipe_swizzle swizzle);

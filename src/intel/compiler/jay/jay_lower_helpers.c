@@ -20,26 +20,24 @@ struct ctx {
 
 /*
  * Takes src, a linked list containing the element pivot in the middle, and dst
- * an empty list. Moves all elements up to and including pivot from src to dst,
- * leaving the rest in dst. Semantically equivalent to a loop of list_move but
- * O(1) time regardless of the position of pivot in the list.
+ * an empty list. Moves all elements after pivot up to the end of src to dst.
+ * Semantically equivalent to a loop of list_move but O(1) time regardless of
+ * the position of pivot in the list.
  */
 static void
 list_partition(struct list_head *src,
                struct list_head *dst,
                struct list_head *pivot)
 {
-   /* dst runs from src[0] to pivot */
-   dst->next = src->next;
-   dst->prev = pivot;
+   /* dst runs from pivot[1:] to end of src */
+   dst->prev = src->prev;
+   dst->prev->next = dst;
+   dst->next = pivot->next;
    dst->next->prev = dst;
 
-   /* src runs from pivot[1:] to end of src */
-   src->next = pivot->next;
-   src->prev = src->prev;
-
-   src->next->prev = src;
-   pivot->next = dst;
+   /* src runs from src[0] to pivot */
+   src->prev = pivot;
+   src->prev->next = src;
 
    list_validate(dst);
    list_validate(src);
@@ -71,18 +69,23 @@ setup_exit_block(jay_builder *b, struct ctx *ctx)
 {
    jay_inst *send = jay_last_inst(jay_last_source_block(b->func));
    if ((send && send->op == JAY_OPCODE_SEND && jay_send_eot(send)) &&
-       (jay_is_imm(send->src[0]) && jay_is_imm(send->src[1]))) {
+       !send->simd_split &&
+       (jay_is_null(send->src[0]) && jay_is_null(send->src[1]))) {
       jay_remove_instruction(send);
       jay_builder_insert(b, send);
    } else {
       signed gpr = -1;
+      struct jay_register_block B;
       for (unsigned i = 0; i < b->shader->partition.nr_blocks[GPR]; ++i) {
-         struct jay_register_block B = b->shader->partition.blocks[GPR][i];
+         B = b->shader->partition.blocks[GPR][i];
          bool late_eot = !jay_has_early_eot(b->shader);
 
-         if (B.len_gpr >= 4 && (B.type == JAY_BLOCK_EOT ||
-                                (B.type == JAY_BLOCK_NORMAL && late_eot))) {
+         if (B.len_gpr >= 4 &&
+             (B.type == JAY_BLOCK_EOT || (B.type == JAY_BLOCK_NORMAL &&
+                                          late_eot &&
+                                          B.stride == JAY_STRIDE_4))) {
             gpr = B.start_gpr;
+            break;
          }
       }
 
@@ -95,10 +98,12 @@ setup_exit_block(jay_builder *b, struct ctx *ctx)
       uint64_t desc = brw_fb_write_desc(b->shader->devinfo, 0, op, true, false);
       uint64_t ex_desc = (1 << 20) /* null rt */;
 
-      send = jay_SEND(b, .sfid = GEN_SFID_RENDER_CACHE, .check_tdr = true,
+      send = jay_SEND(b, .sfid = GEN_SFID_RENDER_CACHE,
                       .msg_desc = desc | (ex_desc << 32), .nr_srcs = 1,
-                      .srcs = &dummy, .type = JAY_TYPE_U32, .eot = true);
-      send = jay_add_predicate(b, send, jay_negate(ctx->helper_flag));
+                      .srcs = &dummy, .type = JAY_TYPE_U32, .eot = true,
+                      .simd_width = b->shader->dispatch_width >> B.split);
+      send =
+         jay_add_predicate(b, send, jay_negate(ctx->helper_flag), jay_null());
    }
 }
 
@@ -108,17 +113,7 @@ process_block(struct ctx *ctx, jay_builder *b, jay_block *block)
    jay_foreach_inst_in_block_safe_rev(block, I) {
       b->cursor = jay_before_inst(I);
 
-      if (I->op == JAY_OPCODE_INIT_HELPERS) {
-         jay_NOT(b, ctx->helper_flag, I->src[0])->type = JAY_TYPE_U16;
-
-         if (!jay_is_null(I->src[1])) {
-            jay_def hi = ctx->helper_flag;
-            hi.hi = true;
-            jay_NOT(b, hi, I->src[1])->type = JAY_TYPE_U16;
-         }
-
-         jay_remove_instruction(I);
-      } else if (I->op == JAY_OPCODE_HALT) {
+      if (I->op == JAY_OPCODE_HALT) {
          ctx->halted = ctx->uses_terminate = true;
       } else if (I->op == JAY_OPCODE_DEMOTE) {
          enum gen_condition cond = I->conditional_mod;
@@ -132,7 +127,7 @@ process_block(struct ctx *ctx, jay_builder *b, jay_block *block)
          }
 
          jay_inst *cmp = jay_CMP(b, I->type, cond, ctx->helper_flag, x, y);
-         jay_add_predicate(b, cmp, jay_negate(ctx->helper_flag));
+         jay_add_predicate(b, cmp, jay_negate(ctx->helper_flag), jay_null());
          jay_remove_instruction(I);
 
          /* We are allowed to halt after a demote if all lanes are inactive
@@ -148,49 +143,43 @@ process_block(struct ctx *ctx, jay_builder *b, jay_block *block)
           */
          if (ctx->instr_left > 6 && !ctx->uses_terminate) {
             jay_inst *halt = jay_HALT(b, true);
-            halt = jay_add_predicate(b, halt, ctx->helper_flag);
+            halt = jay_add_predicate(b, halt, ctx->helper_flag, jay_null());
             ctx->halted = true;
 
-            jay_block *split = jay_new_block(b->func);
-            split->indent = block->indent;
-
+            jay_block *split = jay_new_block(b->func, block->weight);
             list_partition(&block->instructions, &split->instructions,
                            &halt->link);
-            list_addtail(&split->link, &block->link);
+            list_add(&split->link, &block->link);
 
             /* The split block either falls through or jumps to the exit */
             for (unsigned file = GPR; file <= UGPR; ++file) {
-               jay_foreach_predecessor(block, pred, file) {
-                  jay_block **succs = jay_successors(*pred, file);
-                  unsigned idx = succs[0] == block ? 0 : 1;
-                  succs[idx] = split;
+               jay_foreach_successor(block, succ, file) {
+                  jay_foreach_predecessor(*succ, pred, file) {
+                     if (block == *pred) {
+                        *pred = split;
+                        break;
+                     }
+                  }
                }
             }
-            typed_memcpy(&split->physical_preds, &block->physical_preds, 1);
-            typed_memcpy(&split->logical_preds, &block->logical_preds, 1);
-            util_dynarray_init(&block->physical_preds, block);
-            util_dynarray_init(&block->logical_preds, block);
 
-            jay_block_add_successor(split, block, GPR);
-            jay_block_add_successor(split, jay_last_block(b->func), GPR);
-            return;
+            util_dynarray_append_dynarray(jay_successors(split, UGPR),
+                                          jay_successors(block, UGPR));
+            util_dynarray_append_dynarray(jay_successors(split, GPR),
+                                          jay_successors(block, GPR));
+            util_dynarray_clear(jay_successors(block, UGPR));
+            util_dynarray_clear(jay_successors(block, GPR));
+
+            jay_block_add_successor(block, split, GPR);
+            jay_block_add_successor(block, jay_last_block(b->func), GPR);
          }
       } else if (I->op == JAY_OPCODE_IS_HELPER) {
          jay_inst *mov = jay_MOV(b, I->dst, ctx->helper_flag);
          mov->uniform = true;
-         mov->type = JAY_TYPE_U | b->shader->dispatch_width;
+         mov->type = jay_flag_type(b->func);
          jay_remove_instruction(I);
       } else if (I->op == JAY_OPCODE_SEND && jay_send_skip_helpers(I)) {
-         if (jay_is_no_mask(I)) {
-            /* I->cond_flag has been reserved for our use */
-            jay_inst *not = jay_NOT(b, jay_null(), ctx->helper_flag);
-            not->type = JAY_TYPE_U | b->shader->dispatch_width;
-            not->uniform = true;
-            jay_set_conditional_mod(b, not, I->cond_flag, GEN_CONDITION_NE);
-            jay_add_predicate(b, I, I->cond_flag);
-         } else {
-            jay_add_predicate(b, I, jay_negate(ctx->helper_flag));
-         }
+         jay_add_predicate(b, I, jay_negate(ctx->helper_flag), jay_null());
       }
 
       ++ctx->instr_left;
@@ -200,23 +189,78 @@ process_block(struct ctx *ctx, jay_builder *b, jay_block *block)
 void
 jay_lower_helpers(jay_shader *shader)
 {
-   jay_function *entrypoint = jay_shader_get_entrypoint(shader);
-   jay_block *exit_block = jay_last_block(entrypoint);
+   jay_function *entry = jay_shader_get_entrypoint(shader);
+   jay_builder b = jay_init_builder(entry, jay_before_function(entry));
 
    /* By ABI with jay_assign_flags, the last flag is used to track helpers */
    assert(shader->helpers_tracked);
-   unsigned helper_flag_no = jay_num_regs(shader, FLAG) - 1;
+   unsigned helper_flag_no = shader->num_regs[FLAG] - 1;
    struct ctx ctx = { .helper_flag = jay_bare_reg(FLAG, helper_flag_no) };
-   jay_builder b = jay_init_builder(entrypoint, jay_after_block(exit_block));
 
-   jay_foreach_block_rev(entrypoint, block) {
+   /* Initialize the helper flag sensibly based on the dispatch mask (sr0.2) */
+   jay_def sr0_2 = jay_scalar(J_ARF, GEN_ARF_STATE);
+   sr0_2.reg = 2;
+   jay_NOT(&b, ctx.helper_flag, sr0_2)->type = jay_flag_type(entry);
+
+   jay_foreach_block_rev(entry, block) {
       process_block(&ctx, &b, block);
    }
 
-   b.cursor = jay_after_block(exit_block);
+   b.cursor = jay_after_block(jay_last_block(entry));
    if (ctx.halted) {
       jay_HALT_TARGET(&b);
    }
 
    setup_exit_block(&b, &ctx);
 }
+
+/*
+ * The above post-RA pass handles predication of non-uniform SENDs efficiently.
+ * However, uniform (SIMD1) sends are trickier, since we need to predicate with
+ * the uniform condition: any(!gl_HelperInvocation).
+ *
+ * We implement as (ballot(true) & ~ballot_relaxed(gl_HelperInvocation)) != 0.
+ * This correctly handles control flow, although it could be optimized.
+ * We do this with a pre-RA pass since the register/scheduling requirements are
+ * nontrivial.
+ */
+static void
+pre_ra(jay_function *f)
+{
+   jay_foreach_block(f, block) {
+      jay_def predicate = jay_null();
+
+      jay_foreach_inst_in_block_safe(block, I) {
+         if (I->op == JAY_OPCODE_SEND &&
+             I->uniform &&
+             jay_send_skip_helpers(I)) {
+
+            jay_builder b = jay_init_builder(f, jay_before_inst(I));
+
+            if (jay_is_null(predicate)) {
+               predicate = jay_alloc_def(&b, FLAG, 1);
+
+               jay_def helper = jay_alloc_def(&b, UGPR, 1);
+               jay_IS_HELPER(&b, helper);
+
+               jay_def ballot = jay_alloc_def(&b, FLAG, 1);
+               jay_inst *mov = jay_MOV(&b, jay_null(), 1);
+               jay_set_conditional_mod(&b, mov, ballot, GEN_CONDITION_NE);
+               mov->zero_inactive = true;
+
+               jay_inst *and = jay_AND(&b, jay_flag_type(f), jay_null(), ballot,
+                                       jay_negate(helper));
+               and->uniform = true;
+               jay_set_conditional_mod(&b, and, predicate, GEN_CONDITION_NE);
+            }
+
+            jay_set_send_skip_helpers(I, false);
+            jay_add_predicate(&b, I, predicate, jay_null());
+         } else if (I->op == JAY_OPCODE_DEMOTE) {
+            predicate = jay_null();
+         }
+      }
+   }
+}
+
+JAY_DEFINE_FUNCTION_PASS(jay_lower_helpers_pre_ra, pre_ra)

@@ -345,9 +345,9 @@ emu_instr(struct emu *emu, struct qrisc_instr *instr)
       emu->branch_target = emu_get_gpr_reg(emu, instr->src1);
       break;
    }
-   case OPC_SRET: {
-      emu->branch_target = emu_get_gpr_reg(emu, REG_LR);
-      /* TODO: read $sp and check for stack overflow? */
+   case OPC_JUMPD: {
+      emu->branch_target = emu_get_gpr_reg(emu, instr->src1);
+      /* TODO: what is src2 used for? */
       break;
    }
    case OPC_SETSECURE: {
@@ -589,13 +589,16 @@ emu_init(struct emu *emu, const uint32_t fw_offsets[EMU_PROC_COUNT])
       emu_set_control_reg(emu, 0, 7 << 28);
       emu_set_control_reg(emu, 2, 0x40 << 8);
    } else if (emu->fw_id == QRISC_A730 || emu->fw_id == QRISC_A740 ||
-              emu->fw_id == QRISC_GEN70500) {
+              emu->fw_id == QRISC_GEN70500 || emu->fw_id == QRISC_GEN71500 ||
+              emu->fw_id == QRISC_GEN71700) {
       emu_set_control_reg(emu, 0xef, 1 << 21);
       emu_set_control_reg(emu, 0, 7 << 28);
    } else if (emu->fw_id == QRISC_A660) {
       emu_set_control_reg(emu, 0, 3 << 28);
    } else if (emu->fw_id == QRISC_A650) {
       emu_set_control_reg(emu, 0, 1 << 28);
+   } else if (emu->fw_id == QRISC_A702) {
+      emu_set_control_reg(emu, 0, 2 << 28);
    }
 }
 

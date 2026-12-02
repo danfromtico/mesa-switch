@@ -35,8 +35,26 @@ void r300_emit_blend_state(struct r300_context* r300,
         } else if (cb->format == PIPE_FORMAT_R16G16B16X16_FLOAT) {
             WRITE_CS_TABLE(blend->cb_noclamp_noalpha, size);
         } else {
+            struct r300_resource *tex = r300_resource(cb->texture);
+            unsigned colormask = blend->state.rt[0].colormask;
             unsigned swz = r300_surface(cb)->colormask_swizzle;
-            WRITE_CS_TABLE(blend->cb_clamp[swz], size);
+
+            /* Pre-R5xx can lose parts of unblended masked writes to microtiled
+             * color buffers. An identity blend with colorbuffer reads enabled
+             * makes the cache preserve untouched channels and pixels through
+             * read-modify-write.
+             */
+            if (!r300->screen->caps.is_r500 &&
+                tex->tex.microtile != RADEON_LAYOUT_LINEAR &&
+                cb->texture->nr_samples <= 1 &&
+                r300_is_blending_supported(r300->screen, cb->format) &&
+                !blend->state.rt[0].blend_enable &&
+                !blend->state.logicop_enable &&
+                colormask != 0 &&
+                colormask != PIPE_MASK_RGBA)
+                WRITE_CS_TABLE(blend->cb_clamp_masked_write[swz], size);
+            else
+                WRITE_CS_TABLE(blend->cb_clamp[swz], size);
         }
     } else {
         WRITE_CS_TABLE(blend->cb_no_readwrite, size);
@@ -155,6 +173,18 @@ static void get_rc_constant_state(
             vec[3] = 1;
             break;
 
+        case RC_STATE_R300_TEXSCALE_UPPER:
+            tex = r300_resource(texstate->sampler_views[constant->u.State[1]]->base.texture);
+            /* NPOT 3D and cube textures occupy the beginning of a POT
+             * allocation. Unlike the general scale above, this must be the
+             * exact center of the last logical texel; biasing it further
+             * inward can change filtering results at the edge. */
+            vec[0] = (tex->b.width0  - 0.5f) / tex->tex.width0;
+            vec[1] = (tex->b.height0 - 0.5f) / tex->tex.height0;
+            vec[2] = (tex->b.depth0  - 0.5f) / tex->tex.depth0;
+            vec[3] = 1;
+            break;
+
         case RC_STATE_R300_VIEWPORT_SCALE:
             vec[0] = r300->viewport.scale[0];
             vec[1] = r300->viewport.scale[1];
@@ -206,6 +236,14 @@ uint32_t pack_float24(float f)
     }
     /* Handle exponent, bias of 63 */
     exponent += 62;
+    /* FP24 has no subnormals. Flush values below 2^-62 to zero instead
+     * of letting the exponent underflow into the sign and exponent bits.
+     */
+    if (exponent <= 0)
+        return 0;
+    /* Clamp overflowing values to the largest finite FP24 value. */
+    if (exponent >= 127)
+        return float24 | 0x7effff;
     float24 |= (exponent << 16);
     /* Kill 7 LSB of mantissa */
     float24 |= (u.u & 0x7FFFFF) >> 7;

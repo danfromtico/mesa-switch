@@ -75,9 +75,9 @@
 #include "util/log.h"
 #include "util/u_inlines.h"
 #include "util/u_upload_mgr.h"
-#include "pipe/p_shader_tokens.h"
 #include "util/u_tile.h"
 #include "util/format/u_format.h"
+#include "util/format/u_formats.h"
 #include "util/u_surface.h"
 #include "util/u_sampler.h"
 #include "util/u_math.h"
@@ -249,7 +249,7 @@ copy_to_staging_dest(struct gl_context * ctx, struct pipe_resource *dst,
    struct gl_texture_object *stObj = texImage->TexObject;
    ASSERTED struct pipe_resource *src = stObj->pt;
    enum pipe_format dst_format = dst->format;
-   mesa_format mesa_format;
+   mesa_format dst_mesa_format;
    GLenum gl_target = texImage->TexObject->Target;
    unsigned dims;
    struct pipe_transfer *tex_xfer;
@@ -264,11 +264,11 @@ copy_to_staging_dest(struct gl_context * ctx, struct pipe_resource *dst,
       goto end;
    }
 
-   mesa_format = st_pipe_format_to_mesa_format(dst_format);
+   dst_mesa_format = st_pipe_format_to_mesa_format(dst_format);
    dims = _mesa_get_texture_dimensions(gl_target);
 
    /* copy/pack data into user buffer */
-   if (_mesa_format_matches_format_and_type(mesa_format, format, type,
+   if (_mesa_format_matches_format_and_type(dst_mesa_format, format, type,
                                             ctx->Pack.SwapBytes, NULL)) {
       /* memcpy */
       const uint bytesPerRow = width * util_format_get_blocksize(dst_format);
@@ -1577,10 +1577,10 @@ format_is_swizzled_rgba(enum pipe_format format)
 {
     const struct util_format_description *desc = util_format_description(format);
 
-    if ((desc->swizzle[0] == TGSI_SWIZZLE_X || desc->swizzle[0] == PIPE_SWIZZLE_0) &&
-        (desc->swizzle[1] == TGSI_SWIZZLE_Y || desc->swizzle[1] == PIPE_SWIZZLE_0) &&
-        (desc->swizzle[2] == TGSI_SWIZZLE_Z || desc->swizzle[2] == PIPE_SWIZZLE_0) &&
-        (desc->swizzle[3] == TGSI_SWIZZLE_W || desc->swizzle[3] == PIPE_SWIZZLE_1))
+    if ((desc->swizzle[0] == PIPE_SWIZZLE_X || desc->swizzle[0] == PIPE_SWIZZLE_0) &&
+        (desc->swizzle[1] == PIPE_SWIZZLE_Y || desc->swizzle[1] == PIPE_SWIZZLE_0) &&
+        (desc->swizzle[2] == PIPE_SWIZZLE_Z || desc->swizzle[2] == PIPE_SWIZZLE_0) &&
+        (desc->swizzle[3] == PIPE_SWIZZLE_W || desc->swizzle[3] == PIPE_SWIZZLE_1))
        return false;
 
     return true;
@@ -1753,6 +1753,7 @@ try_pbo_upload_common(struct gl_context *ctx,
                         CSO_BIT_RENDER_CONDITION));
 
    cso_set_sample_mask(cso, ~0);
+   cso_set_sample_coverage(cso, 1.0f, false);
    cso_set_min_samples(cso, 1);
    cso_set_render_condition(cso, NULL, false, 0);
 
@@ -2022,6 +2023,7 @@ try_pbo_download(struct st_context *st,
                         CSO_BIT_RENDER_CONDITION));
 
    cso_set_sample_mask(cso, ~0);
+   cso_set_sample_coverage(cso, 1.0f, false);
    cso_set_min_samples(cso, 1);
    cso_set_render_condition(cso, NULL, false, 0);
 
@@ -2308,8 +2310,14 @@ st_TexSubImage(struct gl_context *ctx, GLuint dims,
                                    &src_templ.width0, &src_templ.height0,
                                    &src_templ.depth0, &src_templ.array_size);
 
-   /* Check for NPOT texture support. */
-   if (!screen->caps.npot_textures &&
+   /* This only needs level-zero NPOT sampling with clamp-to-edge, which is
+    * required desktop GL 2.0 and GLES2 even without an NPOT extension. */
+   const bool allow_npot_staging =
+      screen->caps.npot_textures ||
+      _mesa_is_gles2(ctx) ||
+      (_mesa_is_desktop_gl(ctx) && ctx->Version >= 20);
+
+   if (!allow_npot_staging &&
        (!util_is_power_of_two_or_zero(src_templ.width0) ||
         !util_is_power_of_two_or_zero(src_templ.height0) ||
         !util_is_power_of_two_or_zero(src_templ.depth0))) {
@@ -2363,19 +2371,19 @@ st_TexSubImage(struct gl_context *ctx, GLuint dims,
             /* 1D array textures.
              * We need to convert gallium coords to GL coords.
              */
-            void *src = _mesa_image_address2d(unpack, pixels,
+            void *srcpx = _mesa_image_address2d(unpack, pixels,
                                                 width, depth, format,
                                                 type, slice, 0);
-            memcpy(map, src, bytesPerRow);
+            memcpy(map, srcpx, bytesPerRow);
          }
          else {
             uint8_t *slice_map = map;
 
             for (row = 0; row < (unsigned) height; row++) {
-               void *src = _mesa_image_address(dims, unpack, pixels,
+               void *srcpx = _mesa_image_address(dims, unpack, pixels,
                                                  width, height, format,
                                                  type, slice, row, 0);
-               memcpy(slice_map, src, bytesPerRow);
+               memcpy(slice_map, srcpx, bytesPerRow);
                slice_map += transfer->stride;
             }
          }
@@ -3331,6 +3339,16 @@ st_finalize_texture(struct gl_context *ctx,
       }
    }
 
+   /* Cache whether the extra YUV plane-view / lowering setup must run for
+    * this texture, so st_get_sampler_views() and st_get_external_sampler_key()
+    * can read a flag instead of re-deriving it on every call.
+    */
+   if (tObj->pt) {
+      tObj->needs_yuv_plane_views =
+         st_needs_yuv_plane_views(st->screen, st_get_view_format(tObj),
+                                  tObj->pt);
+   }
+
    /* Pull in any images not in the object's texture:
     */
    for (face = 0; face < nr_faces; face++) {
@@ -3476,6 +3494,10 @@ st_texture_storage(struct gl_context *ctx,
    if (memObj) {
       memObj->TextureTiling = texObj->TextureTiling;
       bindings |= PIPE_BIND_SHARED;
+   } else {
+      if (ctx->Const.AllowGLTextureLinearTiling &&
+          texObj->TextureTiling == GL_LINEAR_TILING_EXT)
+         bindings |= PIPE_BIND_LINEAR;
    }
 
    if (texObj->IsProtected)
@@ -3686,6 +3708,15 @@ st_TextureView(struct gl_context *ctx,
    tex->surface_based = GL_TRUE;
    tex->surface_format =
       st_mesa_format_to_pipe_format(st_context(ctx), image->TexFormat);
+
+   /* Cache whether the extra YUV plane-view / lowering setup in
+    * st_get_sampler_views() and st_get_external_sampler_key() must run for
+    * this texture. st_finalize_texture() returns early for surface_based
+    * textures without computing this.
+    */
+   tex->needs_yuv_plane_views = tex->pt &&
+      st_needs_yuv_plane_views(st_context(ctx)->screen, tex->surface_format,
+                               tex->pt);
 
    tex->lastLevel = numLevels - 1;
 

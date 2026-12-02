@@ -10,11 +10,11 @@
 
 #include "vn_image.h"
 
-#include "venus-protocol/vn_protocol_driver_image.h"
-#include "venus-protocol/vn_protocol_driver_image_view.h"
-#include "venus-protocol/vn_protocol_driver_sampler.h"
-#include "venus-protocol/vn_protocol_driver_sampler_ycbcr_conversion.h"
 #include "vk_format.h"
+#include "vn_protocol_driver_image.h"
+#include "vn_protocol_driver_image_view.h"
+#include "vn_protocol_driver_sampler.h"
+#include "vn_protocol_driver_sampler_ycbcr_conversion.h"
 
 #include "vn_android.h"
 #include "vn_device.h"
@@ -54,27 +54,24 @@ static void
 vn_image_fill_reqs(const struct vn_image_memory_requirements *req,
                    VkMemoryRequirements2 *out_reqs)
 {
-   union {
-      VkBaseOutStructure *pnext;
-      VkMemoryRequirements2 *two;
-      VkMemoryDedicatedRequirements *dedicated;
-   } u = { .two = out_reqs };
-
-   while (u.pnext) {
-      switch (u.pnext->sType) {
-      case VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2:
-         u.two->memoryRequirements = req->memory.memoryRequirements;
+   vk_foreach_struct(stype, src, out_reqs) {
+      switch (stype) {
+      case VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2: {
+         VkMemoryRequirements2 *reqs2 = src;
+         reqs2->memoryRequirements = req->memory.memoryRequirements;
          break;
-      case VK_STRUCTURE_TYPE_MEMORY_DEDICATED_REQUIREMENTS:
-         u.dedicated->prefersDedicatedAllocation =
+      }
+      case VK_STRUCTURE_TYPE_MEMORY_DEDICATED_REQUIREMENTS: {
+         VkMemoryDedicatedRequirements *dedicated = src;
+         dedicated->prefersDedicatedAllocation =
             req->dedicated.prefersDedicatedAllocation;
-         u.dedicated->requiresDedicatedAllocation =
+         dedicated->requiresDedicatedAllocation =
             req->dedicated.requiresDedicatedAllocation;
          break;
+      }
       default:
          break;
       }
-      u.pnext = u.pnext->pNext;
    }
 }
 
@@ -100,8 +97,9 @@ vn_image_get_image_reqs_key(struct vn_device *dev,
    _mesa_blake3_init(&blake3_ctx);
 
    /* Hash relevant fields in the pNext chain */
-   vk_foreach_struct_const(src, create_info->pNext) {
-      switch (src->sType) {
+   vk_foreach_struct_const(sType, src, create_info->pNext) {
+      _mesa_blake3_update(&blake3_ctx, &sType, sizeof(sType));
+      switch (sType) {
       case VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO: {
          struct VkExternalMemoryImageCreateInfo *ext_mem =
             (struct VkExternalMemoryImageCreateInfo *)src;
@@ -247,29 +245,32 @@ vn_image_init_reqs_from_cache(struct vn_device *dev,
    return !!hash_entry;
 }
 
-static struct vn_image_memory_requirements *
-vn_image_get_reqs_from_cache(struct vn_device *dev,
-                             uint8_t *key,
-                             uint32_t plane)
+static bool
+vn_image_fill_reqs_from_cache(struct vn_device *dev,
+                              uint8_t *key,
+                              uint32_t plane,
+                              VkMemoryRequirements2 *out_reqs)
 {
-   struct vn_image_memory_requirements *requirements = NULL;
    struct vn_image_reqs_cache *cache = &dev->image_reqs_cache;
+   bool cache_hit;
 
    assert(cache->ht);
 
    simple_mtx_lock(&cache->mutex);
    struct hash_entry *hash_entry = _mesa_hash_table_search(cache->ht, key);
    if (hash_entry) {
+      cache_hit = true;
       struct vn_image_reqs_cache_entry *cache_entry = hash_entry->data;
-      requirements = &cache_entry->requirements[plane];
+      vn_image_fill_reqs(&cache_entry->requirements[plane], out_reqs);
       list_move_to(&cache_entry->head, &dev->image_reqs_cache.lru);
       p_atomic_inc(&cache->debug.cache_hit_count);
    } else {
+      cache_hit = false;
       p_atomic_inc(&cache->debug.cache_miss_count);
    }
    simple_mtx_unlock(&cache->mutex);
 
-   return requirements;
+   return cache_hit;
 }
 
 static void
@@ -482,11 +483,11 @@ vn_image_fix_create_info(
    struct vn_image_create_info *local_info)
 {
    local_info->create = *create_info;
-   VkBaseOutStructure *cur = (void *)&local_info->create;
+   void *cur = (void *)&local_info->create;
 
-   vk_foreach_struct_const(src, create_info->pNext) {
+   vk_foreach_struct_const(sType, src, create_info->pNext) {
       void *next = NULL;
-      switch (src->sType) {
+      switch (sType) {
       case VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO:
          memcpy(&local_info->external, src, sizeof(local_info->external));
          local_info->external.handleTypes = renderer_handle_type;
@@ -516,12 +517,12 @@ vn_image_fix_create_info(
       }
 
       if (next) {
-         cur->pNext = next;
+         vk_pnext_set_next(cur, next);
          cur = next;
       }
    }
 
-   cur->pNext = NULL;
+   vk_pnext_set_next(cur, NULL);
 
    return &local_info->create;
 }
@@ -546,21 +547,21 @@ vn_CreateImage(VkDevice device,
    const VkExternalMemoryImageCreateInfo *external_info = NULL;
    bool ahb_info = false;
 
-   vk_foreach_struct_const(pnext, pCreateInfo->pNext) {
-      switch ((uint32_t)pnext->sType) {
+   vk_foreach_struct_const(sType, pnext, pCreateInfo->pNext) {
+      switch ((uint32_t)sType) {
       case VK_STRUCTURE_TYPE_WSI_IMAGE_CREATE_INFO_MESA:
-         wsi_info = (void *)pnext;
+         wsi_info = pnext;
          break;
       case VK_STRUCTURE_TYPE_NATIVE_BUFFER_ANDROID:
-         anb_info = (void *)pnext;
+         anb_info = pnext;
          break;
       case VK_STRUCTURE_TYPE_IMAGE_SWAPCHAIN_CREATE_INFO_KHR:
-         swapchain_info = (void *)pnext;
+         swapchain_info = pnext;
          if (!swapchain_info->swapchain)
             swapchain_info = NULL;
          break;
       case VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO:
-         external_info = (void *)pnext;
+         external_info = pnext;
          if (!external_info->handleTypes)
             external_info = NULL;
          else if (
@@ -992,12 +993,8 @@ vn_GetDeviceImageMemoryRequirements(
       if (pInfo->pCreateInfo->flags & VK_IMAGE_CREATE_DISJOINT_BIT)
          plane = vn_image_get_plane(pInfo->planeAspect);
 
-      const struct vn_image_memory_requirements *cached_reqs =
-         vn_image_get_reqs_from_cache(dev, key, plane);
-      if (cached_reqs) {
-         vn_image_fill_reqs(cached_reqs, pMemoryRequirements);
+      if (vn_image_fill_reqs_from_cache(dev, key, plane, pMemoryRequirements))
          return;
-      }
 
       const uint32_t plane_count =
          vn_image_get_plane_count(pInfo->pCreateInfo);

@@ -214,6 +214,12 @@ d3d12_video_encoder_sync_completion(struct pipe_video_codec *codec,
       HRESULT hr = S_OK;
 
       auto &pool_entry = pD3D12Enc->m_inflightResourcesPool[pool_index];
+      // Command objects are NULL if destroy runs from a failed creation path
+      if (!pool_entry.m_CompletionFence ||
+          !pool_entry.m_spCommandAllocator ||
+          !pool_entry.m_spResolveCommandAllocator)
+         return false;
+
       if (!d3d12_fence_finish(pool_entry.m_CompletionFence.get(), timeout_ns))
          return false;
 
@@ -754,8 +760,8 @@ d3d12_video_encoder_update_picparams_tracking(struct d3d12_video_encoder *pD3D12
                                               struct pipe_video_buffer *  srcTexture,
                                               struct pipe_picture_desc *  picture)
 {
-      D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1 currentPicParams =
-         d3d12_video_encoder_get_current_picture_param_settings(pD3D12Enc);
+   d3d12_video_encoder_picture_control_codec_data_mutable currentPicParams =
+      d3d12_video_encoder_get_current_picture_param_settings_mutable(pD3D12Enc);
 
    enum pipe_video_format codec = u_reduce_video_profile(pD3D12Enc->base.profile);
    bool bUsedAsReference = false;
@@ -1249,11 +1255,12 @@ d3d12_video_encoder_get_current_picture_param_settings_legacy(struct d3d12_video
    return curPicParamsData;
 }
 
-D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1
-d3d12_video_encoder_get_current_picture_param_settings(struct d3d12_video_encoder *pD3D12Enc)
+template <typename T>
+static T
+d3d12_video_encoder_get_current_picture_param_settings_impl(struct d3d12_video_encoder *pD3D12Enc)
 {
    enum pipe_video_format codec = u_reduce_video_profile(pD3D12Enc->base.profile);
-   D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1 curPicParamsData = {};
+   T curPicParamsData = {};
    switch (codec) {
 #if VIDEO_CODEC_H264ENC
       case PIPE_VIDEO_FORMAT_MPEG4_AVC:
@@ -1282,6 +1289,20 @@ d3d12_video_encoder_get_current_picture_param_settings(struct d3d12_video_encode
       } break;
    }
    return curPicParamsData;
+}
+
+D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1
+d3d12_video_encoder_get_current_picture_param_settings(struct d3d12_video_encoder *pD3D12Enc)
+{
+   return d3d12_video_encoder_get_current_picture_param_settings_impl<
+      D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1>(pD3D12Enc);
+}
+
+d3d12_video_encoder_picture_control_codec_data_mutable
+d3d12_video_encoder_get_current_picture_param_settings_mutable(struct d3d12_video_encoder *pD3D12Enc)
+{
+   return d3d12_video_encoder_get_current_picture_param_settings_impl<
+      d3d12_video_encoder_picture_control_codec_data_mutable>(pD3D12Enc);
 }
 
 D3D12_VIDEO_ENCODER_RATE_CONTROL
@@ -1843,8 +1864,25 @@ bool d3d12_video_encoder_negotiate_requested_features_and_d3d12_driver_caps(stru
 
       /* Try fallback for multi-slice/tile not supported with single subregion mode */
       if ((capEncoderSupportData.ValidationFlags & D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_MODE_NOT_SUPPORTED) != 0) {
-         pD3D12Enc->m_currentEncodeConfig.m_encoderSliceConfigMode = D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME;
-         debug_printf("[d3d12_video_encoder] WARNING: Requested slice/tile mode not supported by driver, will continue encoding with single subregion encoding.\n");
+         // First try FULL_FRAME as the natural single-subregion fallback for multi-slice/tile modes.
+         // If FULL_FRAME itself is not supported, fall back further to AUTO
+         if (d3d12_video_encoder_check_subregion_mode_support(
+               pD3D12Enc, D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME)) {
+            pD3D12Enc->m_currentEncodeConfig.m_encoderSliceConfigMode =
+               D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME;
+            debug_printf("[d3d12_video_encoder] WARNING: Requested slice/tile mode not supported by driver, "
+                         "falling back to FULL_FRAME single subregion encoding.\n");
+         } else if (d3d12_video_encoder_check_subregion_mode_support(
+                     pD3D12Enc, D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_AUTO)) {
+            pD3D12Enc->m_currentEncodeConfig.m_encoderSliceConfigMode =
+               D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_AUTO;
+            debug_printf("[d3d12_video_encoder] WARNING: Requested slice/tile mode not supported by driver, "
+                         " FULL_FRAME subregion mode not supported by driver either, "
+                         " falling back to AUTO subregion mode.\n");
+         } else {
+            debug_printf("[d3d12_video_encoder] WARNING: Neither FULL_FRAME nor AUTO subregion modes are "
+                         "supported, subregion mode fallback unavailable.\n");
+         }
       }
 
       ///
@@ -2511,7 +2549,6 @@ UINT d3d12_video_encoder_calculate_max_output_compressed_bitstream_size(
 
    const UINT MIN_BUFFER_SIZE = 256 * 1024; // 256KB minimum buffer size
    const UINT MAX_BUFFER_SIZE = 20 * 1024 * 1024; // Maximum buffer size of 20MB
-   const float EXPECTED_COMPRESSION_FACTOR = 2.0f; // Assume 50% of calculated size after compression of raw pixel sizes
 
    UINT alignedWidth = (uiWidth + 15) & ~15;
    UINT alignedHeight = (uiHeight + 15) & ~15;
@@ -2534,9 +2571,6 @@ UINT d3d12_video_encoder_calculate_max_output_compressed_bitstream_size(
          bufferSize = (((alignedHeight) * (alignedWidth) * 15) >> 3);
          break;
    }
-
-   // Apply EXPECTED_COMPRESSION_FACTOR constant (% of calculated size)
-   bufferSize = static_cast<UINT>(std::ceil(bufferSize / EXPECTED_COMPRESSION_FACTOR));
 
    // Clamp buffer size between minimum and maximum limits
    bufferSize = std::max(MIN_BUFFER_SIZE, std::min(bufferSize, MAX_BUFFER_SIZE));
@@ -3691,8 +3725,8 @@ d3d12_video_encoder_encode_bitstream_impl(struct pipe_video_codec *codec,
    }
 
    // Update current frame pic params state after reconfiguring above.
-   D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1 currentPicParams =
-      d3d12_video_encoder_get_current_picture_param_settings(pD3D12Enc);
+   d3d12_video_encoder_picture_control_codec_data_mutable currentPicParams =
+      d3d12_video_encoder_get_current_picture_param_settings_mutable(pD3D12Enc);
 
    if (!pD3D12Enc->m_upDPBManager->get_current_frame_picture_control_data(currentPicParams)) {
       debug_printf("[d3d12_video_encoder_encode_bitstream] get_current_frame_picture_control_data failed!\n");
@@ -3740,16 +3774,19 @@ d3d12_video_encoder_encode_bitstream_impl(struct pipe_video_codec *codec,
    if (pD3D12Enc->m_spEncodeCommandList4 && pD3D12Enc->m_spResolveCommandList4) {
 
       // Update current frame pic params state after reconfiguring above.
-      D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1 currentPicParams =
-         d3d12_video_encoder_get_current_picture_param_settings(pD3D12Enc);
+      d3d12_video_encoder_picture_control_codec_data_mutable currentPicParamsMutable =
+         d3d12_video_encoder_get_current_picture_param_settings_mutable(pD3D12Enc);
 
-      if (!pD3D12Enc->m_upDPBManager->get_current_frame_picture_control_data(currentPicParams)) {
+      if (!pD3D12Enc->m_upDPBManager->get_current_frame_picture_control_data(currentPicParamsMutable)) {
          debug_printf("[d3d12_video_encoder_encode_bitstream] get_current_frame_picture_control_data failed!\n");
          pD3D12Enc->m_inflightResourcesPool[d3d12_video_encoder_pool_current_index(pD3D12Enc)].encode_result = PIPE_VIDEO_FEEDBACK_METADATA_ENCODE_FLAG_FAILED;
          pD3D12Enc->m_spEncodedFrameMetadata[d3d12_video_encoder_metadata_current_index(pD3D12Enc)].encode_result = PIPE_VIDEO_FEEDBACK_METADATA_ENCODE_FLAG_FAILED;
          assert(false);
          return;
       }
+
+      const D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1 currentPicParams =
+         d3d12_video_encoder_get_current_picture_param_settings(pD3D12Enc);
 
       D3D12_VIDEO_ENCODER_DIRTY_REGIONS dirtyRegions = { };
       dirtyRegions.MapSource = pD3D12Enc->m_currentEncodeConfig.m_DirtyRectsDesc.MapSource;
@@ -5206,6 +5243,13 @@ int d3d12_video_encoder_get_encode_headers([[maybe_unused]] struct pipe_video_co
                                                       postEncodeHeadersNeeded,
                                                       preEncodeGeneratedHeadersByteSize,
                                                       pWrittenCodecUnitsSizes);
+#if VIDEO_CODEC_AV1ENC
+   if (postEncodeHeadersNeeded) {
+      preEncodeGeneratedHeadersByteSize =
+         d3d12_video_encoder_build_codec_sequence_headers_av1(pD3D12Enc, pWrittenCodecUnitsSizes);
+   }
+#endif
+
    if (preEncodeGeneratedHeadersByteSize > *bitstream_buf_size)
       return ENOMEM;
 

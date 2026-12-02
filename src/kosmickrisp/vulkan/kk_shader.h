@@ -83,8 +83,6 @@ struct kk_shader_info {
          } stencil_front, stencil_back;
          uint8_t color_attachment_count;
          bool has_ms;
-         bool has_alpha_to_coverage_enabled;
-         bool has_alpha_to_one_enabled;
          bool has_ds;
          bool has_depth_write;
          bool has_stencil_test;
@@ -98,6 +96,10 @@ struct kk_shader_info {
 
          struct kk_tess_info info;
       } tess;
+
+      struct {
+         bool uses_flat_varyings;
+      } fs;
 
       struct {
          struct mtl_size local_size;
@@ -157,6 +159,9 @@ kk_nir_lower_descriptors(nir_shader *nir,
                          uint32_t set_layout_count,
                          struct vk_descriptor_set_layout *const *set_layouts);
 
+/* KK_WORKAROUND_18 */
+bool kk_nir_add_device_barrier_workaround(nir_shader *nir);
+
 bool kk_nir_lower_poly(struct nir_shader *nir);
 bool kk_nir_lower_null_images(nir_shader *nir);
 
@@ -164,6 +169,12 @@ bool kk_nir_lower_textures(nir_shader *nir);
 
 bool kk_nir_lower_vs_multiview(nir_shader *nir, uint32_t view_mask);
 bool kk_nir_lower_fs_multiview(nir_shader *nir, uint32_t view_mask);
+
+/* Indicates that the sampler should be overridden to clamp to 0 instead of 1 */
+#define KK_TEXTURE_FLAG_CLAMP_TO_0 (1 << 0)
+
+bool kk_nir_lower_custom_border(nir_shader *nir);
+bool kk_nir_lower_image_view_min_lod(nir_shader *nir);
 
 VkResult kk_compile_nir_shader(struct kk_device *dev, nir_shader *nir,
                                const VkAllocationCallbacks *alloc,

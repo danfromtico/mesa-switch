@@ -8,7 +8,7 @@ set -uex
 
 section_start vulkan-validation "Building Vulkan validation layers"
 
-VALIDATION_TAG="e875181c4f0fab1bd0c4926c21a21de0bd967bb3"
+VALIDATION_TAG="c93a48d963e7f311d8ca0511b5f41dc3abe63bff"
 
 mkdir Vulkan-ValidationLayers
 pushd Vulkan-ValidationLayers

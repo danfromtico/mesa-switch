@@ -35,6 +35,13 @@ struct radv_sample_locations_state {
    VkExtent2D grid_size;
    uint32_t count;
    VkSampleLocationEXT locations[MAX_SAMPLE_LOCATIONS];
+
+   /* Derived state. */
+   int8_t hw_locations[4][8][2]; /* [pixel in quad][sample][dim] */
+   bool xmax_right_exclusion;
+   bool ymax_bottom_exclusion;
+   bool allow_small_prim_ngg_culling;
+   uint8_t log2_small_prim_ngg_culling_scaling_factor;
 };
 
 struct radv_viewport_xform_state {
@@ -148,6 +155,9 @@ struct radv_graphics_pipeline {
    /* Whether the pipeline uses a VRS attachment. */
    bool uses_vrs_attachment;
 
+   /* Whether depth/stencil states must be ignored because the pipeline has no depth/stencil attachments. */
+   bool ignore_ds_state;
+
    /* For relocation of shaders with RGP. */
    struct radv_sqtt_shaders_reloc *sqtt_shaders_reloc;
 
@@ -196,8 +206,12 @@ radv_pipeline_has_stage(const struct radv_graphics_pipeline *pipeline, mesa_shad
 }
 
 static inline uint32_t
-radv_conv_prim_to_gs_out(uint32_t topology, bool is_ngg)
+radv_conv_prim_to_gs_out(enum amd_gfx_level gfx_level, uint32_t topology, bool is_ngg)
 {
+   static_assert(V_028A6C_POINTLIST == V_030998_POINTLIST && V_028A6C_LINESTRIP == V_030998_LINESTRIP &&
+                    V_028A6C_TRISTRIP == V_030998_TRISTRIP,
+                 "Some VGT_GS_OUTPRIM_TYPE values don't match");
+
    switch (topology) {
    case V_008958_DI_PT_POINTLIST:
    case V_008958_DI_PT_PATCH:
@@ -214,7 +228,7 @@ radv_conv_prim_to_gs_out(uint32_t topology, bool is_ngg)
    case V_008958_DI_PT_TRISTRIP_ADJ:
       return V_028A6C_TRISTRIP;
    case V_008958_DI_PT_RECTLIST:
-      return is_ngg ? V_028A6C_RECTLIST : V_028A6C_TRISTRIP;
+      return is_ngg ? (gfx_level >= GFX11 ? V_030998_RECT_2D : V_028A6C_RECTLIST) : V_028A6C_TRISTRIP;
    default:
       assert(0);
       return 0;
@@ -348,7 +362,7 @@ radv_primitive_topology_is_line_list(unsigned primitive_topology)
 }
 
 static inline unsigned
-radv_get_num_vertices_per_prim(const struct radv_graphics_state_key *gfx_state)
+radv_get_num_vertices_per_prim(enum amd_gfx_level gfx_level, const struct radv_graphics_state_key *gfx_state)
 {
    if (gfx_state->ia.topology == V_008958_DI_PT_NONE) {
       /* When the topology is unknown (with graphics pipeline library), return the maximum number of
@@ -359,7 +373,7 @@ radv_get_num_vertices_per_prim(const struct radv_graphics_state_key *gfx_state)
       return 3;
    } else {
       /* Need to add 1, because: V_028A6C_POINTLIST=0, V_028A6C_LINESTRIP=1, V_028A6C_TRISTRIP=2, etc. */
-      return radv_conv_prim_to_gs_out(gfx_state->ia.topology, false) + 1;
+      return radv_conv_prim_to_gs_out(gfx_level, gfx_state->ia.topology, false) + 1;
    }
 }
 
@@ -629,9 +643,12 @@ struct radv_ps_epilog_state {
 
    uint32_t colors_written;
    bool mrt0_is_dual_src;
-   bool export_depth;
-   bool export_stencil;
-   bool export_sample_mask;
+   bool has_depth_output;
+   bool has_stencil_output;
+   bool has_sample_mask_output;
+   bool ignore_depth_output;
+   bool ignore_stencil_output;
+   bool lower_1bit_sample_mask_to_discard;
    bool alpha_to_coverage_via_mrtz;
    bool alpha_to_one;
    uint8_t need_src_alpha;

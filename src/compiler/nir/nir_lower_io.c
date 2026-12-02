@@ -521,6 +521,7 @@ lower_load(nir_intrinsic_instr *intrin, struct lower_io_state *state,
          nir_def *data32 =
             emit_load(state, array_index, var, offset, component,
                       num_comps * 2, 32, nir_type_uint32, high_dvec2);
+         data32 = nir_64_2x32_memory_order(b, data32);
          for (unsigned i = 0; i < num_comps; i++) {
             comp64[dest_comp + i] =
                nir_pack_64_2x32(b, nir_channels(b, data32, 3 << (i * 2)));
@@ -677,7 +678,8 @@ lower_store(nir_intrinsic_instr *intrin, struct lower_io_state *state,
             nir_def *data =
                nir_channels(b, intrin->src[1].ssa,
                             BITFIELD_RANGE(src_comp, num_comps));
-            nir_def *data32 = nir_bitcast_vector(b, data, 32);
+            nir_def *data32 =
+               nir_64_2x32_memory_order(b, nir_bitcast_vector(b, data, 32));
 
             uint32_t write_mask32 = 0;
             for (unsigned i = 0; i < num_comps; i++) {
@@ -1108,7 +1110,6 @@ nir_get_io_offset_src_number(const nir_intrinsic_instr *instr)
    case nir_intrinsic_store_per_view_output:
    case nir_intrinsic_store_per_primitive_output:
    case nir_intrinsic_store_global_offset:
-   case nir_intrinsic_load_attribute_pan:
    case nir_intrinsic_store_ssbo_block_intel:
    case nir_intrinsic_store_urb_vec4_intel:
    case nir_intrinsic_store_buffer_amd:
@@ -1476,7 +1477,7 @@ nir_lower_io_passes(nir_shader *nir, bool renumber_vs_inputs)
    /* This must be called after folding constant offset srcs. */
    if (nir->info.stage != MESA_SHADER_MESH &&
        !(nir->options->support_indirect_inputs & BITFIELD_BIT(nir->info.stage)))
-      NIR_PASS(_, nir, nir_lower_io_indirect_loads, nir_var_shader_in);
+      NIR_PASS(_, nir, nir_lower_io_indirect_loads, nir_var_shader_in, 0);
 
    /* Lower and remove dead derefs and variables to clean up the IR. */
    NIR_PASS(_, nir, nir_lower_vars_to_ssa);

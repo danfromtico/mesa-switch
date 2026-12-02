@@ -211,6 +211,7 @@ static ioctl_fn_t driver_ioctls[] = {
 #define CHIPID(maj, min, rev, pat)                                             \
    ((maj << 24) | (min << 16) | (rev << 8) | (pat))
 
+/* Keep supported gpu_id aliases in sync with bin/drm-shim.py. */
 static const struct msm_device_info device_infos[] = {
    {
       /* First entry is default */
@@ -231,6 +232,11 @@ static const struct msm_device_info device_infos[] = {
    {
       .gpu_id = 220,
       .chip_id = CHIPID(2, 2, 0, 0xff),
+      .gmem_size = 512 * 1024,
+   },
+   {
+      .gpu_id = 225,
+      .chip_id = CHIPID(2, 2, 5, 0xff),
       .gmem_size = 512 * 1024,
    },
    {
@@ -289,6 +295,11 @@ static const struct msm_device_info device_infos[] = {
       .gmem_size = 512 * 1024,
    },
    {
+      .gpu_id = 650,
+      .chip_id = CHIPID(6, 5, 0, 0xff),
+      .gmem_size = 1024 * 1024 + 128 * 1024,
+   },
+   {
       .gpu_id = 660,
       .chip_id = CHIPID(6, 6, 0, 0xff),
       .gmem_size = 1024 * 1024 + 512 * 1024,
@@ -299,9 +310,24 @@ static const struct msm_device_info device_infos[] = {
       .gmem_size = 128 * 1024,
    },
    {
+      .gpu_id = 710,
+      .chip_id = 0x07010000,
+      .gmem_size = 512 * 1024,
+   },
+   {
+      .gpu_id = 720,
+      .chip_id = 0x43020000,
+      .gmem_size = 1024 * 1024,
+   },
+   {
       .gpu_id = 730,
       .chip_id = 0x07030001,
       .gmem_size = 2 * 1024 * 1024,
+   },
+   {
+      .gpu_id = 735,
+      .chip_id = 0x43030B00,
+      .gmem_size = 1024 * 1024 + 512 * 1024,
    },
    {
       .gpu_id = 740,

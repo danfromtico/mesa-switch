@@ -166,11 +166,12 @@ update_instr_type(struct hash_table *types, nir_instr *instr, ti_type type)
       case nir_intrinsic_load_push_constant:
          set_type(types, &intr->def, type);
          return true;
-      /* Scratch and shared are always UINT */
+      /* Scratch, shared and constant data are always UINT */
       case nir_intrinsic_load_scratch:
       case nir_intrinsic_store_scratch:
       case nir_intrinsic_load_shared:
       case nir_intrinsic_store_shared:
+      case nir_intrinsic_load_constant:
       case nir_intrinsic_load_frag_coord:
          return false;
       case nir_intrinsic_store_global:
@@ -343,6 +344,7 @@ infer_types_from_intrinsic(struct hash_table *types, nir_intrinsic_instr *instr)
       break;
    case nir_intrinsic_load_scratch:
    case nir_intrinsic_load_shared:
+   case nir_intrinsic_load_constant:
       set_type(types, &instr->def, TYPE_UINT);
       set_type(types, &instr->src[0], TYPE_UINT);
       break;
@@ -405,6 +407,7 @@ infer_types_from_intrinsic(struct hash_table *types, nir_intrinsic_instr *instr)
    case nir_intrinsic_load_point_coord:
    case nir_intrinsic_load_sample_pos:
    case nir_intrinsic_load_frag_coord:
+   case nir_intrinsic_load_barycentric_coord_pixel:
       set_type(types, &instr->def, TYPE_FLOAT);
       break;
    case nir_intrinsic_load_front_face:
@@ -424,6 +427,9 @@ infer_types_from_intrinsic(struct hash_table *types, nir_intrinsic_instr *instr)
                ti_type_from_nir(nir_intrinsic_dest_type(instr)));
       set_type(types, &instr->src[1], TYPE_UINT); // coords
       set_type(types, &instr->src[3], TYPE_UINT); // level
+      break;
+   case nir_intrinsic_bindless_image_levels:
+      set_type(types, &instr->def, TYPE_UINT);
       break;
    case nir_intrinsic_bindless_image_store:
       set_type(types, &instr->src[1], TYPE_UINT); // coords

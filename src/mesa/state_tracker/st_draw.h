@@ -36,6 +36,7 @@
 
 #include "util/glheader.h"
 #include "st_atom.h"
+#include "compiler/shader_enums.h"
 
 struct gl_context;
 struct st_context;
@@ -43,6 +44,10 @@ struct dd_function_table;
 
 void st_init_draw_functions(struct pipe_screen *screen,
                             struct dd_function_table *functions);
+void st_update_draw_functions(struct gl_context *ctx);
+
+bool st_prepare_stipple_input_prim(struct st_context *st, enum mesa_prim mode);
+void st_validate_for_multidraw_mode(struct gl_context *ctx, enum mesa_prim mode);
 
 void st_destroy_draw( struct st_context *st );
 
@@ -50,7 +55,7 @@ struct draw_context *st_get_draw_context(struct st_context *st);
 
 void
 st_feedback_draw_vbo(struct gl_context *ctx,
-                     const struct pipe_draw_info *info,
+                     struct pipe_draw_info *info,
                      unsigned drawid_offset,
                      const struct pipe_draw_indirect_info *indirect,
                      const struct pipe_draw_start_count_bias *draws,
@@ -79,9 +84,24 @@ pointer_to_offset(const void *ptr)
 void
 st_prepare_draw(struct gl_context *ctx, const st_state_bitset state_mask);
 
+bool
+st_prepare_index_bounds(struct gl_context *ctx,
+                        struct pipe_draw_info *info,
+                        const struct pipe_draw_indirect_info *indirect,
+                        const struct pipe_draw_start_count_bias *draws,
+                        unsigned num_draws);
+
+void
+st_draw_gallium_prepared(struct gl_context *ctx,
+                         struct pipe_draw_info *info,
+                         unsigned drawid_offset,
+                         const struct pipe_draw_indirect_info *indirect,
+                         const struct pipe_draw_start_count_bias *draws,
+                         unsigned num_draws);
+
 void
 st_draw_gallium(struct gl_context *ctx,
-                const struct pipe_draw_info *info,
+                struct pipe_draw_info *info,
                 unsigned drawid_offset,
                 const struct pipe_draw_indirect_info *indirect,
                 const struct pipe_draw_start_count_bias *draws,

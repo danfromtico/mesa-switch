@@ -1201,8 +1201,7 @@ find_custom_value(struct gl_context *ctx, const struct value_desc *d, union valu
       break;
    case GL_TEXTURE_BUFFER_DATA_STORE_BINDING_ARB:
       {
-         struct gl_buffer_object *buf =
-            ctx->Texture.Unit[ctx->Texture.CurrentUnit]
+         buf = ctx->Texture.Unit[ctx->Texture.CurrentUnit]
             .CurrentTex[TEXTURE_BUFFER_INDEX]->BufferObject;
          v->value_int = buf ? buf->Name : 0;
       }
@@ -1296,7 +1295,7 @@ find_custom_value(struct gl_context *ctx, const struct value_desc *d, union valu
    case GL_GPU_MEMORY_INFO_EVICTION_COUNT_NVX:
    case GL_GPU_MEMORY_INFO_EVICTED_MEMORY_NVX:
       {
-         struct pipe_memory_info info;
+         struct pipe_memory_info info = {0};
          struct pipe_screen *screen = ctx->pipe->screen;
 
          assert(screen->query_memory_info);

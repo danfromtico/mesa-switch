@@ -49,6 +49,13 @@ DEBUG_GET_ONCE_FLAGS_OPTION(midgard_debug, "MIDGARD_MESA_DEBUG",
 
 int midgard_debug = 0;
 
+uint32_t
+midgard_get_compiler_flags()
+{
+   midgard_debug = debug_get_option_midgard_debug();
+   return midgard_debug;
+}
+
 bool
 midgard_will_dump_shaders(void)
 {
@@ -356,7 +363,7 @@ lower_vec816_alu(const nir_instr *instr, const void *cb_data)
 }
 
 void
-midgard_preprocess_nir(nir_shader *nir, UNUSED uint64_t gpu_id)
+midgard_preprocess_nir(nir_shader *nir)
 {
    /* Ensure that halt are translated to returns and get ride of them */
    NIR_PASS(_, nir, nir_lower_halt_to_return);
@@ -381,9 +388,9 @@ midgard_preprocess_nir(nir_shader *nir, UNUSED uint64_t gpu_id)
 }
 
 void
-midgard_postprocess_nir(nir_shader *nir, UNUSED uint64_t gpu_id)
+midgard_postprocess_nir(nir_shader *nir, unsigned arch)
 {
-   midgard_lower_texture_nir(nir, gpu_id);
+   midgard_lower_texture_nir(nir, arch);
 
    if (nir->info.stage == MESA_SHADER_VERTEX) {
       NIR_PASS(_, nir, nir_lower_viewport_transform);
@@ -425,14 +432,14 @@ midgard_postprocess_nir(nir_shader *nir, UNUSED uint64_t gpu_id)
 }
 
 void
-midgard_lower_texture_nir(nir_shader *nir, uint64_t gpu_id)
+midgard_lower_texture_nir(nir_shader *nir, unsigned arch)
 {
    NIR_PASS(_, nir, nir_lower_image_atomics_to_global, NULL, NULL);
 
    /* TEX_GRAD fails to apply sampler descriptor settings on some
     * implementations, requiring a lowering.
     */
-   if (midgard_get_quirks(gpu_id) & MIDGARD_BROKEN_LOD)
+   if (arch < 5)
       NIR_PASS(_, nir, midgard_nir_lod_errata);
 
    /* lower MSAA image operations to 3D load before coordinate lowering */
@@ -1515,7 +1522,7 @@ static unsigned
 vertex_builtin_arg(nir_intrinsic_op op)
 {
    switch (op) {
-   case nir_intrinsic_load_raw_vertex_id_pan:
+   case nir_intrinsic_load_raw_vertex_id:
       return PAN_VERTEX_ID;
    case nir_intrinsic_load_instance_id:
       return PAN_INSTANCE_ID;
@@ -1745,7 +1752,7 @@ emit_intrinsic(compiler_context *ctx, nir_intrinsic_instr *instr)
          ld.src_types[1] = nir_type_int32;
       }
 
-      if (ctx->quirks & MIDGARD_OLD_BLEND) {
+      if (ctx->inputs->arch < 5) {
          ld.op = midgard_op_ld_special_32u;
          ld.load_store.signed_offset = PACK_LDST_SELECTOR_OFS(16);
          ld.load_store.index_reg = REGISTER_LDST_ZERO;
@@ -1773,7 +1780,7 @@ emit_intrinsic(compiler_context *ctx, nir_intrinsic_instr *instr)
       for (unsigned c = 4; c < 16; ++c)
          ld.swizzle[0][c] = 0;
 
-      if (ctx->quirks & MIDGARD_OLD_BLEND) {
+      if (ctx->inputs->arch < 5) {
          if (bits == 16)
             ld.op = midgard_op_ld_special_16f;
          else
@@ -1899,6 +1906,7 @@ emit_intrinsic(compiler_context *ctx, nir_intrinsic_instr *instr)
             UNREACHABLE("Attempted to store unknown type");
             break;
          }
+         st.src_types[0] = type;
 
          emit_mir_instruction(ctx, &st);
       } else {
@@ -1944,7 +1952,7 @@ emit_intrinsic(compiler_context *ctx, nir_intrinsic_instr *instr)
       emit_compute_builtin(ctx, instr);
       break;
 
-   case nir_intrinsic_load_raw_vertex_id_pan:
+   case nir_intrinsic_load_raw_vertex_id:
       ctx->info->midgard.vs.reads_raw_vertex_id = true;
       FALLTHROUGH;
    case nir_intrinsic_load_instance_id:
@@ -2964,11 +2972,13 @@ midgard_compile_shader_nir(nir_shader *nir,
    ctx->stage = nir->info.stage;
    ctx->blend_input = ~0;
    ctx->blend_src1 = ~0;
-   ctx->quirks = midgard_get_quirks(inputs->gpu_id);
+   ctx->quirks = midgard_get_quirks(inputs->model->gpu_prod_id);
 
    /* Initialize at a global (not block) level hash tables */
 
    ctx->ssa_constants = _mesa_hash_table_u64_create(ctx);
+
+   unsigned arch = inputs->arch;
 
    /* Collect varyings after lowering I/O */
    if (nir->info.stage == MESA_SHADER_VERTEX) {
@@ -2976,15 +2986,15 @@ midgard_compile_shader_nir(nir_shader *nir,
       memcpy(&info->varyings.formats, inputs->varying_layout,
              sizeof(*inputs->varying_layout));
    } else if (nir->info.stage == MESA_SHADER_FRAGMENT) {
-      pan_varying_collect_formats(&info->varyings.formats,
-                                  nir, inputs->gpu_id,
-                                  inputs->trust_varying_flat_highp_types, false);
+      pan_varying_collect_formats(&info->varyings.formats, nir, arch);
       info->varyings.noperspective =
          pan_nir_collect_noperspective_varyings_fs(nir);
    }
 
    if (nir->info.stage == MESA_SHADER_VERTEX) {
-      NIR_PASS(_, nir, pan_nir_lower_vs_outputs, inputs->gpu_id,
+      NIR_PASS(_, nir, pan_nir_resize_varying_io, &info->varyings.formats,
+               &info->varyings.formats);
+      NIR_PASS(_, nir, pan_nir_lower_vs_outputs, arch,
                inputs->varying_layout, false /* has_idvs */,
                NULL /* needs_extended_fifo */);
    }
@@ -3124,7 +3134,7 @@ midgard_compile_shader_nir(nir_shader *nir,
    info->ubo_mask = ctx->ubo_mask & ((1 << ctx->nir->info.num_ubos) - 1);
 
    if (midgard_debug & MIDGARD_DBG_SHADERS && !skip_internal) {
-      disassemble_midgard(stdout, binary->data, binary->size, inputs->gpu_id,
+      disassemble_midgard(stdout, binary->data, binary->size, ctx->quirks,
                           midgard_debug & MIDGARD_DBG_VERBOSE);
       fflush(stdout);
    }

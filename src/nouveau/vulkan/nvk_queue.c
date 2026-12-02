@@ -9,6 +9,7 @@
 #include "nvk_device.h"
 #include "nvk_image.h"
 #include "nvk_physical_device.h"
+#include "nvk_rust.h"
 #include "nv_push.h"
 
 #include "nv_push_cl9039.h"
@@ -79,134 +80,201 @@ nvk_queue_commit_zbc_state(
 #endif
 
 static void
-nvk_queue_state_init(struct nvk_queue_state *qs)
+nvk_queue_heap_state_init(struct nvk_queue_heap_state *qhs)
 {
-   memset(qs, 0, sizeof(*qs));
+   memset(qhs, 0, sizeof(*qhs));
 }
 
 static void
-nvk_queue_state_finish(struct nvk_device *dev,
-                       struct nvk_queue_state *qs)
-{
-   if (qs->slm.mem)
-      nvkmd_mem_unref(qs->slm.mem);
-}
+nvk_queue_heap_state_finish(struct nvk_device *dev,
+                            struct nvk_queue_heap_state *qhs)
+{ }
 
 static VkResult
-nvk_queue_state_update(struct nvk_queue *queue,
-                       struct nvk_queue_state *qs)
+nvk_queue_heap_state_bind_image_heap(struct nvk_queue *queue,
+                                     struct nvk_queue_heap_state *qhs,
+                                     uint64_t image_heap_addr,
+                                     uint32_t image_count)
 {
-   struct nvk_device *dev = nvk_queue_device(queue);
-   const struct nvk_physical_device *pdev = nvk_device_physical(dev);
-   struct nvkmd_mem *mem;
-   uint32_t alloc_count, bytes_per_warp, bytes_per_tpc;
-   bool dirty = false;
-#ifdef __SWITCH__
-   struct nouveau_horizon_zbc_state zbc_state;
-   const bool zbc_dirty =
-      nvk_queue_get_changed_zbc_state(queue, &zbc_state);
-   dirty |= zbc_dirty;
-#endif
-
-   alloc_count = nvk_descriptor_table_alloc_count(&dev->images);
-   if (qs->images.alloc_count != alloc_count) {
-      qs->images.alloc_count = alloc_count;
-      dirty = true;
+   /* We can't actually set a size of 0 but we can set a NULL address */
+   if (image_heap_addr == 0 || image_count == 0) {
+      image_heap_addr = 0;
+      image_count = 1;
    }
 
-   alloc_count = nvk_descriptor_table_alloc_count(&dev->samplers);
-   if (qs->samplers.alloc_count != alloc_count) {
-      qs->samplers.alloc_count = alloc_count;
-      dirty = true;
-   }
-
-   mem = nvk_slm_area_get_mem_ref(&dev->slm, &bytes_per_warp, &bytes_per_tpc);
-   if (qs->slm.mem != mem || qs->slm.bytes_per_warp != bytes_per_warp ||
-       qs->slm.bytes_per_tpc != bytes_per_tpc) {
-      if (qs->slm.mem)
-         nvkmd_mem_unref(qs->slm.mem);
-      qs->slm.mem = mem;
-      qs->slm.bytes_per_warp = bytes_per_warp;
-      qs->slm.bytes_per_tpc = bytes_per_tpc;
-      dirty = true;
-   } else {
-      /* No change */
-      if (mem)
-         nvkmd_mem_unref(mem);
-   }
-
-   if (!dirty)
+   /* If the heap is already bound, there's nothing to do */
+   if (qhs->image_heap_addr == image_heap_addr &&
+       qhs->image_count == image_count)
       return VK_SUCCESS;
 
-   /* Worst case: image/sampler pools (12 dwords each), SLM (17), Switch
-    * ZBC (4): 45 total, plus growth headroom.
-    */
-   uint32_t push_data[80];
-   static_assert(ARRAY_SIZE(push_data) >= 45,
-                 "queue-state push must fit the worst-case ZBC update");
+   qhs->image_heap_addr = image_heap_addr;
+   qhs->image_count = image_count;
+
+   uint32_t push_data[16];
    struct nv_push push;
-   nv_push_init(&push, push_data, ARRAY_SIZE(push_data),
+   nv_push_init(&push, push_data, 16,
                 nvk_queue_subchannels_from_engines(queue->engines));
    struct nv_push *p = &push;
 
-#ifdef __SWITCH__
-   if (zbc_dirty)
-      nvk_push_zbc_state(p, &zbc_state);
-#endif
-
-   if (qs->images.alloc_count > 0) {
-      const uint64_t tex_pool_addr =
-         nvk_descriptor_table_base_address(&dev->images);
-      if (queue->engines & NVKMD_ENGINE_COMPUTE) {
-         P_MTHD(p, NVA0C0, SET_TEX_HEADER_POOL_A);
-         P_NVA0C0_SET_TEX_HEADER_POOL_A(p, tex_pool_addr >> 32);
-         P_NVA0C0_SET_TEX_HEADER_POOL_B(p, tex_pool_addr);
-         P_NVA0C0_SET_TEX_HEADER_POOL_C(p, qs->images.alloc_count - 1);
-         P_IMMD(p, NVA0C0, INVALIDATE_TEXTURE_HEADER_CACHE_NO_WFI, {
-            .lines = LINES_ALL
-         });
-      }
-
-      if (queue->engines & NVKMD_ENGINE_3D) {
-         P_MTHD(p, NV9097, SET_TEX_HEADER_POOL_A);
-         P_NV9097_SET_TEX_HEADER_POOL_A(p, tex_pool_addr >> 32);
-         P_NV9097_SET_TEX_HEADER_POOL_B(p, tex_pool_addr);
-         P_NV9097_SET_TEX_HEADER_POOL_C(p, qs->images.alloc_count - 1);
-         P_IMMD(p, NV9097, INVALIDATE_TEXTURE_HEADER_CACHE_NO_WFI, {
-            .lines = LINES_ALL
-         });
-      }
+   if (queue->engines & NVKMD_ENGINE_COMPUTE) {
+      P_MTHD(p, NVA0C0, SET_TEX_HEADER_POOL_A);
+      P_NVA0C0_SET_TEX_HEADER_POOL_A(p, image_heap_addr >> 32);
+      P_NVA0C0_SET_TEX_HEADER_POOL_B(p, image_heap_addr);
+      P_NVA0C0_SET_TEX_HEADER_POOL_C(p, image_count - 1);
+      P_IMMD(p, NVA0C0, INVALIDATE_TEXTURE_HEADER_CACHE_NO_WFI, {
+         .lines = LINES_ALL
+      });
    }
 
-   if (qs->samplers.alloc_count > 0) {
-      const uint64_t sampler_pool_addr =
-         nvk_descriptor_table_base_address(&dev->samplers);
-      if (queue->engines & NVKMD_ENGINE_COMPUTE) {
-         P_MTHD(p, NVA0C0, SET_TEX_SAMPLER_POOL_A);
-         P_NVA0C0_SET_TEX_SAMPLER_POOL_A(p, sampler_pool_addr >> 32);
-         P_NVA0C0_SET_TEX_SAMPLER_POOL_B(p, sampler_pool_addr);
-         P_NVA0C0_SET_TEX_SAMPLER_POOL_C(p, qs->samplers.alloc_count - 1);
-         P_IMMD(p, NVA0C0, INVALIDATE_SAMPLER_CACHE_NO_WFI, {
-            .lines = LINES_ALL
-         });
-      }
-
-      if (queue->engines & NVKMD_ENGINE_3D) {
-         P_MTHD(p, NV9097, SET_TEX_SAMPLER_POOL_A);
-         P_NV9097_SET_TEX_SAMPLER_POOL_A(p, sampler_pool_addr >> 32);
-         P_NV9097_SET_TEX_SAMPLER_POOL_B(p, sampler_pool_addr);
-         P_NV9097_SET_TEX_SAMPLER_POOL_C(p, qs->samplers.alloc_count - 1);
-         P_IMMD(p, NV9097, INVALIDATE_SAMPLER_CACHE_NO_WFI, {
-            .lines = LINES_ALL
-         });
-      }
+   if (queue->engines & NVKMD_ENGINE_3D) {
+      P_MTHD(p, NV9097, SET_TEX_HEADER_POOL_A);
+      P_NV9097_SET_TEX_HEADER_POOL_A(p, image_heap_addr >> 32);
+      P_NV9097_SET_TEX_HEADER_POOL_B(p, image_heap_addr);
+      P_NV9097_SET_TEX_HEADER_POOL_C(p, image_count - 1);
+      P_IMMD(p, NV9097, INVALIDATE_TEXTURE_HEADER_CACHE_NO_WFI, {
+         .lines = LINES_ALL
+      });
    }
 
-   if (qs->slm.mem) {
-      const uint64_t slm_addr = qs->slm.mem->va->addr;
-      const uint64_t slm_size = qs->slm.mem->size_B;
-      const uint64_t slm_per_warp = qs->slm.bytes_per_warp;
-      const uint64_t slm_per_tpc = qs->slm.bytes_per_tpc;
+   return nvk_queue_push(queue, p);
+}
+
+static VkResult
+nvk_queue_heap_state_bind_sampler_heap(struct nvk_queue *queue,
+                                       struct nvk_queue_heap_state *qhs,
+                                       uint64_t sampler_heap_addr,
+                                       uint32_t sampler_count)
+{
+   /* We can't actually set a size of 0 but we can set a NULL address */
+   if (sampler_heap_addr == 0 || sampler_count == 0) {
+      sampler_heap_addr = 0;
+      sampler_count = 1;
+   }
+
+   /* If the heap is already bound, there's nothing to do */
+   if (qhs->sampler_heap_addr == sampler_heap_addr &&
+       qhs->sampler_count == sampler_count)
+      return VK_SUCCESS;
+
+   qhs->sampler_heap_addr = sampler_heap_addr;
+   qhs->sampler_count = sampler_count;
+
+   uint32_t push_data[16];
+   struct nv_push push;
+   nv_push_init(&push, push_data, 16,
+                nvk_queue_subchannels_from_engines(queue->engines));
+   struct nv_push *p = &push;
+
+   if (queue->engines & NVKMD_ENGINE_COMPUTE) {
+      P_MTHD(p, NVA0C0, SET_TEX_SAMPLER_POOL_A);
+      P_NVA0C0_SET_TEX_SAMPLER_POOL_A(p, sampler_heap_addr >> 32);
+      P_NVA0C0_SET_TEX_SAMPLER_POOL_B(p, sampler_heap_addr);
+      P_NVA0C0_SET_TEX_SAMPLER_POOL_C(p, sampler_count - 1);
+      P_IMMD(p, NVA0C0, INVALIDATE_SAMPLER_CACHE_NO_WFI, {
+         .lines = LINES_ALL
+      });
+   }
+
+   if (queue->engines & NVKMD_ENGINE_3D) {
+      P_MTHD(p, NV9097, SET_TEX_SAMPLER_POOL_A);
+      P_NV9097_SET_TEX_SAMPLER_POOL_A(p, sampler_heap_addr >> 32);
+      P_NV9097_SET_TEX_SAMPLER_POOL_B(p, sampler_heap_addr);
+      P_NV9097_SET_TEX_SAMPLER_POOL_C(p, sampler_count - 1);
+      P_IMMD(p, NV9097, INVALIDATE_SAMPLER_CACHE_NO_WFI, {
+         .lines = LINES_ALL
+      });
+   }
+
+   return nvk_queue_push(queue, p);
+}
+
+static VkResult
+nvk_queue_heap_state_bind_dev_heaps(struct nvk_queue *queue)
+{
+   struct nvk_device *dev = nvk_queue_device(queue);
+   VkResult result;
+
+   const uint64_t image_heap_addr =
+      nvk_descriptor_table_base_address(&dev->images);
+   const uint32_t image_count =
+      nvk_descriptor_table_alloc_count(&dev->images);
+
+   const uint64_t sampler_heap_addr =
+      nvk_descriptor_table_base_address(&dev->samplers);
+   const uint32_t sampler_count =
+      nvk_descriptor_table_alloc_count(&dev->samplers);
+
+   result = nvk_queue_heap_state_bind_image_heap(queue,
+                                                 &queue->heap_state,
+                                                 image_heap_addr,
+                                                 image_count);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = nvk_queue_heap_state_bind_sampler_heap(queue,
+                                                   &queue->heap_state,
+                                                   sampler_heap_addr,
+                                                   sampler_count);
+   if (result != VK_SUCCESS)
+      return result;
+
+   return VK_SUCCESS;
+}
+
+static void
+nvk_queue_slm_state_init(struct nvk_queue_slm_state *qss)
+{
+   memset(qss, 0, sizeof(*qss));
+
+   /* Set something bogus to force it to flush on the first set */
+   qss->bytes_per_warp = -1;
+   qss->bytes_per_tpc = -1;
+}
+
+static void
+nvk_queue_slm_state_finish(struct nvk_device *dev,
+                           struct nvk_queue_slm_state *qss)
+{
+   if (qss->mem)
+      nvkmd_mem_unref(qss->mem);
+}
+
+static VkResult
+nvk_queue_slm_state_update(struct nvk_queue *queue,
+                           struct nvk_queue_slm_state *qss)
+{
+   struct nvk_device *dev = nvk_queue_device(queue);
+   const struct nvk_physical_device *pdev = nvk_device_physical(dev);
+
+   struct nvkmd_mem *mem;
+   uint32_t bytes_per_warp, bytes_per_tpc;
+   mem = nvk_slm_area_get_mem_ref(&dev->slm, &bytes_per_warp, &bytes_per_tpc);
+   if (qss->mem == mem &&
+       qss->bytes_per_warp == bytes_per_warp &&
+       qss->bytes_per_tpc == bytes_per_tpc) {
+      /* No change */
+      if (mem)
+         nvkmd_mem_unref(mem);
+      return VK_SUCCESS;
+   }
+
+   if (qss->mem)
+      nvkmd_mem_unref(qss->mem);
+   qss->mem = mem;
+   qss->bytes_per_warp = bytes_per_warp;
+   qss->bytes_per_tpc = bytes_per_tpc;
+
+   uint32_t push_data[64];
+   struct nv_push push;
+   nv_push_init(&push, push_data, 64,
+                nvk_queue_subchannels_from_engines(queue->engines));
+   struct nv_push *p = &push;
+
+   if (qss->mem) {
+      const uint64_t slm_addr = qss->mem->va->addr;
+      const uint64_t slm_size = qss->mem->size_B;
+      const uint64_t slm_per_warp = qss->bytes_per_warp;
+      const uint64_t slm_per_tpc = qss->bytes_per_tpc;
       assert(!(slm_per_tpc & 0x7fff));
 
       if (queue->engines & NVKMD_ENGINE_COMPUTE) {
@@ -237,13 +305,31 @@ nvk_queue_state_update(struct nvk_queue *queue,
       }
    }
 
-   const VkResult result = nvk_queue_push(queue, p);
+   return nvk_queue_push(queue, p);
+}
+
 #ifdef __SWITCH__
-   if (result == VK_SUCCESS && zbc_dirty)
+static VkResult
+nvk_queue_zbc_state_update(struct nvk_queue *queue)
+{
+   struct nouveau_horizon_zbc_state zbc_state;
+   if (!nvk_queue_get_changed_zbc_state(queue, &zbc_state))
+      return VK_SUCCESS;
+
+   uint32_t push_data[8];
+   struct nv_push push;
+   nv_push_init(&push, push_data, ARRAY_SIZE(push_data),
+                nvk_queue_subchannels_from_engines(queue->engines));
+   struct nv_push *p = &push;
+
+   nvk_push_zbc_state(p, &zbc_state);
+
+   const VkResult result = nvk_queue_push(queue, p);
+   if (result == VK_SUCCESS)
       nvk_queue_commit_zbc_state(queue, &zbc_state);
-#endif
    return result;
 }
+#endif
 
 static VkResult
 nvk_queue_submit_bind(struct nvk_queue *queue,
@@ -401,6 +487,36 @@ next_push:
 #endif
 
 static VkResult
+nvk_queue_exec_cmd_buffer(struct nvk_queue *queue,
+                          struct nvk_cmd_buffer *cmd)
+{
+   VkResult result = VK_SUCCESS;
+
+   const uint32_t max_execs =
+      util_dynarray_num_elements(&cmd->pushes, struct nvk_cmd_push);
+   STACK_ARRAY(struct nvkmd_ctx_exec, execs, max_execs);
+   uint32_t exec_count = 0;
+
+   util_dynarray_foreach(&cmd->pushes, struct nvk_cmd_push, push) {
+      if (push->range == 0)
+         continue;
+
+      execs[exec_count++] = (struct nvkmd_ctx_exec) {
+         .addr = push->addr,
+         .size_B = push->range,
+         .incomplete = push->incomplete,
+         .no_prefetch = push->no_prefetch,
+      };
+   }
+
+   result = nvkmd_ctx_exec(queue->exec_ctx, &queue->vk.base,
+                           exec_count, execs);
+
+   STACK_ARRAY_FINISH(execs);
+   return result;
+}
+
+static VkResult
 nvk_queue_submit_exec(struct nvk_queue *queue,
                       struct vk_queue_submit *submit)
 {
@@ -409,14 +525,24 @@ nvk_queue_submit_exec(struct nvk_queue *queue,
    if (submit->command_buffer_count > 0) {
       assert(dev->event_heap.arena.mem_flags & NVKMD_MEM_COHERENT);
 
-      result = nvk_queue_state_update(queue, &queue->state);
+      result = nvk_queue_heap_state_bind_dev_heaps(queue);
       if (result != VK_SUCCESS)
-         goto fail;
+         return result;
+
+      result = nvk_queue_slm_state_update(queue, &queue->slm_state);
+      if (result != VK_SUCCESS)
+         return result;
+
+#ifdef __SWITCH__
+      result = nvk_queue_zbc_state_update(queue);
+      if (result != VK_SUCCESS)
+         return result;
+#endif
 
       uint64_t upload_time_point;
       result = nvk_upload_queue_flush(dev, &dev->upload, &upload_time_point);
       if (result != VK_SUCCESS)
-         goto fail;
+         return result;
 
       if (upload_time_point > 0) {
          struct vk_sync_wait wait = {
@@ -426,57 +552,35 @@ nvk_queue_submit_exec(struct nvk_queue *queue,
          };
          result = nvkmd_ctx_wait(queue->exec_ctx, &queue->vk.base, 1, &wait);
          if (result != VK_SUCCESS)
-            goto fail;
+            return result;
       }
    }
 
    result = nvkmd_ctx_wait(queue->exec_ctx, &queue->vk.base,
                            submit->wait_count, submit->waits);
    if (result != VK_SUCCESS)
-      goto fail;
+      return result;
 
 #ifdef __SWITCH__
    result = nvk_queue_submit_cmd_buffers(queue, submit);
    if (result != VK_SUCCESS)
-      goto fail;
+      return result;
 #else
    for (unsigned i = 0; i < submit->command_buffer_count; i++) {
       struct nvk_cmd_buffer *cmd =
          container_of(submit->command_buffers[i], struct nvk_cmd_buffer, vk);
-      const uint32_t max_execs =
-         util_dynarray_num_elements(&cmd->pushes, struct nvk_cmd_push);
-      STACK_ARRAY(struct nvkmd_ctx_exec, execs, max_execs);
-      uint32_t exec_count = 0;
-
-      util_dynarray_foreach(&cmd->pushes, struct nvk_cmd_push, push) {
-         if (push->range == 0)
-            continue;
-
-         execs[exec_count++] = (struct nvkmd_ctx_exec) {
-            .addr = push->addr,
-            .size_B = push->range,
-            .incomplete = push->incomplete,
-            .no_prefetch = push->no_prefetch,
-         };
-      }
-
-      result = nvkmd_ctx_exec(queue->exec_ctx, &queue->vk.base,
-                              exec_count, execs);
-
-      STACK_ARRAY_FINISH(execs);
-
+      result = nvk_queue_exec_cmd_buffer(queue, cmd);
       if (result != VK_SUCCESS)
-         goto fail;
+         return result;
    }
 #endif
 
    result = nvkmd_ctx_signal(queue->exec_ctx, &queue->vk.base,
                              submit->signal_count, submit->signals);
    if (result != VK_SUCCESS)
-      goto fail;
+      return result;
 
-fail:
-   return result;
+   return VK_SUCCESS;
 }
 
 static VkResult
@@ -567,6 +671,12 @@ nvk_queue_init_context_state(struct nvk_queue *queue)
          return result;
    }
 
+   if (queue->engines & NVKMD_ENGINE_VDEC) {
+      result = nvk_push_video_decode_state_init(queue, p);
+      if (result != VK_SUCCESS)
+         return result;
+   }
+
    result = nvk_queue_push(queue, &push);
 #ifdef __SWITCH__
    if (result == VK_SUCCESS && zbc_programmed)
@@ -626,10 +736,14 @@ nvk_queue_create(struct nvk_device *dev,
    if (result != VK_SUCCESS)
       goto fail_alloc;
 
-   nvk_queue_state_init(&queue->state);
+   nvk_queue_heap_state_init(&queue->heap_state);
+   nvk_queue_slm_state_init(&queue->slm_state);
 
    queue->engines =
       nvk_queue_engines_from_queue_flags(queue_family->queue_flags);
+
+   if (queue_family->queue_flags & VK_QUEUE_VIDEO_DECODE_BIT_KHR)
+      queue->engines |= NVKMD_ENGINE_VDEC;
 
 #ifdef __SWITCH__
    if (queue->engines) {
@@ -701,7 +815,8 @@ fail_init:
 #ifdef __SWITCH__
    vk_free(&dev->vk.alloc, queue->submit_execs);
 #endif
-   nvk_queue_state_finish(dev, &queue->state);
+   nvk_queue_slm_state_finish(dev, &queue->slm_state);
+   nvk_queue_heap_state_finish(dev, &queue->heap_state);
    vk_queue_finish(&queue->vk);
 fail_alloc:
    vk_free(&dev->vk.alloc, queue);
@@ -736,7 +851,8 @@ nvk_queue_try_destroy(struct nvk_device *dev, struct nvk_queue *queue)
    if (queue->exec_ctx == NULL) {
       assert(!queue->push_stream.needs_flush);
       nvk_mem_stream_finish(dev, &queue->push_stream);
-      nvk_queue_state_finish(dev, &queue->state);
+      nvk_queue_slm_state_finish(dev, &queue->slm_state);
+      nvk_queue_heap_state_finish(dev, &queue->heap_state);
       if (queue->bind_ctx != NULL) {
          nvkmd_ctx_destroy(queue->bind_ctx);
          queue->bind_ctx = NULL;
@@ -789,7 +905,8 @@ nvk_queue_try_destroy(struct nvk_device *dev, struct nvk_queue *queue)
       nvkmd_mem_unref(queue->draw_cb0);
       queue->draw_cb0 = NULL;
    }
-   nvk_queue_state_finish(dev, &queue->state);
+   nvk_queue_slm_state_finish(dev, &queue->slm_state);
+   nvk_queue_heap_state_finish(dev, &queue->heap_state);
    if (queue->bind_ctx != NULL) {
       nvkmd_ctx_destroy(queue->bind_ctx);
       queue->bind_ctx = NULL;
@@ -813,7 +930,8 @@ nvk_queue_destroy(struct nvk_device *dev, struct nvk_queue *queue)
       nvk_upload_queue_sync(dev, &dev->upload);
       nvkmd_mem_unref(queue->draw_cb0);
    }
-   nvk_queue_state_finish(dev, &queue->state);
+   nvk_queue_slm_state_finish(dev, &queue->slm_state);
+   nvk_queue_heap_state_finish(dev, &queue->heap_state);
    if (queue->bind_ctx != NULL)
       nvkmd_ctx_destroy(queue->bind_ctx);
    if (queue->exec_ctx != NULL)

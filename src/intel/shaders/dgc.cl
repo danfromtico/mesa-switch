@@ -213,19 +213,19 @@ write_cs_drv_push_constant_data(global struct anv_push_constants *push_data_ptr,
 
 #if GFX_VERx10 >= 125
    /* On Gfx12.5+ we always have the entire push constant space, so it's fine to copy */
-   push_data_ptr->cs.num_workgroups[0] = info->x;
-   push_data_ptr->cs.num_workgroups[1] = info->y;
-   push_data_ptr->cs.num_workgroups[2] = info->z;
+   push_data_ptr->drv_data.cs.num_workgroups[0] = info->x;
+   push_data_ptr->drv_data.cs.num_workgroups[1] = info->y;
+   push_data_ptr->drv_data.cs.num_workgroups[2] = info->z;
 #else
    /* Prior to Gfx12.5, the push constant data has to be aligned to 64B and
     * the beginning is based off the first location the shader needs. So if
     * the read location is does not include the workgroup, don't write it, we
     * would be overwriting some other data in the generated commands/data.
     */
-   if (offset <= offsetof(struct anv_push_constants, cs.num_workgroups[0])) {
-      push_data_ptr->cs.num_workgroups[0] = info->x;
-      push_data_ptr->cs.num_workgroups[1] = info->y;
-      push_data_ptr->cs.num_workgroups[2] = info->z;
+   if (offset <= offsetof(struct anv_push_constants, drv_data.cs.num_workgroups[0])) {
+      push_data_ptr->drv_data.cs.num_workgroups[0] = info->x;
+      push_data_ptr->drv_data.cs.num_workgroups[1] = info->y;
+      push_data_ptr->drv_data.cs.num_workgroups[2] = info->z;
    }
 #endif
 }
@@ -873,7 +873,6 @@ genX(libanv_postprocess_cs_generate)(global void *cmd_base,
 #endif
 }
 
-#if GFX_VERx10 >= 125
 static uint3
 calc_local_trace_size(uint3 global_size)
 {
@@ -922,6 +921,7 @@ genX(libanv_preprocess_rt_generate)(global void *cmd_base,
                                     uint32_t flags,
                                     uint32_t seq_idx)
 {
+#if GFX_VERx10 >= 125
    uint32_t max_count = seq_count != 0 ? min(*seq_count, max_seq_count) : max_seq_count;
 
    if (seq_idx == 0) {
@@ -1018,7 +1018,7 @@ genX(libanv_preprocess_rt_generate)(global void *cmd_base,
       },
    };
    GENX(COMPUTE_WALKER_repack)(cmd_ptr, compute_walker_template, &v);
-}
 #endif /* GFX_VERx10 >= 125 */
+}
 
 #endif /* GFX_VER >= 9 */

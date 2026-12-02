@@ -4,13 +4,14 @@
 use crate::builder::*;
 use crate::ir::*;
 use crate::ops::*;
+use crate::ssa_value::AllocSSA;
 use compiler::bitset::BitSet;
 use std::ops::Range;
 
 const MAX_COPY_SIZE_LOG2: u32 = 3; // COPY.i64 is the maximum
 const MAX_COPY_SIZE: u8 = 1 << MAX_COPY_SIZE_LOG2;
 
-fn copy(b: &mut impl Builder, dst_b: Range<u16>, src_b: Range<u16>) {
+fn copy_regs(b: &mut impl Builder, dst_b: Range<u16>, src_b: Range<u16>) {
     let bytes = dst_b.end - dst_b.start;
     debug_assert_eq!(src_b.end - src_b.start, bytes);
     debug_assert!(bytes <= u16::from(MAX_COPY_SIZE));
@@ -34,68 +35,148 @@ fn imm_u8(b: &mut impl Builder, shift: u8) -> Src {
     panic!("Failed to find small constant for shift: {shift}");
 }
 
-fn xor(b: &mut impl Builder, dst_b: Range<u16>, src_b: Range<u16>) {
+fn xor_bytes(b: &mut impl Builder, dst_b: Range<u16>, src_b: Range<u16>) {
+    // XOR is used only on 1 byte register swaps
+    debug_assert!(dst_b.len() == 1 && src_b.len() == 1);
+
+    // For this, we're going to write the whole destination register
+    let dst_byte = u8::try_from(dst_b.start % 4).unwrap();
+    let mut dst = RegRef::from_byte_range(dst_b).unwrap();
+    dst.range = RegRange::Regs(1);
+
+    // For src0, we take the src byte and widen it to 32 bits.  This leaves
+    // us with the src byte in the bottom 8 bits and zeros in the top 24
+    // bits.  We can do this because we know the widen operations on
+    // OpShiftLop sources are unsigned (and we have tests for this).
+    let src = RegRef::from_byte_range(src_b).unwrap();
+    let src0 = Src::from(src).swizzle(Swizzle::widen_u8(0));
+
+    // Then we shift the src up to match dst.  Now the src byte is in the
+    // same position as the dst byte with all other bits in the word zero.
+    // The resulting XOR will leave everything in the destination alone
+    // except the one byte we wish to modify, even though we do a full
+    // 32-bit XOR.
+    let shift = imm_u8(b, dst_byte * 8);
+
+    b.push_op(OpShiftLop {
+        dst: dst.into(),
+        dst_type: DataType::U32,
+        shift_op: ShiftOp::LShift,
+        logic_op: LogicOp::Xor,
+        not_result: false,
+        src0,
+        shift,
+        src2: dst.into(),
+    });
+}
+
+#[derive(Clone, Copy)]
+enum AddSubOp {
+    Add,
+    Sub,
+}
+
+fn iadd_regs(
+    b: &mut impl Builder,
+    dst_b: Range<u16>,
+    src1_b: Range<u16>,
+    src2_b: Range<u16>,
+    op: AddSubOp,
+) {
+    let bytes = u8::try_from(dst_b.len()).unwrap();
+    // IADD is used on 2/4/8 bytes register swaps.
+    debug_assert!(bytes > 1);
+    debug_assert!(src1_b.len() == bytes.into() && src2_b.len() == bytes.into());
+
+    let comps = if bytes == 2 { 2 } else { 1 };
+    let dst_type = DataType::v(comps, DataType::u(bytes * 8));
+
+    let dst = RegRef::from_byte_range(dst_b).unwrap();
+    let src1 = RegRef::from_byte_range(src1_b).unwrap();
+    let src2 = RegRef::from_byte_range(src2_b).unwrap();
+
+    match op {
+        AddSubOp::Add => {
+            b.push_op(OpIAdd {
+                dst: dst.into(),
+                dst_type,
+                saturate: false,
+                srcs: [src1.into(), src2.into()],
+            });
+        }
+        AddSubOp::Sub => {
+            b.push_op(OpISub {
+                dst: dst.into(),
+                dst_type,
+                saturate: false,
+                srcs: [src1.into(), src2.into()],
+            });
+        }
+    }
+}
+
+fn swap_regs(b: &mut impl Builder, dst_b: Range<u16>, src_b: Range<u16>) {
+    let bytes = dst_b.end - dst_b.start;
+    debug_assert_eq!(src_b.end - src_b.start, bytes);
+    debug_assert!(bytes <= u16::from(MAX_COPY_SIZE));
+
+    if bytes == 1 {
+        xor_bytes(b, dst_b.clone(), src_b.clone());
+        xor_bytes(b, src_b.clone(), dst_b.clone());
+        xor_bytes(b, dst_b.clone(), src_b.clone());
+    } else {
+        use AddSubOp::*;
+        iadd_regs(b, dst_b.clone(), dst_b.clone(), src_b.clone(), Add);
+        iadd_regs(b, src_b.clone(), dst_b.clone(), src_b.clone(), Sub);
+        iadd_regs(b, dst_b.clone(), dst_b.clone(), src_b.clone(), Sub);
+    }
+}
+
+fn copy_mem<A: AllocSSA>(
+    b: &mut impl Builder,
+    ssa_alloc: &mut A,
+    dst_b: Range<u16>,
+    src_b: Range<u16>,
+) {
     let bytes = dst_b.end - dst_b.start;
     debug_assert_eq!(src_b.end - src_b.start, bytes);
     debug_assert!(bytes <= u16::from(MAX_COPY_SIZE));
     let bytes = u8::try_from(bytes).unwrap();
+    let data_type = DataType::i(bytes * 8);
 
-    if bytes == 1 {
-        // For this, we're going to write the whole destination register
-        let dst_byte = u8::try_from(dst_b.start % 4).unwrap();
-        let mut dst = RegRef::from_byte_range(dst_b).unwrap();
-        dst.range = RegRange::Regs(1);
+    let dst = MemRef::from_byte_range(dst_b).unwrap();
+    let src = MemRef::from_byte_range(src_b).unwrap();
+    let tmp = ssa_alloc.alloc_ref((bytes * 8).into());
 
-        // For src0, we take the src byte and widen it to 32 bits.  This leaves
-        // us with the src byte in the bottom 8 byts and zeros in the top 24
-        // bits.  We can do this because we know the widen operations on
-        // OpShiftLop sources are unsigned (and we have tests for this).
-        let src = RegRef::from_byte_range(src_b).unwrap();
-        let src0 = Src::from(src).swizzle(Swizzle::widen_u8(0));
-
-        // Then we shift the src up to match dst.  Now the src byte is in the
-        // same position as the dst byte with all other bits in the word zero.
-        // The resulting XOR will leave everything in the destination alone
-        // except the one byte we wish to modify, even though we do a full
-        // 32-bit XOR.
-        let shift = imm_u8(b, dst_byte * 8);
-
-        b.push_op(OpShiftLop {
-            dst: dst.into(),
-            dst_type: DataType::U32,
-            shift_op: ShiftOp::LShift,
-            logic_op: LogicOp::Xor,
-            not_result: false,
-            src0,
-            shift,
-            src2: dst.into(),
-        });
-    } else {
-        let comps = if bytes == 2 { 2 } else { 1 };
-        let dst_type = DataType::v(comps, DataType::u(bytes * 8));
-
-        let dst = RegRef::from_byte_range(dst_b).unwrap();
-        let src = RegRef::from_byte_range(src_b).unwrap();
-        let mut src2 = Src::from(dst);
-        src2.swizzle = Swizzle::NONE;
-
-        b.push_op(OpShiftLop {
-            dst: dst.into(),
-            dst_type,
-            shift_op: ShiftOp::None,
-            logic_op: LogicOp::Xor,
-            not_result: false,
-            src0: src.into(),
-            shift: Src::imm_u8(0),
-            src2,
-        });
-    }
+    b.copy_to(tmp.clone().into(), data_type, src.into());
+    b.copy_to(dst.into(), data_type, tmp.into());
 }
 
-fn swap(b: &mut impl Builder, dst_b: Range<u16>, src_b: Range<u16>) {
-    xor(b, dst_b.clone(), src_b.clone());
-    xor(b, src_b.clone(), dst_b.clone());
-    xor(b, dst_b.clone(), src_b.clone());
+// For memory swaps, we limit the max size to 4B so we can do a swap with
+// only two registers.
+const MAX_MEM_SWAP_SIZE: u8 = MAX_COPY_SIZE / 2;
+
+fn swap_mem<A: AllocSSA>(
+    b: &mut impl Builder,
+    ssa_alloc: &mut A,
+    dst_b: Range<u16>,
+    src_b: Range<u16>,
+) {
+    let bytes = dst_b.end - dst_b.start;
+    debug_assert_eq!(src_b.end - src_b.start, bytes);
+    debug_assert!(bytes <= u16::from(MAX_COPY_SIZE));
+    let bytes = u8::try_from(bytes).unwrap();
+    let data_type = DataType::i(bytes * 8);
+
+    let dst = MemRef::from_byte_range(dst_b).unwrap();
+    let src = MemRef::from_byte_range(src_b).unwrap();
+    let x = ssa_alloc.alloc_ref((bytes * 8).into());
+    let y = ssa_alloc.alloc_ref((bytes * 8).into());
+
+    b.copy_to(x.clone().into(), data_type, src.clone().into());
+    b.copy_to(y.clone().into(), data_type, dst.clone().into());
+    b.copy_to(dst.into(), data_type, x.into());
+    b.copy_to(src.into(), data_type, y.into());
 }
 
 #[derive(Clone)]
@@ -113,10 +194,6 @@ impl ByteCopy {
     fn byte_count(&self) -> u16 {
         debug_assert!(self.dst_b.len() == self.src_b.len());
         self.dst_b.end - self.dst_b.start
-    }
-
-    fn is_empty(&self) -> bool {
-        self.byte_count() == 0
     }
 
     fn is_trivial(&self) -> bool {
@@ -200,6 +277,7 @@ impl std::ops::IndexMut<u16> for ByteArr {
 
 pub struct ParallelCopy<'a> {
     model: &'a dyn Model,
+    is_mem: bool,
     #[cfg(debug_assertions)]
     dst_bytes: BitSet<usize>,
     max_b: u16,
@@ -208,9 +286,10 @@ pub struct ParallelCopy<'a> {
 }
 
 impl ParallelCopy<'_> {
-    pub fn new(model: &dyn Model) -> ParallelCopy<'_> {
+    pub fn new(model: &dyn Model, is_mem: bool) -> ParallelCopy<'_> {
         ParallelCopy {
             model,
+            is_mem,
             #[cfg(debug_assertions)]
             dst_bytes: Default::default(),
             max_b: 0,
@@ -220,8 +299,12 @@ impl ParallelCopy<'_> {
     }
 
     #[cfg(debug_assertions)]
-    fn validate_copy(&mut self, dst: &RegRef, src: &Src) {
-        let dst_b = dst.byte_range();
+    fn validate_copy(&mut self, dst: &Dst, src: &Src) {
+        let dst_b = match dst.dst_ref {
+            DstRef::Reg(reg) => reg.byte_range(),
+            DstRef::Mem(mem) => mem.byte_range(),
+            _ => panic!("Cannot copy to nothing"),
+        };
 
         // Validate that they don't overlap
         let dst_b = dst_b.start.into()..dst_b.end.into();
@@ -246,33 +329,45 @@ impl ParallelCopy<'_> {
         }
     }
 
-    pub fn add_copy(&mut self, dst: RegRef, src: Src) {
+    pub fn add_copy(&mut self, dst: Dst, src: Src) {
         #[cfg(debug_assertions)]
         self.validate_copy(&dst, &src);
 
-        if let SrcRef::Reg(src) = &src.src_ref {
-            let dst_b = dst.byte_range();
-            let src_b = src.byte_range();
-            self.max_b = self.max_b.max(src_b.end).max(dst_b.end);
-            self.copies.push(ByteCopy::from_bytes(dst_b, src_b));
-        } else {
-            // Technically, this does work since we won't be overwriting said
-            // SSA value.  However, if it ever does, it's a bug somewhere.
-            debug_assert!(src.src_ref.as_ssa().is_none());
-
-            // These copies have a constant source (such as an immediate or
-            // FAU) so we can do them all at the end without having to add them
-            // to the parallel copy.
-            let bytes = dst.bytes();
-            self.const_copies.push(Instr::from(OpCopy {
-                dst: dst.into(),
-                dst_type: DataType::i(bytes * 8),
-                src,
-            }));
+        match &src.src_ref {
+            SrcRef::Reg(src) => {
+                assert!(!self.is_mem);
+                let dst = dst.dst_ref.as_reg().unwrap();
+                let dst_b = dst.byte_range();
+                let src_b = src.byte_range();
+                self.max_b = self.max_b.max(src_b.end).max(dst_b.end);
+                self.copies.push(ByteCopy::from_bytes(dst_b, src_b));
+            }
+            SrcRef::Mem(src) => {
+                assert!(self.is_mem);
+                let dst = dst.dst_ref.as_mem().unwrap();
+                let dst_b = dst.byte_range();
+                let src_b = src.byte_range();
+                self.max_b = self.max_b.max(src_b.end).max(dst_b.end);
+                self.copies.push(ByteCopy::from_bytes(dst_b, src_b));
+            }
+            _ => {
+                // These copies have a constant source (such as an immediate or
+                // FAU) so we can do them all at the end without having to add
+                // them to the parallel copy.
+                let bytes = dst.dst_ref.bytes_written();
+                self.const_copies.push(Instr::from(OpCopy {
+                    dst,
+                    dst_type: DataType::i(bytes * 8),
+                    src,
+                }));
+            }
         }
     }
 
-    pub fn into_instrs(mut self) -> impl Iterator<Item = Instr> + use<> {
+    pub fn into_instrs<A: AllocSSA>(
+        mut self,
+        mut ssa_alloc: Option<&mut A>,
+    ) -> impl Iterator<Item = Instr> + use<A> {
         if self.copies.is_empty() {
             return MappedInstrs::new()
                 .into_iter()
@@ -375,7 +470,12 @@ impl ParallelCopy<'_> {
                         }
                     }
 
-                    copy(&mut b, dst, src);
+                    if self.is_mem {
+                        let ssa_alloc = ssa_alloc.as_mut().unwrap();
+                        copy_mem::<A>(&mut b, ssa_alloc, dst, src);
+                    } else {
+                        copy_regs(&mut b, dst, src);
+                    }
 
                     dst_b += u16::from(copy_size);
                 }
@@ -423,6 +523,9 @@ impl ParallelCopy<'_> {
                 dst_b = bytes[dst_b].src_byte;
             }
             debug_assert_eq!(dst_b, start_b);
+            if self.is_mem {
+                copy_size = copy_size.min(MAX_MEM_SWAP_SIZE);
+            }
             let copy_size = u16::from(copy_size);
 
             // Now emit N - 1 swaps
@@ -433,7 +536,12 @@ impl ParallelCopy<'_> {
                 let src = src_b..(src_b + copy_size);
 
                 needed.unset_range(dst.start.into()..dst.end.into());
-                swap(&mut b, dst, src);
+                if self.is_mem {
+                    let ssa_alloc = ssa_alloc.as_mut().unwrap();
+                    swap_mem::<A>(&mut b, ssa_alloc, dst, src);
+                } else {
+                    swap_regs(&mut b, dst, src);
+                }
 
                 dst_b = src_b;
             }

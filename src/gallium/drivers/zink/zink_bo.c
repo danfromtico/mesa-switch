@@ -40,6 +40,12 @@
 #include <xf86drm.h>
 #endif
 
+#if DETECT_OS_SWITCH
+#include "util/switch_mman.h"
+#elif !DETECT_OS_WINDOWS
+#include <sys/mman.h>
+#endif
+
 struct zink_bo;
 
 struct zink_sparse_backing_chunk {
@@ -102,8 +108,24 @@ static unsigned get_slab_entry_alignment(struct zink_screen *screen, unsigned si
 }
 
 static void
+bo_clear_vis_vram_full(struct zink_screen *screen, struct zink_bo *bo)
+{
+   if (screen->vis_vram_full &&
+       (screen->info.mem_props.memoryTypes[bo->base.placement].propertyFlags & VK_VIS_VRAM) == VK_VIS_VRAM)
+      screen->vis_vram_full = false;
+}
+
+static void
+zink_bo_destroy_clientptr(struct zink_screen *screen, struct zink_bo *bo);
+
+static void
 bo_destroy(struct zink_screen *screen, struct zink_bo *bo)
 {
+   bo_clear_vis_vram_full(screen, bo);
+   if (bo->mem && bo->u.real.clientptr_heap) {
+      zink_bo_destroy_clientptr(screen, bo);
+   }
+
 #ifdef ZINK_USE_DMABUF
    if (bo->mem && !bo->u.real.use_reusable_pool) {
       simple_mtx_lock(&bo->u.real.export_lock);
@@ -170,7 +192,11 @@ bo_slab_destroy(struct zink_screen *screen, struct zink_bo *bo)
 {
    assert(!bo->mem);
 
-   pb_slab_free(&screen->pb.bo_slabs, &bo->u.slab.entry);
+   struct zink_clientptr_heap *clientptr_heap = bo->u.slab.real->u.real.clientptr_heap;
+   struct pb_slabs *slabs = clientptr_heap ? &clientptr_heap->slabs : &screen->pb.bo_slabs;
+
+   bo_clear_vis_vram_full(screen, bo);
+   pb_slab_free(slabs, &bo->u.slab.entry);
 }
 
 static bool
@@ -217,7 +243,8 @@ bo_create_internal(struct zink_screen *screen,
                    enum zink_heap heap,
                    unsigned mem_type_idx,
                    unsigned flags,
-                   const void *pNext)
+                   const void *pNext,
+                   struct zink_clientptr_heap *clientptr_heap)
 {
    struct zink_bo *bo = NULL;
    bool init_pb_cache;
@@ -299,6 +326,14 @@ bo_create_internal(struct zink_screen *screen,
    if (!bo->unique_id)
       bo->unique_id = p_atomic_inc_return(&screen->pb.next_bo_unique_id);
 
+   if (clientptr_heap) {
+      bo->u.real.clientptr_heap = clientptr_heap;
+
+      simple_mtx_lock(&clientptr_heap->bos_lock);
+      list_addtail(&bo->u.real.clientptr_heap_link, &clientptr_heap->bos);
+      simple_mtx_unlock(&clientptr_heap->bos_lock);
+   }
+
    return bo;
 
 fail:
@@ -362,7 +397,7 @@ sparse_backing_alloc(struct zink_screen *screen, struct zink_bo *bo,
       size = MAX2(size, ZINK_SPARSE_BUFFER_PAGE_SIZE);
 
       buf = zink_bo_create(screen, size, ZINK_SPARSE_BUFFER_PAGE_SIZE,
-                           ZINK_HEAP_DEVICE_LOCAL, 0, screen->heap_map[ZINK_HEAP_DEVICE_LOCAL][0], NULL);
+                           ZINK_HEAP_DEVICE_LOCAL, 0, screen->heap_map[ZINK_HEAP_DEVICE_LOCAL][0], NULL, NULL);
       if (!buf) {
          FREE(best_backing->chunks);
          FREE(best_backing);
@@ -534,13 +569,13 @@ error_alloc_commitments:
 }
 
 struct pb_buffer_lean *
-zink_bo_create(struct zink_screen *screen, uint64_t size, unsigned alignment, enum zink_heap heap, enum zink_alloc_flag flags, unsigned mem_type_idx, const void *pNext)
+zink_bo_create(struct zink_screen *screen, uint64_t size, unsigned alignment, enum zink_heap heap, enum zink_alloc_flag flags, unsigned mem_type_idx, const void *pNext, struct zink_clientptr_heap *clientptr_heap)
 {
    struct zink_bo *bo;
    /* pull in sparse flag */
    flags |= zink_alloc_flags_from_heap(heap);
 
-   struct pb_slabs *last_slab = &screen->pb.bo_slabs;
+   struct pb_slabs *last_slab = clientptr_heap ? &clientptr_heap->slabs : &screen->pb.bo_slabs;
    unsigned max_slab_entry_size = 1 << (last_slab->min_order + last_slab->num_orders - 1);
 
    /* Sub-allocate small buffers from slabs. */
@@ -573,7 +608,7 @@ zink_bo_create(struct zink_screen *screen, uint64_t size, unsigned alignment, en
          }
       }
 
-      struct pb_slabs *slabs = &screen->pb.bo_slabs;
+      struct pb_slabs *slabs = clientptr_heap ? &clientptr_heap->slabs : &screen->pb.bo_slabs;
       bool reclaim_all = false;
       if (heap == ZINK_HEAP_DEVICE_LOCAL_VISIBLE && !screen->resizable_bar) {
          unsigned low_bound = 128 * 1024 * 1024; //128MB is a very small BAR
@@ -602,6 +637,7 @@ zink_bo_create(struct zink_screen *screen, uint64_t size, unsigned alignment, en
       if (!bo->unique_id)
          bo->unique_id = p_atomic_inc_return(&screen->pb.next_bo_unique_id);
       assert(alignment <= 1 << bo->base.alignment_log2);
+      assert(clientptr_heap == bo->u.slab.real->u.real.clientptr_heap);
 
       return &bo->base;
    }
@@ -632,16 +668,35 @@ no_slab:
        if (bo) {
           memset(&bo->reads, 0, sizeof(bo->reads));
           memset(&bo->writes, 0, sizeof(bo->writes));
+
+          /* move reclaimed bo to requested clientptr_heap */
+          if (clientptr_heap != bo->u.real.clientptr_heap) {
+             if (bo->u.real.clientptr_heap) {
+                zink_bo_destroy_clientptr(screen, bo);
+             }
+
+             assert(!bo->u.real.clientptr_range);
+
+             if (clientptr_heap) {
+               bo->u.real.clientptr_heap = clientptr_heap;
+               bo->u.real.map_count = 0;
+
+               simple_mtx_lock(&clientptr_heap->bos_lock);
+               list_addtail(&bo->u.real.clientptr_heap_link, &clientptr_heap->bos);
+               simple_mtx_unlock(&clientptr_heap->bos_lock);
+             }
+          }
+
           return &bo->base;
        }
    }
 
    /* Create a new one. */
-   bo = bo_create_internal(screen, size, alignment, heap, mem_type_idx, flags, pNext);
+   bo = bo_create_internal(screen, size, alignment, heap, mem_type_idx, flags, pNext, clientptr_heap);
    if (!bo) {
       /* Clean up buffer managers and try again. */
       if (clean_up_buffer_managers(screen))
-         bo = bo_create_internal(screen, size, alignment, heap, mem_type_idx, flags, pNext);
+         bo = bo_create_internal(screen, size, alignment, heap, mem_type_idx, flags, pNext, clientptr_heap);
       if (!bo)
          return NULL;
    }
@@ -667,7 +722,7 @@ zink_bo_map(struct zink_screen *screen, struct zink_bo *bo)
    p_atomic_inc(&real->u.real.map_count);
    cpu = p_atomic_read(&real->u.real.cpu_ptr);
    if (!cpu) {
-      simple_mtx_lock(&real->lock);
+      zink_bo_lock_mem(real);
       /* Must re-check due to the possibility of a race. Re-check need not
        * be atomic thanks to the lock. */
       cpu = real->u.real.cpu_ptr;
@@ -675,7 +730,7 @@ zink_bo_map(struct zink_screen *screen, struct zink_bo *bo)
          VkResult result = VKSCR(MapMemory)(screen->dev, real->mem, 0, real->base.size, 0, &cpu);
          if (result != VK_SUCCESS) {
             mesa_loge("ZINK: vkMapMemory failed (%s)", vk_Result_to_str(result));
-            simple_mtx_unlock(&real->lock);
+            zink_bo_unlock_mem(real);
             p_atomic_dec(&real->u.real.map_count);
             return NULL;
          }
@@ -685,7 +740,7 @@ zink_bo_map(struct zink_screen *screen, struct zink_bo *bo)
          }
          p_atomic_set(&real->u.real.cpu_ptr, cpu);
       }
-      simple_mtx_unlock(&real->lock);
+      zink_bo_unlock_mem(real);
    }
 
    return (uint8_t*)cpu + offset;
@@ -699,7 +754,11 @@ zink_bo_unmap(struct zink_screen *screen, struct zink_bo *bo)
    assert(real->u.real.map_count != 0 && "too many unmaps");
 
    if (p_atomic_dec_zero(&real->u.real.map_count)) {
-      simple_mtx_lock(&real->lock);
+      /* handled by bo_(un/)map_clientptr_range */
+      if (real->u.real.clientptr_heap)
+         return;
+
+      zink_bo_lock_mem(real);
       void *cpu_ptr = real->u.real.cpu_ptr;
       p_atomic_set(&real->u.real.cpu_ptr, NULL);
 
@@ -713,7 +772,7 @@ zink_bo_unmap(struct zink_screen *screen, struct zink_bo *bo)
       } else {
          p_atomic_set(&real->u.real.cpu_ptr, cpu_ptr);
       }
-      simple_mtx_unlock(&real->lock);
+      zink_bo_unlock_mem(real);
    }
 }
 
@@ -1259,9 +1318,8 @@ zink_bo_destroy(struct zink_screen *screen, struct zink_bo *bo)
 }
 
 static struct pb_slab *
-bo_slab_alloc(void *priv, unsigned mem_type_idx, unsigned entry_size, unsigned group_index, bool encrypted)
+bo_slab_alloc(struct zink_screen *screen, unsigned mem_type_idx, unsigned entry_size, unsigned group_index, bool encrypted, struct zink_clientptr_heap *clientptr_heap)
 {
-   struct zink_screen *screen = priv;
    unsigned slab_size = 0;
    struct zink_slab *slab = CALLOC_STRUCT(zink_slab);
 
@@ -1293,7 +1351,7 @@ bo_slab_alloc(void *priv, unsigned mem_type_idx, unsigned entry_size, unsigned g
    assert(slab_size != 0);
 
    slab->buffer = zink_bo(zink_bo_create(screen, slab_size, slab_size, zink_heap_from_domain_flags(screen->info.mem_props.memoryTypes[mem_type_idx].propertyFlags, 0),
-                                         0, mem_type_idx, NULL));
+                                         0, mem_type_idx, NULL, clientptr_heap));
    if (!slab->buffer)
       goto fail;
 
@@ -1322,10 +1380,12 @@ bo_slab_alloc(void *priv, unsigned mem_type_idx, unsigned entry_size, unsigned g
       if (slab->buffer->mem) {
          /* The slab is not suballocated. */
          bo->u.slab.real = slab->buffer;
+         assert(slab->buffer->u.real.clientptr_heap == clientptr_heap);
       } else {
          /* The slab is allocated out of a bigger slab. */
          bo->u.slab.real = slab->buffer->u.slab.real;
          assert(bo->u.slab.real->mem);
+         assert(bo->u.slab.real->u.real.clientptr_heap == clientptr_heap);
       }
       bo->base.placement = bo->u.slab.real->base.placement;
 
@@ -1347,7 +1407,7 @@ fail:
 static struct pb_slab *
 bo_slab_alloc_normal(void *priv, unsigned mem_type_idx, unsigned entry_size, unsigned group_index)
 {
-   return bo_slab_alloc(priv, mem_type_idx, entry_size, group_index, false);
+   return bo_slab_alloc(priv, mem_type_idx, entry_size, group_index, false, NULL);
 }
 
 bool
@@ -1380,4 +1440,318 @@ zink_bo_deinit(struct zink_screen *screen)
    if (screen->pb.bo_slabs.groups)
       pb_slabs_deinit(&screen->pb.bo_slabs);
    pb_cache_deinit(&screen->pb.bo_cache);
+}
+
+static bool
+bo_can_reclaim_clientptr_slab(void *priv, struct pb_slab_entry *entry)
+{
+   struct zink_clientptr_heap *clientptr_heap = priv;
+
+   return bo_can_reclaim_slab(clientptr_heap->screen, entry);
+}
+
+static struct pb_slab *
+bo_clientptr_slab_alloc(void *priv, unsigned mem_type_idx, unsigned entry_size, unsigned group_index)
+{
+   struct zink_clientptr_heap *clientptr_heap = priv;
+
+   return bo_slab_alloc(clientptr_heap->screen, mem_type_idx, entry_size, group_index, false, clientptr_heap);
+}
+
+static void
+bo_clientptr_slab_free(void *priv, struct pb_slab *pslab)
+{
+   struct zink_clientptr_heap *clientptr_heap = priv;
+
+   bo_slab_free(clientptr_heap->screen, pslab);
+}
+
+bool
+zink_bo_clientptr_heap_init(struct zink_screen *screen, struct zink_clientptr_heap *obj)
+{
+   obj->screen = screen;
+
+   if (!pb_slabs_init(&obj->slabs,
+                      screen->pb.bo_slabs.min_order,
+                      screen->pb.bo_slabs.min_order + screen->pb.bo_slabs.num_orders - 1,
+                      screen->pb.bo_slabs.num_heaps,
+                      screen->pb.bo_slabs.allow_three_fourths_allocations,
+                      obj,
+                      bo_can_reclaim_clientptr_slab,
+                      bo_clientptr_slab_alloc,
+                      bo_clientptr_slab_free)) {
+      return false;
+   }
+
+   list_inithead(&obj->free_ranges);
+   simple_mtx_init(&obj->free_ranges_lock, mtx_plain);
+
+   list_inithead(&obj->bos);
+   simple_mtx_init(&obj->bos_lock, mtx_plain);
+
+   return true;
+}
+
+void
+zink_bo_clientptr_heap_deinit(struct zink_clientptr_heap *obj)
+{
+   if (obj->slabs.groups)
+      pb_slabs_deinit(&obj->slabs);
+
+   pb_cache_release_all_buffers(&obj->screen->pb.bo_cache);
+
+   assert(list_is_empty(&obj->bos));
+   assert(list_is_empty(&obj->free_ranges));
+
+   simple_mtx_destroy(&obj->free_ranges_lock);
+   simple_mtx_destroy(&obj->bos_lock);
+}
+
+static VkResult
+zink_bo_do_placed_map(struct zink_screen *screen, struct zink_bo *bo,
+                                      struct pipe_clientptr_range *range)
+{
+   assert(range->size == bo->base.size);
+
+   VkMemoryMapPlacedInfoEXT placed_info = {
+      .sType = VK_STRUCTURE_TYPE_MEMORY_MAP_PLACED_INFO_EXT,
+      .pNext = NULL,
+      .pPlacedAddress = range->start,
+   };
+
+   VkMemoryMapInfo mem_map_info = {
+      .sType = VK_STRUCTURE_TYPE_MEMORY_MAP_INFO,
+      .pNext = &placed_info,
+      .memory = bo->mem,
+      .size = bo->base.size,
+      .offset = 0,
+      .flags = VK_MEMORY_MAP_PLACED_BIT_EXT,
+   };
+
+   void *cpu = NULL;
+   VkResult result = VKSCR(MapMemory2)(screen->dev, &mem_map_info, &cpu);
+   if (result != VK_SUCCESS) {
+      mesa_loge("ZINK: vkMapMemory2 failed (%s)", vk_Result_to_str(result));
+      return result;
+   }
+
+   assert(cpu == range->start);
+
+   if (unlikely(zink_debug & ZINK_DEBUG_MAP)) {
+      p_atomic_add(&screen->mapped_vram, bo->base.size);
+      mesa_loge("NEW MAP(%"PRIu64") TOTAL(%"PRIu64")", bo->base.size, screen->mapped_vram);
+   }
+
+   return result;
+}
+
+bool
+zink_bo_map_clientptr(struct zink_screen *screen, struct zink_bo *bo,
+                       struct pipe_clientptr_range *new_clientptr_range,
+                       uint8_t **ptr, uint32_t *range_size)
+{
+   uint64_t offset = 0;
+   struct zink_bo *real;
+
+   if (bo->mem) {
+      real = bo;
+   } else {
+      real = bo->u.slab.real;
+      offset = bo->offset - real->offset;
+   }
+
+   struct zink_clientptr_heap *clientptr_heap = real->u.real.clientptr_heap;
+
+   if (!clientptr_heap)
+      return false;
+
+   p_atomic_inc(&real->u.real.map_count);
+   void *cpu = p_atomic_read(&real->u.real.cpu_ptr);
+   struct zink_clientptr_range *clientptr_range = p_atomic_read(&real->u.real.clientptr_range);
+
+   if (cpu && clientptr_range) {
+      assert(clientptr_range->b.start == cpu);
+      *ptr = (uint8_t *)cpu + offset;
+      *range_size = 0;
+      return true;
+   }
+
+   if (!new_clientptr_range || new_clientptr_range->size != real->base.size) {
+      p_atomic_dec(&real->u.real.map_count);
+      *ptr = NULL;
+      *range_size = real->base.size;
+      return true;
+   }
+
+   zink_bo_lock_mem(real);
+
+   /* check again incase we raced with ourselves */
+   if (!real->u.real.clientptr_range) {
+      void *old_cpu = real->u.real.cpu_ptr;
+      p_atomic_set(&real->u.real.cpu_ptr, NULL);
+
+      if (!clientptr_range && p_atomic_read(&real->u.real.map_count) > 1) {
+         mesa_loge("ZINK: can't get a client pointer for an already mapped bo=%p real=%p map_count=%u. clientptr_heap %p\n",
+                     bo, real, real->u.real.map_count, clientptr_heap);
+
+         p_atomic_set(&real->u.real.cpu_ptr, old_cpu);
+
+         zink_bo_unlock_mem(real);
+         p_atomic_dec(&real->u.real.map_count);
+
+         return false;
+      }
+
+      if (old_cpu) {
+         if (unlikely(zink_debug & ZINK_DEBUG_MAP)) {
+            p_atomic_add(&screen->mapped_vram, -real->base.size);
+            mesa_loge("UNMAP(%"PRIu64") TOTAL(%"PRIu64")", real->base.size, screen->mapped_vram);
+         }
+
+         VKSCR(UnmapMemory)(screen->dev, real->mem);
+      }
+
+      if (zink_bo_do_placed_map(screen, real, new_clientptr_range) != VK_SUCCESS) {
+         p_atomic_dec(&real->u.real.map_count);
+         zink_bo_unlock_mem(real);
+         return false;
+      }
+
+      struct zink_clientptr_range *clientptr_range = CALLOC_STRUCT(zink_clientptr_range);
+      clientptr_range->b = *new_clientptr_range;
+      new_clientptr_range->start = NULL;
+      new_clientptr_range->size = 0;
+
+      p_atomic_set(&real->u.real.cpu_ptr, clientptr_range->b.start);
+      p_atomic_set(&real->u.real.clientptr_range, clientptr_range);
+   }
+
+   zink_bo_unlock_mem(real);
+
+   *ptr = (uint8_t *)real->u.real.cpu_ptr + offset;
+   *range_size = 0;
+
+   return true;
+}
+
+/** called on bo destruction as well as release_all
+  * returns true if the bo isn't mapped to a client pointer range
+  * returns false is it still is */
+static bool
+zink_bo_unmap_clientptr_range(struct zink_screen *screen, struct zink_bo *bo, struct zink_clientptr_range **range)
+{
+   assert(bo->mem);
+
+   if (p_atomic_read(&bo->u.real.clientptr_range) == NULL) {
+      return true;
+   }
+
+   if (p_atomic_read(&bo->u.real.map_count) > 0) {
+      return false;
+   }
+
+   zink_bo_lock_mem(bo);
+
+   void *old_ptr = bo->u.real.cpu_ptr;
+   struct zink_clientptr_range *old_range = bo->u.real.clientptr_range;
+
+   /* check again in case of race with ourselves */
+   if (!old_range) {
+      zink_bo_unlock_mem(bo);
+      return true;
+   }
+
+   p_atomic_set(&bo->u.real.cpu_ptr, NULL);
+   p_atomic_set(&bo->u.real.clientptr_range, NULL);
+
+   if (p_atomic_read(&bo->u.real.map_count) > 0) {
+      p_atomic_set(&bo->u.real.cpu_ptr, old_ptr);
+      p_atomic_set(&bo->u.real.clientptr_range, old_range);
+      zink_bo_unlock_mem(bo);
+      return false;
+   }
+
+   if (unlikely(zink_debug & ZINK_DEBUG_MAP)) {
+      p_atomic_add(&screen->mapped_vram, -bo->base.size);
+      mesa_loge("UNMAP(%"PRIu64") TOTAL(%"PRIu64")", bo->base.size, screen->mapped_vram);
+   }
+
+   VkMemoryUnmapInfo mem_unmap_info = {
+      .sType = VK_STRUCTURE_TYPE_MEMORY_UNMAP_INFO,
+      .memory = bo->mem,
+      .flags = VK_MEMORY_UNMAP_RESERVE_BIT_EXT,
+   };
+
+   VKSCR(UnmapMemory2)(screen->dev, &mem_unmap_info);
+
+   /* VK_MEMORY_UNMAP_RESERVE_BIT_EXT sets page protection to PROT_NONE, so reset to PROT_READ|PROT_WRITE */
+#if !DETECT_OS_WINDOWS
+   mprotect(old_range->b.start, old_range->b.size, PROT_READ|PROT_WRITE);
+#else
+   UNREACHABLE("client ptr not supported on Windows");
+#endif
+
+   zink_bo_unlock_mem(bo);
+
+   *range = old_range;
+   return true;
+}
+
+static void
+zink_bo_destroy_clientptr(struct zink_screen *screen, struct zink_bo *bo)
+{
+   struct zink_clientptr_heap *clientptr_heap = bo->u.real.clientptr_heap;
+   struct zink_clientptr_range *range = NULL;
+
+   ASSERTED bool ret = zink_bo_unmap_clientptr_range(screen, bo, &range);
+   assert(ret && "ZINK: can't destroy a client-pointer bo still mapped.\n");
+
+   if (range) {
+      simple_mtx_lock(&clientptr_heap->free_ranges_lock);
+      list_addtail(&range->free_ranges_link, &clientptr_heap->free_ranges);
+      simple_mtx_unlock(&clientptr_heap->free_ranges_lock);
+   }
+
+   bo->u.real.clientptr_heap = NULL;
+
+   simple_mtx_lock(&clientptr_heap->bos_lock);
+   list_del(&bo->u.real.clientptr_heap_link);
+   simple_mtx_unlock(&clientptr_heap->bos_lock);
+}
+
+bool
+zink_bo_reclaim_clientptr(struct zink_screen *screen, struct zink_clientptr_heap *clientptr_heap,
+                          bool release_all, struct pipe_clientptr_range *range)
+{
+   struct zink_clientptr_range *free_range = NULL;
+
+   simple_mtx_lock(&clientptr_heap->free_ranges_lock);
+
+   if (!list_is_empty(&clientptr_heap->free_ranges)) {
+      free_range = list_first_entry(&clientptr_heap->free_ranges, struct zink_clientptr_range, free_ranges_link);
+
+      list_del(&free_range->free_ranges_link);
+
+      *range = free_range->b;
+      FREE(free_range);
+   }
+
+   simple_mtx_unlock(&clientptr_heap->free_ranges_lock);
+
+   if (free_range) return true;
+   if (!release_all) return false;
+
+   simple_mtx_lock(&clientptr_heap->bos_lock);
+
+   list_for_each_entry(struct zink_bo, mapped_bo, &clientptr_heap->bos, u.real.clientptr_heap_link) {
+      if (zink_bo_unmap_clientptr_range(screen, mapped_bo, &free_range) && free_range) {
+         *range = free_range->b;
+         FREE(free_range);
+         break;
+      }
+   }
+
+   simple_mtx_unlock(&clientptr_heap->bos_lock);
+
+   return !!free_range;
 }

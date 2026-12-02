@@ -8,15 +8,6 @@ glx@glx_arb_sync_control@waitformsc,Fail
 shaders@glsl-max-varyings >max_varying_components,Fail
 shaders@glsl-uniform-interstage-limits@subdivide 5,Fail
 shaders@glsl-uniform-interstage-limits@subdivide 5- statechanges,Fail
-shaders@point-vertex-id divisor,Fail
-shaders@point-vertex-id gl_instanceid,Fail
-shaders@point-vertex-id gl_instanceid divisor,Fail
-shaders@point-vertex-id gl_vertexid,Fail
-shaders@point-vertex-id gl_vertexid divisor,Fail
-shaders@point-vertex-id gl_vertexid gl_instanceid,Fail
-shaders@point-vertex-id gl_vertexid gl_instanceid divisor,Fail
-spec@!opengl 1.0@gl-1.0-edgeflag,Fail
-spec@!opengl 1.0@gl-1.0-edgeflag-quads,Fail
 spec@!opengl 1.0@rasterpos,Fail
 spec@!opengl 1.0@rasterpos@glsl_vs_gs_linked,Fail
 spec@!opengl 1.0@rasterpos@glsl_vs_tes_linked,Fail
@@ -234,8 +225,6 @@ spec@arb_occlusion_query@occlusion_query_meta_save,Fail
 spec@arb_point_parameters@arb_point_parameters-point-attenuation,Fail
 spec@arb_point_sprite@arb_point_sprite-checkerboard,Fail
 spec@arb_point_sprite@arb_point_sprite-mipmap,Fail
-spec@arb_program_interface_query@arb_program_interface_query-getprogramresourceindex,Fail
-spec@arb_program_interface_query@arb_program_interface_query-getprogramresourceindex@'vs_input2[1][0]' on GL_PROGRAM_INPUT,Fail
 spec@arb_sample_shading@arb_sample_shading-builtin-gl-sample-mask-mrt-alpha-to-coverage,Fail
 spec@arb_sample_shading@builtin-gl-sample-mask 0,Fail
 spec@arb_sample_shading@builtin-gl-sample-mask-simple 0,Fail
@@ -635,14 +624,11 @@ spec@arb_texture_view@rendering-layers-image@layers rendering of image2DArray,Fa
 spec@arb_texture_view@rendering-layers-image@layers rendering of imageCubeArray,Fail
 spec@arb_uniform_buffer_object@maxblocks,Fail
 spec@arb_viewport_array@render-depthrange,Fail
-spec@egl 1.4@eglterminate then unbind context,Fail
 spec@egl_ext_device_base@conformance,Fail
 spec@egl_ext_device_base@conformance@configless_tests,Fail
 spec@egl_ext_device_base@conformance@pbuffer_tests,Fail
 spec@egl_ext_device_base@conformance@surfaceless_tests,Fail
 spec@egl_khr_gl_image@egl_khr_gl_renderbuffer_image-clear-shared-image gl_depth_component24,Fail
-spec@egl_khr_surfaceless_context@viewport,Fail
-spec@egl_mesa_configless_context@basic,Fail
 spec@ext_clear_texture@ext_clear_texture-stencil,Fail
 spec@ext_framebuffer_blit@fbo-sys-sub-blit,Fail
 spec@ext_framebuffer_multisample@accuracy 2 stencil_resolve depthstencil,Fail
@@ -855,7 +841,6 @@ spec@glsl-1.50@execution@geometry@tri-strip-ordering-with-prim-restart gl_triang
 spec@glsl-1.50@execution@geometry@tri-strip-ordering-with-prim-restart gl_triangle_strip_adjacency other,Fail
 spec@glsl-1.50@execution@primitive-id-no-gs-quad-strip,Fail
 spec@glsl-1.50@execution@primitive-id-no-gs-quads,Fail
-spec@glsl-1.50@execution@variable-indexing@gs-output-array-vec4-index-wr,Fail
 spec@glsl-1.50@gs-max-output,Fail
 spec@glsl-1.50@gs-max-output-components,Fail
 spec@glsl-es-3.10@execution@cs-image-atomic-if-else,Fail
@@ -1045,23 +1030,14 @@ spec@arb_sample_shading@samplemask 4@0.500000 mask_in_one,Fail
 spec@arb_sample_shading@samplemask 4@1.000000 mask_in_one,Fail
 spec@arb_sample_shading@samplemask 4@noms mask_in_one,Fail
 spec@arb_sample_shading@samplemask 4@sample mask_in_one,Fail
-spec@arb_sample_shading@samplemask 6 all@0.125000 fix,Fail
-spec@arb_sample_shading@samplemask 6 all@0.125000 partition,Fail
-spec@arb_sample_shading@samplemask 6 all@0.250000 fix,Fail
-spec@arb_sample_shading@samplemask 6 all@0.250000 partition,Fail
-spec@arb_sample_shading@samplemask 6 all@0.500000 fix,Fail
-spec@arb_sample_shading@samplemask 6 all@0.500000 partition,Fail
-spec@arb_sample_shading@samplemask 6 all@1.000000 fix,Fail
-spec@arb_sample_shading@samplemask 6 all@1.000000 partition,Fail
-spec@arb_sample_shading@samplemask 6 all@noms fix,Fail
-spec@arb_sample_shading@samplemask 6 all@sample fix,Fail
-spec@arb_sample_shading@samplemask 6 all@sample partition,Fail
 spec@arb_sample_shading@samplemask 8 all@0.125000 mask_in_one,Fail
 spec@arb_sample_shading@samplemask 8 all@0.250000 mask_in_one,Fail
 spec@arb_sample_shading@samplemask 8 all@0.500000 mask_in_one,Fail
 spec@arb_sample_shading@samplemask 8 all@1.000000 mask_in_one,Fail
 spec@arb_sample_shading@samplemask 8 all@noms mask_in_one,Fail
 spec@arb_sample_shading@samplemask 8 all@sample mask_in_one,Fail
+spec@arb_tessellation_shader@execution@tcs-input@tcs-input-uvec4_2,Fail
+spec@arb_texture_buffer_range@ranges-2 compat,Fail
 spec@arb_texture_cube_map@copyteximage cube samples=2,Fail
 spec@arb_texture_cube_map@copyteximage cube samples=4,Fail
 spec@arb_texture_cube_map@copyteximage cube samples=6,Fail
@@ -1084,6 +1060,6 @@ spec@ext_texture_array@copyteximage 2d_array samples=4,Fail
 spec@ext_texture_array@copyteximage 2d_array samples=6,Fail
 spec@ext_texture_array@copyteximage 2d_array samples=8,Fail
 spec@ext_texture_integer@fbo-integer-attachments,Fail
-spec@glsl-1.30@execution@glsl-packed-back-color,Fail
+spec@ext_transform_feedback2@draw-auto offset,Fail
 spec@glsl-1.30@execution@glsl-packed-colors-clamping,Fail
 

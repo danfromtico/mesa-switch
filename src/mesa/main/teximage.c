@@ -1016,13 +1016,23 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
 {
    GLint maxSize;
 
+   /* From the OpenGL ES 2.0 spec, section 3.7.1 (Texture Image Specification):
+    * If level is greater than zero, and either width or height is not a power
+    * of two, the error INVALID_VALUE is generated.
+    */
+   const bool allow_npot =
+      _mesa_has_ARB_texture_non_power_of_two(ctx) ||
+      _mesa_has_OES_texture_npot(ctx) ||
+      (_mesa_is_desktop_gl(ctx) && ctx->Version >= 20) ||
+      (_mesa_is_gles2(ctx) && level == 0);
+
    switch (target) {
    case GL_TEXTURE_1D:
    case GL_PROXY_TEXTURE_1D:
       maxSize = ctx->Const.MaxTextureSize >> level;
       if (width < 2 * border || width > 2 * border + maxSize)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
       }
@@ -1037,7 +1047,7 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
          return GL_FALSE;
       if (height < 2 * border || height > 2 * border + maxSize)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
          if (height > 0 && !util_is_power_of_two_nonzero(height - 2 * border))
@@ -1055,7 +1065,7 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
          return GL_FALSE;
       if (depth < 2 * border || depth > 2 * border + maxSize)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
          if (height > 0 && !util_is_power_of_two_nonzero(height - 2 * border))
@@ -1092,7 +1102,7 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
          return GL_FALSE;
       if (height < 2 * border || height > 2 * border + maxSize)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
          if (height > 0 && !util_is_power_of_two_nonzero(height - 2 * border))
@@ -1107,7 +1117,7 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
          return GL_FALSE;
       if (height < 0 || height > ctx->Const.MaxArrayTextureLayers)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
       }
@@ -1124,7 +1134,7 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
          return GL_FALSE;
       if (depth < 0 || depth > ctx->Const.MaxArrayTextureLayers)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
          if (height > 0 && !util_is_power_of_two_nonzero(height - 2 * border))
@@ -1145,7 +1155,7 @@ _mesa_legal_texture_dimensions(struct gl_context *ctx, GLenum target,
          return GL_FALSE;
       if (level >= ctx->Const.MaxCubeTextureLevels)
          return GL_FALSE;
-      if (!ctx->Extensions.ARB_texture_non_power_of_two) {
+      if (!allow_npot) {
          if (width > 0 && !util_is_power_of_two_nonzero(width - 2 * border))
             return GL_FALSE;
          if (height > 0 && !util_is_power_of_two_nonzero(height - 2 * border))
@@ -1986,6 +1996,16 @@ texture_error_check( struct gl_context *ctx,
       return GL_TRUE;
    }
 
+   /* GL_EXT_YUV_target: TEXTURE_EXTERNAL_OES with YUV format can only be
+    * specified via EGLImageTargetTexture2DOES, not via TexImage*
+    */
+   if (target == GL_TEXTURE_EXTERNAL_OES) {
+      _mesa_error(ctx, GL_INVALID_OPERATION,
+                  "glTexImage%dD(TEXTURE_EXTERNAL_OES can only be specified "
+                  "via EGLImageTargetTexture2DOES)", dimensions);
+      return GL_TRUE;
+   }
+
    /* additional checks for ycbcr textures */
    if (internalFormat == GL_YCBCR_MESA) {
       assert(ctx->Extensions.MESA_ycbcr_texture);
@@ -2026,7 +2046,6 @@ texture_error_check( struct gl_context *ctx,
 
    /* additional checks for compressed textures */
    if (_mesa_is_compressed_format(ctx, internalFormat)) {
-      GLenum err;
       if (!_mesa_target_can_be_compressed(ctx, target, internalFormat, &err)) {
          _mesa_error(ctx, err,
                      "glTexImage%dD(target can't be compressed)", dimensions);
@@ -2267,6 +2286,13 @@ texsubimage_error_check(struct gl_context *ctx, GLuint dimensions,
       return GL_TRUE;
    }
 
+    /* GL_EXT_YUV_target: Cannot update YUV textures with TexSubImage */
+   if (util_format_is_yuv(texImage->TexFormat)) {
+      _mesa_error(ctx, GL_INVALID_OPERATION,
+                  "%s(cannot update YUV texture)", callerName);
+      return GL_TRUE;
+   }
+
    err = _mesa_error_check_format_and_type(ctx, format, type);
    if (err != GL_NO_ERROR) {
       _mesa_error(ctx, err,
@@ -2362,6 +2388,14 @@ copytexture_error_check( struct gl_context *ctx, GLuint dimensions,
    GLint rb_base_format;
    struct gl_renderbuffer *rb;
    GLenum rb_internal_format;
+
+   /* GL_EXT_YUV_target: CopyTexImage not allowed for TEXTURE_EXTERNAL_OES */
+   if (target == GL_TEXTURE_EXTERNAL_OES) {
+      _mesa_error(ctx, GL_INVALID_ENUM,
+                  "glCopyTexImage%dD(target=GL_TEXTURE_EXTERNAL_OES not allowed)",
+                  dimensions);
+      return GL_TRUE;
+   }
 
    /* level check */
    if (level < 0 || level >= _mesa_max_texture_levels(ctx, target)) {
@@ -2477,6 +2511,13 @@ copytexture_error_check( struct gl_context *ctx, GLuint dimensions,
    if (rb == NULL) {
       _mesa_error(ctx, GL_INVALID_OPERATION,
                   "glCopyTexImage%dD(read buffer)", dimensions);
+      return GL_TRUE;
+   }
+
+   /* GL_EXT_YUV_target: Cannot copy from a YUV renderable surface */
+   if (util_format_is_yuv(rb->Format)) {
+      _mesa_error(ctx, GL_INVALID_OPERATION,
+                  "glCopyTexImage%dD(cannot copy from YUV source)", dimensions);
       return GL_TRUE;
    }
 
@@ -2714,6 +2755,13 @@ copytexsubimage_error_check(struct gl_context *ctx, GLuint dimensions,
       /* destination image does not exist */
       _mesa_error(ctx, GL_INVALID_OPERATION,
                   "%s(invalid texture level %d)", caller, level);
+      return GL_TRUE;
+   }
+
+   /* GL_EXT_YUV_target: Cannot copy to YUV textures */
+   if (util_format_is_yuv(texImage->TexFormat)) {
+      _mesa_error(ctx, GL_INVALID_OPERATION,
+                  "%s(cannot copy to YUV texture)", caller);
       return GL_TRUE;
    }
 

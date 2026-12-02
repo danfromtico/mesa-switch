@@ -5,8 +5,8 @@
 
 #include "vn_common.h"
 
-#include "venus-protocol/vn_protocol_driver_host_copy.h"
 #include "vk_format.h"
+#include "vn_protocol_driver_host_copy.h"
 
 #include "vn_device.h"
 
@@ -116,7 +116,8 @@ vn_get_copy_size(VkImage img_handle,
 {
    VK_FROM_HANDLE(vk_image, img_vk, img_handle);
 
-   VkFormat format = img_vk->format;
+   VkFormat format = vk_format_get_plane_aspect_format(
+      img_vk->format, subres_layers->aspectMask);
 
    /* Per spec: Table 30. Depth/Stencil Aspect Copy Table */
    const bool copy_depth =

@@ -179,13 +179,16 @@ cmd_buffer_render_pass_emit_load(struct v3dv_cmd_buffer *cmd_buffer,
       load.input_image_format = iview->format->planes[0].rt_type;
 
       /* If we create an image view with only the stencil format, we
-       * re-interpret the format as RGBA8_UINT, as it is want we want in
+       * re-interpret the format as RGBA8_UINT, as it is what we want in
        * general (see CreateImageView).
        *
-       * However, when we are loading/storing tiles from the ZSTENCIL tile
-       * buffer, we need to use the underlying DS format.
+       * However, when we are loading/storing tiles from the depth/stencil
+       * tile buffers, we need to use the underlying DS format. The aspect
+       * mask of a depth/stencil attachment view must be ignored, so a
+       * stencil-only view of a combined depth/stencil image can also be used
+       * here as the depth attachment.
        */
-      if (buffer == ZSTENCIL &&
+      if ((buffer == Z || buffer == STENCIL || buffer == ZSTENCIL) &&
           iview->format->planes[0].rt_type == V3D_OUTPUT_IMAGE_FORMAT_RGBA8UI) {
          assert(image->format->planes[image_plane].rt_type == V3D_OUTPUT_IMAGE_FORMAT_D24S8);
          load.input_image_format = image->format->planes[image_plane].rt_type;
@@ -381,13 +384,16 @@ cmd_buffer_render_pass_emit_store(struct v3dv_cmd_buffer *cmd_buffer,
       store.output_image_format = iview->format->planes[0].rt_type;
 
       /* If we create an image view with only the stencil format, we
-       * re-interpret the format as RGBA8_UINT, as it is want we want in
+       * re-interpret the format as RGBA8_UINT, as it is what we want in
        * general (see CreateImageView).
        *
-       * However, when we are loading/storing tiles from the ZSTENCIL tile
-       * buffer, we need to use the underlying DS format.
+       * However, when we are loading/storing tiles from the depth/stencil
+       * tile buffers, we need to use the underlying DS format. The aspect
+       * mask of a depth/stencil attachment view must be ignored, so a
+       * stencil-only view of a combined depth/stencil image can also be used
+       * here as the depth attachment.
        */
-      if (buffer == ZSTENCIL &&
+      if ((buffer == Z || buffer == STENCIL || buffer == ZSTENCIL) &&
           iview->format->planes[0].rt_type == V3D_OUTPUT_IMAGE_FORMAT_RGBA8UI) {
          assert(image->format->planes[image_plane].rt_type == V3D_OUTPUT_IMAGE_FORMAT_D24S8);
          store.output_image_format = image->format->planes[image_plane].rt_type;
@@ -995,7 +1001,15 @@ v3dX(cmd_buffer_emit_render_pass_rcl)(struct v3dv_cmd_buffer *cmd_buffer)
           */
          assert(iview->plane_count == 1);
          assert(iview->format->plane_count == 1);
-         config.internal_depth_type = iview->planes[0].internal_type;
+
+         /* The aspect mask of a depth/stencil attachment view must be
+          * ignored, so this can be a stencil-only view of a D24S8 image,
+          * which we re-interpret as RGBA8UI (see CreateImageView) and so has
+          * a color internal type. Use the view's depth/stencil format
+          * instead.
+          */
+         config.internal_depth_type =
+            v3dX(get_internal_depth_type)(iview->vk.format);
 
          set_rcl_early_z_config(job,
                                 &config.early_z_disable,
@@ -1831,7 +1845,6 @@ v3dX(cmd_buffer_emit_varyings_state)(struct v3dv_cmd_buffer *cmd_buffer)
    }
 }
 
-#if V3D_VERSION == 42
 /* Updates cmd_buffer, and their job, early z state tracking. Returns false if
  * EZ must be disabled for the current draw call.
  */
@@ -1898,6 +1911,19 @@ cmd_buffer_update_ez_state(struct v3dv_cmd_buffer *cmd_buffer,
          return false;
       }
 
+#if V3D_VERSION == 42
+      /* Using early-Z in a render pass split in a suspend/resume chain can
+       * violate the early-Z constraints on V3D 4.2, so disable it for the
+       * whole chain.
+       */
+      if (state->suspending || state->resuming) {
+         perf_debug("Suspending or resuming a render pass disables early-Z tests.\n");
+         job->first_ez_state = V3D_EZ_DISABLED;
+         job->ez_state = V3D_EZ_DISABLED;
+         return false;
+      }
+#endif
+
       /* GFXH-1918: the early-z buffer may load incorrect depth values if the
        * frame has odd width or height, or if the buffer is 16-bit and
        * multisampled.
@@ -1954,7 +1980,7 @@ cmd_buffer_update_ez_state(struct v3dv_cmd_buffer *cmd_buffer,
     * cmd_buffer state if some stencil/depth flags were dynamic.
     */
    bool disable_ez = false;
-   bool incompatible_test = false;
+   UNUSED bool incompatible_test = false;
    switch (cmd_buffer->state.ez_state) {
    case V3D_EZ_UNDECIDED:
       /* If the pipeline didn't pick a direction but didn't disable, then go
@@ -1991,17 +2017,18 @@ cmd_buffer_update_ez_state(struct v3dv_cmd_buffer *cmd_buffer,
     * and the cmd buffer writes depth then we need to disable EZ for the rest
     * of the frame.
     */
+#if V3D_VERSION == 42
    if (incompatible_test && cmd_buffer->state.z_updates_enable) {
       assert(disable_ez);
       job->ez_state = V3D_EZ_DISABLED;
    }
+#endif
 
    if (!disable_ez)
       job->has_ez_draws = true;
 
    return !disable_ez;
 }
-#endif
 
 void
 v3dX(cmd_buffer_emit_configuration_bits)(struct v3dv_cmd_buffer *cmd_buffer)
@@ -2035,8 +2062,9 @@ v3dX(cmd_buffer_emit_configuration_bits)(struct v3dv_cmd_buffer *cmd_buffer)
       config.stencil_enable = dyn->ds.stencil.test_enable && has_stencil;
 
       cmd_buffer->state.z_updates_enable = config.z_updates_enable;
+
+      UNUSED bool enable_ez = cmd_buffer_update_ez_state(cmd_buffer, pipeline);
 #if V3D_VERSION == 42
-      bool enable_ez = cmd_buffer_update_ez_state(cmd_buffer, pipeline);
       config.early_z_enable = enable_ez;
       config.early_z_updates_enable = config.early_z_enable &&
          cmd_buffer->state.z_updates_enable;

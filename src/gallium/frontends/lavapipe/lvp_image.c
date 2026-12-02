@@ -22,6 +22,7 @@
  */
 
 #include "lvp_private.h"
+#include "lp_texture_handle.h"
 #include "util/format/u_format.h"
 #include "util/u_inlines.h"
 #include "util/u_surface.h"
@@ -281,14 +282,14 @@ static inline char conv_depth_swiz(char swiz) {
    }
 }
 
-static struct pipe_sampler_view *
-lvp_create_samplerview(struct pipe_context *pctx, struct lvp_image_view *iv, VkFormat plane_format, unsigned image_plane)
+static struct pipe_sampler_view
+lvp_create_samplerview(struct lvp_image_view *iv, VkFormat plane_format, unsigned image_plane)
 {
+   struct pipe_sampler_view templ = {0};
    if (!iv)
-      return NULL;
+      return templ;
 
    const struct lvp_image *image = (struct lvp_image *)iv->vk.image;
-   struct pipe_sampler_view templ;
    enum pipe_format pformat;
    if (iv->vk.aspects == VK_IMAGE_ASPECT_DEPTH_BIT)
       pformat = lvp_vk_format_to_pipe_format(plane_format);
@@ -331,7 +332,9 @@ lvp_create_samplerview(struct pipe_context *pctx, struct lvp_image_view *iv, VkF
       templ.swizzle_a = conv_depth_swiz(templ.swizzle_a);
    }
 
-   return pctx->create_sampler_view(pctx, image->planes[image_plane].bo, &templ);
+   pipe_resource_reference(&templ.texture, image->planes[image_plane].bo);
+
+   return templ;
 }
 
 static struct pipe_image_view
@@ -422,8 +425,6 @@ lvp_CreateImageView(VkDevice _device,
       }
    }
 
-   simple_mtx_lock(&device->queue.lock);
-
    for (unsigned view_plane = 0; view_plane < view->plane_count; view_plane++) {
       const uint8_t image_plane = view->planes[view_plane].image_plane;
       const struct vk_format_ycbcr_info *ycbcr_info =
@@ -434,16 +435,14 @@ lvp_CreateImageView(VkDevice _device,
 
       if (image->planes[image_plane].bo->bind & PIPE_BIND_SHADER_IMAGE) {
          view->planes[view_plane].iv = lvp_create_imageview(view, plane_format, image_plane);
-         view->planes[view_plane].image_handle = (void *)(uintptr_t)device->queue.ctx->create_image_handle(device->queue.ctx, &view->planes[view_plane].iv);
+         view->planes[view_plane].image_handle = llvmpipe_create_image_handle(device->drv_pscreen, &view->planes[view_plane].iv);
       }
 
       if (image->planes[image_plane].bo->bind & PIPE_BIND_SAMPLER_VIEW) {
-         view->planes[view_plane].sv = lvp_create_samplerview(device->queue.ctx, view, plane_format, image_plane);
-         view->planes[view_plane].texture_handle = (void *)(uintptr_t)device->queue.ctx->create_texture_handle(device->queue.ctx, view->planes[view_plane].sv, NULL);
+         view->planes[view_plane].sv = lvp_create_samplerview(view, plane_format, image_plane);
+         view->planes[view_plane].texture_handle = llvmpipe_create_texture_handle(device->drv_pscreen, &view->planes[view_plane].sv, NULL);
       }
    }
-
-   simple_mtx_unlock(&device->queue.lock);
 
    *pView = lvp_image_view_to_handle(view);
 
@@ -460,15 +459,12 @@ lvp_DestroyImageView(VkDevice _device, VkImageView _iview,
    if (!_iview)
      return;
 
-   simple_mtx_lock(&device->queue.lock);
-
    for (uint8_t plane = 0; plane < iview->plane_count; plane++) {
-      device->queue.ctx->delete_image_handle(device->queue.ctx, (uint64_t)(uintptr_t)iview->planes[plane].image_handle);
+      llvmpipe_delete_image_handle(device->drv_pscreen, iview->planes[plane].image_handle);
 
-      pipe_sampler_view_reference(&iview->planes[plane].sv, NULL);
-      device->queue.ctx->delete_texture_handle(device->queue.ctx, (uint64_t)(uintptr_t)iview->planes[plane].texture_handle);
+      pipe_resource_reference(&iview->planes[plane].sv.texture, NULL);
+      llvmpipe_delete_texture_handle(device->drv_pscreen, iview->planes[plane].texture_handle);
    }
-   simple_mtx_unlock(&device->queue.lock);
 
    vk_image_view_destroy(&device->vk, pAllocator, &iview->vk);
 }
@@ -605,7 +601,7 @@ VKAPI_ATTR VkResult VKAPI_CALL lvp_CreateBuffer(
       }
 
       if (pCreateInfo->flags & VK_BUFFER_CREATE_SPARSE_BINDING_BIT) {
-         buffer->map = device->queue.ctx->buffer_map(device->queue.ctx, buffer->bo, 0,
+         buffer->map = device->queue[0].ctx->buffer_map(device->queue[0].ctx, buffer->bo, 0,
                                                      PIPE_MAP_READ | PIPE_MAP_WRITE | PIPE_MAP_PERSISTENT,
                                                      &(struct pipe_box){ 0 }, &buffer->transfer);
 
@@ -636,7 +632,7 @@ VKAPI_ATTR void VKAPI_CALL lvp_DestroyBuffer(
       simple_mtx_unlock(&device->bda_lock);
 
       if (buffer->bo->flags & PIPE_RESOURCE_FLAG_SPARSE)
-         device->queue.ctx->buffer_unmap(device->queue.ctx, buffer->transfer);
+         device->queue[0].ctx->buffer_unmap(device->queue[0].ctx, buffer->transfer);
    }
    pipe_resource_reference(&buffer->bo, NULL);
    vk_buffer_destroy(&device->vk, pAllocator, &buffer->vk);
@@ -669,15 +665,14 @@ VKAPI_ATTR uint64_t VKAPI_CALL lvp_GetDeviceMemoryOpaqueCaptureAddress(
    return 0;
 }
 
-static struct pipe_sampler_view *
-lvp_create_samplerview_buffer(struct pipe_context *pctx, struct lvp_buffer_view *bv)
+static struct pipe_sampler_view
+lvp_create_samplerview_buffer(struct lvp_buffer_view *bv)
 {
+   struct pipe_sampler_view templ = {0};
    if (!bv)
-      return NULL;
+      return templ;
 
    struct pipe_resource *bo = ((struct lvp_buffer *)bv->vk.buffer)->bo;
-   struct pipe_sampler_view templ;
-   memset(&templ, 0, sizeof(templ));
    templ.target = PIPE_BUFFER;
    templ.swizzle_r = PIPE_SWIZZLE_X;
    templ.swizzle_g = PIPE_SWIZZLE_Y;
@@ -686,9 +681,9 @@ lvp_create_samplerview_buffer(struct pipe_context *pctx, struct lvp_buffer_view 
    templ.format = bv->pformat;
    templ.u.buf.offset = bv->vk.offset;
    templ.u.buf.size = bv->vk.range;
-   templ.texture = bo;
-   templ.context = pctx;
-   return pctx->create_sampler_view(pctx, bo, &templ);
+   pipe_resource_reference(&templ.texture, bo);
+
+   return templ;
 }
 
 static struct pipe_image_view
@@ -723,19 +718,15 @@ lvp_CreateBufferView(VkDevice _device,
 
    view->pformat = lvp_vk_format_to_pipe_format(pCreateInfo->format);
 
-   simple_mtx_lock(&device->queue.lock);
-
    if (buffer->bo->bind & PIPE_BIND_SAMPLER_VIEW) {
-      view->sv = lvp_create_samplerview_buffer(device->queue.ctx, view);
-      view->texture_handle = (void *)(uintptr_t)device->queue.ctx->create_texture_handle(device->queue.ctx, view->sv, NULL);
+      view->sv = lvp_create_samplerview_buffer(view);
+      view->texture_handle = llvmpipe_create_texture_handle(device->drv_pscreen, &view->sv, NULL);
    }
 
    if (buffer->bo->bind & PIPE_BIND_SHADER_IMAGE) {
       view->iv = lvp_create_imageview_buffer(view);
-      view->image_handle = (void *)(uintptr_t)device->queue.ctx->create_image_handle(device->queue.ctx, &view->iv);
+      view->image_handle = llvmpipe_create_image_handle(device->drv_pscreen, &view->iv);
    }
-
-   simple_mtx_unlock(&device->queue.lock);
 
    *pView = lvp_buffer_view_to_handle(view);
 
@@ -752,14 +743,10 @@ lvp_DestroyBufferView(VkDevice _device, VkBufferView bufferView,
    if (!bufferView)
      return;
 
-   simple_mtx_lock(&device->queue.lock);
+   pipe_resource_reference(&view->sv.texture, NULL);
+   llvmpipe_delete_texture_handle(device->drv_pscreen, view->texture_handle);
 
-   pipe_sampler_view_reference(&view->sv, NULL);
-   device->queue.ctx->delete_texture_handle(device->queue.ctx, (uint64_t)(uintptr_t)view->texture_handle);
-
-   device->queue.ctx->delete_image_handle(device->queue.ctx, (uint64_t)(uintptr_t)view->image_handle);
-
-   simple_mtx_unlock(&device->queue.lock);
+   llvmpipe_delete_image_handle(device->drv_pscreen, view->image_handle);
 
    vk_buffer_view_destroy(&device->vk, pAllocator, &view->vk);
 }
@@ -803,7 +790,7 @@ lvp_CopyMemoryToImageEXT(VkDevice _device, const VkCopyMemoryToImageInfoEXT *pCo
       if (vk_format_is_depth_or_stencil(image->vk.format) && image->vk.aspects != aspects) {
          struct pipe_transfer *xfer;
          const uint8_t *src_data = copy->pHostPointer;
-         uint8_t *dst_data = device->queue.ctx->texture_map(device->queue.ctx,
+         uint8_t *dst_data = device->queue[0].ctx->texture_map(device->queue[0].ctx,
                                                       image->planes[plane].bo,
                                                       copy->imageSubresource.mipLevel,
                                                       0,
@@ -821,9 +808,9 @@ lvp_CopyMemoryToImageEXT(VkDevice _device, const VkCopyMemoryToImageInfoEXT *pCo
                         copy->imageExtent.height,
                         box.depth,
                         src_data, src_format, buffer_layout.row_stride_B, buffer_layout.image_stride_B, 0, 0, 0);
-         pipe_texture_unmap(device->queue.ctx, xfer);
+         pipe_texture_unmap(device->queue[0].ctx, xfer);
       } else {
-         device->queue.ctx->texture_subdata(device->queue.ctx, image->planes[plane].bo, copy->imageSubresource.mipLevel, 0,
+         device->queue[0].ctx->texture_subdata(device->queue[0].ctx, image->planes[plane].bo, copy->imageSubresource.mipLevel, 0,
                                           &box, copy->pHostPointer, stride, layer_stride);
       }
    }
@@ -867,7 +854,7 @@ lvp_CopyImageToMemoryEXT(VkDevice _device, const VkCopyImageToMemoryInfoEXT *pCo
          break;
       }
       struct pipe_transfer *xfer;
-      uint8_t *data = device->queue.ctx->texture_map(device->queue.ctx, image->planes[plane].bo, copy->imageSubresource.mipLevel,
+      uint8_t *data = device->queue[0].ctx->texture_map(device->queue[0].ctx, image->planes[plane].bo, copy->imageSubresource.mipLevel,
                                                      PIPE_MAP_READ | PIPE_MAP_UNSYNCHRONIZED | PIPE_MAP_THREAD_SAFE, &box, &xfer);
       if (!data)
          return VK_ERROR_MEMORY_MAP_FAILED;
@@ -877,7 +864,7 @@ lvp_CopyImageToMemoryEXT(VkDevice _device, const VkCopyImageToMemoryInfoEXT *pCo
       util_copy_box(copy->pHostPointer, image->planes[plane].bo->format, stride, layer_stride,
                     /* offsets are all zero because texture_map handles the offset */
                     0, 0, 0, box.width, box.height, box.depth, data, xfer->stride, xfer->layer_stride, 0, 0, 0);
-      pipe_texture_unmap(device->queue.ctx, xfer);
+      pipe_texture_unmap(device->queue[0].ctx, xfer);
    }
    return VK_SUCCESS;
 }
@@ -913,7 +900,7 @@ lvp_CopyImageToImageEXT(VkDevice _device, const VkCopyImageToImageInfoEXT *pCopy
       unsigned dstz = dst_image->planes[dst_plane].bo->target == PIPE_TEXTURE_3D ?
                       pCopyImageToImageInfo->pRegions[i].dstOffset.z :
                       pCopyImageToImageInfo->pRegions[i].dstSubresource.baseArrayLayer;
-      device->queue.ctx->resource_copy_region(device->queue.ctx, dst_image->planes[dst_plane].bo,
+      device->queue[0].ctx->resource_copy_region(device->queue[0].ctx, dst_image->planes[dst_plane].bo,
                                               pCopyImageToImageInfo->pRegions[i].dstSubresource.mipLevel,
                                               pCopyImageToImageInfo->pRegions[i].dstOffset.x,
                                               pCopyImageToImageInfo->pRegions[i].dstOffset.y,

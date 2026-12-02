@@ -153,25 +153,47 @@ struct ac_compiler_info {
    /* Whether 3D textures, cubemap textures, border colors, and mipmapping are supported. (CDNA) */
    uint32_t has_3d_cube_border_color_mipmap : 1;
 
-   /* conformant_trunc_coord is equal to TA_CNTL2.TRUNCATE_COORD_MODE, which exists since gfx11.
+   /* conformant_trunc_coord is equal to TA_CNTL2.TRUNCATE_COORD_MODE, which exists since gfx11,
+    * but this privileged config register field may be initialized to 0 by the HW/FW, leading to
+    * non-conformant behavior in some cases.
     *
-    * If TA_CNTL2.TRUNCATE_COORD_MODE == 0, coordinate truncation is the same as gfx10 and older.
+    * If TA_CNTL2.TRUNCATE_COORD_MODE == 0, coordinate truncation is the same as gfx10 and older,
+    * where TRUNC_COORD == 0 is fully conformant with D3D10+ (also referred to as the legacy D3D12
+    * behavior), but it's impossible to make nearest filtering fully conformant with D3D9/GL/Vulkan.
+    * Partial conformance is possible by setting TRUNC_COORD == 1 in the sample descriptor if both
+    * the min or mag filters are nearest. If only one of them is nearest, we can't set TRUNC_COORD
+    * because it would also affect the linear filter, which would be incorrect. TRUNC_COORD also has
+    * to be cleared to 0 for nir_texop_tg4 in the shader in this mode, and the layer coordinate must
+    * be rounded using ALU in the shader regardless of TRUNC_COORD because the HW truncates it too.
     *
-    * If TA_CNTL2.TRUNCATE_COORD_MODE == 1, coordinate truncation is adjusted to be D3D9/GL/Vulkan
-    * conformant if you also set TRUNC_COORD. Coordinate truncation uses D3D10+ behaviour if
-    * TRUNC_COORD is unset.
+    * If TA_CNTL2.TRUNCATE_COORD_MODE == 1, all of the issues above are fixed. TRUNC_COORD == 0 is
+    * the same, and TRUNC_COORD == 1 makes coordinate truncation D3D9/GL/Vulkan-conformant regardless
+    * of other sampler states because first the HW selects the filter (from either the min or mag
+    * filter) and then truncation is applied only if the selected filter is nearest. Additionally,
+    * nir_texop_tg4 no longer has to clear the TRUNC_COORD bit, and the shader no longer has to round
+    * the layer coordinate using ALU.
     *
-    * Behavior if TA_CNTL2.TRUNCATE_COORD_MODE == 1:
+    * Behavior if TA_CNTL2.TRUNCATE_COORD_MODE == 1 (always conformant, set TRUNC_COORD = is_d3d9_gl_vk):
     *    truncate_coord_xy = TRUNC_COORD && (xy_filter == Point && !gather);
     *    truncate_coord_z = TRUNC_COORD && (z_filter == Point);
     *    truncate_coord_layer = false;
     *
-    * Behavior if TA_CNTL2.TRUNCATE_COORD_MODE == 0:
+    * Behavior if TA_CNTL2.TRUNCATE_COORD_MODE == 0 (only correct for DX10+ if TRUNC_COORD == 0):
     *    truncate_coord_xy = TRUNC_COORD;
     *    truncate_coord_z = TRUNC_COORD;
-    *    truncate_coord_layer = TRUNC_COORD;
+    *    truncate_coord_layer = true;
     *
     * AnisoPoint is treated as Point.
+    *
+    * Newer versions of D3D12 were changed to require the D3D9/GL/Vulkan behavior, whose support is
+    * indicated by the feature option PointSamplingAddressesNeverRoundUp == true in D3D12. See:
+    * https://microsoft.github.io/DirectX-Specs/d3d/VulkanOn12.html#changing-the-spec-for-point-sampling-address-computations
+    * Note that this new D3D12 requirement cannot be satisfied by all gfx6-10.3 chips and any newer
+    * chips where TRUNCATE_COORD_MODE is initialized to 0.
+    *
+    * If TA_CNTL2.TRUNCATE_COORD_MODE == 0, it can be set to 1 on gfx11+ using UMR or in the kernel
+    * driver at boot to enable the conformant behavior, but it's unclear whether either setting
+    * persists across power gating. If not, the FW must reset it after power gating.
     */
    uint32_t conformant_trunc_coord : 1;
 
@@ -182,6 +204,8 @@ struct ac_compiler_info {
 
    /* Some GFX6 GPUs have a bug where it only looks at the x writemask component. */
    uint32_t has_gfx6_mrt_export_bug : 1;
+   /* GFX6 needs single-wave TCS workgroups when load balance per watt is enabled. */
+   uint32_t has_lbpw_tcs_wg_bug : 1;
    /* Pre-GFX9: A bug where the alpha component of 10_10_10_2 formats is always unsigned.*/
    uint32_t has_vtx_format_alpha_adjust_bug : 1;
    /* GFX6-7: SMEM accesses memory even when it's out of bounds */
@@ -301,7 +325,9 @@ struct radeon_info {
                              * the LLVM version doesn't work with multiparts shaders.
                              */
    bool has_smem_partial_oob_access_bug;
+   bool has_streamout_vgt_hang_bug;
    bool has_out_of_order_uncached_l2;
+   bool has_cp_dma_unaligned_copy_perf_issue;
 
    /* Display features. */
    /* There are 2 display DCC codepaths, because display expects unaligned DCC. */
@@ -309,7 +335,6 @@ struct radeon_info {
    bool use_display_dcc_unaligned;
    /* Allocate both aligned and unaligned DCC and use the retile blit. */
    bool use_display_dcc_with_retile_blit;
-   bool gfx12_supports_display_dcc;
    bool gfx12_supports_dcc_write_compress_disable;
 
    /* Memory info. */
@@ -384,10 +409,8 @@ struct radeon_info {
    bool has_sparse_image_standard_3d;
    /* Mip levels do not need to be aligned to the sparse block size */
    bool has_sparse_unaligned_mip_size;
-   bool has_gpuvm_fault_query;
    /* Whether SR-IOV is enabled or amdgpu.mcbp=1 was set on the kernel command line. */
    bool has_kernelq_reg_shadowing;
-   bool has_default_zerovram_support;
    bool has_tmz_support;
    bool has_trap_handler_support;
    bool kernel_has_modifiers;
@@ -466,11 +489,6 @@ struct radeon_info {
    } fw_based_mcbp;
 };
 
-enum ac_query_gpu_info_result {
-   AC_QUERY_GPU_INFO_SUCCESS,
-   AC_QUERY_GPU_INFO_FAIL,
-   AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW,
-};
 
 /* If compiler_compat_mode is true, then ac_compiler_info must be identical between:
  * - CHIP_VANGOGH and CHIP_REMBRANDT
@@ -479,9 +497,9 @@ enum ac_query_gpu_info_result {
  *
  * conformant_trunc_coord is an exception, and might differ.
  */
-enum ac_query_gpu_info_result ac_query_gpu_info(int fd, void *dev_p, struct radeon_info *info,
-                                                bool require_pci_bus_info,
-                                                bool compiler_compat_mode);
+bool ac_query_gpu_info(int fd, void *dev_p, struct radeon_info *info,
+                       bool require_pci_bus_info,
+                       bool compiler_compat_mode);
 void ac_fill_compiler_info(struct radeon_info *info,
                            const struct drm_amdgpu_info_device *device_info, bool compat_mode);
 void ac_fill_tiling_info(struct radeon_info *info, const struct amdgpu_gpu_info *amdinfo);

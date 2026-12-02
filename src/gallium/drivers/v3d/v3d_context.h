@@ -117,8 +117,8 @@ enum v3d_sampler_state_variant {
         V3D_SAMPLER_STATE_F16_BGRA_UNORM,
         V3D_SAMPLER_STATE_F16_BGRA_SNORM,
         V3D_SAMPLER_STATE_F16_A,
-        V3D_SAMPLER_STATE_F16_A_SNORM,
         V3D_SAMPLER_STATE_F16_A_UNORM,
+        V3D_SAMPLER_STATE_F16_A_SNORM,
         V3D_SAMPLER_STATE_F16_LA,
         V3D_SAMPLER_STATE_F16_LA_UNORM,
         V3D_SAMPLER_STATE_F16_LA_SNORM,
@@ -606,7 +606,7 @@ struct v3d_context {
 
         struct v3d_compiler_state *compiler_state;
 
-        uint8_t prim_mode;
+        enum mesa_prim prim_mode;
 
         /** Maximum index buffer valid for the current shader_rec. */
         uint32_t max_index;
@@ -713,6 +713,7 @@ struct v3d_context {
         struct v3d_vertexbuf_stateobj vertexbuf;
         struct v3d_streamout_stateobj streamout;
         struct v3d_bo *current_oq;
+        uint32_t current_oq_offset;
         struct pipe_resource *prim_counts;
         uint32_t prim_counts_offset;
         struct v3d_perfmon_state *active_perfmon;
@@ -815,6 +816,9 @@ v3d_transform_feedback_enabled(struct v3d_context *v3d)
 }
 
 void v3d_set_shader_uniform_dirty_flags(struct v3d_compiled_shader *shader);
+void v3d_upload_shader_code(struct v3d_context *v3d,
+                            struct v3d_compiled_shader *shader,
+                            const uint64_t *qpu_insts, uint32_t qpu_size);
 struct v3d_cl_reloc v3d_write_uniforms(struct v3d_context *v3d,
                                        struct v3d_job *job,
                                        struct v3d_compiled_shader *shader,
@@ -843,7 +847,7 @@ void v3d_flush_jobs_reading_resource(struct v3d_context *v3d,
                                      struct pipe_resource *prsc,
                                      enum v3d_flush_cond flush_cond,
                                      bool is_compute_pipeline);
-void v3d_update_compiled_shaders(struct v3d_context *v3d, uint8_t prim_mode);
+void v3d_update_compiled_shaders(struct v3d_context *v3d, enum mesa_prim prim_mode);
 void v3d_update_compiled_cs(struct v3d_context *v3d);
 
 bool v3d_rt_format_is_emulated(enum pipe_format f);
@@ -860,6 +864,8 @@ const uint8_t *v3d_get_format_swizzle(const struct v3d_device_info *devinfo,
                                       enum pipe_format f);
 bool v3d_format_supports_tlb_resolve_and_blend(const struct v3d_device_info *devinfo,
                                                enum pipe_format f);
+bool v3d_format_supports_filtering(const struct v3d_device_info *devinfo,
+                                   enum pipe_format f);
 bool v3d_format_needs_tlb_rb_swap(enum pipe_format format);
 void v3d_format_get_internal_type_and_bpp(const struct v3d_device_info *devinfo,
                                           enum pipe_format format,

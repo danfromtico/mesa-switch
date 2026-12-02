@@ -279,8 +279,8 @@ static struct radeon_winsys_ctx *amdgpu_ctx_create(struct radeon_winsys *rws, un
    struct amdgpu_ctx *ctx = CALLOC_STRUCT(amdgpu_ctx);
    int r;
    struct amdgpu_bo_alloc_request alloc_buffer = {};
-   assert(!(flags & PIPE_CONTEXT_REALTIME_PRIORITY)); /* not supported */
-   uint32_t amdgpu_priority = flags & PIPE_CONTEXT_HIGH_PRIORITY ? AMDGPU_CTX_PRIORITY_HIGH :
+   uint32_t amdgpu_priority = flags & PIPE_CONTEXT_REALTIME_PRIORITY ? AMDGPU_CTX_PRIORITY_VERY_HIGH:
+                              flags & PIPE_CONTEXT_HIGH_PRIORITY ? AMDGPU_CTX_PRIORITY_HIGH :
                               flags & PIPE_CONTEXT_LOW_PRIORITY ? AMDGPU_CTX_PRIORITY_LOW :
                                                                   AMDGPU_CTX_PRIORITY_NORMAL;
    ac_drm_device *dev;
@@ -297,8 +297,9 @@ static struct radeon_winsys_ctx *amdgpu_ctx_create(struct radeon_winsys *rws, un
 
    while (1) {
       r = ac_drm_cs_ctx_create2(dev, amdgpu_priority, &ctx->ctx_handle);
-      if (r == -EACCES && amdgpu_priority == AMDGPU_CTX_PRIORITY_HIGH) {
-         /* Try again with a lower priority. */
+      if (r == -EACCES && amdgpu_priority >= AMDGPU_CTX_PRIORITY_HIGH) {
+         /* Try again with a lower priority. Chances are we're not
+          * privileged enough to get VERY_HIGH or HIGH. */
          amdgpu_priority = AMDGPU_CTX_PRIORITY_NORMAL;
          continue;
       }
@@ -848,6 +849,9 @@ static void amdgpu_init_cs_context(struct amdgpu_winsys *aws,
           * useless.
           */
          csc->chunk_ib[i].flags |= AMDGPU_IB_FLAG_TC_WB_NOT_INVALIDATE;
+
+         if (aws->ib_caches_flush)
+            csc->chunk_ib[i].flags |= AMDGPU_IB_FLAG_EMIT_MEM_SYNC;
       }
    }
 
@@ -972,7 +976,7 @@ amdgpu_cs_create(struct radeon_cmdbuf *rcs,
    } else {
       switch (ip_type) {
       case AMD_IP_GFX:
-         if (ctx->flags & PIPE_CONTEXT_HIGH_PRIORITY)
+         if (ctx->flags & (PIPE_CONTEXT_HIGH_PRIORITY | PIPE_CONTEXT_REALTIME_PRIORITY))
             acs->queue_index = AMDGPU_QUEUE_GFX_HIGH_PRIO;
          else
             acs->queue_index = AMDGPU_QUEUE_GFX;
@@ -1630,55 +1634,54 @@ static int amdgpu_cs_submit_ib_userq(struct amdgpu_userq *userq,
    struct amdgpu_winsys *aws = acs->aws;
    struct amdgpu_cs_context *csc = amdgpu_csc_get_submitted(acs);
 
-   /* Currently only 1 vm timeline syncobj can be a dependency. */
-   uint16_t num_syncobj_timeline_dependencies = 1;
-   uint32_t syncobj_timeline_dependency;
-   uint64_t syncobj_timeline_dependency_point;
+   /* Syncobj dependencies. +1 for vm timeline. */
+   uint16_t num_syncobj_dependencies = csc->syncobj_dependencies.num + 1;
+   uint32_t *syncobj_dependencies_list =
+      (uint32_t*)alloca(num_syncobj_dependencies * sizeof(uint32_t));
+   uint64_t *syncobj_dependencies_points =
+      (uint64_t*)alloca(num_syncobj_dependencies * sizeof(uint64_t));
 
-   /* Syncobj dependencies. */
-   unsigned num_syncobj_dependencies = csc->syncobj_dependencies.num;
-   uint32_t *syncobj_dependencies_list = NULL;
-   if (num_syncobj_dependencies) {
-      syncobj_dependencies_list = (uint32_t*)alloca(num_syncobj_dependencies * sizeof(uint32_t));
-      for (unsigned i = 0; i < num_syncobj_dependencies; i++) {
-         struct amdgpu_fence *fence =
-            (struct amdgpu_fence*)csc->syncobj_dependencies.list[i];
+   for (unsigned i = 0; i < csc->syncobj_dependencies.num; i++) {
+      struct amdgpu_fence *fence =
+         (struct amdgpu_fence*)csc->syncobj_dependencies.list[i];
 
-         assert(util_queue_fence_is_signalled(&fence->submitted));
-         syncobj_dependencies_list[i] = fence->syncobj;
-      }
+      assert(util_queue_fence_is_signalled(&fence->submitted));
+      syncobj_dependencies_list[i] = fence->syncobj;
+      syncobj_dependencies_points[i] = csc->syncobj_dependencies.points[i];
    }
-   syncobj_timeline_dependency = aws->vm_timeline_syncobj;
-   syncobj_timeline_dependency_point = vm_timeline_point;
+   syncobj_dependencies_list[num_syncobj_dependencies - 1] = aws->vm_timeline_syncobj;
+   syncobj_dependencies_points[num_syncobj_dependencies - 1] = vm_timeline_point;
 
    /* Syncobj signals. Adding 1 for cs submission fence. */
    unsigned num_syncobj_to_signal = csc->syncobj_to_signal.num + 1;
    uint32_t *syncobj_signal_list =
       (uint32_t*)alloca(num_syncobj_to_signal * sizeof(uint32_t));
+   uint64_t *syncobj_signal_points =
+      (uint64_t*)alloca(num_syncobj_to_signal * sizeof(uint64_t));
 
    for (unsigned i = 0; i < csc->syncobj_to_signal.num; i++) {
       struct amdgpu_fence *fence =
          (struct amdgpu_fence*)csc->syncobj_to_signal.list[i];
 
       syncobj_signal_list[i] = fence->syncobj;
+      syncobj_signal_points[i] = csc->syncobj_to_signal.points[i];
    }
    syncobj_signal_list[num_syncobj_to_signal - 1] = ((struct amdgpu_fence*)csc->fence)->syncobj;
+   syncobj_signal_points[num_syncobj_to_signal - 1] = 0;
 
    uint16_t num_wait_fences = 256;
    struct drm_amdgpu_userq_fence_info *fence_info = (struct drm_amdgpu_userq_fence_info*)
       alloca(num_wait_fences * sizeof(struct drm_amdgpu_userq_fence_info));
    struct drm_amdgpu_userq_wait userq_wait_data = {
       .waitq_id = userq->userq_handle,
-      .syncobj_handles = (uintptr_t)syncobj_dependencies_list,
-      .syncobj_timeline_handles = (uintptr_t)&syncobj_timeline_dependency,
-      .syncobj_timeline_points = (uintptr_t)&syncobj_timeline_dependency_point,
+      .syncobj_timeline_handles = (uintptr_t)syncobj_dependencies_list,
+      .syncobj_timeline_points = (uintptr_t)syncobj_dependencies_points,
       /* Wait for previous reads/writes to complete before writing to these BOs. */
       .bo_read_handles = num_shared_buf_write ? (uintptr_t)shared_buf_kms_handles_write : 0,
       /* Wait for previous writes to complete before reading from these BOs. */
       .bo_write_handles = num_shared_buf_read ? (uintptr_t)shared_buf_kms_handles_read : 0,
-      .num_syncobj_timeline_handles = num_syncobj_timeline_dependencies,
+      .num_syncobj_timeline_handles = num_syncobj_dependencies,
       .num_fences = num_wait_fences,
-      .num_syncobj_handles = num_syncobj_dependencies,
       .num_bo_read_handles = num_shared_buf_write,
       .num_bo_write_handles = num_shared_buf_read,
       .out_fences = (uintptr_t)fence_info,
@@ -1717,6 +1720,7 @@ static int amdgpu_cs_submit_ib_userq(struct amdgpu_userq *userq,
       .bo_write_handles = (uintptr_t)shared_buf_kms_handles_write,
       .num_bo_read_handles = num_shared_buf_read,
       .num_bo_write_handles = num_shared_buf_write,
+      .syncobj_points = (uintptr_t)syncobj_signal_points,
    };
 
 #if DETECT_CC_GCC && (DETECT_ARCH_X86 || DETECT_ARCH_X86_64)

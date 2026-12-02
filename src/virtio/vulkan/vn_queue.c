@@ -10,8 +10,8 @@
 
 #include "vn_queue.h"
 
-#include "venus-protocol/vn_protocol_driver_queue.h"
-#include "venus-protocol/vn_protocol_driver_transport.h"
+#include "vn_protocol_driver_queue.h"
+#include "vn_protocol_driver_transport.h"
 
 #include "vn_command_buffer.h"
 #include "vn_device.h"
@@ -68,6 +68,7 @@ struct vn_queue_submission {
    uint32_t wait_index_count;
    uint32_t wait_val_count;
    uint32_t wait_sem_count;
+   uint32_t wait_stage_count;
    uint32_t sync_count;
    uint32_t sig_index_count;
    uint32_t sig_val_count;
@@ -94,6 +95,8 @@ struct vn_queue_submission {
     *  - fix timeline wait values in the pNext chain
     * wait_sems
     *  - fix semaphore handles or infos for dropped wait semaphores
+    * wait_stages
+    *  - fix stage mask in VkSubmitInfo for dropped wait semaphores
     * syncs
     *  - renderer syncs to signal
     * sync_vals
@@ -126,6 +129,7 @@ struct vn_queue_submission {
          VkSemaphoreSubmitInfo *wait_sem_infos;
       };
       uint64_t *wait_vals;
+      VkPipelineStageFlags *wait_stages;
       struct vn_renderer_sync **syncs;
       uint64_t *sync_vals;
       uint32_t *sig_indices;
@@ -345,11 +349,11 @@ vn_queue_submission_init_pnext(struct vn_queue_submission *submit)
       return;
 
    struct vn_queue_submission_pnext *pnext = submit->temp.pnext;
-   VkBaseOutStructure *cur = (void *)submit->temp.submit_batch;
+   void *cur = submit->temp.submit_batch;
 
-   vk_foreach_struct_const(src, submit->submit_batch->pNext) {
+   vk_foreach_struct_const(sType, src, submit->submit_batch->pNext) {
       void *next = NULL;
-      switch (src->sType) {
+      switch (sType) {
       case VK_STRUCTURE_TYPE_DEVICE_GROUP_SUBMIT_INFO: {
          memcpy(&pnext->group, src, sizeof(pnext->group));
          next = &pnext->group;
@@ -391,7 +395,7 @@ vn_queue_submission_init_pnext(struct vn_queue_submission *submit)
             uint32_t j = 0;
             for (uint32_t i = 0; i < submit->wait_index_count; i++) {
                VkSemaphore sem_handle = vn_get_wait_semaphore(submit, i);
-               if (vn_semaphore_is_sync_fd(sem_handle))
+               if (vn_wait_semaphore_is_sync_fd(sem_handle))
                   continue;
 
                submit->temp.wait_indices[j++] =
@@ -413,7 +417,7 @@ vn_queue_submission_init_pnext(struct vn_queue_submission *submit)
             uint32_t j = 0;
             for (uint32_t i = 0; i < submit->sig_index_count; i++) {
                VkSemaphore sem_handle = vn_get_signal_semaphore(submit, i);
-               if (vn_semaphore_is_sync_fd(sem_handle))
+               if (vn_signal_semaphore_is_sync_fd(sem_handle))
                   continue;
 
                submit->temp.sig_indices[j++] =
@@ -443,7 +447,7 @@ vn_queue_submission_init_pnext(struct vn_queue_submission *submit)
             uint32_t j = 0;
             for (uint32_t i = 0; i < submit->wait_val_count; i++) {
                VkSemaphore sem_handle = vn_get_wait_semaphore(submit, i);
-               if (vn_semaphore_is_sync_fd(sem_handle))
+               if (vn_wait_semaphore_is_sync_fd(sem_handle))
                   continue;
 
                submit->temp.wait_vals[j++] =
@@ -466,7 +470,7 @@ vn_queue_submission_init_pnext(struct vn_queue_submission *submit)
             uint32_t j = 0;
             for (uint32_t i = 0; i < submit->sig_val_count; i++) {
                VkSemaphore sem_handle = vn_get_signal_semaphore(submit, i);
-               if (vn_semaphore_is_sync_fd(sem_handle))
+               if (vn_signal_semaphore_is_sync_fd(sem_handle))
                   continue;
 
                submit->temp.sig_vals[j++] =
@@ -499,12 +503,12 @@ vn_queue_submission_init_pnext(struct vn_queue_submission *submit)
       }
 
       if (next) {
-         cur->pNext = next;
+         vk_pnext_set_next(cur, next);
          cur = next;
       }
    }
 
-   cur->pNext = NULL;
+   vk_pnext_set_next(cur, NULL);
 }
 
 static void
@@ -520,14 +524,14 @@ vn_queue_submission_count_semaphore(struct vn_queue_submission *submit)
    const uint32_t wait_count = vn_get_wait_semaphore_count(submit);
    for (uint32_t i = 0; i < wait_count; i++) {
       VkSemaphore sem_handle = vn_get_wait_semaphore(submit, i);
-      fix.wait_sync_fd |= vn_semaphore_is_sync_fd(sem_handle);
+      fix.wait_sync_fd |= vn_wait_semaphore_is_sync_fd(sem_handle);
       fix.wait_timeline |= vn_semaphore_is_timeline(sem_handle);
    }
 
    const uint32_t sig_count = vn_get_signal_semaphore_count(submit);
    for (uint32_t i = 0; i < sig_count; i++) {
       VkSemaphore sem_handle = vn_get_signal_semaphore(submit, i);
-      if (vn_semaphore_is_sync_fd(sem_handle)) {
+      if (vn_signal_semaphore_is_sync_fd(sem_handle)) {
          fix.sig_sync_fd = true;
          submit->fix.sync_sem = true;
          submit->sync_count++;
@@ -553,6 +557,8 @@ vn_queue_submission_count_semaphore(struct vn_queue_submission *submit)
    if (fix.wait_sync_fd) {
       submit->wait_sem_count = wait_count;
       submit->wait_val_count = fix.wait_timeline ? wait_count : 0;
+      if (submit->batch_type == VK_STRUCTURE_TYPE_SUBMIT_INFO)
+         submit->wait_stage_count = wait_count;
    }
 
    if (fix.sig_sync_fd) {
@@ -669,6 +675,7 @@ vn_queue_submission_alloc_storage(struct vn_queue_submission *submit)
       size_t wait_indices;
       size_t wait_vals;
       size_t wait_sems;
+      size_t wait_stages;
       size_t syncs;
       size_t sync_vals;
       size_t sig_indices;
@@ -676,6 +683,7 @@ vn_queue_submission_alloc_storage(struct vn_queue_submission *submit)
       size_t sig_sems;
    } size = { 0 };
 
+   /* clang-format off */
    total += size.batch = submit->fix.batch ? vn_get_batch_size(submit) : 0;
    total += size.pnext = submit->fix.pnext ? sizeof(*submit->temp.pnext) : 0;
    total += size.cmds = submit->cmd_count * vn_get_cmd_size(submit);
@@ -683,11 +691,13 @@ vn_queue_submission_alloc_storage(struct vn_queue_submission *submit)
    total += size.wait_indices = submit->wait_index_count * sizeof(uint32_t);
    total += size.wait_vals = submit->wait_val_count * sizeof(uint64_t);
    total += size.wait_sems = submit->wait_sem_count * vn_get_sem_size(submit);
+   total += size.wait_stages = submit->wait_stage_count * sizeof(VkPipelineStageFlags);
    total += size.syncs = submit->sync_count * sizeof(void *);
    total += size.sync_vals = submit->sync_count * sizeof(uint64_t);
    total += size.sig_indices = submit->sig_index_count * sizeof(uint32_t);
    total += size.sig_vals = submit->sig_val_count * sizeof(uint64_t);
    total += size.sig_sems = submit->sig_sem_count * vn_get_sem_size(submit);
+   /* clang-format on */
 
    struct vn_queue *queue = vn_queue_from_handle(submit->queue_handle);
    uint8_t *storage = vn_cached_storage_get(&queue->storage, total);
@@ -701,7 +711,8 @@ vn_queue_submission_alloc_storage(struct vn_queue_submission *submit)
    submit->temp.wait_indices = (void *)(storage += size.dev_masks);
    submit->temp.wait_vals = (void *)(storage += size.wait_indices);
    submit->temp.wait_sems = (void *)(storage += size.wait_vals);
-   submit->temp.syncs = (void *)(storage += size.wait_sems);
+   submit->temp.wait_stages = (void *)(storage += size.wait_sems);
+   submit->temp.syncs = (void *)(storage += size.wait_stages);
    submit->temp.sync_vals = (void *)(storage += size.syncs);
    submit->temp.sig_indices = (void *)(storage += size.sync_vals);
    submit->temp.sig_vals = (void *)(storage += size.sig_indices);
@@ -939,7 +950,7 @@ vn_queue_submission_init_wait_semaphores(struct vn_queue_submission *submit)
    const uint32_t wait_count = vn_get_wait_semaphore_count(submit);
    for (uint32_t i = 0; i < wait_count; i++) {
       VkSemaphore sem_handle = vn_get_wait_semaphore(submit, i);
-      if (vn_semaphore_is_sync_fd(sem_handle)) {
+      if (vn_wait_semaphore_is_sync_fd(sem_handle)) {
          if (!vn_semaphore_wait_sync_fd(dev_handle, sem_handle))
             return VK_ERROR_DEVICE_LOST;
 
@@ -951,6 +962,8 @@ vn_queue_submission_init_wait_semaphores(struct vn_queue_submission *submit)
          submit->temp.wait_sem_infos[j++] =
             submit->submit2_batch->pWaitSemaphoreInfos[i];
       } else if (submit->batch_type == VK_STRUCTURE_TYPE_SUBMIT_INFO) {
+         submit->temp.wait_stages[j] =
+            submit->submit_batch->pWaitDstStageMask[i];
          submit->temp.wait_sem_handles[j++] =
             submit->submit_batch->pWaitSemaphores[i];
       } else {
@@ -965,6 +978,7 @@ vn_queue_submission_init_wait_semaphores(struct vn_queue_submission *submit)
          submit->temp.wait_sem_infos;
       submit->temp.submit2_batch->waitSemaphoreInfoCount = j;
    } else if (submit->batch_type == VK_STRUCTURE_TYPE_SUBMIT_INFO) {
+      submit->temp.submit_batch->pWaitDstStageMask = submit->temp.wait_stages;
       submit->temp.submit_batch->pWaitSemaphores =
          submit->temp.wait_sem_handles;
       submit->temp.submit_batch->waitSemaphoreCount = j;
@@ -988,7 +1002,7 @@ vn_queue_submission_init_signal_semaphores(struct vn_queue_submission *submit)
    const uint32_t sig_count = vn_get_signal_semaphore_count(submit);
    for (uint32_t i = 0; i < sig_count; i++) {
       VkSemaphore sem_handle = vn_get_signal_semaphore(submit, i);
-      if (vn_semaphore_is_sync_fd(sem_handle)) {
+      if (vn_signal_semaphore_is_sync_fd(sem_handle)) {
          /* drop the sync fd semaphore */
          continue;
       }
@@ -1072,7 +1086,7 @@ vn_queue_submission_init(struct vn_queue_submission *submit)
    vn_queue_submission_init_pnext(submit);
 
    /* wait semaphores are initialized the last to ensure validity of
-    * vn_semaphore_is_sync_fd used in init pnext
+    * vn_wait_semaphore_is_sync_fd used in init pnext
     */
    result = vn_queue_submission_init_wait_semaphores(submit);
    if (result != VK_SUCCESS)

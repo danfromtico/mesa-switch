@@ -6,6 +6,7 @@ from generator import *
 from pathlib import Path, PurePosixPath
 
 import cereal
+from cereal.common import SUPPORTED_DEVICE_EXTENSIONS, SUPPORTED_INSTANCE_EXTENSIONS
 from cereal.wrapperdefs import VULKAN_STREAM_TYPE
 from cereal.wrapperdefs import VULKAN_STREAM_TYPE_GUEST
 
@@ -38,141 +39,21 @@ SUPPORTED_FEATURES = [
     "VK_BASE_VERSION_1_4",
     "VK_COMPUTE_VERSION_1_4",
     "VK_GRAPHICS_VERSION_1_4",
-    # Instance extensions
-    "VK_KHR_get_physical_device_properties2",
-    "VK_KHR_external_semaphore_capabilities",
-    "VK_KHR_external_memory_capabilities",
-    "VK_KHR_external_fence_capabilities",
-    "VK_EXT_debug_utils",
-    "VK_EXT_debug_report",
-    "VK_EXT_validation_features",
-    # Device extensions
-    "VK_EXT_external_memory_host",
-    "VK_KHR_storage_buffer_storage_class",
-    "VK_KHR_vulkan_memory_model",
-    "VK_KHR_buffer_device_address",
-    "VK_KHR_maintenance1",
-    "VK_KHR_maintenance2",
-    "VK_KHR_maintenance3",
-    "VK_KHR_bind_memory2",
-    "VK_KHR_dedicated_allocation",
-    "VK_KHR_get_memory_requirements2",
-    "VK_KHR_sampler_ycbcr_conversion",
-    "VK_KHR_global_priority",
-    "VK_KHR_shader_float16_int8",
-    "VK_AMD_gpu_shader_half_float",
-    "VK_NV_shader_subgroup_partitioned",
-    "VK_KHR_shader_subgroup_extended_types",
-    "VK_EXT_provoking_vertex",
-    "VK_EXT_line_rasterization",
-    "VK_KHR_line_rasterization",
-    "VK_EXT_transform_feedback",
-    "VK_EXT_primitive_topology_list_restart",
-    "VK_EXT_index_type_uint8",
-    "VK_EXT_load_store_op_none",
-    "VK_EXT_swapchain_colorspace",
-    "VK_EXT_custom_border_color",
-    "VK_EXT_border_color_swizzle",
-    "VK_EXT_shader_stencil_export",
-    "VK_KHR_image_format_list",
-    "VK_KHR_incremental_present",
-    "VK_KHR_pipeline_executable_properties",
-    "VK_EXT_queue_family_foreign",
-    "VK_EXT_scalar_block_layout",
-    "VK_KHR_external_semaphore",
-    "VK_KHR_external_semaphore_fd",
-    "VK_KHR_external_memory",
-    "VK_KHR_external_fence",
-    "VK_KHR_external_fence_fd",
-    "VK_EXT_device_memory_report",
-    "VK_EXT_memory_budget",
-    "VK_KHR_create_renderpass2",
-    "VK_KHR_imageless_framebuffer",
-    "VK_KHR_descriptor_update_template",
-    "VK_EXT_depth_clip_enable",
-    "VK_EXT_robustness2",
-    "VK_KHR_multiview",
-    "VK_EXT_blend_operation_advanced",
-    "VK_EXT_frame_boundary",
-    # see aosp/2736079 + b/268351352
-    "VK_EXT_swapchain_maintenance1",
-    "VK_KHR_maintenance5",
-    "VK_EXT_host_image_copy",
-    "VK_EXT_image_compression_control",
-    "VK_EXT_image_compression_control_swapchain",
-    "VK_EXT_image_drm_format_modifier",
-    # VK1.3 extensions: see b/298704840
-    "VK_KHR_copy_commands2",
-    "VK_KHR_dynamic_rendering",
-    "VK_KHR_format_feature_flags2",
-    "VK_KHR_maintenance4",
-    "VK_KHR_shader_integer_dot_product",
-    "VK_KHR_shader_non_semantic_info",
-    "VK_KHR_shader_terminate_invocation",
-    "VK_KHR_synchronization2",
-    "VK_KHR_zero_initialize_workgroup_memory",
-    "VK_EXT_4444_formats",
-    "VK_EXT_extended_dynamic_state",
-    "VK_EXT_extended_dynamic_state2",
-    "VK_EXT_image_robustness",
-    "VK_EXT_inline_uniform_block",
-    "VK_EXT_pipeline_creation_cache_control",
-    "VK_EXT_pipeline_creation_feedback",
-    "VK_EXT_private_data",
-    "VK_EXT_shader_demote_to_helper_invocation",
-    "VK_EXT_subgroup_size_control",
-    "VK_EXT_texel_buffer_alignment",
-    "VK_EXT_texture_compression_astc_hdr",
-    "VK_EXT_tooling_info",
-    "VK_EXT_ycbcr_2plane_444_formats",
-    # Host dispatch
-    "VK_KHR_surface",
-    "VK_KHR_swapchain",
-    "VK_KHR_xcb_surface",
-    "VK_KHR_win32_surface",
-    "VK_EXT_metal_surface",
-    "VK_EXT_metal_objects",
-    "VK_EXT_external_memory_metal",
-    "VK_KHR_external_semaphore_win32",
-    "VK_KHR_external_memory_win32",
-    "VK_NV_device_diagnostic_checkpoints",
-    "VK_KHR_ray_tracing_pipeline",
-    "VK_KHR_pipeline_library",
-    "VK_MVK_macos_surface",
-    # Android
-    "VK_ANDROID_native_buffer",
-    "VK_ANDROID_external_memory_android_hardware_buffer",
-    "VK_KHR_android_surface",
-    # Linux
-    "VK_KHR_external_memory_fd",
-    # Custom
-    "VK_GOOGLE_gfxstream",
-    # Used in tests without proper support checks
-    "VK_EXT_graphics_pipeline_library",
-    # Used by guest ANGLE
-    "VK_EXT_vertex_attribute_divisor",
-    # QNX
-    "VK_QNX_screen_surface",
-    "VK_QNX_external_memory_screen_buffer",
-    # b/320855472 Chrome
-    "VK_EXT_fragment_density_map",
-    # b/349122558 Zink
-    "VK_EXT_color_write_enable",
-    "VK_EXT_primitives_generated_query",
+] + SUPPORTED_INSTANCE_EXTENSIONS + SUPPORTED_DEVICE_EXTENSIONS
 
-    # Android requirements
-    "VK_EXT_pipeline_protected_access",
-    "VK_KHR_maintenance6",
-    "VK_KHR_maintenance7",
-    "VK_KHR_maintenance8",
-    "VK_KHR_maintenance9",
-    "VK_KHR_swapchain_maintenance1",
+
+HOST_MODULES = [
+    "goldfish_vk_extension_structs",
+    "goldfish_vk_marshaling",
+    "goldfish_vk_reserved_marshaling",
+    "goldfish_vk_supported_extensions",
+    "goldfish_vk_deepcopy",
+    "goldfish_vk_dispatch",
+    "goldfish_vk_transform",
+    "vk_decoder",
+    "vk_decoder_snapshot",
+    "vk_sub_decoder"
 ]
-
-HOST_MODULES = ["goldfish_vk_extension_structs", "goldfish_vk_marshaling",
-                "goldfish_vk_reserved_marshaling", "goldfish_vk_deepcopy",
-                "goldfish_vk_dispatch", "goldfish_vk_transform", "vk_decoder",
-                "vk_decoder_snapshot", "vk_sub_decoder"]
 
 # By default, the all wrappers are run all on all features.  In certain cases,
 # we wish run wrappers when the module requires it. For example, `VK_GOOGLE_gfxstream`
@@ -187,14 +68,14 @@ SUPPORTED_MODULES = {
     "VK_KHR_win32_surface": ["goldfish_vk_dispatch"],
     "VK_EXT_metal_surface": ["goldfish_vk_dispatch"],
     "VK_EXT_metal_objects": ["goldfish_vk_dispatch"],
-    "VK_EXT_external_memory_metal": ["goldfish_vk_dispatch"],
+    "VK_EXT_external_memory_metal": ["goldfish_vk_dispatch", "goldfish_vk_supported_extensions"],
     "VK_KHR_external_semaphore_win32" : ["goldfish_vk_dispatch"],
-    "VK_KHR_external_memory_win32" : ["goldfish_vk_dispatch"],
+    "VK_KHR_external_memory_win32" : ["goldfish_vk_dispatch", "goldfish_vk_supported_extensions"],
     "VK_MVK_macos_surface" : ["goldfish_vk_dispatch"],
     # Host dispatch for Linux hosts + and entrypoint for guests
-    "VK_KHR_external_memory_fd": ["goldfish_vk_dispatch", "func_table"],
+    "VK_KHR_external_memory_fd": ["goldfish_vk_dispatch", "func_table", "goldfish_vk_supported_extensions"],
     "VK_QNX_screen_surface": ["goldfish_vk_dispatch"],
-    "VK_QNX_external_memory_screen_buffer": ["goldfish_vk_dispatch"],
+    "VK_QNX_external_memory_screen_buffer": ["goldfish_vk_dispatch", "goldfish_vk_supported_extensions"],
     "VK_ANDROID_external_memory_android_hardware_buffer": ["goldfish_vk_dispatch", "func_table"],
     "VK_KHR_android_surface": ["func_table"],
     "VK_EXT_swapchain_maintenance1" : HOST_MODULES,
@@ -388,6 +269,16 @@ class IOStream;
 #include <string>
 #include <vector>
 
+#include "util/log.h"
+
+#ifndef GFXSTREAM_ERROR
+#define GFXSTREAM_ERROR(...) mesa_loge(__VA_ARGS__)
+#endif
+
+#ifndef GFXSTREAM_FATAL
+#define GFXSTREAM_FATAL(...) do {{ mesa_loge(__VA_ARGS__); abort(); }} while (0)
+#endif
+
 """ % VULKAN_STREAM_TYPE_GUEST
 
         functableImplInclude = """
@@ -405,7 +296,7 @@ class IOStream;
 // required extensions, but the approach will be to
 // implement them completely on the guest side.
 #undef VK_KHR_android_surface
-#if defined(LINUX_GUEST_BUILD) || DETECT_OS_FUCHSIA || DETECT_OS_WINDOWS
+#if defined(LINUX_GUEST_BUILD) || DETECT_OS_FUCHSIA || DETECT_OS_WINDOWS || DETECT_OS_APPLE
 #undef VK_ANDROID_native_buffer
 #endif
 """
@@ -538,6 +429,16 @@ using DlSymFunc = void* (void*, const char*);
 #include "goldfish_vk_private_defs.h"
 
 #include <cstring>
+
+#include "util/log.h"
+
+#ifndef GFXSTREAM_ERROR
+#define GFXSTREAM_ERROR(...) mesa_loge(__VA_ARGS__)
+#endif
+
+#ifndef GFXSTREAM_FATAL
+#define GFXSTREAM_FATAL(...) do { mesa_loge(__VA_ARGS__); abort(); } while (0)
+#endif
 """
         countingIncludes = """
 #include "vk_platform_compat.h"
@@ -552,6 +453,8 @@ using DlSymFunc = void* (void*, const char*);
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "gfxstream/common/logging.h"
 """
 
         decoderSnapshotHeaderIncludes = f"""
@@ -594,7 +497,6 @@ class BumpPool;
 #include "common/goldfish_vk_marshaling.h"
 #include "common/goldfish_vk_reserved_marshaling.h"
 #include "common/goldfish_vk_transform.h"
-#include "frame_buffer.h"
 #include "gfxstream/BumpPool.h"
 #include "gfxstream/common/logging.h"
 #include "gfxstream/host/iostream.h"
@@ -608,6 +510,11 @@ class BumpPool;
 #include "vulkan_dispatch.h"
 #include "vulkan_stream.h"
 
+"""
+
+        supportedExtensionsIncludes = f"""
+#include <string>
+#include <unordered_set>
 """
 
         def createVkExtensionStructureTypePreamble(extensionName: str) -> str:
@@ -687,6 +594,10 @@ class BumpPool;
             self.addCppModule("common", "goldfish_vk_marshaling",
                            extraHeader=vulkanStreamIncludeHost,
                            extraImpl=commonCerealImplIncludes)
+            self.addCppModule("common", "goldfish_vk_supported_extensions",
+                              suppressVulkanHeaders=True,
+                              extraHeader=supportedExtensionsIncludes,
+                              extraImpl="",)
             self.addCppModule("common", "goldfish_vk_reserved_marshaling",
                            extraHeader=vulkanStreamIncludeHost,
                            extraImpl=commonCerealImplIncludes + reservedMarshalingHostIncludes)
@@ -728,6 +639,7 @@ class BumpPool;
 
             self.addWrapper(cereal.VulkanExtensionStructs, "goldfish_vk_extension_structs", variant = "host")
             self.addWrapper(cereal.VulkanMarshaling, "goldfish_vk_marshaling")
+            self.addWrapper(cereal.VulkanSupportedExtensions, "goldfish_vk_supported_extensions")
             self.addWrapper(cereal.VulkanReservedMarshaling, "goldfish_vk_reserved_marshaling", variant = "host")
             self.addWrapper(cereal.VulkanDeepcopy, "goldfish_vk_deepcopy")
             self.addWrapper(cereal.VulkanDispatch, "goldfish_vk_dispatch")

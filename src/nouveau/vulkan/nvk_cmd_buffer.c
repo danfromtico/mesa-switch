@@ -15,6 +15,7 @@
 #include "nvk_image.h"
 #include "nvk_mme.h"
 #include "nvk_physical_device.h"
+#include "nvk_rust.h"
 #include "nvk_shader.h"
 #include "nvkmd/nvkmd.h"
 
@@ -244,7 +245,7 @@ nvk_cmd_buffer_flush_push_flags(struct nvk_cmd_buffer *cmd,
                 last->addr + last->range == push.addr) {
                last->range += push.range;
                last->incomplete = push.incomplete;
-               cmd->prev_subc = NVC0_FIFO_SUBC_FROM_PKHDR(cmd->push.last_hdr_dw);
+               cmd->prev_subc = nvk_cmd_buffer_last_subchannel(cmd);
                cmd->push.start = cmd->push.end;
                return;
             }
@@ -252,7 +253,7 @@ nvk_cmd_buffer_flush_push_flags(struct nvk_cmd_buffer *cmd,
 
          util_dynarray_append(&cmd->pushes, push);
 
-         cmd->prev_subc = NVC0_FIFO_SUBC_FROM_PKHDR(cmd->push.last_hdr_dw);
+         cmd->prev_subc = nvk_cmd_buffer_last_subchannel(cmd);
       }
    }
 
@@ -580,6 +581,7 @@ nvk_BeginCommandBuffer(VkCommandBuffer commandBuffer,
       cmd->state.inherited_pipeline_statistics =
          pBeginInfo->pInheritanceInfo->pipelineStatistics;
 
+#ifdef __SWITCH__
    /* Give empty command buffers a NOP on an initialized subchannel.
     * Touching the copy engine first can fault on Switch.
     */
@@ -594,12 +596,18 @@ nvk_BeginCommandBuffer(VkCommandBuffer commandBuffer,
       P_MTHD(p, NV90B5, NOP);
       P_NV90B5_NOP(p, 0);
    }
+#endif
 
    if (queue_flags & VK_QUEUE_COMPUTE_BIT)
       nvk_cmd_buffer_begin_compute(cmd, pBeginInfo);
 
    if (queue_flags & VK_QUEUE_GRAPHICS_BIT)
       nvk_cmd_buffer_begin_graphics(cmd, pBeginInfo);
+
+   if (queue_flags & VK_QUEUE_VIDEO_DECODE_BIT_KHR)
+      nvk_cmd_buffer_begin_video_decode(cmd, pBeginInfo);
+
+   assert(!(queue_flags & VK_QUEUE_VIDEO_ENCODE_BIT_KHR));
 
    return VK_SUCCESS;
 }
@@ -913,6 +921,19 @@ nvk_cmd_flush_wait_dep(struct nvk_cmd_buffer *cmd,
          barriers |= NVK_BARRIER_HOST_WFI_INVALIDATE_SYSMEM;
    }
 
+   const VkMemoryRangeBarriersInfoKHR *mem_barriers_info =
+      vk_find_struct_const(dep->pNext, MEMORY_RANGE_BARRIERS_INFO_KHR);
+   if (mem_barriers_info) {
+      for (uint32_t i = 0; i < mem_barriers_info->memoryRangeBarrierCount; i++) {
+         const VkMemoryRangeBarrierKHR *bar = &mem_barriers_info->pMemoryRangeBarriers[i];
+         barriers |= nvk_barrier_flushes_waits(bar->srcStageMask,
+                                            bar->srcAccessMask);
+
+         if (bar->srcQueueFamilyIndex == VK_QUEUE_FAMILY_FOREIGN_EXT)
+            barriers |= NVK_BARRIER_HOST_WFI_INVALIDATE_SYSMEM;
+      }
+   }
+
    if (!(engines & (NVKMD_ENGINE_3D | NVKMD_ENGINE_COMPUTE)))
       barriers &= ~NVK_BARRIER_FLUSH_SHADER_DATA;
 
@@ -955,20 +976,25 @@ nvk_cmd_flush_wait_dep(struct nvk_cmd_buffer *cmd,
          assert(!"Unknown subc");
          FALLTHROUGH;
       case SUBC_NV90B5: {
-         struct nv_push *p = nvk_cmd_buffer_push(cmd, 5);
-         P_MTHD(p, NV90B5, LINE_LENGTH_IN);
-         P_NV90B5_LINE_LENGTH_IN(p, 0);
-         P_NV90B5_LINE_COUNT(p, 0);
+         if (nvk_cmd_buffer_queue_flags(cmd) & VK_QUEUE_VIDEO_DECODE_BIT_KHR) {
+            struct nv_push *p = nvk_cmd_buffer_push(cmd, 2);
+            __push_immd(p, SUBC_NV90B5, NVA16F_WFI, 0);
+         } else {
+            struct nv_push *p = nvk_cmd_buffer_push(cmd, 5);
+            P_MTHD(p, NV90B5, LINE_LENGTH_IN);
+            P_NV90B5_LINE_LENGTH_IN(p, 0);
+            P_NV90B5_LINE_COUNT(p, 0);
 
-         P_IMMD(p, NV90B5, LAUNCH_DMA, {
-            .data_transfer_type = DATA_TRANSFER_TYPE_NON_PIPELINED,
-            .multi_line_enable = false,
-            .flush_enable = FLUSH_ENABLE_TRUE,
-            /* Note: FLUSH_TYPE=SYS implicitly for NVC3B5+ */
-            .src_memory_layout = SRC_MEMORY_LAYOUT_PITCH,
-            .dst_memory_layout = DST_MEMORY_LAYOUT_PITCH,
-            .remap_enable = REMAP_ENABLE_TRUE,
-         });
+            P_IMMD(p, NV90B5, LAUNCH_DMA, {
+               .data_transfer_type = DATA_TRANSFER_TYPE_NON_PIPELINED,
+               .multi_line_enable = false,
+               .flush_enable = FLUSH_ENABLE_TRUE,
+               /* Note: FLUSH_TYPE=SYS implicitly for NVC3B5+ */
+               .src_memory_layout = SRC_MEMORY_LAYOUT_PITCH,
+               .dst_memory_layout = DST_MEMORY_LAYOUT_PITCH,
+               .remap_enable = REMAP_ENABLE_TRUE,
+            });
+         }
          break;
       }
       }
@@ -1055,6 +1081,19 @@ nvk_cmd_invalidate_deps(struct nvk_cmd_buffer *cmd,
          if (bar->dstQueueFamilyIndex == VK_QUEUE_FAMILY_FOREIGN_EXT)
             barriers |= NVK_BARRIER_HOST_WFI_FLUSH_SYSMEM;
 
+      }
+
+      const VkMemoryRangeBarriersInfoKHR *mem_barriers_info =
+         vk_find_struct_const(dep->pNext, MEMORY_RANGE_BARRIERS_INFO_KHR);
+      if (mem_barriers_info) {
+         for (uint32_t i = 0; i < mem_barriers_info->memoryRangeBarrierCount; i++) {
+            const VkMemoryRangeBarrierKHR *bar = &mem_barriers_info->pMemoryRangeBarriers[i];
+            barriers |= nvk_barrier_invalidates(bar->dstStageMask,
+                                                bar->dstAccessMask);
+
+            if (bar->dstQueueFamilyIndex == VK_QUEUE_FAMILY_FOREIGN_EXT)
+               barriers |= NVK_BARRIER_HOST_WFI_FLUSH_SYSMEM;
+         }
       }
    }
 

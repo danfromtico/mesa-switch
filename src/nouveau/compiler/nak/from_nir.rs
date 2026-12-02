@@ -98,6 +98,7 @@ fn init_info_from_nir(
                 ShaderStageInfo::Fragment(FragmentShaderInfo {
                     uses_kill: false,
                     interlock,
+                    reads_interlock_ticket: false,
                     post_depth_coverage: info_fs.post_depth_coverage(),
                     early_fragment_tests: info_fs.early_fragment_tests(),
                     uses_sample_shading: info_fs.uses_sample_shading(),
@@ -969,21 +970,26 @@ impl<'a> ShaderFromNir<'a> {
                 }
                 dst
             }
-            nir_op_fabs | nir_op_fadd | nir_op_fneg => {
+            nir_op_fabs | nir_op_fadd | nir_op_fadd_rtne | nir_op_fneg => {
                 let (x, y) = match alu.op {
                     nir_op_fabs => (Src::ZERO.fneg(), srcs(0).fabs()),
                     nir_op_fadd => (srcs(0), srcs(1)),
+                    nir_op_fadd_rtne => (srcs(0), srcs(1)),
                     nir_op_fneg => (Src::ZERO.fneg(), srcs(0).fneg()),
                     _ => panic!("Unhandled case"),
                 };
                 let ftype = FloatType::from_bits(alu.def.bit_size().into());
+                let rnd_mode = match alu.op {
+                    nir_op_fadd_rtne => FRndMode::NearestEven,
+                    _ => self.float_ctl[ftype].rnd_mode,
+                };
                 let dst;
                 if alu.def.bit_size() == 64 {
                     dst = b.alloc_ssa_vec(RegFile::GPR, 2);
                     b.push_op(OpDAdd {
                         dst: dst.clone().into(),
                         srcs: [x, y],
-                        rnd_mode: self.float_ctl[ftype].rnd_mode,
+                        rnd_mode: rnd_mode,
                     });
                 } else if alu.def.bit_size() == 32 {
                     dst = b.alloc_ssa_vec(RegFile::GPR, 1);
@@ -991,7 +997,7 @@ impl<'a> ShaderFromNir<'a> {
                         dst: dst.clone().into(),
                         srcs: [x, y],
                         saturate: self.try_saturate_alu_dst(&alu.def),
-                        rnd_mode: self.float_ctl[ftype].rnd_mode,
+                        rnd_mode: rnd_mode,
                         ftz: self.float_ctl[ftype].ftz,
                     });
                 } else if alu.def.bit_size() == 16 {
@@ -3518,6 +3524,17 @@ impl<'a> ShaderFromNir<'a> {
             }
             nir_intrinsic_load_sysval_nv => {
                 let idx = u8::try_from(intrin.base()).unwrap();
+
+                if idx == NAK_SV_ORDERING_TICKET {
+                    if let ShaderStageInfo::Fragment(info) =
+                        &mut self.info.stage
+                    {
+                        info.reads_interlock_ticket = true;
+                    } else {
+                        panic!("Ordering ticket is only available in fragment shaders");
+                    }
+                }
+
                 debug_assert!(intrin.def.num_components == 1);
                 debug_assert!(
                     intrin.def.bit_size == 32 || intrin.def.bit_size == 64
@@ -3557,7 +3574,7 @@ impl<'a> ShaderFromNir<'a> {
                         buf: CBuf::Binding(idx_imm),
                         offset: off_imm,
                     };
-                    if srcs[1].is_zero() {
+                    if srcs[1].is_zero() && size_B >= 4 {
                         for (i, comp) in dst.iter().enumerate() {
                             let i = u16::try_from(i).unwrap();
                             b.copy_to(
@@ -3612,7 +3629,7 @@ impl<'a> ShaderFromNir<'a> {
                 };
 
                 let dst = b.alloc_ssa_vec(RegFile::GPR, size_B.div_ceil(4));
-                if srcs[1].is_zero() {
+                if srcs[1].is_zero() && size_B >= 4 {
                     for (i, comp) in dst.iter().enumerate() {
                         let i = u16::try_from(i).unwrap();
                         b.copy_to(

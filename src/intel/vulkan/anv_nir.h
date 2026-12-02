@@ -49,18 +49,13 @@ struct vk_pipeline_robustness_state;
                             nir_imm_int(b, 0),                          \
                             .base = anv_drv_const_offset(field),        \
                             .range = components * anv_drv_const_size(field))
-/* Use ACCESS_NON_UNIFORM for indexed values since load_push_constant requires
- * that the offset source is dynamically uniform in the subgroup which we
- * cannot guarantee.
- */
 #define anv_load_driver_uniform_indexed(b, components, field, idx)      \
    nir_load_push_data_intel(b, components,                              \
                             anv_drv_const_size(field[0]) * 8,           \
                             nir_imul_imm(b, idx,                        \
                                          anv_drv_const_size(field[0])), \
                             .base = anv_drv_const_offset(field),        \
-                            .range = anv_drv_const_size(field),         \
-                            .access = ACCESS_NON_UNIFORM)
+                            .range = anv_drv_const_size(field))
 
 /* This map is represent a mapping where the key is the NIR
  * nir_intrinsic_resource_intel::block index. It allows mapping bindless UBOs
@@ -128,6 +123,8 @@ struct anv_nir_push_layout_info {
    bool separate_tessellation;
    bool fragment_dynamic;
    bool mesh_dynamic;
+   bool use_fs_color_offset;
+   bool use_fs_color_map;
 };
 
 bool anv_nir_shrink_push_constant_ranges(nir_shader *nir);
@@ -156,7 +153,7 @@ bool anv_nir_lower_unaligned_dispatch(nir_shader *shader);
 
 bool anv_nir_lower_resource_intel(nir_shader *shader,
                                   const struct anv_physical_device *device,
-                                  enum anv_descriptor_set_layout_type desc_type);
+                                  enum anv_shader_binding_mode binding_mode);
 
 bool anv_nir_add_base_work_group_id(nir_shader *shader);
 
@@ -219,6 +216,12 @@ void anv_nir_analyze_push_constants_ranges(nir_shader *nir,
                                            struct anv_push_range out_ranges[4]);
 
 enum anv_pipeline_behavior anv_nir_clear_shader_analysis(nir_shader *shader);
+
+nir_def *anv_resinfo(nir_builder *b, const struct intel_device_info *devinfo,
+                     nir_def *surface_state,
+                     nir_def *load, nir_def *nr_comps,
+                     nir_def *dim, nir_def *is_array,
+                     bool is_indirect);
 
 #ifdef __cplusplus
 }

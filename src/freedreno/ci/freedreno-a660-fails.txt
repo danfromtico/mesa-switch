@@ -4,31 +4,11 @@ KHR-GL46.shader_subroutine.control_flow_and_returned_subroutine_values_used_as_s
 KHR-GLES3.framebuffer_blit.framebuffer_blit_functionality_multisampled_to_singlesampled_blit,Fail
 KHR-GL46.texture_lod_bias.texture_lod_bias_all,Fail
 
-# New failures with ES CTS 3.2.12.0
-KHR-GLES3.framebuffer_blit.multisampled_to_singlesampled_blit_depth_config_test,Fail
-KHR-GLES31.core.texture_stencil8.multisample,Fail
-KHR-GL46.texture_stencil8.multisample,Fail
-
 # GL tests above, Vulkan tests below
-
-# New failures with VKCTS 1.4.4.0
-dEQP-VK.tessellation.misc_draw.tess_factor_barrier_bug,Crash
 
 # Bad assumptions in piglit about layout of multiplanar formats,
 # it should use separate buffers per plane:
 spec@ext_image_dma_buf_import@ext_image_dma_buf_import-sample_yvu420,Fail
-
-# OpenCL tests below
-#
-## rusticl-core issues:
-#
-#Unexpected CL error: CL_SUCCESS 0
-#Expected CL error: CL_KERNEL_ARG_INFO_NOT_AVAILABLE -19
-api@clgetkernelarginfo,Fail
-
-# Piglit checks the pre 3.1 behavior
-api@clsetkernelarg,Fail
-api@clsetkernelarg@Input checks,Fail
 
 #Unexpected CL error: CL_SUCCESS 0
 #Expected CL error: CL_INVALID_LINKER_OPTIONS -67
@@ -39,10 +19,6 @@ api@clsetkernelarg@Input checks,Fail
 #Unexpected CL error: CL_SUCCESS 0
 #Expected CL error: CL_LINK_PROGRAM_FAILURE -17
 api@cllinkprogram,Fail
-
-# https://gitlab.freedesktop.org/mesa/mesa/-/issues/8408
-program@execute@global-offset,Fail
-program@execute@global-offset@3d- input dependent,Fail
 
 #
 ## freedreno issues:
@@ -62,9 +38,6 @@ api@clgetextensionfunctionaddressforplatform,Fail
 # CL_DEVICE_MAX_READ_IMAGE_ARGS: failed, expected at least 128, got 16
 api@clgetdeviceinfo,Fail
 
-# CL_QUEUE_SIZE Unexpected CL error: CL_INVALID_COMMAND_QUEUE -36
-api@clgetcommandqueueinfo,Fail
-
 # broken piglit test (doesn't account for FTZ)
 program@execute@builtin@builtin-float-nextafter-1.0.generated,Fail
 program@execute@builtin@builtin-float-nextafter-1.0.generated@nextafter float1,Fail
@@ -78,3 +51,29 @@ program@execute@vector-conversion,Fail
 
 # Initial ANGLE failures
 angle-dEQP-GLES2.functional.shaders.algorithm.rgb_to_hsl_vertex,Fail
+
+#
+# OpenCL-CTS
+#
+
+# Test bug, doesn't check for CL_FP_DENORM:
+SPIRV new,Fail
+SPIRV new@op_neg_half,Fail
+SPIRV new@op_spec_constant_half_simple,Fail
+
+# Test bug, doesn't properly compute wave divergence point with wave128:
+Subgroups,Fail
+Subgroups@subgroup_functions_clustered_reduce,Fail
+Subgroups@subgroup_functions_ballot,Fail
+
+#
+# OpenCL-CTS uprev
+#
+
+# https://github.com/KhronosGroup/OpenCL-CTS/issues/2765
+Basic,Fail
+Basic@bufferreadwriterect,Fail
+
+# Nightly run expectations update
+dEQP-VK.info.device_extension_dependencies,Fail
+

@@ -42,9 +42,9 @@ static const char *si_get_name(struct pipe_screen *pscreen)
 static uint64_t si_get_timestamp(struct pipe_screen *screen)
 {
    struct si_screen *sscreen = (struct si_screen *)screen;
+   uint64_t timestamp = sscreen->ws->query_value(sscreen->ws, RADEON_TIMESTAMP);
 
-   return 1000000 * sscreen->ws->query_value(sscreen->ws, RADEON_TIMESTAMP) /
-          sscreen->info.clock_crystal_freq;
+   return timestamp * 1000000.0 / sscreen->info.clock_crystal_freq;
 }
 
 static void si_query_memory_info(struct pipe_screen *screen, struct pipe_memory_info *info)
@@ -155,13 +155,15 @@ void si_init_screen_caps(struct si_screen *sscreen)
    caps->uma = !sscreen->info.has_dedicated_vram;
 
    caps->context_priority_mask = sscreen->info.is_amdgpu ?
-      PIPE_CONTEXT_PRIORITY_LOW | PIPE_CONTEXT_PRIORITY_MEDIUM | PIPE_CONTEXT_PRIORITY_HIGH : 0;
+      PIPE_CONTEXT_PRIORITY_LOW | PIPE_CONTEXT_PRIORITY_MEDIUM | PIPE_CONTEXT_PRIORITY_HIGH | PIPE_CONTEXT_PRIORITY_REALTIME: 0;
 
    caps->fence_signal = sscreen->info.has_syncobj;
 
    caps->native_fence_fd = sscreen->info.has_fence_to_handle;
 
-   caps->endianness = PIPE_ENDIAN_LITTLE;
+   caps->device_type = sscreen->info.has_dedicated_vram
+      ? PIPE_DEVICE_TYPE_DISCRETE_GPU
+      : PIPE_DEVICE_TYPE_INTEGRATED_GPU;
    caps->vendor_id = ATI_VENDOR_ID;
    caps->device_id = sscreen->info.pci_id;
    caps->video_memory = sscreen->info.vram_size_kb >> 10;
@@ -176,8 +178,7 @@ void si_init_screen_caps(struct si_screen *sscreen)
    if (sscreen->ws->va_range)
       sscreen->ws->va_range(sscreen->ws, &caps->min_vma, &caps->max_vma);
 
-   if (sscreen->info.has_timeline_syncobj &&
-       !(sscreen->info.userq_ip_mask & BITFIELD_BIT(AMD_IP_GFX)))
+   if (sscreen->info.has_timeline_syncobj)
       caps->max_timeline_semaphore_difference = UINT64_MAX;
 
       /* Up to 16 bytes are accelerated */

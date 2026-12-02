@@ -224,6 +224,8 @@ struct iris_bufmgr {
 
    struct iris_bo *dummy_aux_bo;
    struct iris_bo *mem_fence_bo;
+
+   bool enable_efficient_64bit;
 };
 
 static simple_mtx_t global_bufmgr_list_mutex = SIMPLE_MTX_INITIALIZER;
@@ -1029,21 +1031,15 @@ alloc_bo_from_slabs(struct iris_bufmgr *bufmgr,
 }
 
 static struct iris_bo *
-alloc_bo_from_cache(struct iris_bufmgr *bufmgr,
-                    struct bo_cache_bucket *bucket,
-                    uint32_t alignment,
-                    enum iris_memory_zone memzone,
-                    enum iris_mmap_mode mmap_mode,
-                    enum bo_alloc_flags flags,
-                    bool match_zone)
+get_bo_from_bucket(struct iris_bufmgr *bufmgr,
+                   struct bo_cache_bucket *bucket,
+                   uint32_t alignment,
+                   enum iris_memory_zone memzone,
+                   enum iris_mmap_mode mmap_mode,
+                   enum bo_alloc_flags flags,
+                   bool match_zone,
+                   enum iris_bo_state bo_state)
 {
-   if (!bucket)
-      return NULL;
-
-   struct iris_bo *bo = NULL;
-
-   simple_mtx_assert_locked(&bufmgr->lock);
-
    list_for_each_entry_safe(struct iris_bo, cur, &bucket->head, head) {
       assert(iris_bo_is_real(cur));
 
@@ -1066,6 +1062,9 @@ alloc_bo_from_cache(struct iris_bufmgr *bufmgr,
             continue;
       }
 
+      if (cur->real.bo_state != bo_state)
+         continue;
+
       /* If the last BO in the cache is busy, there are no idle BOs.  Bail,
        * either falling back to a non-matching memzone, or if that fails,
        * allocating a fresh buffer.
@@ -1075,11 +1074,13 @@ alloc_bo_from_cache(struct iris_bufmgr *bufmgr,
 
       list_del(&cur->head);
 
-      /* Tell the kernel we need this BO and check if it still exist */
-      if (!iris_bo_madvise(cur, IRIS_MADVICE_WILL_NEED)) {
-         /* This BO was purged, throw it out and keep looking. */
-         bo_free(cur);
-         continue;
+      if (bo_state == IRIS_BO_STATE_NOT_IN_USE_MAYBE_PURGED) {
+         /* Tell the kernel we need this BO and check if it still exist */
+         if (!iris_bo_madvise(cur, IRIS_MADVICE_WILL_NEED)) {
+            /* This BO was purged, throw it out and keep looking. */
+            bo_free(cur);
+            continue;
+         }
       }
 
       if (cur->aux_map_address) {
@@ -1111,10 +1112,35 @@ alloc_bo_from_cache(struct iris_bufmgr *bufmgr,
          cur->address = 0ull;
       }
 
-      bo = cur;
-      break;
+      cur->real.bo_state = IRIS_BO_STATE_IN_USE;
+      return cur;
    }
 
+   return NULL;
+}
+
+static struct iris_bo *
+alloc_bo_from_cache(struct iris_bufmgr *bufmgr,
+                    struct bo_cache_bucket *bucket,
+                    uint32_t alignment,
+                    enum iris_memory_zone memzone,
+                    enum iris_mmap_mode mmap_mode,
+                    enum bo_alloc_flags flags,
+                    bool match_zone)
+{
+   if (!bucket)
+      return NULL;
+
+   struct iris_bo *bo = NULL;
+
+   simple_mtx_assert_locked(&bufmgr->lock);
+
+   /* First try to get a bo known to be alive; if that fails, try to get one
+    * that may have been purged by the kmd.
+    */
+   bo = get_bo_from_bucket(bufmgr, bucket, alignment, memzone, mmap_mode, flags, match_zone, IRIS_BO_STATE_NOT_IN_USE_BUT_ALIVE);
+   if (!bo)
+      bo = get_bo_from_bucket(bufmgr, bucket, alignment, memzone, mmap_mode, flags, match_zone, IRIS_BO_STATE_NOT_IN_USE_MAYBE_PURGED);
    if (!bo)
       return NULL;
 
@@ -1522,6 +1548,8 @@ out:
 
 err_vm_alloc:
    vma_free(bufmgr, bo->address, bo->size);
+   /* clear bo->address to prevent double free in bo_close() */
+   bo->address = 0;
 err_free:
    bo_free(bo);
    simple_mtx_unlock(&bufmgr->lock);
@@ -1643,9 +1671,23 @@ cleanup_bo_cache(struct iris_bufmgr *bufmgr, time_t time)
             if (time - bo->real.free_time <= 1)
                break;
 
-            list_del(&bo->head);
-
-            bo_free(bo);
+            switch (bo->real.bo_state) {
+            case IRIS_BO_STATE_NOT_IN_USE_BUT_ALIVE:
+               if (iris_bo_madvise(bo, IRIS_MADVICE_DONT_NEED)) {
+                  bo->real.free_time = time;
+                  bo->real.bo_state = IRIS_BO_STATE_NOT_IN_USE_MAYBE_PURGED;
+               } else {
+                  list_del(&bo->head);
+                  bo_free(bo);
+               }
+               break;
+            case IRIS_BO_STATE_NOT_IN_USE_MAYBE_PURGED:
+               list_del(&bo->head);
+               bo_free(bo);
+               break;
+            default:
+               UNREACHABLE("not expected state");
+            }
          }
       }
    }
@@ -1677,9 +1719,10 @@ bo_unreference_final(struct iris_bo *bo, time_t time)
       bucket_for_size(bufmgr, bo->size, bo->real.heap, 0);
 
    /* Put the buffer into our internal cache for reuse if we can. */
-   if (bucket && iris_bo_madvise(bo, IRIS_MADVICE_DONT_NEED)) {
+   if (bucket) {
       bo->real.free_time = time;
       bo->name = NULL;
+      bo->real.bo_state = IRIS_BO_STATE_NOT_IN_USE_BUT_ALIVE;
 
       list_addtail(&bo->head, &bucket->head);
    } else {
@@ -2404,7 +2447,7 @@ iris_bufmgr_init_global_vm(struct iris_bufmgr *bufmgr)
  * \param fd File descriptor of the opened DRM device.
  */
 static struct iris_bufmgr *
-iris_bufmgr_create(struct intel_device_info *devinfo, int fd, bool bo_reuse)
+iris_bufmgr_create(struct intel_device_info *devinfo, int fd, bool bo_reuse, struct driOptionCache *options)
 {
    if (devinfo->gtt_size <= IRIS_MEMZONE_OTHER_START)
       return NULL;
@@ -2445,6 +2488,9 @@ iris_bufmgr_create(struct intel_device_info *devinfo, int fd, bool bo_reuse)
 
    if (!iris_bufmgr_init_global_vm(bufmgr))
       goto error_init_vm;
+
+   bufmgr->enable_efficient_64bit = devinfo->verx10 >= 350 &&
+                                    driQueryOptionb(options, "intel_enable_efficient_64bit");
 
    STATIC_ASSERT(IRIS_MEMZONE_SHADER_START == 0ull);
    const uint64_t _4GB = 1ull << 32;
@@ -2633,7 +2679,7 @@ iris_bufmgr_create_screen_id(struct iris_bufmgr *bufmgr)
  * \param fd File descriptor of the opened DRM device.
  */
 struct iris_bufmgr *
-iris_bufmgr_get_for_fd(int fd, bool bo_reuse)
+iris_bufmgr_get_for_fd(int fd, bool bo_reuse, struct driOptionCache *options)
 {
    struct intel_device_info devinfo;
    struct stat st;
@@ -2670,7 +2716,7 @@ iris_bufmgr_get_for_fd(int fd, bool bo_reuse)
    }
 #endif
 
-   bufmgr = iris_bufmgr_create(&devinfo, fd, bo_reuse);
+   bufmgr = iris_bufmgr_create(&devinfo, fd, bo_reuse, options);
    if (bufmgr)
       list_addtail(&bufmgr->link, &global_bufmgr_list);
 
@@ -2793,4 +2839,10 @@ struct iris_bo *
 iris_bufmgr_get_mem_fence_bo(struct iris_bufmgr *bufmgr)
 {
    return bufmgr->mem_fence_bo;
+}
+
+bool
+iris_bufmgr_is_eff_64bit_enabled(const struct iris_bufmgr *bufmgr)
+{
+   return bufmgr->enable_efficient_64bit;
 }

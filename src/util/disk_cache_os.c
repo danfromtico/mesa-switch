@@ -99,6 +99,7 @@ disk_cache_get_function_identifier(void *ptr, blake3_hasher *ctx)
 #endif
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #include "utime.h"
 
@@ -496,7 +497,7 @@ write_all(int fd, const void *buf, size_t count)
 }
 
 /* Evict least recently used cache item */
-void
+bool
 disk_cache_evict_lru_item(struct disk_cache *cache)
 {
    char *dir_path;
@@ -508,7 +509,7 @@ disk_cache_evict_lru_item(struct disk_cache *cache)
     */
    uint64_t rand64 = rand_xorshift128plus(cache->seed_xorshift128plus);
    if (asprintf(&dir_path, "%s/%02" PRIx64 , cache->path, rand64 & 0xff) < 0)
-      return;
+      return false;
 
    size_t size = unlink_lru_file_from_directory(dir_path);
 
@@ -516,7 +517,7 @@ disk_cache_evict_lru_item(struct disk_cache *cache)
 
    if (size) {
       p_atomic_add(&cache->size->value, - (uint64_t)size);
-      return;
+      return true;
    }
 
    /* In the case where the random choice of directory didn't find
@@ -530,7 +531,7 @@ disk_cache_evict_lru_item(struct disk_cache *cache)
    struct list_head *lru_file_list =
       choose_lru_file_matching(cache->path, is_two_character_sub_directory);
    if (lru_file_list == NULL)
-      return;
+      return false;
 
    assert(!list_is_empty(lru_file_list));
 
@@ -543,6 +544,99 @@ disk_cache_evict_lru_item(struct disk_cache *cache)
 
    if (size)
       p_atomic_add(&cache->size->value, - (uint64_t)size);
+
+   return size > 0;
+}
+
+bool
+disk_cache_size_is_valid(struct disk_cache *cache)
+{
+   uint64_t size = p_atomic_read_relaxed(&cache->size->value);
+
+   if (size % 512)
+      return false;
+
+   struct statvfs vfs;
+   if (statvfs(cache->path, &vfs) == 0 &&
+       size > (uint64_t)vfs.f_blocks * vfs.f_frsize)
+      return false;
+
+   return true;
+}
+
+#define DISK_CACHE_STALE_TMP_AGE (60 * 60)
+
+void
+disk_cache_recompute_size(struct disk_cache *cache)
+{
+   uint64_t total = 0;
+   time_t now = time(NULL);
+
+   for (unsigned i = 0; i < 256; i++) {
+      char *dir_path;
+      if (asprintf(&dir_path, "%s/%02x", cache->path, i) < 0)
+         continue;
+
+      DIR *dir = opendir(dir_path);
+      free(dir_path);
+      if (dir == NULL)
+         continue;
+
+#if !defined(__SWITCH__)
+      const int dir_fd = dirfd(dir);
+#endif
+      struct dirent *dir_ent;
+      while ((dir_ent = readdir(dir)) != NULL) {
+         struct stat sb;
+#if defined(__SWITCH__)
+         char full_path[1024];
+         snprintf(full_path, sizeof(full_path), "%s/%02x/%s",
+                  cache->path, i, dir_ent->d_name);
+         if (stat(full_path, &sb) != 0 ||
+#else
+         if (fstatat(dir_fd, dir_ent->d_name, &sb, AT_SYMLINK_NOFOLLOW) != 0 ||
+#endif
+             !S_ISREG(sb.st_mode))
+            continue;
+
+         size_t len = strlen(dir_ent->d_name);
+         if (len >= 4 && strcmp(&dir_ent->d_name[len - 4], ".tmp") == 0) {
+            if (now - sb.st_mtime > DISK_CACHE_STALE_TMP_AGE) {
+#if defined(__SWITCH__)
+               int fd = open(full_path, O_WRONLY | O_CLOEXEC);
+#else
+               int fd = openat(dir_fd, dir_ent->d_name, O_WRONLY | O_CLOEXEC);
+#endif
+               if (fd != -1) {
+#ifdef HAVE_FLOCK
+                  int err = flock(fd, LOCK_EX | LOCK_NB);
+#else
+                  struct flock lock = {
+                     .l_start = 0,
+                     .l_len = 0,
+                     .l_type = F_WRLCK,
+                     .l_whence = SEEK_SET
+                  };
+                  int err = fcntl(fd, F_SETLK, &lock);
+#endif
+                  if (err == 0)
+#if defined(__SWITCH__)
+                     unlink(full_path);
+#else
+                     unlinkat(dir_fd, dir_ent->d_name, 0);
+#endif
+                  close(fd);
+               }
+            }
+            continue;
+         }
+
+         total += (uint64_t)sb.st_blocks * 512;
+      }
+      closedir(dir);
+   }
+
+   p_atomic_set(&cache->size->value, total);
 }
 
 void
@@ -554,10 +648,10 @@ disk_cache_evict_item(struct disk_cache *cache, char *filename)
       return;
    }
 
-   unlink(filename);
+   int ret = unlink(filename);
    free(filename);
 
-   if (sb.st_blocks)
+   if (ret == 0 && sb.st_blocks)
       p_atomic_add(&cache->size->value, - (uint64_t)sb.st_blocks * 512);
 }
 
@@ -1205,13 +1299,27 @@ disk_cache_mmap_cache_index(void *mem_ctx, struct disk_cache *cache)
     * need multi-process IPC for a single game anyway. */
    cache->index_mmap = mmap(NULL, size, PROT_READ | PROT_WRITE,
                             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-#else
-   cache->index_mmap = mmap(NULL, size, PROT_READ | PROT_WRITE,
-                            MAP_SHARED, fd, 0);
-#endif
    if (cache->index_mmap == MAP_FAILED)
       goto path_fail;
-   cache->index_mmap_size = size;
+   cache->index_reserve = cache->index_mmap;
+   cache->index_reserve_size = size;
+#else
+   const size_t page_size = sysconf(_SC_PAGESIZE);
+   const size_t reserve_size = ALIGN_POT(size, page_size) + 2 * page_size;
+   uint8_t *reserve = mmap(NULL, reserve_size, PROT_NONE,
+                           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+   if (reserve == MAP_FAILED)
+      goto path_fail;
+
+   cache->index_mmap = mmap(reserve + page_size, size, PROT_READ | PROT_WRITE,
+                            MAP_SHARED | MAP_FIXED, fd, 0);
+   if (cache->index_mmap == MAP_FAILED) {
+      munmap(reserve, reserve_size);
+      goto path_fail;
+   }
+   cache->index_reserve = reserve;
+   cache->index_reserve_size = reserve_size;
+#endif
 
    cache->size = (p_atomic_uint64_t *) cache->index_mmap;
    cache->stored_keys = cache->index_mmap + sizeof(uint64_t);
@@ -1229,7 +1337,7 @@ path_fail:
 void
 disk_cache_destroy_mmap(struct disk_cache *cache)
 {
-   munmap(cache->index_mmap, cache->index_mmap_size);
+   munmap(cache->index_reserve, cache->index_reserve_size);
 }
 
 void *
