@@ -789,7 +789,7 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          a = {VK_STRUCTURE_TYPE_VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT};
          a.location = e.InputRegister;
          a.binding = e.InputSlot;
-         a.format = vertex_vk_format(e.Format);
+         a.format = layout->vkFormat(i);
          a.offset = e.AlignedByteOffset;
          const uint32_t slot = 1u << e.InputSlot;
          if (seen_bindings & slot)

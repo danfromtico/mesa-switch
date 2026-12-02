@@ -331,9 +331,15 @@ struct Sampler {
 
 struct ElementLayout {
    UINT count;
-   uint32_t numericClasses;   /* two bits per input register */
+   uint32_t numericClasses;   /* 0 float, 1 uint, 2 sint; legacy-only 3 supplies W=1 */
    uint32_t registerMask;
    D3D10DDIARG_INPUT_ELEMENT_DESC elements[32];
+   // Optional native legacy formats, owned for the lifetime of this layout.
+   // Public D3D10/11 layouts continue to use their validated DXGI formats.
+   const VkFormat *nativeFormats = nullptr;
+   VkFormat vkFormat(UINT index) const {
+      return nativeFormats ? nativeFormats[index] : vertex_vk_format(elements[index].Format);
+   }
 };
 
 enum class QueryState : uint8_t { Idle, Active, Ended };

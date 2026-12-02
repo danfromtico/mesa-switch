@@ -1,6 +1,6 @@
 # Q35 — native D3D9 / D3D9Ex implementation status
 
-Updated 2026-12-01. **Q35 is not complete.** This is an implementation map, not
+Updated 2026-12-02. **Q35 is not complete.** This is an implementation map, not
 hardware acceptance. The authoritative queue remains
 [NEXT_QUEUE](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md).
 The order is Q34 build reuse → Q35 native D3D9/9Ex → Q26 native D3D10/11
@@ -587,7 +587,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
 | SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages, complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Five formats, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
+| Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with all 17 ordinary declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. VS1.1 requires matching declared semantics; VS2/3 missing inputs use an unused null binding. Packed XYZ formats force W=1 through a cached shader variant. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
 | Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips with cached linear/sRGB views, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
@@ -726,3 +726,45 @@ and declaration teardown. All 283 inputs of each prior optimized/sanitized
 target builds and PE/export checks pass. These CPU checks inspect actual native
 layout and binding state but do not execute Vulkan vertex fetch. GPU reference
 pixels, ordinary runtime, games, complete ARM64X and Q35 delivery remain open.
+
+## Local follow-up: remaining ordinary vertex declaration formats
+
+UBYTE4, SHORT2, SHORT4, UDEC3 and DEC3N now join the twelve existing formats.
+The first three use Vulkan USCALED/SSCALED vertex fetch, retaining integer
+magnitudes as floating-point inputs. The two packed formats use native
+A2B10G10R10 USCALED/SNORM fetch and discard the stored two-bit alpha. NVK already
+supports these vertex formats; this change does not modify NVK or add a CPU
+vertex converter. Original strides, offsets, bytes and resident VB/IB paths
+remain in use. `D3DDECLTYPE_UNUSED` and non-default declaration methods are not
+treated as additional ordinary formats.
+
+Native layouts own a small Vulkan-format array because DXGI has no equivalent
+for these five cases. The shared emitter uses that array only for those private
+legacy layouts; public D3D10/11 layouts still validate and translate DXGI formats.
+The layout's existing two-bit numeric-class key reserves value 3 for the legacy
+packed-input W=1 rule. Classes 1/2 remain invalid for legacy shaders and retain
+their uint/sint meaning for D3D10/11. Existing shader variants, program interning
+and persistent source keys already include this complete per-register key.
+Only a cold packed-input variant rewrites input loads before normal legalization;
+it changes neither the immutable bytecode nor the source interface. Warm draws
+reuse the variant. The shader source ABI and all previous zero-key SPIR-V/IR
+outputs remain unchanged.
+
+The format definitions follow Microsoft's
+[D3DDECLTYPE specification](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3ddecltype).
+The Vulkan mapping also agrees with the corresponding
+[DXVK 2.7 implementation](https://github.com/doitsujin/dxvk/blob/v2.7/src/d3d9/d3d9_util.cpp#L239);
+this is a source comparison, not use of the DXVK runtime or a hardware reference.
+
+Optimized and full-compiler ASan/UBSan host runs each pass 46 SPIR-V fixtures
+and 80,977 CPU assertions. The four additions cover VS1.1/2/3 and relative-input
+loads; a numerical IR oracle covers all sixteen input locations, preserves XYZ
+and distinguishes ordinary W from forced W=1. All previous 42 SPIR-V/IR hashes
+are unchanged. Native DDI controls cover all seventeen formats, byte-exact UP
+snapshots and resident buffers, layout/variant reuse, transient variant failure
+and retry, teardown, and the unchanged public uint/sint format path. Three
+complete target builds pass. ARM64, ARM64EC and x86 each pass the complete
+Windows CPU suite on boot 138783, including 80,885 portable shader assertions
+and 10,356 native shader-DDI assertions; all exit zero without a boot change.
+These CPU checks do not execute physical vertex fetch or prove conversion
+pixels, ordinary-runtime support, games or performance. Those remain required.

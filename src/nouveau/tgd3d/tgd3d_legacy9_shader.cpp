@@ -449,6 +449,53 @@ bool lower_inputs(ir::Builder &builder, ShaderInterface &reflection)
 }
 } // namespace
 
+bool lower_vertex_input_w(ir::Builder &builder, uint32_t classes)
+{
+   for (uint32_t i = 0; i < 16; ++i) {
+      const uint32_t type = (classes >> (2 * i)) & 3;
+      if (type && type != 3) return false;
+   }
+   if (!classes) return true;
+   if (ir::IoMap::getStageForBuilder(builder) != ir::ShaderStage::eVertex) return false;
+   for (auto [it, end] = builder.getDeclarations(); it != end; ++it) {
+      if (it->getOpCode() != ir::OpCode::eDclInput) continue;
+      const auto decl = *it;
+      const uint32_t firstLiteral = decl.getFirstLiteralOperandIndex();
+      const uint32_t location = uint32_t(decl.getOperand(firstLiteral));
+      if (location >= 16 || !((classes >> (2 * location)) & 3)) continue;
+      const uint32_t baseComponent = uint32_t(decl.getOperand(firstLiteral + 1));
+      if (decl.getType().getArrayDimensions() || baseComponent > 3) return false;
+      util::small_vector<ir::SsaDef, 32> uses;
+      builder.getUses(decl.getDef(), uses);
+      for (auto use : uses) {
+         const auto load = builder.getOp(use);
+         if (load.isDeclarative()) continue;
+         if (load.getOpCode() != ir::OpCode::eInputLoad) return false;
+         uint32_t component = baseComponent;
+         if (ir::SsaDef(load.getOperand(1))) {
+            const auto &address = builder.getOpForOperand(load, 1);
+            if (!address.isConstant() || !address.getType().isScalarType()) return false;
+            component += uint32_t(address.getOperand(0));
+         }
+         const auto type = load.getType().getBaseType(0);
+         const uint32_t count = type.getVectorSize();
+         if (type.getBaseType() != ir::ScalarType::eF32 || component + count > 4) return false;
+         if (component + count <= 3) continue;
+         const auto one = builder.makeConstant(1.0f);
+         if (count == 1) {
+            builder.rewriteDef(use, one);
+         } else {
+            ir::Op value(ir::OpCode::eCompositeConstruct, load.getType());
+            for (uint32_t c = component; c < component + count; ++c)
+               value.addOperand(c == 3 ? one : builder.addBefore(use,
+                  ir::Op::InputLoad(ir::ScalarType::eF32, decl.getDef(), builder.makeConstant(c - baseComponent))));
+            builder.rewriteOp(use, std::move(value));
+         }
+      }
+   }
+   return true;
+}
+
 std::shared_ptr<const ShaderSource> ShaderSource::snapshot(const void *code, size_t bytes,
    ShaderStage expected, ShaderError &error)
 {

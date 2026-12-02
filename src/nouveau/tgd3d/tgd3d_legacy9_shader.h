@@ -107,6 +107,11 @@ private:
 // truncated hash. Used for linked shader reuse and appended to the cache source.
 std::vector<uint8_t> shader_link_identity(const dxbc_spv::ir::IoMap &outputs);
 
+// The otherwise unused numeric class 3 means a native packed XYZ input must
+// supply W=1. The existing per-register variant key also keys persistent caches.
+// Classes 1/2 remain invalid for legacy float-register shaders.
+bool lower_vertex_input_w(dxbc_spv::ir::Builder &builder, uint32_t classes);
+
 // Each logical texture has 2D/cube/volume descriptor slots. SM1 can select a
 // dimension dynamically, so aliasing all three declarations to one slot is wrong.
 constexpr uint32_t shader_texture_slot(uint32_t sampler, uint32_t dimension) {

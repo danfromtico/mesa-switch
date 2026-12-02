@@ -268,11 +268,12 @@ std::shared_ptr<const ShaderSource> snapshot(const Fixture &f) {
    return source;
 }
 
-void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const ShaderSource> source = {}) {
+void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const ShaderSource> source = {}, uint32_t classes = 0) {
    if (!source) source = snapshot(f);
    ShaderInterface reflection;
    auto module = source->convert(&reflection);
    require(bool(module), f.name);
+   if (classes) require(lower_vertex_input_w(*module, classes), "packed vertex input lowering");
    require(reflection.bufferBytes[uint32_t(ShaderBuffer::Float)] ==
       (f.stage == ShaderStage::Vertex ? 256 : 224) * 16, "float bank layout");
    require(reflection.bufferBytes[uint32_t(ShaderBuffer::Int)] == 16 * 16, "int bank layout");
@@ -374,6 +375,72 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       require(file.good(), "SPIR-V file write");
    }
    std::printf("compiled %s (%zu SPIR-V words)\n", f.name, binary.size());
+}
+
+void vertex_input_controls(const char *out) {
+   for (const char *name : {"vs_1_1_declared", "vs_2_0", "vs_3_0"}) {
+      auto f = fixture(name);
+      const std::string label = std::string(name) + "_packed_w";
+      f.name = label.c_str();
+      compile_fixture(f, out, {}, 3);
+   }
+   const Fixture relative{"vs_3_0_relative_input_packed_w", ShaderStage::Vertex, {0xfffe0300,
+      0x0200001f, 0x80000000, 0x900f0000, 0x0200001f, 0x80000005, 0x900f0001,
+      0x0200001f, 0x80000000, 0xe00f0000,
+      0x0200002e, 0xb0010000, 0xa0000000,
+      0x03000001, 0xe00f0000, 0x90e42000, 0xb0000000, 0xffff}};
+   compile_fixture(relative, out, {}, 15);
+
+   // Evaluate the actual lowered position outputs with independently supplied
+   // fetched components. This checks W replacement, not hardware format decode.
+   const auto source = snapshot(fixture("vs_2_0"));
+   const auto identity = source->identity();
+   for (uint32_t location = 0; location < 16; ++location) {
+      for (bool force : {false, true}) for (float inputW : {-1.0f, 0.0f, 3.0f}) {
+         auto module = source->convert();
+         for (auto [it, end] = module->getDeclarations(); it != end; ++it)
+            if (it->getOpCode() == ir::OpCode::eDclInput)
+               module->rewriteOp(it->getDef(), ir::Op(*it).setOperand(it->getFirstLiteralOperandIndex(), location));
+         require(lower_vertex_input_w(*module, force ? 3u << (2 * location) : 0), "full input-location key range");
+         require(!lower_vertex_input_w(*module, 1u << (2 * location)) &&
+                 !lower_vertex_input_w(*module, 2u << (2 * location)), "integer legacy classes stay invalid");
+         ir::legalizeIr(*module, {});
+         const float fetched[]{-17.0f, 0.125f, 99.0f, inputW};
+         std::vector<std::pair<ir::SsaDef, float>> loads;
+         for (auto [it, end] = module->getCode(); it != end; ++it) {
+            if (it->getOpCode() != ir::OpCode::eInputLoad) continue;
+            const auto &decl = module->getOpForOperand(*it, 0);
+            if (decl.getOpCode() != ir::OpCode::eDclInput) continue;
+            require(it->getType().isScalarType(), "legalized scalar vertex fetch");
+            uint32_t c = uint32_t(decl.getOperand(decl.getFirstLiteralOperandIndex() + 1));
+            if (ir::SsaDef(it->getOperand(1))) {
+               const auto &address = module->getOpForOperand(*it, 1);
+               require(address.isConstant() && address.getType().isScalarType(), "constant fetch component");
+               c += uint32_t(address.getOperand(0));
+            }
+            require(c < 4 && (!force || c != 3), "packed W never reads the source's top two bits");
+            loads.emplace_back(it->getDef(), fetched[c]);
+         }
+         for (const auto &[def, value] : loads) module->rewriteDef(def, module->makeConstant(value));
+         uint32_t written = 0;
+         for (auto [it, end] = module->getCode(); it != end; ++it) {
+            if (it->getOpCode() != ir::OpCode::eOutputStore) continue;
+            const auto &decl = module->getOpForOperand(*it, 0);
+            if (decl.getOpCode() != ir::OpCode::eDclOutputBuiltIn || ir::BuiltIn(decl.getOperand(1)) != ir::BuiltIn::ePosition) continue;
+            const auto &address = module->getOpForOperand(*it, 1);
+            const uint32_t c = address ? uint32_t(address.getOperand(0)) : 0;
+            require(c < 4 && !(written & (1u << c)), "position output component");
+            const uint32_t bits = evaluate_scalar(*module, ir::SsaDef(it->getOperand(2)));
+            float actual; std::memcpy(&actual, &bits, 4);
+            require(actual == (c == 3 && force ? 1.0f : fetched[c]), "XYZ unchanged and W selected by format key");
+            written |= 1u << c;
+         }
+         require(written == 15, "all four position components checked");
+      }
+   }
+   require(source->identity() == identity, "format variants preserve original shader identity");
+   auto pixel = snapshot(fixture("ps_2_0"))->convert();
+   require(!lower_vertex_input_w(*pixel, 3), "vertex format lowering cannot alter pixel stages");
 }
 
 void constant_controls() {
@@ -814,6 +881,7 @@ void invalid_controls() {
 
 void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
+   vertex_input_controls(nullptr);
    link_controls(nullptr);
    sampler_controls();
    sampler_state_controls();
@@ -830,6 +898,7 @@ int main(int argc, char **argv) {
    std::setvbuf(stdout, nullptr, _IONBF, 0);
    const char *out = argc == 2 ? argv[1] : nullptr;
    for (const auto &fixture : fixtures) compile_fixture(fixture, out);
+   vertex_input_controls(out);
    link_controls(out);
    sampler_controls();
    sampler_state_controls();

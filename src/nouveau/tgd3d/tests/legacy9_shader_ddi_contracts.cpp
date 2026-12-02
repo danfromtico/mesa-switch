@@ -1432,6 +1432,107 @@ void native_volume_controls()
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
 }
 
+void native_vertex_formats()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   HANDLE device = &f.legacy;
+   struct Format { VkFormat vk; UINT bytes; bool wOne; };
+   const Format formats[]{
+      {VK_FORMAT_R32_SFLOAT,4}, {VK_FORMAT_R32G32_SFLOAT,8},
+      {VK_FORMAT_R32G32B32_SFLOAT,12}, {VK_FORMAT_R32G32B32A32_SFLOAT,16},
+      {VK_FORMAT_B8G8R8A8_UNORM,4}, {VK_FORMAT_R8G8B8A8_USCALED,4},
+      {VK_FORMAT_R16G16_SSCALED,4}, {VK_FORMAT_R16G16B16A16_SSCALED,8},
+      {VK_FORMAT_R8G8B8A8_UNORM,4}, {VK_FORMAT_R16G16_SNORM,4},
+      {VK_FORMAT_R16G16B16A16_SNORM,8}, {VK_FORMAT_R16G16_UNORM,4},
+      {VK_FORMAT_R16G16B16A16_UNORM,8}, {VK_FORMAT_A2B10G10R10_USCALED_PACK32,4,true},
+      {VK_FORMAT_A2B10G10R10_SNORM_PACK32,4,true}, {VK_FORMAT_R16G16_SFLOAT,4},
+      {VK_FORMAT_R16G16B16A16_SFLOAT,8},
+   };
+   static_assert(std::size(formats) == D3DDECLTYPE_UNUSED);
+   static struct { Format format; const BYTE *source; UINT stride, offset; HRESULT error; } expected;
+   expected = {};
+   f.device.um.pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT hr) APIENTRY { expected.error = hr; };
+   f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT first) APIENTRY {
+      auto *d = D(h);
+      const auto *layout = d->inputLayout;
+      CHECK(count == 3 && !first && layout && layout->count == 1 && layout->registerMask == 1);
+      CHECK(layout->vkFormat(0) == expected.format.vk && layout->elements[0].AlignedByteOffset == 4);
+      CHECK(layout->numericClasses == (expected.format.wOne ? 3u : 0u));
+      const auto &vb = d->vb[0];
+      CHECK(vb.buffer && vb.stride == expected.stride && vb.offset == expected.offset);
+      const auto &memory = nativeIo->memory.at(vb.buffer);
+      for (UINT i = 0; i < 3; ++i) {
+         const UINT offset = vb.offset + i * vb.stride + 4;
+         CHECK(offset + expected.format.bytes <= memory.size());
+         CHECK(!std::memcmp(memory.data() + offset, expected.source + 32 + i * 24 + 4, expected.format.bytes));
+      }
+      ++nativeIo->draws;
+   };
+   const UINT vs[]{0xfffe0200, 0x0200001f, 0x80000000, 0x900f0000,
+      0x02000001, 0xc00f0000, 0x90e40000, 0xffff};
+   const UINT ps[]{0xffff0200, 0x02000001, 0x800f0800, 0xa0e40000, 0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+   BYTE data[128];
+   for (UINT i = 0; i < sizeof(data); ++i) data[i] = BYTE(17 + 37 * i);
+   expected.source = data;
+   auto *buffer = native_buffer(f, data, sizeof(data));
+   D3DDDIARG_SETSTREAMSOURCE stream{};
+   stream.hVertexBuffer = buffer; stream.Offset = 8; stream.Stride = 24;
+   D3DDDIARG_SETSTREAMSOURCEUM up{0,24};
+   D3DDDIARG_DRAWPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST; draw.PrimitiveCount = 1;
+   VkShaderEXT ordinary = VK_NULL_HANDLE, packed = VK_NULL_HANDLE;
+   for (BYTE type = 0; type < std::size(formats); ++type) {
+      expected.format = formats[type]; expected.offset = 32; expected.stride = 24;
+      D3DDDIVERTEXELEMENT element{0,4,type,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+      D3DDDIARG_CREATEVERTEXSHADERDECL decl{}; decl.NumVertexElements = 1;
+      CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK);
+      CHECK(t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+      CHECK(t.pfnSetStreamSource(device, &stream) == S_OK);
+      draw.VStart = 1;
+      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+      auto *layout = f.device.inputLayout;
+      auto *shader = f.device.stage[STAGE_VS].shader;
+      const UINT key = layout->numericClasses;
+      if (type == D3DDECLTYPE_UDEC3) {
+         const size_t variants = shader->variants.size();
+         backendResult = VK_ERROR_OUT_OF_HOST_MEMORY;
+         CHECK(!shader_variant(shader, key) && expected.error == E_OUTOFMEMORY && shader->variants.size() == variants);
+         backendResult = VK_SUCCESS; expected.error = S_OK;
+         CHECK(shader_variant(shader, 0) == ordinary && shader->inputRegisters == 1);
+      }
+      const VkShaderEXT handle = shader_variant(shader, key);
+      CHECK(handle && SUCCEEDED(expected.error));
+      auto &known = key ? packed : ordinary;
+      if (known) CHECK(known == handle); else known = handle;
+      const UINT compiled = creates, maps = f.io.vertexMaps, updates = f.io.bufferUpdates;
+      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && shader_variant(shader, key) == handle);
+      CHECK(f.device.inputLayout == layout && creates == compiled && f.io.vertexMaps == maps && f.io.bufferUpdates == updates);
+      CHECK(f.io.residentCreates == 1 && f.io.bufferUploadBytes == sizeof(data));
+      CHECK(t.pfnSetStreamSourceUm(device, &up, data + 32) == S_OK);
+      draw.VStart = 0; expected.offset = 0; expected.stride = 4 + formats[type].bytes;
+      CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.device.inputLayout == layout && creates == compiled);
+      CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK && !f.device.inputLayout);
+   }
+   CHECK(ordinary && packed && ordinary != packed && !f.io.samplerCreates);
+   CHECK(t.pfnDestroyResource(device, buffer) == S_OK && f.io.residentDestroys == 1);
+
+   // The public D3D10/11 producer retains its integer classes and DXGI mapping.
+   for (DXGI_FORMAT format : {DXGI_FORMAT_R8G8B8A8_UINT, DXGI_FORMAT_R16G16_SINT}) {
+      const D3D10DDIARG_INPUT_ELEMENT_DESC element{0,0,format,D3D10_DDI_INPUT_PER_VERTEX_DATA,0,0};
+      const D3D10DDIARG_CREATEELEMENTLAYOUT args{&element,1};
+      ElementLayout layout{};
+      f.legacy.graphics.pfnCreateElementLayout(f.legacy.handle(), &args, {&layout}, {});
+      CHECK(!layout.nativeFormats && layout.numericClasses == (format == DXGI_FORMAT_R8G8B8A8_UINT ? 1u : 2u));
+      CHECK(layout.vkFormat(0) == (format == DXGI_FORMAT_R8G8B8A8_UINT ? VK_FORMAT_R8G8B8A8_UINT : VK_FORMAT_R16G16_SINT));
+      f.legacy.graphics.pfnDestroyElementLayout(f.legacy.handle(), {&layout});
+   }
+}
+
 void native_missing_vertex_inputs()
 {
    NativeFixture f;
@@ -2090,6 +2191,7 @@ void legacy9_shader_ddi_contracts()
    common_sampler_cube_mode();
    native_dynamic_textures();
    native_missing_vertex_inputs();
+   native_vertex_formats();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

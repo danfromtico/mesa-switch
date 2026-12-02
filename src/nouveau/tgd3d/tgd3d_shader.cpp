@@ -508,7 +508,7 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
       out_classes = key & 0xffff;
       dual_source = (key & (UINT64_C(1) << 31)) != 0;
    }
-   if (shader->legacy && (in_classes || out_classes || dual_source)) {
+   if (shader->legacy && (out_classes || dual_source)) {
       shader->error = DXGI_ERROR_UNSUPPORTED;
       return VK_NULL_HANDLE;
    }
@@ -617,6 +617,10 @@ VkShaderEXT compile(Shader *shader, uint64_t key, const StreamOutput *capture, S
    if (!ir) {
       shader->error = E_INVALIDARG;
       trace(TGD3D_TRACE_SHADER_PHASE, shader->error, frontend, identity);
+      return VK_NULL_HANDLE;
+   }
+   if (shader->legacy && in_classes && !legacy9::lower_vertex_input_w(*ir, in_classes)) {
+      shader->error = DXGI_ERROR_UNSUPPORTED;
       return VK_NULL_HANDLE;
    }
    if (capture && !capture->fields.empty() && !lower_stream_output(shader, *ir, *capture)) {

@@ -17,6 +17,7 @@ namespace tgd3d::legacy9 {
 
 struct NativeLayout {
    ElementLayout layout{};
+   VkFormat formats[16]{};
    std::shared_ptr<const ShaderInterface> signature;
    uint32_t liveMask = 0;
    uint32_t unmatchedMask = 0;
@@ -154,23 +155,37 @@ static DrawState *draw_state(LegacyDevice *dev)
    return &s;
 }
 
-static DXGI_FORMAT declaration_format(UINT type, UINT &bytes)
+struct DeclarationFormat {
+   DXGI_FORMAT dxgi;
+   VkFormat vk;
+   UINT bytes;
+   bool wOne = false;
+};
+
+static DeclarationFormat declaration_format(UINT type)
 {
-   bytes = 0;
+   const auto known = [](DXGI_FORMAT format, UINT bytes) {
+      return DeclarationFormat{format, vertex_vk_format(format), bytes};
+   };
    switch (type) {
-   case D3DDECLTYPE_FLOAT1: bytes = 4; return DXGI_FORMAT_R32_FLOAT;
-   case D3DDECLTYPE_FLOAT2: bytes = 8; return DXGI_FORMAT_R32G32_FLOAT;
-   case D3DDECLTYPE_FLOAT3: bytes = 12; return DXGI_FORMAT_R32G32B32_FLOAT;
-   case D3DDECLTYPE_FLOAT4: bytes = 16; return DXGI_FORMAT_R32G32B32A32_FLOAT;
-   case D3DDECLTYPE_D3DCOLOR: bytes = 4; return DXGI_FORMAT_B8G8R8A8_UNORM;
-   case D3DDECLTYPE_UBYTE4N: bytes = 4; return DXGI_FORMAT_R8G8B8A8_UNORM;
-   case D3DDECLTYPE_SHORT2N: bytes = 4; return DXGI_FORMAT_R16G16_SNORM;
-   case D3DDECLTYPE_SHORT4N: bytes = 8; return DXGI_FORMAT_R16G16B16A16_SNORM;
-   case D3DDECLTYPE_USHORT2N: bytes = 4; return DXGI_FORMAT_R16G16_UNORM;
-   case D3DDECLTYPE_USHORT4N: bytes = 8; return DXGI_FORMAT_R16G16B16A16_UNORM;
-   case D3DDECLTYPE_FLOAT16_2: bytes = 4; return DXGI_FORMAT_R16G16_FLOAT;
-   case D3DDECLTYPE_FLOAT16_4: bytes = 8; return DXGI_FORMAT_R16G16B16A16_FLOAT;
-   default: return DXGI_FORMAT_UNKNOWN;
+   case D3DDECLTYPE_FLOAT1: return known(DXGI_FORMAT_R32_FLOAT, 4);
+   case D3DDECLTYPE_FLOAT2: return known(DXGI_FORMAT_R32G32_FLOAT, 8);
+   case D3DDECLTYPE_FLOAT3: return known(DXGI_FORMAT_R32G32B32_FLOAT, 12);
+   case D3DDECLTYPE_FLOAT4: return known(DXGI_FORMAT_R32G32B32A32_FLOAT, 16);
+   case D3DDECLTYPE_D3DCOLOR: return known(DXGI_FORMAT_B8G8R8A8_UNORM, 4);
+   case D3DDECLTYPE_UBYTE4: return {DXGI_FORMAT_UNKNOWN, VK_FORMAT_R8G8B8A8_USCALED, 4};
+   case D3DDECLTYPE_SHORT2: return {DXGI_FORMAT_UNKNOWN, VK_FORMAT_R16G16_SSCALED, 4};
+   case D3DDECLTYPE_SHORT4: return {DXGI_FORMAT_UNKNOWN, VK_FORMAT_R16G16B16A16_SSCALED, 8};
+   case D3DDECLTYPE_UBYTE4N: return known(DXGI_FORMAT_R8G8B8A8_UNORM, 4);
+   case D3DDECLTYPE_SHORT2N: return known(DXGI_FORMAT_R16G16_SNORM, 4);
+   case D3DDECLTYPE_SHORT4N: return known(DXGI_FORMAT_R16G16B16A16_SNORM, 8);
+   case D3DDECLTYPE_USHORT2N: return known(DXGI_FORMAT_R16G16_UNORM, 4);
+   case D3DDECLTYPE_USHORT4N: return known(DXGI_FORMAT_R16G16B16A16_UNORM, 8);
+   case D3DDECLTYPE_UDEC3: return {DXGI_FORMAT_UNKNOWN, VK_FORMAT_A2B10G10R10_USCALED_PACK32, 4, true};
+   case D3DDECLTYPE_DEC3N: return {DXGI_FORMAT_UNKNOWN, VK_FORMAT_A2B10G10R10_SNORM_PACK32, 4, true};
+   case D3DDECLTYPE_FLOAT16_2: return known(DXGI_FORMAT_R16G16_FLOAT, 4);
+   case D3DDECLTYPE_FLOAT16_4: return known(DXGI_FORMAT_R16G16B16A16_FLOAT, 8);
+   default: return {};
    }
 }
 
@@ -191,6 +206,7 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, ElementLay
          }
       }
       auto next = std::make_unique<NativeLayout>();
+      next->layout.nativeFormats = next->formats;
       next->signature = signature;
       next->liveMask = vertex->inputRegisters;
       uint32_t usedSlots = 0;
@@ -207,11 +223,12 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, ElementLay
             continue;
          }
          if (!(vertex->inputRegisters & (1u << input.location))) continue;
-         UINT bytes;
-         const auto format = declaration_format(element->Type, bytes);
-         if (format == DXGI_FORMAT_UNKNOWN) return D3DERR_NOTAVAILABLE;
+         const auto format = declaration_format(element->Type);
+         if (!format.bytes) return D3DERR_NOTAVAILABLE;
          auto &layout = next->layout;
-         layout.elements[layout.count++] = {element->Stream, element->Offset, format, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, input.location};
+         next->formats[layout.count] = format.vk;
+         layout.elements[layout.count++] = {element->Stream, element->Offset, format.dxgi, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, input.location};
+         if (format.wOne) layout.numericClasses |= 3u << (2 * input.location);
          layout.registerMask |= 1u << input.location;
          usedSlots |= 1u << element->Stream;
       }
@@ -223,6 +240,7 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, ElementLay
          for (uint32_t mask = missing; mask; mask &= mask - 1) {
             const UINT location = __builtin_ctz(mask);
             auto &layout = next->layout;
+            next->formats[layout.count] = VK_FORMAT_R32G32B32_SFLOAT;
             layout.elements[layout.count++] = {next->nullSlot, 0, DXGI_FORMAT_R32G32B32_FLOAT,
                D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, location};
             layout.registerMask |= 1u << location;
@@ -252,12 +270,12 @@ static HRESULT APIENTRY create_decl(HANDLE handle, D3DDDIARG_CREATEVERTEXSHADERD
       if (e.Stream == 0xff && e.Type == D3DDECLTYPE_UNUSED && i + 1 == args->NumVertexElements) break;
       if (e.Stream || e.Method != D3DDECLMETHOD_DEFAULT) return D3DERR_NOTAVAILABLE;
       if (e.Usage > D3DDECLUSAGE_SAMPLE || e.UsageIndex > 15 || input.elementCount == MAXD3DDECLLENGTH) return E_INVALIDARG;
-      UINT bytes;
-      if (declaration_format(e.Type, bytes) == DXGI_FORMAT_UNKNOWN) return D3DERR_NOTAVAILABLE;
+      const auto format = declaration_format(e.Type);
+      if (!format.bytes) return D3DERR_NOTAVAILABLE;
       for (UINT j = 0; j < input.elementCount; ++j)
          if (input.elements[j].Usage == e.Usage && input.elements[j].UsageIndex == e.UsageIndex) return E_INVALIDARG;
       input.elements[input.elementCount++] = e;
-      input.extent = std::max(input.extent, UINT(e.Offset) + bytes);
+      input.extent = std::max(input.extent, UINT(e.Offset) + format.bytes);
       if (e.UsageIndex) continue;
       if ((e.Usage == D3DDECLUSAGE_COLOR && e.Type != D3DDECLTYPE_D3DCOLOR) ||
           (e.Usage == D3DDECLUSAGE_TEXCOORD && e.Type > D3DDECLTYPE_FLOAT4)) input.fixedCompatible = false;
