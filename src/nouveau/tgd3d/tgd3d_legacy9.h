@@ -14,8 +14,8 @@
 #include <unordered_set>
 namespace tgd3d::legacy9 {
 
-constexpr UINT max_vertex_index = 0xffff;
-constexpr UINT max_primitives = 0xffff;
+constexpr UINT max_vertex_index = 0xfffff;
+constexpr UINT max_primitives = 0xfffff;
 constexpr UINT max_stream_stride = 0xffff;
 constexpr UINT max_vertex_streams = 16;
 constexpr UINT max_render_targets = 4;

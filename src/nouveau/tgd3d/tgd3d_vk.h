@@ -236,6 +236,7 @@ struct VulkanCaps {
    uint32_t maxImageArrayLayers = 0;
    uint32_t maxColorAttachments = 0;
    uint32_t maxViewports = 0;
+   float viewportBoundsRange[2] = {};
    VkSampleCountFlags tirSamples = 0;
    VkSampleCountFlags tirColorSamples = 0;
    VkSampleCountFlags tirMsrtSamples = 0;

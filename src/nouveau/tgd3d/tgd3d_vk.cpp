@@ -287,6 +287,7 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    caps.maxFramebufferWidth = limits.maxFramebufferWidth;
    caps.maxFramebufferHeight = limits.maxFramebufferHeight;
    caps.maxViewports = limits.maxViewports;
+   memcpy(caps.viewportBoundsRange, limits.viewportBoundsRange, sizeof(caps.viewportBoundsRange));
    caps.maxSamplerAnisotropy = limits.maxSamplerAnisotropy;
    caps.maxSamplerLodBias = limits.maxSamplerLodBias;
    caps.timestampPeriod = limits.timestampPeriod;

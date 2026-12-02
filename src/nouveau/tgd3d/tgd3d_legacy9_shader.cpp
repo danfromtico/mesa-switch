@@ -186,7 +186,7 @@ bool operand_roles(const sm3::Instruction &op, const sm3::ShaderInfo &info,
 // instruction words. Bound and count every operand before invoking it. This is
 // not a replacement for the runtime's complete shader-model semantic validator.
 bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
-              bool &explicitVertexInputs, bool &withoutColor0)
+              bool &explicitVertexInputs, bool &withoutColor0, bool &componentIo)
 {
    util::ByteReader reader(code.data(), code.size() * sizeof(uint32_t));
    const sm3::ShaderInfo info(reader);
@@ -197,6 +197,7 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
    const bool vs = stage == ShaderStage::Vertex;
    std::vector<std::pair<OpCode, bool>> flow;
    std::set<uint32_t> declarations, definitions, semantics, labels;
+   std::map<uint32_t, uint32_t> declarationMasks;
    std::map<uint32_t, std::vector<uint32_t>> calls;
    uint32_t function = UINT32_MAX, phases = 0, colorOutputs = 0;
    bool ended = false, executable = false, positionOutput = vs && major < 3;
@@ -308,7 +309,11 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
          if ((type == RegisterType::eOutput && (!vs || major < 3)) ||
              (type == RegisterType::eTexture && (vs || major != 2)) ||
              (type == RegisterType::eMiscType && (vs || major < 3)) || dst.isSaturated() || dst.getShift()) return false;
-         if (!declarations.insert((uint32_t(type) << 16) | dst.getIndex()).second) return false;
+         const uint32_t registerKey = (uint32_t(type) << 16) | dst.getIndex();
+         const uint32_t mask = uint8_t(dst.getWriteMask(info));
+         const bool varying = major >= 3 && (vs ? type == RegisterType::eOutput : type == RegisterType::eInput);
+         if (!declarations.insert(registerKey).second && (!varying || (declarationMasks[registerKey] & mask))) return false;
+         declarationMasks[registerKey] |= mask;
          const auto &dcl = parsed.getDcl();
          if (type == RegisterType::eSampler) {
             const uint32_t texture = uint32_t(dcl.getTextureType());
@@ -318,6 +323,19 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
             const uint32_t semantic = (type == RegisterType::eOutput ? 1u << 16 : 0) |
                (uint32_t(dcl.getSemanticUsage()) << 8) | dcl.getSemanticIndex();
             if (type != RegisterType::eMiscType && !semantics.insert(semantic).second) return false;
+            if (varying) {
+               const auto usage = dcl.getSemanticUsage();
+               const auto index = dcl.getSemanticIndex();
+               const bool builtin = vs && !index && (usage == sm3::SemanticUsage::ePosition || usage == sm3::SemanticUsage::ePointSize);
+               if (builtin) {
+                  if (declarationMasks[registerKey] != mask ||
+                      (usage == sm3::SemanticUsage::ePosition && mask != 15)) return false;
+                  declarationMasks[registerKey] = 15; // A built-in owns the whole register.
+               }
+               const bool fixedLocation = (usage == sm3::SemanticUsage::eTexCoord && index < 8) ||
+                  (usage == sm3::SemanticUsage::eColor && index < 2) || (usage == sm3::SemanticUsage::eFog && !index);
+               componentIo |= !builtin && (mask != 15 || !fixedLocation);
+            }
             positionOutput |= vs && type == RegisterType::eOutput && dcl.getSemanticUsage() == sm3::SemanticUsage::ePosition &&
                !dcl.getSemanticIndex();
          }
@@ -578,7 +596,7 @@ std::shared_ptr<const ShaderSource> ShaderSource::snapshot(const void *code, siz
    source->m_stage = expected;
    source->m_code.resize(bytes / 4);
    std::memcpy(source->m_code.data(), code, bytes);
-   if (!validate(source->m_code, expected, source->m_explicitVertexInputs, source->m_withoutColor0)) return {};
+   if (!validate(source->m_code, expected, source->m_explicitVertexInputs, source->m_withoutColor0, source->m_componentIo)) return {};
    error = ShaderError::None;
    return source;
 }
@@ -642,6 +660,10 @@ std::vector<uint8_t> ShaderSource::identity() const
       append_u32(out, 0x30434f4e); // NOC0
       append_u32(out, 1u);
    }
+   if ((m_original ? m_original.get() : this)->m_componentIo) {
+      append_u32(out, 0x50434f49); // IOCP: component declarations and compact SM3 locations.
+      append_u32(out, 1u);
+   }
    if (m_producerOutputs) {
       append_u32(out, 0x4b4e494c); // LINK, after the exact bounded token stream.
       append_u32(out, 1u); // Full I/O signature serialization ABI.
@@ -682,7 +704,7 @@ std::unique_ptr<dxbc_spv::ir::Builder> ShaderSource::convert(ShaderInterface *re
    }
    if (m_producerOutputs) {
       ir::LowerIoPass pass(*builder);
-      pass.resolveSemanticIo(*m_producerOutputs);
+      pass.resolveSemanticIo(*m_producerOutputs, true);
       pass.resolveMismatchedIo(ir::ShaderStage::eVertex, *m_producerOutputs);
    }
    if (m_linePerspective && !lower_line_perspective(*builder)) return {};

@@ -1,0 +1,339 @@
+--- a/sm3/sm3_io_map.h
++++ b/sm3/sm3_io_map.h
+@@ -25,6 +25,10 @@
+    * o Registers are only used on VS 3.
+    * v Registers are used on VS 1-3 or PS 3. */
+   uint32_t registerIndex = 0u;
++
++  /* A scalar declaration maps one component of a packed SM3 register.
++   * The sentinel retains the ordinary full-register representation. */
++  uint32_t registerComponent = ~0u;
+ 
+   /* Semantic used to link vertex inputs to the vertex declaration
+    * or shader I/O across stages in the compiled shader.
+@@ -190,7 +194,8 @@
+     RegisterType registerType,
+     uint32_t     registerIndex,
+     Semantic     semantic,
+-    bool         isCentroid);
++    bool         isCentroid,
++    uint32_t     component = ~0u);
+ 
+   void dclPointCoord(ir::Builder& builder);
+ 
+@@ -200,7 +205,7 @@
+   void dclClipPlanes(ir::Builder& builder);
+ 
+   /** Looks up matching I/O variable in the given list. */
+-  const IoVarInfo* findIoVar(RegisterType regType, uint32_t regIndex) const;
++  const IoVarInfo* findIoVar(RegisterType regType, uint32_t regIndex, uint32_t component = ~0u) const;
+   /** Looks up matching I/O variable in the given list based on semantic. */
+   const IoVarInfo* findIoVar(Semantic semantic, bool isInput) const;
+ 
+--- a/sm3/sm3_io_map.cpp
++++ b/sm3/sm3_io_map.cpp
+@@ -169,9 +169,19 @@
+     semantic = semanticOpt.value();
+   }
+ 
+-  dclIoVar(builder, dst.getRegisterType(), dst.getIndex(), semantic,
+-    info.getVersion().first >= 2u && dst.isCentroid());
+-  emitIoVarDefault(builder, m_variables.back());
++  auto mask = dst.getWriteMask(info);
++  if (info.getVersion().first >= 3u && isVarying && uint8_t(mask) != 0xfu
++      && !determineBuiltinForRegister(dst.getRegisterType(), dst.getIndex(), semantic)) {
++    for (auto bit : mask) {
++      dclIoVar(builder, dst.getRegisterType(), dst.getIndex(), semantic,
++        dst.isCentroid(), uint32_t(util::componentFromBit(bit)));
++      emitIoVarDefault(builder, m_variables.back());
++    }
++  } else {
++    dclIoVar(builder, dst.getRegisterType(), dst.getIndex(), semantic,
++      info.getVersion().first >= 2u && dst.isCentroid());
++    emitIoVarDefault(builder, m_variables.back());
++  }
+   return true;
+ }
+ 
+@@ -241,7 +251,8 @@
+    RegisterType registerType,
+    uint32_t     registerIndex,
+    Semantic     semantic,
+-   bool         isCentroid) {
++   bool         isCentroid,
++   uint32_t     component) {
+ 
+   auto shaderType = m_converter.getShaderInfo().getType();
+   bool isInput = registerTypeIsInput(registerType, shaderType);
+@@ -252,14 +263,19 @@
+     || registerType == RegisterType::eOutput;
+ 
+   bool foundExisting = false;
++  std::optional<uint32_t> registerLocation;
+ 
+   for (auto& entry : m_variables) {
+     if (isInput != registerTypeIsInput(entry.registerType, shaderType)) {
+       continue;
+     }
+ 
+-    if ((isRegularRegister && entry.semantic == semantic)
+-      || (registerType == entry.registerType && registerIndex == entry.registerIndex)) {
++    const bool sameRegister = registerType == entry.registerType && registerIndex == entry.registerIndex;
++    const bool overlap = component == ~0u || entry.registerComponent == ~0u || component == entry.registerComponent;
++    if (sameRegister)
++      registerLocation = entry.location;
++    if ((isRegularRegister && entry.semantic == semantic && !sameRegister)
++      || (sameRegister && overlap)) {
+       foundExisting = true;
+       break;
+     }
+@@ -280,7 +296,7 @@
+   if (shaderType == ShaderType::ePixel)
+     isScalar |= registerType == RegisterType::eInput && registerIndex == FogRegisterIndex;
+ 
+-  uint32_t typeVectorSize = isScalar ? 1u : 4u;
++  uint32_t typeVectorSize = isScalar || component != ~0u ? 1u : 4u;
+   ir::Type type(
+     builtIn == ir::BuiltIn::eIsFrontFace ? ir::ScalarType::eBool : ir::ScalarType::eF32,
+     typeVectorSize
+@@ -303,8 +319,30 @@
+         }
+       }
+ 
+-      if (!foundFFLocation) {
++      if (!foundFFLocation && !registerLocation) {
+         location = isInput ? m_nextInputLocation++ : m_nextOutputLocation++;
++      }
++
++      // Packed semantics share a location but retain their original lanes.
++      // Reuse vacant locations when the fixed-function reservation leaves
++      // holes; SM3 has at most sixteen input or twelve output registers.
++      if (registerLocation) {
++        location = *registerLocation;
++      } else if (m_converter.getShaderInfo().getVersion().first >= 3u) {
++        const auto used = [&](uint32_t candidate) {
++          for (const auto& other : m_variables) {
++            const auto& op = builder.getOp(other.baseDef);
++            if ((op.getOpCode() == ir::OpCode::eDclInput || op.getOpCode() == ir::OpCode::eDclOutput)
++                && isInput == registerTypeIsInput(other.registerType, shaderType) && other.location == candidate)
++              return true;
++          }
++          return false;
++        };
++        if (location >= 16u || used(location)) {
++          location = 0u;
++          while (location < 16u && used(location)) location++;
++          dxbc_spv_assert(location < 16u);
++        }
+       }
+     } else {
+       /* PS outputs need to write to the location that the shader specifies so values end up in the correct
+@@ -319,7 +357,7 @@
+     auto declaration = ir::Op(opCode, type)
+       .addOperand(m_converter.getEntryPoint())
+       .addOperand(location)
+-      .addOperand(0u);
++      .addOperand(component == ~0u ? 0u : component);
+ 
+ 
+     if (isInput && shaderType == ShaderType::ePixel) {
+@@ -358,6 +396,7 @@
+   mapping.semantic = semantic;
+   mapping.registerType = registerType;
+   mapping.registerIndex = registerIndex;
++  mapping.registerComponent = component;
+   mapping.location = location;
+   mapping.baseType = type;
+   mapping.baseDef = declarationDef;
+@@ -437,7 +476,8 @@
+        * TODO: If it's used with a SM3 PS, we need to export 0,0,0,0 as the default for color1.
+        *       Implement that using a spec constant. */
+       for (uint32_t i = 0u; i < ioVarType.getVectorSize(); i++) {
+-        builder.add(ir::Op::TmpStore(ioVar.tempDefs[i], builder.makeConstant(i == 3u ? 1.0f : 0.0f)));
++        builder.add(ir::Op::TmpStore(ioVar.tempDefs[i], builder.makeConstant(
++          (ioVar.registerComponent == ~0u ? i : ioVar.registerComponent) == 3u ? 1.0f : 0.0f)));
+       }
+     } else if (ioVar.semantic.usage == SemanticUsage::ePointSize) {
+       /* Take point size from render state */
+@@ -552,6 +592,8 @@
+ 
+     for (auto c : swizzle.getReadMask(componentMask)) {
+       auto componentIndex = uint8_t(util::componentFromBit(c));
++      const auto* lane = findIoVar(operand.getRegisterType(), operand.getIndex(), componentIndex);
++      ioVar = lane;
+ 
+       if (!ioVar) {
+         components[componentIndex] = builder.add(ir::Op::Undef(type));
+@@ -587,7 +629,7 @@
+ 
+         } else {
+           /* The input register is writable. (SM 1 Texture register) */
+-          value = builder.add(ir::Op::TmpLoad(varScalarType, ioVar->tempDefs[uint32_t(componentIndex)]));
++          value = builder.add(ir::Op::TmpLoad(varScalarType, ioVar->tempDefs[ioVar->registerComponent == ~0u ? componentIndex : 0u]));
+         }
+       } else {
+         /* The front face needs to be transformed from a bool to 1.0/-1.0.
+@@ -730,12 +772,13 @@
+ 
+     dxbc_spv_assert(!registerTypeIsInput(ioVar->registerType, m_converter.getShaderInfo().getType()));
+ 
+-    auto ioVarBaseType = ioVar->baseType.getBaseType(0u);
+-    ir::ScalarType ioVarScalarType = ioVarBaseType.getBaseType();
+-
+     uint32_t componentIndex = 0u;
+ 
+     for (auto c : writeMask) {
++      ioVar = findIoVar(operand.getRegisterType(), operand.getIndex(), uint32_t(util::componentFromBit(c)));
++      if (!ioVar) { componentIndex++; continue; } // Undeclared output lanes are unused.
++      auto ioVarScalarType = ioVar->baseType.getBaseType(0u).getBaseType();
++      const auto tempIndex = ioVar->registerComponent == ~0u ? uint32_t(util::componentFromBit(c)) : 0u;
+       ir::SsaDef valueScalar = value;
+ 
+       if (srcType.isVectorType()) {
+@@ -763,11 +806,11 @@
+         /* Check if the matching component of the predicate register vector is true first.
+          * Pick the old value if not. */
+         auto condComponent = extractFromVector(builder, predicateVec, componentIndex);
+-        auto oldValue = builder.add(ir::Op::TmpLoad(ioVarScalarType, ioVar->tempDefs[uint32_t(util::componentFromBit(c))]));
++        auto oldValue = builder.add(ir::Op::TmpLoad(ioVarScalarType, ioVar->tempDefs[tempIndex]));
+         valueScalar = builder.add(ir::Op::Select(ioVarScalarType, condComponent, valueScalar, oldValue));
+       }
+ 
+-      builder.add(ir::Op::TmpStore(ioVar->tempDefs[uint32_t(util::componentFromBit(c))], valueScalar));
++      builder.add(ir::Op::TmpStore(ioVar->tempDefs[tempIndex], valueScalar));
+ 
+       componentIndex++;
+     }
+@@ -1008,23 +1051,35 @@
+ 
+     builder.add(ir::Op::ScopedSwitchCase(switchDef, i));
+ 
+-    auto input = builder.add(ir::Op::InputLoad(ioVar->baseType, ioVar->baseDef, ir::SsaDef()));
+-    auto baseType = ioVar->baseType.getBaseType(0u);
+-    ir::SsaDef vec4 = input;
+-
+-    if (baseType.getVectorSize() != 4u) {
++    ir::SsaDef vec4;
++    if (ioVar->registerComponent != ~0u) {
+       std::array<ir::SsaDef, 4u> components;
+-
+       for (uint32_t j = 0u; j < 4u; j++) {
+-        if ((baseType.isScalar() && j == 0) || j < baseType.getVectorSize()) {
+-          auto value = builder.add(ir::Op::CompositeExtract(ir::ScalarType::eF32, input, builder.makeConstant(i)));
+-          components[j] = emitTexCoordPointSpriteAdjustment(builder, *ioVar, value, i);
+-        } else {
+-          components[j] = builder.makeConstant(0.0f);
++        const auto* lane = findIoVar(RegisterType::eInput, i, j);
++        auto value = lane ? builder.add(ir::Op::InputLoad(ir::ScalarType::eF32, lane->baseDef, ir::SsaDef()))
++                          : builder.makeConstant(0.0f);
++        components[j] = lane ? emitTexCoordPointSpriteAdjustment(builder, *lane, value, j) : value;
++      }
++      vec4 = buildVector(builder, ir::ScalarType::eF32, components.size(), components.data());
++    } else {
++      auto input = builder.add(ir::Op::InputLoad(ioVar->baseType, ioVar->baseDef, ir::SsaDef()));
++      auto baseType = ioVar->baseType.getBaseType(0u);
++      vec4 = input;
++
++      if (baseType.getVectorSize() != 4u) {
++        std::array<ir::SsaDef, 4u> components;
++
++        for (uint32_t j = 0u; j < 4u; j++) {
++          if ((baseType.isScalar() && j == 0) || j < baseType.getVectorSize()) {
++            auto value = builder.add(ir::Op::CompositeExtract(ir::ScalarType::eF32, input, builder.makeConstant(i)));
++            components[j] = emitTexCoordPointSpriteAdjustment(builder, *ioVar, value, i);
++          } else {
++            components[j] = builder.makeConstant(0.0f);
++          }
+         }
+-      }
+-
+-      vec4 = buildVector(builder, ir::ScalarType::eF32, components.size(), components.data());
++
++        vec4 = buildVector(builder, ir::ScalarType::eF32, components.size(), components.data());
++      }
+     }
+ 
+     builder.add(ir::Op::Return(ir::Type(ir::ScalarType::eF32, 4u), vec4));
+@@ -1080,11 +1135,12 @@
+ 
+     dxbc_spv_assert(ioVar != nullptr);
+ 
+-    auto baseType = ioVar->baseType.getBaseType(0u);
+-
+-    for (uint32_t j = 0u; j < baseType.getVectorSize(); j++) {
++    for (uint32_t j = 0u; j < 4u; j++) {
++      ioVar = findIoVar(RegisterType::eOutput, i, j);
++      if (!ioVar || (ioVar->registerComponent == ~0u && j >= ioVar->baseType.getBaseType(0u).getVectorSize()))
++        continue;
+       builder.add(ir::Op::ScopedSwitchCase(switchDef, i * 4u + j));
+-      builder.add(ir::Op::TmpStore(ioVar->tempDefs[j], valueArg));
++      builder.add(ir::Op::TmpStore(ioVar->tempDefs[ioVar->registerComponent == ~0u ? j : 0u], valueArg));
+       builder.add(ir::Op::ScopedSwitchBreak(switchDef));
+     }
+   }
+@@ -1192,9 +1248,10 @@
+ }
+ 
+ 
+-const IoVarInfo* IoMap::findIoVar(RegisterType regType, uint32_t regIndex) const {
++const IoVarInfo* IoMap::findIoVar(RegisterType regType, uint32_t regIndex, uint32_t component) const {
+   for (auto& e : m_variables) {
+-    if (e.registerType == regType && e.registerIndex == regIndex) {
++    if (e.registerType == regType && e.registerIndex == regIndex &&
++        (component == ~0u || e.registerComponent == ~0u || e.registerComponent == component)) {
+       return &e;
+     }
+   }
+--- a/ir/passes/ir_pass_lower_io.h
++++ b/ir/passes/ir_pass_lower_io.h
+@@ -313,7 +313,7 @@
+ 
+   /** Adjusts I/O location and component indices based on semantic names. Does not
+    *  touch built-ins in any way. */
+-  bool resolveSemanticIo(const IoMap& prevStageOut);
++  bool resolveSemanticIo(const IoMap& prevStageOut, bool matchComponents = false);
+ 
+   /** Rewrites undefined input variables as constant zero based on the output map of
+    *  the previous stage. Can be used for vertex shader inputs as well. Also fixes up
+--- a/ir/passes/ir_pass_lower_io.cpp
++++ b/ir/passes/ir_pass_lower_io.cpp
+@@ -479,7 +479,7 @@
+ }
+ 
+ 
+-bool LowerIoPass::resolveSemanticIo(const IoMap& prevStageOut) {
++bool LowerIoPass::resolveSemanticIo(const IoMap& prevStageOut, bool matchComponents) {
+   bool hasRemovedInputs = false;
+   bool hasRewrittenLocation = false;
+ 
+@@ -492,6 +492,17 @@
+       if (semantic) {
+         auto outLocation = prevStageOut.getLocationForSemantic(semantic);
+         auto inLocation = IoMap::getEntryForOp(m_stage, *iter);
++        if (matchComponents) {
++          outLocation.reset();
++          for (const auto& candidate : prevStageOut) {
++            if (candidate.getType() == inLocation.getType() &&
++                (candidate.getComponentMask() & inLocation.getFirstComponentBit()) &&
++                semantic.matches(prevStageOut.getSemanticForEntry(candidate))) {
++              outLocation = candidate;
++              break;
++            }
++          }
++        }
+ 
+         if (!outLocation || inLocation.getType() != outLocation->getType()) {
+           /* Nuke variable if there is no matching semantic */
+@@ -500,10 +511,10 @@
+ 
+           hasRemovedInputs = true;
+         } else if (inLocation.getLocationIndex() != outLocation->getLocationIndex() ||
+-                   inLocation.getFirstComponentIndex() != outLocation->getFirstComponentIndex()) {
++                   (!matchComponents && inLocation.getFirstComponentIndex() != outLocation->getFirstComponentIndex())) {
+           m_builder.rewriteOp(iter->getDef(), Op(*iter)
+             .setOperand(iter->getFirstLiteralOperandIndex() + 0u, outLocation->getLocationIndex())
+-            .setOperand(iter->getFirstLiteralOperandIndex() + 1u, outLocation->getFirstComponentIndex()));
++            .setOperand(iter->getFirstLiteralOperandIndex() + 1u, matchComponents ? inLocation.getFirstComponentIndex() : outLocation->getFirstComponentIndex()));
+ 
+           hasRewrittenLocation = true;
+         }

@@ -1,0 +1,61 @@
+{
+  "parent": "8ab8f7669dc273c9d7e0c093b551c3e06088d909",
+  "source_content": "b3352eebadcbbf723d35e3542dcc8ff8f81f79b413ab74e54e2954e2dab9b0cb",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-caps-v3-source.json",
+    "sha256": "c8a9b7f8aa25fc11d6b5aafa0a00aaa656c267bd993c86459133c268fb81c755"
+  },
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-caps-v3-qualified.json",
+    "sha256": "992b7a9138c5a567d3918b36f4d98284c4259aeb8b6ba1ae991f812190d91cad"
+  },
+  "full_artifact_hashes": 45,
+  "pe_images": 21,
+  "host": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-io-host-dev-v5/manifest.json",
+      "sha256": "4ad297ff1c096e8f11cddd4da6f756341b09265360ba2fb167f17453d07e4232"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-io-host-asan-v1/manifest.json",
+      "sha256": "28773ece4f2abc9928536394b31663099b3f2461bd4e995a41197738d77dbe85"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-app-host-v1/manifest.json",
+      "sha256": "7244e3ab4820aeceab54da2a88c0108193f59b84c23dd5ba28c88710f168733d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-app-host-asan-v1/manifest.json",
+      "sha256": "9b4e8e7c8cc0fd758aceafc77ece1796846f83375a4421f32b03b4c2af0f0d26"
+    }
+  ],
+  "component_fixtures_per_mode": 10,
+  "component_checks_per_mode": 1820,
+  "component_numeric_dispatch_oracles_per_mode": 23,
+  "application_fixtures_per_mode": 188,
+  "application_checks_per_mode": 109800,
+  "optimized_asan_spirv_ir_identical": true,
+  "all_188_previous_application_spirv_and_ir_unchanged": true,
+  "ordered_patch_proof": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/component-wrap-qualified-v1.json",
+    "sha256": "46769f277208f9af06a575f7a7edbd0625b8afc81430f3a1f16da272a8c951ab"
+  },
+  "superseded_host": "v1 had static checks only; its unused dynamic helpers were optimized away. v2 added actual relative-index fixtures and non-vacuous dispatcher counts. v2/v3 required Cast/ConsumeAs support in the numeric interpreter. v4 passed; v5 added a compiled 40-varying geometry shader.",
+  "initial_target_failure": "component-caps-v1 x86 stopped on D3DPMISCCAPS_FOGINFVF, an identifier absent from the target headers. No numeric flag was invented; supported fog raster/shade bits remain. The original failed build and logs are retained.",
+  "changes": [
+    "Accept valid system-converter texgen flags; programmable and POSITIONT paths retain only the coordinate-set index, without new shader work or uploads.",
+    "SM3 disjoint semantic masks own individual register lanes. Noncontiguous masks, sparse pixel subsets, declaration reordering and relative input/output access retain exact components.",
+    "Packed semantics share physical I/O locations; forty varying lanes remain within sixteen locations and fit the existing line geometry path.",
+    "Legacy semantic linking preserves lane positions; other LowerIo callers retain the original default. IOCP1 scopes cache invalidation to affected SM3 declarations.",
+    "Public native D3D9 caps now describe SM3 with physical prerequisites, eight texture stages, sixteen streams, vertex texture format queries, user clip planes, supported formats/filters/addresses and line modes.",
+    "Physical viewport bounds qualify the 8K guard-band prerequisite. Existing 32-bit indexing now exposes a 20-bit index/primitive limit; native contracts include a resident high32 index with negative base.",
+    "The system fixed-function vertex converter owns material/light/transform and vertex blending; corresponding native SM2 paths are reused."
+  ],
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "full_arm64x_assembled": false,
+  "candidate_staged": false,
+  "published": false,
+  "remaining": "Build ordinary system D3D9/D3D9Ex HWVP scenes: fixed transforms/lighting, SM3, state blocks, Reset/ResetEx and Present with loaded-module paths/full hashes. Add clip and packed-I/O cases to the existing combined private GPU client. Device access requires explicit return to this chat; full Q35 and subsequent goal items remain unfinished. The ordinary-runtime matrix must include texgen and clip planes; 9Ex residency/shared-resource callbacks still need review and implementation where required."
+}

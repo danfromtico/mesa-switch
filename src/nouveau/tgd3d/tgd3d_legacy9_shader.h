@@ -105,6 +105,7 @@ private:
    bool m_explicitVertexInputs = true;
    bool m_withoutColor0 = false;
    bool m_linePerspective = false;
+   bool m_componentIo = false;
    mutable std::shared_ptr<const ShaderInterface> m_reflection;
 };
 

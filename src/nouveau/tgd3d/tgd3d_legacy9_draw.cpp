@@ -601,11 +601,10 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    if (state >= D3DDDIRS_STIPPLEPATTERN00 && state <= D3DDDIRS_STIPPLEPATTERN31)
       return value == 0 || value == UINT32_MAX ? S_OK : D3DERR_NOTAVAILABLE;
    switch (state) {
-   case D3DDDIRS_VERTEXBLEND: case D3DDDIRS_LINEPATTERN: case D3DDDIRS_DITHERENABLE: case D3DDDIRS_SPECULARENABLE:
+   case D3DDDIRS_LINEPATTERN: case D3DDDIRS_DITHERENABLE: case D3DDDIRS_SPECULARENABLE:
    case D3DDDIRS_ZVISIBLE: case D3DDDIRS_EDGEANTIALIAS: case D3DDDIRS_COLORKEYENABLE:
    case D3DDDIRS_OLDALPHABLENDENABLE: case D3DDDIRS_ZBIAS: case D3DDDIRS_RANGEFOGENABLE:
    case D3DDDIRS_COLORKEYBLENDENABLE: case D3DDDIRS_CLIPPLANEENABLE:
-   case D3DDDIRS_INDEXEDVERTEXBLENDENABLE:
    case D3DDDIRS_ENABLEADAPTIVETESSELLATION: case D3DDDIRS_TWOSIDEDSTENCILMODE:
    case D3DDDIRS_SRGBWRITEENABLE:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
@@ -624,6 +623,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    case D3DDDIRS_NORMALIZENORMALS: case D3DDDIRS_DIFFUSEMATERIALSOURCE:
    case D3DDDIRS_SPECULARMATERIALSOURCE: case D3DDDIRS_AMBIENTMATERIALSOURCE:
    case D3DDDIRS_EMISSIVEMATERIALSOURCE: case D3DDDIRS_SOFTWAREVERTEXPROCESSING:
+   case D3DDDIRS_VERTEXBLEND: case D3DDDIRS_INDEXEDVERTEXBLENDENABLE: // System vertex converter consumes these.
    case D3DDDIRS_POINTSCALEENABLE: // Converted by system T&L; POSITIONT sizes are already in pixels.
    case D3DDDIRS_POINTSCALE_A: case D3DDDIRS_POINTSCALE_B: case D3DDDIRS_POINTSCALE_C:
    case D3DDDIRS_PATCHEDGESTYLE: case D3DDDIRS_PATCHSEGMENTS: case D3DDDIRS_TWEENFACTOR:
@@ -860,11 +860,16 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    case D3DDDITSS_SRGBTEXTURE:
       sampling.srgb = value != 0; // View choice, not a different VkSampler.
       return S_OK;
-   case D3DDDITSS_TEXCOORDINDEX:
+   case D3DDDITSS_TEXCOORDINDEX: {
       if (args->Stage >= fixed_texture_stages) return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
-      if (value >= fixed_texture_stages) return D3DERR_NOTAVAILABLE;
-      if (s->coordinateIndex[index] != value) { s->coordinateIndex[index] = value; s->fixedVertexDirty = true; }
+      const UINT coordinate = value & 0xffffu;
+      if (coordinate >= fixed_texture_stages || (value >> 16) > 4) return D3DERR_NOTAVAILABLE;
+      // The system vertex converter emits camera/reflection/sphere texgen.
+      // Application vertex shaders and POSITIONT inputs ignore those flags;
+      // only the coordinate-set index is needed by our transformed fallback.
+      if (s->coordinateIndex[index] != coordinate) { s->coordinateIndex[index] = coordinate; s->fixedVertexDirty = true; }
       return S_OK;
+   }
    case D3DDDITSS_TEXTURETRANSFORMFLAGS:
       if (args->Stage >= fixed_texture_stages) return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
       if ((value & ~0x107u) || (value & 7) > 4 ||

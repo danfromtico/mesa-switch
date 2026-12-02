@@ -15,7 +15,7 @@ using Arguments = std::vector<std::pair<ir::SsaDef,Bits>>;
 uint32_t numericalOracles = 0;
 uint32_t bits(float v) { uint32_t b;std::memcpy(&b,&v,4);return b; }
 float number(uint32_t b) { float v;std::memcpy(&v,&b,4);return v; }
-struct Trace { Bits returned;std::vector<std::pair<ir::SsaDef,Bits>> outputs;bool demoted=false; };
+struct Trace { Bits returned;std::vector<std::pair<ir::SsaDef,Bits>> outputs,temporaries;bool demoted=false; };
 Trace trace_function(const ir::Builder &module,ir::SsaDef entry,Arguments values,uint32_t depth);
 
 Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &args={},uint32_t depth=0) {
@@ -50,6 +50,7 @@ Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &ar
       const uint32_t x=a[i],y=b.empty()?0:b[b.size()==1?0:i],z=c.empty()?0:c[c.size()==1?0:i];
       const float f=number(x),g=number(y),h=number(z);uint32_t value=0;
       switch(op.getOpCode()) {
+      case ir::OpCode::eCast:case ir::OpCode::eConsumeAs:value=x;break;
       case ir::OpCode::eFAdd:value=bits(f+g);break;
       case ir::OpCode::eFSub:value=bits(f-g);break;
       case ir::OpCode::eFMul:value=bits(f*g);break;
@@ -75,6 +76,8 @@ Bits evaluate_value(const ir::Builder &module,ir::SsaDef def,const Arguments &ar
       case ir::OpCode::eULt:value=x<y;break;
       case ir::OpCode::eULe:value=x<=y;break;
       case ir::OpCode::eIOr:value=x|y;break;
+      case ir::OpCode::eIAdd:value=x+y;break;
+      case ir::OpCode::eIMul:value=x*y;break;
       case ir::OpCode::eISub:value=x-y;break;
       case ir::OpCode::eIShl:require(y<32,"reference left shift range");value=x<<y;break;
       case ir::OpCode::eUShr:require(y<32,"reference right shift range");value=x>>y;break;
@@ -130,6 +133,7 @@ Trace trace_function(const ir::Builder &module,ir::SsaDef entry,Arguments values
          if(decl.getOpCode()!=ir::OpCode::eDclOutputBuiltIn || ir::BuiltIn(decl.getOperand(1))==ir::BuiltIn::ePosition)
             result.outputs.emplace_back(it->getDef(),eval(2));
       }
+      else if(it->getOpCode()==ir::OpCode::eTmpStore)result.temporaries.emplace_back(ir::SsaDef(it->getOperand(0)),eval(1));
       else if(it->getOpCode()==ir::OpCode::eReturn) {if(it->getOperandCount())result.returned=eval(0);return result;}
       else if(it->getOpCode()==ir::OpCode::eDemote)result.demoted=true;
       else if(it->getOpCode()==ir::OpCode::eFunctionEnd)break;

@@ -2,6 +2,7 @@
  * D3D9 adapter and capability queries for the Windows runtime. */
 #include "tgd3d_legacy9.h"
 #include "vulkan/util/vk_internal_exts.h"
+#include <cfloat>
 #include <cstring>
 
 using namespace tgd3d;
@@ -97,7 +98,7 @@ UINT texture_color_formats(Adapter *adapter, FORMATOP *formats, UINT count)
          return valid;
       };
       if (!supported()) continue;
-      DWORD operations = FORMATOP_TEXTURE;
+      DWORD operations = FORMATOP_TEXTURE | FORMATOP_VERTEXTEXTURE;
       if (!(info->flags & FMT_BC)) operations |= FORMATOP_OFFSCREENPLAIN;
       query.flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
       if (supported()) operations |= FORMATOP_CUBETEXTURE;
@@ -230,36 +231,58 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       result = write(*query, D3DDDICAPS_ARCHITECTURE_INFO{});
       break;
    case D3DDDICAPS_GETD3D9CAPS: {
+      const auto &physical = adapter->vk.caps;
       D3DCAPS9 caps{};
       caps.DeviceType = D3DDEVTYPE_HAL;
       caps.NumberOfAdaptersInGroup = 1;
       caps.NumSimultaneousRTs = legacy9::max_render_targets;
-      caps.DevCaps = D3DDEVCAPS_DRAWPRIMTLVERTEX | D3DDEVCAPS_TLVERTEXSYSTEMMEMORY;
+      caps.DevCaps = D3DDEVCAPS_DRAWPRIMTLVERTEX | D3DDEVCAPS_TLVERTEXSYSTEMMEMORY |
+         D3DDEVCAPS_TLVERTEXVIDEOMEMORY | D3DDEVCAPS_HWRASTERIZATION |
+         D3DDEVCAPS_DRAWPRIMITIVES2 | D3DDEVCAPS_DRAWPRIMITIVES2EX | D3DDEVCAPS_TEXTUREVIDEOMEMORY;
       caps.Caps2 = D3DCAPS2_DYNAMICTEXTURES;
-      caps.TextureCaps = D3DPTEXTURECAPS_ALPHA | D3DPTEXTURECAPS_MIPMAP;
-      caps.FVFCaps = 1; // One set of texture coordinates.
+      caps.PresentationIntervals = D3DPRESENT_INTERVAL_ONE | D3DPRESENT_INTERVAL_IMMEDIATE;
+      caps.TextureCaps = D3DPTEXTURECAPS_ALPHA | D3DPTEXTURECAPS_MIPMAP | D3DPTEXTURECAPS_PERSPECTIVE |
+         D3DPTEXTURECAPS_PROJECTED | D3DPTEXTURECAPS_TEXREPEATNOTSCALEDBYSIZE |
+         D3DPTEXTURECAPS_VOLUMEMAP | D3DPTEXTURECAPS_MIPVOLUMEMAP;
+      if (physical.nonSeamlessCubeMap) caps.TextureCaps |= D3DPTEXTURECAPS_CUBEMAP | D3DPTEXTURECAPS_MIPCUBEMAP;
+      caps.FVFCaps = 8; // Eight fixed-function texture coordinate sets.
       if (adapter->vk.caps.pointClippingUserOnly) caps.FVFCaps |= D3DFVFCAPS_PSIZE;
       caps.MaxPointSize = adapter->vk.caps.maxPointSize;
       caps.MaxTextureWidth = caps.MaxTextureHeight = adapter->vk.caps.maxImageDimension2D;
       caps.MaxTextureAspectRatio = caps.MaxTextureWidth;
-      caps.MaxTextureBlendStages = caps.MaxSimultaneousTextures = 1;
-      caps.TextureAddressCaps = D3DPTADDRESSCAPS_WRAP | D3DPTADDRESSCAPS_CLAMP | D3DPTADDRESSCAPS_INDEPENDENTUV;
-      caps.TextureOpCaps = D3DTEXOPCAPS_DISABLE | D3DTEXOPCAPS_SELECTARG1 | D3DTEXOPCAPS_SELECTARG2 |
-                           D3DTEXOPCAPS_MODULATE;
+      caps.MaxVolumeExtent = physical.maxImageDimension3D;
+      caps.MaxTextureRepeat = 32768;
+      caps.MaxAnisotropy = UINT(physical.maxSamplerAnisotropy);
+      caps.MaxTextureBlendStages = caps.MaxSimultaneousTextures = 8;
+      caps.TextureAddressCaps = D3DPTADDRESSCAPS_WRAP | D3DPTADDRESSCAPS_MIRROR | D3DPTADDRESSCAPS_CLAMP |
+         D3DPTADDRESSCAPS_BORDER | D3DPTADDRESSCAPS_MIRRORONCE | D3DPTADDRESSCAPS_INDEPENDENTUV;
+      caps.VolumeTextureAddressCaps = caps.TextureAddressCaps;
+      // The fixed combiner implements each D3DTOP from DISABLE through LERP.
+      caps.TextureOpCaps = (D3DTEXOPCAPS_LERP << 1) - 1;
       caps.TextureFilterCaps = D3DPTFILTERCAPS_MINFPOINT | D3DPTFILTERCAPS_MAGFPOINT |
                                D3DPTFILTERCAPS_MIPFPOINT | D3DPTFILTERCAPS_MINFLINEAR |
                                D3DPTFILTERCAPS_MAGFLINEAR | D3DPTFILTERCAPS_MIPFLINEAR;
-      caps.DevCaps2 = D3DDEVCAPS2_STREAMOFFSET;
+      if (physical.maxSamplerAnisotropy > 1)
+         caps.TextureFilterCaps |= D3DPTFILTERCAPS_MINFANISOTROPIC | D3DPTFILTERCAPS_MAGFANISOTROPIC;
+      caps.CubeTextureFilterCaps = physical.nonSeamlessCubeMap ? caps.TextureFilterCaps : 0;
+      caps.VolumeTextureFilterCaps = caps.TextureFilterCaps;
+      caps.VertexTextureFilterCaps = caps.TextureFilterCaps;
+      caps.DevCaps2 = D3DDEVCAPS2_STREAMOFFSET | D3DDEVCAPS2_VERTEXELEMENTSCANSHARESTREAMOFFSET;
       caps.PrimitiveMiscCaps = D3DPMISCCAPS_CULLNONE | D3DPMISCCAPS_CULLCW | D3DPMISCCAPS_CULLCCW |
                                D3DPMISCCAPS_BLENDOP | D3DPMISCCAPS_SEPARATEALPHABLEND |
-                               D3DPMISCCAPS_COLORWRITEENABLE | D3DPMISCCAPS_INDEPENDENTWRITEMASKS;
+                               D3DPMISCCAPS_COLORWRITEENABLE | D3DPMISCCAPS_INDEPENDENTWRITEMASKS |
+                               D3DPMISCCAPS_CLIPPLANESCALEDPOINTS | D3DPMISCCAPS_CLIPTLVERTS |
+                               D3DPMISCCAPS_MASKZ | D3DPMISCCAPS_MRTPOSTPIXELSHADERBLENDING |
+                               D3DPMISCCAPS_TSSARGTEMP | D3DPMISCCAPS_PERSTAGECONSTANT;
       caps.SrcBlendCaps = caps.DestBlendCaps = D3DPBLENDCAPS_ZERO | D3DPBLENDCAPS_ONE |
          D3DPBLENDCAPS_SRCCOLOR | D3DPBLENDCAPS_INVSRCCOLOR | D3DPBLENDCAPS_SRCALPHA |
          D3DPBLENDCAPS_INVSRCALPHA | D3DPBLENDCAPS_DESTALPHA | D3DPBLENDCAPS_INVDESTALPHA |
          D3DPBLENDCAPS_DESTCOLOR | D3DPBLENDCAPS_INVDESTCOLOR | D3DPBLENDCAPS_SRCALPHASAT |
          D3DPBLENDCAPS_BLENDFACTOR;
       caps.SrcBlendCaps |= D3DPBLENDCAPS_BOTHSRCALPHA | D3DPBLENDCAPS_BOTHINVSRCALPHA;
-      caps.RasterCaps = D3DPRASTERCAPS_SCISSORTEST | D3DPRASTERCAPS_SLOPESCALEDEPTHBIAS;
+      caps.RasterCaps = D3DPRASTERCAPS_SCISSORTEST | D3DPRASTERCAPS_SLOPESCALEDEPTHBIAS |
+         D3DPRASTERCAPS_MIPMAPLODBIAS | D3DPRASTERCAPS_COLORPERSPECTIVE;
+      if (physical.maxSamplerAnisotropy > 1) caps.RasterCaps |= D3DPRASTERCAPS_ANISOTROPY;
       if (adapter->vk.caps.exactUnormDepthBias) caps.RasterCaps |= D3DPRASTERCAPS_DEPTHBIAS;
       if (adapter->vk.caps.sampleLocations && adapter->vk.caps.sampleRateShading)
          caps.RasterCaps |= D3DPRASTERCAPS_MULTISAMPLE_TOGGLE;
@@ -270,11 +293,45 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       caps.StencilCaps = D3DSTENCILCAPS_KEEP | D3DSTENCILCAPS_ZERO | D3DSTENCILCAPS_REPLACE |
          D3DSTENCILCAPS_INCRSAT | D3DSTENCILCAPS_DECRSAT | D3DSTENCILCAPS_INVERT | D3DSTENCILCAPS_INCR |
          D3DSTENCILCAPS_DECR | D3DSTENCILCAPS_TWOSIDED;
-      caps.ShadeCaps = D3DPSHADECAPS_COLORGOURAUDRGB | D3DPSHADECAPS_ALPHAGOURAUDBLEND | D3DPSHADECAPS_FOGGOURAUD;
+      caps.ShadeCaps = D3DPSHADECAPS_COLORGOURAUDRGB | D3DPSHADECAPS_ALPHAGOURAUDBLEND |
+         D3DPSHADECAPS_SPECULARGOURAUDRGB | D3DPSHADECAPS_FOGGOURAUD;
       caps.MaxVertexIndex = legacy9::max_vertex_index;
       caps.MaxPrimitiveCount = legacy9::max_primitives;
-      caps.MaxStreams = 1;
+      caps.MaxStreams = legacy9::max_vertex_streams;
       caps.MaxStreamStride = legacy9::max_stream_stride;
+      caps.DeclTypes = D3DDTCAPS_UBYTE4 | D3DDTCAPS_UBYTE4N | D3DDTCAPS_SHORT2N | D3DDTCAPS_SHORT4N |
+         D3DDTCAPS_USHORT2N | D3DDTCAPS_USHORT4N | D3DDTCAPS_UDEC3 | D3DDTCAPS_DEC3N |
+         D3DDTCAPS_FLOAT16_2 | D3DDTCAPS_FLOAT16_4;
+      if (physical.bresenhamLines && physical.geometryShader && physical.depthClamp) {
+         caps.LineCaps = D3DLINECAPS_TEXTURE | D3DLINECAPS_ZTEST | D3DLINECAPS_BLEND | D3DLINECAPS_ALPHACMP | D3DLINECAPS_FOG;
+         if (physical.smoothLines) caps.LineCaps |= D3DLINECAPS_ANTIALIAS;
+      }
+      // These physical requirements cover the mandatory SM3 companion caps.
+      // The system runtime then converts fixed T&L/lighting to native SM2
+      // shaders, using the same compiler, constants, streams and draw path.
+      if (physical.pointClippingUserOnly && physical.exactUnormDepthBias && physical.nonSeamlessCubeMap &&
+          physical.maxSamplerAnisotropy >= 16 && physical.maxImageDimension2D >= 4096 &&
+          physical.viewportBoundsRange[0] <= -8192 && physical.viewportBoundsRange[1] >= 8192) {
+         caps.VertexShaderVersion = D3DVS_VERSION(3,0);
+         caps.PixelShaderVersion = D3DPS_VERSION(3,0);
+         caps.MaxVertexShaderConst = 256;
+         caps.PixelShader1xMaxValue = FLT_MAX;
+         caps.VS20Caps = {D3DVS20CAPS_PREDICATION, 24, 32, 4};
+         caps.PS20Caps = {D3DPS20CAPS_ARBITRARYSWIZZLE | D3DPS20CAPS_GRADIENTINSTRUCTIONS |
+            D3DPS20CAPS_PREDICATION | D3DPS20CAPS_NODEPENDENTREADLIMIT | D3DPS20CAPS_NOTEXINSTRUCTIONLIMIT, 24, 32, 4, 512};
+         caps.MaxVShaderInstructionsExecuted = caps.MaxPShaderInstructionsExecuted = 65536;
+         caps.MaxVertexShader30InstructionSlots = caps.MaxPixelShader30InstructionSlots = 32768;
+         caps.MaxUserClipPlanes = legacy9::ClipParameters::count;
+         caps.GuardBandLeft = caps.GuardBandTop = -8192;
+         caps.GuardBandRight = caps.GuardBandBottom = 8192;
+         caps.MaxVertexW = 10000000000.f;
+         caps.DevCaps |= D3DDEVCAPS_HWTRANSFORMANDLIGHT;
+         caps.VertexProcessingCaps = D3DVTXPCAPS_TEXGEN | D3DVTXPCAPS_MATERIALSOURCE7 |
+            D3DVTXPCAPS_DIRECTIONALLIGHTS | D3DVTXPCAPS_POSITIONALLIGHTS | D3DVTXPCAPS_LOCALVIEWER |
+            D3DVTXPCAPS_TEXGEN_SPHEREMAP;
+         caps.MaxActiveLights = 8;
+         caps.MaxVertexBlendMatrices = 4;
+      }
       result = write(*query, caps);
       break;
    }

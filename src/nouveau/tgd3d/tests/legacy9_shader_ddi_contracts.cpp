@@ -1977,6 +1977,13 @@ void native_small_topology(D3DPRIMITIVETYPE primitive)
    stream.Stride=0; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
    indexed.MinIndex=65532; indexed.NumVertices=4; indexed.BaseVertexIndex=-65532;
    order({0,0,0,0}); CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
+   // A 32-bit index at the advertised 20-bit limit stays resident. A negative
+   // base selects the same real vertex without allocating a million entries.
+   const UINT high32[]{max_vertex_index-3,max_vertex_index,max_vertex_index-2,max_vertex_index-1};
+   auto *high32Ib=native_buffer(f,high32,sizeof(high32),false,4);
+   bind.hIndexBuffer=high32Ib;bind.Stride=4;CHECK(t.pfnSetIndices(device,&bind)==S_OK);
+   indexed.MinIndex=max_vertex_index-3;indexed.BaseVertexIndex=-INT(max_vertex_index-3);
+   CHECK(t.pfnDrawIndexedPrimitive(device,&indexed)==S_OK && !f.io.vertexMaps);
    // Borrowed 32-bit indices retain the existing ordered snapshot and retry.
    stream.Stride=16; CHECK(t.pfnSetStreamSource(device,&stream)==S_OK);
    const UINT borrowed[]{4,1,3,2}; D3DDDIARG_DRAWINDEXEDPRIMITIVE2 up{primitive,0,1,4,0,primitives};
@@ -2091,6 +2098,14 @@ void native_inclusive_lines()
    clipping.Value=64;CHECK(t.pfnSetRenderState(d,&clipping)==E_INVALIDARG && f.legacy.clip.mask==32);
    plane.Index=6;CHECK(t.pfnSetClipPlane(d,&plane)==E_INVALIDARG);
    clipping.Value=0;CHECK(t.pfnSetRenderState(d,&clipping)==S_OK && t.pfnDrawPrimitive(d,&line,nullptr)==S_OK);
+   const UINT generatedMaps=f.io.cbMapAttempts,generatedCompiled=creates;
+   D3DDDIARG_TEXTURESTAGESTATE texgen{0,D3DDDITSS_TEXCOORDINDEX,0};
+   for(UINT mode=0;mode<=4;++mode) {
+      texgen.Value=mode<<16;CHECK(t.pfnSetTextureStageState(d,&texgen)==S_OK);
+      CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==generatedCompiled && f.io.cbMapAttempts==generatedMaps);
+   }
+   texgen.Value=5u<<16;CHECK(t.pfnSetTextureStageState(d,&texgen)==D3DERR_NOTAVAILABLE);
+   texgen.Value=0x10008;CHECK(t.pfnSetTextureStageState(d,&texgen)==D3DERR_NOTAVAILABLE);
 }
 
 void native_fixed_stages()
