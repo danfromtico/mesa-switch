@@ -154,6 +154,8 @@ struct FixedInputs {
    std::array<uint32_t,25> clipWords{};
    Color pointCoordinate{.125f,.875f,0,0};
    float pointSize=4;
+   bool separateFog=false;
+   float fogValue=0;
    FixedInputs() {
       constants[0]={.5f,.25f,.875f,.625f};
       for(uint32_t i=0;i<8;++i) {
@@ -181,7 +183,7 @@ void bind_reference_inputs(ir::Builder &module,const FixedInputs &values) {
                if(semantic.name=="color") value=semantic.index?values.specular:values.diffuse;
                else if(semantic.name=="texcoord") {require(semantic.index<8,"reference texture coordinate index");value=values.coordinates[semantic.index];}
                else if(semantic.name=="position_t" || semantic.name=="position") value=values.position;
-               else if(semantic.name=="fog") value[0]=values.specular[3];
+               else if(semantic.name=="fog") value[0]=values.separateFog?values.fogValue:values.specular[3];
                else if(semantic.name=="psize") value[0]=values.pointSize;
                else {std::fprintf(stderr,"reference semantic=%s index=%u\n",semantic.name.c_str(),semantic.index);require(false,"known generated shader input semantic");}
             }
@@ -354,7 +356,7 @@ void vertex_oracle(const Fixture &fixture,const FixedTransformedKey &key,const F
                const auto source=key.coordinateIndex[semantic.index];
                if(key.coordinates&(1u<<source))expected=values.coordinates[source];
                if(key.projected[semantic.index])expected[3]=expected[key.projected[semantic.index]-1];
-            } else if(semantic.name=="fog") {slot=11;expected[0]=key.colors&2?values.specular[3]:1;}
+            } else if(semantic.name=="fog") {slot=11;expected[0]=key.fog?values.fogValue:key.colors&2?values.specular[3]:1;}
             else if(semantic.name=="normal") slot=12; // Legacy producer's unused normal defaults to zero.
             else require(false,"known fixed vertex output semantic");
          }

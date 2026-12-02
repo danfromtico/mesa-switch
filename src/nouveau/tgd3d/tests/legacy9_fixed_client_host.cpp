@@ -35,5 +35,12 @@ int main(int argc,char **argv) {
    FixedPixelKey sample;sample.stages[0].color={2,2,1,1};sample.stages[0].alpha={2,2,1,1};sample.stages[0].dimension=2;sample.stages[0].projected=4;
    Fixture linked{"fixed-client-projected-appvs",ShaderStage::Pixel,fixed_pixel_code(sample)};
    compile_fixture(linked,out,ShaderSource::link_pixel(snapshot(linked),vs->reflection()->outputs));
-   std::printf("fixed client host: %zu checks;%u numerical output oracles;91 exact generated/client/link fixtures;not Windows/GPU\n",checks,numericalOracles);
+   for(uint32_t colors:{0u,2u,3u})for(uint32_t coordinates:{0u,255u}) {
+      FixedTransformedKey fogKey;fogKey.colors=colors;fogKey.coordinates=coordinates;fogKey.fog=true;
+      const std::string name="fixed-client-separate-fog-"+std::to_string(colors)+"-"+std::to_string(coordinates);
+      Fixture f{name.c_str(),ShaderStage::Vertex,fixed_transformed_vertex_code(fogKey)};compile_fixture(f,out);
+      FixedInputs values;values.separateFog=true;
+      for(float fog:{-.25f,.25f,1.25f}) {values.fogValue=fog;vertex_oracle(f,fogKey,values);}
+   }
+   std::printf("fixed client host: %zu checks;%u numerical output oracles;97 exact generated/client/link fixtures;not Windows/GPU\n",checks,numericalOracles);
 }

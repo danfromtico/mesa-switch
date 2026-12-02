@@ -1,0 +1,80 @@
+{
+  "status": "specific-static-rejection-identified; implementation and hardware validation pending",
+  "created_utc": "2026-12-02T19:55:29.173837+00:00",
+  "runtime": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/d3d9.dll",
+    "sha256": "6f053b30076a7ed8525bd0d5af736bbfb107e0553a55d3930e1ef467a23f70b9"
+  },
+  "symbols": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/d3d9.pdb",
+    "sha256": "cfef2a67bf75d89fdd3f229490106d10c60fab9d6390800a854a6732d8d3f995"
+  },
+  "symbols_source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/symbols-source.json",
+    "sha256": "366c04bb2cbf7874aa4818b7abe36d2f73c83e11d72895e33b51c2c9262a10cb"
+  },
+  "native_predicate": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/disassembly-00011a88.txt",
+    "sha256": "02378a5dfd9126cd4258295a390535575cb7721239fa10cc9bdd19e437772904"
+  },
+  "actual_caps": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/caps-diagnostic-arm64-v1/device/caps.bin",
+    "sha256": "e965037535e9ba6bcb989baefffa06f1873f46cc7b603c3900e9461088c54bc9"
+  },
+  "actual_formats": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/caps-diagnostic-arm64-v1/device/formats.bin",
+    "sha256": "e95be76f37346b8946cecce961390c11f44e3fdf056c41e8635536c797791656"
+  },
+  "sdk_definition": {
+    "header": {
+      "path": "/Users/rujian/.local/share/mesa-switch-woa-build/sdk/c/Include/10.0.26100.0/um/d3dnthal.h",
+      "sha256": "fe0aa7cc2a05ba2efa6532a65408d3a78d9be0b5cd140e2db19db06fc56f7a36"
+    },
+    "line": "#define _NT_D3DPMISCCAPS_FOGINFVF           0x00002000L // Device supports separate fog value in the FVF"
+  },
+  "official_requirement": "https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx9-graphics-reference-asm-ps-3-0",
+  "fields": {
+    "PrimitiveMiscCaps": {
+      "offset": "0x20",
+      "value": "0xacff2"
+    },
+    "VertexShaderVersion": {
+      "offset": "0xc4",
+      "value": "0xfffe0300"
+    },
+    "PixelShaderVersion": {
+      "offset": "0xcc",
+      "value": "0xffff0300"
+    },
+    "DevCaps": {
+      "offset": "0x1c",
+      "value": "0x9a6c0"
+    },
+    "RasterCaps": {
+      "offset": "0x24",
+      "value": "0xf622180"
+    },
+    "MaxStreams": {
+      "offset": "0xbc",
+      "value": "0x10"
+    }
+  },
+  "missing_bit": "0x2000",
+  "old_PrimitiveMiscCaps": "0xacff2",
+  "proposed_PrimitiveMiscCaps": "0xaeff2",
+  "branch": {
+    "function": "IsD3DHALSupported(_D3D9_DEVICEDATA*)",
+    "rva": "0x11a88",
+    "instructions": [
+      "RVA0x11bcc loads VertexShaderVersion from offset0xc4; compares with0xfffe0200",
+      "RVA0x11be4 loads PixelShaderVersion from offset0xcc; compares with0xffff0200",
+      "Either SM2-or-later selects RVA0x11bf4: load PrimitiveMiscCaps at offset0x20",
+      "RVA0x11bfc TBZ w8,#13 branches to RVA0x11b6c, which returns FALSE",
+      "PS3 path separately requires mask0x2882 atRVA0x11e8c, which also includes bit13"
+    ],
+    "reason": "Actual native caps advertise SM3 but lack the SDK-defined private FOGINFVF bit. This is a concrete rejecting condition in the exact archived runtime, not an inferred feature-level9 minimum table."
+  },
+  "implementation_gap": "Generated POSITIONT vertex code previously sourced oFog only from COLOR1 alpha. Add an explicitly declared FOG0 input with independent scalar fetch; keep old bytecode unchanged when absent. Application shader oFog lowering already exists. Only then advertise the private bit.",
+  "limitations": "No full system-runtime acceptance or all-gate success claimed by static inspection. No patching Microsoft runtime, no bypass of validation. Device remains restored daily144184. New production must pass CPU, three ABI builds and once-candidate ordinary/private GPU acceptance.",
+  "client_corrections_commit": "e7118ddf7a63e7e879fcba6cde8df3973e82cb3a"
+}

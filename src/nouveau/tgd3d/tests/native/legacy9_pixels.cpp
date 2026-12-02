@@ -1785,6 +1785,35 @@ static void fixed_fragment_pixels(Run &r) {
          pixels("fixed-fog-"+std::to_string(stage)+"-"+std::to_string(mode),expected);
       }
    }
+   // The system runtime's private FOGINFVF capability supplies FOG0 apart
+   // from COLOR1 alpha. Exercise that route with and without COLOR1 present.
+   const HANDLE fogBuffer=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(float)*3,1);
+   const D3DDDIARG_SETSTREAMSOURCE fogStream{2,fogBuffer,0,sizeof(float)};
+   check(a.pfnSetStreamSource(d,&fogStream),"separate fog resident stream");
+   for(UINT hasSpecular=0;hasSpecular<2;++hasSpecular) {
+      std::vector<D3DDDIVERTEXELEMENT> e{
+         {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITIONT,0},
+         {1,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0},
+         {2,0,D3DDECLTYPE_FLOAT1,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_FOG,0}};
+      if(hasSpecular)e.push_back({1,16,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,1});
+      D3DDDIARG_CREATEVERTEXSHADERDECL c{};c.NumVertexElements=UINT(e.size());
+      check(a.pfnCreateVertexShaderDecl(d,&c,e.data()),"separate fog declaration");r.declarations.push_back(c.ShaderHandle);
+      for(UINT stage=0;stage<3;++stage) {
+         bind(false,stage==0?nullptr:stage==1?appPs:ps3);
+         check(a.pfnSetVertexShaderDecl(d,c.ShaderHandle),"bind separate fog declaration");
+         r.state(D3DDDIRS_FOGTABLEMODE,D3DFOG_NONE);
+         for(UINT sample=0;sample<3;++sample) {
+            const float fog=sample==0?-.25f:sample==1?.25f:1.25f;
+            D3DDDIARG_LOCK lock{};lock.hResource=fogBuffer;check(a.pfnLock(d,&lock),"lock separate fog input");
+            const float values[]{fog,fog,fog};std::memcpy(lock.pSurfData,values,sizeof(values));
+            const D3DDDIARG_UNLOCK unlock{fogBuffer,0};check(a.pfnUnlock(d,&unlock),"unlock separate fog input");
+            Color expected=attributes.diffuse;
+            if(stage!=2) {const Color color=ft::argb(0xff1040c0);const float factor=std::clamp(fog,0.f,1.f);
+               for(UINT channel=0;channel<3;++channel)expected[channel]=color[channel]+factor*(expected[channel]-color[channel]);}
+            pixels("fixed-separate-fog-"+std::to_string(hasSpecular)+"-"+std::to_string(stage)+"-"+std::to_string(sample),expected);
+         }
+      }
+   }
    r.state(D3DDDIRS_ALPHATESTENABLE,FALSE);r.state(D3DDDIRS_FOGENABLE,FALSE);
    require(r.images-first==ft::images,"fixed/fragment image count");
 }

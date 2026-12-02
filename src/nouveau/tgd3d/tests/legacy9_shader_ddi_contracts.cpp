@@ -2222,6 +2222,39 @@ void native_fixed_stages()
    CHECK(stage(8,D3DDDITSS_COLOROP,D3DTOP_DISABLE)==S_OK && stage(8,D3DDDITSS_ALPHAOP,D3DTOP_SELECTARG1)==S_OK);
    CHECK(render()==S_OK && creates==warmCreates && f.io.cbMapAttempts==warmMaps);
    CHECK(!std::memcmp(f.io.memory.at(appP).data(),pData,sizeof(pData)));
+   // Runtime-generated POSITIONT + FOG0 must fetch the separate float from
+   // its original stream, with a distinct shader identity and reusable draws.
+   const FLOAT fogData[][2]{{99,-.25f},{99,.25f},{99,1.25f}};
+   auto *fogBuffer=native_buffer(f,fogData,sizeof(fogData));
+   const D3DDDIARG_SETSTREAMSOURCE fogStream{1,fogBuffer,0,8};
+   CHECK(t.pfnSetStreamSource(device,&fogStream)==S_OK);
+   const D3DDDIVERTEXELEMENT fogElements[]{
+      {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITIONT,0},
+      {1,4,D3DDECLTYPE_FLOAT1,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_FOG,0}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL fogDecl{};fogDecl.NumVertexElements=2;
+   CHECK(t.pfnCreateVertexShaderDecl(device,&fogDecl,fogElements)==S_OK);
+   auto *oldVertex=f.device.stage[STAGE_VS].shader;
+   auto *positionBuffer=f.device.vb[0].buffer;
+   const UINT vertexMaps=f.io.vertexMaps;
+   f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT count,UINT start) APIENTRY {
+      auto *d=D(h);CHECK(count==3 && !start && d->inputLayout && d->inputLayout->count==2);
+      const auto &fog=d->inputLayout->elements[1];
+      // The compiler compacts v12 into the reflected location; DDI layouts
+      // consume that location, not the original bytecode register number.
+      const auto signature=d->stage[STAGE_VS].shader->legacy->reflection();
+      UINT location=UINT_MAX;
+      for(UINT i=0;i<signature->attributeCount;++i)
+         if(signature->attributes[i].usage==D3DDECLUSAGE_FOG && !signature->attributes[i].index)location=signature->attributes[i].location;
+      CHECK(location!=UINT_MAX && fog.InputRegister==location && fog.InputSlot==1 && fog.AlignedByteOffset==4 && fog.Format==DXGI_FORMAT_R32_FLOAT);
+      std::printf("separate FOG0: bytecode v12 -> reflected input %u, stream1 offset4 stride8\n",location);
+      CHECK(d->vb[1].stride==8 && !d->vb[1].offset && nativeIo->memory.count(d->vb[1].buffer));
+      ++nativeIo->draws;
+   };
+   CHECK(t.pfnSetVertexShaderDecl(device,fogDecl.ShaderHandle)==S_OK && render()==S_OK);
+   CHECK(f.device.stage[STAGE_VS].shader!=oldVertex && f.device.vb[0].buffer==positionBuffer && f.io.vertexMaps==vertexMaps);
+   const UINT fogCreates=creates,fogMaps=f.io.cbMapAttempts;
+   CHECK(render()==S_OK && creates==fogCreates && f.io.cbMapAttempts==fogMaps && f.io.vertexMaps==vertexMaps);
+   CHECK(t.pfnDeleteVertexShaderDecl(device,fogDecl.ShaderHandle)==S_OK);
    for(HANDLE declaration:declarations) CHECK(t.pfnDeleteVertexShaderDecl(device,declaration)==S_OK);
 }
 

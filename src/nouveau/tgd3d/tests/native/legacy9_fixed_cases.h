@@ -115,6 +115,6 @@ inline std::vector<uint32_t> sample_pixel_shader(uint32_t minor) {
    return minor<4?std::vector<uint32_t>{0xffff0100u|minor,0x42,0xb00f0000,1,0x800f0000,0xb0e40000,0xffff}:
       std::vector<uint32_t>{0xffff0104,0x42,0x800f0000,0xb0e40000,0xffff};
 }
-inline constexpr uint32_t combiner_images=82,extra_images=4+16+4+6+1+24+12;
+inline constexpr uint32_t combiner_images=82,extra_images=4+16+4+6+1+24+12+18;
 inline constexpr uint32_t images=combiner_images+extra_images;
 } // namespace legacy9_fixed_test

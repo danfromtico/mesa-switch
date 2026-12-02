@@ -369,6 +369,7 @@ static HRESULT APIENTRY create_decl(HANDLE handle, D3DDDIARG_CREATEVERTEXSHADERD
       if (e.Usage == D3DDECLUSAGE_COLOR && e.UsageIndex < 2) input.fixedVertex.colors |= 1u << e.UsageIndex;
       if (e.Usage == D3DDECLUSAGE_TEXCOORD && e.UsageIndex < 8) input.fixedVertex.coordinates |= 1u << e.UsageIndex;
       if (e.Usage == D3DDECLUSAGE_PSIZE && !e.UsageIndex) input.fixedVertex.pointSize = true;
+      if (e.Usage == D3DDECLUSAGE_FOG && !e.UsageIndex) input.fixedVertex.fog = true;
 
    }
    if (!input.elementCount) return E_INVALIDARG;

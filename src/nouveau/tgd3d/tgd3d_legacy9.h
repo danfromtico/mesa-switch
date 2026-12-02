@@ -19,6 +19,9 @@ constexpr UINT max_primitives = 0xfffff;
 constexpr UINT max_stream_stride = 0xffff;
 constexpr UINT max_vertex_streams = 16;
 constexpr UINT max_render_targets = 4;
+// SDK d3dnthal.h: _NT_D3DPMISCCAPS_FOGINFVF. This driver/runtime-only
+// capability is omitted from the public d3d9caps.h and required for SM2/3.
+constexpr UINT caps_fog_in_fvf = 0x00002000u;
 
 struct DrawState;
 struct ShaderState;
