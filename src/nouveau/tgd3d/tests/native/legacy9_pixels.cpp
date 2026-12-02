@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "legacy9_flow_shaders.h"
 extern "C" {
 #include "kmt.h"
 }
@@ -1497,9 +1498,98 @@ static void msaa_query_pixels(Run &r) {
    require(r.images-first==40,"MSAA/query image count");
 }
 
+static void flow_pixels(Run &r) {
+   auto &a=r.api;const HANDLE d=r.device;const UINT first=r.images;
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);
+   const D3DDDIARG_SETRENDERTARGET target{0,r.target,0};check(a.pfnSetRenderTarget(d,&target),"flow target");
+   const D3DDDIARG_SETDEPTHSTENCIL noDepth{};check(a.pfnSetDepthStencil(d,&noDepth),"flow no depth");
+   const D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"flow viewport");
+   const RECT full{0,0,32,32},inside{4,4,28,28};check(a.pfnSetScissorRect(d,&inside),"flow scissor");
+   r.state(D3DDDIRS_SCISSORTESTENABLE,TRUE);r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);
+   r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);
+   r.state(D3DDDIRS_MULTISAMPLEMASK,UINT_MAX);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   const auto clear=[&] {D3DDDIARG_CLEAR c{};c.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&c,1,&full),"flow clear");};
+   const auto shader=[&](bool vertex,const std::vector<uint32_t> &code) {
+      if(vertex) {
+         D3DDDIARG_CREATEVERTEXSHADERFUNC c{UINT(code.size()*4)};check(a.pfnCreateVertexShaderFunc(d,&c,code.data()),"flow VS");
+         r.vertexShaders.push_back(c.ShaderHandle);return c.ShaderHandle;
+      }
+      D3DDDIARG_CREATEPIXELSHADER c{UINT(code.size()*4)};check(a.pfnCreatePixelShader(d,&c,code.data()),"flow PS");
+      r.pixelShaders.push_back(c.ShaderHandle);return c.ShaderHandle;
+   };
+   const HANDLE plainVs=shader(true,{0xfffe0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0xc00f0000,0x90e40000,0xffff});
+   const HANDLE plainPs=shader(false,{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff});
+   const HANDLE bridgePs=shader(false,{0xffff0300,0x0200001f,0x80000005,0x900f0000,0x02000001,0x800f0800,0x90e40000,0xffff});
+   const D3DDDIVERTEXELEMENT element{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL decl{};decl.NumVertexElements=1;
+   check(a.pfnCreateVertexShaderDecl(d,&decl,&element),"flow declaration");r.declarations.push_back(decl.ShaderHandle);
+   check(a.pfnSetVertexShaderDecl(d,decl.ShaderHandle),"flow bind declaration");
+   const FLOAT triangle[][4]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};
+   const D3DDDIARG_SETSTREAMSOURCEUM um{0,16};check(a.pfnSetStreamSourceUm(d,&um,triangle),"flow triangle");
+   const D3DDDIARG_DRAWPRIMITIVE draw{D3DPT_TRIANGLELIST,0,1};
+   for(bool vertex:{true,false}) for(UINT opcode:{0x28u,0x1au,0x60u}) for(UINT component=0;component<4;++component) for(bool negate:{false,true}) {
+      const HANDLE controlled=shader(vertex,legacy9_flow_shader(vertex,opcode,component,negate));
+      check(a.pfnSetVertexShaderFunc(d,vertex?controlled:plainVs),"flow bind VS");
+      check(a.pfnSetPixelShader(d,vertex?bridgePs:controlled),"flow bind PS");
+      for(bool flip:{false,true}) {
+         FLOAT values[4][4]{{1,0,1,0},{.5f,.5f,.5f,.5f},{1,0,0,1},{0,1,0,1}};
+         if(flip) for(auto &v:values[0]) v=1-v;
+         if(vertex) {const D3DDDIARG_SETVERTEXSHADERCONST c{0,4};check(a.pfnSetVertexShaderConst(d,&c,values[0]),"flow vertex constants");}
+         else {const D3DDDIARG_SETPIXELSHADERCONST c{0,4};check(a.pfnSetPixelShaderConst(d,&c,values[0]),"flow pixel constants");}
+         clear();check(a.pfnDrawPrimitive(d,&draw,nullptr),"flow draw");
+         const bool taken=((!(component&1))!=flip)!=negate,green=opcode==0x60?!taken:taken;
+         const std::string name=std::string(vertex?"predicate-vs-":"predicate-ps-")+std::to_string(opcode)+"-"+
+            std::to_string(component)+(negate?"-not":"-plain")+(flip?"-flipped":"-initial");
+         r.read(name,green?std::array<BYTE,4>{0,255,0,255}:std::array<BYTE,4>{255,0,0,255},&inside);
+      }
+   }
+   check(a.pfnSetVertexShaderFunc(d,plainVs),"fan VS");check(a.pfnSetPixelShader(d,plainPs),"fan PS");
+   const FLOAT green[]{0,1,0,1};const D3DDDIARG_SETPIXELSHADERCONST color{0,1};
+   check(a.pfnSetPixelShaderConst(d,&color,green),"fan color");
+   using Vertex=std::array<FLOAT,4>;
+   const std::array<Vertex,4> quad{{{-1,-1,.5f,1},{-1,1,.5f,1},{1,1,.5f,1},{1,-1,.5f,1}}};
+   const auto bind=[&](HANDLE vb) {const D3DDDIARG_SETSTREAMSOURCE s{0,vb,0,16};check(a.pfnSetStreamSource(d,&s),"fan vertices");};
+   const auto pixels=[&](const char *name) {r.read(name,{0,255,0,255},&inside);};
+   const HANDLE vb=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(quad),1,quad.data());bind(vb);
+   const D3DDDIARG_DRAWPRIMITIVE fan{D3DPT_TRIANGLEFAN,0,2};
+   clear();check(a.pfnDrawPrimitive(d,&fan,nullptr),"resident fan");pixels("fan-resident");
+   const std::array<Vertex,6> shuffled{{{9,9,.5f,1},quad[0],quad[3],quad[1],quad[2],{9,9,.5f,1}}};
+   bind(r.resource(D3DDDIFMT_VERTEXDATA,sizeof(shuffled),1,shuffled.data()));
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE indexed{};indexed.PrimitiveType=D3DPT_TRIANGLEFAN;
+   indexed.PrimitiveCount=2;indexed.MinIndex=1;indexed.NumVertices=4;
+   const UINT16 order16[]{1,3,4,2};const UINT order32[]{1,3,4,2};
+   for(UINT size:{2u,4u}) {
+      const HANDLE ib=r.resource(size==2?D3DDDIFMT_INDEX16:D3DDDIFMT_INDEX32,size*4,1,size==2?static_cast<const void *>(order16):order32,true);
+      const D3DDDIARG_SETINDICES b{ib,size};check(a.pfnSetIndices(d,&b),"fan indices");
+      clear();check(a.pfnDrawIndexedPrimitive(d,&indexed),"indexed fan");pixels(size==2?"fan-index16":"fan-index32");
+   }
+   const D3DDDIARG_DRAWINDEXEDPRIMITIVE2 borrowed{D3DPT_TRIANGLEFAN,0,1,4,0,2};
+   clear();check(a.pfnDrawIndexedPrimitive2(d,&borrowed,4,order32,nullptr),"borrowed fan");pixels("fan-borrowed32");
+   std::vector<Vertex> high(65536);high[0]=quad[0];high[1]=quad[1];high[2]=quad[2];high[65535]=quad[3];
+   bind(r.resource(D3DDDIFMT_VERTEXDATA,UINT(high.size()*sizeof(Vertex)),1,high.data()));
+   const UINT16 highIndices[]{0,1,2,65535};const HANDLE highIb=r.resource(D3DDDIFMT_INDEX16,sizeof(highIndices),1,highIndices,true);
+   const D3DDDIARG_SETINDICES highBind{highIb,2};check(a.pfnSetIndices(d,&highBind),"fan all-ones index");
+   indexed.MinIndex=0;indexed.NumVertices=65536;indexed.PrimitiveType=D3DPT_TRIANGLESTRIP;
+   clear();check(a.pfnDrawIndexedPrimitive(d,&indexed),"strip before fan");
+   indexed.PrimitiveType=D3DPT_TRIANGLEFAN;clear();check(a.pfnDrawIndexedPrimitive(d,&indexed),"fan after strip");pixels("fan-after-strip-index65535");
+   // The existing POSITIONT fixed-function path must preserve the fan too.
+   check(a.pfnSetVertexShaderFunc(d,nullptr),"fan fixed VS");check(a.pfnSetPixelShader(d,nullptr),"fan fixed PS");
+   const D3DDDIVERTEXELEMENT fixedElements[]{
+      {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITIONT,0},
+      {0,16,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL fixed{};fixed.NumVertexElements=2;
+   check(a.pfnCreateVertexShaderDecl(d,&fixed,fixedElements),"fan fixed declaration");r.declarations.push_back(fixed.ShaderHandle);
+   check(a.pfnSetVertexShaderDecl(d,fixed.ShaderHandle),"fan fixed bind");
+   struct Screen {FLOAT x,y,z,w;UINT color;};
+   const Screen screen[]{{0,32,.5f,1,0xff00ff00},{0,0,.5f,1,0xff00ff00},{32,0,.5f,1,0xff00ff00},{32,32,.5f,1,0xff00ff00}};
+   const D3DDDIARG_SETSTREAMSOURCEUM fixedStream{0,sizeof(Screen)};check(a.pfnSetStreamSourceUm(d,&fixedStream,screen),"fan fixed stream");
+   clear();check(a.pfnDrawPrimitive(d,&fan,nullptr),"fixed fan");pixels("fan-fixed-positiont");
+   require(r.images-first==102,"predicate/fan matrix count");
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
@@ -1511,12 +1601,14 @@ int wmain(int argc, wchar_t **argv) {
    const bool rttex=argc==4 && !lstrcmpW(argv[3],L"rttex");
    const bool mrt=argc==4 && !lstrcmpW(argv[3],L"mrt");
    const bool msaaQueries=argc==4 && !lstrcmpW(argv[3],L"msaa-queries");
+   const bool renderFlow=argc==4 && !lstrcmpW(argv[3],L"render-flow");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (msaaQueries) msaa_query_pixels(run);
+      if (renderFlow) {msaa_query_pixels(run);flow_pixels(run);}
+      else if (msaaQueries) msaa_query_pixels(run);
       else if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
       else if (rttex) {render_texture_pixels(run);mrt_pixels(run);}
       else if (mrt) {mrt_pixels(run);depth_pixels(run);}
@@ -1524,12 +1616,12 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,renderFlow?"render-flow":msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }

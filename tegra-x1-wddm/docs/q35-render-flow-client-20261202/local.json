@@ -1,0 +1,112 @@
+{
+  "driver_commit": "5c871edbaee54d1b57881a2b28fea48e201e79de",
+  "driver_source_content": "150372452fa3e9590db2ffedefd0c6dd73c05fb3245128e21cdc84059e208b91",
+  "client_source_content": "9d4eda6bf0735058a6cf4da5e86d7b0459e4e9e4574ffab7634fa7e14820218c",
+  "driver_sources_unchanged": true,
+  "client_changed_files": {
+    "src/nouveau/tgd3d/tests/native/legacy9_flow_shaders.h": "237556238fbfeeeff2dbe5652377ce443de4f132aa0a21968889df8e8a1fc8a6",
+    "src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp": "23621b620336e1b56cbd8ff3ea27a590f14b055de10345c95867299004ff186a"
+  },
+  "builds": [
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-arm64-v2/build-result.json",
+        "sha256": "4d46cc3f5808c4b2752529cb4c098b029576ab5347763981c9454bee518ba27b"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-arm64-v2/legacy9-pixels.exe",
+        "sha256": "4afeec8bd8bdc483e621d952bd1a9c0fcb469769b8de8568e5263c795a6ad06d"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-arm64-v2/legacy9-pixels.exe.pe.txt",
+        "sha256": "affcc386f2f4ba522c05088434e666b5a5b8bd55e8cec084a7f28a143659f827"
+      },
+      "raw_machine": "0xaa64",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 5.573357584013138
+    },
+    {
+      "abi": "x64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-x64-v2/build-result.json",
+        "sha256": "c55ba860e5360bea93fb15cc3f302165592afe182b52982363d4812dba9be1da"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-x64-v2/legacy9-pixels.exe",
+        "sha256": "6cc29e910cdf2ad690cee559c9ed6a01f7026f45949931f49178cd11bd7a84da"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-x64-v2/legacy9-pixels.exe.pe.txt",
+        "sha256": "726316e75c370ae354c56d882f74065bc33abfdfac30a2c38f03ed28757310ec"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 5.590524833998643
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-arm64ec-v2/build-result.json",
+        "sha256": "2c29a92a436ac2bfb335ece3960549eba8ff093f5f432a8ac7c5dd45af8bec23"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-arm64ec-v2/legacy9-pixels.exe",
+        "sha256": "d8bc2f897ab41fbfdf57e2489148e0e251752b9d5ed1d50c92dba6279f7b84e4"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-arm64ec-v2/legacy9-pixels.exe.pe.txt",
+        "sha256": "965ba23504f103968b4934460ba9965ab5788ef7213c3729f0d468687d9bfc7f"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": true,
+      "elapsed_seconds": 5.579702375049237
+    },
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-x86-v2/build-result.json",
+        "sha256": "09fc16f512577b856686a39668255876fc8131bc5ee3133237dd95acc95188c0"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-x86-v2/legacy9-pixels.exe",
+        "sha256": "e94e5d6389099460c99216c77681fe2dd0599d58b591a8e8f35bffc4860d85b8"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-x86-v2/legacy9-pixels.exe.pe.txt",
+        "sha256": "ca50dfa81c68d4d3b39c6e42b5e3cee7b64d357e58330ef6552c5f70fc1e98d5"
+      },
+      "raw_machine": "0x14c",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 5.567919708031695
+    }
+  ],
+  "host": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-host-v1/manifest.json",
+      "sha256": "7b345e2ef92ff6fa70b74c4a20f740f00f42275f15ffcdd22c3f4fee565f364d"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-host-asan-v1/manifest.json",
+      "sha256": "391c5098df022b122a532ec5f31904a27fa8015ec14e8c4aeed007b9e6af1cf2"
+    }
+  ],
+  "reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-client-reference.json",
+    "sha256": "5f75b5ea4f8c6244a5e72d6c1bb246e169ebdb3c6ce296d28a8f99400fc91163"
+  },
+  "images_per_entry": 142,
+  "planned_total_four_entries": 568,
+  "extra_query_records": "existing22 query cases plus reissued-empty/polling",
+  "failures": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/render-flow-client-v1-failure.json",
+    "sha256": "4c8c80f68b52ef26715fdc70c0ce78a7b6785abba37734b67fe2baea468ae27c"
+  },
+  "windows_execution": false,
+  "gpu_execution": false,
+  "full_arm64x_pending": true,
+  "device_access": false,
+  "candidate_packaged_or_staged": false,
+  "published": false,
+  "next": "Continue required local Q35 functionality while device is outside this chat;reconcile latest accepted mainline/baseline and assemble one final candidate before authorized combined hardware batch."
+}

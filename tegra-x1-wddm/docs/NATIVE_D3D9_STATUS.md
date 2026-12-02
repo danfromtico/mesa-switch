@@ -1440,3 +1440,31 @@ all-ones indices, borrowed snapshots, map failure/retry, bounds, topology transi
 and restart/duplicate-state behavior. GPU fan pixels remain pending in the combined
 batch. Point size/sprites and line endpoint coverage remain required separate gaps;
 those draw modes have not been enabled by this patch. Q35 remains incomplete.
+
+## Combined render-flow client — prepared, not hardware-executed (2026-12-02)
+
+The `render-flow` suite combines the existing 40 MSAA/query images with 96 new
+predicate images and six native fan images, for 142 per client entry (568 for all
+four entries). Each VS/PS IF/CALLNZ/BREAKP combination covers four predicate
+components, NOT and both runtime constant values without replacing the shader.
+Fan cases cover resident nonindexed vertices, owned 16/32-bit indices, borrowed
+32-bit indices, the strip-to-fan transition with vertex index 65535, and the
+existing POSITIONT fixed-function path. Expected colors and the exact image names
+are recorded before execution; the MSAA/query reference is inherited unchanged.
+
+The shared generator is compiled by the real portable shader adapter/compiler:
+49 exact client bytecode/link fixtures pass SPIR-V validation in optimized and
+ASan/UBSan builds, with 2,163 host checks each. Four Windows clients build and their
+PE/CHPE metadata and full hashes are verified. The initial client compilation
+failed because a FLOAT[4][4] was passed to a FLOAT* pixel-constant callback; passing
+the first row fixes the pointer type without changing bytecode or data layout.
+All failed compile receipts remain archived. The helper harness includes an unused
+renamed contract entry point, producing a return-value warning; that function is
+not executed by these checks.
+
+[Client qualification](q35-render-flow-client-20261202/local.json) identifies the
+unchanged production driver at 5c871edbaee and the separately built client inputs.
+No Windows CPU run, GPU image, ordinary runtime, presentation or performance result
+is claimed. No candidate was staged and no device access occurred. Final ARM64X
+assembly and integration with the then-current accepted baseline remain pending
+for the later combined authorized batch. Full Q35 development continues locally.
