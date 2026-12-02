@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-02T21:43:56.009719+00:00",
+  "status": "wrong depth format queried; fix3 ABI built; Windows CPU/hardware pending",
+  "fault_id": "Q35-D24-MSAA-FORMAT-QUERY-145836",
+  "boot": 145836,
+  "process": 4252,
+  "source_commit": "8fcbd33c882594f2b1d320c41f5bda3561c284ff",
+  "driver_sha256": "5f27a845c0b16efd7630948dd64e773f1dce000e2f7082cad6804d42cd7c3dac",
+  "actual_modules_verified": true,
+  "observed": "Private fixed-fragment batch passes11 MSAA2 clear/copy/resolve/mask/edge-toggle/D16-depth images and applicable event/occlusion queries. Next D24S8 2x quality-level assertion fails before D24 allocation. Exit1,no pixel mismatches,no System events or reboot; other entries not launched.",
+  "cause": "target_sample_counts unconditionally uses FormatInfo.vk. D24_UNORM_S8_UINT stores vk=UNDEFINED and depth=D24_UNORM_S8_UINT, so the adapter quality query and legacy multisample creation query the wrong Vulkan format. D16 has identical vk/depth fields and therefore passes. Common resource_vk_format already selects the depth field for real image creation.",
+  "inference_boundary": "Failing assertion and preceding D16 image identify the D24S8 quality query; its helper can return only0/1 for2x, so failure implies0. The raw Vulkan query was not separately traced; source directly establishes UNDEFINED usage.",
+  "fix": "Select info.depth for depth-stencil bindings and info.vk for color; reject UNDEFINED before the physical query. Retain actual Vulkan failures, sample-location/rate feature gates and supported1/2/4/8 mask. Do not force quality counts or weaken the test.",
+  "evidence": {
+    "result": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/pixels-arm64/result.json",
+      "sha256": "61d32f9a8a5e3e445750b6b12d6bbc3274c8b56b9fe503c490a865ec3592e38c"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/pixels-arm64/archive-verified.json",
+      "sha256": "a227a98ca995762c15c13f48cae44c78b54e0d83beafc96981459fb2f47dcfe6"
+    },
+    "stdout": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/pixels-arm64/analysis/stdout.txt",
+      "sha256": "7b31f44928a9b5eb0de13f072087c42435a97062590704ce5b9a0ffcf9a5707b"
+    },
+    "stderr": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/pixels-arm64/analysis/stderr.txt",
+      "sha256": "4aa9031578855ff618cd7c3bd59a5c8d0c8b8c863865438da624b76738e7695e"
+    },
+    "public_arm64_pass": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
+      "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+    }
+  },
+  "source_content": "80a924d8c7f74a363c1ea769283215d7c2f760c000c58252ed6729b92dad8480",
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/depth-sample-format-v1-qualified.json",
+    "sha256": "d840d16f586440912b8db21ebc6a79e81593857830843cc47c13046e5a40c7f1"
+  },
+  "hardware_fix_validated": false
+}

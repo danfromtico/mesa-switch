@@ -3284,14 +3284,19 @@
         "root_cause_confirmed": true,
         "source_fix": "UpdateWInfo preserves supplied W range, rejects null/lost device, leaves ZRange/fog/GPU state unchanged; also installs statically confirmed missing ValidateDevice using the existing combiner generator.",
         "hardware_fix_validated": false,
-        "status": "open pending full ordinary-entry completion across ABI; ARM64 CreateDevice/ValidateDevice now pass, first scene is blocked separately by SCENECAPTURE rejection",
+        "status": "ARM64 ordinary37-image suite including normal exits passed; remaining process ABI entries and full Q35 still pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/runtime-callbacks-local.json",
           "sha256": "2a38c5a7ec9dd7a6bb95c14f9bb7f154a1c1edc7dbd94e822f0d15090cb905b3"
         },
         "arm64_creation_passed_boot": 145099,
         "arm64_fix_driver_sha256": "59cf49ca3b6fe2aa128535f2bd5c764c99fe1e0013af6517c4ba0e1c5207a5b5",
-        "next_fault": "Q35-SYSTEM-D3D9-SCENECAPTURE-145099"
+        "next_fault": "Q35-SYSTEM-D3D9-SCENECAPTURE-145099",
+        "arm64_public_suite_passed_boot": 145836,
+        "arm64_public_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
+          "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+        }
       }
     },
     {
@@ -3321,13 +3326,18 @@
         "windows_cpu_passed": true,
         "hardware_fix_validated": false,
         "cpu_boot": 145281,
-        "status": "ARM64 BeginScene/Draw/EndScene now return success; public completion blocked by separate SYSTEMMEM LockRect failure, four-entry scope remains pending",
+        "status": "ARM64 ordinary37-image suite including normal exits passed; remaining process ABI entries and full Q35 still pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-local.json",
           "sha256": "d6a60c0339370ba27e1bce6e30ad84f71f7ac3ae9cb70c82a433088b38513fad"
         },
         "arm64_scene_calls_passed_boot": 145468,
-        "next_fault": "Q35-SYSTEM-D3D9-SURFACE-LOCK-145468"
+        "next_fault": "Q35-SYSTEM-D3D9-SURFACE-LOCK-145468",
+        "arm64_public_suite_passed_boot": 145836,
+        "arm64_public_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
+          "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+        }
       }
     },
     {
@@ -3356,10 +3366,48 @@
         "windows_cpu_passed": true,
         "hardware_fix_validated": false,
         "cpu_boot": 145650,
-        "status": "local-qualified; actual public readback acceptance pending",
+        "status": "ARM64 ordinary37-image suite including normal exits passed; remaining process ABI entries and full Q35 still pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/surface-notify-local.json",
           "sha256": "32f95236ccbe99d37f64462b12beeddd9c86d1a37e879af975358aaa23f6ad5c"
+        },
+        "arm64_public_suite_passed_boot": 145836,
+        "arm64_public_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
+          "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+        }
+      }
+    },
+    {
+      "id": "Q35-D24-MSAA-FORMAT-QUERY-145836",
+      "status": "open",
+      "kind": "native-depth-multisample-capability-query",
+      "affected_scopes": [
+        "native-d3d9",
+        "d24-multisample",
+        "q35"
+      ],
+      "trigger": "Private fixed-fragment batch passes11 MSAA2 clear/copy/resolve/mask/edge-toggle/D16-depth images and applicable event/occlusion queries. Next D24S8 2x quality-level assertion fails before D24 allocation. Exit1,no pixel mismatches,no System events or reboot; other entries not launched.",
+      "cause": "target_sample_counts unconditionally uses FormatInfo.vk. D24_UNORM_S8_UINT stores vk=UNDEFINED and depth=D24_UNORM_S8_UINT, so the adapter quality query and legacy multisample creation query the wrong Vulkan format. D16 has identical vk/depth fields and therefore passes. Common resource_vk_format already selects the depth field for real image creation.",
+      "daily_workaround": "Stop remaining frozen candidate suites, retain passed ARM64 public subset and restore exact5d45 daily profile.",
+      "close_when": "Query actual depth storage formats and pass affected D24 MSAA/stencil allocation/resolve/pixels and applicable process ABI entries with exact loaded identities.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/depth-sample-format-diagnosis.json",
+          "sha256": "0c7c19df1d9c5e5cb10f07cf8239ad48b5ecdb775699ce9808c93e556ce9a86c"
+        }
+      ],
+      "continuity": "Public/private clients remained145836/Code0 without System faults. Controlled close145926 followed by exact5d45 daily restore146018/Code0/permanent; native/WOW registration and loaded component hashes verified.",
+      "latest_follow_up": {
+        "target_builds_passed": true,
+        "windows_cpu_passed": true,
+        "hardware_fix_validated": false,
+        "cpu_boot": 146018,
+        "status": "local-qualified; affected D24 hardware scope pending",
+        "local_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/depth-sample-format-local.json",
+          "sha256": "8366199e17c3250e0bcd01a0c04e5398fa4b4fa55101d12426d5b046d8fbba38"
         }
       }
     }

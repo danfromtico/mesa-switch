@@ -35,36 +35,31 @@ permanent grant remained unchanged; automatic qualification is still unpassed.
 ## Latest public-runtime checkpoints (2026-12-02)
 
 The sections below retain chronological implementation and failure evidence;
-their earlier “pending” statements describe those checkpoints. The capability
-map below supersedes their summary status. Live device ownership, active
-controllers and the selected daily profile are recorded only in NEXT_QUEUE and
-current-baseline; do not infer the current boot from an older paragraph.
+their earlier pending statements describe those checkpoints. The capability map
+below supersedes their summary status. Live device ownership, active controllers
+and the selected daily profile are recorded in NEXT_QUEUE/current-baseline.
 
-The ordinary runtime now accepts the advertised SM3 HAL capabilities on the
-ARM64 diagnostic entry. Its subsequent CreateDevice access violation was traced
-with exact loaded hashes and a minidump to the missing UpdateWInfo DDI. The
-943c59d7 callback repair and related ValidateDevice implementation pass complete
-ARM64/ARM64EC/x86 builds and Windows CPU contracts; four ordinary-runtime clients
-also build. On once boot145099 the ARM64 ordinary CreateDevice and fixed ValidateDevice
-passed with exact loaded hashes; the first BeginScene then returned E_FAIL.
-The exact system runtime maps it to SCENECAPTURE62, which the UMD rejected.
-The scene-notification follow-up passes three-ABI complete builds and Windows
-CPU checks, reusing the unchanged eight public/private clients; its hardware
-validation remains pending. See
-[scene notification qualification](q35-runtime-hal-20261202/scene-capture-local.json),
-[the root cause](q35-runtime-hal-20261202/update-winfo-root-cause.json) and
-[local qualification](q35-runtime-hal-20261202/runtime-callbacks-local.json).
+On once boot145836, production8fcbd33c and the exact signed ARM64X5f27a845…
+passed the ARM64 ordinary system D3D9/D3D9Ex suite:37 matching readback images,
+Present/PresentEx, classic Reset, Ex state preservation, five-format shared RT
+use and three zero-reference device releases. Full actual module identities and
+native creation traces were verified; no System fault/reboot occurred in the
+client interval. This is ARM64 subset acceptance, not complete Q35 or acceptance
+of the other three process entries. See
+[the qualified ordinary-runtime subset](q35-runtime-hal-20261202/ordinary-arm64-145836.json).
+The earlier UpdateWInfo, SCENECAPTURE and SYSTEMMEM NotifyOnly failures did not
+recur in this run; their full cross-ABI closure remains pending.
 
-The next once boot145468 passed the ARM64 BeginScene, DrawPrimitiveUP,
-EndScene and GetRenderTargetData calls. Readback LockRect on its preallocated
-SYSTEMMEM surface returned NOTAVAILABLE before any image was verified. The
-standalone surface path omitted the NotifyOnly support already present for
-buffers and textures. Its fix now passes complete three-ABI builds and Windows
-CPU readback/write-copy, padded-row, ownership, pairing and loss controls. The
-existing eight clients and shader evidence are reused; hardware pixels and
-presentation remain pending. See
-[surface notification diagnosis](q35-runtime-hal-20261202/surface-notify-diagnosis.json)
-and [local qualification](q35-runtime-hal-20261202/surface-notify-local.json).
+The same boot's private combined suite passed11 MSAA2 clear/copy/resolve,
+coverage-mask, edge-toggle and D16-depth images plus applicable event/occlusion
+queries, then stopped at the D24S8 quality query. The adapter helper used the
+undefined color-format field instead of the native depth-format field. The
+correction now passes three-ABI complete builds and Windows CPU query/resource
+format agreement, physical-failure and feature-gate checks. Eight exact client
+binaries and unchanged shader evidence are reused; the D24 hardware scope still
+needs acceptance. See
+[the depth-format diagnosis](q35-runtime-hal-20261202/depth-sample-format-diagnosis.json)
+and [local qualification](q35-runtime-hal-20261202/depth-sample-format-local.json).
 
 ## First local implementation: framebuffer blending
 
@@ -627,16 +622,16 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 | Area | Implemented and qualified scope | Remaining acceptance / boundary |
 | --- | --- | --- |
-| Ordinary runtime / caps | SM3, runtime fixed T&L route and FOGINFVF are exposed with implementations. ARM64 system classic/Ex HAL caps/type queries pass. UpdateWInfo and ValidateDevice now have production implementations and three-ABI Windows CPU checks. | ARM64 ordinary CreateDevice, fixed ValidateDevice, Begin/Draw/End and GetRenderTargetData now return success. SYSTEMMEM LockRect blocked image verification; its NotifyOnly fix is CPU-qualified. Complete system D3D9/9Ex acceptance still needs all four entries with LUID/full loaded hashes, verified pixels and presentation. |
+| Ordinary runtime / caps | SM3, runtime fixed T&L, FOGINFVF, UpdateWInfo, ValidateDevice, scene notifications and SYSTEMMEM NotifyOnly are implemented. ARM64 ordinary37-image D3D9/9Ex suite passes on8fcbd33c with actual identities and normal release. | x64→EC, native EC and x86 ordinary entries remain pending; Q35 is not complete. |
 | SM1.x / 2.x / 3.0 | Native compiler, constants, semantic linking, predicate/control flow, packed inputs, SM2 extended instructions and static/dynamic sampler dimensions are implemented. Compiler/oracle and CPU DDI evidence is retained. | The frozen combined private batch has442 images per entry including extended shader/fixed/fragment cases; it has not yet passed hardware. Ordinary-runtime shader and game scenes remain. |
 | Fixed function | Runtime converter handles untransformed T&L/material/transforms/texgen. Generated POSITIONT and mixed stages,26 combiner operations, bump operations, projection, alpha test, Z/vertex fog and separate FOG0 are connected. Signed bump formats are in the color-format table. | Accept combined pixels and actual runtime converter scenes. W fog and W buffering are unadvertised; UpdateWInfo state storage does not enable them. |
 | Vertex/index input | All17 ordinary declaration formats,16 streams, resident VB/IB reuse and indexed instancing passed applicable four-client subsets. Triangle fans, point lists/sprites, inclusive/exclusive line endpoints and line-AA state have later implementations and CPU/reference evidence. | Later topology and mixed-stage cases are in the pending combined batch. Preserve accepted stream/instancing results without rerunning their full historical subsets. |
 | Blend/depth/stencil/MRT | Blend translator and DDI controls pass. Five depth formats, stencil, depth bias and four-target MRT have accepted four-client offscreen subsets. | Combined fragment/blend pixels and ordinary-runtime integration remain; these results do not prove all presentation paths. |
-| MSAA/resolve/queries | Physical sample-location/rate capabilities gate native MSAA and resolve. Event/occlusion queries and gated timestamp queries use common lifetimes. Three-ABI builds/Windows CPU checks pass. Windows NVK currently exposes no timestamp bits, so the client requires the two applicable query types. | Pending combined hardware batch; do not require unsupported optional timestamp queries or infer hardware success from CPU controls. |
-| Resources/formats |32 sampled color formats and17 physically supported render-target formats,2D/cube/volume/mips, upload/copy/readback, compressed layouts and cached sRGB views passed the2208-image four-client resource batch. | New five-format shared2D RT reopen, actual runtime residency/priority and pool/lifetime integration are CPU-qualified; public classic/Ex/shared scenes remain. Autogen mips are not advertised. |
+| MSAA/resolve/queries | Physical sample-location/rate capabilities gate native MSAA/resolve. ARM64 first11 MSAA2 images and event/occlusion results match. Optional timestamps remain unadvertised by Windows NVK. | Corrected D24 native depth-format query passes3 ABI CPU/builds; affected D24/stencil and remaining combined cases still need hardware. |
+| Resources/formats |32 sampled formats/17 RT formats and the2208-image four-client resource subset remain qualified. ARM64 public suite now verifies five shared2D RT formats, residency/priority, native readback and SYSTEMMEM notifications. | New public resource/ownership cases still need the other3 entries. Autogen mips are not advertised. |
 | Sampling state | Five address modes, border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and sRGB views are implemented; applicable earlier vertex/sampler pixels passed. | Mixed fixed/programmatic and ordinary application use remain in the combined/public suites. Quad/convolution and displacement sampling are not advertised. |
-| State blocks / Reset / sharing | Windows runtime state-block route, classic Reset and Ex preservation/shared-resource cases are implemented in the37-image public suite. Actual resource ownership callbacks have CPU contract coverage. | Public hardware acceptance, device-loss/recovery and normal zero-reference release remain. |
-| Presentation / swap chains | Present1/Flush1 and common lifetime/primary mechanisms exist. Legacy9 SetDisplayMode is currently absent; the common DXGI primary callback implementation exists for reuse. | Verify present/resize/reset, additional applicable swap-chain/fullscreen paths and required legacy callbacks before completing Q35. Absence is recorded, not treated as an accepted capability. |
+| State blocks / Reset / sharing | ARM64 public suite passes state-block apply, classic Reset, Ex preservation/shared-resource use and zero-reference release. Resource ownership callbacks also have3 ABI CPU coverage. | Complete corresponding public hardware acceptance for the other3 process entries and applicable loss/recovery coverage. |
+| Presentation / swap chains | ARM64 ordinary Present/PresentEx and tested Reset/resize scenarios return success with matching target pixels; common lifetime/primary mechanisms exist. | Other3 entries, applicable additional swap-chain/fullscreen paths and required callbacks remain. Legacy9 SetDisplayMode is absent; common DXGI primary logic exists for reuse. Target pixels/API success are not a separate physical-panel acceptance claim. |
 | Games / delivery | Pinned FTEQW/LibreQuake x64/x86 executables, data and replay can be reused; prior DXVK game outcomes are not native D3D9 evidence. Full ARM64X and dedicated x86 candidates are built/signed, with separate native ARM64/EC NVK. | Native game visuals/input/window/normal exit, cold/warm timings, applicable War3 API determination, fault checks, promotion, explicit origin/tgd3d-vulkan publication/CI and recovery ZIP/handoff remain. Lite results apply only to tested Lite scope; preserve all four model paths. |
 
 Full Q35 remains mandatory and incomplete. Accepted offscreen subsets remain

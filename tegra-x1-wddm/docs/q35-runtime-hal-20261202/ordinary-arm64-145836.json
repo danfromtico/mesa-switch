@@ -1,0 +1,26 @@
+{
+  "status": "ARM64 ordinary runtime subset passed; Q35 and other ABIs remain incomplete",
+  "boot": 145836,
+  "source_commit": "8fcbd33c882594f2b1d320c41f5bda3561c284ff",
+  "driver_sha256": "5f27a845c0b16efd7630948dd64e773f1dce000e2f7082cad6804d42cd7c3dac",
+  "client_abi": "arm64",
+  "images": 37,
+  "normal_zero_reference_device_closes": 3,
+  "native_umd_creations": 3,
+  "actual_module_identity": true,
+  "present_reset_shared_resource_scenes": true,
+  "system_faults": [],
+  "result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/runtime-v2-arm64/result.json",
+    "sha256": "1e3279b090e2d91c688100b9c308571487da483605522a447c31c969426f9b9d"
+  },
+  "raw_archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/runtime-v2-arm64/runtime.zip",
+    "sha256": "a114db03f2f47bd933aae4cce2a18d910cc290b4f907f505ba474c8798e6a508"
+  },
+  "archive_verification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/runtime-v2-arm64/archive-verified.json",
+    "sha256": "64d2d20ec2209e0b61d3ec4b71f9202cc627bcad0ffffa5c5d0d0d70665d4fce"
+  },
+  "scope": "Classic10/Ex12/shared15 actual readback images, Present/PresentEx, classic Reset/Ex preservation, typed shared opens and zero-reference exits. Same consumed one-time boot145836/Code0. Only ARM64; no claim for x64->EC/EC/x86, games, promotion or all Q35."
+}

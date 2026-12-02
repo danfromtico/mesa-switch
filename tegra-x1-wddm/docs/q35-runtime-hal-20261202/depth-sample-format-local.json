@@ -1,0 +1,242 @@
+{
+  "status": "local-qualified; hardware fix pending",
+  "source_content": "80a924d8c7f74a363c1ea769283215d7c2f760c000c58252ed6729b92dad8480",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/depth-sample-format-v1-source.json",
+    "sha256": "1e4229d7379df05e2d59cb5be0fa6fdf9cea356471cf11c6bbd57b32acd21f96"
+  },
+  "changed_inputs": {
+    "src/nouveau/tgd3d/tests/legacy9_shader_ddi_contracts.cpp": "0aa65b0033ee0bdd6a449f608c943084aa16132463020dae0cd5367f60d2372e",
+    "src/nouveau/tgd3d/tgd3d_legacy9.cpp": "32831512bb5d4083ef1e19e8352fed2e156b28a208771030f4a5dc770711e26b"
+  },
+  "production_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/depth-sample-format-v1.patch",
+    "sha256": "0a9bc960aa0f3db13d1632d8d0dfe42ad71011aa1266da9a649d83cf1338c26b"
+  },
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/depth-sample-format-v1-qualified.json",
+    "sha256": "d840d16f586440912b8db21ebc6a79e81593857830843cc47c13046e5a40c7f1"
+  },
+  "artifacts_verified": 45,
+  "pe_images": 21,
+  "cpu": [
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-v1-x86-result.json",
+        "sha256": "260b6b6c54c2da59ec10adf55a8d30c5a17168860e1b3151815ede6b7185c131"
+      },
+      "log": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-v1-x86.stdout",
+        "sha256": "c37a80f4017ae435670128425e18fae8ce0d75f58755ec42c194bb31f6e85d34"
+      },
+      "native_ddi_checks": 38565
+    },
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-v1-arm64-result.json",
+        "sha256": "9d3e9204991d6491ecf683bdf8bd5e1a9caf25193e5d1ffddd6615fc4a1d2018"
+      },
+      "log": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-v1-arm64.stdout",
+        "sha256": "c37a80f4017ae435670128425e18fae8ce0d75f58755ec42c194bb31f6e85d34"
+      },
+      "native_ddi_checks": 38565
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-v1-arm64ec-result.json",
+        "sha256": "f52dceb2b305b0817be58699c02381bba2b3c51db392d54657a6e0e2cf4eda47"
+      },
+      "log": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-v1-arm64ec.stdout",
+        "sha256": "c37a80f4017ae435670128425e18fae8ce0d75f58755ec42c194bb31f6e85d34"
+      },
+      "native_ddi_checks": 38565
+    }
+  ],
+  "clients": [
+    {
+      "abi": "arm64",
+      "kind": "runtime",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-arm64-v3/legacy9-runtime.exe",
+        "sha256": "b8b605aa9b026397b86fb0300383ee1528cf23233501e488c10212281c24a2a6"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-arm64-v3/build-result.json",
+        "sha256": "69f032c6762385f6698a39b549c33d35a109bb56eddf77e898d9c5dda5a00895"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-arm64-v3/pe.txt",
+        "sha256": "c2d319b23565622de9877e185f99fd328fed996238909fd977ceff60c244dc83"
+      }
+    },
+    {
+      "abi": "arm64",
+      "kind": "pixels",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-arm64-v2/legacy9-pixels.exe",
+        "sha256": "b76c2eee060845005ace26c80fe070d3b2aab6f18b4af26b1b98b5075ac48ac4"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-arm64-v2/build-result.json",
+        "sha256": "4385957289c84637f9ac292bfa89a786a2382278d5e011948b40d64be99f9287"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-arm64-v2/pe.txt",
+        "sha256": "d6958941326d102ca0126747ea5cb1a22a060c520729b6d9640ef402b9fd1b1b"
+      },
+      "reused_exact_exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-client-arm64-v1/legacy9-pixels.exe",
+        "sha256": "b76c2eee060845005ace26c80fe070d3b2aab6f18b4af26b1b98b5075ac48ac4"
+      },
+      "reused_qualification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-v2-local.json",
+        "sha256": "9a8a6935b9f88f130a16bc6845678261dd65b301ef72900b9f6bd22a38d1db1e"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "kind": "runtime",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-arm64ec-v3/legacy9-runtime.exe",
+        "sha256": "7e9b56bc885e739ac46c081b35c25a287a8749bb3b0060c3fe5d520b2f2b48f6"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-arm64ec-v3/build-result.json",
+        "sha256": "3d03a5e0fb2b3af5f315d67526410e944051d989d91d73a144a2d6b19cfda29a"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-arm64ec-v3/pe.txt",
+        "sha256": "1bd610d51d9491e40ce5643b8bf724c0e251ee881543daa38cd4025dc773c1f5"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "kind": "pixels",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-arm64ec-v2/legacy9-pixels.exe",
+        "sha256": "ecb9ff760dd5a2871fbde8e8a2afb082835082e9901ed6beb30c2961dd4ff5e6"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-arm64ec-v2/build-result.json",
+        "sha256": "39f9df14160d8de3e24a96c409be0870499bd4dcf64729fc82512c4250c4c75f"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-arm64ec-v2/pe.txt",
+        "sha256": "b64e5ee4aab3b9a892e7387b0f075a08663f02ec21d86b20dabfc27fdb3642a8"
+      },
+      "reused_exact_exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-client-arm64ec-v1/legacy9-pixels.exe",
+        "sha256": "ecb9ff760dd5a2871fbde8e8a2afb082835082e9901ed6beb30c2961dd4ff5e6"
+      },
+      "reused_qualification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-v2-local.json",
+        "sha256": "9a8a6935b9f88f130a16bc6845678261dd65b301ef72900b9f6bd22a38d1db1e"
+      }
+    },
+    {
+      "abi": "x64",
+      "kind": "runtime",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-x64-v3/legacy9-runtime.exe",
+        "sha256": "dcbf91c4f70f776fe8d0c2b365262cc976f6632066cbe062e8ddc37a17737fc6"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-x64-v3/build-result.json",
+        "sha256": "3d81829e046904338f6c3f87668dc38fa77fdca615504f9aa0007d68134ec282"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-x64-v3/pe.txt",
+        "sha256": "ebf789553f47a629b088fc671e3b4567acfab46420cd27ff630e64a555e50642"
+      }
+    },
+    {
+      "abi": "x64",
+      "kind": "pixels",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-x64-v2/legacy9-pixels.exe",
+        "sha256": "b4dc4a3e6718de576944b2a77decfe1ecae5f7abd7e934dc8fa380ebd829b804"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-x64-v2/build-result.json",
+        "sha256": "0ac457f4850bab7203a38824c886eeb64b4b9c7aac7f19771b8c783a3cc71167"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-x64-v2/pe.txt",
+        "sha256": "20a7cf5b1cc567cddc0e82e20cd150bb90afc2a726e25113d6062c046626aa1f"
+      },
+      "reused_exact_exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-client-x64-v1/legacy9-pixels.exe",
+        "sha256": "b4dc4a3e6718de576944b2a77decfe1ecae5f7abd7e934dc8fa380ebd829b804"
+      },
+      "reused_qualification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-v2-local.json",
+        "sha256": "9a8a6935b9f88f130a16bc6845678261dd65b301ef72900b9f6bd22a38d1db1e"
+      }
+    },
+    {
+      "abi": "x86",
+      "kind": "runtime",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-x86-v3/legacy9-runtime.exe",
+        "sha256": "a926ecaeb53633639478fb1a119c12e89b44453ecefaef11704079327af2be53"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-x86-v3/build-result.json",
+        "sha256": "570f06224d1d50b68037bf05b1acac603face61a6a74c003edb20e4b626b1d3c"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-x86-v3/pe.txt",
+        "sha256": "c9822aea75f6508acf976fa4e8ae89273678b2de1dc0258a74732359c0cc9cf1"
+      }
+    },
+    {
+      "abi": "x86",
+      "kind": "pixels",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-x86-v2/legacy9-pixels.exe",
+        "sha256": "92fa7e59294cfd1d3b9b5c0269b833af9772460e6abf6b10d3ce19c53290e295"
+      },
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-x86-v2/build-result.json",
+        "sha256": "e26e1edde5ab5d475228a4965e5f52b693a97119a620e45b3193704cf4996f68"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pixels-fog-x86-v2/pe.txt",
+        "sha256": "44aefe3460cb6615e5c98d8f97fabaac5b7ef2a9fb5d8eefce34f8e877fa6c65"
+      },
+      "reused_exact_exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-client-x86-v1/legacy9-pixels.exe",
+        "sha256": "92fa7e59294cfd1d3b9b5c0269b833af9772460e6abf6b10d3ce19c53290e295"
+      },
+      "reused_qualification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/separate-fog-v2-local.json",
+        "sha256": "9a8a6935b9f88f130a16bc6845678261dd65b301ef72900b9f6bd22a38d1db1e"
+      }
+    }
+  ],
+  "reused_client_qualification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-v1-local.json",
+    "sha256": "32f95236ccbe99d37f64462b12beeddd9c86d1a37e879af975358aaa23f6ad5c"
+  },
+  "reuse_reason": "Only the adapter depth sample-format query and its CPU contract changed; all public/private client, shader generator/compiler/fixture and ABI inputs remain unchanged. Reuse four37-image public clients, four442-image private clients and prior97 host shader fixtures.",
+  "root_cause": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/depth-sample-format-diagnosis-v1.json",
+    "sha256": "0c7c19df1d9c5e5cb10f07cf8239ad48b5ecdb775699ce9808c93e556ce9a86c"
+  },
+  "restoration": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/surface-notify-trial-v1/verified-restore.json",
+    "sha256": "014ef933725078093ba2ef71ca91ead242bd5b602de9431a91b122b4ca56370b"
+  },
+  "device_boot": 146018,
+  "scope": "D24/D32S8 physical sample queries now select FormatInfo.depth for depth bindings, matching actual common image creation. Color queries retain FormatInfo.vk; undefined mappings return0. The real Vulkan result, sample-location/rate gates and supported1/2/4/8 mask remain authoritative. CPU checks inspect actual query formats/usages for seven depth/color entries, compare resource_vk_format, reject physical failures/undefined mappings and verify feature gates",
+  "single_agent_review": "Checked failed D24 assertion after11 matching images, packed depth table fields, common resource format selection, legacy create/get-caps callers and retained physical gates. No test expectation, shader/cache identity, NVK/KMD or model path changed; user single-agent instruction applies",
+  "private_images_per_entry": 442,
+  "public_images_per_entry": 37,
+  "gpu_executed": false,
+  "published": false
+}

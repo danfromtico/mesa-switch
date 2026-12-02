@@ -16,7 +16,11 @@ VkSampleCountFlags tgd3d::legacy9::target_sample_counts(Adapter *adapter, DXGI_F
        (format == DXGI_FORMAT_B4G4R4A4_UNORM && !caps.formatA4R4G4B4) ||
        (format == DXGI_FORMAT_A8_UNORM && !caps.formatA8)) return 0;
    VkPhysicalDeviceImageFormatInfo2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2};
-   query.format = info->vk; query.type = VK_IMAGE_TYPE_2D; query.tiling = VK_IMAGE_TILING_OPTIMAL;
+   // Packed depth/stencil formats have no color view (info->vk is UNDEFINED).
+   // Query the same depth storage format used by the common resource path.
+   query.format = (bind & D3D10_DDI_BIND_DEPTH_STENCIL) ? info->depth : info->vk;
+   if (query.format == VK_FORMAT_UNDEFINED) return 0;
+   query.type = VK_IMAGE_TYPE_2D; query.tiling = VK_IMAGE_TILING_OPTIMAL;
    query.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
    if (bind & D3D10_DDI_BIND_RENDER_TARGET) query.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
    if (bind & D3D10_DDI_BIND_DEPTH_STENCIL) query.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;

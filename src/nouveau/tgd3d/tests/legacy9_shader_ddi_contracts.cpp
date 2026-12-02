@@ -2633,6 +2633,54 @@ void native_instancing()
    CHECK(render()==E_INVALIDARG && f.io.draws==beforeInvalidIndex);
 }
 
+void native_multisample_format_caps()
+{
+   Fixture f;
+   auto &vk=f.adapter.vk;
+   vk.caps.sampleLocations=vk.caps.sampleRateShading=true;
+   static VkFormat expected;
+   static VkImageUsageFlags usage;
+   static UINT queries;
+   static VkResult reply;
+   queries=0;reply=VK_SUCCESS;
+   vk.vk.GetPhysicalDeviceImageFormatProperties2=[](VkPhysicalDevice,
+      const VkPhysicalDeviceImageFormatInfo2 *query,VkImageFormatProperties2 *out) VKAPI_CALL -> VkResult {
+      ++queries;
+      CHECK(query && out && query->format==expected && query->format!=VK_FORMAT_UNDEFINED &&
+         query->type==VK_IMAGE_TYPE_2D && query->tiling==VK_IMAGE_TILING_OPTIMAL && query->usage==usage);
+      if(reply!=VK_SUCCESS)return reply;
+      out->imageFormatProperties.sampleCounts=VK_SAMPLE_COUNT_1_BIT|VK_SAMPLE_COUNT_2_BIT|
+         VK_SAMPLE_COUNT_4_BIT|VK_SAMPLE_COUNT_8_BIT|VK_SAMPLE_COUNT_16_BIT;
+      return VK_SUCCESS;
+   };
+   const struct {DXGI_FORMAT dxgi;UINT bind;VkFormat storage;} cases[]{
+      {DXGI_FORMAT_D24_UNORM_S8_UINT,D3D10_DDI_BIND_DEPTH_STENCIL,VK_FORMAT_D24_UNORM_S8_UINT},
+      {DXGI_FORMAT_R24G8_TYPELESS,D3D10_DDI_BIND_DEPTH_STENCIL,VK_FORMAT_D24_UNORM_S8_UINT},
+      {DXGI_FORMAT_D32_FLOAT_S8X24_UINT,D3D10_DDI_BIND_DEPTH_STENCIL,VK_FORMAT_D32_SFLOAT_S8_UINT},
+      {DXGI_FORMAT_D16_UNORM,D3D10_DDI_BIND_DEPTH_STENCIL,VK_FORMAT_D16_UNORM},
+      {DXGI_FORMAT_D32_FLOAT,D3D10_DDI_BIND_DEPTH_STENCIL,VK_FORMAT_D32_SFLOAT},
+      {DXGI_FORMAT_R8G8B8A8_UNORM,D3D10_DDI_BIND_RENDER_TARGET,VK_FORMAT_R8G8B8A8_UNORM},
+      {DXGI_FORMAT_B8G8R8A8_UNORM,D3D10_DDI_BIND_RENDER_TARGET,VK_FORMAT_B8G8R8A8_UNORM},
+   };
+   for(const auto &c:cases) {
+      expected=c.storage;usage=VK_IMAGE_USAGE_TRANSFER_SRC_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT;
+      usage|=c.bind&D3D10_DDI_BIND_DEPTH_STENCIL?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+      CHECK(resource_vk_format(&f.device,c.dxgi,c.bind)==expected);
+      const UINT before=queries;
+      CHECK(target_sample_counts(&f.adapter,c.dxgi,c.bind)==15 && queries==before+1);
+      reply=VK_ERROR_FORMAT_NOT_SUPPORTED;
+      CHECK(!target_sample_counts(&f.adapter,c.dxgi,c.bind) && queries==before+2);
+      reply=VK_SUCCESS;vk.caps.sampleRateShading=false;
+      CHECK(target_sample_counts(&f.adapter,c.dxgi,c.bind)==1 && queries==before+3);
+      vk.caps.sampleRateShading=true;
+   }
+   const UINT before=queries;
+   CHECK(!target_sample_counts(&f.adapter,DXGI_FORMAT_UNKNOWN,D3D10_DDI_BIND_DEPTH_STENCIL));
+   CHECK(!target_sample_counts(&f.adapter,DXGI_FORMAT_R8G8B8A8_UNORM,D3D10_DDI_BIND_DEPTH_STENCIL));
+   CHECK(!target_sample_counts(&f.adapter,DXGI_FORMAT_D24_UNORM_S8_UINT,D3D10_DDI_BIND_RENDER_TARGET) && queries==before);
+   std::puts("PASS: legacy MSAA capabilities query native depth storage, match resource format, retain physical failure and sample gates");
+}
+
 void native_depth_states()
 {
    DepthParameters p;
@@ -3748,6 +3796,7 @@ void legacy9_shader_ddi_contracts()
    native_all_streams();
    native_instancing();
    native_depth_states();
+   native_multisample_format_caps();
    native_mrt_outputs();
    native_render_target_textures();
    native_shared_textures();
