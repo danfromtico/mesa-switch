@@ -1,0 +1,116 @@
+{
+  "driver_commit": "6ae4e2dc4945a1ae1c534e8b4f664678accf6fb6",
+  "driver_source_content": "389f74dd6711f600d44ab78e3aba242149b67796f691accd92c153f5a26abb63",
+  "driver_sources_unchanged": true,
+  "client_source_content": "f69847c2b2f359b301e739ef55cb4d6225c32fa471b65795674759584a971173",
+  "client_changed_files": {
+    "src/nouveau/tgd3d/tests/native/legacy9_line_cases.h": "5c9b6d7e32f81e3e1be887001f98d5211f3966e95c44674dca519bad8ba4354a",
+    "src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp": "7bb8d38095bb6f684f9cf93a9a5a58ad9131316391ca96627a537ef1d5c24e15"
+  },
+  "builds": [
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-arm64-v1/build-result.json",
+        "sha256": "fc95b1c464e0044cb2e71afe14303d6024faa0974954438c5c8f000a842fc4ad"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-arm64-v1/legacy9-pixels.exe",
+        "sha256": "7f97798d499f63345b5fd500ed1854997410357d461aa6f8d6abbcd55669015b"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-arm64-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "2f0b436153fc663584f17878339437afe485b65d4ba618d707d4007504315b11"
+      },
+      "raw_machine": "0xaa64",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 4.620758541976102
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-arm64ec-v1/build-result.json",
+        "sha256": "dc08ac7ea42a624a5ff5c6c28fa076b2a0ba2d015d7d1270adb97486b9ee60e5"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-arm64ec-v1/legacy9-pixels.exe",
+        "sha256": "f7eba8d7543e532688c89a89aa7c45e26fe3ac9eca5388d677da6a43712fecb2"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-arm64ec-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "4dbb378bbac6a37fe9e8d847ba9507a217bd55888c26f6a6d4f685d3702e2368"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": true,
+      "elapsed_seconds": 4.618533708970062
+    },
+    {
+      "abi": "x64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-x64-v1/build-result.json",
+        "sha256": "008fb584ebc256d5b2ee0eb2c097858e19c9588a3287b461b932a78cc2351721"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-x64-v1/legacy9-pixels.exe",
+        "sha256": "d86e9e6dadd168aa6b1e31f440c5976c3c299ee16ddfceb80d9e2709f274131d"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-x64-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "f58b2b54f47d8e217fc950e2a1c6676c3a2168497c50fe3f8f4ab0f69d70ec7a"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 4.635576208005659
+    },
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-x86-v1/build-result.json",
+        "sha256": "41a110e1b6c01bd1ecfaf11b07e22c0be7dcfc128c314932cc0c9f39dfceffbd"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-x86-v1/legacy9-pixels.exe",
+        "sha256": "fe0592486d8c2834d0fa92aaae816575df043bd637575bf884ec59b29cb4f54a"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-x86-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "13eb6e210388137befb744a10d5f71eed04071177d1a3b06ef916575841c719f"
+      },
+      "raw_machine": "0x14c",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 4.532087416970171
+    }
+  ],
+  "driver_builds_reused": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-pole-v1-qualified.json",
+    "sha256": "e483fe0a2bcc11b1321a3e85e20c8fe617840f48d6c5924f3698230767e246f5"
+  },
+  "shader_host_reused": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-pole-host-qualified.json",
+    "sha256": "12113f751d11b038ad44e7f8ddd2e3a6127c37a0f27833f4db14f621f3395496"
+  },
+  "reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-pole-client-reference-v1.json",
+    "sha256": "26b300d83c8839067fe2991285b213a2f242f9a0c306479ab8c700362642605a"
+  },
+  "reference_generator": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-reference-v2.cpp",
+    "sha256": "7d1405d4c3d6890c15cef94759ae28b78a9df0067091b44218e9686b1bd47dd8"
+  },
+  "reference_output": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/line-reference-v2/stdout.txt",
+    "sha256": "92658f338b7968162c39bc3f951158a2627b3610f0c2b66e63be309460e65ea7"
+  },
+  "previous_13_line_grids_unchanged": true,
+  "images_per_entry": 355,
+  "new_images_per_entry": 6,
+  "planned_total_four_entries": 1420,
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "candidate_staged": false,
+  "full_arm64x_assembled": false,
+  "published": false,
+  "scope": "Test-only additions; all production inputs equal 6ae4e2dc4945. Full four-client cross-builds and PE identities verified. Host generated expected grids are not GPU results.",
+  "remaining": "Smooth plus LASTPIXEL and LINESTRIP endpoint contracts, ordinary D3D9/9Ex runtime/caps, games and full Q35 acceptance. Device requires explicit return to this chat and latest baseline reconciliation before one combined frozen-candidate run."
+}

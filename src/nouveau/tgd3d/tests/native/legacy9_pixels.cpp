@@ -1864,6 +1864,7 @@ static void line_pixels(Run &r) {
       const D3DDDIARG_SETSTREAMSOURCE stream{0,vb,0,sizeof(pt::Vertex)};check(a.pfnSetStreamSource(d,&stream),"line vertices");
    };
    for(const auto &c:lt::cases()) {
+      r.state(D3DDDIRS_LASTPIXEL,c.inclusive);
       bind(c.shader,c.points);const D3DPRIMITIVETYPE type=c.strip?D3DPT_LINESTRIP:D3DPT_LINELIST;
       const UINT count=UINT(c.order.empty()?c.points.size():c.order.size()),primitives=c.strip?count-1:count/2;
       D3DDDIARG_CLEAR clear{};clear.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&clear,1,&full),"line clear");
