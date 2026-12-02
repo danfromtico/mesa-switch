@@ -1080,10 +1080,11 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    const bool smoothLine = line && s->antialiasedLine && dev->targets[0]->samples == VK_SAMPLE_COUNT_1_BIT;
    if (!line && primitive != D3DPT_POINTLIST && primitive != D3DPT_TRIANGLELIST && primitive != D3DPT_TRIANGLESTRIP && primitive != D3DPT_TRIANGLEFAN)
       return D3DERR_NOTAVAILABLE;
-   const bool inclusiveLine = line && s->lastPixel;
-   if (line && !dev->slot.state->caps->bresenhamLines) return D3DERR_NOTAVAILABLE;
-   // Smooth endpoint coverage has a different rule and remains explicit work.
-   if (inclusiveLine && (smoothLine || !dev->slot.state->caps->geometryShader || !dev->slot.state->caps->depthClamp)) return D3DERR_NOTAVAILABLE;
+   // Last-pixel inclusion applies to diamond lines. Alpha-antialiased lines
+   // keep their native rectangular coverage, including both end caps.
+   const bool inclusiveLine = line && !smoothLine && s->lastPixel;
+   if (line && !smoothLine && !dev->slot.state->caps->bresenhamLines) return D3DERR_NOTAVAILABLE;
+   if (inclusiveLine && (!dev->slot.state->caps->geometryShader || !dev->slot.state->caps->depthClamp)) return D3DERR_NOTAVAILABLE;
    if (smoothLine && !dev->slot.state->caps->smoothLines) return D3DERR_NOTAVAILABLE;
    if (primitive == D3DPT_POINTLIST && indices) return D3DERR_INVALIDCALL;
    if (primitive == D3DPT_POINTLIST && !dev->slot.state->caps->pointClippingUserOnly) return D3DERR_NOTAVAILABLE;
@@ -1118,7 +1119,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    Shader *vertex, *pixel;
    NativeLayout *native = nullptr;
    HRESULT hr = prepare_programmable_shaders(dev, &vertex, &pixel, shaderMask == 3 ? nullptr : s->fixedShaders, inclusiveLine);
-   if (SUCCEEDED(hr)) hr = prepare_line_shader(dev, vertex, s->viewport, s->fixedVersions[0], inclusiveLine);
+   if (SUCCEEDED(hr)) hr = prepare_line_shader(dev, vertex, s->viewport, s->fixedVersions[0], inclusiveLine,
+      primitive == D3DPT_LINESTRIP ? primitives - 1 : ~0u);
    if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
    if (FAILED(hr)) return hr;
    auto *layout = &native->layout;

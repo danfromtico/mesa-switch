@@ -405,7 +405,7 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
 }
 
 HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_VIEWPORTINFO &viewport,
-                            uint64_t version, bool inclusive)
+                            uint64_t version, bool inclusive, uint32_t lastPrimitive)
 {
    const auto h = dev->handle();
    if (!inclusive) {
@@ -434,10 +434,10 @@ HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_V
          state.activeLineOutputs = signature->outputs;
       }
       auto &p = state.lineViewport;
-      if (p.stateVersion != version || p.values.empty()) {
+      if (p.stateVersion != version || p.values.empty() || p.values[4] != lastPrimitive) {
          const float x = float(viewport.Width) * .5f, y = float(viewport.Height) * .5f;
-         const std::array<uint32_t,4> words{float_bits(x), float_bits(-y),
-            float_bits(float(viewport.X) + x + .5f), float_bits(float(viewport.Y) + y + .5f)};
+         const std::array<uint32_t,8> words{float_bits(x), float_bits(-y),
+            float_bits(float(viewport.X) + x + .5f), float_bits(float(viewport.Y) + y + .5f), lastPrimitive, 0, 0, 0};
          if (p.values.size() != words.size() || std::memcmp(p.values.data(), words.data(), sizeof(words))) {
             p.values.assign(words.begin(), words.end());
             p.dirty = true;
@@ -445,8 +445,8 @@ HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_V
          p.stateVersion = version;
       }
       if (!p.gpu) {
-         auto next = std::unique_ptr<UniformBuffer>(new UniformBuffer{dev});next->capacity = 16;
-         D3D10DDI_MIPINFO mip{16,1,1,16,1,1};D3D10DDIARG_CREATERESOURCE desc{};
+         auto next = std::unique_ptr<UniformBuffer>(new UniformBuffer{dev});next->capacity = 32;
+         D3D10DDI_MIPINFO mip{32,1,1,32,1,1};D3D10DDIARG_CREATERESOURCE desc{};
          desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;desc.Usage = D3D10_DDI_USAGE_DYNAMIC;
          desc.BindFlags = D3D10_DDI_BIND_CONSTANT_BUFFER;desc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE;
          desc.pMipInfoList = &mip;desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
@@ -461,7 +461,7 @@ HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_V
          if (!mapped.pData) {
             dev->graphics.pfnDynamicConstantBufferUnmap(h, {p.gpu->storage}, 0);return E_OUTOFMEMORY;
          }
-         std::memcpy(mapped.pData, p.values.data(), 16);
+         std::memcpy(mapped.pData, p.values.data(), 32);
          dev->graphics.pfnDynamicConstantBufferUnmap(h, {p.gpu->storage}, 0);
          if (FAILED(dev->error)) return dev->error;
          p.dirty = false;

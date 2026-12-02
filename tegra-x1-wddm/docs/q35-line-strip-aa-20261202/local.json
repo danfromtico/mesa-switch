@@ -1,0 +1,54 @@
+{
+  "parent": "abed89298c53f590c299a58a19f99a1cbdd5ad6e",
+  "source_content": "8acadbe18d4ec78bb13404815e4989b0c240259f82593ce689ff10b58cd04631",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-strip-aa-v1-source.json",
+    "sha256": "d8767243a3d557d31f8c2710a2e2294b7f9fb571bdf1031d30662798b5e03822"
+  },
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-strip-aa-v1-qualified.json",
+    "sha256": "2551ca95817ef2deeae251aa12745266a4dcadbc24b8834b812cf9d46d241911"
+  },
+  "full_artifact_hashes": 45,
+  "pe_images": 21,
+  "host": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-strip-host-dev-v1/manifest.json",
+      "sha256": "50008afcd0fa6600c325f0c2a313300ebf6ed7aa6474736f608a0b3845650be4"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-strip-host-asan-v1/manifest.json",
+      "sha256": "bd2f72b066cc1538da323a83e1b4c855e9dc35c077dc0d5ad282fab7d8435e04"
+    }
+  ],
+  "host_checks_per_mode": 258988,
+  "numeric_coverage_oracles_per_mode": 70,
+  "fixtures_per_mode": 9,
+  "optimized_asan_spirv_ir_identical": true,
+  "six_line_pixel_shaders_unchanged": true,
+  "baseline_failure": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-strip-baseline-v1/controls.stderr",
+    "sha256": "ed859e23c7729bfa4b9449f05ec4865259f34119bbeaa17259b1a9b4fad8f18f"
+  },
+  "reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-reference/line-strip-aa-reference.json",
+    "sha256": "0a132b3f48df984056cfa605c565d846af3298b4a99d2d9f46f16b5ae5722d45"
+  },
+  "downloaded_reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/line-reference/intel-dg1-source.json",
+    "sha256": "5954878165d21be1b16669c20775a3d1328362eb88f43cf76effddf89d7334c1"
+  },
+  "changes": [
+    "TGLN4 geometry reads uint32 PrimitiveId and the final strip primitive from a 32-byte parameter buffer; only the final strip segment or each line-list segment is extended.",
+    "Primitive count updates the effective parameter buffer without recompiling shaders; warm unchanged draws retain the buffer. Failed map leaves a pending retry.",
+    "Alpha-antialiased lines ignore LASTPIXEL and use native smooth rectangular coverage; multisample targets keep the existing aliased rule.",
+    "Native DDI controls cover list/strip transitions, primitive-count map retry, smooth capability gates and warm LASTPIXEL changes; these controls have only been cross-compiled."
+  ],
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "full_arm64x_assembled": false,
+  "candidate_staged": false,
+  "published": false,
+  "remaining": "Add shared-junction blend and smooth-line cases to the existing combined GPU client. Compare native D3D9 behavior after the device is explicitly returned to this chat. Full Q35 ordinary runtime/caps/9Ex/games and promotion remain unfinished."
+}

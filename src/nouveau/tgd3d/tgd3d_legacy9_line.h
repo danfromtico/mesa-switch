@@ -58,7 +58,7 @@ public:
    }
    uint32_t components() const {uint32_t n=line_reciprocal_count;for(const auto &o:outputs)n+=o.count;return n;}
    std::vector<uint32_t> identity() const {
-      std::vector<uint32_t> words{0x4e4c4754,3,uint32_t(outputs.size())}; // TGLN, algorithm ABI
+      std::vector<uint32_t> words{0x4e4c4754,4,uint32_t(outputs.size())}; // TGLN, algorithm ABI
       for(const auto &o:outputs)words.insert(words.end(),{o.builtin,o.location,o.component,o.count});
       return words;
    }
@@ -103,10 +103,15 @@ public:
       Value reciprocals[line_reciprocal_count];
       for(uint32_t i=0;i<line_reciprocal_count;++i)
          reciprocals[i]=b.add(Op::DclOutput(Scalar::eF32,entry,line_reciprocal_location+i,0));
-      // Float CB0: viewport half-width, negative half-height, and X/Y biases.
-      const auto cb=b.add(Op::DclCbv(Type(Scalar::eF32).addArrayDimension(4),entry,0,0,1));
+      // CB0: viewport half-width, negative half-height, X/Y biases, then
+      // the final strip primitive as raw uint32 (all ones means a line list).
+      const auto cb=b.add(Op::DclCbv(Type(Scalar::eF32).addArrayDimension(8),entry,0,0,1));
       const auto descriptor=b.add(Op::DescriptorLoad(Scalar::eCbv,cb,b.makeConstant(0u)));
       Value viewport[4];for(uint32_t i=0;i<4;++i)viewport[i]=b.add(Op::BufferLoad(Scalar::eF32,descriptor,b.makeConstant(i),4));
+      const auto last=b.add(Op::Cast(Scalar::eU32,b.add(Op::BufferLoad(Scalar::eF32,descriptor,b.makeConstant(4u),4))));
+      const auto id=b.add(Op::DclInputBuiltIn(Scalar::eU32,entry,BuiltIn::ePrimitiveId));
+      const auto primitive=b.add(Op::InputLoad(Scalar::eU32,id,{}));
+      const auto include=lor(test(Code::eIEq,last,b.makeConstant(~0u)),test(Code::eIEq,last,primitive));
       Value low=zero,high=one,valid=b.makeConstant(true);
       const auto clip=[&](Value a,Value v) {
          const auto ia=test(Code::eFGe,a,zero),ib=test(Code::eFGe,v,zero);
@@ -135,7 +140,7 @@ public:
       const Value center[]{choose(test(Code::eFEq,fx,window[1][0]),sub(fx,half),add(fx,half)),add(fy,half)};
       const auto dx=sub(window[1][0],center[0]),dy=sub(window[1][1],center[1]);
       const auto distance=add(unary(Code::eFAbs,dx),unary(Code::eFAbs,dy));
-      const auto terminal=lor(test(Code::eFLt,distance,half),land(test(Code::eFEq,distance,half),test(Code::eFGt,dx,zero)));
+      const auto terminal=land(include,lor(test(Code::eFLt,distance,half),land(test(Code::eFEq,distance,half),test(Code::eFGt,dx,zero))));
       const auto lx=sub(window[1][0],window[0][0]),ly=sub(window[1][1],window[0][1]);
       const auto major=binary(Code::eFMax,unary(Code::eFAbs,lx),unary(Code::eFAbs,ly));
       const auto point=test(Code::eFEq,major,zero);

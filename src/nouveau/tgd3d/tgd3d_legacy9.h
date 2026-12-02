@@ -165,7 +165,7 @@ struct FixedShader {
 HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel,
                                     const FixedShader *fixed = nullptr, bool linePerspective = false);
 HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_VIEWPORTINFO &viewport,
-                            uint64_t version, bool inclusive);
+                            uint64_t version, bool inclusive, uint32_t lastPrimitive);
 void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
 void draw_target_changed(LegacyDevice *dev, UINT index = 0);

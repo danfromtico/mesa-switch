@@ -9,6 +9,7 @@ namespace {
 struct LineInputs {
    std::array<Color,2> position;
    std::array<std::array<float,7>,2> clip;
+   uint32_t primitive=0,lastPrimitive=~0u;
    LineInputs(){for(auto &v:clip)v.fill(1);}
 };
 using Vertex=std::map<uint32_t,Bits>;
@@ -16,8 +17,12 @@ std::vector<Vertex> trace_line(const ir::Builder &module,const LineInputs &input
    Arguments values;
    for(const auto &op:module) {
       if(op.getOpCode()==ir::OpCode::eInputLoad) {
+         const auto &decl=module.getOpForOperand(op,0);
+         if(decl.getOpCode()==ir::OpCode::eDclInputBuiltIn && ir::BuiltIn(decl.getOperand(1))==ir::BuiltIn::ePrimitiveId) {
+            values.emplace_back(op.getDef(),Bits{input.primitive});continue;
+         }
          const auto address=evaluate_value(module,ir::SsaDef(op.getOperand(1)));
-         const auto &decl=module.getOpForOperand(op,0);require(!address.empty() && address[0]<2,"line vertex input address");
+         require(!address.empty() && address[0]<2,"line vertex input address");
          const uint32_t vertex=address[0],component=address.size()>1?address[1]:0;float value;
          if(decl.getOpCode()==ir::OpCode::eDclInputBuiltIn) {
             const auto builtin=ir::BuiltIn(decl.getOperand(1));
@@ -25,8 +30,9 @@ std::vector<Vertex> trace_line(const ir::Builder &module,const LineInputs &input
          } else value=float(vertex); // independent 0 -> 1 interpolation marker
          values.emplace_back(op.getDef(),Bits{bits(value)});
       } else if(op.getOpCode()==ir::OpCode::eBufferLoad) {
-         const auto address=evaluate_value(module,ir::SsaDef(op.getOperand(1)));require(address.size()==1 && address[0]<4,"line viewport CB address");
-         const float viewport[]{16,-16,16.5f,16.5f};values.emplace_back(op.getDef(),Bits{bits(viewport[address[0]])});
+         const auto address=evaluate_value(module,ir::SsaDef(op.getOperand(1)));require(address.size()==1 && address[0]<5,"line parameter CB address");
+         const uint32_t parameters[]{bits(16),bits(-16),bits(16.5f),bits(16.5f),input.lastPrimitive};
+         values.emplace_back(op.getDef(),Bits{parameters[address[0]]});
       }
    }
    ir::SsaDef function;for(auto [it,end]=module.getDeclarations();it!=end;++it)if(it->getOpCode()==ir::OpCode::eEntryPoint)function=ir::SsaDef(it->getOperand(0));
@@ -43,6 +49,7 @@ std::vector<Vertex> trace_line(const ir::Builder &module,const LineInputs &input
          std::copy(out.begin(),out.end(),data.begin()+index);
       } else if(op.getOpCode()==ir::OpCode::eEmitVertex) {vertices.push_back(current);current.clear();}
       else if(op.getOpCode()==ir::OpCode::eReturn)break;
+      else if(op.getOpCode()==ir::OpCode::eCast)values.emplace_back(op.getDef(),evaluate_value(module,ir::SsaDef(op.getOperand(0)),values));
       else if(op.getType()!=ir::Type() && op.getOpCode()!=ir::OpCode::eInputLoad && op.getOpCode()!=ir::OpCode::eBufferLoad && op.getOpCode()!=ir::OpCode::eDescriptorLoad) {
          values.emplace_back(op.getDef(),evaluate_value(module,op.getDef(),values));
       }
@@ -117,10 +124,11 @@ void oracle(const LineGeometry &geometry,const LineInputs &input,bool visible,fl
       const double actualZ=(1-gt)*pa[2]/pa[3]+gt*pb[2]/pb[3];
       require(std::abs(clamp(expectedZ)-clamp(actualZ))<1e-4,"endpoint depth interpolation and clamp");
    }
+   const bool inclusive=input.lastPrimitive==~0u || input.primitive==input.lastPrimitive;
    if(coverage)for(int py=0;py<32;++py)for(int px=0;px<32;++px) {
       unsigned actual=covers(ga,gb,px,py,false);
-      if(actual!=unsigned(covers(a,b,px,py,true)))std::fprintf(stderr,"coverage pixel=%d,%d input=%g,%g -> %g,%g output=%.12g,%.12g -> %.12g,%.12g expected=%u actual=%u\n",px,py,a[0],a[1],b[0],b[1],ga[0],ga[1],gb[0],gb[1],unsigned(covers(a,b,px,py,true)),actual);
-      require(actual==unsigned(covers(a,b,px,py,true)),"inclusive coverage matches without duplicate fragments");
+      if(actual!=unsigned(covers(a,b,px,py,inclusive)))std::fprintf(stderr,"coverage pixel=%d,%d input=%g,%g -> %g,%g output=%.12g,%.12g -> %.12g,%.12g expected=%u actual=%u\n",px,py,a[0],a[1],b[0],b[1],ga[0],ga[1],gb[0],gb[1],unsigned(covers(a,b,px,py,inclusive)),actual);
+      require(actual==unsigned(covers(a,b,px,py,inclusive)),"inclusive coverage matches without duplicate fragments");
    }
    ++numericalOracles;
 }
@@ -159,7 +167,7 @@ int main(int argc,char **argv) {
       const auto code=pt::vertex_shader(mode,false);ShaderError error;auto source=ShaderSource::snapshot(code.data(),code.size()*4,ShaderStage::Vertex,error);require(bool(source),"line source VS");
       auto vertex=source->convert();auto geometry=LineGeometry::create(*vertex);require(bool(geometry),"line geometry interface");
       auto linked=ShaderSource::line_geometry(source);require(linked && linked->stage()==ShaderStage::Geometry,"native line source factory");
-      require(linked->reflection()->bufferBytes[0]==16,"geometry viewport reflection");
+      require(linked->reflection()->bufferBytes[0]==32,"geometry viewport/primitive reflection");
       {auto raw=geometry->convert();std::ofstream text(std::string(argv[1])+"/line-gs-vs"+std::to_string(unsigned(mode))+".raw.ir");ir::Disassembler(*raw,{}).disassemble(text);}
       if(mode==pt::VertexMode::Shader2)require(geometry->identity()==preceding,"same interface shares geometry identity");preceding=geometry->identity();
       for(const auto xy:std::array<std::array<float,2>,7>{{{28,16},{4,4},{16,28},{28.2f,16.2f},{28.4f,16.4f},{28.5f,16},{28,16.5f}}}) {
@@ -172,6 +180,13 @@ int main(int argc,char **argv) {
       LineInputs plane;plane.position={screen(4,16),screen(28,16)};plane.clip[1][0]=-1;oracle(*geometry,plane,true,16,16);
       LineInputs pole;pole.position={screen(15.75f,16,.5f,.5f),screen(16,16,.5f,2)};oracle(*geometry,pole,true,16,16,true);
       pole.position={screen(15,16,.25f,1),screen(16,16,.75f,8)};oracle(*geometry,pole,true,16,16,true);
+      // A connected strip owns a shared vertex once; only its last segment
+      // gains a terminal pixel. Explicit IDs also cover large integer values.
+      LineInputs strip;strip.position={screen(4,16),screen(16,16)};strip.lastPrimitive=1;
+      oracle(*geometry,strip,true,16,16,true);
+      strip.primitive=1;strip.position={screen(16,16),screen(16,28)};oracle(*geometry,strip,true,16,28,true);
+      strip.primitive=0x10000001;strip.lastPrimitive=0x10000002;oracle(*geometry,strip,true,16,28,true);
+      strip.primitive=strip.lastPrimitive;oracle(*geometry,strip,true,16,28,true);
       const auto name="line-gs-vs"+std::to_string(unsigned(mode));auto module=linked->convert();ir::CompileOptions options{};ir::legalizeIr(*module,options);
       unsigned emits=0;for(const auto &op:*module)emits+=op.getOpCode()==ir::OpCode::eEmitVertex;require(emits==2,"one line emission retained");
       Mapping mapping;spirv::SpirvBuilder::Options opts{};spirv::SpirvBuilder builder(*module,mapping,opts);builder.buildSpirvBinary();const auto binary=builder.getSpirvBinary();require(!binary.empty(),"line SPIR-V");

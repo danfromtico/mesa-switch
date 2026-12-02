@@ -668,7 +668,7 @@ std::unique_ptr<dxbc_spv::ir::Builder> ShaderSource::convert(ShaderInterface *re
    auto builder = m_lineGeometry ? m_lineGeometry->convert() : std::make_unique<ir::Builder>();
    ShaderInterface result{};
    if (m_lineGeometry) {
-      result.bufferBytes[uint32_t(ShaderBuffer::Float)] = 16;
+      result.bufferBytes[uint32_t(ShaderBuffer::Float)] = 32;
    } else {
       sm3::Converter::Options options{};
       options.name = "main";

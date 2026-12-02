@@ -2006,7 +2006,7 @@ void native_inclusive_lines()
 {
    NativeFixture f;auto &t=f.table;const HANDLE d=&f.legacy;
    f.adapter.vk.caps.geometryShader=true;f.adapter.vk.caps.bresenhamLines=true;f.adapter.vk.caps.depthClamp=true;
-   static bool inclusive;static UINT count;inclusive=true;count=2;
+   static bool inclusive;static UINT count,lastPrimitive;inclusive=true;count=2;lastPrimitive=~0u;
    f.legacy.graphics.pfnDraw=[](D3D10DDI_HDEVICE h,UINT n,UINT first) APIENTRY {
       auto *d=D(h);CHECK(n==count && !first && bool(d->stage[STAGE_GS].shader)==inclusive);
       CHECK(d->rasterizer && bool(d->rasterizer->desc.DepthClipEnable)!=inclusive);
@@ -2015,6 +2015,8 @@ void native_inclusive_lines()
          FLOAT v[4];std::memcpy(v,nativeIo->memory.at(d->stage[STAGE_GS].cb[0]).data(),sizeof(v));
          CHECK(d->viewportCount==1 && d->viewports[0].Width==v[0]*2+2 && d->viewports[0].Height==-v[1]*2+2);
          CHECK(d->viewports[0].TopLeftX==v[2]-v[0]-1 && d->viewports[0].TopLeftY==v[3]+v[1]-1);
+         UINT parameters[8];std::memcpy(parameters,nativeIo->memory.at(d->stage[STAGE_GS].cb[0]).data(),sizeof(parameters));
+         CHECK(parameters[4]==lastPrimitive && !parameters[5] && !parameters[6] && !parameters[7]);
       }
       ++nativeIo->draws;
    };
@@ -2052,7 +2054,24 @@ void native_inclusive_lines()
    CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==afterCreate && f.device.stage[STAGE_GS].shader==geometry);
    const D3DDDIARG_RENDERSTATE aa{D3DDDIRS_ANTIALIASEDLINEENABLE,TRUE};CHECK(t.pfnSetRenderState(d,&aa)==S_OK);
    CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==D3DERR_NOTAVAILABLE);
+   f.adapter.vk.caps.smoothLines=true;f.adapter.vk.caps.bresenhamLines=false;inclusive=false;
+   CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.rasterizer->legacySmoothLine);
+   const auto *smoothPixel=f.device.stage[STAGE_PS].shader;const UINT smoothMaps=f.io.cbMapAttempts,smoothCompiled=creates;
+   for(UINT value:{0u,9u}) {
+      last.Value=value;CHECK(t.pfnSetRenderState(d,&last)==S_OK);
+      CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_PS].shader==smoothPixel &&
+         creates==smoothCompiled && f.io.cbMapAttempts==smoothMaps);
+   }
+   f.adapter.vk.caps.bresenhamLines=true;inclusive=true;
    f.target.samples=4;CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry);
+   D3DDDIARG_DRAWPRIMITIVE strip{D3DPT_LINESTRIP,0,2};count=3;lastPrimitive=1;
+   CHECK(t.pfnDrawPrimitive(d,&strip,nullptr)==S_OK && f.device.stage[STAGE_GS].shader==geometry);
+   const UINT stripMaps=f.io.cbMapAttempts,stripCompiled=creates;
+   CHECK(t.pfnDrawPrimitive(d,&strip,nullptr)==S_OK && creates==stripCompiled && f.io.cbMapAttempts==stripMaps);
+   strip.PrimitiveCount=1;count=2;lastPrimitive=0;f.io.failConstantMap=true;const UINT stripDraws=f.io.draws;
+   CHECK(t.pfnDrawPrimitive(d,&strip,nullptr)==E_OUTOFMEMORY && f.io.draws==stripDraws);
+   CHECK(t.pfnDrawPrimitive(d,&strip,nullptr)==S_OK && creates==stripCompiled);
+   lastPrimitive=~0u;CHECK(t.pfnDrawPrimitive(d,&line,nullptr)==S_OK && creates==stripCompiled);
 }
 
 void native_fixed_stages()
