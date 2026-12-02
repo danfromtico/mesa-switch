@@ -159,6 +159,7 @@ struct NativeFixture : Fixture {
       adapter.vk.caps.maxImageDimension3D = 2048;
       adapter.vk.caps.maxSamplerAnisotropy = 16;
       adapter.vk.caps.maxSamplerLodBias = 16;
+      adapter.vk.caps.nonSeamlessCubeMap = true;
       legacy.target = &target;
       state_fill_table(&legacy.graphics);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
@@ -942,7 +943,7 @@ void native_texture_controls()
    const UINT beforeSamplerFailure = f.io.draws;
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && f.io.draws == beforeSamplerFailure);
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.samplerCreates == 2 && f.io.samplerDestroys == 1);
-   CHECK(UINT(f.io.lastSampler.Filter) == 0x10 && f.io.cbMapAttempts == maps && creates == compiled);
+   CHECK(UINT(f.io.lastSampler.Filter) == (sampler_non_seamless_cube_bit | 0x10) && f.io.cbMapAttempts == maps && creates == compiled);
    CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    CHECK(f.io.samplerCreates == 2 && f.io.cbMapAttempts == maps && creates == compiled);
    texture.lockedLevels = 1;
@@ -1431,6 +1432,53 @@ void native_volume_controls()
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
 }
 
+void common_sampler_cube_mode()
+{
+   Fixture f;
+   D3D10DDI_DEVICEFUNCS table{};
+   state_fill_table(&table);
+   static struct {
+      VkSamplerCreateInfo info;
+      UINT created, destroyed;
+      HRESULT error;
+   } observed;
+   f.device.vk.CreateSampler = [](VkDevice, const VkSamplerCreateInfo *info,
+         const VkAllocationCallbacks *, VkSampler *out) VKAPI_CALL {
+      observed.info = *info;
+      ++observed.created;
+      *out = (VkSampler)(uintptr_t)1;
+      return VK_SUCCESS;
+   };
+   f.device.vk.DestroySampler = [](VkDevice, VkSampler sampler, const VkAllocationCallbacks *) VKAPI_CALL {
+      CHECK(sampler == (VkSampler)(uintptr_t)1);
+      ++observed.destroyed;
+   };
+   f.device.um.pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT hr) APIENTRY { observed.error = hr; };
+   for (bool supported : {false, true}) {
+      f.adapter.vk.caps.nonSeamlessCubeMap = supported;
+      for (bool legacy : {false, true}) {
+         observed = {};
+         Sampler sampler{};
+         D3D10_DDI_SAMPLER_DESC desc{};
+         desc.Filter = static_cast<D3D10_DDI_FILTER>(legacy ? sampler_non_seamless_cube_bit : 0);
+         desc.AddressU = desc.AddressV = desc.AddressW = D3D10_DDI_TEXTURE_ADDRESS_CLAMP;
+         table.pfnCreateSampler(f.legacy.handle(), &desc, {&sampler}, {});
+         if (legacy && !supported) {
+            CHECK(observed.error == DXGI_ERROR_UNSUPPORTED && !observed.created && !sampler.sampler);
+            continue;
+         }
+         CHECK(observed.error == S_OK && observed.created == 1);
+         CHECK(observed.info.flags == (legacy ? VK_SAMPLER_CREATE_NON_SEAMLESS_CUBE_MAP_BIT_EXT : 0));
+         CHECK(observed.info.minFilter == VK_FILTER_NEAREST && observed.info.magFilter == VK_FILTER_NEAREST &&
+               observed.info.mipmapMode == VK_SAMPLER_MIPMAP_MODE_NEAREST);
+         CHECK(observed.info.addressModeU == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
+         table.pfnDestroySampler(f.legacy.handle(), {&sampler});
+         retire(&f.device, true);
+         CHECK(observed.destroyed == 1);
+      }
+   }
+}
+
 void native_sampler_states()
 {
    // Both alpha families and all image dimensions share sampler semantics but
@@ -1456,6 +1504,15 @@ void native_sampler_states()
       }
       CHECK(t.pfnCreateResource2(device, &create) == S_OK);
       auto *texture = static_cast<Surface *>(create.hResource);
+      if (dimension == 1) {
+         f.adapter.vk.caps.nonSeamlessCubeMap = false;
+         CHECK(t.pfnSetTexture(device, 15, texture) == D3DERR_NOTAVAILABLE && !f.legacy.sampled[15]);
+         CHECK(!f.legacy.samplerBindingDirty[UINT(ShaderStage::Pixel)]);
+         CHECK(t.pfnSetTexture(device, D3DVERTEXTEXTURESAMPLER3, texture) == D3DERR_NOTAVAILABLE &&
+               !f.legacy.sampled[pixel_sampler_count + 3]);
+         CHECK(!f.legacy.samplerBindingDirty[UINT(ShaderStage::Vertex)]);
+         f.adapter.vk.caps.nonSeamlessCubeMap = true;
+      }
       auto *linear = reinterpret_cast<View *>(texture->view);
       CHECK(!texture->srgbReady && f.io.imageCreates == 1 && f.io.viewCreates == 1);
       CHECK(linear->format == texture->format && (format_info(R(texture->resource())->format)->flags & FMT_TYPELESS));
@@ -1500,6 +1557,8 @@ void native_sampler_states()
          return f.io.samplerDescriptions.at(f.device.stage[stage].sampler[slot]);
       };
       CHECK(render() == S_OK && f.io.samplerCreates == 2);
+      CHECK((UINT(sampler(STAGE_PS, 15).Filter) & sampler_non_seamless_cube_bit) &&
+            (UINT(sampler(STAGE_VS, 3).Filter) & sampler_non_seamless_cube_bit));
       const UINT compiled = creates, maps = f.io.cbMapAttempts, uploads = f.io.textureUploads;
       auto *vsSampler = f.device.stage[STAGE_VS].sampler[3];
       const VkSampler vsHandle = vsSampler->sampler;
@@ -1522,7 +1581,7 @@ void native_sampler_states()
       CHECK(a.MaxAnisotropy == 8 && a.MipLODBias == -2.5f && a.MinLOD == 1 && a.MaxLOD == D3D10_FLOAT32_MAX);
       CHECK(a.BorderColor[0] == 64.f / 255 && a.BorderColor[1] == 32.f / 255 && a.BorderColor[2] == 16.f / 255 && a.BorderColor[3] == 128.f / 255);
       CHECK(f.device.stage[STAGE_VS].sampler[3] == vsSampler && vsSampler->sampler == vsHandle);
-      CHECK(sampler(STAGE_VS, 3).Filter == D3D10_DDI_FILTER_MIN_MAG_MIP_POINT && sampler(STAGE_VS, 3).MaxAnisotropy == 1);
+      CHECK(UINT(sampler(STAGE_VS, 3).Filter) == sampler_non_seamless_cube_bit && sampler(STAGE_VS, 3).MaxAnisotropy == 1);
       CHECK(set(D3DDDITSS_MINFILTER, D3DTEXF_POINT) == S_OK && set(D3DDDITSS_MAGFILTER, D3DTEXF_ANISOTROPIC) == S_OK);
       CHECK(set(D3DDDITSS_MIPFILTER, D3DTEXF_LINEAR) == S_OK && render() == S_OK);
       const auto mag = sampler_filter(UINT(sampler(STAGE_PS, 15).Filter));
@@ -1653,8 +1712,8 @@ void native_sampler_slots()
    auto *vsSampler = f.device.stage[STAGE_VS].sampler[3];
    auto *psSampler = f.device.stage[STAGE_PS].sampler[15];
    CHECK(vsSampler && psSampler && !f.device.stage[STAGE_PS].sampler[3]);
-   CHECK(UINT(f.io.samplerDescriptions.at(vsSampler).Filter) == 4 && f.io.samplerDescriptions.at(vsSampler).AddressU == D3D10_DDI_TEXTURE_ADDRESS_CLAMP);
-   CHECK(UINT(f.io.samplerDescriptions.at(psSampler).Filter) == 0 && f.io.samplerDescriptions.at(psSampler).AddressU == D3D10_DDI_TEXTURE_ADDRESS_WRAP);
+   CHECK(UINT(f.io.samplerDescriptions.at(vsSampler).Filter) == (sampler_non_seamless_cube_bit | 4) && f.io.samplerDescriptions.at(vsSampler).AddressU == D3D10_DDI_TEXTURE_ADDRESS_CLAMP);
+   CHECK(UINT(f.io.samplerDescriptions.at(psSampler).Filter) == sampler_non_seamless_cube_bit && f.io.samplerDescriptions.at(psSampler).AddressU == D3D10_DDI_TEXTURE_ADDRESS_WRAP);
    const auto word = [&](Stage stage, UINT index) {
       auto *buffer = f.device.stage[stage].cb[UINT(ShaderBuffer::Sampler)];
       CHECK(buffer && f.io.memory.count(buffer));
@@ -1683,7 +1742,8 @@ void native_sampler_slots()
    const VkSampler vsHandle = vsSampler->sampler;
    CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    CHECK(f.io.samplerCreates == 3 && f.io.samplerDestroys == 1 && vsSampler->sampler == vsHandle);
-   CHECK(UINT(f.io.samplerDescriptions.at(psSampler).Filter) == 0x10 && UINT(f.io.samplerDescriptions.at(vsSampler).Filter) == 4);
+   CHECK(UINT(f.io.samplerDescriptions.at(psSampler).Filter) == (sampler_non_seamless_cube_bit | 0x10) &&
+         UINT(f.io.samplerDescriptions.at(vsSampler).Filter) == (sampler_non_seamless_cube_bit | 4));
    CHECK(f.io.cbMapAttempts == maps && creates == compiled);
    CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    CHECK(f.io.samplerCreates == 3 && f.io.cbMapAttempts == maps);
@@ -1801,6 +1861,7 @@ void legacy9_shader_ddi_contracts()
    native_sampler_slots();
    CHECK(destroys == creates);
    native_sampler_states();
+   common_sampler_cube_mode();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

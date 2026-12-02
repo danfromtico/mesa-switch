@@ -45,10 +45,12 @@ struct FeatureChain {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_4444_FORMATS_FEATURES_EXT};
    VkPhysicalDeviceMaintenance5FeaturesKHR maintenance5 = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR};
+   VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT nonSeamlessCube = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT};
 
    VkPhysicalDeviceTransformFeedbackFeaturesEXT xfb = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_FEATURES_EXT};
 
-   void link(bool with_divisor, bool with_4444, bool with_xfb, bool with_maintenance5)
+   void link(bool with_divisor, bool with_4444, bool with_xfb, bool with_maintenance5, bool with_non_seamless_cube)
    {
       core.pNext = &v11;
       v11.pNext = &v12;
@@ -78,6 +80,10 @@ struct FeatureChain {
          *tail = &maintenance5;
          tail = &maintenance5.pNext;
          *tail = nullptr;
+      }
+      if (with_non_seamless_cube) {
+         *tail = &nonSeamlessCube;
+         nonSeamlessCube.pNext = nullptr;
       }
    }
 };
@@ -277,7 +283,8 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    FeatureChain have;
    const bool has_xfb = ext.has(VK_EXT_TRANSFORM_FEEDBACK_EXTENSION_NAME);
    const bool has_maintenance5 = ext.has(VK_KHR_MAINTENANCE_5_EXTENSION_NAME);
-   have.link(has_divisor, has_4444, has_xfb, has_maintenance5);
+   const bool has_non_seamless_cube = ext.has(VK_EXT_NON_SEAMLESS_CUBE_MAP_EXTENSION_NAME);
+   have.link(has_divisor, has_4444, has_xfb, has_maintenance5, has_non_seamless_cube);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
    const VkPhysicalDeviceFeatures &f = have.core.features;
    struct { VkBool32 value; const char *name; } needed[] = {
@@ -370,6 +377,7 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    caps.instanceZeroDivisor = has_divisor && have.divisor.vertexAttributeInstanceRateZeroDivisor;
    caps.formatA4B4G4R4 = has_4444 && have.fmt4444.formatA4B4G4R4;
    caps.maintenance5 = has_maintenance5 && have.maintenance5.maintenance5;
+   caps.nonSeamlessCubeMap = has_non_seamless_cube && have.nonSeamlessCube.nonSeamlessCubeMap;
    if (caps.maintenance5) {
       VkFormatProperties a8 = {};
       vk.GetPhysicalDeviceFormatProperties(pdev, VK_FORMAT_A8_UNORM, &a8);
@@ -429,9 +437,9 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
                                      const wsi_win32_runtime *runtime) const
 {
    FeatureChain have, want;
-   have.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5);
+   have.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5, caps.nonSeamlessCubeMap);
    vk.GetPhysicalDeviceFeatures2(pdev, &have.core);
-   want.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5);
+   want.link(caps.instanceDivisor, caps.formatA4B4G4R4, caps.transformFeedback, caps.maintenance5, caps.nonSeamlessCubeMap);
    const VkPhysicalDeviceFeatures &hf = have.core.features;
    VkPhysicalDeviceFeatures &f = want.core.features;
    f.independentBlend = f.depthBiasClamp = f.fillModeNonSolid = f.samplerAnisotropy = VK_TRUE;
@@ -492,6 +500,10 @@ VkResult VulkanAdapter::createDevice(VkDevice *device, VkDeviceApi *api, VkQueue
    if (caps.maintenance5) {
       want.maintenance5.maintenance5 = VK_TRUE;
       extensions.push_back(VK_KHR_MAINTENANCE_5_EXTENSION_NAME);
+   }
+   if (caps.nonSeamlessCubeMap) {
+      want.nonSeamlessCube.nonSeamlessCubeMap = VK_TRUE;
+      extensions.push_back(VK_EXT_NON_SEAMLESS_CUBE_MAP_EXTENSION_NAME);
    }
    if (nvk)
       extensions.push_back(VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME);

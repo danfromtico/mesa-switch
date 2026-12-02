@@ -8,6 +8,8 @@ namespace tgd3d {
 // enumerant. D3D9 has independent min/mag/mip filters even with anisotropy; the
 // public D3D10/11 anisotropic enum instead implies all three linear filters.
 constexpr uint32_t sampler_independent_filter_bit = 0x40000000u;
+// D3D9 filters within a cube face. Keep the public D3D10/11 seamless default.
+constexpr uint32_t sampler_non_seamless_cube_bit = 0x20000000u;
 
 struct SamplerFilter {
    bool minLinear, magLinear, mipLinear, anisotropic, comparison;

@@ -612,4 +612,30 @@ transition, plus the actual DDI setter/draw route in all six texture cases.
 Thirty-seven compiler/SPIR-V fixtures passed and ARM64, ARM64EC and x86 complete
 UMD/contract/tool builds passed. DDI controls are cross-compiled, not executed on
 Windows. This is a local correctness fix, with no device or FPS claim. Review R2
-(non-seamless cube filtering) and the full capability map above remain pending.
+(non-seamless cube filtering) is addressed by the local follow-up below; the full
+capability map above remains pending.
+
+## Review follow-up R2: native cube edge filtering
+
+The local review found that legacy cube samplers inherited Vulkan's seamless
+default. D3D9 instead applies the sampler address modes within the selected face,
+as described in the [Khronos extension proposal](https://docs.vulkan.org/features/latest/features/proposals/VK_EXT_non_seamless_cube_map.html).
+The adapter now queries and enables `VK_EXT_non_seamless_cube_map` when supported.
+A private legacy sampler bit selects `VK_SAMPLER_CREATE_NON_SEAMLESS_CUBE_MAP_BIT_EXT`;
+public D3D10/11 filter values keep their existing seamless behavior. NVK already
+implements this flag; no NVK source changes are needed.
+
+All legacy samplers use the bit on capable devices. It has no effect on 2D/3D
+views, and a texture-dimension change therefore needs no additional sampler or
+per-draw capability scan. The existing dirty/effective-description cache remains
+in use. Without this optional capability, binding a legacy cube texture returns
+`D3DERR_NOTAVAILABLE` before changing the binding; modern device creation is not
+made dependent on this extension.
+
+Portable controls cover all filter combinations with the private bit. Added
+Windows CPU controls cover feature query/enable chains, the actual common sampler
+callback (modern/legacy, supported/unsupported), cube rejection before binding,
+and the existing six linear/sRGB texture cases. Target compilation of those
+controls is not Windows execution or GPU edge-pixel acceptance. This remains a
+local candidate; the dynamic SM1 sampler-type word and full capability map are
+the next implementation work. No hardware, baseline, or publication was changed.

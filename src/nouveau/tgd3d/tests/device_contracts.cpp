@@ -23,6 +23,7 @@ static struct {
    UINT failure, coreCreates, ktCreates, contexts, queues, devices, objects, errors;
    UINT deadContexts, deadQueues, deadDevices, deadObjects;
    bool modern, maintenance5Requested;
+   bool nonSeamlessQueried, nonSeamlessRequested, nonSeamlessEnabled;
    UINT64 paging;
 } s;
 static VkDeviceApi api;
@@ -31,15 +32,31 @@ static void init(Adapter *adapter, D3DDDI_DEVICECALLBACKS *kt,
                   D3DWDDM2_0DDI_CORELAYER_DEVICECALLBACKS *core)
 {
    adapter->vk.caps.cbSlots = D3D_CB_SLOTS;
-   adapter->vk.vk.GetPhysicalDeviceFeatures2 = [](VkPhysicalDevice, VkPhysicalDeviceFeatures2 *) VKAPI_CALL {};
+   adapter->vk.vk.GetPhysicalDeviceFeatures2 = [](VkPhysicalDevice, VkPhysicalDeviceFeatures2 *info) VKAPI_CALL {
+      s.nonSeamlessQueried = false;
+      for (auto *p = static_cast<VkBaseOutStructure *>(info->pNext); p; p = p->pNext) {
+         if (p->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT) {
+            reinterpret_cast<VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT *>(p)->nonSeamlessCubeMap = VK_TRUE;
+            s.nonSeamlessQueried = true;
+         }
+      }
+   };
    adapter->vk.vk.CreateDevice = [](VkPhysicalDevice, const VkDeviceCreateInfo *info,
                                    const VkAllocationCallbacks *, VkDevice *out) VKAPI_CALL {
       if (s.failure == 5) return VK_ERROR_OUT_OF_HOST_MEMORY;
       s.maintenance5Requested = false;
+      s.nonSeamlessRequested = s.nonSeamlessEnabled = false;
       for (uint32_t i = 0; info && i < info->enabledExtensionCount; ++i) {
          if (info->ppEnabledExtensionNames[i] &&
              !std::strcmp(info->ppEnabledExtensionNames[i], VK_KHR_MAINTENANCE_5_EXTENSION_NAME))
             s.maintenance5Requested = true;
+         if (info->ppEnabledExtensionNames[i] &&
+             !std::strcmp(info->ppEnabledExtensionNames[i], VK_EXT_NON_SEAMLESS_CUBE_MAP_EXTENSION_NAME))
+            s.nonSeamlessRequested = true;
+      }
+      for (auto *p = static_cast<const VkBaseInStructure *>(info->pNext); p; p = p->pNext) {
+         if (p->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT)
+            s.nonSeamlessEnabled = reinterpret_cast<const VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT *>(p)->nonSeamlessCubeMap;
       }
       *out = H<VkDevice>(0x100); ++s.devices; return VK_SUCCESS;
    };
@@ -409,6 +426,7 @@ void device_contracts()
       Adapter adapter; D3DDDI_DEVICECALLBACKS kt = {};
       D3DWDDM2_0DDI_CORELAYER_DEVICECALLBACKS oldCore = {};
       s = {}; init(&adapter, &kt, &oldCore);
+      adapter.vk.caps.nonSeamlessCubeMap = withVideo; // Exercise both feature-chain configurations.
       D3D11DDI_CORELAYER_DEVICECALLBACKS core = {};
       core.pfnSetErrorCb = oldCore.pfnSetErrorCb;
       struct { UINT64 before; D3D11_1DDI_DEVICEFUNCS table; UINT64 after; } table = {};
@@ -433,6 +451,7 @@ void device_contracts()
       CHECK(CalcPrivateDeviceSize({&adapter}, &size) == sizeof(DeviceSlot));
       CHECK(CreateDevice({&adapter}, &args) == S_OK && s.ktCreates == 1 && !s.coreCreates && retrieve);
       CHECK(s.maintenance5Requested == withVideo && D(args.hDrvDevice)->hasA8 == withVideo);
+      CHECK(s.nonSeamlessQueried == withVideo && s.nonSeamlessRequested == withVideo && s.nonSeamlessEnabled == withVideo);
       for (unsigned i=0;i<8;++i) CHECK(dxgi[i] == 0xcc && dxgi[dxgi_size+8+i] == 0xcc);
       CHECK(!args.DXGIBaseDDI.pDXGIDDIBaseFunctions3->pfnPresentMultiplaneOverlay);
       struct { UINT64 before; D3D11_1DDI_VIDEODEVICEFUNCS table; UINT64 after; } video = {};

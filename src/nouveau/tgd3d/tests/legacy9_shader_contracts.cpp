@@ -527,6 +527,14 @@ void sampler_state_controls() {
             require(f.anisotropic == a && !f.comparison && d.maxAnisotropy == (a ? 8u : 1u), "effective anisotropy and no comparison");
             require(bool(d.filter & tgd3d::sampler_independent_filter_bit) == a, "private independent flag used only for legacy anisotropy");
             require(d.minLOD == 0 && d.maxLOD == (mip ? std::numeric_limits<float>::max() : 0), "no-mip clamps versus mip chain");
+            auto cube = p.description(16, 16, true);
+            require((cube.filter & tgd3d::sampler_non_seamless_cube_bit) &&
+                    !(d.filter & tgd3d::sampler_non_seamless_cube_bit), "legacy cube mode is explicit");
+            const auto cf = tgd3d::sampler_filter(cube.filter);
+            require(cf.minLinear == f.minLinear && cf.magLinear == f.magLinear && cf.mipLinear == f.mipLinear &&
+                    cf.anisotropic == f.anisotropic && cf.comparison == f.comparison, "cube edge mode preserves filter axes");
+            cube.filter &= ~tgd3d::sampler_non_seamless_cube_bit;
+            require(cube == d, "cube edge mode preserves all other effective sampler fields");
          }
    SamplerParameters p;
    const auto initial = p.description(16, 16);

@@ -246,9 +246,15 @@ static void APIENTRY CreateSampler(D3D10DDI_HDEVICE hDevice, const D3D10_DDI_SAM
    Sampler *sampler = new (handle.pDrvPrivate) Sampler();
    sampler->dev = dev;
    sampler->sampler = VK_NULL_HANDLE;
+   const bool nonSeamlessCube = (UINT(desc->Filter) & sampler_non_seamless_cube_bit) != 0;
+   if (nonSeamlessCube && !dev->caps->nonSeamlessCubeMap) {
+      TG_ERROR(dev, DXGI_ERROR_UNSUPPORTED);
+      return;
+   }
    const auto filter = sampler_filter(UINT(desc->Filter));
    const bool anisotropic = filter.anisotropic, comparison = filter.comparison;
    VkSamplerCreateInfo info = {VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
+   info.flags = nonSeamlessCube ? VK_SAMPLER_CREATE_NON_SEAMLESS_CUBE_MAP_BIT_EXT : 0;
    info.magFilter = filter.magLinear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
    info.minFilter = filter.minLinear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
    info.mipmapMode = filter.mipLinear ? VK_SAMPLER_MIPMAP_MODE_LINEAR :

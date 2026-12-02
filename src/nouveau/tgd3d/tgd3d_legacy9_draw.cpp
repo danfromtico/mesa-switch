@@ -573,6 +573,8 @@ static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
    while (surface && surface != resource) surface = surface->next;
    if (resource && (!surface || !surface->texture || surface->system))
       return D3DERR_INVALIDCALL;
+   if (surface && surface->cube && !dev->slot.state->caps->nonSeamlessCubeMap)
+      return D3DERR_NOTAVAILABLE;
    dev->bind_texture(index, surface);
    return S_OK;
 }
@@ -668,7 +670,10 @@ static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *tex
    auto &table = dev->graphics;
    const auto h = dev->handle();
    if (s.dirty) {
-      const auto effective = s.description(UINT(dev->slot.state->caps->maxSamplerAnisotropy), dev->slot.state->caps->maxSamplerLodBias);
+      const auto &caps = *dev->slot.state->caps;
+      // The flag only affects cube views, so changing texture dimensions does
+      // not need a different sampler or a new per-draw qualification pass.
+      const auto effective = s.description(UINT(caps.maxSamplerAnisotropy), caps.maxSamplerLodBias, caps.nonSeamlessCubeMap);
       if (!s.ready || s.applied != effective) {
          if (s.ready) {
             table.pfnDestroySampler(h, {&s.sampler});

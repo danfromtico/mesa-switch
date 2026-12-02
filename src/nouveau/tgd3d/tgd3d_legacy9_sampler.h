@@ -42,12 +42,13 @@ struct SamplerParameters {
 
    // Only effective sampler state is a cache key. Keep raw inactive values so
    // changing a later filter/address mode still materializes the stored state.
-   SamplerDescription description(uint32_t anisotropyLimit, float biasLimit) const {
+   SamplerDescription description(uint32_t anisotropyLimit, float biasLimit, bool nonSeamlessCubes = false) const {
       SamplerDescription d;
       d.addressU = addressU;
       d.addressV = addressV;
       d.addressW = addressW;
       d.filter = (minFilter >= 2 ? 0x10 : 0) | (magFilter >= 2 ? 4 : 0) | (mipFilter == 2 ? 1 : 0);
+      if (nonSeamlessCubes) d.filter |= sampler_non_seamless_cube_bit;
       if (minFilter == 3 || magFilter == 3) {
          d.filter |= sampler_independent_filter_bit | 0x40;
          d.maxAnisotropy = std::max(1u, std::min(maxAnisotropy, anisotropyLimit));
