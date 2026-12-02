@@ -1311,9 +1311,13 @@ static void resource_format_pixels(Run &r) {
       };
       sample(0,false,c.value);sample(2,false,c.zero);
       if(c.srgb) {const UINT packed=UINT(c.value[3])<<24|UINT(c.value[0])<<16|UINT(c.value[1])<<8|c.value[2];sample(0,true,rgba(packed,false,true));}
-      const bool renderable=!c.signedValues && !compressed && c.format!=D3DDDIFMT_A2R10G10B10 &&
+      // GM20B/NVK advertises 4444 texturing, but its format table has no
+      // color-target encoding. Check that absence as well as supported targets.
+      const bool packed4444=c.format==D3DDDIFMT_A4R4G4B4 || c.format==D3DDDIFMT_X4R4G4B4;
+      const bool renderable=!packed4444 && !c.signedValues && !compressed && c.format!=D3DDDIFMT_A2R10G10B10 &&
          c.format!=D3DDDIFMT_L8 && c.format!=D3DDDIFMT_L16 && c.format!=D3DDDIFMT_A8L8;
-      require(bool(found->Operations&FORMATOP_SAME_FORMAT_RENDERTARGET)==renderable,"format target capability");
+      const DWORD targetOps=FORMATOP_OFFSCREEN_RENDERTARGET|FORMATOP_SAME_FORMAT_RENDERTARGET;
+      require((found->Operations&targetOps)==(renderable?targetOps:0),"format target capability");
       if(!dim && renderable) {
          create.hResource=nullptr;create.Flags.RenderTarget=1;
          check(a.pfnCreateResource2(d,&create),"typed render texture");const HANDLE target=create.hResource;r.resources.push_back(target);
@@ -1348,7 +1352,7 @@ static void resource_format_pixels(Run &r) {
       }
       check(a.pfnSetTexture(d,0,nullptr),"format unbind");
    }
-   state(D3DDDITSS_SRGBTEXTURE,0);require(r.images-first==257,"resource format image count");
+   state(D3DDDITSS_SRGBTEXTURE,0);require(r.images-first==253,"resource format image count");
 }
 
 int wmain(int argc, wchar_t **argv) {
@@ -1376,7 +1380,7 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(resources?556u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");

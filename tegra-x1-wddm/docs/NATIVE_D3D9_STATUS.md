@@ -1205,7 +1205,9 @@ The legacy resource bridge now maps 32 color formats to existing common storage:
 packed RGB/RGBA, A8 and luminance, UNORM/SNORM, half/full float, and DXT1–5.
 Raw D3D9 bytes are preserved. SRV mappings implement luminance replication,
 missing channels, X-format alpha and A2R10G10B10 channel order; A8 retains zero
-RGB. Nineteen formats have render-target implementations. Format enumeration
+RGB. Nineteen formats can use the render-target bridge when physically supported;
+GM20B/NVK supports seventeen of them, with both 4444 formats limited to sampling.
+Format enumeration
 queries the physical image support separately for 2D, cube, volume, render-target
 and available sRGB views. Sample-only formats are not advertised as targets.
 
@@ -1242,3 +1244,20 @@ boot and one final restoration/archive. Ordinary D3D9/9Ex entry, presentation,
 games, remaining required capabilities and full Q35 publication remain pending.
 Raw build, CPU, reuse and failure records are indexed in
 [the resource CPU qualification](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/resources-v2-windows-qualified.json).
+
+The first hardware resource client stopped after 236 matching images on candidate
+boot 142127. Its assertion incorrectly required a render-target bit for 4444.
+The unchanged NVK `nil_formats.csv` has `NONE` for the 4444 color-target encoding
+and only the `T` support flag. The actual production format query correctly
+withheld those target bits. This agrees with the per-usage
+[CheckDeviceFormat contract](https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3d9-checkdeviceformat).
+There was no pixel mismatch, abnormal system event, timeout or device restart;
+the client exited with its assertion failure and the other clients were stopped.
+All 238 files, including stdout/stderr, were fetched and checked before recovery.
+
+The corrected client requires both target capability bits for the supported
+seventeen formats and explicitly requires their absence for 4444. Its 32-format
+sampling coverage remains; the four impossible 4444 clear/draw expectations are
+removed. The batch is now 188 RTT + 253 format + 111 MRT = 552 images per client.
+Production sources, driver binaries and full CPU qualification are unchanged.
+Corrected client GPU execution and the complete Q35 scope remain pending.

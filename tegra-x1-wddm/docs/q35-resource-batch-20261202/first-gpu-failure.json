@@ -1,0 +1,28 @@
+{
+  "status": "diagnosed",
+  "boot": 142127,
+  "driver_commit": "f70e5460c1f1ea45e5213662cf9c8add6bc7e5d9",
+  "result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v1/pixels-arm64/result.json",
+    "sha256": "e8b705882eadd83cdcf41f6ad05cd6d4eae894536e99e53a39f3f1ef4e27f9f3"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/resources-trial-v1/pixels-arm64/archive-verified.json",
+    "sha256": "3b35510ac4e60a6062232bc83203bceecd20950352ddae4cfb00d206acb8f648"
+  },
+  "cause": "Pixel test incorrectly assumes all semantically renderable legacy formats have physical target support;4444 is sampling-only on current GM20B/NVK. Production caps correctly withheld the RT bit.",
+  "driver_changes_needed": false,
+  "production_cpu_reused": true,
+  "matching_images_before_assertion": 236,
+  "client_exit_code": 1,
+  "system_events": [],
+  "other_clients_started": false,
+  "native_format_table": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/src/nouveau/nil/nil_formats.csv",
+    "sha256": "79d396f12ce0d2b8836a158d2947a534af759c09b281a63fea52f8729dc621fc"
+  },
+  "format_table_unchanged_since_nvk_source": "87a1e88e32c09b8ea4fa76edf27b69c509b7b98e",
+  "correction": "Client checks both supported target bits and explicit4444 absence;32 sampling formats retained;552 images/client",
+  "restore_in_progress": true,
+  "scope": "Client expectation defect,not a claimed GPU feature fix or passed full resource batch"
+}
