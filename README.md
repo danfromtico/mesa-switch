@@ -17,8 +17,13 @@ also remains unresolved. [Game results and remaining work](tegra-x1-wddm/docs/ga
 The December 1 Q27 qualification selects integrated source `dd119d8a267b`
 (the complete tracked tree matches actual build `ddf4e1c19570`). On one-use
 boot **131625**, all four ABI clients passed MSAA, color TIR and independent
-render-target blending. Native **FL11_1 is enabled by default** when the backend
-provides the full required contract. Four matched predecessor drawing cases,
+render-target blending. That Q27 build enabled **FL11_1 by default** when the backend
+provided the full required contract. The current update changes the default
+to **FL11_0** and retains the earlier DDI version table for the desktop and
+ordinary applications. Only the desktop manual WebGL launcher opts its child
+process into **WDDM 2.0 / DXGI 1.4** and permits **FL11_1**, subject to the same
+backend capability checks. The implementation remains in the source; this is
+a feature-exposure policy, not removal of FL11_1 support. Four matched predecessor drawing cases,
 five NVK entry points and native LibreQuake scene/menu/resize/normal exit also
 passed. The game ran uncapped with VSync off; no FPS improvement is claimed.
 [Qualification and full hashes](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/qualification.json) ·
@@ -50,6 +55,27 @@ is retained for rollback. Permanent boot permission was restored through the rep
 promotion procedure after this acceptance, with no additional restart.
 [Permanent permission receipt](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/permanent-permission.json).
 [Acceptance details](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/README.md)
+
+### FL11_1 exposure and the open WebGL fault
+
+The pending `9fb6232c1b5f` update uses default FL11_0 with modern DDI disabled
+for ordinary desktop/application processes. The desktop WebGL launcher's child
+environment sets `TGD3D_WDDM20_APPLICATION=1` and
+`TGD3D_FL11_1_APPLICATION=1`; it uses a separate browser profile and does not
+change machine or user environment settings. Hardware acceptance and permanent
+selection are recorded separately in the [baseline manifest](tegra-x1-wddm/docs/graphics-baseline.json).
+
+**WebGL freezing/watchdog failures remain open.** The owner reports that they
+appeared after FL_11.1 and NAK/NVK Windows adaptation. This chronology does not
+establish the introducing commit or causal subsystem. **“Complex concurrent
+shaders overwhelm NAK” is an unproven hypothesis**; no shader-compiler deadlock
+or Windows-port root cause has been established. The manual launcher is retained
+for later investigation. At the owner's request, WebGL/NAK root-cause work is
+deferred until the driver is more complete; WebGL is not rerun in this
+acceptance round.
+[Policy request](tegra-x1-wddm/docs/fl110-webgl-optin-20261202/request.json) ·
+[Investigation record](tegra-x1-wddm/docs/modern-retirement-20261202/webgl-investigation.json) ·
+[Open faults](tegra-x1-wddm/docs/open-faults.json)
 
 ### Initial Switch, revised Switch and OLED
 
