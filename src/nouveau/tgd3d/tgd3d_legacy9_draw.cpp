@@ -137,8 +137,8 @@ void draw_target_changed(LegacyDevice *dev, UINT index)
       dev->slot.state->dirty |= DIRTY_BLEND;
    }
    if (!index && dev->draw && dev->targets[0]) {
-      dev->draw->viewport = {0, 0, dev->targets[0]->width, dev->targets[0]->height};
-      dev->draw->scissor = dev->targets[0]->bounds();
+      dev->draw->viewport = {0, 0, dev->targets[0]->subWidth(dev->targetSubresources[0]), dev->targets[0]->subHeight(dev->targetSubresources[0])};
+      dev->draw->scissor = dev->targets[0]->bounds(dev->targetSubresources[0]);
       dev->draw->depthRange = {0, 1};
    }
 }
@@ -147,7 +147,7 @@ RECT clear_bounds(const LegacyDevice *dev)
 {
    const DrawState *s = dev->draw;
    if (!s)
-      return dev->targets[0] ? dev->targets[0]->bounds() : dev->depthTarget ? dev->depthTarget->bounds() : RECT{};
+      return dev->targets[0] ? dev->targets[0]->bounds(dev->targetSubresources[0]) : dev->depthTarget ? dev->depthTarget->bounds() : RECT{};
    const auto &v = s->viewport;
    RECT bounds{LONG(v.X), LONG(v.Y), LONG(v.X + v.Width), LONG(v.Y + v.Height)};
    if (s->raster.desc.ScissorEnable) {
@@ -517,8 +517,8 @@ static HRESULT APIENTRY set_viewport(HANDLE handle, const D3DDDIARG_VIEWPORTINFO
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
    auto *target = dev->targets[0];
-   if (target && (viewport->Width > target->width || viewport->X > target->width - viewport->Width ||
-                  viewport->Height > target->height || viewport->Y > target->height - viewport->Height))
+   if (target && (viewport->Width > target->subWidth(dev->targetSubresources[0]) || viewport->X > target->subWidth(dev->targetSubresources[0]) - viewport->Width ||
+                  viewport->Height > target->subHeight(dev->targetSubresources[0]) || viewport->Y > target->subHeight(dev->targetSubresources[0]) - viewport->Height))
       return D3DERR_INVALIDCALL;
    auto *s = draw_state(dev);
    if (!s)
@@ -535,7 +535,7 @@ static HRESULT APIENTRY set_scissor(HANDLE handle, const RECT *rect)
    if (rect->left < 0 || rect->top < 0 || rect->left > rect->right || rect->top > rect->bottom)
       return D3DERR_INVALIDCALL;
    // The system D3D9 runtime initializes rasterizer state before binding RT0.
-   if (dev->targets[0] && (UINT(rect->right) > dev->targets[0]->width || UINT(rect->bottom) > dev->targets[0]->height))
+   if (dev->targets[0] && (UINT(rect->right) > dev->targets[0]->subWidth(dev->targetSubresources[0]) || UINT(rect->bottom) > dev->targets[0]->subHeight(dev->targetSubresources[0])))
       return D3DERR_INVALIDCALL;
    auto *s = draw_state(dev);
    if (!s)
@@ -812,6 +812,9 @@ static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *tex
    if (texture && texture->textureDimension() != dimension) return D3DERR_INVALIDCALL;
    D3D10DDI_HSHADERRESOURCEVIEW srv{};
    if (texture) {
+      if (texture->target)
+         for (auto *target : dev->targets)
+            if (target == texture) return D3DERR_INVALIDCALL; // The SRV covers every mip/face.
       HRESULT hr = prepare_texture(texture);
       if (SUCCEEDED(hr) && s.srgb && !texture->srgbReady) hr = texture_view(texture, true, &srv);
       if (FAILED(hr)) return hr;
@@ -995,15 +998,15 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (shaderMask && shaderMask != 3) return D3DERR_NOTAVAILABLE;
    const bool programmable = shaderMask == 3;
    DrawState *s = dev->draw;
-   if (!dev->targets[0] || dev->targets[0]->locked || !s || !s->decl) return D3DERR_INVALIDCALL;
+   if (!dev->targets[0] || dev->targets[0]->subLocked(dev->targetSubresources[0]) || !s || !s->decl) return D3DERR_INVALIDCALL;
    // Bindings may be changed one at a time; validate the assembled draw set.
    for (UINT i = 1; i < max_render_targets; ++i) {
       const auto *target = dev->targets[i];
-      if (target && (target->locked || target->width != dev->targets[0]->width ||
-                     target->height != dev->targets[0]->height)) return D3DERR_INVALIDCALL;
+      if (target && (target->subLocked(dev->targetSubresources[i]) || target->subWidth(dev->targetSubresources[i]) != dev->targets[0]->subWidth(dev->targetSubresources[0]) ||
+                     target->subHeight(dev->targetSubresources[i]) != dev->targets[0]->subHeight(dev->targetSubresources[0]))) return D3DERR_INVALIDCALL;
    }
-   if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->targets[0]->width ||
-       dev->depthTarget->height < dev->targets[0]->height)) return D3DERR_INVALIDCALL;
+   if (dev->depthTarget && (dev->depthTarget->locked || dev->depthTarget->width < dev->targets[0]->subWidth(dev->targetSubresources[0]) ||
+       dev->depthTarget->height < dev->targets[0]->subHeight(dev->targetSubresources[0]))) return D3DERR_INVALIDCALL;
    if (s->indexedInstances && (!programmable || !indices)) return D3DERR_NOTAVAILABLE;
    if ((s->decl->position == UINT_MAX) != programmable || (!programmable && !s->decl->fixedCompatible))
       return D3DERR_NOTAVAILABLE;

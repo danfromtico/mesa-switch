@@ -25,6 +25,7 @@ struct LegacyDevice {
    PFND3DDDI_PRESENTCB present = nullptr;
    Surface *surfaces = nullptr;
    std::array<Surface *, max_render_targets> targets{};
+   std::array<UINT, max_render_targets> targetSubresources{};
    Surface *depthTarget = nullptr;
    std::array<Surface *, max_vertex_streams> vertexStreams{};
    Surface *indexStream = nullptr;
@@ -37,13 +38,16 @@ struct LegacyDevice {
    void begin() { error = slot.state->lost; }
 };
 
+struct LegacyColorView { alignas(View) BYTE bytes[sizeof(View)]; };
+
 struct TextureLevel {
    UINT width, height, pitch, depth = 1, slicePitch = 0;
    std::unique_ptr<BYTE[]> owned;
+   std::unique_ptr<LegacyColorView> colorView;
    BYTE *bytes = nullptr;
    RECT area{}, pendingUpload{};
    D3D10_DDI_BOX volumeArea{}, pendingVolumeUpload{};
-   bool locked = false, write = false;
+   bool locked = false, write = false, cpuCurrent = true;
 };
 
 struct Surface {
@@ -74,10 +78,13 @@ struct Surface {
    alignas(View) BYTE view[sizeof(View)], srgbView[sizeof(View)];
    D3D10DDI_HRESOURCE resource() { return {image}; }
    D3D10DDI_HRESOURCE staging() { return system ? resource() : D3D10DDI_HRESOURCE{shadow}; }
-   D3D10DDI_HRENDERTARGETVIEW rtv() { return {view}; }
+   D3D10DDI_HRENDERTARGETVIEW rtv(UINT sub = 0) { return {texture ? texture[sub].colorView->bytes : view}; }
    D3D10DDI_HDEPTHSTENCILVIEW dsv() { return {view}; }
    UINT pixelBytes() const { return format_info(format)->bytes; }
-   RECT bounds() const { return {0, 0, static_cast<LONG>(width), static_cast<LONG>(height)}; }
+   UINT subWidth(UINT sub = 0) const { return texture ? texture[sub].width : width; }
+   UINT subHeight(UINT sub = 0) const { return texture ? texture[sub].height : height; }
+   bool subLocked(UINT sub = 0) const { return texture ? texture[sub].locked : locked; }
+   RECT bounds(UINT sub = 0) const { return {0, 0, LONG(subWidth(sub)), LONG(subHeight(sub))}; }
 };
 
 inline void LegacyDevice::bind_texture(UINT index, Surface *texture) {
@@ -95,8 +102,13 @@ HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);
 HRESULT APIENTRY texture_blt(HANDLE handle, const D3DDDIARG_TEXBLT1 *args);
 HRESULT APIENTRY volume_blt(HANDLE handle, const D3DDDIARG_VOLUMEBLT1 *args);
 HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESOURCEUP *args);
+HRESULT update_subresource_locked(LegacyDevice *dev, const D3DDDIARG_UPDATESUBRESOURCEUP *args);
 HRESULT prepare_texture(Surface *surface);
+HRESULT prepare_texture_subresource(Surface *surface, UINT subresource);
 HRESULT texture_view(Surface *surface, bool srgb, D3D10DDI_HSHADERRESOURCEVIEW *view);
+HRESULT texture_target_view(Surface *surface, UINT subresource);
+HRESULT sync_texture_level(Surface *surface, UINT subresource, UINT mapFlags = 0);
+HRESULT copy_color(Surface *dst, UINT dstSub, const RECT &dstRect, Surface *src, UINT srcSub, const RECT &srcRect);
 HRESULT prepare_buffer(Surface *buffer);
 void install_resource_functions(D3DDDI_DEVICEFUNCS *table);
 HRESULT lock_texture(Surface *texture, D3DDDIARG_LOCK *args);

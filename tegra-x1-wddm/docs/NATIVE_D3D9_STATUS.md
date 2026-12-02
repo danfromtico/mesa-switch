@@ -1140,3 +1140,61 @@ See the [MRT closure receipt](../../../switch-gm20b-perf-evidence-20261127/follo
 This is Lite offscreen acceptance only. Q35 ordinary runtime, presentation,
 games, remaining functionality and promotion/publication remain incomplete;
 there is no FPS improvement or other-model hardware acceptance claim.
+
+
+## Render-target textures and subresources — local CPU-qualified candidate
+
+A8/X8 2D and cube textures can now be created as render targets. Each color
+slot records its mip/face index; an attachment view is created on first use and
+retained until resource destruction. SRVs remain separate and cover the original
+image. RT0 viewport reset, scissor/clear bounds and draw-size validation use the
+selected mip dimensions. Different cube faces may occupy different MRT slots;
+duplicate aliases of the same subresource are rejected before changing bindings.
+The same-format render-target format capability is exposed for these formats.
+
+Render-target textures have no CPU mirror and cannot be locked, following the
+[texture LockRect contract](https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3dtexture9-lockrect).
+Sampling uses their existing GPU image; a shader actively sampling an attached
+render-target texture is rejected because the SRV covers all its subresources.
+No new shader variant or shader/cache ABI is introduced. Volume/depth render
+textures, shared texture opening, multisampling, sRGB output and further formats
+remain separate gaps; those creation/state combinations are not silently accepted.
+
+Straight same-format copies now carry source/destination subresource indices.
+GPU copies and overlap handling reuse the common ResourceCopyRegion path and
+its completion-safe retirement. Rendered textures can copy to standalone staging
+surfaces or CPU-owned system-memory texture levels, as required by
+[GetRenderTargetData](https://learn.microsoft.com/en-us/windows/win32/api/d3d9/nf-d3d9-idirect3ddevice9-getrendertargetdata).
+Readback uses a lazily allocated reusable staging resource with matching mips and
+faces, then the existing synchronized map path. SYSTEMMEM-to-SYSTEMMEM Blt waits
+for GPU-backed staging access and leaves the actual CPU copy to the runtime,
+per the [Blt DDI contract](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_blt).
+Stretching and format conversion remain explicitly unavailable in this bridge.
+
+Ordinary sampled textures retain their CPU storage and upload retry behavior.
+A GPU destination copy invalidates only the written level's CPU mirror. Sampling
+continues directly from the GPU; CPU Lock lazily refreshes that level, including
+DoNotWait failure/retry. Partial CPU updates cannot mark an incomplete mirror
+current. Pending uploads are completed before a later GPU copy or UP update can
+supersede them. TexBlt uses GPU copying for rendered/stale-CPU source levels;
+existing CPU-authoritative sources retain their direct upload path. No NVK, KMD,
+board-specific or WDDM synchronization change is made.
+
+Complete ARM64, ARM64EC and x86 builds pass. The three Windows CPU suites each
+pass 81,171 portable and 15,184 native shader-DDI checks, including mip/face
+selection, lazy-view failure/retry, non-lockable targets, per-level readback,
+still-drawing retry, partial updates, overlap, GPU-to-GPU texture blits, active
+feedback rejection, warm sampling reuse and attachment/SRV teardown. These use
+CPU transport substitutes and establish no GPU pixels or ordinary-runtime result.
+Both prior shader host runs are reused after checking all 283 input hashes and
+the optimized/instrumented compiler archives; the new DDI code is not claimed
+to have run under those portable sanitizers.
+
+Original failures are retained: the first compile had two DDI const-pointer
+signature mismatches; the next CPU run stopped at an unregistered legacy test
+resource; the following run called the intentionally-null old CreateResource
+entry in the new fixture. Dump 7604 shows PC zero and the return callsite at
+RVA 0xc4898. The fixture now uses CreateResource2, matching the actual WDDM2.0
+callback table; the production table was not relaxed. All runs kept boot 141712
+and the daily driver unchanged. Hardware pixels, ordinary D3D9 runtime, games,
+full Q35 and baseline promotion/publication remain pending.

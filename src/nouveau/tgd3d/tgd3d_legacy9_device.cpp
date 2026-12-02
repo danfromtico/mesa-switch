@@ -16,10 +16,10 @@ void APIENTRY set_error(D3D10DDI_HRTCORELAYER core, HRESULT hr)
    if (SUCCEEDED(dev->error)) dev->error = hr;
 }
 
-bool valid_rect(const Surface *surface, const RECT &r)
+bool valid_rect(const Surface *surface, const RECT &r, UINT sub = 0)
 {
    return r.left >= 0 && r.top >= 0 && r.right > r.left && r.bottom > r.top &&
-          static_cast<UINT>(r.right) <= surface->width && static_cast<UINT>(r.bottom) <= surface->height;
+          static_cast<UINT>(r.right) <= surface->subWidth(sub) && static_cast<UINT>(r.bottom) <= surface->subHeight(sub);
 }
 
 HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool staging,
@@ -254,11 +254,12 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    return finish_surface(res, args->hResource);
 }
 
-static HRESULT bind_color_targets(LegacyDevice *dev, const std::array<Surface *, max_render_targets> &targets)
+static HRESULT bind_color_targets(LegacyDevice *dev, const std::array<Surface *, max_render_targets> &targets,
+                                  const std::array<UINT, max_render_targets> &subresources)
 {
    D3D10DDI_HRENDERTARGETVIEW views[max_render_targets]{};
    for (UINT i = 0; i < max_render_targets; ++i)
-      if (targets[i]) views[i] = targets[i]->rtv();
+      if (targets[i]) views[i] = targets[i]->rtv(subresources[i]);
    dev->graphics.pfnSetRenderTargets(dev->handle(), views, max_render_targets, 0,
       dev->depthTarget ? dev->depthTarget->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
    return dev->error;
@@ -266,41 +267,51 @@ static HRESULT bind_color_targets(LegacyDevice *dev, const std::array<Surface *,
 
 HRESULT APIENTRY set_target(HANDLE h, const D3DDDIARG_SETRENDERTARGET *args)
 {
-   if (!h || !args || args->SubResourceIndex || args->RenderTargetIndex >= max_render_targets) return E_INVALIDARG;
+   if (!h || !args || args->RenderTargetIndex >= max_render_targets) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    auto *res = dev->surfaces;
    while (res && res != args->hRenderTarget) res = res->next;
-   if (args->hRenderTarget && (!res || !res->target || res->locked)) return E_INVALIDARG;
+   const UINT sub = args->SubResourceIndex;
+   if ((res && (sub >= res->subresources() || !res->target || res->subLocked(sub))) ||
+       (args->hRenderTarget && !res) || (!res && sub)) return E_INVALIDARG;
    const UINT index = args->RenderTargetIndex;
-   if (index && dev->targets[index] == res) return S_OK;
+   if (index && dev->targets[index] == res && dev->targetSubresources[index] == sub) return S_OK;
    for (UINT i = 0; res && i < max_render_targets; ++i)
-      if (i != index && dev->targets[i] == res) return D3DERR_INVALIDCALL;
+      if (i != index && dev->targets[i] == res && dev->targetSubresources[i] == sub) return D3DERR_INVALIDCALL;
+   if (res) {
+      const HRESULT hr = texture_target_view(res, sub);
+      if (FAILED(hr)) return hr;
+   }
    auto targets = dev->targets;
    targets[index] = res;
-   if (SUCCEEDED(bind_color_targets(dev, targets))) {
-      dev->targets = targets;
+   auto subs = dev->targetSubresources; subs[index] = sub;
+   if (SUCCEEDED(bind_color_targets(dev, targets, subs))) {
+      dev->targets = targets; dev->targetSubresources = subs;
       draw_target_changed(dev, index);
    }
    return dev->error;
 }
 
-HRESULT color_clear(Surface *surface, D3DCOLOR argb, UINT count, const RECT *rects)
+HRESULT color_clear(Surface *surface, UINT sub, D3DCOLOR argb, UINT count, const RECT *rects)
 {
-   if (!surface || !surface->target || surface->locked || (count && !rects)) return E_INVALIDARG;
+   if (!surface || !surface->target || surface->subLocked(sub) || (count && !rects)) return E_INVALIDARG;
    LegacyDevice *dev = surface->owner;
    FLOAT color[] = {FLOAT((argb >> 16) & 255) / 255, FLOAT((argb >> 8) & 255) / 255,
                     FLOAT(argb & 255) / 255, FLOAT(argb >> 24) / 255};
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
+   const HRESULT viewHr = texture_target_view(surface, sub);
+   if (FAILED(viewHr)) return viewHr;
+   const auto view = surface->rtv(sub);
    if (!count) {
-      dev->graphics.pfnClearRenderTargetView(dev->handle(), surface->rtv(), color);
+      dev->graphics.pfnClearRenderTargetView(dev->handle(), view, color);
    } else {
       for (UINT i = 0; i < count; ++i) {
          D3D10_DDI_RECT rect = {rects[i].left, rects[i].top, rects[i].right, rects[i].bottom};
-         ClearView11(dev->handle(), D3D10DDI_HT_RENDERTARGETVIEW, surface->view, color, &rect, 1);
+         ClearView11(dev->handle(), D3D10DDI_HT_RENDERTARGETVIEW, view.pDrvPrivate, color, &rect, 1);
          if (FAILED(dev->error)) break;
       }
    }
@@ -319,10 +330,10 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    Surface *depth = dev->depthTarget;
-   if ((args->Flags & D3DCLEAR_TARGET) && (!dev->targets[0] || dev->targets[0]->locked)) return E_INVALIDARG;
+   if ((args->Flags & D3DCLEAR_TARGET) && (!dev->targets[0] || dev->targets[0]->subLocked(dev->targetSubresources[0]))) return E_INVALIDARG;
    if (args->Flags & D3DCLEAR_TARGET)
-      for (auto *target : dev->targets)
-         if (target && target->locked) return E_INVALIDARG;
+      for (UINT i = 0; i < max_render_targets; ++i)
+         if (dev->targets[i] && dev->targets[i]->subLocked(dev->targetSubresources[i])) return E_INVALIDARG;
    if ((args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) && (!depth || depth->locked)) return D3DERR_INVALIDCALL;
    if ((args->Flags & D3DCLEAR_STENCIL) && !depth->stencil) return D3DERR_INVALIDCALL;
    if ((args->Flags & D3DCLEAR_ZBUFFER) && (!std::isfinite(args->FillDepth) || args->FillDepth < 0 || args->FillDepth > 1))
@@ -331,9 +342,10 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
       if (rects[i].left > rects[i].right || rects[i].top > rects[i].bottom) return E_INVALIDARG;
    const auto apply = [&](UINT n, const RECT *areas) -> HRESULT {
       if (args->Flags & D3DCLEAR_TARGET) {
-         for (auto *target : dev->targets) {
+         for (UINT i = 0; i < max_render_targets; ++i) {
+            auto *target = dev->targets[i];
             if (!target) continue;
-            const HRESULT hr = color_clear(target, args->FillColor, n, areas);
+            const HRESULT hr = color_clear(target, dev->targetSubresources[i], args->FillColor, n, areas);
             if (FAILED(hr)) return hr;
          }
       }
@@ -355,8 +367,9 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
       const RECT depthBounds = depth ? depth->bounds() : RECT{};
       bool allColor = true;
       if (args->Flags & D3DCLEAR_TARGET)
-         for (auto *target : dev->targets) {
-            const RECT area = target ? target->bounds() : RECT{};
+         for (UINT i = 0; i < max_render_targets; ++i) {
+            const auto *target = dev->targets[i];
+            const RECT area = target ? target->bounds(dev->targetSubresources[i]) : RECT{};
             if (target && !EqualRect(&bounds, &area)) allColor = false;
          }
       const bool allDepth = !(args->Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) || EqualRect(&bounds, &depthBounds);
@@ -374,11 +387,15 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
 
 HRESULT APIENTRY color_fill(HANDLE h, const D3DDDIARG_COLORFILL *args)
 {
-   if (!h || !args || !args->hResource || args->SubResourceIndex) return E_INVALIDARG;
+   if (!h || !args || !args->hResource) return E_INVALIDARG;
    if (args->Flags.Value) return D3DERR_NOTAVAILABLE;
-   auto *res = static_cast<Surface *>(args->hResource);
-   if (res->owner != h) return E_INVALIDARG;
-   return color_clear(res, args->Color, 1, &args->DstRect);
+   auto *dev = static_cast<LegacyDevice *>(h);
+   DeviceDdiScope scope(dev->slot.state);
+   auto *res = dev->surfaces;
+   while (res && res != args->hResource) res = res->next;
+   if (!res || args->SubResourceIndex >= res->subresources() ||
+       !valid_rect(res, args->DstRect, args->SubResourceIndex)) return E_INVALIDARG;
+   return color_clear(res, args->SubResourceIndex, args->Color, 1, &args->DstRect);
 }
 
 HRESULT external_rows(Surface *res, const RECT &r, bool to_external)
@@ -399,29 +416,60 @@ HRESULT external_rows(Surface *res, const RECT &r, bool to_external)
    return dev->error;
 }
 
+HRESULT color_shadow(Surface *res)
+{
+   if (res->hasShadow) return S_OK;
+   auto *dev = res->owner;
+   HRESULT hr;
+   if (!res->texture) hr = allocate(res, res->staging(), nullptr, true, nullptr);
+   else {
+      std::array<D3D10DDI_MIPINFO, texture_max_levels> mips{};
+      for (UINT i = 0; i < res->levels; ++i) {
+         const auto &level = res->texture[i];
+         mips[i] = {level.width, level.height, 1, level.width, level.height, 1};
+      }
+      D3D10DDIARG_CREATERESOURCE desc{};
+      desc.ResourceDimension = res->cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
+      desc.Format = res->format; desc.Usage = D3D10_DDI_USAGE_STAGING;
+      desc.MapFlags = D3D10_DDI_CPU_ACCESS_READ | D3D10_DDI_CPU_ACCESS_WRITE;
+      desc.MipLevels = res->levels; desc.ArraySize = res->cube ? texture_cube_faces : 1;
+      desc.SampleDesc.Count = 1; desc.pMipInfoList = mips.data();
+      dev->graphics.pfnCreateResource(dev->handle(), &desc, res->staging(), {});
+      hr = dev->error;
+   }
+   if (SUCCEEDED(hr)) res->hasShadow = true;
+   return hr;
+}
+
+HRESULT read_color(Surface *res, UINT sub, UINT flags, D3D10DDI_MAPPED_SUBRESOURCE *map)
+{
+   auto *dev = res->owner;
+   if (!res->system) {
+      const HRESULT hr = color_shadow(res);
+      if (FAILED(hr)) return hr;
+      dev->graphics.pfnResourceCopyRegion(dev->handle(), res->staging(), sub, 0, 0, 0,
+                                          res->resource(), sub, nullptr);
+      if (FAILED(dev->error)) return dev->error;
+   }
+   dev->graphics.pfnResourceMap(dev->handle(), res->staging(), sub, D3D10_DDI_MAP_READ, flags, map);
+   return dev->error;
+}
+
 HRESULT APIENTRY blt(HANDLE h, const D3DDDIARG_BLT *args)
 {
-   if (!h || !args || !args->hSrcResource || !args->hDstResource ||
-       args->SrcSubResourceIndex || args->DstSubResourceIndex) return E_INVALIDARG;
+   if (!h || !args || !args->hSrcResource || !args->hDstResource) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   auto *src = static_cast<Surface *>(args->hSrcResource);
-   auto *dst = static_cast<Surface *>(args->hDstResource);
-   if (src->texture || dst->texture || src->isBuffer() || dst->isBuffer() || src->depthTarget || dst->depthTarget)
-      return D3DERR_NOTAVAILABLE;
-   const RECT &a = args->SrcRect, &b = args->DstRect;
-   if (src->owner != dev || dst->owner != dev || src->locked || dst->locked ||
-       !valid_rect(src, a) || !valid_rect(dst, b)) return E_INVALIDARG;
+   DeviceDdiScope scope(dev->slot.state);
+   Surface *src = nullptr, *dst = nullptr;
+   for (auto *res = dev->surfaces; res; res = res->next) {
+      if (res == args->hSrcResource) src = res;
+      if (res == args->hDstResource) dst = res;
+   }
+   if (!src || !dst) return E_INVALIDARG;
    D3DDDI_BLTFLAGS allowed{}; allowed.Point = 1;
-   if ((args->Flags.Value & ~allowed.Value) || src->format != dst->format || src == dst ||
-       a.right-a.left != b.right-b.left || a.bottom-a.top != b.bottom-b.top) return D3DERR_NOTAVAILABLE;
-   dev->begin();
-   if (FAILED(dev->error)) return dev->error;
-   if (src->external && FAILED(external_rows(src, a, false))) return dev->error;
-   D3D10_DDI_BOX box = {a.left, a.top, 0, a.right, a.bottom, 1};
-   dev->graphics.pfnResourceCopyRegion(dev->handle(),dst->resource(),0,b.left,b.top,0,src->resource(),0,&box);
-   dst->shadowCurrent = false;
-   if (SUCCEEDED(dev->error) && dst->external) return external_rows(dst,b,true);
-   return dev->error;
+   if (args->Flags.Value & ~allowed.Value) return D3DERR_NOTAVAILABLE;
+   return copy_color(dst, args->DstSubResourceIndex, args->DstRect,
+                     src, args->SrcSubResourceIndex, args->SrcRect);
 }
 
 HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
@@ -671,6 +719,81 @@ HRESULT APIENTRY destroy_device(HANDLE h)
 }
 }
 
+HRESULT tgd3d::legacy9::sync_texture_level(Surface *surface, UINT sub, UINT mapFlags)
+{
+   auto &level = surface->texture[sub];
+   if (level.cpuCurrent) return S_OK;
+   D3D10DDI_MAPPED_SUBRESOURCE map{};
+   HRESULT hr = read_color(surface, sub, mapFlags, &map);
+   if (FAILED(hr)) return hr;
+   for (UINT y = 0; y < level.height; ++y)
+      std::memcpy(level.bytes + size_t(y) * level.pitch,
+         static_cast<const BYTE *>(map.pData) + size_t(y) * map.RowPitch, size_t(level.width) * 4);
+   auto *dev = surface->owner;
+   dev->graphics.pfnResourceUnmap(dev->handle(), surface->staging(), sub);
+   if (SUCCEEDED(dev->error)) level.cpuCurrent = true;
+   return dev->error;
+}
+
+HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
+                                  Surface *src, UINT srcSub, const RECT &a)
+{
+   auto *dev = dst->owner;
+   if (src->owner != dev || srcSub >= src->subresources() || dstSub >= dst->subresources() ||
+       src->subLocked(srcSub) || dst->subLocked(dstSub) ||
+       !valid_rect(src, a, srcSub) || !valid_rect(dst, b, dstSub)) return E_INVALIDARG;
+   if (src->isBuffer() || dst->isBuffer() || src->depthTarget || dst->depthTarget ||
+       src->volume || dst->volume || src->format != dst->format ||
+       a.right - a.left != b.right - b.left || a.bottom - a.top != b.bottom - b.top)
+      return D3DERR_NOTAVAILABLE;
+   dev->begin();
+   if (FAILED(dev->error)) return dev->error;
+   if (src->system && dst->system) {
+      // The runtime performs SYSTEMMEM -> SYSTEMMEM copies after this callback.
+      // Only GPU-backed staging surfaces can have outstanding work to wait for.
+      for (auto *res : {src, dst}) if (!res->texture) {
+         D3D10DDI_MAPPED_SUBRESOURCE map{};
+         dev->graphics.pfnResourceMap(dev->handle(), res->resource(), 0, D3D10_DDI_MAP_READ, 0, &map);
+         if (FAILED(dev->error)) return dev->error;
+         dev->graphics.pfnResourceUnmap(dev->handle(), res->resource(), 0);
+      }
+      return dev->error;
+   }
+   HRESULT hr = prepare_texture_subresource(src, srcSub);
+   if (SUCCEEDED(hr)) hr = prepare_texture_subresource(dst, dstSub);
+   if (FAILED(hr)) return hr;
+   if (src->system && src->texture) {
+      const auto &level = src->texture[srcSub];
+      D3DDDIARG_UPDATESUBRESOURCEUP up{};
+      up.hResource = dst; up.SubResourceIndex = dstSub;
+      up.DstBox = {UINT(b.left), UINT(b.top), UINT(b.right), UINT(b.bottom), 0, 1};
+      up.Flags.BoxValid = 1; up.RowPitch = level.pitch;
+      up.pSysMemUP = level.bytes + size_t(a.top) * level.pitch + size_t(a.left) * 4;
+      return update_subresource_locked(dev, &up);
+   }
+   if (src->external && FAILED(external_rows(src, a, false))) return dev->error;
+   if (dst->system && dst->texture) {
+      D3D10DDI_MAPPED_SUBRESOURCE map{};
+      hr = read_color(src, srcSub, 0, &map);
+      if (FAILED(hr)) return hr;
+      auto &level = dst->texture[dstSub];
+      for (LONG y = 0; y < a.bottom - a.top; ++y)
+         std::memcpy(level.bytes + size_t(b.top + y) * level.pitch + size_t(b.left) * 4,
+            static_cast<const BYTE *>(map.pData) + size_t(a.top + y) * map.RowPitch + size_t(a.left) * 4,
+            size_t(a.right - a.left) * 4);
+      dev->graphics.pfnResourceUnmap(dev->handle(), src->staging(), srcSub);
+      return dev->error;
+   }
+   // Common ResourceCopyRegion already handles overlapping image regions.
+   const D3D10_DDI_BOX box{a.left, a.top, 0, a.right, a.bottom, 1};
+   dev->graphics.pfnResourceCopyRegion(dev->handle(), dst->resource(), dstSub, b.left, b.top, 0, src->resource(), srcSub, &box);
+   if (FAILED(dev->error)) return dev->error;
+   dst->shadowCurrent = false;
+   if (dst->texture && !dst->target) dst->texture[dstSub].cpuCurrent = false;
+   if (dst->external) return external_rows(dst, b, true);
+   return dev->error;
+}
+
 HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
 {
    if (!h || !resource) return E_INVALIDARG;
@@ -682,9 +805,9 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    dev->begin();
    UINT removed = max_render_targets;
    for (UINT i = 0; i < max_render_targets; ++i)
-      if (dev->targets[i] == res) { dev->targets[i] = nullptr; removed = std::min(removed, i); }
+      if (dev->targets[i] == res) { dev->targets[i] = nullptr; dev->targetSubresources[i] = 0; removed = std::min(removed, i); }
    if (removed < max_render_targets) {
-      bind_color_targets(dev, dev->targets);
+      bind_color_targets(dev, dev->targets, dev->targetSubresources);
       draw_target_changed(dev, removed);
    }
    if (dev->depthTarget==res) {
@@ -692,7 +815,12 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
       dev->depthTarget=nullptr;
       draw_depth_changed(dev);
    }
-   if (res->target) dev->graphics.pfnDestroyRenderTargetView(dev->handle(),res->rtv());
+   if (res->target) {
+      if (res->texture) {
+         for (UINT i = 0; i < res->subresources(); ++i)
+            if (res->texture[i].colorView) dev->graphics.pfnDestroyRenderTargetView(dev->handle(), res->rtv(i));
+      } else dev->graphics.pfnDestroyRenderTargetView(dev->handle(), res->rtv());
+   }
    if (res->depthTarget) dev->graphics.pfnDestroyDepthStencilView(dev->handle(),res->dsv());
    if (res->hasShadow) dev->graphics.pfnDestroyResource(dev->handle(),res->staging());
    for (auto &stream : dev->vertexStreams)

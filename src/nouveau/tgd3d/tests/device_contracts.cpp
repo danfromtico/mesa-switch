@@ -418,6 +418,7 @@ static void legacy9_retry_contract()
    device.slot.state = &graphics;
    Surface texture{};
    texture.owner = &device;
+   device.surfaces = &texture; // Public update DDI resolves registered resource handles.
    texture.lockable = true;
    texture.levels = 1;
    texture.texture = std::make_unique<TextureLevel[]>(1);

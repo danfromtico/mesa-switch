@@ -48,7 +48,8 @@ UINT color_formats(Adapter *adapter, FORMATOP *formats)
    if (adapter->vk.vk.GetPhysicalDeviceImageFormatProperties2(adapter->vk.pdev, &image, &props) != VK_SUCCESS ||
        !(props.imageFormatProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT))
       return 0;
-   const DWORD surface = FORMATOP_OFFSCREENPLAIN | FORMATOP_OFFSCREEN_RENDERTARGET | FORMATOP_TEXTURE;
+   const DWORD surface = FORMATOP_OFFSCREENPLAIN | FORMATOP_OFFSCREEN_RENDERTARGET |
+      FORMATOP_TEXTURE | FORMATOP_SAME_FORMAT_RENDERTARGET;
    if (formats) {
       formats[0] = {D3DDDIFMT_X8R8G8B8, surface | FORMATOP_DISPLAYMODE | FORMATOP_3DACCELERATION, 0, 0, 0};
       formats[1] = {D3DDDIFMT_A8R8G8B8, surface, 0, 0, 0};
