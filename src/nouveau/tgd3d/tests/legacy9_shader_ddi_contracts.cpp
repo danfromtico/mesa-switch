@@ -2114,6 +2114,27 @@ void native_inclusive_lines()
    texgen.Value=0x10008;CHECK(t.pfnSetTextureStageState(d,&texgen)==D3DERR_NOTAVAILABLE);
 }
 
+void native_scene_capture()
+{
+   NativeFixture f;
+   auto &t=f.table;const HANDLE d=&f.legacy;
+   const auto dirty=f.device.dirty;
+   const UINT compiled=creates,maps=f.io.cbMapAttempts,draws=f.io.draws;
+   CHECK(!f.legacy.draw);
+   // The DDI uses BOOL begin/end, not the inverted old HAL START/END values.
+   for(UINT value:{1u,0u,1u,0u,UINT32_MAX,0u}) {
+      const D3DDDIARG_RENDERSTATE scene{D3DDDIRS_SCENECAPTURE,value};
+      CHECK(t.pfnSetRenderState(d,&scene)==S_OK);
+   }
+   CHECK(!f.legacy.draw && f.device.dirty==dirty && creates==compiled &&
+         f.io.cbMapAttempts==maps && f.io.draws==draws && !f.device.submitted);
+   const D3DDDIARG_RENDERSTATE scene{D3DDDIRS_SCENECAPTURE,TRUE};
+   CHECK(t.pfnSetRenderState(nullptr,&scene)==E_INVALIDARG && t.pfnSetRenderState(d,nullptr)==E_INVALIDARG);
+   f.device.lost=D3DDDIERR_DEVICEREMOVED;
+   CHECK(t.pfnSetRenderState(d,&scene)==D3DDDIERR_DEVICEREMOVED && !f.legacy.draw);
+   f.device.lost=S_OK; // CPU fixture only.
+}
+
 void native_w_info()
 {
    NativeFixture f;
@@ -2235,6 +2256,14 @@ void native_fixed_stages()
    const D3DDDIARG_WINFO unrelatedW{.125f,512.f};
    CHECK(t.pfnUpdateWInfo(device,&unrelatedW)==S_OK && render()==S_OK);
    CHECK(!std::memcmp(f.io.memory.at(fixedV).data(),actualInverse,sizeof(actualInverse)));
+   const D3DDDIARG_RENDERSTATE sceneBegin{D3DDDIRS_SCENECAPTURE,TRUE},sceneEnd{D3DDDIRS_SCENECAPTURE,FALSE};
+   const UINT beforeScene=f.io.draws,sceneCompiles=creates,sceneMaps=f.io.cbMapAttempts;
+   const auto sceneSubmitted=f.device.submitted;
+   CHECK(t.pfnSetRenderState(device,&sceneBegin)==S_OK && render()==S_OK &&
+         t.pfnSetRenderState(device,&sceneEnd)==S_OK);
+   CHECK(f.io.draws==beforeScene+1 && creates==sceneCompiles && f.io.cbMapAttempts==sceneMaps &&
+         f.device.submitted==sceneSubmitted && f.device.stage[STAGE_PS].cb[0]==fixedP &&
+         f.device.stage[STAGE_VS].cb[0]==fixedV);
    CHECK(!f.io.vertexMaps && f.device.vb[0].buffer==static_cast<Resource *>(vb->resource().pDrvPrivate));
    CHECK(!std::memcmp(f.io.memory.at(f.device.vb[0].buffer).data(),positions,sizeof(positions))); // No CPU position/vertex expansion.
    const UINT compiled=creates,maps=f.io.cbMapAttempts;
@@ -3654,6 +3683,7 @@ void legacy9_shader_ddi_contracts()
    native_small_topology(D3DPT_LINELIST);
    native_small_topology(D3DPT_LINESTRIP);
    native_inclusive_lines();
+   native_scene_capture();
    native_w_info();
    native_validate_device();
    native_fixed_stages();

@@ -1,0 +1,71 @@
+{
+  "status": "required scene notification rejected; exact-runtime dispatch/source diagnosis; fix builds passed, Windows CPU/hardware pending",
+  "utc": "2026-12-02T21:03:47.266963+00:00",
+  "fault_id": "Q35-SYSTEM-D3D9-SCENECAPTURE-145099",
+  "boot": 145099,
+  "process": 1936,
+  "source_commit": "943c59d7decaf361ebf95396f39289ff89a811ec",
+  "driver_sha256": "59cf49ca3b6fe2aa128535f2bd5c764c99fe1e0013af6517c4ba0e1c5207a5b5",
+  "actual_modules_verified": true,
+  "observed": "Ordinary classic HAL/HWVP CreateDevice now S_OK, fixed ValidateDevice one pass, Clear S_OK, first BeginScene E_FAIL80004005. Handled exit6,zero images; boot/Code0/DWM/explorer unchanged and no System faults. No other entries launched.",
+  "runtime_dispatch": {
+    "BeginScene_rva": "0xb6f20",
+    "BeginScene_argument": true,
+    "CD3DDDIDX10_vtable_rva": "0x264d68",
+    "vtable_slot_0x98_rva": "0xec4d0",
+    "SceneCapture_method": "CD3DDDIDX7::SceneCapture inherited by CD3DDDIDX10",
+    "SceneCapture_sets_state": "0x3e=62=D3DDDIRS_SCENECAPTURE",
+    "vtable_slot_0x1e8_rva": "0xf7740",
+    "forwarder": "CD3DDDIDX10::SetRenderState",
+    "converter": "CFFConverterEventHandler::OnSetRenderState returns0 for state62, so it is passed to the UMD. Both enabled/disabled branches reach0xcb010.",
+    "UMD_table_slot": 0,
+    "failed_call_handling": "Non-device-lost failure becomes C++ HRESULT E_FAIL at0xf7804/0xf7810; BeginScene catches and returns it."
+  },
+  "source_defect": "set_render_state passed DDI-only state62 through unchanged fragment/point/depth/blend translators to fixed_state default D3DERR_NOTAVAILABLE. The runtime consequently returns E_FAIL.",
+  "inference_boundary": "Actual API result and module hashes were recorded; the specific DDI state/return was not separately traced. Exact archived system vtable/instructions, SDK state62 and the deterministic production branch explain that result. No additional hardware measurement is needed to establish the unsupported required-state defect.",
+  "fix": "Accept SCENECAPTURE as a begin/end notification after normal pointer/lost-device handling. The existing draw path already captures commands/resources; do not discard commands, rebuild shader/raster state, allocate DrawState, flush or wait merely for a scene boundary. Existing Present/readback/Flush submit/retire normally; API runtime enforces Begin/End pairing.",
+  "evidence": {
+    "result": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-trial-v3/runtime-v2-arm64/result.json",
+      "sha256": "467ac692ad77fb5625212c35b223e0c0c26c87da4a3022b1774eb76f4819245a"
+    },
+    "archive": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-trial-v3/runtime-v2-arm64/archive-verified.json",
+      "sha256": "59b9a958216091eb42bf8a7940fd9214ef1ca75dedd1c7a7f8d6aa21cc0da1c8"
+    },
+    "journal": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-trial-v3/runtime-v2-arm64/analysis/journal.tsv",
+      "sha256": "98f6eafd0bc0a383de10b1f92b53d0034ff80c5ec1a9d4063564d1ba37d3f497"
+    },
+    "client_trace": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-callbacks-trial-v3/runtime-v2-arm64/analysis/client-native.json",
+      "sha256": "3a7a3f5212dab35f6d8a05f07eb38cc2374421e360332b49b8895e506a43b65b"
+    },
+    "begin_scene": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/disassembly-000b6f20.txt",
+      "sha256": "f21c3995f48407b4ab6e045f3c10ddddd5be72069a5e54ac741b2463fb558506"
+    },
+    "scene_capture": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/disassembly-000ec4d0.txt",
+      "sha256": "dc53a8e0ce191ee80df2a3488485590d4d9071e860d3ce10ef57eea7cea7464c"
+    },
+    "set_render_state": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/disassembly-000f7740.txt",
+      "sha256": "12ddf5e1a46b8aa95a7b987a8bb7c4240b37ea03145db62ceda2271c26859d38"
+    },
+    "converter": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/system-runtime-reference-v1/disassembly-000cad48.txt",
+      "sha256": "98958b34b99a244838f48856a1fbfd4ce52137ed307f1ea7838531ac040a0b6e"
+    }
+  },
+  "primary_docs": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/nc-d3dumddi-pfnd3dddi_setrenderstate",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3d9types/ne-d3d9types-_d3drenderstatetype"
+  ],
+  "source_content": "8418466871a03072d09c0108a87720b4f03d0d8ca7cb00513deda3f60ffaa11e",
+  "builds": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/scene-capture-v1-qualified.json",
+    "sha256": "d00c6f9a8e5ef86c7233c6fbb3bc231115d2694d64f03e9b4831d9e96b3763c1"
+  },
+  "hardware_fix_validated": false
+}

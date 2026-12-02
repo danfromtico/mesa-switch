@@ -3284,10 +3284,47 @@
         "root_cause_confirmed": true,
         "source_fix": "UpdateWInfo preserves supplied W range, rejects null/lost device, leaves ZRange/fog/GPU state unchanged; also installs statically confirmed missing ValidateDevice using the existing combiner generator.",
         "hardware_fix_validated": false,
-        "status": "open; three ABI complete builds/Windows CPU passed at boot144921; ordinary runtime hardware validation pending",
+        "status": "open pending full ordinary-entry completion across ABI; ARM64 CreateDevice/ValidateDevice now pass, first scene is blocked separately by SCENECAPTURE rejection",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/runtime-callbacks-local.json",
           "sha256": "2a38c5a7ec9dd7a6bb95c14f9bb7f154a1c1edc7dbd94e822f0d15090cb905b3"
+        },
+        "arm64_creation_passed_boot": 145099,
+        "arm64_fix_driver_sha256": "59cf49ca3b6fe2aa128535f2bd5c764c99fe1e0013af6517c4ba0e1c5207a5b5",
+        "next_fault": "Q35-SYSTEM-D3D9-SCENECAPTURE-145099"
+      }
+    },
+    {
+      "id": "Q35-SYSTEM-D3D9-SCENECAPTURE-145099",
+      "status": "open",
+      "kind": "ordinary-runtime-required-state-rejection",
+      "affected_scopes": [
+        "native-d3d9",
+        "d3d9-scene-notification",
+        "q35"
+      ],
+      "trigger": "Ordinary classic HAL/HWVP CreateDevice now S_OK, fixed ValidateDevice one pass, Clear S_OK, first BeginScene E_FAIL80004005. Handled exit6,zero images; boot/Code0/DWM/explorer unchanged and no System faults. No other entries launched.",
+      "cause": "set_render_state passed DDI-only state62 through unchanged fragment/point/depth/blend translators to fixed_state default D3DERR_NOTAVAILABLE. The runtime consequently returns E_FAIL. Exact system runtime dispatch maps this to the observed E_FAIL; no GPU reset is inferred.",
+      "daily_workaround": "Keep Q35 unaccepted, stop remaining GPU entries and restore exact owner-selected5d45.",
+      "close_when": "Accept required begin/end notification and pass ordinary D3D9/9Ex drawing/presentation/normal release with corresponding module hashes across applicable ABIs.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-root-cause.json",
+          "sha256": "c5f31281a2461446610421227c86851de9d954998119b637097e2ccc4bf33090"
+        }
+      ],
+      "continuity": "One145099/Code0 boot and no System events during client1936; controlled close145189 followed by exact5d45 daily restore145281/Code0/permanent, native/WOW registration and loaded hashes verified.",
+      "latest_follow_up": {
+        "source_fix": "SCENECAPTURE notification acceptance preserving common command capture/submission",
+        "target_builds_passed": true,
+        "windows_cpu_passed": true,
+        "hardware_fix_validated": false,
+        "cpu_boot": 145281,
+        "status": "source fix local-qualified; hardware pending",
+        "local_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-local.json",
+          "sha256": "d6a60c0339370ba27e1bce6e30ad84f71f7ac3ae9cb70c82a433088b38513fad"
         }
       }
     }

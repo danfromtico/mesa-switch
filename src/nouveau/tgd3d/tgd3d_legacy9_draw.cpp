@@ -669,6 +669,12 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
+   // BeginScene/EndScene reach the DDI as SCENECAPTURE notifications. Draws
+   // already capture their state/resources into the common command stream;
+   // scene boundaries do not discard that work, alter raster state, or require
+   // a GPU wait. Present/readback/Flush retain their existing submission rules.
+   // Pairing is validated by the API runtime, not by private DDI draw callers.
+   if (args->State == D3DDDIRS_SCENECAPTURE) return S_OK;
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;

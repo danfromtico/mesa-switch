@@ -3,8 +3,10 @@
 Updated 2026-12-02. **Q35 is not complete.** This is an implementation map, not
 hardware acceptance. The authoritative queue remains
 [NEXT_QUEUE](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md).
-The order is Q34 build reuse → Q35 native D3D9/9Ex → Q26 native D3D10/11
-performance and related Q31 gaps → Q28 DXVK → Q29 Zink.
+The current order is Q34 build reuse → full Q35 native D3D9/9Ex acceptance,
+applicable promotion and publication → verified recoverable source/audit ZIP in
+the Mac Downloads directory and supervisor/executor handoff → pause, as the user
+requested on 2026-12-02. Q26/Q31, Q28 and Q29 remain queued for a later resumption.
 Existing native D3D10/11 acceptance and optimizations remain inherited.
 The local code base now incorporates published `ae35198d8f73`, Q34 build reuse,
 the Q35 increments below, and the sampler review fixes. The Q35 additions remain
@@ -29,6 +31,29 @@ owner-selection check passed against current component hashes and desktop
 modules; previous metadata/history were retained. Only policy/restoration
 metadata changed. Boot 138783, driver files, desktop processes and the existing
 permanent grant remained unchanged; automatic qualification is still unpassed.
+
+## Latest implementation checkpoint — 943c59d7 (2026-12-02)
+
+The sections below retain chronological implementation and failure evidence;
+their earlier “pending” statements describe those checkpoints. The capability
+map below supersedes their summary status. Live device ownership, active
+controllers and the selected daily profile are recorded only in NEXT_QUEUE and
+current-baseline; do not infer the current boot from an older paragraph.
+
+The ordinary runtime now accepts the advertised SM3 HAL capabilities on the
+ARM64 diagnostic entry. Its subsequent CreateDevice access violation was traced
+with exact loaded hashes and a minidump to the missing UpdateWInfo DDI. The
+943c59d7 callback repair and related ValidateDevice implementation pass complete
+ARM64/ARM64EC/x86 builds and Windows CPU contracts; four ordinary-runtime clients
+also build. On once boot145099 the ARM64 ordinary CreateDevice and fixed ValidateDevice
+passed with exact loaded hashes; the first BeginScene then returned E_FAIL.
+The exact system runtime maps it to SCENECAPTURE62, which the UMD rejected.
+The scene-notification follow-up passes three-ABI complete builds and Windows
+CPU checks, reusing the unchanged eight public/private clients; its hardware
+validation remains pending. See
+[scene notification qualification](q35-runtime-hal-20261202/scene-capture-local.json),
+[the root cause](q35-runtime-hal-20261202/update-winfo-root-cause.json) and
+[local qualification](q35-runtime-hal-20261202/runtime-callbacks-local.json).
 
 ## First local implementation: framebuffer blending
 
@@ -589,28 +614,26 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 
 ## Required capability map — not a reduced definition of completion
 
-| Area | Current implementation / remaining work | Required evidence |
+| Area | Implemented and qualified scope | Remaining acceptance / boundary |
 | --- | --- | --- |
-| Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages are connected by the later fixed-stage increment; complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
-| Fixed function | Generated native POSITIONT stages and eight pixel combiners now support all 26 texture operations, arguments/TEMP/constants, projection and bump offsets/luminance; fixed/application stages can mix. The later fragment-state increment wires alpha test and Z/vertex fog. Untransformed T&L/material/transforms/texgen use the Windows runtime converter route, still requiring shader-capability activation and ordinary-runtime acceptance; bump formats and W-fog remain gaps. These additions are local candidates with host evidence; public caps and GPU acceptance remain incomplete. | State transitions, software references, pixels and real game scenes. |
-| Vertex/index input | Raw sixteen-stream input with all 17 ordinary declaration formats now also serves generated POSITIONT stages. Eligible owned VB/IBs retain GPU residency/dirty upload reuse; UP/external/locked/incompatible inputs and triangle strips with a cut value keep snapshots. Attribute offsets beyond the 2048-byte native stride limit are gathered into compact upload layouts. VS1.1 matching and VS2/3 missing-input behavior remain. Packed XYZ formats force W=1 through cached variants. Indexed instancing has matching four-client pixels; new fixed-stage integration and triangle fans remain local candidates. Points and exclusive-endpoint line lists/strips have local implementations below; inclusive endpoints and antialiased lines remain gaps. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
-| Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
-| Depth/stencil, MRT, MSAA | Five standalone depth formats, clear/lock/state, two-sided stencil and four-target MRT pass the four-client offscreen subsets below. No legacy multisampling yet. | Additional formats/depth textures, MSAA/resolve and ordinary runtime coverage. |
-| Resources/formats | Thirty-two color formats support sampled 2D/cube/volume textures and mips; seventeen physically supported formats have tested render targets. The four-client resource subset covers render-target mip/face binding, upload/copy/readback, cached sRGB views and compressed layouts. Buffers retain resident upload reuse. Remaining formats, autogen mips, sharing and pool/usage gaps remain. | Ordinary runtime/resource lifetime, remaining lock/usage combinations, mip generation and sharing; reuse the qualified resource subset. |
-| Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
-| Queries/state blocks | Event and occlusion queries plus physically gated timestamp/disjoint/frequency queries are locally implemented through the common query lifecycle. Combined MSAA/query three-ABI builds pass; Windows/GPU execution is pending. Remaining setters and ordinary-runtime state-block acceptance remain. | API create/use/release, ordering, not-ready results, capture/apply and hardware results. |
-| Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
-| Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 builds and Windows CPU contracts pass; complete ARM64X and four-client offscreen vertex/sampler/stream/instancing subsets pass. Ordinary runtime, full GPU scope, games and release remain. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
+| Ordinary runtime / caps | SM3, runtime fixed T&L route and FOGINFVF are exposed with implementations. ARM64 system classic/Ex HAL caps/type queries pass. UpdateWInfo and ValidateDevice now have production implementations and three-ABI Windows CPU checks. | ARM64 ordinary CreateDevice and fixed ValidateDevice now pass; first BeginScene is blocked by the separately diagnosed SCENECAPTURE62 rejection. The complete system D3D9/9Ex suite still needs all four entries with LUID and full loaded hashes. |
+| SM1.x / 2.x / 3.0 | Native compiler, constants, semantic linking, predicate/control flow, packed inputs, SM2 extended instructions and static/dynamic sampler dimensions are implemented. Compiler/oracle and CPU DDI evidence is retained. | The frozen combined private batch has442 images per entry including extended shader/fixed/fragment cases; it has not yet passed hardware. Ordinary-runtime shader and game scenes remain. |
+| Fixed function | Runtime converter handles untransformed T&L/material/transforms/texgen. Generated POSITIONT and mixed stages,26 combiner operations, bump operations, projection, alpha test, Z/vertex fog and separate FOG0 are connected. Signed bump formats are in the color-format table. | Accept combined pixels and actual runtime converter scenes. W fog and W buffering are unadvertised; UpdateWInfo state storage does not enable them. |
+| Vertex/index input | All17 ordinary declaration formats,16 streams, resident VB/IB reuse and indexed instancing passed applicable four-client subsets. Triangle fans, point lists/sprites, inclusive/exclusive line endpoints and line-AA state have later implementations and CPU/reference evidence. | Later topology and mixed-stage cases are in the pending combined batch. Preserve accepted stream/instancing results without rerunning their full historical subsets. |
+| Blend/depth/stencil/MRT | Blend translator and DDI controls pass. Five depth formats, stencil, depth bias and four-target MRT have accepted four-client offscreen subsets. | Combined fragment/blend pixels and ordinary-runtime integration remain; these results do not prove all presentation paths. |
+| MSAA/resolve/queries | Physical sample-location/rate capabilities gate native MSAA and resolve. Event/occlusion queries and gated timestamp queries use common lifetimes. Three-ABI builds/Windows CPU checks pass. Windows NVK currently exposes no timestamp bits, so the client requires the two applicable query types. | Pending combined hardware batch; do not require unsupported optional timestamp queries or infer hardware success from CPU controls. |
+| Resources/formats |32 sampled color formats and17 physically supported render-target formats,2D/cube/volume/mips, upload/copy/readback, compressed layouts and cached sRGB views passed the2208-image four-client resource batch. | New five-format shared2D RT reopen, actual runtime residency/priority and pool/lifetime integration are CPU-qualified; public classic/Ex/shared scenes remain. Autogen mips are not advertised. |
+| Sampling state | Five address modes, border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and sRGB views are implemented; applicable earlier vertex/sampler pixels passed. | Mixed fixed/programmatic and ordinary application use remain in the combined/public suites. Quad/convolution and displacement sampling are not advertised. |
+| State blocks / Reset / sharing | Windows runtime state-block route, classic Reset and Ex preservation/shared-resource cases are implemented in the37-image public suite. Actual resource ownership callbacks have CPU contract coverage. | Public hardware acceptance, device-loss/recovery and normal zero-reference release remain. |
+| Presentation / swap chains | Present1/Flush1 and common lifetime/primary mechanisms exist. Legacy9 SetDisplayMode is currently absent; the common DXGI primary callback implementation exists for reuse. | Verify present/resize/reset, additional applicable swap-chain/fullscreen paths and required legacy callbacks before completing Q35. Absence is recorded, not treated as an accepted capability. |
+| Games / delivery | Pinned FTEQW/LibreQuake x64/x86 executables, data and replay can be reused; prior DXVK game outcomes are not native D3D9 evidence. Full ARM64X and dedicated x86 candidates are built/signed, with separate native ARM64/EC NVK. | Native game visuals/input/window/normal exit, cold/warm timings, applicable War3 API determination, fault checks, promotion, explicit origin/tgd3d-vulkan publication/CI and recovery ZIP/handoff remain. Lite results apply only to tested Lite scope; preserve all four model paths. |
 
-Full Q35 remains mandatory. These local increments cannot close it, substitute
-DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-Dynamic SM1 sampler dimensions and vertex-declaration matching pass Windows CPU
-contracts; pixel acceptance remains open. Mixed-stage draws now have local implementation; complete fixed T&L,
-instructions, fixed-function and resource/state requirements stay mandatory.
-The user granted this chat device access on 2026-12-01. Reconcile actual current
-state and the latest component/rollback records before physical tests; an older
-baseline pointer must not overwrite a newer owner-selected runtime.
+Full Q35 remains mandatory and incomplete. Accepted offscreen subsets remain
+usable for their exact artifacts and scope; they do not replace ordinary system
+entry, applicable required callbacks, game behavior or release gates. New
+production code stays a candidate until its corresponding device evidence and
+open-fault checks pass. The user’s current stop condition includes verified
+backup and handoff after Q35 publication, then pause.
 
 ## Review follow-up R1: disabled mipmapping
 
