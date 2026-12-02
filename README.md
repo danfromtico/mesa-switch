@@ -14,68 +14,58 @@ also remains unresolved. [Game results and remaining work](tegra-x1-wddm/docs/ga
 
 ### Switch Lite (HDH-001): selected daily GPU baseline
 
-The December 1 Q27 qualification selects integrated source `dd119d8a267b`
-(the complete tracked tree matches actual build `ddf4e1c19570`). On one-use
-boot **131625**, all four ABI clients passed MSAA, color TIR and independent
-render-target blending. That Q27 build enabled **FL11_1 by default** when the backend
-provided the full required contract. The current update changes the default
-to **FL11_0** and retains the earlier DDI version table for the desktop and
-ordinary applications. Only the desktop manual WebGL launcher opts its child
-process into **WDDM 2.0 / DXGI 1.4** and permits **FL11_1**, subject to the same
-backend capability checks. The implementation remains in the source; this is
-a feature-exposure policy, not removal of FL11_1 support. Four matched predecessor drawing cases,
-five NVK entry points and native LibreQuake scene/menu/resize/normal exit also
-passed. The game ran uncapped with VSync off; no FPS improvement is claimed.
-[Qualification and full hashes](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/qualification.json) ·
-[Selected baseline](tegra-x1-wddm/docs/graphics-baseline.json)
+The owner selected source **`5d45f201a2f4`** after confirming that the desktop
+was normal with permanent boot permission. A subsequent read-only intake at
+boot **138783** confirmed GPU **Code 0**, permanent permission, the installed
+KMD hash and the expected tgd3d/NVK modules in DWM and Explorer.
+This is an **owner-approved baseline**, not a new automatic or four-ABI hardware
+qualification. Existing WebGL/watchdog faults remain open.
+[Selection and exact evidence](tegra-x1-wddm/docs/mpo-disabled-20261201/qualification.json) ·
+[Current baseline](tegra-x1-wddm/docs/graphics-baseline.json)
 
 | Component | Implementation / entry | SHA-256 prefix |
 | --- | --- | --- |
-| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys` | `60b362f8c04f` |
-| tgd3d | Complete ARM64X `TegraGpuD3DVk.dll`, with native ARM64 and ARM64EC implementations | `5edaa5824c3c` |
-| NVK native ARM64 | `tg_nvk_arm64.dll` | `324b65536856` |
-| NVK x64 / ARM64EC clients | ARM64EC implementation in the retained `tg_nvk_x64.dll` slot | `39e6c9222b5f` |
+| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys`; global MPO advertisement disabled | `9887d04b91c3` |
+| tgd3d | Complete ARM64X, native ARM64 and ARM64EC implementations | `3ccaf6ea892b` |
+| NVK native ARM64 | `tg_nvk_arm64.dll` | `c119460f005b` |
+| NVK x64 / ARM64EC clients | ARM64EC implementation in `tg_nvk_x64.dll` | `f2a8739e4e50` |
 | NVK system entry | Existing ARM64X routing `libvulkan_nouveau.dll` | `3ca2d9eb0fdf` |
-| Private x86 tgd3d / NVK | Existing private ICD entry | `20e5bc5f2ff6` / `f9b27346cf78` |
+| Private x86 tgd3d / NVK | Existing private ICD entry | `07ca0dd86206` / `d9f47ec31f79` |
 
-The integrated changes retain the previously accepted Lite optimizations and
-system entries, add bounded submission/lifecycle waits and allocation retries,
-and retain the private DDI11 client's optional queue-callback compatibility.
-The final tgd3d repair serializes device state against asynchronous residency
-trimming and detaches reusable descriptor pools before destruction. The earlier
-candidate's DWM crash evidence remains recorded; the passing qualification is
-limited to the measured workloads, not a claim that every historical driver
-fault is fixed. [Incident ledger and workarounds](tegra-x1-wddm/docs/open-faults.json)
+The KMD retains ordinary primary presentation and DirectFlip while disabling
+hardware overlay capability at both adapter and source queries. The old UMD
+MPO callback was not added. The tgd3d build is `9fb6232c1b5f`, with the integrated
+amortized-processing and resource-retirement fixes; NVK remains the accepted
+`87a1e88e32c` implementation. Audio, Wi-Fi and other board components remain
+separate from this GPU change. The exact prior 87a package is retained for rollback.
 
-This trial used the existing Lite firmware, audio and Wi-Fi drivers. The accepted
-display path remains fixed landscape with GPU prerotation and DC row scan.
-DC column scan, orientation transitions, dock/DP output and replacement board
-firmware are outside this acceptance. The previous accepted `b8bda034c02e` / `287fed4d6edc` GPU package
-is retained for rollback. Permanent boot permission was restored through the repository's qualified
-promotion procedure after this acceptance, with no additional restart.
-[Permanent permission receipt](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/permanent-permission.json).
-[Acceptance details](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/README.md)
+DC column scan, four-direction transitions and dock/DP output are **not accepted
+by this selection**. The desktop report does not prove physical column scanning.
+The earlier Q27 four-ABI MSAA/TIR/blending and game results remain historical
+results for their original build, not new measurements of this package.
+[Q27 qualification](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/qualification.json)
 
 ### FL11_1 exposure and the open WebGL fault
 
-The pending `9fb6232c1b5f` update uses default FL11_0 with modern DDI disabled
-for ordinary desktop/application processes. The desktop WebGL launcher's child
-environment sets `TGD3D_WDDM20_APPLICATION=1` and
-`TGD3D_FL11_1_APPLICATION=1`; it uses a separate browser profile and does not
-change machine or user environment settings. Hardware acceptance and permanent
-selection are recorded separately in the [baseline manifest](tegra-x1-wddm/docs/graphics-baseline.json).
+Desktop and ordinary application processes default to **FL11_0**, without
+advertising the WDDM 2.0 / DXGI 1.4 path. FL11_1 implementation remains in the
+source. The supplied manual WebGL launcher opts only its child environment in
+with `TGD3D_WDDM20_APPLICATION=1` and `TGD3D_FL11_1_APPLICATION=1`; it uses a
+separate browser profile and does not change machine or user settings.
+The installed desktop launcher was not updated or run during this closing task.
 
 **WebGL freezing/watchdog failures remain open.** The owner reports that they
 appeared after FL_11.1 and NAK/NVK Windows adaptation. This chronology does not
 establish the introducing commit or causal subsystem. **“Complex concurrent
-shaders overwhelm NAK” is an unproven hypothesis**; no shader-compiler deadlock
-or Windows-port root cause has been established. The manual launcher is retained
-for later investigation. At the owner's request, WebGL/NAK root-cause work is
-deferred until the driver is more complete; WebGL is not rerun in this
-acceptance round.
-[Policy request](tegra-x1-wddm/docs/fl110-webgl-optin-20261202/request.json) ·
-[Investigation record](tegra-x1-wddm/docs/modern-retirement-20261202/webgl-investigation.json) ·
-[Open faults](tegra-x1-wddm/docs/open-faults.json)
+shaders overwhelm NAK” remains an unproven hypothesis.** Investigation is
+deferred until the driver is more complete; WebGL was not rerun for this selection.
+[Open faults](tegra-x1-wddm/docs/open-faults.json) ·
+[Recorded limitations](tegra-x1-wddm/docs/mpo-disabled-20261201/qualification.json)
+
+At the owner's request, the roughly 12 GB local DC historical evidence directory
+was deleted to recover disk space. Tracked fault summaries, their existing hashes,
+and the current/previous rollback packages remain. Deleted raw ETL and old build
+artifacts are not represented as still available.
 
 ### Initial Switch, revised Switch and OLED
 
