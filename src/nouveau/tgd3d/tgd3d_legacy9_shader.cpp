@@ -5,6 +5,7 @@
 #include "ir/passes/ir_pass_lower_io.h"
 #include "sm3/sm3_converter.h"
 #include "sm3/sm3_parser.h"
+#include "sm3/sm3_resources.h"
 
 #include <algorithm>
 #include <atomic>
@@ -19,6 +20,9 @@ using namespace dxbc_spv;
 using sm3::OpCode;
 using sm3::OperandKind;
 using sm3::RegisterType;
+static_assert(shader_sampler_type(0) == uint32_t(sm3::SamplerStateType::eTexture2D));
+static_assert(shader_sampler_type(1) == uint32_t(sm3::SamplerStateType::eTextureCube));
+static_assert(shader_sampler_type(2) == uint32_t(sm3::SamplerStateType::eTexture3D));
 
 RegisterType register_type(uint32_t token)
 {

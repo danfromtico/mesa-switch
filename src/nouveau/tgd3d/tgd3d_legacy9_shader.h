@@ -113,17 +113,26 @@ constexpr uint32_t shader_texture_slot(uint32_t sampler, uint32_t dimension) {
    return 3 * sampler + dimension;
 }
 
-// A qualified shader has at most one static dimension per sampler. Three
-// means no image (an unused declaration), not an alias for a 2D image.
+constexpr uint32_t dynamic_texture_dimension = 4;
+
+// The sampler constant ABI follows sm3::SamplerStateType, whose cube/volume
+// order is different from the typed SRV slot order above.
+constexpr uint32_t shader_sampler_type(uint32_t dimension) {
+   return dimension == 1 ? 2 : dimension == 2 ? 1 : 0;
+}
+
+// Three means no image (or an invalid partial mask). All three typed images
+// identify the dynamic SM1 branch, not an alias for a 2D image.
 constexpr uint32_t shader_texture_dimension(uint32_t sampler, const uint32_t srv[4]) {
    const uint64_t actual = uint64_t(srv[0]) | (uint64_t(srv[1]) << 32);
    const uint32_t bits = (actual >> shader_texture_slot(sampler, 0)) & 7;
-   return bits == 1 ? 0 : bits == 2 ? 1 : bits == 4 ? 2 : 3;
+   return bits == 1 ? 0 : bits == 2 ? 1 : bits == 4 ? 2 : bits == 7 ? dynamic_texture_dimension : 3;
 }
 
 // Qualify immutable reflection once per shader object, not on every draw. Only
-// static 2D/cube/volume SRVs of declared, stage-valid samplers use this bridge.
-constexpr bool shader_native_bindings(ShaderStage stage, uint32_t samplers, const uint32_t srv[4]) {
+// static SRVs or a complete SM1 pixel-shader dynamic trio use this bridge.
+constexpr bool shader_native_bindings(ShaderStage stage, uint32_t samplers, const uint32_t srv[4],
+                                      bool dynamic = false) {
    if (samplers & ~shader_sampler_mask(stage)) return false;
    const uint64_t actual = uint64_t(srv[0]) | (uint64_t(srv[1]) << 32);
    uint64_t allowed = 0;
@@ -131,7 +140,7 @@ constexpr bool shader_native_bindings(ShaderStage stage, uint32_t samplers, cons
       if (!(samplers & (1u << i))) continue;
       const auto slot = shader_texture_slot(i, 0);
       const uint32_t bits = (actual >> slot) & 7;
-      if (bits && (bits & (bits - 1))) return false;
+      if (bits && (bits & (bits - 1)) && !(dynamic && stage == ShaderStage::Pixel && bits == 7)) return false;
       allowed |= uint64_t(7) << slot;
    }
    return !(actual & ~allowed) && !srv[2] && !srv[3];

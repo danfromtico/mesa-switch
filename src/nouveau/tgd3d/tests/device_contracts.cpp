@@ -223,6 +223,8 @@ static void legacy9_mip_edges_contract()
    };
    initialize(src, inputs);
    initialize(dst, outputs);
+   device.surfaces = &src;
+   src.next = &dst;
    src.system = true;
    static UINT writes;
    writes = 0;

@@ -20,7 +20,7 @@ struct ShaderObject {
    Shader *shader() { return reinterpret_cast<Shader *>(storage); }
    void compiled() {
       ready = true;
-      samplersNative = shader_native_bindings(stage, shader()->samplerMask, shader()->srvMask);
+      samplersNative = shader_native_bindings(stage, shader()->samplerMask, shader()->srvMask, shader()->legacy->major() == 1);
    }
    ~ShaderObject() {
       if (ready) owner->graphics.pfnDestroyShader(owner->handle(), {storage});
@@ -122,7 +122,7 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
                if (p.values.size() != 7 * shader_sampler_count(stage)) return E_INVALIDARG;
                dev->samplerBindingDirty[uint32_t(stage)] |= shader_sampler_mask(stage);
                for (size_t i = 0; i < p.values.size(); i += 7) {
-                  p.values[i] = 2; // sm3::TextureType::eTexture2D
+                  p.values[i] = shader_sampler_type(0);
                   p.values[i + 3] = 1; // Null texture until the sampler path is bound.
                   p.values[i + 5] = 1; // Scalar U32 bool: depth reference clamp.
                   p.values[i + 6] = float_bits(1.0f);
@@ -138,9 +138,16 @@ HRESULT upload_stage(LegacyDevice *dev, ShaderState &state, ShaderStage stage, S
             // captured here, GPU upload failure is retained by p.dirty below.
             for (uint32_t mask = dirty; mask; mask &= mask - 1) {
                const uint32_t index = __builtin_ctz(mask);
-               const uint32_t nullTexture = dev->sampled[shader_sampler_base(stage) + index] ? 0u : 1u;
-               auto &value = p.values[index * 7 + 3];
-               if (value != nullTexture) { value = nullTexture; p.dirty = true; }
+               const auto *texture = dev->sampled[shader_sampler_base(stage) + index];
+               const uint32_t type = shader_sampler_type(texture ? texture->textureDimension() : 0);
+               const uint32_t nullTexture = texture ? 0u : 1u;
+               auto &typeValue = p.values[index * 7];
+               auto &nullValue = p.values[index * 7 + 3];
+               if (typeValue != type || nullValue != nullTexture) {
+                  typeValue = type;
+                  nullValue = nullTexture;
+                  p.dirty = true;
+               }
             }
             dirty = 0;
          }
@@ -290,7 +297,8 @@ HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader 
    auto &ps = *state->bound[1];
    // Stage-valid static 2D/cube/volume samplers share the existing resource path.
    // Immutable slot/dimension qualification is cached, including on imports.
-   // Dynamic-SM1 dimensions, MRT and mixed stages remain gaps.
+   // Complete SM1 pixel dynamic trios are qualified once; MRT and mixed stages
+   // remain gaps.
    if (!vs.shader()->legacy->explicit_vertex_inputs() || !vs.samplersNative || !ps.samplersNative ||
        (ps.shader()->outputRegisters & ~1u))
       return D3DERR_NOTAVAILABLE;

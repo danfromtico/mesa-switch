@@ -27,13 +27,7 @@ struct LegacyDevice {
    Surface *indexStream = nullptr;
    std::array<Surface *, legacy_sampler_count> sampled{}; // PS 0..15, VS 16..19.
    uint32_t samplerBindingDirty[2]{};
-   void bind_texture(UINT index, Surface *texture) {
-      if (bool(sampled[index]) != bool(texture)) {
-         const auto stage = index < pixel_sampler_count ? ShaderStage::Pixel : ShaderStage::Vertex;
-         samplerBindingDirty[uint32_t(stage)] |= 1u << (index - shader_sampler_base(stage));
-      }
-      sampled[index] = texture;
-   }
+   void bind_texture(UINT index, Surface *texture);
    DrawState *draw = nullptr;
    ShaderState *shaderState = nullptr;
    D3D10DDI_HDEVICE handle() { return {&slot}; }
@@ -79,6 +73,16 @@ struct Surface {
    D3D10DDI_HRENDERTARGETVIEW rtv() { return {view}; }
    RECT bounds() const { return {0, 0, static_cast<LONG>(width), static_cast<LONG>(height)}; }
 };
+
+inline void LegacyDevice::bind_texture(UINT index, Surface *texture) {
+   const auto *previous = sampled[index];
+   if (bool(previous) != bool(texture) ||
+       (previous && texture && previous->textureDimension() != texture->textureDimension())) {
+      const auto stage = index < pixel_sampler_count ? ShaderStage::Pixel : ShaderStage::Vertex;
+      samplerBindingDirty[uint32_t(stage)] |= 1u << (index - shader_sampler_base(stage));
+   }
+   sampled[index] = texture;
+}
 
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable);
 HRESULT APIENTRY destroy_resource(HANDLE handle, HANDLE resource);

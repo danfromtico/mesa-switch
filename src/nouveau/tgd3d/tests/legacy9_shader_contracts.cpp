@@ -57,6 +57,13 @@ const std::vector<Fixture> fixtures = {
       0x1f, 0x80000000, 0x900f0000, 1, 0xc00f0000, 0x90e40000, 0xffff}},
    {"ps_1_1", ShaderStage::Pixel, {0xffff0101, 1, 0x800f0000, 0xa0e40000, 0xffff}},
    {"ps_1_4_texture", ShaderStage::Pixel, {0xffff0104, 0x42, 0x800f0000, 0xb0e40000, 0xffff}},
+   {"ps_1_1_dynamic3", ShaderStage::Pixel, {0xffff0101, 0x42, 0xb00f0003, 1, 0x800f0000, 0xb0e40003, 0xffff}},
+   {"ps_1_2_dynamic3", ShaderStage::Pixel, {0xffff0102, 0x42, 0xb00f0003, 1, 0x800f0000, 0xb0e40003, 0xffff}},
+   {"ps_1_3_dynamic3", ShaderStage::Pixel, {0xffff0103, 0x42, 0xb00f0003, 1, 0x800f0000, 0xb0e40003, 0xffff}},
+   {"ps_1_4_dynamic5", ShaderStage::Pixel, {0xffff0104, 0x42, 0x800f0005, 0xb0e40005, 1, 0x800f0000, 0x80e40005, 0xffff}},
+   {"ps_1_4_dynamic_multi", ShaderStage::Pixel, {0xffff0104,
+      0x42, 0x800f0000, 0xb0e40000, 0x42, 0x800f0005, 0xb0e40005,
+      2, 0x800f0000, 0x80e40000, 0x80e40005, 0xffff}},
    {"vs_2_0", ShaderStage::Vertex, {0xfffe0200,
       0x0200001f, 0x80000000, 0x900f0000,
       0x02000001, 0xc00f0000, 0x90e40000, 0xffff}},
@@ -318,9 +325,27 @@ void compile_fixture(const Fixture &f, const char *out, std::shared_ptr<const Sh
       require(reflection.bufferBytes[uint32_t(ShaderBuffer::Sampler)] == shader_sampler_count(f.stage) * 28,
          "maximum per-stage sampler parameter layout");
    }
-   if (!std::strcmp(f.name, "ps_1_4_texture")) {
-      require(mapping.textures.count(shader_texture_slot(0, 1)), "dynamic cube descriptor distinct");
-      require(mapping.textures.count(shader_texture_slot(0, 2)), "dynamic volume descriptor distinct");
+   if (source->stage() == ShaderStage::Pixel && source->major() == 1 && !mapping.samplers.empty()) {
+      const std::set<uint32_t> expectedSamplers = std::strstr(f.name, "dynamic3") ? std::set<uint32_t>{3} :
+         std::strstr(f.name, "dynamic5") ? std::set<uint32_t>{5} :
+         std::strstr(f.name, "dynamic_multi") ? std::set<uint32_t>{0, 5} : std::set<uint32_t>{0};
+      require(mapping.samplers == expectedSamplers, "SM1 TEX/TEXLD destination selects the sampler stage");
+      uint32_t samplerMask = 0, srvMask[4]{};
+      std::set<uint32_t> expectedTextures;
+      for (uint32_t i : expectedSamplers) {
+         samplerMask |= 1u << i;
+         for (uint32_t dimension = 0; dimension < 3; ++dimension) {
+            const auto slot = shader_texture_slot(i, dimension);
+            expectedTextures.insert(slot);
+            srvMask[slot / 32] |= 1u << (slot % 32);
+         }
+         require(shader_texture_dimension(i, srvMask) == dynamic_texture_dimension, "complete SM1 typed trio");
+      }
+      require(mapping.textures == expectedTextures, "SM1 has separate 2D/cube/volume descriptors for each stage");
+      require(shader_native_bindings(f.stage, samplerMask, srvMask, true), "SM1 dynamic reflection qualifies");
+      require(!shader_native_bindings(f.stage, samplerMask, srvMask), "SM2+ cannot opt into dynamic trios accidentally");
+      require(reflection.bufferBytes[uint32_t(ShaderBuffer::Sampler)] == pixel_sampler_count * 28,
+         "SM1 uses the same type/null constant layout as static samplers");
    }
    if (!std::strcmp(f.name, "ps_2_0_cube"))
       require(mapping.textures == std::set<uint32_t>{shader_texture_slot(0, 1)}, "cube resource slot");
@@ -431,6 +456,8 @@ void buffer_controls() {
 }
 
 void sampler_controls() {
+   require(shader_sampler_type(0) == 0 && shader_sampler_type(1) == 2 && shader_sampler_type(2) == 1,
+      "sampler state type maps 2D/cube/volume to compiler ABI 0/2/1");
    for (uint32_t i = 0; i < legacy_sampler_count; ++i) {
       const uint32_t ddi = i < pixel_sampler_count ? i : ddi_vertex_sampler_first + i - pixel_sampler_count;
       require(legacy_sampler_index(ddi) == i, "canonical DDI pixel/vertex sampler encoding");
@@ -473,6 +500,10 @@ void sampler_controls() {
             const uint64_t mask = uint64_t(bits) << slot;
             const uint32_t bad[4]{uint32_t(mask), uint32_t(mask >> 32), 0, 0};
             require(!shader_native_bindings(stage, 1u << i, bad), "all multi-dimension masks rejected");
+            require(shader_native_bindings(stage, 1u << i, bad, true) == (stage == ShaderStage::Pixel && bits == 7),
+               "only a complete pixel dynamic trio is accepted; partial and vertex trios remain invalid");
+            require(shader_texture_dimension(i, bad) == (bits == 7 ? dynamic_texture_dimension : 3),
+               "dynamic and invalid partial dimensions remain distinct");
          }
       }
       require(shader_native_bindings(stage, shader_sampler_mask(stage), allSrv), "all stage samplers simultaneously fit");

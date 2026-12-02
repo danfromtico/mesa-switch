@@ -3,17 +3,20 @@
 Updated 2026-12-01. **Q35 is not complete.** This is an implementation map, not
 hardware acceptance. The authoritative queue remains
 [NEXT_QUEUE](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/NEXT_QUEUE.md).
-The order is Q34 build reuse → Q35 native D3D9/9Ex → Q28 DXVK → Q29 Zink.
+The order is Q34 build reuse → Q35 native D3D9/9Ex → Q26 native D3D10/11
+performance and related Q31 gaps → Q28 DXVK → Q29 Zink.
 Existing native D3D10/11 acceptance and optimizations remain inherited.
-The local code base is published `ea3b7c9d9b2` plus Q34 `9c067b55069` and the
-first Q35 blend increment `83d2025e4a5`. The second increment below is also local;
-neither Q35 increment is a promoted or published runtime.
-At the last local pointer check, the owner-selected runtime had changed to the
-original `7e61` KMD package (boot 137150), retaining `87a` UMD/NVK; it is explicitly
-not a new qualified baseline. This patch changes no KMD, selected package or
-baseline pointer. Any future authorized deployment/restoration must reread
+The local code base is published `ea3b7c9d9b2` plus Q34 `9c067b55069`, the Q35
+increments below, and the sampler review fixes. These remain local candidates.
+After the user granted device access, the observed runtime was the owner-selected
+MPO-disabled profile on boot 138783 (Code 0), with UMD hash prefix `3ccaf6ea892b`
+and KMD hash prefix `9887d04b91c3`. The registered baseline pointer still refers
+to `87a`; these are different states, and neither proves Q35 GPU acceptance.
+ARM64, ARM64EC and x86 Windows CPU contracts now pass on that boot. No Q35 GPU
+driver was installed or selected for those tests. Future deployment/restoration must reread
 [current-baseline](../../../switch-gm20b-perf-evidence-20261127/followup-20261128/current-baseline.json),
-not restore the older KMD bundled in this source checkout.
+and the actual current component state, not restore the older KMD bundled in
+this source checkout.
 
 ## First local implementation: framebuffer blending
 
@@ -577,7 +580,7 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist; 37 portable compiler fixtures pass. Dynamic SM1 dimensions, mixed stages, complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
+| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist. SM1 pixel sampling now selects bound dimensions dynamically; 42 portable compiler fixtures pass. Mixed stages, complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Five formats, implicit VS1/missing-input defaults, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
@@ -586,17 +589,16 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
-| Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 build separately; complete ARM64X, Windows execution, hardware acceptance and release are later gates. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
+| Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 builds and Windows CPU contracts pass; complete ARM64X, ordinary runtime/GPU acceptance and release remain. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next capability implementation is dynamic SM1 sampler dimensions: select
-2D/cube/volume views and the existing sampler constant word consistently without
-per-draw shader compilation or losing static/native state reuse. Do not stop at
-static 2D/cube/volume sampling or the sampler subset above. Mixed-stage draws, complete input/default/stream
-handling, instructions, fixed-function and resource/state requirements stay mandatory. Device
-access requires new explicit authorization for this chat; local implementation
-is not blocked by that restriction.
+Dynamic SM1 sampler dimensions are locally wired; Windows and pixel acceptance
+remain open. Mixed-stage draws, complete input/default/stream handling,
+instructions, fixed-function and resource/state requirements stay mandatory.
+The user granted this chat device access on 2026-12-01. Reconcile actual current
+state and the latest component/rollback records before physical tests; an older
+baseline pointer must not overwrite a newer owner-selected runtime.
 
 ## Review follow-up R1: disabled mipmapping
 
@@ -637,5 +639,47 @@ Windows CPU controls cover feature query/enable chains, the actual common sample
 callback (modern/legacy, supported/unsupported), cube rejection before binding,
 and the existing six linear/sRGB texture cases. Target compilation of those
 controls is not Windows execution or GPU edge-pixel acceptance. This remains a
-local candidate; the dynamic SM1 sampler-type word and full capability map are
-the next implementation work. No hardware, baseline, or publication was changed.
+local candidate. The dynamic SM1 sampler-type word is addressed below; the full
+capability map remains required. No hardware, baseline, or
+publication was changed by R2.
+
+## Local follow-up: SM1 dynamic sampler dimensions
+
+The compiled SM1 sampling function already selects between three typed image
+descriptors using its sampler constant. The native bridge now accepts a complete
+dynamic trio for SM1 pixel shaders, writes the actual type and null words after
+binding changes, and binds the selected 2D/cube/volume view while clearing the
+other two typed slots. SM2/3 static dimensions retain the existing validation.
+Partial multi-dimension masks and dynamic vertex sampling remain invalid.
+
+The sampler-state ABI is 2D=0, volume=1, cube=2, whereas descriptor slots use
+2D/cube/volume order. Explicit mapping is statically checked against the pinned
+compiler enum; the former default `2` incorrectly selected cube. Changing two
+non-null bindings between dimensions now dirties the sampler constants. Same
+dimension replacement and repeated identical bindings do not upload constants.
+Failed uploads retain GPU-dirty state after the CPU binding snapshot is captured.
+Texture type changes do not compile another shader or create another sampler;
+existing cold vertex/pixel signature linking and warm program reuse are retained.
+The compiler output layout and source ABI are unchanged.
+
+Added host fixtures cover TEX in PS1.1/1.2/1.3 at stage 3, TEXLD in PS1.4 at stage
+5, and PS1.4 with stages 0 and 5. The stage comes from the destination register,
+per [TEX](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/tex---ps)
+and [TEXLD PS1.4](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/texld---ps-1-4).
+All 42 compiler fixtures and SPIR-V validation pass in optimized and ASan/UBSan
+host runs (77,959 CPU assertions each). Windows DDI controls cover every SM1
+minor version, all three dimensions, null/destroyed bindings, linear/sRGB views,
+same-dimension reuse, and failed constant upload/retry. Host results do not
+execute those Windows DDI controls or prove texture pixels, ordinary runtime
+support, games, or a performance improvement.
+
+The final same-content ARM64, ARM64EC and x86 executables also passed the complete
+Windows CPU suite on boot 138783, including 77,875 portable assertions (without
+host artifact-write checks) and 9,301 native shader-DDI assertions per ABI.
+The first Windows runs exposed two stale test assumptions: the NPOT blit fixture
+had not registered its mock resources, and MinGW's public `D3D10_FLOAT32_MAX`
+macro is a double literal rather than the WDK's float literal. The former now
+sets up the required resource list; the latter is compared after conversion to
+the DDI's FLOAT type. Production validation and sampler values were retained.
+Initial failures and the launcher's missing-exit-code fix are recorded with the
+original outputs. All three final runs exited zero without a boot change.
