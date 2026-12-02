@@ -92,14 +92,14 @@ static HRESULT APIENTRY GetSupportedVersions(D3D10DDI_HADAPTER h, UINT32 *count,
    if (!h.pDrvPrivate || !count) return E_INVALIDARG;
    wchar_t application[2] = {};
    const auto *adapter = static_cast<const Adapter *>(h.pDrvPrivate);
-   const bool legacyControl =
+   const bool modernRequested =
       GetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", application, std::size(application)) == 1 &&
-      application[0] == L'0';
-   /* Native clients automatically get the modern device and DXGI 1.4 table.
+      application[0] == L'1';
+   /* The dedicated test launcher opts its child into WDDM2 / DXGI 1.4.
     * Scanout/MPO capabilities remain separate allocation/presentation checks.
-    * Exact process-local zero is retained only for explicit legacy controls;
-    * ordinary applications require no opt-in or process-name whitelist. */
-   const bool modern = adapter->vk.nvk && !legacyControl;
+    * Ordinary desktop and application processes retain the earlier version
+    * table; feature-level admission is checked independently below. */
+   const bool modern = adapter->vk.nvk && modernRequested;
    const UINT32 legacy = std::size(supported_versions);
    const UINT32 available = legacy + (modern ? 1 : 0);
    const UINT32 capacity = *count;
@@ -141,13 +141,17 @@ UINT tgd3d::native_pipeline_levels(const Adapter *adapter)
    constexpr VkShaderStageFlags stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT |
       VK_SHADER_STAGE_GEOMETRY_BIT | VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT |
       VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT;
-   /* Native FL11_1 is available without a process opt-in only when the
-    * selected backend implements all required color and UAV raster patterns.
-    * Older NVK implementations retain FL11_0 instead of dropping TIR draws. */
+   /* Keep ordinary applications at FL11_0. The dedicated test launcher may
+    * opt its child process into FL11_1 with an exact value of "1"; this does
+    * not change modern DDI negotiation or bypass any backend capability. */
+   wchar_t featureLevel[2] = {};
+   const bool allow11_1 =
+      GetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", featureLevel, std::size(featureLevel)) == 1 &&
+      featureLevel[0] == L'1';
    constexpr VkSampleCountFlags color_tir =
       VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT | VK_SAMPLE_COUNT_16_BIT;
    constexpr VkSampleCountFlags msaa = VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
-   if ((c.tirColorSamples & color_tir) == color_tir &&
+   if (allow11_1 && (c.tirColorSamples & color_tir) == color_tir &&
        (c.tirMsrtSamples & msaa) == msaa && (c.colorSamples & msaa) == msaa &&
        (c.depthSamples & msaa) == msaa && c.sampleLocations && c.sampleRateShading && c.typedResolve &&
        c.formatA8 && c.logicOp && (c.graphicsUavStages & stages) == stages &&

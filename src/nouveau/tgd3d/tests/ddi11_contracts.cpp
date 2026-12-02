@@ -37,11 +37,11 @@ static void adapter_caps_contracts()
    count = 0;
    CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
    adapter.vk.nvk = true;
-   const wchar_t *defaults[] = {nullptr, L"", L"1", L"10", L"true", L"00"};
+   const wchar_t *defaults[] = {nullptr, L"", L"0", L"10", L"11", L"true", L"00", L" 1", L"1 "};
    for (const wchar_t *value : defaults) {
       CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", value));
       count = 0;
-      CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
+      CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
    }
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", L"1"));
    UINT64 modern[6] = {0xfeed, 0, 0, 0, 0, 0xbeef}; count = 4;
@@ -51,12 +51,12 @@ static void adapter_caps_contracts()
          modern[3] == D3D11_1_DDI_SUPPORTED && modern[4] == D3DWDDM2_0_DDI_SUPPORTED && modern[5] == 0xbeef);
    CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
    count = 0;
-   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
+   CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 4);
    /* Renderer/DDI negotiation does not depend on having an active display,
     * a linear full-panel surface, or the system DWM process. */
    for (bool mpo : {false, true}) {
       adapter.desktopMpo3Ddi = mpo;
-      CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", nullptr));
+      CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", L"1"));
       CHECK(functions.pfnGetSupportedVersions(h, &count, nullptr) == S_OK && count == 5);
       CHECK(SetEnvironmentVariableW(L"TGD3D_WDDM20_APPLICATION", L"0"));
       UINT64 legacyControl[5] = {0, 0, 0, 0, 0xbeef}; count = 4;
@@ -88,13 +88,17 @@ static void adapter_caps_contracts()
    auto levels = [&](UINT expected) {
       CHECK(functions.pfnGetCaps({&high}, &query) == S_OK && out.caps == expected);
       for (UINT level = 0; level <= 6; ++level) {
-         D3D10DDIARG_CALCPRIVATEDEVICESIZE size{D3D11_1_DDI_INTERFACE_VERSION,
-            D3D11_1_DDI_BUILD_VERSION << 16, level << D3D11DDI_CREATEDEVICE_FLAG_3DPIPELINESUPPORT_SHIFT};
-         CHECK(!!CalcPrivateDeviceSize({&high}, &size) == !!(expected & (1u << level)));
+         for (UINT iface : {D3D11_1_DDI_INTERFACE_VERSION, D3DWDDM2_0_DDI_INTERFACE_VERSION}) {
+            const UINT build = iface == D3D11_1_DDI_INTERFACE_VERSION ?
+               D3D11_1_DDI_BUILD_VERSION : D3DWDDM2_0_DDI_BUILD_VERSION;
+            D3D10DDIARG_CALCPRIVATEDEVICESIZE size{iface, build << 16,
+               level << D3D11DDI_CREATEDEVICE_FLAG_3DPIPELINESUPPORT_SHIFT};
+            CHECK(!!CalcPrivateDeviceSize({&high}, &size) == !!(expected & (1u << level)));
+         }
       }
    };
-   /* Missing color-TIR support cannot be bypassed by an old environment
-    * override. Complete support is advertised by default for every process. */
+   /* Opt-in cannot bypass missing backend capabilities. Ordinary processes
+    * keep FL11_0, independently of the modern DDI version table above. */
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
    levels(7);
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", L"1"));
@@ -106,11 +110,12 @@ static void adapter_caps_contracts()
    constexpr VkSampleCountFlags msaa = VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
    c.tirMsrtSamples = c.colorSamples = c.depthSamples = msaa;
    c.sampleLocations = c.sampleRateShading = c.typedResolve = true;
-   const wchar_t *values[] = {nullptr, L"0", L"1", L"10", L"", L"true"};
+   const wchar_t *values[] = {nullptr, L"0", L"1", L"10", L"11", L"", L"true", L" 1", L"1 "};
    for (const wchar_t *value : values) {
       CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", value));
-      levels(15);
+      levels(value && value[0] == L'1' && value[1] == L'\0' ? 15 : 7);
    }
+   CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", L"1"));
    for (VkSampleCountFlagBits missing : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_8_BIT, VK_SAMPLE_COUNT_16_BIT}) {
       c.tirColorSamples = color_tir & ~missing; levels(7);
    }
@@ -125,6 +130,8 @@ static void adapter_caps_contracts()
       *feature = false; levels(7); *feature = true;
    }
    CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", nullptr));
+   levels(7);
+   CHECK(SetEnvironmentVariableW(L"TGD3D_FL11_1_APPLICATION", L"1"));
    levels(15);
    c.formatA8 = false; levels(7); c.formatA8 = true;
    c.graphicsUavSlots = 63; levels(7); c.graphicsUavSlots = 64;
@@ -170,7 +177,7 @@ static void adapter_caps_contracts()
    query.Type = static_cast<D3D10_2DDICAPS_TYPE>(0x7fff);
    CHECK(functions.pfnGetCaps(h, &query) == E_NOTIMPL);
    CHECK(functions.pfnGetCaps(h, nullptr) == E_INVALIDARG);
-   std::puts("PASS: typed adapter queries report only the existing D3D10 pipeline, no optional compute/threading/layout promises; exact output bounds and UMA/coherence distinction (CPU control)");
+   std::puts("PASS: default FL11_0 and earlier DDI table, exact independent FL11_1/WDDM2 process opt-ins, backend capability admission, typed output bounds and UMA/coherence distinction (CPU control)");
 }
 
 template<typename T> struct Storage {
