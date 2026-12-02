@@ -32,6 +32,7 @@ def main():
     suite_options = parser.add_mutually_exclusive_group()
     suite_options.add_argument('--fixed-function', action='store_true', help='run generated fixed stages and numeric IR references')
     suite_options.add_argument('--fragment-state', action='store_true', help='run alpha-test/fog state and numeric IR references')
+    suite_options.add_argument('--fixed-client', action='store_true', help='qualify fixed-stage GPU client cases and shaders')
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[4]
     dependency = source / 'subprojects/dxbc-spirv'
@@ -40,12 +41,15 @@ def main():
         'tests/test-legacy9-shader-host.py', 'tgd3d_legacy9_constants.h', 'tgd3d_legacy9_buffer.h',
         'tgd3d_legacy9_texture.h', 'tgd3d_legacy9_multisample.h', 'tgd3d_legacy9_sampler.h', 'tgd3d_sampler.h')]
     suite = files[2]
-    if args.fixed_function or args.fragment_state:
+    if args.fixed_function or args.fragment_state or args.fixed_client:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_fixed.h']
     if args.fragment_state:
         suite = source / 'src/nouveau/tgd3d/tests/legacy9_fragment_host.cpp'
         files += [suite, source / 'src/nouveau/tgd3d/tgd3d_legacy9_fragment.h']
+    if args.fixed_client:
+        suite = source / 'src/nouveau/tgd3d/tests/legacy9_fixed_client_host.cpp'
+        files += [suite, source / 'src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h']
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
     initial = {str(p.relative_to(source)): digest(p) for p in files}
     build = args.compiler_build.resolve()
@@ -93,7 +97,7 @@ def main():
     finally:
         (out / 'manifest.json').write_text(json.dumps({
             'status': status, 'mode': 'ASan+UBSan' if args.sanitize else 'optimized CPU controls',
-            'suite': 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
+            'suite': 'fixed GPU client' if args.fixed_client else 'fragment states' if args.fragment_state else 'fixed-function' if args.fixed_function else 'application shaders',
             'validation': 'Native host translation and SPIR-V validation only; not Windows/DDI/GPU/rendering/FPS acceptance',
             'leak_detection': 'disabled; unsupported by macOS ASan',
             'source_files': initial, 'compiler_build': str(build), 'compiler_options': options,

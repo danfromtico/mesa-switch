@@ -1577,3 +1577,33 @@ no device access, new GPU acceptance, baseline change, publication or performanc
 claim. The complete Q35 runtime/9Ex, state/resource, topology, presentation and
 game requirements remain open for local implementation and later combined
 four-entry hardware acceptance after this chat receives the device back.
+
+
+## Combined fixed-stage/fragment client — prepared, not executed (2026-12-02)
+
+The new `fixed-fragment` client option runs the existing 142-image render-flow
+suite and 149 new fixed-stage/fragment images in the same process and candidate
+boot. It plans 291 images per entry, 1,164 across ARM64, x64→ARM64EC, ARM64EC and
+x86. Related windows, recovery and evidence archival remain one combined batch.
+The existing resource and Q27 acceptances are not repeated by this suite.
+
+The new cases cover all 26 color operations and 20 legal alpha operations,
+argument sources/modifiers/TEMP, separate premodulation, eight stage constants
+and updates, specular addition and null/disabled cascade termination. Additional
+images cover cube/volume selection, projected fixed/PS1.1–1.3 coordinates, PS1.4
+exclusion, application-VS projection, bump offsets/luminance, all four fixed/app
+stage combinations, constant preservation, wide-offset POSITIONT, all alpha
+comparisons at references 127/128/129, and fixed/PS2/PS3 fog. Draws warm each state
+before readback. Expected colors use independent scalar equations or explicit
+texel geometry; all new images check the scissored region and transparent border.
+
+[Local qualification](q35-fixed-fragment-client-20261202/local.json) identifies
+the unchanged production driver at 5ebc654ed5fc and the client source separately.
+Four ABI builds, PE/CHPE metadata and complete hashes pass. The portable checker
+compiles 91 exact generated/client/link fixtures and compares 82 state cases to
+independent numerical results, with 18,492 checks in each optimized/full-compiler
+ASan+UBSan mode. Both modes emit identical SPIR-V/IR and reference rows. The other
+67 image expectations are prepared for real GPU verification, not claimed as
+observed results. Full ARM64X assembly and staging wait for reconciliation with
+the latest accepted baseline once this chat has device permission. No Windows
+execution, GPU acceptance, ordinary-runtime result, promotion or push occurred.

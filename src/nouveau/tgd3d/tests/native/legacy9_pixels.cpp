@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 #include "legacy9_flow_shaders.h"
+#include "legacy9_fixed_cases.h"
 extern "C" {
 #include "kmt.h"
 }
@@ -1587,9 +1588,166 @@ static void flow_pixels(Run &r) {
    require(r.images-first==102,"predicate/fan matrix count");
 }
 
+static void fixed_fragment_pixels(Run &r) {
+   namespace ft=legacy9_fixed_test;
+   using ft::Color;
+   auto &a=r.api;const HANDLE d=r.device;const UINT first=r.images;
+   r.target=r.resource(D3DDDIFMT_A8R8G8B8,32,32);
+   const D3DDDIARG_SETRENDERTARGET target{0,r.target,0};check(a.pfnSetRenderTarget(d,&target),"fixed target");
+   const D3DDDIARG_SETDEPTHSTENCIL noDepth{};check(a.pfnSetDepthStencil(d,&noDepth),"fixed no depth");
+   const D3DDDIARG_VIEWPORTINFO viewport{0,0,32,32};check(a.pfnSetViewport(d,&viewport),"fixed viewport");
+   const RECT full{0,0,32,32},inside{4,4,28,28};check(a.pfnSetScissorRect(d,&inside),"fixed scissor");
+   r.state(D3DDDIRS_SCISSORTESTENABLE,TRUE);r.state(D3DDDIRS_CULLMODE,D3DCULL_NONE);
+   r.state(D3DDDIRS_ZENABLE,FALSE);r.state(D3DDDIRS_STENCILENABLE,FALSE);r.state(D3DDDIRS_ALPHABLENDENABLE,FALSE);
+   r.state(D3DDDIRS_MULTISAMPLEMASK,UINT_MAX);r.state(D3DDDIRS_MULTISAMPLEANTIALIAS,TRUE);r.state(D3DDDIRS_COLORWRITEENABLE,15);
+   const auto state=[&](UINT stage,D3DDDITEXTURESTAGESTATETYPE name,UINT value) {
+      const D3DDDIARG_TEXTURESTAGESTATE s{stage,name,value};check(a.pfnSetTextureStageState(d,&s),"fixed stage state");
+   };
+   const auto word=[](float value){UINT out;std::memcpy(&out,&value,4);return out;};
+   const auto shader=[&](bool vertex,const std::vector<uint32_t> &code) {
+      if(vertex) {D3DDDIARG_CREATEVERTEXSHADERFUNC c{UINT(code.size()*4)};check(a.pfnCreateVertexShaderFunc(d,&c,code.data()),"fixed client VS");r.vertexShaders.push_back(c.ShaderHandle);return c.ShaderHandle;}
+      D3DDDIARG_CREATEPIXELSHADER c{UINT(code.size()*4)};check(a.pfnCreatePixelShader(d,&c,code.data()),"fixed client PS");r.pixelShaders.push_back(c.ShaderHandle);return c.ShaderHandle;
+   };
+   const HANDLE appVs=shader(true,ft::vertex_shader()),appPs=shader(false,ft::constant_pixel_shader(2)),ps3=shader(false,ft::constant_pixel_shader(3));
+   HANDLE samplePs[4];for(UINT i=0;i<4;++i)samplePs[i]=shader(false,ft::sample_pixel_shader(i+1));
+   const auto setPixel=[&](const Color &color){const D3DDDIARG_SETPIXELSHADERCONST c{0,1};check(a.pfnSetPixelShaderConst(d,&c,color.data()),"fixed client PS constants");};
+   const auto setVertex=[&](const Color &coordinate){const D3DDDIARG_SETVERTEXSHADERCONST c{0,1};check(a.pfnSetVertexShaderConst(d,&c,coordinate.data()),"fixed client VS constants");};
+   const auto floatTexture=[&](UINT dimension,UINT width,UINT height,const std::vector<Color> &colors) {
+      const UINT faces=dimension==1?6:1,depth=dimension==2?2:1,perFace=width*height*depth;
+      require(colors.size()==size_t(faces)*perFace,"fixed texture source extent");
+      std::array<D3DDDI_SURFACEINFO,6> info{};
+      for(UINT i=0;i<faces;++i)info[i]={width,height,depth,colors.data()+i*perFace,width*16,width*height*16};
+      D3DDDIARG_CREATERESOURCE2 c{};c.Format=D3DDDIFMT_A32B32G32R32F;c.Pool=D3DDDIPOOL_VIDEOMEMORY;
+      c.Flags.Texture=1;c.Flags.CubeMap=dimension==1;c.Flags.Volume=dimension==2;c.MipLevels=1;c.SurfCount=faces;c.pSurfList=info.data();
+      check(a.pfnCreateResource2(d,&c),"fixed float texture");r.resources.push_back(c.hResource);return c.hResource;
+   };
+   const HANDLE solid=floatTexture(0,1,1,{ft::texel});
+   const HANDLE checker=floatTexture(0,2,2,{{1,0,0,1},{0,1,0,1},{0,0,1,1},{1,1,1,1}});
+   const HANDLE cube=floatTexture(1,1,1,{{1,0,0,1},{0,1,0,1},{0,0,1,1},{1,1,0,1},{0,1,1,1},{1,0,1,1}});
+   const HANDLE volume=floatTexture(2,1,1,{{1,0,0,1},{0,1,0,1}});
+   const Color clip[3]{{-1,-1,.5f,1},{-1,3,.5f,1},{3,-1,.5f,1}};
+   const Color screen[3]{{0,32,.5f,1},{0,-32,.5f,1},{64,32,.5f,1}};
+   const HANDLE clipBuffer=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(clip),1,clip),screenBuffer=r.resource(D3DDDIFMT_VERTEXDATA,sizeof(screen),1,screen);
+   struct Attributes {Color diffuse,specular;std::array<Color,8> uv;} attributes{};
+   HANDLE declarations[2]{};
+   for(UINT transformed=0;transformed<2;++transformed) {
+      std::vector<D3DDDIVERTEXELEMENT> e{{0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,BYTE(transformed?D3DDECLUSAGE_POSITIONT:D3DDECLUSAGE_POSITION),0}};
+      e.push_back({1,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0});
+      e.push_back({1,16,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,1});
+      for(UINT i=0;i<8;++i)e.push_back({1,WORD(32+16*i),D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,BYTE(i)});
+      D3DDDIARG_CREATEVERTEXSHADERDECL c{};c.NumVertexElements=UINT(e.size());check(a.pfnCreateVertexShaderDecl(d,&c,e.data()),"fixed multistream declaration");
+      declarations[transformed]=c.ShaderHandle;r.declarations.push_back(c.ShaderHandle);
+   }
+   const auto bind=[&](bool vertex,HANDLE pixel) {
+      check(a.pfnSetVertexShaderDecl(d,declarations[vertex?0:1]),"fixed declaration");
+      check(a.pfnSetVertexShaderFunc(d,vertex?appVs:nullptr),"fixed mixed VS");check(a.pfnSetPixelShader(d,pixel),"fixed mixed PS");
+      const D3DDDIARG_SETSTREAMSOURCE position{0,vertex?clipBuffer:screenBuffer,0,16};check(a.pfnSetStreamSource(d,&position),"fixed resident position");
+      const D3DDDIARG_SETSTREAMSOURCEUM attr{1,0};check(a.pfnSetStreamSourceUm(d,&attr,&attributes),"fixed constant attributes");
+   };
+   const auto reset=[&] {
+      attributes.diffuse=ft::diffuse;attributes.specular=ft::specular;attributes.uv.fill({.35f,.6f,.8f,2});
+      r.state(D3DDDIRS_ALPHATESTENABLE,FALSE);r.state(D3DDDIRS_FOGENABLE,FALSE);r.state(D3DDDIRS_SPECULARENABLE,FALSE);r.state(D3DDDIRS_TEXTUREFACTOR,ft::factorArgb);
+      for(UINT i=0;i<8;++i) {
+         check(a.pfnSetTexture(d,i,nullptr),"fixed unbind texture");
+         state(i,D3DDDITSS_COLOROP,D3DTOP_DISABLE);state(i,D3DDDITSS_ALPHAOP,D3DTOP_DISABLE);
+         state(i,D3DDDITSS_COLORARG0,D3DTA_CURRENT);state(i,D3DDDITSS_ALPHAARG0,D3DTA_CURRENT);
+         state(i,D3DDDITSS_COLORARG1,D3DTA_TEXTURE);state(i,D3DDDITSS_ALPHAARG1,D3DTA_TEXTURE);
+         state(i,D3DDDITSS_COLORARG2,D3DTA_CURRENT);state(i,D3DDDITSS_ALPHAARG2,D3DTA_CURRENT);
+         state(i,D3DDDITSS_RESULTARG,D3DTA_CURRENT);state(i,D3DDDITSS_CONSTANT,ft::constantArgb);
+         state(i,D3DDDITSS_TEXTURETRANSFORMFLAGS,0);state(i,D3DDDITSS_TEXCOORDINDEX,i);
+         for(auto n:{D3DDDITSS_BUMPENVMAT00,D3DDDITSS_BUMPENVMAT01,D3DDDITSS_BUMPENVMAT10,D3DDDITSS_BUMPENVMAT11,D3DDDITSS_BUMPENVLSCALE,D3DDDITSS_BUMPENVLOFFSET})state(i,n,0);
+         for(auto n:{D3DDDITSS_ADDRESSU,D3DDDITSS_ADDRESSV,D3DDDITSS_ADDRESSW})state(i,n,D3DTADDRESS_CLAMP);
+         state(i,D3DDDITSS_MINFILTER,D3DTEXF_POINT);state(i,D3DDDITSS_MAGFILTER,D3DTEXF_POINT);state(i,D3DDDITSS_MIPFILTER,D3DTEXF_NONE);state(i,D3DDDITSS_SRGBTEXTURE,0);
+      }
+      bind(false,nullptr);
+   };
+   const D3DDDIARG_DRAWPRIMITIVE draw{D3DPT_TRIANGLELIST,0,1};
+   const auto pixels=[&](const std::string &name,const Color &expected) {
+      D3DDDIARG_CLEAR c{};c.Flags=D3DCLEAR_TARGET;check(a.pfnClear(d,&c,1,&full),"fixed clear");
+      check(a.pfnDrawPrimitive(d,&draw,nullptr),"fixed draw");check(a.pfnDrawPrimitive(d,&draw,nullptr),"fixed warm draw");r.read(name,ft::rgba(expected),&inside);
+   };
+   const auto select=[&](UINT stage,UINT argument) {
+      state(stage,D3DDDITSS_COLOROP,D3DTOP_SELECTARG1);state(stage,D3DDDITSS_ALPHAOP,D3DTOP_SELECTARG1);
+      state(stage,D3DDDITSS_COLORARG1,argument);state(stage,D3DDDITSS_ALPHAARG1,argument);
+   };
+   const auto cases=ft::cases();require(cases.size()==ft::combiner_images,"fixed case count");
+   for(const auto &c:cases) {
+      reset();r.state(D3DDDIRS_SPECULARENABLE,c.specular);
+      for(UINT i=0;i<8;++i) {
+         const auto &s=c.stages[i];state(i,D3DDDITSS_COLOROP,s.color[0]);state(i,D3DDDITSS_ALPHAOP,s.alpha[0]);
+         state(i,D3DDDITSS_COLORARG1,s.color[1]);state(i,D3DDDITSS_COLORARG2,s.color[2]);state(i,D3DDDITSS_COLORARG0,s.color[3]);
+         state(i,D3DDDITSS_ALPHAARG1,s.alpha[1]);state(i,D3DDDITSS_ALPHAARG2,s.alpha[2]);state(i,D3DDDITSS_ALPHAARG0,s.alpha[3]);
+         state(i,D3DDDITSS_RESULTARG,s.result);state(i,D3DDDITSS_CONSTANT,c.constants[i]);
+         check(a.pfnSetTexture(d,i,s.dimension?solid:nullptr),"fixed case texture");
+      }
+      pixels(c.name,c.expected);
+   }
+   reset();select(0,D3DTA_TEXTURE);check(a.pfnSetTexture(d,0,cube),"fixed cube");
+   attributes.uv[0]={1,0,0,1};pixels("fixed-cube-positive-x",{1,0,0,1});
+   attributes.uv[0]={0,1,0,1};pixels("fixed-cube-positive-y",{0,0,1,1});
+   check(a.pfnSetTexture(d,0,volume),"fixed volume");attributes.uv[0]={.5f,.5f,.25f,1};pixels("fixed-volume-front",{1,0,0,1});
+   attributes.uv[0][2]=.75f;pixels("fixed-volume-back",{0,1,0,1});
+   const Color blue{0,0,1,1},white{1,1,1,1},red{1,0,0,1},green{0,1,0,1};
+   reset();select(0,D3DTA_TEXTURE);check(a.pfnSetTexture(d,0,checker),"fixed projected texture");
+   for(UINT count:{0u,2u,3u,4u}) {
+      state(0,D3DDDITSS_TEXTURETRANSFORMFLAGS,count?D3DTTFF_PROJECTED|count:0);
+      pixels("fixed-projected-"+std::to_string(count),count==2?white:count==4?red:blue);
+   }
+   for(UINT minor=1;minor<=3;++minor) {
+      bind(false,samplePs[minor-1]);
+      for(UINT count:{2u,3u,4u}) {
+         state(0,D3DDDITSS_TEXTURETRANSFORMFLAGS,D3DTTFF_PROJECTED|count);
+         pixels("fixed-projected-ps1-"+std::to_string(minor)+"-"+std::to_string(count),count==2?white:count==4?red:blue);
+      }
+   }
+   bind(false,samplePs[3]);state(0,D3DDDITSS_TEXTURETRANSFORMFLAGS,D3DTTFF_PROJECTED|D3DTTFF_COUNT4);
+   pixels("fixed-ps14-ignores-projection",blue);
+   // Application VS constants survive fixed vertex use, including different private c0 data.
+   setVertex(attributes.uv[0]);bind(true,nullptr);
+   for(UINT count:{0u,3u}) {state(0,D3DDDITSS_TEXTURETRANSFORMFLAGS,D3DTTFF_PROJECTED|count);pixels("fixed-appvs-projected-"+std::to_string(count),red);}
+   for(UINT luminance=0;luminance<2;++luminance)for(UINT projected:{0u,4u}) {
+      reset();check(a.pfnSetTexture(d,0,solid),"fixed bump source");check(a.pfnSetTexture(d,1,checker),"fixed bump target");
+      state(0,D3DDDITSS_COLOROP,luminance?D3DTOP_BUMPENVMAPLUMINANCE:D3DTOP_BUMPENVMAP);
+      state(0,D3DDDITSS_BUMPENVMAT00,word(.5f));state(0,D3DDDITSS_BUMPENVLSCALE,word(.5f));state(0,D3DDDITSS_BUMPENVLOFFSET,word(.25f));select(1,D3DTA_TEXTURE);
+      state(1,D3DDDITSS_TEXTURETRANSFORMFLAGS,projected?D3DTTFF_PROJECTED|projected:0);
+      Color expected=projected?green:white;if(luminance)for(auto &v:expected)v*=.5f;
+      pixels("fixed-bump-"+std::to_string(luminance)+"-"+std::to_string(projected),expected);
+   }
+   reset();select(0,D3DTA_TFACTOR);const Color applicationColor{.8f,.2f,.4f,.6f};setPixel(applicationColor);
+   for(UINT i=0;i<6;++i) {const UINT mode=i<4?i:i==4?0:3;bind(mode&1,mode&2?appPs:nullptr);pixels("fixed-mixed-"+std::to_string(i),mode&2?applicationColor:ft::argb(ft::factorArgb));}
+   bind(false,nullptr);
+   D3DDDIVERTEXELEMENT wide{0,4096,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITIONT,0};
+   D3DDDIARG_CREATEVERTEXSHADERDECL wideDecl{};wideDecl.NumVertexElements=1;check(a.pfnCreateVertexShaderDecl(d,&wideDecl,&wide),"fixed wide declaration");r.declarations.push_back(wideDecl.ShaderHandle);
+   check(a.pfnSetVertexShaderDecl(d,wideDecl.ShaderHandle),"fixed bind wide declaration");std::vector<BYTE> wideData(8192*3);
+   for(UINT i=0;i<3;++i)std::memcpy(wideData.data()+8192*i+4096,screen[i].data(),16);
+   const D3DDDIARG_SETSTREAMSOURCEUM wideStream{0,8192};check(a.pfnSetStreamSourceUm(d,&wideStream,wideData.data()),"fixed wide stream");pixels("fixed-wide-offset",ft::argb(ft::factorArgb));
+   reset();select(0,D3DTA_DIFFUSE);attributes.diffuse[3]=.5f;r.state(D3DDDIRS_ALPHATESTENABLE,TRUE);
+   for(UINT function=1;function<=8;++function)for(UINT reference:{127u,128u,129u}) {
+      r.state(D3DDDIRS_ALPHAFUNC,function);r.state(D3DDDIRS_ALPHAREF,reference);
+      const bool accepted=function==8 || (function==2 && 128<reference) || (function==3 && 128==reference) ||
+         (function==4 && 128<=reference) || (function==5 && 128>reference) || (function==6 && 128!=reference) || (function==7 && 128>=reference);
+      pixels("fixed-alpha-test-"+std::to_string(function)+"-"+std::to_string(reference),accepted?attributes.diffuse:Color{});
+   }
+   reset();select(0,D3DTA_DIFFUSE);attributes.diffuse[3]=.625f;attributes.specular[3]=.375f;setPixel(attributes.diffuse);
+   r.state(D3DDDIRS_FOGENABLE,TRUE);r.state(D3DDDIRS_FOGCOLOR,0xff1040c0);r.state(D3DDDIRS_FOGSTART,word(.25f));r.state(D3DDDIRS_FOGEND,word(1.25f));r.state(D3DDDIRS_FOGDENSITY,word(.75f));
+   for(UINT stage=0;stage<3;++stage) {
+      bind(false,stage==0?nullptr:stage==1?appPs:ps3);
+      for(UINT mode=0;mode<4;++mode) {
+         r.state(D3DDDIRS_FOGTABLEMODE,mode);Color expected=attributes.diffuse;
+         if(stage!=2) {
+            const float factor=mode==0?.375f:mode==1?std::exp(-.375f):mode==2?std::exp(-.140625f):.75f;
+            const Color fog=ft::argb(0xff1040c0);for(UINT c=0;c<3;++c)expected[c]=fog[c]+factor*(expected[c]-fog[c]);
+         }
+         pixels("fixed-fog-"+std::to_string(stage)+"-"+std::to_string(mode),expected);
+      }
+   }
+   r.state(D3DDDIRS_ALPHATESTENABLE,FALSE);r.state(D3DDDIRS_FOGENABLE,FALSE);
+   require(r.images-first==ft::images,"fixed/fragment image count");
+}
+
 int wmain(int argc, wchar_t **argv) {
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow") && lstrcmpW(argv[3],L"fixed-fragment"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow|fixed-fragment]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
@@ -1602,12 +1760,14 @@ int wmain(int argc, wchar_t **argv) {
    const bool mrt=argc==4 && !lstrcmpW(argv[3],L"mrt");
    const bool msaaQueries=argc==4 && !lstrcmpW(argv[3],L"msaa-queries");
    const bool renderFlow=argc==4 && !lstrcmpW(argv[3],L"render-flow");
+   const bool fixedFragment=argc==4 && !lstrcmpW(argv[3],L"fixed-fragment");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
-      if (renderFlow) {msaa_query_pixels(run);flow_pixels(run);}
+      if (fixedFragment) {msaa_query_pixels(run);flow_pixels(run);fixed_fragment_pixels(run);}
+      else if (renderFlow) {msaa_query_pixels(run);flow_pixels(run);}
       else if (msaaQueries) msaa_query_pixels(run);
       else if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
       else if (rttex) {render_texture_pixels(run);mrt_pixels(run);}
@@ -1616,12 +1776,12 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,renderFlow?"render-flow":msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,fixedFragment?"fixed-fragment":renderFlow?"render-flow":msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }

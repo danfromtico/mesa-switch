@@ -1,0 +1,117 @@
+{
+  "driver_commit": "5ebc654ed5fcaa11a5b26c0c42c9f94c5857ad5b",
+  "driver_source_content": "1c4ddad546590090773e0fbbdceb1546b5e70f77f2c09223c818783209c2bcab",
+  "driver_sources_unchanged": true,
+  "client_source_content": "aada934c46631346064f91a970319714087455f18671f087df551b4d3c421130",
+  "client_changed_files": {
+    "src/nouveau/tgd3d/tests/legacy9_fixed_client_host.cpp": "ba6ead2c75fb2915f0ba1b1fd4e41dd25005a3399b83ea544d85fa82795a1c75",
+    "src/nouveau/tgd3d/tests/native/legacy9_fixed_cases.h": "0e5123ca0d35d0ec1ae56984826a03fb704b630d7416d69d7bc80ddf175c28c0",
+    "src/nouveau/tgd3d/tests/native/legacy9_pixels.cpp": "d37c3671ef7c2d918f6c77e5209d9f3a5919e78584a3abf67bde506d9886fd01",
+    "src/nouveau/tgd3d/tests/test-legacy9-shader-host.py": "d8724a98ab1c9fd8ee15bf52d94ce6f29319d478d7e296b8c60b9352a9060356"
+  },
+  "builds": [
+    {
+      "abi": "arm64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-arm64-v1/build-result.json",
+        "sha256": "af6d0ae22bab8711249e245073cadc18bd5be7fec624dc862404c7e716703bc4"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-arm64-v1/legacy9-pixels.exe",
+        "sha256": "51e57d4539e02b5285481a5d0720b4b9850126187099e7220b157fa7cc4c08a6"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-arm64-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "3380d5cedeb453e45dd0b7a584f013a16b70f5d4a77376766bc51077be132a12"
+      },
+      "raw_machine": "0xaa64",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 3.669951417017728
+    },
+    {
+      "abi": "x64",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-x64-v1/build-result.json",
+        "sha256": "b8a3a1f751ffad38f9127f5d5c949878030af4d638229152fde48a5b37affa45"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-x64-v1/legacy9-pixels.exe",
+        "sha256": "b5ca7889978384f3a2da3b31c45b3bac344348a66d06d32d566212d723180cc7"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-x64-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "5f498c3e147e224b4e19b56b70434e78295f4a2aa3f4112d9024c00a97ce9446"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 3.686081291991286
+    },
+    {
+      "abi": "arm64ec",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-arm64ec-v1/build-result.json",
+        "sha256": "5ea629d8d733793d7f2c334fffd0cab3aed576d880c1bb9459b6b23ed865fea2"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-arm64ec-v1/legacy9-pixels.exe",
+        "sha256": "8324dcf189f62b8b790c6771f352c167c2cc2cfafda30d11bf952fdee689e9cd"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-arm64ec-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "35c1ec9c494730bdd74f4d96e82f03bc89fce69ccee73427ac549f8bf93fd215"
+      },
+      "raw_machine": "0x8664",
+      "ec_metadata_verified": true,
+      "elapsed_seconds": 3.669989917019848
+    },
+    {
+      "abi": "x86",
+      "receipt": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-x86-v1/build-result.json",
+        "sha256": "df61cf13b638b8df0c34348e64f1c4ce12e059476b438d2dbffb472eec30dbd6"
+      },
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-x86-v1/legacy9-pixels.exe",
+        "sha256": "f0008e2ed54abf4d8af4c2fa2cfbec5a96b121ed21609950ea9c93d05a083ae3"
+      },
+      "pe_report": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-x86-v1/legacy9-pixels.exe.pe.txt",
+        "sha256": "15f93f4dc6e79454cd010cfc263404bdb5dc6c350ae72815aa0f5ff42c90a0ac"
+      },
+      "raw_machine": "0x14c",
+      "ec_metadata_verified": false,
+      "elapsed_seconds": 3.446227165986784
+    }
+  ],
+  "host": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-client-host-v1/manifest.json",
+      "sha256": "c2dfb77865fd2e8bd05ef3b8ff8f7982fbd49565f117d34c1a9b956ba0e0d372"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-client-host-asan-v1/manifest.json",
+      "sha256": "ebe8e717f900115f768a5168efd8de0b5db35c4871d04915a410d3e3d5305832"
+    }
+  ],
+  "host_counts": {
+    "fixtures_per_mode": 91,
+    "checks_per_mode": 18492,
+    "numeric_oracles_per_mode": 82
+  },
+  "reference": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fixed-fragment-client-reference.json",
+    "sha256": "51f3c2c87279697a9db3fd9a9cb91ee21d5f4a1bf46f9d0653d1f75b920a7198"
+  },
+  "images_per_entry": 291,
+  "new_images_per_entry": 149,
+  "planned_total_four_entries": 1164,
+  "inherited_render_flow_images_per_entry": 142,
+  "shader_source_reference": "82 independent state/expected-color cases plus exact application VS,transformed VS,PS1.1-1.4,PS2,PS3 and link fixtures; both host modes identical. Extra67 pixel references reviewed against projection/texture geometry,alpha comparisons and fog formulas. These are expected outcomes,not observed GPU results.",
+  "windows_execution": false,
+  "gpu_execution": false,
+  "device_access": false,
+  "candidate_staged": false,
+  "full_arm64x_assembled": false,
+  "published": false,
+  "remaining": "FullQ35: ordinary runtime/converter/caps,topology and shader/state/resource/9Ex gaps; current combined candidate needs latest baseline reconciliation,full ARM64X and four-entry Windows/GPU acceptance,then promotion/publication as applicable."
+}
