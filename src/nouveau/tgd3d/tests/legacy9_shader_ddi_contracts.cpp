@@ -5,6 +5,7 @@
 #include "tgd3d_legacy9.h"
 #include "tgd3d_shader_shortcut.h"
 #include "tgd3d_legacy9_shader.h"
+#include "tgd3d_legacy9_sampler.h"
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -156,6 +157,8 @@ struct NativeFixture : Fixture {
       target.format = DXGI_FORMAT_R8G8B8A8_UNORM;
       adapter.vk.caps.maxImageDimension2D = 16384;
       adapter.vk.caps.maxImageDimension3D = 2048;
+      adapter.vk.caps.maxSamplerAnisotropy = 16;
+      adapter.vk.caps.maxSamplerLodBias = 16;
       legacy.target = &target;
       state_fill_table(&legacy.graphics);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
@@ -248,7 +251,10 @@ struct NativeFixture : Fixture {
       legacy.graphics.pfnCreateShaderResourceView = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_CREATESHADERRESOURCEVIEW *desc,
             D3D10DDI_HSHADERRESOURCEVIEW object, D3D10DDI_HRTSHADERRESOURCEVIEW) APIENTRY {
          auto *r = static_cast<Resource *>(desc->hDrvResource.pDrvPrivate);
-         CHECK(nativeIo->images.count(r) && desc->Format == r->format && desc->ResourceDimension == r->dim);
+         CHECK(nativeIo->images.count(r) && desc->ResourceDimension == r->dim);
+         const auto *resourceFormat = format_info(r->format), *viewFormat = format_info(desc->Format);
+         CHECK(resourceFormat && viewFormat && (resourceFormat->flags & FMT_TYPELESS) &&
+               !(viewFormat->flags & FMT_TYPELESS) && resourceFormat->family == viewFormat->family);
          CHECK(desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURECUBE ?
             desc->TexCube.MipLevels == r->mips && !desc->TexCube.MostDetailedMip :
             desc->ResourceDimension == D3D10DDIRESOURCE_TEXTURE3D ?
@@ -1425,6 +1431,158 @@ void native_volume_controls()
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
 }
 
+void native_sampler_states()
+{
+   // Both alpha families and all image dimensions share sampler semantics but
+   // need different linear/sRGB views. These controls still require Windows.
+   for (UINT kind = 0; kind < 6; ++kind) {
+      NativeFixture f;
+      auto &t = f.table;
+      HANDLE device = &f.legacy;
+      const UINT dimension = kind % 3;
+      std::array<D3DDDI_SURFACEINFO, 12> info{};
+      D3DDDIARG_CREATERESOURCE2 create{};
+      create.Format = kind < 3 ? D3DDDIFMT_A8R8G8B8 : D3DDDIFMT_X8R8G8B8;
+      create.Pool = D3DDDIPOOL_VIDEOMEMORY;
+      create.MipLevels = 2;
+      create.SurfCount = dimension == 1 ? 12 : 2;
+      create.Flags.Texture = 1;
+      create.Flags.CubeMap = dimension == 1;
+      create.Flags.Volume = dimension == 2;
+      create.pSurfList = info.data();
+      for (UINT sub = 0; sub < create.SurfCount; ++sub) {
+         info[sub].Width = info[sub].Height = 4 >> (sub % 2);
+         info[sub].Depth = dimension == 2 ? info[sub].Width : 0;
+      }
+      CHECK(t.pfnCreateResource2(device, &create) == S_OK);
+      auto *texture = static_cast<Surface *>(create.hResource);
+      auto *linear = reinterpret_cast<View *>(texture->view);
+      CHECK(!texture->srgbReady && f.io.imageCreates == 1 && f.io.viewCreates == 1);
+      CHECK(linear->format == texture->format && (format_info(R(texture->resource())->format)->flags & FMT_TYPELESS));
+      const UINT type = dimension == 0 ? 0x90000000 : dimension == 1 ? 0x98000000 : 0xa0000000;
+      UINT vs[]{0xfffe0300,
+         0x0200001f, 0x80000000, 0x900f0000,
+         0x0200001f, 0x80000000, 0xe00f0000, 0x0200001f, 0x80000005, 0xe00f0001,
+         0x0200001f, type, 0xa00f0803,
+         0x0300005f, 0x800f0000, 0xa0e40000, 0xa0e40803,
+         0x02000001, 0xe00f0000, 0x90e40000, 0x02000001, 0xe00f0001, 0x80e40000, 0xffff};
+      UINT ps[]{0xffff0300,
+         0x0200001f, 0x80000005, 0x900f0000, 0x0200001f, type, 0xa00f080f,
+         0x03000042, 0x800f0000, 0x90e40000, 0xa0e4080f,
+         0x03000005, 0x800f0800, 0x80e40000, 0xa0e40000, 0xffff};
+      D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+      D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+      CHECK(t.pfnCreateVertexShaderFunc(device, &v, vs) == S_OK && t.pfnCreatePixelShader(device, &p, ps) == S_OK);
+      CHECK(t.pfnSetVertexShaderFunc(device, v.ShaderHandle) == S_OK && t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK);
+      const D3DDDIVERTEXELEMENT element{0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0};
+      D3DDDIARG_CREATEVERTEXSHADERDECL decl{};
+      decl.NumVertexElements = 1;
+      CHECK(t.pfnCreateVertexShaderDecl(device, &decl, &element) == S_OK && t.pfnSetVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+      f.io.expected = {-1, -1, 0.5f, 1, -1, 0.5f, 0, 1, 0.5f};
+      const auto vertices = f.io.expected;
+      D3DDDIARG_SETSTREAMSOURCEUM stream{0, 12};
+      CHECK(t.pfnSetStreamSourceUm(device, &stream, vertices.data()) == S_OK);
+      const FLOAT coordinates[]{0.25f, 0.5f, 0.75f, 0}, tint[]{0.5f, 0.25f, 0.75f, 1};
+      D3DDDIARG_SETVERTEXSHADERCONST vc{0, 1};
+      D3DDDIARG_SETPIXELSHADERCONST pc{0, 1};
+      CHECK(t.pfnSetVertexShaderConst(device, &vc, coordinates) == S_OK && t.pfnSetPixelShaderConst(device, &pc, tint) == S_OK);
+      CHECK(t.pfnSetTexture(device, 15, texture) == S_OK && t.pfnSetTexture(device, 20, texture) == S_OK);
+      D3DDDIARG_DRAWPRIMITIVE draw{};
+      draw.PrimitiveType = D3DPT_TRIANGLELIST;
+      draw.PrimitiveCount = 1;
+      const auto render = [&]() { return t.pfnDrawPrimitive(device, &draw, nullptr); };
+      const auto set = [&](D3DDDITEXTURESTAGESTATETYPE id, UINT value, UINT slot = 15) {
+         const D3DDDIARG_TEXTURESTAGESTATE state{slot, id, value};
+         return t.pfnSetTextureStageState(device, &state);
+      };
+      const auto bits = [](float value) { UINT result; std::memcpy(&result, &value, sizeof(result)); return result; };
+      const auto sampler = [&](Stage stage, UINT slot) -> const D3D10_DDI_SAMPLER_DESC & {
+         return f.io.samplerDescriptions.at(f.device.stage[stage].sampler[slot]);
+      };
+      CHECK(render() == S_OK && f.io.samplerCreates == 2);
+      const UINT compiled = creates, maps = f.io.cbMapAttempts, uploads = f.io.textureUploads;
+      auto *vsSampler = f.device.stage[STAGE_VS].sampler[3];
+      const VkSampler vsHandle = vsSampler->sampler;
+      const UINT psSlot = shader_texture_slot(15, dimension), vsSlot = shader_texture_slot(3, dimension);
+      CHECK(f.device.stage[STAGE_PS].srv[psSlot] == linear && f.device.stage[STAGE_VS].srv[vsSlot] == linear);
+      CHECK(set(D3DDDITSS_MAXANISOTROPY, 8) == S_OK && set(D3DDDITSS_BORDERCOLOR, 0x80402010) == S_OK);
+      CHECK(render() == S_OK && f.io.samplerCreates == 2 && !f.io.samplerDestroys); // Stored but inactive.
+      CHECK(set(D3DDDITSS_ADDRESSU, D3DTADDRESS_MIRROR) == S_OK && set(D3DDDITSS_ADDRESSV, D3DTADDRESS_BORDER) == S_OK);
+      CHECK(set(D3DDDITSS_ADDRESSW, D3DTADDRESS_MIRRORONCE) == S_OK && set(D3DDDITSS_MINFILTER, D3DTEXF_ANISOTROPIC) == S_OK);
+      CHECK(set(D3DDDITSS_MIPFILTER, D3DTEXF_POINT) == S_OK && set(D3DDDITSS_MIPMAPLODBIAS, bits(-2.5f)) == S_OK);
+      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 1) == S_OK && render() == S_OK);
+      const auto &a = sampler(STAGE_PS, 15);
+      const auto decoded = sampler_filter(UINT(a.Filter));
+      CHECK(a.AddressU == D3D10_DDI_TEXTURE_ADDRESS_MIRROR && a.AddressV == D3D10_DDI_TEXTURE_ADDRESS_BORDER && a.AddressW == D3D10_DDI_TEXTURE_ADDRESS_MIRRORONCE);
+      CHECK(decoded.anisotropic && decoded.minLinear && !decoded.magLinear && !decoded.mipLinear && !decoded.comparison);
+      CHECK(a.MaxAnisotropy == 8 && a.MipLODBias == -2.5f && a.MinLOD == 1 && a.MaxLOD == D3D10_FLOAT32_MAX);
+      CHECK(a.BorderColor[0] == 64.f / 255 && a.BorderColor[1] == 32.f / 255 && a.BorderColor[2] == 16.f / 255 && a.BorderColor[3] == 128.f / 255);
+      CHECK(f.device.stage[STAGE_VS].sampler[3] == vsSampler && vsSampler->sampler == vsHandle);
+      CHECK(sampler(STAGE_VS, 3).Filter == D3D10_DDI_FILTER_MIN_MAG_MIP_POINT && sampler(STAGE_VS, 3).MaxAnisotropy == 1);
+      CHECK(set(D3DDDITSS_MINFILTER, D3DTEXF_POINT) == S_OK && set(D3DDDITSS_MAGFILTER, D3DTEXF_ANISOTROPIC) == S_OK);
+      CHECK(set(D3DDDITSS_MIPFILTER, D3DTEXF_LINEAR) == S_OK && render() == S_OK);
+      const auto mag = sampler_filter(UINT(sampler(STAGE_PS, 15).Filter));
+      CHECK(mag.anisotropic && !mag.minLinear && mag.magLinear && mag.mipLinear);
+      for (UINT mode = D3DTADDRESS_WRAP; mode <= D3DTADDRESS_MIRRORONCE; ++mode) {
+         CHECK(set(D3DDDITSS_ADDRESSU, mode) == S_OK && set(D3DDDITSS_ADDRESSV, mode) == S_OK && set(D3DDDITSS_ADDRESSW, mode) == S_OK);
+         CHECK(render() == S_OK);
+         const auto &d = sampler(STAGE_PS, 15);
+         CHECK(UINT(d.AddressU) == mode && UINT(d.AddressV) == mode && UINT(d.AddressW) == mode);
+         CHECK(d.BorderColor[0] == (mode == D3DTADDRESS_BORDER ? 64.f / 255 : 0));
+      }
+      CHECK(set(D3DDDITSS_MIPMAPLODBIAS, bits(20.f)) == S_OK && render() == S_OK && sampler(STAGE_PS, 15).MipLODBias == 16);
+      const UINT clamped = f.io.samplerCreates;
+      CHECK(set(D3DDDITSS_MIPMAPLODBIAS, bits(30.f)) == S_OK && render() == S_OK && f.io.samplerCreates == clamped);
+      CHECK(set(D3DDDITSS_MIPMAPLODBIAS, bits(-20.f)) == S_OK && render() == S_OK && sampler(STAGE_PS, 15).MipLODBias == -16);
+      CHECK(set(D3DDDITSS_MIPMAPLODBIAS, bits(-0.f)) == S_OK && render() == S_OK);
+      const UINT zero = f.io.samplerCreates;
+      CHECK(set(D3DDDITSS_MIPMAPLODBIAS, bits(0.f)) == S_OK && render() == S_OK && f.io.samplerCreates == zero);
+      for (auto id : {D3DDDITSS_ADDRESSU, D3DDDITSS_ADDRESSV, D3DDDITSS_ADDRESSW})
+         CHECK(set(id, 0) == E_INVALIDARG && set(id, 6) == E_INVALIDARG);
+      CHECK(set(D3DDDITSS_MAXANISOTROPY, 0) == E_INVALIDARG && set(D3DDDITSS_MAXANISOTROPY, 17) == E_INVALIDARG);
+      for (UINT value : {0x7f800000u, 0xff800000u, 0x7fc00000u, 0x7f800001u}) CHECK(set(D3DDDITSS_MIPMAPLODBIAS, value) == E_INVALIDARG);
+      CHECK(set(D3DDDITSS_MIPFILTER, D3DTEXF_ANISOTROPIC) == D3DERR_NOTAVAILABLE && set(D3DDDITSS_MAGFILTER, D3DTEXF_NONE) == D3DERR_NOTAVAILABLE);
+      for (auto id : {D3DDDITSS_BUMPENVMAT00, D3DDDITSS_BUMPENVMAT01, D3DDDITSS_BUMPENVMAT10, D3DDDITSS_BUMPENVMAT11,
+                      D3DDDITSS_BUMPENVLSCALE, D3DDDITSS_BUMPENVLOFFSET, D3DDDITSS_CONSTANT, D3DDDITSS_ELEMENTINDEX, D3DDDITSS_DMAPOFFSET})
+         CHECK(set(id, 0x80402010) == D3DERR_NOTAVAILABLE);
+      CHECK(render() == S_OK && f.io.samplerCreates == zero); // Invalid state did not mutate the effective descriptor.
+
+      const UINT beforeFailure = f.io.draws;
+      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 0) == S_OK);
+      f.io.failSamplerCreate = true;
+      CHECK(render() == E_OUTOFMEMORY && f.io.draws == beforeFailure && !f.device.stage[STAGE_PS].sampler[15]);
+      CHECK(render() == S_OK && sampler(STAGE_PS, 15).MinLOD == 0);
+      const UINT ready = f.io.samplerCreates;
+      f.io.failViewCreate = true;
+      CHECK(set(D3DDDITSS_SRGBTEXTURE, 1) == S_OK && render() == E_OUTOFMEMORY);
+      CHECK(!texture->srgbReady && f.io.viewCreates == 1 && f.io.samplerCreates == ready);
+      CHECK(render() == S_OK && texture->srgbReady && f.io.viewCreates == 2);
+      auto *srgb = reinterpret_cast<View *>(texture->srgbView);
+      const DXGI_FORMAT expectedSrgb = kind < 3 ? DXGI_FORMAT_B8G8R8A8_UNORM_SRGB : DXGI_FORMAT_B8G8R8X8_UNORM_SRGB;
+      CHECK(srgb->format == expectedSrgb && srgb->res == linear->res && f.io.imageViews.at(srgb) == UINT(R(texture->resource())->dim));
+      CHECK(f.device.stage[STAGE_PS].srv[psSlot] == srgb && f.device.stage[STAGE_VS].srv[vsSlot] == linear);
+      VkFormat format;
+      VkImageAspectFlags aspect;
+      VkComponentMapping swizzle;
+      CHECK(view_vk_format(&f.device, R(texture->resource())->format, R(texture->resource())->bind, expectedSrgb, &format, &aspect, &swizzle));
+      CHECK(format == VK_FORMAT_B8G8R8A8_SRGB && swizzle.a == (kind < 3 ? VK_COMPONENT_SWIZZLE_IDENTITY : VK_COMPONENT_SWIZZLE_ONE));
+      CHECK(set(D3DDDITSS_SRGBTEXTURE, 7, D3DVERTEXTEXTURESAMPLER3) == S_OK && set(D3DDDITSS_SRGBTEXTURE, 0) == S_OK && render() == S_OK);
+      CHECK(f.device.stage[STAGE_PS].srv[psSlot] == linear && f.device.stage[STAGE_VS].srv[vsSlot] == srgb);
+      CHECK(set(D3DDDITSS_ADDRESSU, D3DTADDRESS_BORDER, D3DVERTEXTEXTURESAMPLER3) == S_OK && render() == S_OK);
+      CHECK(sampler(STAGE_VS, 3).AddressU == D3D10_DDI_TEXTURE_ADDRESS_BORDER && sampler(STAGE_PS, 15).AddressU == D3D10_DDI_TEXTURE_ADDRESS_MIRRORONCE);
+      const UINT warm = f.io.samplerCreates;
+      CHECK(render() == S_OK && f.io.viewCreates == 2 && f.io.samplerCreates == warm && warm == ready + 1);
+      CHECK(creates == compiled && f.io.cbMapAttempts == maps && f.io.textureUploads == uploads);
+      CHECK(set(D3DDDITSS_SRGBTEXTURE, 1) == S_OK && t.pfnSetTexture(device, 15, nullptr) == S_OK && render() == S_OK);
+      CHECK(!f.device.stage[STAGE_PS].srv[psSlot] && f.device.stage[STAGE_VS].srv[vsSlot] == srgb && f.io.viewCreates == 2);
+      CHECK(t.pfnSetTexture(device, 15, texture) == S_OK && render() == S_OK && f.device.stage[STAGE_PS].srv[psSlot] == srgb);
+      CHECK(t.pfnDestroyResource(device, texture) == S_OK && f.io.imageViews.empty() && f.io.images.empty());
+      CHECK(f.io.viewDestroys == 2 && f.io.imageDestroys == 1 && !f.legacy.sampled[15] && !f.legacy.sampled[19]);
+      CHECK(!f.device.stage[STAGE_PS].srv[psSlot] && !f.device.stage[STAGE_VS].srv[vsSlot] && render() == S_OK);
+      CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
+   }
+}
+
 void native_sampler_slots()
 {
    NativeFixture f;
@@ -1637,6 +1795,8 @@ void legacy9_shader_ddi_contracts()
    native_volume_controls();
    CHECK(destroys == creates);
    native_sampler_slots();
+   CHECK(destroys == creates);
+   native_sampler_states();
    CHECK(destroys == creates);
    std::printf("legacy9 shader DDI: %u CPU checks passed (counting backend, no pixels)\n", checks);
 }

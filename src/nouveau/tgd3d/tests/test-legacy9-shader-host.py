@@ -35,7 +35,7 @@ def main():
     files = [source / 'src/nouveau/tgd3d' / name for name in (
         'tgd3d_legacy9_shader.h', 'tgd3d_legacy9_shader.cpp', 'tests/legacy9_shader_contracts.cpp',
         'tests/test-legacy9-shader-host.py', 'tgd3d_legacy9_constants.h', 'tgd3d_legacy9_buffer.h',
-        'tgd3d_legacy9_texture.h')]
+        'tgd3d_legacy9_texture.h', 'tgd3d_legacy9_sampler.h', 'tgd3d_sampler.h')]
     files += sorted(p for p in dependency.rglob('*') if p.is_file() and '.git' not in p.relative_to(dependency).parts)
     initial = {str(p.relative_to(source)): digest(p) for p in files}
     build = args.compiler_build.resolve()

@@ -241,6 +241,7 @@ struct VulkanCaps {
    bool sampleLocations = false, sampleRateShading = false, typedResolve = false;
    VkSampleCountFlags attachmentlessSamples = VK_SAMPLE_COUNT_1_BIT;
    float maxSamplerAnisotropy = 1.0f;
+   float maxSamplerLodBias = 0.0f;
    float timestampPeriod = 0.0f;
    uint32_t timestampValidBits = 0;
    VkDeviceSize minHostPointerAlignment = 0;

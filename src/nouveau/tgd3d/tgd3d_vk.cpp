@@ -267,6 +267,7 @@ HRESULT VulkanAdapter::open(uint64_t luid)
    caps.maxFramebufferHeight = limits.maxFramebufferHeight;
    caps.maxViewports = limits.maxViewports;
    caps.maxSamplerAnisotropy = limits.maxSamplerAnisotropy;
+   caps.maxSamplerLodBias = limits.maxSamplerLodBias;
    caps.timestampPeriod = limits.timestampPeriod;
    caps.minUniformBufferOffsetAlignment = limits.minUniformBufferOffsetAlignment;
    caps.minHostPointerAlignment = caps.externalMemoryHost ? host.minImportedHostPointerAlignment : 0;

@@ -4,6 +4,7 @@
 #include "tgd3d_legacy9.h"
 #include "tgd3d_legacy9_blend.h"
 #include "tgd3d_legacy9_shader.h"
+#include "tgd3d_legacy9_sampler.h"
 #include "shaders/legacy9_color.h"
 #include <algorithm>
 #include <array>
@@ -44,11 +45,14 @@ struct TextureStage {
 };
 static_assert(sizeof(TextureStage) == 32);
 
-struct SamplingState {
-   UINT addressU = D3DTADDRESS_WRAP, addressV = D3DTADDRESS_WRAP, addressW = D3DTADDRESS_WRAP;
-   UINT minFilter = D3DTEXF_POINT, magFilter = D3DTEXF_POINT, mipFilter = D3DTEXF_NONE;
-   UINT maxMip = 0;
+static_assert(D3DTADDRESS_WRAP == 1 && D3DTADDRESS_MIRROR == 2 && D3DTADDRESS_CLAMP == 3 &&
+              D3DTADDRESS_BORDER == 4 && D3DTADDRESS_MIRRORONCE == 5);
+static_assert(D3DTEXF_NONE == 0 && D3DTEXF_POINT == 1 && D3DTEXF_LINEAR == 2 && D3DTEXF_ANISOTROPIC == 3);
+static_assert(D3D10_DDI_FILTER_MIN_MAG_MIP_LINEAR == 0x15 && D3D10_DDI_FILTER_ANISOTROPIC == 0x55);
+
+struct SamplingState : SamplerParameters {
    Sampler sampler{};
+   SamplerDescription applied{};
    bool ready = false, dirty = true;
 };
 
@@ -606,28 +610,37 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
                                                  : &s->stage.alpha[1 + args->State - D3DDDITSS_ALPHAARG1];
       break;
    case D3DDDITSS_ADDRESSU: case D3DDDITSS_ADDRESSV: case D3DDDITSS_ADDRESSW:
-      if (value != D3DTADDRESS_WRAP && value != D3DTADDRESS_CLAMP) return D3DERR_NOTAVAILABLE;
+      if (!sampler_address_valid(value)) return E_INVALIDARG;
       field = args->State == D3DDDITSS_ADDRESSU ? &sampling.addressU :
               args->State == D3DDDITSS_ADDRESSV ? &sampling.addressV : &sampling.addressW;
       break;
    case D3DDDITSS_MINFILTER: case D3DDDITSS_MAGFILTER: case D3DDDITSS_MIPFILTER:
-      if (value != D3DTEXF_POINT && value != D3DTEXF_LINEAR &&
-          !(value == D3DTEXF_NONE && args->State == D3DDDITSS_MIPFILTER)) return D3DERR_NOTAVAILABLE;
+      if (!sampler_filter_valid(value, args->State == D3DDDITSS_MIPFILTER)) return D3DERR_NOTAVAILABLE;
       field = args->State == D3DDDITSS_MINFILTER ? &sampling.minFilter :
               args->State == D3DDDITSS_MAGFILTER ? &sampling.magFilter : &sampling.mipFilter;
+      break;
+   case D3DDDITSS_BORDERCOLOR: field = &sampling.borderColor; break;
+   case D3DDDITSS_MIPMAPLODBIAS:
+      if (!sampler_bias_valid(value)) return E_INVALIDARG;
+      field = &sampling.lodBias;
       break;
    case D3DDDITSS_BUMPENVMAT00: case D3DDDITSS_BUMPENVMAT01:
    case D3DDDITSS_BUMPENVMAT10: case D3DDDITSS_BUMPENVMAT11:
    case D3DDDITSS_BUMPENVLSCALE: case D3DDDITSS_BUMPENVLOFFSET:
-   case D3DDDITSS_CONSTANT: case D3DDDITSS_BORDERCOLOR: case D3DDDITSS_MIPMAPLODBIAS:
+   case D3DDDITSS_CONSTANT:
    case D3DDDITSS_DMAPOFFSET: case D3DDDITSS_ELEMENTINDEX:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDITSS_COLORARG0: case D3DDDITSS_ALPHAARG0:
       return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDITSS_MAXANISOTROPY:
-      return value == 1 ? S_OK : D3DERR_NOTAVAILABLE;
+      if (!value || value > std::max(1u, UINT(dev->slot.state->caps->maxSamplerAnisotropy))) return E_INVALIDARG;
+      field = &sampling.maxAnisotropy;
+      break;
    case D3DDDITSS_MAXMIPLEVEL: field = &sampling.maxMip; break;
-   case D3DDDITSS_TEXCOORDINDEX: case D3DDDITSS_SRGBTEXTURE: case D3DDDITSS_TEXTURETRANSFORMFLAGS:
+   case D3DDDITSS_SRGBTEXTURE:
+      sampling.srgb = value != 0; // View choice, not a different VkSampler.
+      return S_OK;
+   case D3DDDITSS_TEXCOORDINDEX: case D3DDDITSS_TEXTURETRANSFORMFLAGS:
       return value == 0 ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DDDITSS_RESULTARG: return value == D3DTA_CURRENT ? S_OK : D3DERR_NOTAVAILABLE;
    default: return D3DERR_NOTAVAILABLE;
@@ -645,34 +658,41 @@ static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *tex
                                UINT dimension = 0)
 {
    if (texture && texture->textureDimension() != dimension) return D3DERR_INVALIDCALL;
+   D3D10DDI_HSHADERRESOURCEVIEW srv{};
    if (texture) {
-      const HRESULT hr = prepare_texture(texture);
+      HRESULT hr = prepare_texture(texture);
+      if (SUCCEEDED(hr) && s.srgb && !texture->srgbReady) hr = texture_view(texture, true, &srv);
       if (FAILED(hr)) return hr;
+      srv = {s.srgb ? texture->srgbView : texture->view};
    }
    auto &table = dev->graphics;
    const auto h = dev->handle();
    if (s.dirty) {
-      if (s.ready) {
-         table.pfnDestroySampler(h, {&s.sampler});
-         s.ready = false;
+      const auto effective = s.description(UINT(dev->slot.state->caps->maxSamplerAnisotropy), dev->slot.state->caps->maxSamplerLodBias);
+      if (!s.ready || s.applied != effective) {
+         if (s.ready) {
+            table.pfnDestroySampler(h, {&s.sampler});
+            s.ready = false;
+         }
+         D3D10_DDI_SAMPLER_DESC desc{};
+         desc.Filter = static_cast<D3D10_DDI_FILTER>(effective.filter);
+         desc.AddressU = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(effective.addressU);
+         desc.AddressV = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(effective.addressV);
+         desc.AddressW = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(effective.addressW);
+         desc.MipLODBias = effective.bias;
+         desc.MinLOD = effective.minLOD;
+         desc.MaxLOD = effective.maxLOD;
+         desc.MaxAnisotropy = effective.maxAnisotropy;
+         desc.ComparisonFunc = D3D10_DDI_COMPARISON_ALWAYS;
+         std::copy(effective.border.begin(), effective.border.end(), desc.BorderColor);
+         table.pfnCreateSampler(h, &desc, {&s.sampler}, {});
+         if (FAILED(dev->error)) return dev->error;
+         s.ready = true;
+         s.applied = effective;
       }
-      D3D10_DDI_SAMPLER_DESC desc{};
-      desc.Filter = static_cast<D3D10_DDI_FILTER>((s.minFilter == D3DTEXF_LINEAR ? 0x10 : 0) |
-                    (s.magFilter == D3DTEXF_LINEAR ? 4 : 0) | (s.mipFilter == D3DTEXF_LINEAR ? 1 : 0));
-      desc.AddressU = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(s.addressU);
-      desc.AddressV = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(s.addressV);
-      desc.AddressW = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(s.addressW);
-      desc.MinLOD = float(s.maxMip);
-      desc.MaxLOD = s.mipFilter == D3DTEXF_NONE ? desc.MinLOD : D3D10_FLOAT32_MAX;
-      desc.MaxAnisotropy = 1;
-      desc.ComparisonFunc = D3D10_DDI_COMPARISON_ALWAYS;
-      table.pfnCreateSampler(h, &desc, {&s.sampler}, {});
-      if (FAILED(dev->error)) return dev->error;
-      s.ready = true;
       s.dirty = false;
    }
    D3D10DDI_HSAMPLER sampler{&s.sampler};
-   D3D10DDI_HSHADERRESOURCEVIEW srv{texture ? texture->view : nullptr};
    const auto resources = stage == STAGE_VS ? table.pfnVsSetShaderResources : table.pfnPsSetShaderResources;
    const auto samplers = stage == STAGE_VS ? table.pfnVsSetSamplers : table.pfnPsSetSamplers;
    resources(h, shader_texture_slot(index, dimension), 1, &srv);

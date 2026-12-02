@@ -448,6 +448,79 @@ controls are cross-compiled only; they have not been executed on Windows.**
 Remaining sampler states, dynamic SM1 dimensions, renderable textures, full fixed
 function and the rest of the required Q35 capability map remain mandatory.
 
+## Local tenth implementation: native sampler state and sRGB views
+
+This increment wires the remaining ordinary sampling state for the current
+sampled A8/X8 2D/cube/volume route. It adds no new renderer, shader variant,
+serialized shader ABI or advertised caps. It is not full Q35 or GPU acceptance.
+
+- Per PS/VS slot, WRAP/MIRROR/CLAMP/BORDER/MIRRORONCE address modes, normalized
+  ARGB border color, finite DWORD-as-float LOD bias, MaxMipLevel and physical-limit
+  MaxAnisotropy are now actual state. Nonfinite bias, invalid addresses and zero/
+  above-limit anisotropy fail before mutating state. Finite bias is clamped to
+  the common device's Vulkan limit. The previously unrecorded physical
+  `maxSamplerLodBias` is now forwarded into the private VulkanCaps snapshot,
+  not hardcoded. NONE/POINT/LINEAR mip filters retain their
+  distinct LOD clamps; anisotropic mip and unsupported quad/convolution filters
+  are not silently treated as ordinary linear filtering.
+- Min and mag anisotropy are independent of each other and of the mip filter.
+  The common D3D10/11 sampler callback previously made **all** three filters
+  linear whenever anisotropy was enabled. A documented private callback flag
+  (`0x40000000`) now permits the legacy9 producer to retain independent filter
+  bits, including mag POINT/mip POINT or NONE with min ANISOTROPIC. It is not a
+  public D3D10/11 Filter enum. The actual common decoder is shared with portable
+  controls; without that flag its previous public-filter behavior is unchanged.
+  Anisotropy, mirror-clamp and custom-border Vulkan features were already
+  required/checked/enabled by common device creation; this patch does not widen
+  that device feature contract or change NVK/NAK/KMD or model-specific code.
+- Dirty state is translated to a complete effective sampler description, compared
+  only when dirty. Inactive border/aniso values are retained for later use but
+  do not rebuild the sampler; signed-zero or equally clamped bias also reuses
+  the existing object. sRGB changes only the resource view, not VkSampler.
+  Changed effective descriptors still destroy through the common deferred
+  sampler lifetime and recreate; failure prevents drawing and remains retryable.
+  There is still one sampler object per used legacy slot, not global interning,
+  and common binding/dirty commands have not been eliminated.
+- A8/X8 sampled images now use their matching **typeless common resource** family
+  so common creation enables mutable linear/sRGB format views for sampled-only
+  images too. The logical D3D9 surface format and upload/copy bytes are unchanged.
+  One linear view is created initially and an sRGB view only on first use;
+  2D/cube/3D mip ranges share one descriptor creator. Switching per-slot sRGB
+  selects the corresponding cached view without shader/CB0 replacement, another
+  image/upload, or VkSampler creation. Warm view selection stays local to the
+  draw path; only a cold sRGB view invokes the out-of-line creator. X8 uses the
+  existing alpha-one view
+  swizzle. A failed lazy view leaves the linear resource intact and retries;
+  destruction unbinds and destroys both views before the common image. The
+  second inline view storage adds private CPU storage; this is not a memory
+  reduction or zero-copy claim. Renderable sRGB textures/sRGB output, other
+  formats, multi-element/displacement and complete fixed-function state remain.
+- Optimized and full-compiler ASan/UBSan host modes each pass **77,116 CPU
+  assertions and 37 SPIR-V fixtures**. The added 4,261 assertions execute the
+  production parameter/key generator, enum/finite/bounds checks, every independent
+  min/mag/mip combination, and the real common filter decoder over 1,024 public
+  bit patterns including TEXT_1BIT/reduction bits. That checks unchanged existing
+  decoding, not additional D3D11 filter capability. All previous 37 SPIR-V/IR
+  hashes and both corresponding compiler-library hashes remain identical.
+- Native DDI controls cover both A8/X8 families across 2D/cube/volume (six cases),
+  actual high VS3/PS15 bindings, stored inactive state, all address modes/ARGB,
+  independent min/mag anisotropy, max mip/bias clamps, invalid-state immutability,
+  warm/effective-key sampler reuse, create failure/retry, lazy linear/sRGB view
+  failure/reuse, API VS alias/nonzero-bool behavior, actual common X8 swizzle,
+  null binding and dual-view destruction. They retain the application shaders
+  and constants and check no added shader/CB map/texture UP in warm state.
+  **These DDI controls are cross-compiled only, not Windows-executed.** Host
+  controls do not execute CreateSampler or image-view Vulkan calls. Hardware
+  address/border/aniso/LOD/sRGB filtering pixels, ordinary runtime and game/FPS
+  acceptance remain open. No FPS or frame-time gain is inferred from source
+  work elimination or local compilation.
+
+The normative state/filter meanings used here are Microsoft's
+[D3DSAMPLERSTATETYPE](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dsamplerstatetype)
+and [D3DTEXTUREFILTERTYPE](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dtexturefiltertype).
+The internal flag/typeless/view paths are driver implementation details, not a
+substitute D3D9On12/DXVK runtime or evidence of ordinary D3D9 entry acceptance.
+
 ## Validation boundaries
 
 - [Portable controls](../../src/nouveau/tgd3d/tests/legacy9_blend_contracts.cpp)
@@ -504,23 +577,23 @@ python3 src/nouveau/tgd3d/tests/test-legacy9-blend-host.py \
 | Area | Current implementation / remaining work | Required evidence |
 | --- | --- | --- |
 | Ordinary runtime / caps | Legacy OpenAdapter and WDDM2 table exist. Current caps are a small subset, not SM3; ordinary entry acceptance remains open. | System D3D9 and D3D9Ex, actual LUID and module paths/hashes; no proxy fallback. |
-| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist; 37 portable compiler fixtures pass. Dynamic dimensions and further states, mixed stages, full instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
+| SM1.x / 2.x / 3.0 | Native compiler, objects, six constant setters, semantic linking and a narrow VS+PS triangle path with 16 PS / 4 VS static 2D/cube/volume samplers exist; 37 portable compiler fixtures pass. Dynamic SM1 dimensions, mixed stages, complete instruction/state semantics and GPU acceptance remain; shader caps are not exposed. | Complete register/constants/flow/texture/derivative semantics, general declaration/stage linking and uploads, Windows DDI execution, ordinary runtime and GPU reference pixels. |
 | Fixed function | POSITIONT color and one texture stage; only select/modulate combinations. GPU T&L, full texture stages, alpha test and fog still need implementation/integration. | State transitions, software references, pixels and real game scenes. |
 | Vertex/index input | POSITIONT fixed function plus raw programmable stream zero with 12 declaration formats; eligible owned VB/IBs use GPU residency/dirty upload reuse with real 16/32-bit indexed draws. UP/external/locked/fixed-function/incompatible inputs and strips with a cut value keep expanded snapshots. Five formats, implicit VS1/missing-input defaults, streams, instancing and other primitives remain. | Offset/stride/range errors, indexed and instanced geometry, lifetime, Windows/GPU execution. |
 | Framebuffer blending | First local candidate above; standard blend state implemented, no GPU acceptance yet. | Windows DDI execution, ordinary-runtime A8/X8 reference pixels and state round trips. |
 | Depth/stencil, MRT, MSAA | Non-null depth binding is rejected; single RT and no legacy multisampling. Native D3D11 support is not evidence of legacy9 wiring. | Formats/views, clear/read-only/state semantics, MRT, resolve and pixels. |
-| Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
+| Resources/formats | Sampled A8/X8 2D/cube/volume textures/mips with cached linear/sRGB views, buffers and face/mip/Box lock/upload/copy paths exist. Other required formats, renderable textures and full pool/usage coverage remain. | Upload/readback/copy, row/mip bounds, lock flags and allocation-failure retry. |
+| Sampling state | Five address modes, ARGB border, finite LOD bias/MaxMipLevel, independent min/mag anisotropy and per-slot sRGB views are wired. Quad/convolution, multielement/displacement and remaining fixed-function texture state are not implemented. | Mixed-filter/border/LOD/aniso/sRGB reference pixels, ordinary runtime, effective-key warm reuse, failure/lifetime and Windows execution. |
 | Queries/state blocks | Query count is zero. Complete setter/state-block behavior and query callbacks/results remain. | API create/use/release, ordering, not-ready results, capture/apply. |
 | Presentation/Reset/9Ex | Present1/Flush1, simple shared surfaces and common lifetime infrastructure exist; complete swap-chain/Reset/loss/recovery and 9Ex acceptance remain. | Correct present/resize/reset, sharing, fault/recovery, normal exit and restored desktop. |
 | Delivery | Preserve latest inherited baseline and all four model paths. ARM64/EC/x86 build separately; complete ARM64X, Windows execution, hardware acceptance and release are later gates. | Lite results only cover Lite; restore/promotion/publish/CI and rollback records. |
 
 Full Q35 remains mandatory. These local increments cannot close it, substitute
 DXVK or D3D9On12, or justify caps claiming unimplemented shader/resource support.
-The next capability implementation is remaining native sampler-state wiring:
-addressing modes, LOD bias/anisotropy and sRGB where supported by the existing
-common sampler/image path, without disabling existing state/cache reuse. Dynamic
-SM1 dimensions remain after those static-state gaps; do not stop at static
-2D/cube/volume sampling. Mixed-stage draws, complete input/default/stream
+The next capability implementation is dynamic SM1 sampler dimensions: select
+2D/cube/volume views and the existing sampler constant word consistently without
+per-draw shader compilation or losing static/native state reuse. Do not stop at
+static 2D/cube/volume sampling or the sampler subset above. Mixed-stage draws, complete input/default/stream
 handling, instructions, fixed-function and resource/state requirements stay mandatory. Device
 access requires new explicit authorization for this chat; local implementation
 is not blocked by that restriction.

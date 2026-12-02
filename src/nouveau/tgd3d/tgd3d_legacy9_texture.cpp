@@ -53,6 +53,36 @@ HRESULT prepare_texture(Surface *surface)
    return S_OK;
 }
 
+static HRESULT create_view(Surface *surface, DXGI_FORMAT format, BYTE *storage)
+{
+   D3D10DDIARG_CREATESHADERRESOURCEVIEW srv{};
+   srv.hDrvResource = surface->resource();
+   srv.Format = format;
+   srv.ResourceDimension = surface->volume ? D3D10DDIRESOURCE_TEXTURE3D : surface->cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
+   if (surface->cube) srv.TexCube.MipLevels = surface->levels;
+   else if (surface->volume) srv.Tex3D.MipLevels = surface->levels;
+   else {
+      srv.Tex2D.MipLevels = surface->levels;
+      srv.Tex2D.ArraySize = 1;
+   }
+   surface->owner->graphics.pfnCreateShaderResourceView(surface->owner->handle(), &srv, {storage}, {});
+   return surface->owner->error;
+}
+
+HRESULT texture_view(Surface *surface, bool srgb, D3D10DDI_HSHADERRESOURCEVIEW *view)
+{
+   if (srgb && !surface->srgbReady) {
+      const DXGI_FORMAT format = surface->format == DXGI_FORMAT_B8G8R8A8_UNORM ? DXGI_FORMAT_B8G8R8A8_UNORM_SRGB :
+                                 surface->format == DXGI_FORMAT_B8G8R8X8_UNORM ? DXGI_FORMAT_B8G8R8X8_UNORM_SRGB : DXGI_FORMAT_UNKNOWN;
+      if (format == DXGI_FORMAT_UNKNOWN) return D3DERR_NOTAVAILABLE;
+      const HRESULT hr = create_view(surface, format, surface->srgbView);
+      if (FAILED(hr)) return hr;
+      surface->srgbReady = true;
+   }
+   *view = {srgb ? surface->srgbView : surface->view};
+   return S_OK;
+}
+
 HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool displayable)
 {
    D3DDDI_RESOURCEFLAGS allowed{};
@@ -139,7 +169,9 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    if (!system) {
       D3D10DDIARG_CREATERESOURCE desc{};
       desc.ResourceDimension = volume ? D3D10DDIRESOURCE_TEXTURE3D : cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
-      desc.Format = format;
+      // Both linear and sRGB views must be legal on sampled-only images too.
+      // The common typeless family enables mutable format creation explicitly.
+      desc.Format = format == DXGI_FORMAT_B8G8R8A8_UNORM ? DXGI_FORMAT_B8G8R8A8_TYPELESS : DXGI_FORMAT_B8G8R8X8_TYPELESS;
       desc.Usage = D3D10_DDI_USAGE_DEFAULT;
       desc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE;
       desc.SampleDesc.Count = 1;
@@ -149,20 +181,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
       desc.pInitialDataUP = initial.data();
       dev->graphics.pfnCreateResource(dev->handle(), &desc, surface->resource(), {});
       if (FAILED(dev->error)) return dev->error;
-      D3D10DDIARG_CREATESHADERRESOURCEVIEW srv{};
-      srv.hDrvResource = surface->resource();
-      srv.Format = format;
-      srv.ResourceDimension = desc.ResourceDimension;
-      if (cube) {
-         srv.TexCube.MipLevels = surface->levels;
-      } else if (volume) {
-         srv.Tex3D.MipLevels = surface->levels;
-      } else {
-         srv.Tex2D.MipLevels = surface->levels;
-         srv.Tex2D.ArraySize = 1;
-      }
-      dev->graphics.pfnCreateShaderResourceView(dev->handle(), &srv, {surface->view}, {});
-      if (FAILED(dev->error)) {
+      if (FAILED(create_view(surface.get(), format, surface->view))) {
          dev->graphics.pfnDestroyResource(dev->handle(), surface->resource());
          return dev->error;
       }

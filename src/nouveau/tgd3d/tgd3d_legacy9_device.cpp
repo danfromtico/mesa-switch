@@ -608,8 +608,10 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    if (dev->indexStream == res) dev->indexStream = nullptr;
    for (UINT i=0; i<dev->sampled.size(); ++i)
       if (dev->sampled[i] == res) dev->bind_texture(i, nullptr);
-   if (res->texture && !res->system)
+   if (res->texture && !res->system) {
+      if (res->srgbReady) dev->graphics.pfnDestroyShaderResourceView(dev->handle(), {res->srgbView});
       dev->graphics.pfnDestroyShaderResourceView(dev->handle(), {res->view});
+   }
    if ((!res->isBuffer() || res->bufferUpload.ready) && !(res->system && res->texture))
       dev->graphics.pfnDestroyResource(dev->handle(),res->resource());
    Surface **prev=&dev->surfaces;

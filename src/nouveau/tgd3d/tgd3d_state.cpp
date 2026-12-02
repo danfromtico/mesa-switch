@@ -4,6 +4,7 @@
  * are translated here; draw-time capabilities and attachments remain dynamic.
  */
 #include "tgd3d.h"
+#include "tgd3d_sampler.h"
 
 #include <float.h>
 #include <string.h>
@@ -245,13 +246,12 @@ static void APIENTRY CreateSampler(D3D10DDI_HDEVICE hDevice, const D3D10_DDI_SAM
    Sampler *sampler = new (handle.pDrvPrivate) Sampler();
    sampler->dev = dev;
    sampler->sampler = VK_NULL_HANDLE;
-   const UINT filter = (UINT)desc->Filter;
-   const bool anisotropic = (filter & 0x40) != 0;
-   const bool comparison = (filter & 0x80) != 0;
+   const auto filter = sampler_filter(UINT(desc->Filter));
+   const bool anisotropic = filter.anisotropic, comparison = filter.comparison;
    VkSamplerCreateInfo info = {VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
-   info.magFilter = (anisotropic || (filter & 0x4)) ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
-   info.minFilter = (anisotropic || (filter & 0x10)) ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
-   info.mipmapMode = (anisotropic || (filter & 0x1)) ? VK_SAMPLER_MIPMAP_MODE_LINEAR :
+   info.magFilter = filter.magLinear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
+   info.minFilter = filter.minLinear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
+   info.mipmapMode = filter.mipLinear ? VK_SAMPLER_MIPMAP_MODE_LINEAR :
                                                        VK_SAMPLER_MIPMAP_MODE_NEAREST;
    info.addressModeU = address_mode(desc->AddressU);
    info.addressModeV = address_mode(desc->AddressV);

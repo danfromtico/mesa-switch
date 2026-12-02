@@ -5,6 +5,7 @@
 #include "tgd3d_legacy9_constants.h"
 #include "tgd3d_legacy9_buffer.h"
 #include "tgd3d_legacy9_texture.h"
+#include "tgd3d_legacy9_sampler.h"
 #include "ir/ir_legalize.h"
 #include "ir/ir_disasm.h"
 #include "ir/passes/ir_pass_lower_io.h"
@@ -482,6 +483,83 @@ void sampler_controls() {
    }
 }
 
+void sampler_state_controls() {
+   const auto bits = [](float value) {
+      uint32_t result;
+      std::memcpy(&result, &value, sizeof(result));
+      return result;
+   };
+   for (uint32_t value = 0; value < 10; ++value) {
+      require(sampler_address_valid(value) == (value >= 1 && value <= 5), "all D3D9 address modes and invalid values");
+      require(sampler_filter_valid(value, false) == (value >= 1 && value <= 3), "independent min/mag filter validation");
+      require(sampler_filter_valid(value, true) == (value <= 2), "mip NONE/POINT/LINEAR, never anisotropic/quad");
+   }
+   require(!sampler_address_valid(UINT32_MAX) && !sampler_filter_valid(UINT32_MAX, false), "invalid wide sampler enum");
+   for (uint32_t value : {0x7f800000u, 0xff800000u, 0x7fc00000u, 0x7f800001u, 0xffffffffu})
+      require(!sampler_bias_valid(value), "infinite/quiet/signalling NaN LOD bias rejected before state mutation");
+   for (float value : {0.f, -0.f, 2.f, -2.f, 100.f, -100.f, std::numeric_limits<float>::max()})
+      require(sampler_bias_valid(bits(value)) && sampler_float(bits(value)) == value, "finite DWORD float bias round trip");
+
+   // Execute the actual common CreateSampler decoder. Every public low-bit
+   // filter/reduction combination and TEXT_1BIT bit retain the old behavior.
+   for (uint32_t high : {0u, 0x80000000u})
+      for (uint32_t value = 0; value < 512; ++value) {
+         const auto d = tgd3d::sampler_filter(high | value);
+         const bool a = (value & 0x40) != 0;
+         require(d.anisotropic == a && d.comparison == bool(value & 0x80), "public aniso/comparison decode unchanged");
+         require(d.minLinear == (a || bool(value & 0x10)), "public min filter decode unchanged");
+         require(d.magLinear == (a || bool(value & 4)), "public mag filter decode unchanged");
+         require(d.mipLinear == (a || bool(value & 1)), "public mip filter decode unchanged");
+      }
+   for (uint32_t min = 1; min <= 3; ++min)
+      for (uint32_t mag = 1; mag <= 3; ++mag)
+         for (uint32_t mip = 0; mip <= 2; ++mip) {
+            SamplerParameters p;
+            p.minFilter = min;
+            p.magFilter = mag;
+            p.mipFilter = mip;
+            p.maxAnisotropy = 8;
+            const auto d = p.description(16, 16);
+            const auto f = tgd3d::sampler_filter(d.filter);
+            const bool a = min == 3 || mag == 3;
+            require(f.minLinear == (min >= 2) && f.magLinear == (mag >= 2) && f.mipLinear == (mip == 2),
+               "D3D9 anisotropy preserves independent point/linear/NONE axes");
+            require(f.anisotropic == a && !f.comparison && d.maxAnisotropy == (a ? 8u : 1u), "effective anisotropy and no comparison");
+            require(bool(d.filter & tgd3d::sampler_independent_filter_bit) == a, "private independent flag used only for legacy anisotropy");
+            require(d.minLOD == 0 && d.maxLOD == (mip ? std::numeric_limits<float>::max() : 0), "no-mip clamps versus mip chain");
+         }
+   SamplerParameters p;
+   const auto initial = p.description(16, 16);
+   require(initial.filter == 0 && initial.addressU == 1 && initial.addressV == 1 && initial.addressW == 1 &&
+      initial.maxAnisotropy == 1 && initial.bias == 0 && initial.minLOD == 0 && initial.maxLOD == 0 &&
+      initial.border == std::array<float, 4>{}, "native sampler defaults");
+   p.maxAnisotropy = 8;
+   p.borderColor = 0x80402010;
+   p.srgb = true;
+   require(p.description(16, 16) == initial, "inactive anisotropy/border and sRGB view do not rebuild sampler");
+   p.lodBias = bits(-0.f);
+   require(p.description(16, 16) == initial, "signed zero bias is same effective sampler");
+   for (uint32_t axis = 0; axis < 3; ++axis) {
+      SamplerParameters color = p;
+      (axis == 0 ? color.addressU : axis == 1 ? color.addressV : color.addressW) = 4;
+      const auto d = color.description(16, 16);
+      require(d.border == std::array<float, 4>{64.f / 255, 32.f / 255, 16.f / 255, 128.f / 255}, "ARGB border to normalized RGBA on any axis");
+      require(d != initial, "active border is part of actual sampler identity");
+   }
+   p.minFilter = 3;
+   p.maxMip = 3;
+   p.lodBias = bits(20.f);
+   auto d = p.description(4, 16);
+   require(d.maxAnisotropy == 4 && d.bias == 16 && d.minLOD == 3 && d.maxLOD == 3, "physical aniso/bias limits and no-mip max level");
+   p.lodBias = bits(30.f);
+   require(p.description(4, 16) == d, "different raw clamped bias retains sampler identity");
+   p.lodBias = bits(-20.f);
+   require(p.description(4, 16).bias == -16, "negative bias clamp");
+   p.mipFilter = 1;
+   require(p.description(4, 16).maxLOD == std::numeric_limits<float>::max(), "point mip re-enables complete chain");
+   require(p.description(0, 0).maxAnisotropy == 1 && p.description(0, 0).bias == 0, "unit anisotropy lower bound even in zero-cap fixture");
+}
+
 void texture_layout_controls() {
    for (uint32_t levels = 1; levels <= 32; ++levels) {
       require(texture_subresource_count(levels, false) == levels, "2D subresource count preserved");
@@ -693,6 +771,7 @@ void legacy9_shader_contracts() {
    for (const auto &fixture : fixtures) compile_fixture(fixture, nullptr);
    link_controls(nullptr);
    sampler_controls();
+   sampler_state_controls();
    buffer_controls();
    texture_layout_controls();
    texture_volume_controls();
@@ -708,6 +787,7 @@ int main(int argc, char **argv) {
    for (const auto &fixture : fixtures) compile_fixture(fixture, out);
    link_controls(out);
    sampler_controls();
+   sampler_state_controls();
    buffer_controls();
    texture_layout_controls();
    texture_volume_controls();
