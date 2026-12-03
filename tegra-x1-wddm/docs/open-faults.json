@@ -3780,6 +3780,59 @@
         }
       ],
       "continuity": "148349/Code0/DWM1440/explorer5832 stayed unchanged; System events empty. Planned close148439 and restore148532 verified, no abnormal reboot. All earlier147014/147903 evidence remains."
+    },
+    {
+      "id": "Q35-5D45-IDLE-VIDEO-TDR-152957",
+      "status": "open",
+      "kind": "bugcheck",
+      "affected_scopes": [
+        "selected-5d45",
+        "desktop-idle",
+        "display-reset",
+        "presentation"
+      ],
+      "trigger": "After the 152957 selected 5d45 recovery, the owner observed a blue screen while idle and reports about 39 minutes without SSH contact from the control Mac.",
+      "cause": "Photograph shows 0x116, Param2 = loaded tegragpurender.sys base + 0x18428 (TgGpuDdiResetFromTimeout), Param3 = STATUS_DEVICE_BUSY, Param4 = 3. First stalled work and the failing BUSY return path are unresolved. Matching 152526 photograph.",
+      "daily_workaround": "No verified idle workaround. User requested continued single-run Q35 diagnostics under one-time permission and exact recovery of the selected daily stack.",
+      "close_when": "Identify the triggering work and reset failure and verify the implicated desktop idle/presentation scenario on the actual hardware.",
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261203/q35-5d45-idle-video-tdr-152957.json",
+          "sha256": "366aacaf02a856ee1b6cd100f9e222108f81716e5bdf5099376ae669a46b8a4d"
+        }
+      ],
+      "photo_sha256": "90fdff58ff0c085ee0cc7ef2c66e5d69f14f456d82204507f104d34ef2a1a1d4",
+      "boot": 152957,
+      "next_boot": 153033,
+      "boot_evidence": [
+        {
+          "id": 6008,
+          "record": 153042,
+          "provider": "EventLog",
+          "utc": "2026-12-03T20:37:11.1149547Z"
+        },
+        {
+          "id": 41,
+          "record": 153051,
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "utc": "2026-12-03T19:53:09.1003747Z"
+        }
+      ],
+      "windows_bugcheck_code": 0,
+      "windows_bugcheck_parameters": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "photo_parameters": [
+        "0xFFFF990EE99DE010",
+        "0xFFFFF80A387A8428",
+        "0xFFFFFFFF80000011",
+        "0x0000000000000003"
+      ],
+      "loaded_kmd_sha256": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+      "new_or_changed_dump_files": 0
     }
   ],
   "independent_qualifications": [

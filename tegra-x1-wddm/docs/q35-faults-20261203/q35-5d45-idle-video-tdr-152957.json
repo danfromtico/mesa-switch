@@ -1,0 +1,23 @@
+{
+  "fault_id": "Q35-5D45-IDLE-VIDEO-TDR-152957",
+  "original_ledger_commit": "4be1ac881e5385a7453864f0085f076a70ab33ed",
+  "trigger": "After the 152957 selected 5d45 recovery, the owner observed a blue screen while idle and reports about 39 minutes without SSH contact from the control Mac.",
+  "finding": "Photograph shows 0x116, Param2 = loaded tegragpurender.sys base + 0x18428 (TgGpuDdiResetFromTimeout), Param3 = STATUS_DEVICE_BUSY, Param4 = 3. First stalled work and the failing BUSY return path are unresolved. Matching 152526 photograph.",
+  "original_evidence": [
+    {
+      "path": "evidence/followup-20261128/queue-q35/war3-frame-diag-v2/bsod-152957-video-tdr-failure.jpg",
+      "bytes": 176531,
+      "sha256": "90fdff58ff0c085ee0cc7ef2c66e5d69f14f456d82204507f104d34ef2a1a1d4"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/war3-frame-diag-v2/live-run/post-152957-system.json",
+      "bytes": 165375,
+      "sha256": "9cbe7bf6195620cceef2de738fea6a9b8df86e60e3f02078741f1e41694fd915"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/war3-frame-diag-v2/live-run/post-152957-dump-changes.json",
+      "bytes": 832,
+      "sha256": "097550cddd9b7a8fed90170284ea63d55a2c70ed9bae3e9e584ea274bb59081d"
+    }
+  ]
+}
