@@ -6,7 +6,12 @@ $ErrorActionPreference='Stop'
 $folder=Join-Path $DocsDirectory 'mpo-disabled-20261201'
 $path=Join-Path $folder 'qualification.json'
 $e=Read-SwitchEvidence $path
-$ledger=Read-SwitchPolicyJson (Join-Path $DocsDirectory 'open-faults.json')
+$currentLedger=Read-SwitchPolicyJson (Join-Path $DocsDirectory 'open-faults.json')
+# The positive control is the historical selection, bound to its original
+# source ledger. Later candidate faults must still block reusing it today.
+$historical=Join-Path $folder 'selection-faults.json'
+if((Get-FileHash -LiteralPath $historical).Hash -ine '1261989dc6ea340e5005fc7865289d9964425b8531231102e867a43e0b821762'){throw 'Historical selection ledger changed'}
+$ledger=Read-SwitchPolicyJson $historical
 $previous=Read-SwitchPolicyJson (Join-Path $folder 'previous-baseline.json')
 function Clone($x){$x|ConvertTo-Json -Depth 50|ConvertFrom-Json}
 function MustBlock([scriptblock]$action){
@@ -15,6 +20,10 @@ function MustBlock([scriptblock]$action){
 }
 Assert-SwitchPromotion $ledger $e.Data $e.Sha256 $e.Data.components $e.Data.directory $previous '' $path
 Assert-SwitchChangedComponentLoads $previous.components $e.Data.components $e.Data
+$owner=Read-SwitchPolicyJson (Join-Path $folder 'owner-acceptance.json')
+if(@($currentLedger.faults|Where-Object {$_.status -ceq 'open' -and $_.id -cnotin $owner.open_faults_retained}).Count){
+ MustBlock {Assert-SwitchPromotion $currentLedger $e.Data $e.Sha256 $e.Data.components $e.Data.directory $previous '' $path}
+}
 $bad=Clone $e.Data;$bad.source_commit='f'*40
 MustBlock {Assert-SwitchPromotion $ledger $bad $e.Sha256 $bad.components $bad.directory $previous '' $path}
 $bad=Clone $e.Data;$bad.trial.gpu_code=43

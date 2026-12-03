@@ -1,0 +1,40 @@
+{
+  "status": "open; native game replay did not complete",
+  "boot": 146569,
+  "pid": 6848,
+  "producer_commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+  "result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/native-replay-v1/runs/pilot-cold-x64-v2/result.json",
+    "sha256": "f939dc11582b863f0eef8b436cd9570620a273a4b471fd669ed4fe951f9e784b"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/native-replay-v1/runs/pilot-cold-x64-v2/game.zip",
+    "sha256": "71b7cc1e20aac5c41aa2ba85d6fe4ac8cc1e87eb512682c0ec03110279093a88"
+  },
+  "archive_verification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/native-replay-v1/runs/pilot-cold-x64-v2/archive-verified.json",
+    "sha256": "830a4649cb140123f122b39bca71eb5b54b29be1ffe56737ba62c2b9de5a6f07"
+  },
+  "engine_log": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/native-replay-v1/runs/pilot-cold-x64-v2/engine-original.log",
+    "sha256": "a9074d75f118d22ab393a2654437da36693ad0b353f05a5b62ead60094535c69"
+  },
+  "screenshots": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/native-replay-v1/runs/pilot-cold-x64-v2/analysis/client-0.png",
+      "sha256": "341f109110cedcfa50804635e908925b227e2574f0a8ab22f932b32db308ba41"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/native-replay-v1/runs/pilot-cold-x64-v2/analysis/client-1.png",
+      "sha256": "001d295fa4c4cc14529642319dfad659b9d2b0b6933ce7d0192e7909b1a03faa"
+    }
+  ],
+  "facts": [
+    "Full official lite/id1 data and fixed -noupdates supplied; no missing-model errors or update overlay in this run.",
+    "System D3D9, fullARM64X tgd3d and ARM64EC NVK actual paths/full hashes recorded.640x360 map was visibly drawn.",
+    "Timedemo input/uncapped settings and correct Baseless Base Banter scene reached; no completion result before155s, controlled game termination.",
+    "Same146569/Code0/DWM/explorer, no System/Application faults. Own game/task/trace confirmed terminal."
+  ],
+  "cause": "Not yet established. Earlier omitted assets were a real fixture defect but do not fully explain the timeout. Do not infer GPU reset, driver crash, FPS, or successful normal game exit.",
+  "next": "Restore exact5d45, decode saved ETW for process/present/submission/time progression and compare pinned FTE timedemo loading behavior before another run. No x86/warm game runs launched."
+}

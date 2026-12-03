@@ -3257,7 +3257,7 @@
     },
     {
       "id": "Q35-SYSTEM-D3D9-CREATEDEVICE-AV-144373",
-      "status": "open",
+      "status": "closed",
       "kind": "application-access-violation",
       "affected_scopes": [
         "native-d3d9",
@@ -3268,7 +3268,85 @@
       "cause": "Confirmed by ARM64 minidump on once boot144739 with exact driver/runtime hashes: system d3d9 UpdateWInfo during identity-projection initialization loads the missing second DDI table pointer (offset8), then executes zero atRVA0xf7894. WNear/WFar are1/1. tgd3d did not install pfnUpdateWInfo; this is a CPU null callback, not evidence of a GPU reset.",
       "daily_workaround": "Keep Q35 candidate unaccepted; stop the remaining batch and restore exact owner-selected5d45. Existing daily component selection and unrelated open faults are unchanged.",
       "close_when": "Identify the exception boundary and fix the underlying initialization error; verify the affected ordinary D3D9/9Ex creation/scenes and normal release across applicable process ABIs with exact loaded component identities.",
-      "resolution": null,
+      "resolution": {
+        "commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+        "scope": "Original ordinary creation/scene/readback failure repaired; all four applicable process entries passed. Full Q35 remains unaccepted.",
+        "boot": 146204,
+        "images": 148,
+        "recovery_boot": 146382,
+        "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-four-146204.json",
+        "evidence_sha256": "b90654ef73503491fd71ded13493cab531e86952381edaa353cc346cd2434df9",
+        "root_cause": "The exact system runtime calls the missing UpdateWInfo DDI during CreateDevice. The captured zero call target, return PC and matching runtime symbols identify the null callback; the implementation now stores W range, with ValidateDevice also implemented for supported hardware state.",
+        "root_cause_confirmed": true,
+        "components": {
+          "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+          "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+          "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "tg_d3d_x64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+          "TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "tg_d3d_arm64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "private-x86/TegraGpuD3DVk.dll": "34653f9bc1be40b8e21adc619ce53083b4f6c33e3bd8a68a7db352dad315e821",
+          "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+        },
+        "causal_evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/update-winfo-root-cause.json",
+        "causal_evidence_sha256": "72227b801a56cb77c2c89af084cfe08d8f65a6f4aed94d2c99a05b6699542ef8",
+        "original_scenario_runs": [
+          {
+            "name": "ordinary original scenario on arm64",
+            "client_abi": "arm64",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-arm64-146204.json",
+            "evidence_sha256": "6a12238814c57a8554f8e09e7be62927629d99b93aef86a77c9f89a270df0f6b"
+          },
+          {
+            "name": "ordinary original scenario on x64",
+            "client_abi": "x64",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-x64-146204.json",
+            "evidence_sha256": "21f44f8374ad412f0494c6e00d63f22072777bf991e7e51966ee9a589e6e253f"
+          },
+          {
+            "name": "ordinary original scenario on arm64ec",
+            "client_abi": "arm64ec",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-arm64ec-146204.json",
+            "evidence_sha256": "8a85ed5941710572e21f0e6a3661c9bbc1252ecb665c318fc3ecf8c583c62d77"
+          },
+          {
+            "name": "ordinary original scenario on x86",
+            "client_abi": "x86",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-x86-146204.json",
+            "evidence_sha256": "7d7b6dcbba2dcbee4c6de39a505effe0edb1dc981fd4a1a5a6e6947b9476bcfc"
+          }
+        ]
+      },
       "evidence": [
         {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/create-device-av.json",
@@ -3283,8 +3361,8 @@
       "latest_follow_up": {
         "root_cause_confirmed": true,
         "source_fix": "UpdateWInfo preserves supplied W range, rejects null/lost device, leaves ZRange/fog/GPU state unchanged; also installs statically confirmed missing ValidateDevice using the existing combiner generator.",
-        "hardware_fix_validated": false,
-        "status": "ARM64 ordinary37-image suite including normal exits passed; remaining process ABI entries and full Q35 still pending",
+        "hardware_fix_validated": true,
+        "status": "Four ordinary process entries passed; original scope closed, full Q35 pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/runtime-callbacks-local.json",
           "sha256": "2a38c5a7ec9dd7a6bb95c14f9bb7f154a1c1edc7dbd94e822f0d15090cb905b3"
@@ -3296,12 +3374,16 @@
         "arm64_public_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
           "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+        },
+        "ordinary_four_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-four-146204.json",
+          "sha256": "b90654ef73503491fd71ded13493cab531e86952381edaa353cc346cd2434df9"
         }
       }
     },
     {
       "id": "Q35-SYSTEM-D3D9-SCENECAPTURE-145099",
-      "status": "open",
+      "status": "closed",
       "kind": "ordinary-runtime-required-state-rejection",
       "affected_scopes": [
         "native-d3d9",
@@ -3312,7 +3394,85 @@
       "cause": "set_render_state passed DDI-only state62 through unchanged fragment/point/depth/blend translators to fixed_state default D3DERR_NOTAVAILABLE. The runtime consequently returns E_FAIL. Exact system runtime dispatch maps this to the observed E_FAIL; no GPU reset is inferred.",
       "daily_workaround": "Keep Q35 unaccepted, stop remaining GPU entries and restore exact owner-selected5d45.",
       "close_when": "Accept required begin/end notification and pass ordinary D3D9/9Ex drawing/presentation/normal release with corresponding module hashes across applicable ABIs.",
-      "resolution": null,
+      "resolution": {
+        "commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+        "scope": "Original ordinary creation/scene/readback failure repaired; all four applicable process entries passed. Full Q35 remains unaccepted.",
+        "boot": 146204,
+        "images": 148,
+        "recovery_boot": 146382,
+        "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-four-146204.json",
+        "evidence_sha256": "b90654ef73503491fd71ded13493cab531e86952381edaa353cc346cd2434df9",
+        "root_cause": "The runtime BeginScene path forwards SCENECAPTURE render-state62. The driver rejected this required notification; accepting it without changing command capture/submission repairs the original scene call.",
+        "root_cause_confirmed": true,
+        "components": {
+          "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+          "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+          "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "tg_d3d_x64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+          "TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "tg_d3d_arm64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "private-x86/TegraGpuD3DVk.dll": "34653f9bc1be40b8e21adc619ce53083b4f6c33e3bd8a68a7db352dad315e821",
+          "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+        },
+        "causal_evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-root-cause.json",
+        "causal_evidence_sha256": "c5f31281a2461446610421227c86851de9d954998119b637097e2ccc4bf33090",
+        "original_scenario_runs": [
+          {
+            "name": "ordinary original scenario on arm64",
+            "client_abi": "arm64",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-arm64-146204.json",
+            "evidence_sha256": "6a12238814c57a8554f8e09e7be62927629d99b93aef86a77c9f89a270df0f6b"
+          },
+          {
+            "name": "ordinary original scenario on x64",
+            "client_abi": "x64",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-x64-146204.json",
+            "evidence_sha256": "21f44f8374ad412f0494c6e00d63f22072777bf991e7e51966ee9a589e6e253f"
+          },
+          {
+            "name": "ordinary original scenario on arm64ec",
+            "client_abi": "arm64ec",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-arm64ec-146204.json",
+            "evidence_sha256": "8a85ed5941710572e21f0e6a3661c9bbc1252ecb665c318fc3ecf8c583c62d77"
+          },
+          {
+            "name": "ordinary original scenario on x86",
+            "client_abi": "x86",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-x86-146204.json",
+            "evidence_sha256": "7d7b6dcbba2dcbee4c6de39a505effe0edb1dc981fd4a1a5a6e6947b9476bcfc"
+          }
+        ]
+      },
       "evidence": [
         {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-root-cause.json",
@@ -3324,9 +3484,9 @@
         "source_fix": "SCENECAPTURE notification acceptance preserving common command capture/submission",
         "target_builds_passed": true,
         "windows_cpu_passed": true,
-        "hardware_fix_validated": false,
+        "hardware_fix_validated": true,
         "cpu_boot": 145281,
-        "status": "ARM64 ordinary37-image suite including normal exits passed; remaining process ABI entries and full Q35 still pending",
+        "status": "Four ordinary process entries passed; original scope closed, full Q35 pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/scene-capture-local.json",
           "sha256": "d6a60c0339370ba27e1bce6e30ad84f71f7ac3ae9cb70c82a433088b38513fad"
@@ -3337,12 +3497,16 @@
         "arm64_public_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
           "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+        },
+        "ordinary_four_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-four-146204.json",
+          "sha256": "b90654ef73503491fd71ded13493cab531e86952381edaa353cc346cd2434df9"
         }
       }
     },
     {
       "id": "Q35-SYSTEM-D3D9-SURFACE-LOCK-145468",
-      "status": "open",
+      "status": "closed",
       "kind": "ordinary-runtime-required-notification-rejection",
       "affected_scopes": [
         "native-d3d9",
@@ -3353,7 +3517,85 @@
       "cause": "Standalone color/depth surface Lock flags omit NotifyOnly and Unlock rejects any flags. Buffers and textures already support eligible NotifyOnly. Public preallocated SYSTEMMEM locking requires this notification. Actual DDI flags were not captured; link to this failed call is based on the documented preallocated SYSTEMMEM path.",
       "daily_workaround": "Stop remaining candidate suites and restore exact owner-selected5d45.",
       "close_when": "Support eligible NotifyOnly Lock/Unlock and pass actual public readback pixels, presentation and normal release across applicable ABI entries with loaded identities.",
-      "resolution": null,
+      "resolution": {
+        "commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+        "scope": "Original ordinary creation/scene/readback failure repaired; all four applicable process entries passed. Full Q35 remains unaccepted.",
+        "boot": 146204,
+        "images": 148,
+        "recovery_boot": 146382,
+        "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-four-146204.json",
+        "evidence_sha256": "b90654ef73503491fd71ded13493cab531e86952381edaa353cc346cd2434df9",
+        "root_cause": "Eligible preallocated SYSTEMMEM surfaces did not accept NotifyOnly Lock/Unlock. The isolated notification patch and CPU contracts enabled the same original public readback scenario, followed by four ABI entry passes. Exact original DDI flags were not captured; the connection is supported by the documented runtime contract and the controlled source change, not a claim of a traced flag value.",
+        "root_cause_confirmed": true,
+        "components": {
+          "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+          "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+          "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "tg_d3d_x64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+          "TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "tg_d3d_arm64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "private-x86/TegraGpuD3DVk.dll": "34653f9bc1be40b8e21adc619ce53083b4f6c33e3bd8a68a7db352dad315e821",
+          "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+        },
+        "causal_evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/surface-notify-diagnosis.json",
+        "causal_evidence_sha256": "a5f419df4e3775ca29afe8cfa5504485dad3e4732df664fa29ed34e99f253d3c",
+        "original_scenario_runs": [
+          {
+            "name": "ordinary original scenario on arm64",
+            "client_abi": "arm64",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-arm64-146204.json",
+            "evidence_sha256": "6a12238814c57a8554f8e09e7be62927629d99b93aef86a77c9f89a270df0f6b"
+          },
+          {
+            "name": "ordinary original scenario on x64",
+            "client_abi": "x64",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-x64-146204.json",
+            "evidence_sha256": "21f44f8374ad412f0494c6e00d63f22072777bf991e7e51966ee9a589e6e253f"
+          },
+          {
+            "name": "ordinary original scenario on arm64ec",
+            "client_abi": "arm64ec",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-arm64ec-146204.json",
+            "evidence_sha256": "8a85ed5941710572e21f0e6a3661c9bbc1252ecb665c318fc3ecf8c583c62d77"
+          },
+          {
+            "name": "ordinary original scenario on x86",
+            "client_abi": "x86",
+            "passed": true,
+            "before_boot": 146204,
+            "after_boot": 146204,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-ordinary-x86-146204.json",
+            "evidence_sha256": "7d7b6dcbba2dcbee4c6de39a505effe0edb1dc981fd4a1a5a6e6947b9476bcfc"
+          }
+        ]
+      },
       "evidence": [
         {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/surface-notify-diagnosis.json",
@@ -3364,9 +3606,9 @@
       "latest_follow_up": {
         "target_builds_passed": true,
         "windows_cpu_passed": true,
-        "hardware_fix_validated": false,
+        "hardware_fix_validated": true,
         "cpu_boot": 145650,
-        "status": "ARM64 ordinary37-image suite including normal exits passed; remaining process ABI entries and full Q35 still pending",
+        "status": "Four ordinary process entries passed; original scope closed, full Q35 pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/surface-notify-local.json",
           "sha256": "32f95236ccbe99d37f64462b12beeddd9c86d1a37e879af975358aaa23f6ad5c"
@@ -3375,12 +3617,16 @@
         "arm64_public_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-arm64-145836.json",
           "sha256": "614db70e6405911b1c270a88d3fa1681943305225e0336fa5e41715084c3eaaf"
+        },
+        "ordinary_four_qualification": {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/ordinary-four-146204.json",
+          "sha256": "b90654ef73503491fd71ded13493cab531e86952381edaa353cc346cd2434df9"
         }
       }
     },
     {
       "id": "Q35-D24-MSAA-FORMAT-QUERY-145836",
-      "status": "open",
+      "status": "closed",
       "kind": "native-depth-multisample-capability-query",
       "affected_scopes": [
         "native-d3d9",
@@ -3391,7 +3637,73 @@
       "cause": "target_sample_counts unconditionally uses FormatInfo.vk. D24_UNORM_S8_UINT stores vk=UNDEFINED and depth=D24_UNORM_S8_UINT, so the adapter quality query and legacy multisample creation query the wrong Vulkan format. D16 has identical vk/depth fields and therefore passes. Common resource_vk_format already selects the depth field for real image creation.",
       "daily_workaround": "Stop remaining frozen candidate suites, retain passed ARM64 public subset and restore exact5d45 daily profile.",
       "close_when": "Query actual depth storage formats and pass affected D24 MSAA/stencil allocation/resolve/pixels and applicable process ABI entries with exact loaded identities.",
-      "resolution": null,
+      "resolution": {
+        "commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+        "cause": "Query used FormatInfo.vk rather than FormatInfo.depth for native packed depth.891 selects the actual depth image format; physical query failures and sample gates remain intact.",
+        "hardware_fix_validated": true,
+        "scope": "D24 MSAA/stencil allocation, resolve/readback and query cases passed in all four applicable process entries. Full Q35 still pending.",
+        "boot": 146569,
+        "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/private-four-146569.json",
+        "evidence_sha256": "416a8b2dcf3161603b431434bfbac10feffdd5da6ba5a8f073b80faf328d45f6",
+        "root_cause": "The physical multisample query used the undefined color vk field of packed depth formats instead of their depth storage field. Selecting FormatInfo.depth for depth bindings matches common image creation; physical failures and feature gates remain unchanged, and the original D24 sample/stencil/resolve cases pass.",
+        "root_cause_confirmed": true,
+        "components": {
+          "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+          "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+          "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "tg_d3d_x64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+          "TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "tg_d3d_arm64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+          "private-x86/TegraGpuD3DVk.dll": "34653f9bc1be40b8e21adc619ce53083b4f6c33e3bd8a68a7db352dad315e821",
+          "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+        },
+        "causal_evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/depth-sample-format-diagnosis.json",
+        "causal_evidence_sha256": "0c7c19df1d9c5e5cb10f07cf8239ad48b5ecdb775699ce9808c93e556ce9a86c",
+        "original_scenario_runs": [
+          {
+            "name": "private-d24 original scenario on x64",
+            "client_abi": "x64",
+            "passed": true,
+            "before_boot": 146569,
+            "after_boot": 146569,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-private-d24-x64-146569.json",
+            "evidence_sha256": "5d743a69e07ecc6c50f0a405c98074f95d28af0f943bedaf240762fd49d2ec31"
+          },
+          {
+            "name": "private-d24 original scenario on arm64ec",
+            "client_abi": "arm64ec",
+            "passed": true,
+            "before_boot": 146569,
+            "after_boot": 146569,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-private-d24-arm64ec-146569.json",
+            "evidence_sha256": "f3b007b41d5108643f681994d29292e3073621236c856270f2dac99d025db171"
+          },
+          {
+            "name": "private-d24 original scenario on x86",
+            "client_abi": "x86",
+            "passed": true,
+            "before_boot": 146569,
+            "after_boot": 146569,
+            "original_trigger": true,
+            "output_verified": true,
+            "normal_exit": true,
+            "desktop_available": true,
+            "evidence_file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/closure-private-d24-x86-146569.json",
+            "evidence_sha256": "bf2ebde29591eb110262ba16c02cc004b3e16d8eaa637d1f6a67061803b44712"
+          }
+        ],
+        "arm64_scope_note": "ARM64 original D24 images matched in the prior380-image subset; that process exited on the later false smooth-line assertion. The3 original-scenario normal-exit receipts above are the complete x64/ARM64EC/x86 runs; ARM64 union coverage is preserved separately, not fabricated as a normal-exit D24 run."
+      },
       "evidence": [
         {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/depth-sample-format-diagnosis.json",
@@ -3402,14 +3714,37 @@
       "latest_follow_up": {
         "target_builds_passed": true,
         "windows_cpu_passed": true,
-        "hardware_fix_validated": false,
+        "hardware_fix_validated": true,
         "cpu_boot": 146018,
-        "status": "local-qualified; affected D24 hardware scope pending",
+        "status": "D24 cases passed on ARM64 and full x64/ARM64EC/x86 combined suites; original fault scope closed, full Q35 pending",
         "local_qualification": {
           "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/depth-sample-format-local.json",
           "sha256": "8366199e17c3250e0bcd01a0c04e5398fa4b4fa55101d12426d5b046d8fbba38"
-        }
+        },
+        "hardware_qualification": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/private-four-146569.json"
       }
+    },
+    {
+      "id": "Q35-NATIVE-FTE-REPLAY-TIMEOUT-146569",
+      "status": "open",
+      "kind": "uncompleted-native-game-replay",
+      "affected_scopes": [
+        "native-d3d9",
+        "native-game",
+        "q35"
+      ],
+      "trigger": "Pinned x64 FTEQW/LibreQuake correct512-message fixture, full official assets and -noupdates. Native systemD3D9/fullARM64X/ARM64EC NVK loaded; scene visibly drawn, timedemo did not finish within155s. Harness ended its process.",
+      "cause": "Unresolved. Earlier missingpak1/configuration was a verified fixture defect but the corrected-data retry still did not complete. No GPU reset or driver crash is inferred. Need saved trace/FTE timing analysis before another run.",
+      "daily_workaround": "Keep Q35 unpromoted; stop remaining game cases and restore exact latest5d45 baseline.",
+      "close_when": "Establish and correct the actual cause, then complete the fixed native D3D9 scene with actual module identities, engine frame accounting, expected visual/input/window behavior and normal exit on applicable game ABIs.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-runtime-hal-20261202/native-game-timeout-146569.json",
+          "sha256": "d1bcfc24e1dc59b9cb633b11fea7b2a2051c5547f0e67fcf0f7c138fb01edada"
+        }
+      ],
+      "continuity": "Both game runs remained146569/Code0 with same DWM/explorer and no System/Application fault events. Own processes/tasks/traces terminal, original archives hash-verified. Controlled close146660 verified;5d45 restore in progress. Four ordinary/private process-entry subsets remain recorded separately."
     }
   ],
   "independent_qualifications": [

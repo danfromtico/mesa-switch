@@ -1,0 +1,493 @@
+{
+  "abi": "x86",
+  "passed": true,
+  "utc_start": "2026-12-02T22:02:48.1846817Z",
+  "scope": "Interactive ordinary system D3D9/9Ex, native UMD and real shared-resource/Reset/Present scenes",
+  "before": {
+    "boot": 146204,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+    "slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+    ],
+    "wow_present": true,
+    "wow_slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+    "permanent": false,
+    "one_time": true,
+    "token": 0,
+    "latest_system": 146272,
+    "dwm": [
+      1460
+    ],
+    "explorer": [
+      5708
+    ]
+  },
+  "session_id": 1,
+  "pid": 5284,
+  "timed_out": false,
+  "exit_code": 0,
+  "native_device_creations": 3,
+  "native_trace_ok": true,
+  "pixel_images": 37,
+  "pixel_ok": true,
+  "normal_close": true,
+  "client_pass": true,
+  "actual_modules": {
+    "C:\\Windows\\SyChpe32\\d3d9.dll": "0dc6b0fe142ef60ad01a655c08b34f076a5c16f7776c68141683626f649550db",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll": "34653f9bc1be40b8e21adc619ce53083b4f6c33e3bd8a68a7db352dad315e821",
+    "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+  },
+  "module_identity": true,
+  "after": {
+    "boot": 146204,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+    "slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+    ],
+    "wow_present": true,
+    "wow_slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+    "permanent": false,
+    "one_time": true,
+    "token": 0,
+    "latest_system": 146272,
+    "dwm": [
+      1460
+    ],
+    "explorer": [
+      5708
+    ]
+  },
+  "events": [],
+  "utc_end": "2026-12-02T22:03:20.9635134Z",
+  "files": [
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-clip-disabled.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-clip-disabled.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "f393d0ce81584aaef649e656d55259e8c9dbed4e2a1044b427695102c8936758",
+      "name": "classic-clip-half.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "f393d0ce81584aaef649e656d55259e8c9dbed4e2a1044b427695102c8936758",
+      "name": "classic-clip-half.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "590d140f13d7c4fac61d0745e2ece4e5afc4ce50af80f4a8470f5fcf00495101",
+      "name": "classic-fixed-red.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "590d140f13d7c4fac61d0745e2ece4e5afc4ce50af80f4a8470f5fcf00495101",
+      "name": "classic-fixed-red.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "classic-lighting-green.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "classic-lighting-green.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "classic-reset-fixed.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "classic-reset-fixed.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-shader-blue.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-shader-blue.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-stateblock-blue.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-stateblock-blue.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "classic-texgen-matrix.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "classic-texgen-matrix.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-texgen-passthrough.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "classic-texgen-passthrough.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "fae8bbb65064e16084f7e166c18ea54e6f27a1531ad38e474664e3e3dabf7cb4",
+      "name": "classic-world-shift.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "fae8bbb65064e16084f7e166c18ea54e6f27a1531ad38e474664e3e3dabf7cb4",
+      "name": "classic-world-shift.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-clip-disabled.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-clip-disabled.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "f393d0ce81584aaef649e656d55259e8c9dbed4e2a1044b427695102c8936758",
+      "name": "ex-clip-half.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "f393d0ce81584aaef649e656d55259e8c9dbed4e2a1044b427695102c8936758",
+      "name": "ex-clip-half.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "590d140f13d7c4fac61d0745e2ece4e5afc4ce50af80f4a8470f5fcf00495101",
+      "name": "ex-fixed-red.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "590d140f13d7c4fac61d0745e2ece4e5afc4ce50af80f4a8470f5fcf00495101",
+      "name": "ex-fixed-red.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "ex-lighting-green.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "ex-lighting-green.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-shader-blue.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-shader-blue.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-113-green.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-113-green.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-113-producer-released.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-113-producer-released.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-113-red.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-113-red.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-21-green.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-21-green.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-21-producer-released.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-21-producer-released.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-21-red.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-21-red.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-22-green.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-22-green.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-22-producer-released.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-22-producer-released.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-22-red.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-22-red.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-31-green.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-31-green.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-31-producer-released.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-31-producer-released.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-31-red.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-31-red.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-32-green.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-32-green.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-32-producer-released.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-shared-format-32-producer-released.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-32-red.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "8213ad1b110fa2340bbb199186df97ba66c90ad4bf3f172593563f7e9bb2e1be",
+      "name": "ex-shared-format-32-red.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "392a7d0251b57715cc98e9a5587ab92097e929506bee283aef27db339aa3e29e",
+      "name": "ex-stateblock-after-reset.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "392a7d0251b57715cc98e9a5587ab92097e929506bee283aef27db339aa3e29e",
+      "name": "ex-stateblock-after-reset.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-stateblock-blue.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-stateblock-blue.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "ex-texgen-matrix.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "ex-texgen-matrix.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-texgen-passthrough.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf",
+      "name": "ex-texgen-passthrough.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-texture-after-reset.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "6c579481fb5b16459b2ef6127e770025abf9151c17d84db42a7fd23152520f78",
+      "name": "ex-texture-after-reset.expected.bgra",
+      "bytes": 6144
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "ex-texture-before-reset.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "56419a079049271b37eea3515c12bbafb46578e6ac4db012c61395ef8b2e5a68",
+      "name": "ex-texture-before-reset.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "fae8bbb65064e16084f7e166c18ea54e6f27a1531ad38e474664e3e3dabf7cb4",
+      "name": "ex-world-shift.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "fae8bbb65064e16084f7e166c18ea54e6f27a1531ad38e474664e3e3dabf7cb4",
+      "name": "ex-world-shift.expected.bgra",
+      "bytes": 4096
+    },
+    {
+      "sha256": "e4a247314e31e85926c8c81cabd2ad6352e59829b93250846a55702eac2c469c",
+      "name": "journal.tsv",
+      "bytes": 10826
+    },
+    {
+      "sha256": "7d3775f58fc6a6219c5ee9a0ca961b9f8c53fe99355434e4163d80b15a7e6ff6",
+      "name": "native-stats.txt",
+      "bytes": 115
+    },
+    {
+      "sha256": "0e96dfc82c590a67c61801da4118ac08df9ffab163516a8e4e9804d2f5e74a16",
+      "name": "native.etl",
+      "bytes": 3866624
+    },
+    {
+      "sha256": "3982a6e91602915a98ba6843614fef42960586d923e85bfa31389d99698a18a9",
+      "name": "native.jsonl",
+      "bytes": 1592656
+    },
+    {
+      "sha256": "9ebb1cac9429e9f1ba9463e7455d41c67701e9ae93a4c96a23770a53b20ab43a",
+      "name": "stderr.txt",
+      "bytes": 750
+    },
+    {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "stdout.txt",
+      "bytes": 0
+    },
+    {
+      "sha256": "37f2d67934e36998d5996db6a3613c335c0ef2718fb87ecf3a9640d1baf45538",
+      "name": "trace-start.txt",
+      "bytes": 367
+    },
+    {
+      "sha256": "534a493f4f1515a981538b986c2a620d4d16b8a0c7e238204859e5331fa70936",
+      "name": "trace-stop.txt",
+      "bytes": 47349
+    }
+  ],
+  "original_receipt": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x86/result.json",
+    "sha256": "654182bcc2d050fbe40f77c02ea2d099073b7f5e0ede9ef538aaecb41f7f7fbe"
+  },
+  "closure_scope": "Ordinary creation/scene/readback/present/normal release"
+}
