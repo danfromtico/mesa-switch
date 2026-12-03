@@ -148,6 +148,8 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
        args->Format == D3DDDIFMT_INDEX16 || args->Format == D3DDDIFMT_INDEX32)
       return create_buffer(dev, args, displayable);
    const auto &first = args->pSurfList[0];
+   trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(7) << 32) | args->Rotation,
+         (uint64_t(first.Width) << 32) | first.Height);
    const UINT limit = dev->slot.state->caps->maxImageDimension2D;
    if (!first.Width || !first.Height || first.Width > limit || first.Height > limit ||
        first.Width > UINT_MAX / 4 || first.Width > INT_MAX || first.Height > INT_MAX)
@@ -256,9 +258,6 @@ HRESULT APIENTRY create_resource2(HANDLE h, D3DDDIARG_CREATERESOURCE2 *args)
    const uint64_t identity = (UINT64_C(6) << 32) | args->Flags.Value;
    const uint64_t shape = (uint64_t(args->SurfCount) << 32) | UINT(args->Format);
    trace(TGD3D_TRACE_LEGACY9, E_PENDING, identity, shape);
-   trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(7) << 32) | args->Rotation,
-         args->pSurfList && args->SurfCount ?
-            (uint64_t(args->pSurfList[0].Width) << 32) | args->pSurfList[0].Height : 0);
    trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(8) << 32) | args->Flags2.Value,
          (uint64_t(args->MipLevels) << 32) | UINT(args->Pool));
    trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(10) << 32) | UINT(args->MultisampleType),

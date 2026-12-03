@@ -1,0 +1,43 @@
+{
+  "utc": "2026-12-03T02:01:29.721128+00:00",
+  "status": "complete local cross-build/PE/hash validation passed; Windows and GPU checks pending",
+  "parent_commit": "738a99c90b1f03bb4bda2f3a583063eaf720151f",
+  "diagnostic_base_commit": "89844ec1f6ea512547ba0aaf7bddfbbdec6fafe7",
+  "source_content": "f4ae402634e5fbde7b79cbcf9312e3fc34ac95e25f56c2046108628e94af6a98",
+  "combined_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-primary-v1/fullscreen-diagnostics-v2.patch",
+    "sha256": "362df482dd1bb7bf67f3d308eeeb3122527ff8803ef6c481cf0c4e96230d1e01"
+  },
+  "build": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/fullscreen-diagnostics-v2-qualified.json",
+    "sha256": "65838381d5480dc1d5af7b9aa622f5d79d5ff4c10d872094bdba7ba779aadd5c"
+  },
+  "supersedes_local_v1": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-primary-v1/fullscreen-diagnostics-v1-commit.json",
+    "sha256": "b117758ee61fc81b8eb117683975173fd60c23243809aeb93259975c67a1755a"
+  },
+  "source_files": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/src/nouveau/tgd3d/tgd3d_legacy9_device.cpp",
+      "sha256": "6270b46cf50be5c8ddb9664c991e4288d600e464e860795ab6fa08d95c799dcc"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-q35-native-dx9-20261201/src/nouveau/tgd3d/tgd3d_trace.h",
+      "sha256": "ccd7d9a5c2a8a513feb5cbf28be0fb514e5c81643fdc0ad16227a25f67c20163"
+    }
+  ],
+  "local_review_fix": "Move surface dimension reads from CreateResource2 entry to the existing create_surface read point after basic handle/list/count and dispatch validation. Rejected CaptureBuffer/Flags2 or null-handle requests must not gain an earlier array dereference from diagnostics.",
+  "scope": "Existing validation, callbacks, allocation and synchronization semantics retained. Metadata records rejected request flags/count and SetDisplayMode HRESULT; not a fullscreen functional fix.",
+  "complete_abis": [
+    "x86",
+    "arm64",
+    "arm64ec"
+  ],
+  "verified_exports": 24,
+  "verified_pe_images": 21,
+  "windows_cpu_passed": false,
+  "gpu_passed": false,
+  "device_access_authorized": false,
+  "promoted": false,
+  "pushed": false
+}

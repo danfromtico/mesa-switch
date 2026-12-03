@@ -50,7 +50,7 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_TIMING = 30,        /* tgd3d_trace_timing */
    TGD3D_TRACE_LEGACY9 = 31,       /* arg0 operation << 32 | selector, arg1 operation data.
                                     * 6 CreateResource2 flags, count << 32 | format; E_PENDING then result.
-                                    * 7 resource rotation, width << 32 | height (request).
+                                    * 7 surface rotation, width << 32 | height after basic argument checks.
                                     * 8 resource Flags2, mips << 32 | pool (request).
                                     * 9 SetDisplayMode subresource, opaque handle; E_PENDING then result.
                                     * 10 resource sample count, full 32-bit quality (request). */
