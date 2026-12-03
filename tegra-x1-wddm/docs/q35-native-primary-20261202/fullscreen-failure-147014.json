@@ -1,0 +1,33 @@
+{
+  "status": "unresolved fullscreen failure; no new baseline acceptance",
+  "source_commit": "f7a8f0715aa8a3507902003344a64c8a788a8191",
+  "boot": 147014,
+  "client_abi": "arm64",
+  "pid": 3284,
+  "result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/native-primary-trial-v1/runtime-v2-arm64/result.json",
+    "sha256": "b1a63ab391845aa766f3209a8e054d759a1f12cc5f90cdbe3934e4953b66493b"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/native-primary-trial-v1/runtime-v2-arm64/archive-verified.json",
+    "sha256": "9174326978d366ead6b906fddd5853002e58635e3a4b55b6280bb33f14a5c0a1"
+  },
+  "journal": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/native-primary-trial-v1/runtime-v2-arm64/journal.tsv",
+    "sha256": "d086f52e7b9255a51d542e5f3dda8dc7790bcd543aa2916c6d006a930f34afb5"
+  },
+  "native_trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/native-primary-trial-v1/runtime-v2-arm64/native.jsonl",
+    "sha256": "58650394681275a6b84f487cd28451410ec49c4105b310c74c8c2bddd7b07b9b"
+  },
+  "observations": [
+    "Actual creation flags0x42 and software-vp=0 prove hardware vertex processing for the ordinary ARM64 client. Ten windowed images/Present/reset scenes match.",
+    "Classic Reset to1280x720@60 XRGB, rotation2, two backbuffers returns8876086a before a full-screen image.",
+    "Trace includes VK_ERROR_DEVICE_LOST/UINT64_MAX completion query and DXGI_ERROR_DEVICE_REMOVED around failed reset/unwind. Cause and precise ordering relative to driver rejection are not yet established; do not dismiss as harmless teardown.",
+    "No System fault/restart event, same DWM1452/explorer5860 and boot147014/Code0 before/after. Public sequence stopped; other entries not launched."
+  ],
+  "known_source_gaps": [
+    "Multi-surface resource creation and MatchGdiPrimary remain unsupported. Trace does not capture the actual rejected CreateResource arguments, so neither is yet a confirmed causal diagnosis."
+  ],
+  "next": "Keep fault open. One explicitly scoped windowed FTE diagnostic on current once boot, preserving this failure; then controlled restoration. Implement and validate the actual fullscreen missing contract before qualification."
+}

@@ -3745,6 +3745,29 @@
         }
       ],
       "continuity": "Both game runs remained146569/Code0 with same DWM/explorer and no System/Application fault events. Own processes/tasks/traces terminal, original archives hash-verified. Controlled close146660 verified;5d45 restore in progress. Four ordinary/private process-entry subsets remain recorded separately."
+    },
+    {
+      "id": "Q35-NATIVE-FULLSCREEN-RESET-147014",
+      "status": "open",
+      "kind": "native-fullscreen-reset-failure",
+      "affected_scopes": [
+        "native-d3d9",
+        "presentation",
+        "device-lifetime",
+        "q35"
+      ],
+      "trigger": "ARM64 system D3D9 normal HWVP: windowed ten-image suite succeeds; Reset to1280x720@60 rotation2 and two backbuffers fails8876086a. Device-lost completion/cleanup trace also retained.",
+      "cause": "Unresolved; actual primary/swap-chain arguments and rejection point not captured. Do not infer a System GPU reset from per-device loss.",
+      "daily_workaround": "Keep Q35 candidate unpromoted; no repeat fullscreen attempt before diagnosis; restore exact5d45 after bounded windowed diagnostic.",
+      "close_when": "Identify and correct actual fullscreen contract, complete Classic/Ex fullscreen/backbuffer/windowed restoration with correct modules/pixels and normal exit on affected four process entries; explain or eliminate device-loss trace.",
+      "resolution": null,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-native-primary-20261202/fullscreen-failure-147014.json",
+          "sha256": "af852ae8205bea874e5c926af1d4269cea88c5ad8c3e4bd5a87bd3c48035552a"
+        }
+      ],
+      "continuity": "Same147014/Code0/DWM/explorer, no System events. One once-boot candidate; partial results do not qualify full Q35."
     }
   ],
   "independent_qualifications": [
