@@ -3757,8 +3757,8 @@
         "q35"
       ],
       "trigger": "ARM64 system D3D9 normal HWVP: windowed ten-image suite succeeds; Reset to1280x720@60 rotation2 and two backbuffers fails8876086a. Device-lost completion/cleanup trace also retained.",
-      "cause": "Zero-loss147903 trace locates the first rejection: CreateResource2 flags0x10881 (RT/NotLockable/Shared/Texture), Flags2.IsDisplayable, one X8R8G8B8 LOCALVIDMEM level. legacy9 create_texture rejects displayable before allocation; SetDisplayMode is not reached. Device-lost trace follows156.0707ms later; corrected-path elimination still requires hardware evidence.",
-      "daily_workaround": "Keep candidate unpromoted. Actual failure request has been captured; implement the displayable texture creation/Present contract before further hardware qualification. Restore the selected accepted baseline between failed candidate phases.",
+      "cause": "Original147903 displayable RT texture creation rejection has a functional fix08b021:148349 passed fullscreen Reset and1280x720 pixel readback. First fullscreen Present then AVs in system d3d9 DdBltLH+0x668 reading a null destination-surface pointer before the UMD Present callback. Zero ETW loss and no device-lost trace. The matching runtime uses raw type-13 DDCAPS_BLT when no 16-bit display format is reported. The UMD omitted its supported GPU blit. This makes the primary wrapper skip destination creation. The corrected report is locally tested. Four-entry fullscreen and native game acceptance remain open.",
+      "daily_workaround": "Keep08b021 as unpromoted candidate; preserve failed148349 dump/trace and inspect why fullscreen target surface is null. Exact5d45 restored at148532/Code0/permanent; no other clients launched.",
       "close_when": "Identify and correct actual fullscreen contract, complete Classic/Ex fullscreen/backbuffer/windowed restoration with correct modules/pixels and normal exit on affected four process entries; explain or eliminate device-loss trace.",
       "resolution": null,
       "evidence": [
@@ -3769,9 +3769,17 @@
         {
           "file": "tegra-x1-wddm/docs/q35-native-primary-20261202/displayable-texture-rejection-147903.json",
           "sha256": "6b9331e384e6076ef163ade8dc1a017398fad0cafb1be01ae3a7d43132404add"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/q35-native-primary-20261202/fullscreen-present-av-148349.json",
+          "sha256": "771dc9a0b59f28b0026da1f834cef02cc75270cdf64dd32d9800616ca0dd4a10"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/q35-native-primary-20261202/fullscreen-blt-caps-148349.txt",
+          "sha256": "5c5c741eeaf95f6ac89f4ae9d80c22355a44bcd4e5dac6613e88b265b93ee053"
         }
       ],
-      "continuity": "147903/Code0/DWM1404/explorer5776 remained unchanged; no System events, zero ETW loss. Original147014 evidence is retained. Diagnostic candidate closed at147993 and exact5d45 restored at148085; this is not fault closure."
+      "continuity": "148349/Code0/DWM1440/explorer5832 stayed unchanged; System events empty. Planned close148439 and restore148532 verified, no abnormal reboot. All earlier147014/147903 evidence remains."
     }
   ],
   "independent_qualifications": [

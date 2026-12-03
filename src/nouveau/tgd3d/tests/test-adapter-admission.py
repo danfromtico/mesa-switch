@@ -40,8 +40,12 @@ struct Adapter {
   void close(){++closed;}
  } vk;
  HANDLE hRTAdapter{},umdReference{};const D3DDDI_ADAPTERCALLBACKS *callbacks{};tg_gpu_adapter_info info{};uint64_t luid{};
+ bool desktopMpo3Ddi{};
  Adapter(){++live;}~Adapter(){--live;}
 };
+// Admission controls run as an ordinary client.
+static bool is_system_dwm(){return false;}
+static bool query_desktop_mpo3_ddi(uint64_t){assert(false);return false;}
 template<class... A> static void trace(A...){}
 static void trace_message(const char*){}
 static void CloseAdapter(){}

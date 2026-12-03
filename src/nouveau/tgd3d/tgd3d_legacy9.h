@@ -14,6 +14,8 @@
 #include <unordered_set>
 namespace tgd3d::legacy9 {
 
+HRESULT APIENTRY get_caps(HANDLE adapter, const D3DDDIARG_GETCAPS *query);
+
 constexpr UINT max_vertex_index = 0xfffff;
 constexpr UINT max_primitives = 0xfffff;
 constexpr UINT max_stream_stride = 0xffff;

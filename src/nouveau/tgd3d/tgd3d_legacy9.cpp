@@ -4,6 +4,7 @@
 #include "vulkan/util/vk_internal_exts.h"
 #include <cfloat>
 #include <cstring>
+#include <ddraw.h>
 
 using namespace tgd3d;
 
@@ -159,7 +160,9 @@ UINT display_formats(Adapter *adapter, FORMATOP *formats)
    return count;
 }
 
-HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
+} // namespace
+
+HRESULT APIENTRY tgd3d::legacy9::get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
 {
    if (!handle || !query) return E_INVALIDARG;
    auto adapter = static_cast<Adapter *>(handle);
@@ -238,6 +241,9 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
       const auto &physical = adapter->vk.caps;
       D3DCAPS9 caps{};
       caps.DeviceType = D3DDEVTYPE_HAL;
+      // The runtime uses the DX7 Draw Caps word to allocate the blit destination.
+      // pfnBlt supports same-format GPU copies. FillInCaps masks BLT for applications.
+      caps.Caps = DDCAPS_BLT;
       caps.NumberOfAdaptersInGroup = 1;
       caps.NumSimultaneousRTs = legacy9::max_render_targets;
       caps.DevCaps = D3DDEVCAPS_DRAWPRIMTLVERTEX | D3DDEVCAPS_TLVERTEXSYSTEMMEMORY |
@@ -350,6 +356,8 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
    return result;
 }
 
+namespace {
+
 HRESULT APIENTRY create_device(HANDLE adapter, D3DDDIARG_CREATEDEVICE *args)
 {
    if (!adapter || !args) return E_INVALIDARG;
@@ -378,7 +386,7 @@ extern "C" HRESULT APIENTRY OpenAdapter(D3DDDIARG_OPENADAPTER *args)
       report(Open, args->Interface, hr, args->Version);
       return hr;
    }
-   args->pAdapterFuncs->pfnGetCaps = get_caps;
+   args->pAdapterFuncs->pfnGetCaps = legacy9::get_caps;
    args->pAdapterFuncs->pfnCreateDevice = create_device;
    args->pAdapterFuncs->pfnCloseAdapter = close_adapter;
    args->hAdapter = adapter;

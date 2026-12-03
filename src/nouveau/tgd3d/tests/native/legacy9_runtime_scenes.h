@@ -3,6 +3,7 @@
  * Rendering uses only public IDirect3D9/9Ex methods, never private DDIs.
  */
 #pragma once
+#include <ddraw.h>
 #include <tlhelp32.h>
 #include <wincrypt.h>
 #include <minidumpapiset.h>
@@ -227,6 +228,7 @@ struct Scene {
       D3DCAPS9 caps{};check(device->GetDeviceCaps(&caps),"GetDeviceCaps");require(caps.VertexShaderVersion>=D3DVS_VERSION(3,0) && caps.PixelShaderVersion>=D3DPS_VERSION(3,0) &&
          (caps.DevCaps&D3DDEVCAPS_HWTRANSFORMANDLIGHT) && caps.MaxStreams>=16 && caps.MaxTextureBlendStages>=8 && caps.MaxUserClipPlanes>=6,"native SM3 hardware caps");
       require(row("caps\t%s\tvs=%08lx\tps=%08lx\tdev=%08lx\tstreams=%u\tstages=%lu\tclip=%lu",api,caps.VertexShaderVersion,caps.PixelShaderVersion,caps.DevCaps,caps.MaxStreams,caps.MaxTextureBlendStages,caps.MaxUserClipPlanes),"caps journal");
+      require(!(caps.Caps & DDCAPS_BLT), "device GetDeviceCaps filters the driver BLT bit");
       fixed();DWORD passes=0;check(device->ValidateDevice(&passes),"ValidateDevice fixed");require(passes==1,"one fixed-function hardware pass");
       require(row("validation\t%s\tfixed\tpasses=%lu",api,passes),"fixed validation journal");
       paint("fixed-red",[&]{fixed_triangle(0xffff0000);});read("fixed-red",0xffff0000);
@@ -352,6 +354,7 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
       auto p=scene.parameters();require(row("enter\t%s\tCreateDevice-HWVP",scene.api),"create journal");
       D3DCAPS9 caps{};
       check(isEx?extended->GetDeviceCaps(adapter,D3DDEVTYPE_HAL,&caps):classic->GetDeviceCaps(classicAdapter,D3DDEVTYPE_HAL,&caps),"factory hardware caps");
+      require(!(caps.Caps & DDCAPS_BLT), "factory GetDeviceCaps filters the driver BLT bit");
       // Match the pinned FTE renderer's capability-based HW/SW selection.
       const DWORD vertex=(caps.DevCaps&D3DDEVCAPS_HWTRANSFORMANDLIGHT) && (caps.DevCaps&D3DDEVCAPS_PUREDEVICE)?
          D3DCREATE_HARDWARE_VERTEXPROCESSING:D3DCREATE_SOFTWARE_VERTEXPROCESSING;

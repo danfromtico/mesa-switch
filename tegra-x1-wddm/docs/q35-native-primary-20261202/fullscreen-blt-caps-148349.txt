@@ -1,0 +1,83 @@
+Q35-NATIVE-FULLSCREEN-RESET-147014　boot 148349 的呈现故障与本地候选
+
+boot 148349 已成功 Reset。首次全屏 Present 失败。tgd3d 可以执行普通硬件表面复制，原类型 13 却返回 Caps=0。此版系统 D3D9 在没有 16 位显示格式时用该字的 BLT 位决定是否为呈现目的表面建立低层包装。这个报告缺口解释了存活的 CDriverSurface、空目的包装和到达 UMD 之前的读取异常。修复只报告已有的普通硬件 BLT。148349 的堆页、寄存器中未保留的早期返回值，以及候选在 Switch 上的结果，均与下述静态推导区分。
+
+证据身份
+
+系统 d3d9.dll 10.0.22621.2506　6f053b30076a7ed8525bd0d5af736bbfb107e0553a55d3930e1ef467a23f70b9
+系统 gdi32full.dll 10.0.22621.2861　9bd5156ea0b174fec37f1a1a97d8a84061976867578595a599486941551389f0
+148349/PID 1484/TID 5936 的异常转储　8eec9f7f3c192094a1bbbf9160236cefe29346c666b48b2c84a8e5245eacf42d
+同一进程的 native.jsonl 所在捕获　f678db3d2bd45be6a0863c144ac84f7a5c6b0f34a8ad0ba215d7a38e84c937a6
+PDB GUID cc1e3964-0ec5-8c92-3c1c-b86c6b3f20e6，age 1。以下地址均为 RVA。设 E 为 CEnum，A = E + 0x370 × adapterOrdinal，D 为 CBaseDevice，S 为交换链，P 为上层目的表面，L 为低层设备。A 的第一条实际适配器记录从 A+0x48 开始。系统文件保留在本地 system-ref-readonly。
+
+枚举、验证及原始字段
+
+1. 0x13564 位于 CEnum 构造函数 0x12e58 内，调用独立的 FetchDirectDrawData（原生 0x48458，EC 0x177418）。随后的格式扫描和对 A+0x334 的赋值属于 CEnum 构造函数。LH 查询绕过原生 GdiEntry2。QueryLHDDICaps 在原生 0x2eb70–0x2ebb4、EC 0x14e69c–0x14e6f0 以类型 13、大小 0x130、pData=x22 调用 UMD。运行时可按 L+0x19cc 清 bit 11，然后在 0x2ebfc–0x2ec08 / 0x14e738–0x14e744 置 bit 31。对 Q35，旧原始值 0 变成 0x80000000，候选 0x40 变成 0x80000040。公共结构、L+0xe0 的内部副本、A+0x198 和 GDI 结构各有其基址。0x2eff4 写的四个 0x40 在原始块 +0x14c、+0x150、+0x154、+0x158，用于不同内存池组合，未写入 +8。
+
+2. 0x11a88 是 IsD3DHALSupported，EC 为 0x12f5d8。它读取同一 _D3D9_DEVICEDATA，返回 BOOL。首先测试原始 Caps 的 NOHARDWARE 位、TextureCaps、TextureOpCaps、LH/回调、MaxPrimitiveCount。随后按 MaxVertexIndex、设备类型、DevCaps2、着色器版本分别检查纹理、状态、SM2/SM3 上限、混合、格式表多重采样掩码等条件。失败出口 0x11b6c / 0x12f6bc 返回 0，成功出口 0x11fa8 / 0x12faf8 返回 1。函数不写输入能力块，也不读取其普通 BLT 位。完整谓词指令在 runtime-instructions.txt。
+
+3. 原生两次调用 0x1362c、0x136e4，EC 为 0x131590、0x131658。第一次为真才扫描格式。类型 4 的 20 字节 FORMATOP 在 0x2ee4c–0x2ee8c 扩成步长 0x78 的记录，Format 和 Operations 分别放入 +0x58 和 +0x60。扫描条件是 Operations bit 10 且格式为 23 或 24。匹配时 0x136ac 注册，0x136b0 跳到 0x13834。EC 0x131618、0x13161c。该分支保留先前清零的 A+0x334。Q35 只对 22 设置 DISPLAYMODE。另一启动 144006 的 37 项原始格式表也记录了 22=0x80cc1f、23/24=0x80401f。它提供交叉核对，148349 本身只记录类型、长度及 HRESULT。
+
+4. 未找到时，D3D8GetMode（0x39658 / 0x172358）读取当前显示模式到调用者栈。0x136c4–0x136e0 在模式成功且格式等于 24 时写 A+0x188=24，否则写 23。这里写的是枚举备用格式，未修改 x20 指向的 HAL 能力或 UMD 格式列表。两次验证的输入相同。第二次为真时，0x136f8 / 0x13166c 调共用 RegisterD3DCaps。0x12fb74–0x12fb80 从原始块拷 0x1a0 到 A+0x190，范围止于 A+0x330。第二次为假也会拷贝前缀，但 0x1373c / 0x1316b0 清掉 A+0x1ac 的 DevCaps，另造备用格式表。两分支最后都到位运算。
+
+   对 148349，两次 BOOL 均可反推为 1。该次经典工厂在 journal.tsv 报 HAL DevCaps=0x0019a6c0 并选用 HWVP。GetAdapterCaps 在 0x1225c–0x1226c 对 HAL 取 A+0x190。FillInCaps 对 HAL 的 DevCaps 只会在该输入上补 0x80000、再施加清位掩码。清为零的退化分支无法产生上述实测值，且它的备用表没有该次使用的 3D 加速格式。两次调用之间未修改验证输入。这里的 1/1 是有实测约束的推导，转储没有采到两次 w0。
+
+A+0x334 的初始化、读者及写者
+
+初值为 0。原生 0x12f28–0x12f34、EC 0x130e6c–0x130e78 对 E+0x48 起的 0x2940 字节（12 × 0x370）清零。枚举前期若整理设备列表，原生 0x1311c / EC 0x131060 按行 memmove，0x13134 / 0x131078 清最后一行。这些都早于 HAL 能力赋值。已注册能力块的 memcpy 不覆盖 +0x334。
+
+操作                 原生 RVA       ARM64EC RVA     用途
+写                   0x1382c        0x13179c       A+0x198 的 bit25 || !bit6，原生取数 0x13814，EC 0x131784
+读                   0x18258        0x136458       GetDeviceCaps 找不到 3D 加速格式后的远程设备 HAL 分支
+读                   0x3f7b8        0x162fac       CreateFullscreen 联合 S+0x214 决定拒绝，已载寄存器也控制后续创建等分支
+读                   0x694f8        0x18c11c       CDriverSurface 创建/跳过低层表面
+读                   0x6ab48        0x19cdf4       CCursor::CursorInit 选择光标处理分支
+
+完整镜像反汇编有 31 个 #0x334 立即数命中。除上表 10 条，0x2893c / 0x147cec 清 DXVAGetCompressedBufferInfoLH 的输出成员，余下为栈地址或整数常量。检查了整行清零/移动、跨该字的宽访问和以 A+0x48 为基址的 +0x2ec 等候选。CreateWindowed/CreateFullscreen 的若干 +0x2ec 实际取步长 0x520 的显示模式数据。逐条分类见 runtime-instructions.txt。该清单覆盖已还原的数据流与显式访问。任意运行时指针别名无法仅靠立即数搜索穷尽。
+
+原始 Caps 的其他消费者与公共边界
+
+• bit 6（0x40，DDCAPS_BLT）。带类型符号的 CanHardwareBlt(_D3D9_DRIVERCAPS*, …) 在 0x59274–0x59278 / 0x156fcc–0x156fd0 对指定池组合读取同一个 Caps 主字，决定普通硬件 BLT。CBaseTexture::CanTexBlt 在 0x7cfb4 / 0x1a3a9c 使用 D+0x1b8 的副本。这里还有其他池、版本和回退条件。它们为 0x13824 对 bit 6 取反的语义提供独立佐证。
+• bit 8（BLTFOURCC）。InternalCheckDeviceFormatConversion 在 0x17d28 / 0x135f20 读取，DriverSupportsVideo 在 0x5f334 / 0x15d58c 读取。bit 11 为 OVERLAY。QueryLHDDICaps 可清它，ValidateOverlayParameters、CheckDeviceOverlayType 分别在 0x16270 / 0x134410 和 0x4b7ac / 0x182d28 检查。bit 17 为 READ_SCANLINE，交换链 GetRasterStatus 在 0x4173c / 0x1650bc 使用。
+• bit 25 为 NOHARDWARE。除上述谓词及枚举，CBaseDevice::Init 在 0x5c148 / 0x15a0f4 读取各设备数据。FetchDirectDrawData 的错误路径 0x4883c 和 0x49710 可以把原始字设为 0x02000000。bit 31 对应 DDCAPS_CANBLTSYSMEM，在 LH 查询由系统置位。0x48be0、0x48c14（符号测试）、0x59204 及 EC 对应代码用于内存复制能力。D3D8ReenableDirectDrawObject 的 0x3c020–0x3c02c 还在另一分支检查 L+0xe0 中除 bit 25 以外的所有位。
+• 原生工厂/设备在 0x1828c / 0x5cf34 调 FillInCaps，EC 在 0x13648c / 0x15af94 调用。E+0x55a0 为零时选 0x02020000，非零时选小端常量 0x02020800（原生 0x18140，EC 0x136348）。0x18068–0x18074 / 0x136270–0x13627c 将与运算结果写回公共 Caps。两掩码均可保留 bit 25、17，后一种还保留 bit 11。都滤掉 6、8、31。Q35 候选的公共 Caps 预期仍是 0。不能从公共 0 逆推出原始 0 或私有 A+0x334 的值。
+
+交换链与转储的交点
+
+148349 的三笔 displayable RT 纹理创建成功，Reset 和首张 1280×720 红图成功，3686400 字节零差异。原始 DISCARD 在最大化窗口全屏策略中被升级为内部 FLIPEX=5，调用者保存的 x26=5。原生 0x4202c 写效果、0x424e8 调 CreateWindowed。EC 0x1659cc、0x165e94。本例原生链的首交换链选择 0x20（比较对象为效果 0x40000000，实际为 5）。0x3dda8 / 0x161520 把它传入 w6，已有句柄为空。普通目的包装写 S+0x58，混合设备分支可写 S+0x9c8，后者沿用相同 flags。故障堆没有 S+0x5cb 的原始选择字节。
+
+CSurface 由原生 0x68698 或 EC 基类 0x16bf10 清 P+0x20/+0x28。原生 0x694e4–0x69500 / EC 0x18c108–0x18c124 检查已有句柄和 A+0x334。对原配置，该字为 1，flags bit 5 置位，构造函数返回包装并跳过 0x695d4 / 0x18c208 的创建回调。正常返回通道才可把回调的包装写回 P+0x20（0x696f4 / 0x18c330）。原生 P+0x38 的虚表为 0x260228，EC 为 0x2661b0。两张表的 +0x90 槽分别是 0x2602b8、0x266240，完整 PE 的两个 QWORD 均为 0x18018cd00，无重叠的 ARM64X 动态修正。共用 CSurface::KernelHandle 两条指令从 this-0x18 取数并返回，this=P+0x38，故结果严格为 *(P+0x20)。原生 0x3eaec 调用、0x3eafc 写 S+0x248。EC 在 0x162284–0x1622b8 完成同样操作。
+
+共用 UseProxyFlip 在 0x16b8f8–0x16b950。仅当效果为 5 才继续计算，其余返回零。随后，由多采样类型（S+0x1c8）、呈现 Flags 的 bit 0（+0x1ec）、格式（+0x1c0，允许 21、22、31、113）及 +0x5c9 的字节决定。六个原生直接调用点为 0x3e1c8、0x3e290、0x3e420、0x3e618、0x3e9fc、0x43bf4，六个 EC 调用点为 0x161944、0x161a08、0x161bb0、0x161db4、0x1621b4、0x167810。函数自身未读取 A+0x334 或原始 Caps。现场没有记录其独立 BOOL。
+
+在 148349，原生 PresentMain 经 D+0x3c0 派发（0x43d3c）。S=0x159dfc81280，DdBltLH 接收 S+0x240。0x261fc 取到 S+0x260 的非空源，其 UMD handle 与成功渲染的首张纹理对应。0x26200 取到 S+0x248 的零。签名及合成 BLT 条件允许流程继续，0x26838 在组装 Present1 前读零地址，异常记录为读取 0。原定 0x268dc 才进入运行时 Present。EC 等价派发 0x16796c、目的载入 0x145320、读取 0x145970、Present 调用 0x145a14。EC 结论来自双视图静态核对。未出现过可据此宣称的 EC 崩溃。148349 原生 ETW 的 812 条进程事件、十次窗口 Present、零丢失及最后一次窗口 Present 后无全屏 DDI 与指令位置一致。历史 147014、147903、148349 的结果各自保留。
+
+候选令 A+0x334=0，恢复创建回调。DdCreateSurfaceLH / CreateSurfaceLH 还区分系统包装与 UMD 资源。对 flags=0x20 分支，0x252a0 调用的辅助函数能在 0x243c8/0x243dc 分配/登记低层包装。共享主表面查找受 0x2442c–0x24488 控制。无共享句柄时 0x24a28–0x24a3c 可保留包装并跳过 UMD 资源创建。有句柄时可走 OpenResourceLH。低层包装有效与其中的 hDstResource 非零是两个判据。候选是否完成两次全屏循环仍须由实机返回和图像判定。
+
+ARM64X 与 GDI
+
+LLVM 给出 d3d9 的 native 代码区 [0x2000,0x1199b4)，EC 区 [0x11a000,0x257878)，共用叶函数也可从 native 调用。gdi32full 的 native 区 [0x4000,0x912cc)，EC 区 [0x92000,0x129bcc)。GdiEntry1/2/3 原生导出依次为 0x95940、0xa5f70、0x95940。EC 物化导出依次为 0x1b00、0x1b70、0x1b80，x64 导出跳板和 CHPE redirection 都指向相同两个函数体，均返回 0。GDI 探针来自 boot 148532，该返回值不提供 148349 的类型 13 数据。
+
+规范、实现与边界
+
+WDK/SDK 10.0.26100.0 的 d3dumddi.h 定义类型 13、格式数/格式表（3/4）及类型 1/2 的独立 DDRAW_CAPS / DDRAW_MODE_SPECIFIC_CAPS。d3d9caps.h 第 132–135 行标明 Caps 源自 DX7 Draw。公共 Caps 命名标志为 OVERLAY 与 READ_SCANLINE。ddraw.h 第 3046 行定义 DDCAPS_BLT=0x40，表示硬件支持普通 blit。对异步队列、格式转换、拉伸等另有独立位。Q35 的 pfnBlt 接 copy_color，同格式等尺寸区域复制落入 pfnResourceCopyRegion 和 vkCmdCopyImage，已有 DDI 复制、上传、读回与像素证据。独立 CanHardwareBlt 检查给出了该 WDDM 原始位的精确消费者。
+https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dumddi/ne-d3dumddi-_d3dddicaps_type
+https://learn.microsoft.com/en-us/windows/win32/api/d3d9caps/ns-d3d9caps-d3dcaps9
+https://learn.microsoft.com/en-us/windows/win32/api/ddraw/ns-ddraw-ddcaps_dx7
+
+微软 D3D9On12 的类型 13 将 cD3D9Caps 原样复制，Caps 为 DDCAPS_BLTFOURCC | D3DCAPS_READ_SCANLINE（0x00020100）。同一文件的 GetD3D8Caps 才列 DDCAPS_BLT。这个先例证明原始 DDI 使用 DX7 Draw 位。本候选选择普通 BLT 的直接依据是 tgd3d 的能力和目标运行时的明确消费者。公开 WDK 没有要求所有类型 13 都设 bit 6。未取得能标明具体版本和类型 13 原始数据的 Intel、AMD 一手回执。各厂公共 CapsViewer 数值不能替代原始字。
+https://github.com/microsoft/D3D9On12/blob/main/src/9on12Adapter.cpp#L15-L25
+https://github.com/microsoft/D3D9On12/blob/main/include/9on12Caps.h#L6-L24
+https://github.com/microsoft/D3D9On12/blob/main/include/9on12Caps.h#L552-L569
+
+Q35 在类型 13 仅置 DDCAPS_BLT，不设 NOHARDWARE、BLTFOURCC、BLTSTRETCH、OVERLAY 或 READ_SCANLINE。格式 23/24 的纹理或离屏支持不构成 VidPN 扫描输出支持。panel_vidpn.c 的验证/枚举只接受 32 位 BGRX/BGRA。伪报 16 位 DISPLAYMODE 会使运行时绕开赋值并向应用承诺未实现的显示模式。类型 1/2 在 148349 均未查询，且使用不同位布局。windows/query.c 的 NoScreenToScreenBlt 描述 KMD 呈现复制限制，和 UMD 对普通资源执行 GPU 区域复制处在不同接口，故保留其现值。
+
+本地验证
+
+基于 08b021b5d575d385402758fee7c0cb6d42d96621。最终 source_content 为 30af3d56ecc8ebf315ff279182978e3d97c5bac0b3bcc279f7dd88083155c6bf。单元断言验证类型 13 有普通 BLT、无 NOHARDWARE/拉伸/FOURCC，且实际设备安装 pfnBlt。公共测试分别在工厂、设备断言 bit 6 被滤除。为使既有 adapter-admission 主机夹具适配当前生产入口，补齐普通客户端的 DWM 探测替身。28 项重新通过。
+
+本机执行了带真实 WDK 布局的类型 13 生产分支，以空的 ETW 实现和受控 Adapter 专门化后在 ARM64 Mac 运行。旧代码返回 0，候选返回 0x40，两侧都通过 HAL、尺寸、边界及非法请求检查。test-display-primary 149 项，device-routing 18 项，runtime-fallback 21 项，shader 109800 项和 188 个 spirv-val，blend 优化版和 ASan/UBSan 各 691417 项通过。三 ABI 全构建及四个公共运行时客户端构建成功。用当前对象重链接完整 ARM64X，以开发 CA 验证 ARM64X/x86 签名。最终构建对每一个早前签名的链接输入重新验证，75 项哈希及 x86 未签名输入全部相符。三套 Windows contracts.exe 已链接。四个公共客户端的真实系统调用和 Switch 硬件验收待执行。
+
+签名完整 ARM64X　03ca1fafaf0699bbea4e326937c534416650adda2ad6de0280b4f82517731abb
+签名私有 x86　d21352f442551248699ea7f3c414c9367a2acdc9c6fcba303b72306586905c5e
+本地 q35-148349-local/blt-candidate 提供 runtime-instructions.txt、driver-and-tests.patch、commands.txt、artifacts.tsv、signed/receipt.json 与 device-checklist.txt。全部 28 项 PE 的完整清单 SHA-256 为 a8f064d0a484e1676f0db056522730d9457154f3ef86f8e97a03bac7a7d00307。仓库要求的 Gemini Neon 复核未启动，沙箱禁止 Antigravity 语言服务绑定本地临时端口。故障保持 open，候选尚无 Switch 加载或验收记录。

@@ -4,6 +4,7 @@
  */
 #include "tgd3d.h"
 #include "tgd3d_legacy9.h"
+#include <ddraw.h>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -649,6 +650,11 @@ static void legacy9_initialization_contract()
    CHECK(legacy9_create_device(&adapter, &create) == S_OK);
    CHECK(create.hDevice && create.hDevice != H<HANDLE>(0x500));
    const auto &table = output.table;
+   D3DCAPS9 caps{};
+   D3DDDIARG_GETCAPS query{D3DDDICAPS_GETD3D9CAPS, nullptr, &caps, sizeof(caps)};
+   CHECK(legacy9::get_caps(&adapter, &query) == S_OK);
+   CHECK((caps.Caps & (DDCAPS_BLT | DDCAPS_NOHARDWARE | DDCAPS_BLTSTRETCH | DDCAPS_BLTFOURCC)) == DDCAPS_BLT);
+   CHECK(table.pfnBlt);
    CHECK(!table.pfnCreateResource && table.pfnCreateResource2);
    CHECK(!table.pfnPresent && table.pfnPresent1);
    CHECK(!table.pfnFlush && table.pfnFlush1);
