@@ -250,10 +250,27 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
 HRESULT APIENTRY create_resource2(HANDLE h, D3DDDIARG_CREATERESOURCE2 *args)
 {
    if (!args) return E_INVALIDARG;
+   // Record the actual runtime request even when validation rejects it before
+   // the common resource allocator. A failed fullscreen Reset otherwise loses
+   // the distinction between an unsupported chain/primary and runtime gating.
+   const uint64_t identity = (UINT64_C(6) << 32) | args->Flags.Value;
+   const uint64_t shape = (uint64_t(args->SurfCount) << 32) | UINT(args->Format);
+   trace(TGD3D_TRACE_LEGACY9, E_PENDING, identity, shape);
+   trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(7) << 32) | args->Rotation,
+         args->pSurfList && args->SurfCount ?
+            (uint64_t(args->pSurfList[0].Width) << 32) | args->pSurfList[0].Height : 0);
+   trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(8) << 32) | args->Flags2.Value,
+         (uint64_t(args->MipLevels) << 32) | UINT(args->Pool));
+   trace(TGD3D_TRACE_LEGACY9, E_PENDING, (UINT64_C(10) << 32) | UINT(args->MultisampleType),
+         args->MultisampleQuality);
+   const auto done = [&](HRESULT hr) {
+      trace(TGD3D_TRACE_LEGACY9, hr, identity, shape);
+      return hr;
+   };
    D3DDDI_RESOURCEFLAGS2 supported{};
    supported.IsDisplayable = 1;
-   if (args->Flags.CaptureBuffer) return E_INVALIDARG;
-   if (args->Flags2.Value & ~supported.Value) return D3DERR_NOTAVAILABLE;
+   if (args->Flags.CaptureBuffer) return done(E_INVALIDARG);
+   if (args->Flags2.Value & ~supported.Value) return done(D3DERR_NOTAVAILABLE);
    D3DDDIARG_CREATERESOURCE common{};
    common.Format=args->Format; common.Pool=args->Pool; common.MultisampleType=args->MultisampleType;
    common.MultisampleQuality=args->MultisampleQuality; common.pSurfList=args->pSurfList;
@@ -262,7 +279,7 @@ HRESULT APIENTRY create_resource2(HANDLE h, D3DDDIARG_CREATERESOURCE2 *args)
    common.hResource=args->hResource; common.Flags=args->Flags; common.Rotation=args->Rotation;
    HRESULT hr=create_surface(h,&common,args->Flags2.IsDisplayable);
    if (SUCCEEDED(hr)) args->hResource=common.hResource;
-   return hr;
+   return done(hr);
 }
 
 HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
@@ -852,25 +869,32 @@ HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
 
 HRESULT APIENTRY set_display_mode(HANDLE h, const D3DDDIARG_SETDISPLAYMODE *args)
 {
-   if (!h || !args || !args->hResource || args->SubResourceIndex) return E_INVALIDARG;
+   const uint64_t identity = (UINT64_C(9) << 32) | (args ? args->SubResourceIndex : UINT_MAX);
+   const uint64_t resource = args ? reinterpret_cast<uintptr_t>(args->hResource) : 0;
+   trace(TGD3D_TRACE_LEGACY9, E_PENDING, identity, resource);
+   const auto done = [&](HRESULT hr) {
+      trace(TGD3D_TRACE_LEGACY9, hr, identity, resource);
+      return hr;
+   };
+   if (!h || !args || !args->hResource || args->SubResourceIndex) return done(E_INVALIDARG);
    auto *dev = static_cast<LegacyDevice *>(h);
    Device *device = dev->slot.state;
    DeviceDdiScope scope(device);
    auto *surface = find_surface(dev, args->hResource);
-   if (!surface || surface->owner != dev) return E_INVALIDARG;
+   if (!surface || surface->owner != dev) return done(E_INVALIDARG);
    if (surface->system || surface->texture || surface->isBuffer() || surface->locked)
-      return D3DERR_INVALIDCALL;
+      return done(D3DERR_INVALIDCALL);
    RuntimeResource *owner = R(surface->resource())->storage.runtime;
-   if (!runtime_is_primary(owner)) return D3DERR_NOTAVAILABLE;
-   if (FAILED(device->lost)) return device->lost;
-   if (!runtime_allocation(owner)) return D3DDDIERR_DEVICEREMOVED;
+   if (!runtime_is_primary(owner)) return done(D3DERR_NOTAVAILABLE);
+   if (FAILED(device->lost)) return done(device->lost);
+   if (!runtime_allocation(owner)) return done(D3DDDIERR_DEVICEREMOVED);
    // Like DXGI SetDisplayMode, the synchronous callback is not queued behind
    // a runtime-context GPU wait. Complete real writes before selecting scanout.
    HRESULT hr = flush(device, false);
    if (SUCCEEDED(hr)) hr = wait_sequence(device, device->submitted, TGD3D_WAIT_MODE_CHANGE);
    if (SUCCEEDED(hr)) hr = runtime_set_display_mode(owner, device, 0);
    trace(TGD3D_TRACE_SET_DISPLAY_MODE, hr, runtime_allocation(owner), 0);
-   return hr;
+   return done(hr);
 }
 
 LegacyQuery *find_query(LegacyDevice *dev, HANDLE handle)
