@@ -226,7 +226,7 @@ struct Scene {
    void run(){
       D3DCAPS9 caps{};check(device->GetDeviceCaps(&caps),"GetDeviceCaps");require(caps.VertexShaderVersion>=D3DVS_VERSION(3,0) && caps.PixelShaderVersion>=D3DPS_VERSION(3,0) &&
          (caps.DevCaps&D3DDEVCAPS_HWTRANSFORMANDLIGHT) && caps.MaxStreams>=16 && caps.MaxTextureBlendStages>=8 && caps.MaxUserClipPlanes>=6,"native SM3 hardware caps");
-      require(row("caps\t%s\tvs=%08lx\tps=%08lx\tstreams=%u\tstages=%lu\tclip=%lu",api,caps.VertexShaderVersion,caps.PixelShaderVersion,caps.MaxStreams,caps.MaxTextureBlendStages,caps.MaxUserClipPlanes),"caps journal");
+      require(row("caps\t%s\tvs=%08lx\tps=%08lx\tdev=%08lx\tstreams=%u\tstages=%lu\tclip=%lu",api,caps.VertexShaderVersion,caps.PixelShaderVersion,caps.DevCaps,caps.MaxStreams,caps.MaxTextureBlendStages,caps.MaxUserClipPlanes),"caps journal");
       fixed();DWORD passes=0;check(device->ValidateDevice(&passes),"ValidateDevice fixed");require(passes==1,"one fixed-function hardware pass");
       require(row("validation\t%s\tfixed\tpasses=%lu",api,passes),"fixed validation journal");
       paint("fixed-red",[&]{fixed_triangle(0xffff0000);});read("fixed-red",0xffff0000);
@@ -314,14 +314,31 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
    UINT classicAdapter=UINT_MAX;matches=0;for(UINT i=0;i<classic->GetAdapterCount();++i){D3DADAPTER_IDENTIFIER9 id{};check(classic->GetAdapterIdentifier(i,0,&id),"classic adapter identity");if(id.VendorId==expected.VendorId && id.DeviceId==expected.DeviceId && !std::strcmp(id.DeviceName,expected.DeviceName)){classicAdapter=i;++matches;}}
    require(matches==1,"classic adapter matches native Ex LUID");
    loaded_modules("before-create",dll,umd,nvk);Window window;UINT total=0;
-   for(bool isEx:{false,true}){
-      window.size(32,32);Scene scene(window,directory,isEx);auto p=scene.parameters();require(row("enter\t%s\tCreateDevice-HWVP",scene.api),"create journal");
-      constexpr DWORD flags=D3DCREATE_HARDWARE_VERTEXPROCESSING|D3DCREATE_FPU_PRESERVE;
+   for(bool pure:{false,true})for(bool isEx:{false,true}){
+      window.size(32,32);Scene scene(window,directory,isEx);
+      if(pure)scene.api=isEx?"pure-ex":"pure-classic";
+      auto p=scene.parameters();require(row("enter\t%s\tCreateDevice-HWVP",scene.api),"create journal");
+      D3DCAPS9 caps{};
+      check(isEx?extended->GetDeviceCaps(adapter,D3DDEVTYPE_HAL,&caps):classic->GetDeviceCaps(classicAdapter,D3DDEVTYPE_HAL,&caps),"factory hardware caps");
+      // Match the pinned FTE renderer's capability-based HW/SW selection.
+      const DWORD vertex=(caps.DevCaps&D3DDEVCAPS_HWTRANSFORMANDLIGHT) && (caps.DevCaps&D3DDEVCAPS_PUREDEVICE)?
+         D3DCREATE_HARDWARE_VERTEXPROCESSING:D3DCREATE_SOFTWARE_VERTEXPROCESSING;
+      const DWORD flags=vertex|D3DCREATE_FPU_PRESERVE|(pure?D3DCREATE_PUREDEVICE:0);
+      require(row("creation-selection\t%s\tadapter-devcaps=%08lx\trequested=%08lx",scene.api,caps.DevCaps,flags),"creation selection journal");
+      require(vertex==D3DCREATE_HARDWARE_VERTEXPROCESSING,"FTE caps select hardware vertex processing");
       if(isEx){IDirect3DDevice9Ex *created=nullptr;check(extended->CreateDeviceEx(adapter,D3DDEVTYPE_HAL,window.hwnd,flags,&p,nullptr,&created),"CreateDeviceEx HWVP");scene.ex=created;scene.device.p=created;}
       else check(classic->CreateDevice(classicAdapter,D3DDEVTYPE_HAL,window.hwnd,flags,&p,scene.device.put()),"CreateDevice HWVP");
-      loaded_modules(scene.api,dll,umd,nvk);scene.run();if(isEx)total+=scene.shared_scenes(extended.p,adapter);
+      D3DDEVICE_CREATION_PARAMETERS created{};check(scene.device->GetCreationParameters(&created),"actual device creation parameters");
+      const BOOL software=scene.device->GetSoftwareVertexProcessing();
+      require(row("creation-actual\t%s\tflags=%08lx\tsoftware-vp=%u",scene.api,created.BehaviorFlags,unsigned(software)),"actual vertex processing journal");
+      require(created.DeviceType==D3DDEVTYPE_HAL && (created.BehaviorFlags&D3DCREATE_HARDWARE_VERTEXPROCESSING) &&
+         !(created.BehaviorFlags&(D3DCREATE_SOFTWARE_VERTEXPROCESSING|D3DCREATE_MIXED_VERTEXPROCESSING)) && !software,"actual hardware vertex processing");
+      // With its fixed-function converter enabled, the system runtime may
+      // service a PURE request as HAL. Verify drawing, state and Reset through
+      // that documented route; do not invent a Get* rejection requirement.
+      loaded_modules(scene.api,dll,umd,nvk);scene.run();if(isEx && !pure)total+=scene.shared_scenes(extended.p,adapter);
       loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
    }
-   require(total==37,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
+   require(total==59,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
 }
 } // namespace legacy9_runtime

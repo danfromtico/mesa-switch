@@ -330,7 +330,10 @@ HRESULT APIENTRY get_caps(HANDLE handle, const D3DDDIARG_GETCAPS *query)
          caps.GuardBandLeft = caps.GuardBandTop = -8192;
          caps.GuardBandRight = caps.GuardBandBottom = 8192;
          caps.MaxVertexW = 10000000000.f;
-         caps.DevCaps |= D3DDEVCAPS_HWTRANSFORMANDLIGHT;
+         // The native path now provides rasterization, T&L and shading in
+         // hardware. PUREDEVICE describes that capability; the WDDM runtime
+         // still owns fixed-function conversion and PURE creation semantics.
+         caps.DevCaps |= D3DDEVCAPS_HWTRANSFORMANDLIGHT | D3DDEVCAPS_PUREDEVICE;
          caps.VertexProcessingCaps = D3DVTXPCAPS_TEXGEN | D3DVTXPCAPS_MATERIALSOURCE7 |
             D3DVTXPCAPS_DIRECTIONALLIGHTS | D3DVTXPCAPS_POSITIONALLIGHTS | D3DVTXPCAPS_LOCALVIEWER |
             D3DVTXPCAPS_TEXGEN_SPHEREMAP;

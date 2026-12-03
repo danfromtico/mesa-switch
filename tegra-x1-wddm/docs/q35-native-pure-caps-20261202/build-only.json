@@ -1,0 +1,36 @@
+{
+  "status": "local candidate:3 full target builds and4 public client PEs passed; Windows CPU and hardware pending",
+  "source_content": "fdf6f529d1eaf080d78685beb7b6c6b43891cb29717373e8851f9ad3d0736b0d",
+  "source": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/native-pure-caps-v1-source.json",
+    "sha256": "339136426997c82445782a6b4bc0b07a764d541f5419c6c73871be62dda75d92"
+  },
+  "patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/native-pure-caps-v1.patch",
+    "sha256": "f5f19be58b7f88e0f348fab57f72bf1fe8dbc86f50052168b302235e21c749bf"
+  },
+  "targets": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/native-pure-caps-v1-qualified.json",
+    "sha256": "d462a7403bb545df1735afb0dcc441a7d23f37917b151309706eaca16035bc26"
+  },
+  "clients": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/pure-caps-public-clients-v1.json",
+    "sha256": "ee4f9f3a57feef678452fb73ca68385ff6fc52ea6c25b2d69ba50866218bfaba"
+  },
+  "evidence": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-game/slow-present-analysis-146569.json",
+    "sha256": "873ddb1e01ac556352e5dd8af0bb241835c79235feb812a35b1e5649b26f34b5"
+  },
+  "change": "Within the existing complete native shader gate, declare PUREDEVICE hardware raster/T&L/shading capability alongside HWTRANSFORMANDLIGHT. No shader, drawing, cache, NVK, KMD or model-path change.",
+  "public_validation": "Mirror pinned FTE factory-capability selection, journal requested/actual creation flags and GetSoftwareVertexProcessing; exercise normal and PURE-request Classic/Ex fixed, lighting, shader, state-block and Reset scenes plus original shared15.59 images and5 normal device closes per entry. The WDDM converter may service PURE as HAL, per Microsoft; no fabricated Get* rejection assertion.",
+  "review_kind": "Single-agent source/specification review authorized by user; no external agent",
+  "references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/d3d9caps/ns-d3d9caps-d3dcaps9",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/converting-the-direct3d-fixed-function-state",
+    "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/engine/d3d/vid_d3d.c#L554"
+  ],
+  "limits": "FTE actual VP selection and performance cause remain unverified. Existing source891 public/private receipts are preserved, not relabeled as this new DLL. Reuse unchanged shader compiler fixtures/private implementation coverage by explicit scope; verify new component identity and affected public/PURE/game behavior on device before promotion or push.",
+  "windows_cpu_passed": false,
+  "gpu_passed": false,
+  "published": false
+}
