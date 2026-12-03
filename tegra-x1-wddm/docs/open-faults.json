@@ -3833,6 +3833,77 @@
       ],
       "loaded_kmd_sha256": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
       "new_or_changed_dump_files": 0
+    },
+    {
+      "id": "Q35-5D45-UNEXPECTED-SHUTDOWN-153403",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "selected-5d45",
+        "desktop-stability"
+      ],
+      "trigger": "Previously verified daily boot 153403 ended before the live window. Boot 153477 recorded 6008/153486 and 41/153495.",
+      "cause": "Undetermined. Windows recorded zero bugcheck and parameters.",
+      "daily_workaround": "Preserve incident evidence and verify the selected eight-component profile on recovery.",
+      "close_when": "Account for the shutdown using evidence from that incident.",
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261203/q35-5d45-unexpected-shutdown-153403.json",
+          "sha256": "68734af23abd46d0e5d1358304e24a8132579b6cb13da0dea01f795fa56d61ed"
+        }
+      ]
+    },
+    {
+      "id": "Q35-5D45-PREFLIGHT-BUGCHECK-153477",
+      "status": "open",
+      "kind": "bugcheck",
+      "affected_scopes": [
+        "selected-5d45",
+        "desktop-stability"
+      ],
+      "trigger": "Owner reported a blue screen during the 153477 daily preflight before any driver change. Boot 153554 recorded 6008/153563 and 41/153572.",
+      "cause": "Unresolved. No stop code is established for this incident.",
+      "daily_workaround": "Verify the original selected profile after restart. The owner authorized resuming candidate testing from healthy boot 153554.",
+      "close_when": "Identify the cause of this preflight crash and validate the affected daily scenario.",
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261203/q35-5d45-preflight-bugcheck-153477.json",
+          "sha256": "7d1b7d494b4cbf90ff27eeb7dafb61074b298672148bc697b1623bb0bbaff88d"
+        }
+      ]
+    },
+    {
+      "id": "Q35-V3-PUBLIC-ARM64-DPC-WATCHDOG-153739",
+      "status": "open",
+      "kind": "bugcheck",
+      "affected_scopes": [
+        "native-d3d9",
+        "presentation",
+        "device-lifetime",
+        "q35",
+        "arm64"
+      ],
+      "trigger": "PID 7140 on the one-time e229f7f7 candidate completed a Classic lockable fullscreen Present. The last flushed journal entry entered Reset-return-windowed. After a frozen image the owner photographed DPC_WATCHDOG_VIOLATION at 0 percent.",
+      "cause": "Undetermined. The photo did not identify an offending module.",
+      "daily_workaround": "Return to the accepted 5d45 components with the repository restoration policy. Keep this candidate outside normal use.",
+      "close_when": "Identify the watchdog cause, then qualify the affected public ARM64 fullscreen return and remaining presentation gates on hardware.",
+      "boot": 153739,
+      "next_boot": 153816,
+      "candidate_commit": "e229f7f715b2d3cbfce62cad5c1544defac9d908",
+      "photo_sha256": "fe6598e46b9d5c86680ef567a4c5e081397f77ae83c0f2cd423ba674b15e225f",
+      "photo_stop_code": "0x133",
+      "photo_parameters": [
+        "0x0000000000000001",
+        "0x0000000000001E00",
+        "0xFFFFF801C4D19338",
+        "0x0000000000000000"
+      ],
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261203/q35-v3-public-arm64-dpc-watchdog-153739.json",
+          "sha256": "00e24b6ab9a035c00fccdb0d265016f8a2cf8a1e18a11e323b6e96a435d6ad00"
+        }
+      ]
     }
   ],
   "independent_qualifications": [

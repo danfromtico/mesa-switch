@@ -1,0 +1,23 @@
+{
+  "fault_id": "Q35-5D45-PREFLIGHT-BUGCHECK-153477",
+  "original_ledger_commit": "55f7ea750d847c00f8e48411d1a616c5e4763385",
+  "trigger": "Owner reported a blue screen during the 153477 daily preflight before any driver change. Boot 153554 recorded 6008/153563 and 41/153572.",
+  "finding": "Unresolved. No stop code is established for this incident.",
+  "original_evidence": [
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/preflight-fault-153477.json",
+      "bytes": 4347,
+      "sha256": "c556bc1de4fd55f48b986e8cc3db96ed1397931761d4ba3a3904872fde256f91"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/reconnected-231748.json",
+      "bytes": 4499,
+      "sha256": "5f0ba20c0943114692573f2add6dbd13c6ac6a775e81d0d5b96f4ec7cbab1df0"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/initial-inspect.json",
+      "bytes": 1871,
+      "sha256": "a35702370be38661190b3e9f25aae4b441edc231be911441abdc459e048753e9"
+    }
+  ]
+}

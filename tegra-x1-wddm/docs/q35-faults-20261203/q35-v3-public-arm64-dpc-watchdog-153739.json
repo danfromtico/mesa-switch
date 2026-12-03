@@ -1,0 +1,38 @@
+{
+  "fault_id": "Q35-V3-PUBLIC-ARM64-DPC-WATCHDOG-153739",
+  "original_ledger_commit": "55f7ea750d847c00f8e48411d1a616c5e4763385",
+  "trigger": "PID 7140 on the one-time e229f7f7 candidate completed a Classic lockable fullscreen Present. The last flushed journal entry entered Reset-return-windowed. After a frozen image the owner photographed DPC_WATCHDOG_VIOLATION at 0 percent.",
+  "finding": "Undetermined. The photo did not identify an offending module.",
+  "original_evidence": [
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/public-arm64-stuck-screen.jpg",
+      "bytes": 135637,
+      "sha256": "748bdeb548711934125c8940dcc929428428f17dde7e16a1284a12180a61cd78"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/bsod-dpc-watchdog-0x133.jpg",
+      "bytes": 143901,
+      "sha256": "fe6598e46b9d5c86680ef567a4c5e081397f77ae83c0f2cd423ba674b15e225f"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/first-hard-failure.json",
+      "bytes": 7710,
+      "sha256": "8c6fa14f208ccb9694cd4ef39a94dab5ef910e9382e397f919278929aa4b70db"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/arm64-partial-analysis.json",
+      "bytes": 9061,
+      "sha256": "3509cef4999bb54ec6d9d6f70629abdd899dc5af8a7c9482d975277d0ee4525b"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/arm64-partial-manifest.json",
+      "bytes": 5493,
+      "sha256": "47f92aa3fb4cf06dfbd260f4b78f4ea6ebe60a2d1c9cc58668eb96f1f0c362fc"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/arm64-interrupted.zip",
+      "bytes": 146530,
+      "sha256": "5ccd6c7cc71c2ec8742fe99a0a9cc8cba3f07c7ab3e240ca9f0dc380305f0f17"
+    }
+  ]
+}

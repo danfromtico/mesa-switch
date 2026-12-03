@@ -1,0 +1,18 @@
+{
+  "fault_id": "Q35-5D45-UNEXPECTED-SHUTDOWN-153403",
+  "original_ledger_commit": "55f7ea750d847c00f8e48411d1a616c5e4763385",
+  "trigger": "Previously verified daily boot 153403 ended before the live window. Boot 153477 recorded 6008/153486 and 41/153495.",
+  "finding": "Undetermined. Windows recorded zero bugcheck and parameters.",
+  "original_evidence": [
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/boot-continuity.json",
+      "bytes": 3995,
+      "sha256": "95208def7c786cd5767546e6f4c078077cace5aefca1d043d2652ba94078e84e"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7/open-faults-window.json",
+      "bytes": 5398,
+      "sha256": "b4efae22f68734fbef0df9521f4204f30b6a5c3501642ae8e1e5b1174496d8d6"
+    }
+  ]
+}
