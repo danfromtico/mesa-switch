@@ -83,6 +83,7 @@ struct NativeIo {
    UINT cbMapAttempts = 0, vertexMaps = 0, draws = 0;
    UINT samplerCreates = 0, samplerDestroys = 0, textureUploads = 0;
    UINT residentCreateAttempts = 0, residentCreates = 0, residentDestroys = 0;
+   UINT immutableVertexCreateAttempts = 0;
    UINT bufferUpdateAttempts = 0, bufferUpdates = 0, expectedStride = 12, expectedOffset = 0;
    uint64_t bufferUploadBytes = 0;
    std::vector<std::pair<UINT, UINT>> bufferBoxes;
@@ -233,6 +234,11 @@ struct NativeFixture : Fixture {
             desc->Usage == D3D10_DDI_USAGE_IMMUTABLE);
          if (desc->Usage != D3D10_DDI_USAGE_DYNAMIC) {
             ++nativeIo->residentCreateAttempts;
+            if (desc->Usage == D3D10_DDI_USAGE_IMMUTABLE) {
+               ++nativeIo->immutableVertexCreateAttempts;
+               CHECK(desc->BindFlags == D3D10_DDI_BIND_VERTEX_BUFFER &&
+                  desc->pMipInfoList[0].TexelWidth == sizeof(uint32_t));
+            }
             CHECK((desc->BindFlags == D3D10_DDI_BIND_VERTEX_BUFFER || desc->BindFlags == D3D10_DDI_BIND_INDEX_BUFFER) &&
                !desc->MapFlags && desc->pInitialDataUP);
             if (nativeIo->failBufferCreate || (desc->BindFlags == D3D10_DDI_BIND_INDEX_BUFFER && nativeIo->failIndexCreate)) {
@@ -1641,19 +1647,27 @@ void native_diffuse_input()
    explicitDiffuse = false;
    f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT first) APIENTRY {
       auto *d = D(h);
-      CHECK(count == 3 && !first && d->inputLayout->registerMask == ((1u << 2) | (1u << 5) | (1u << 8)));
+      // The SM2 declarations v2/v5/v8 compile to consecutive Vulkan input locations.
+      constexpr UINT position = 0, color0 = 1, color1 = 2;
+      CHECK(count == 3 && !first && d->inputLayout && d->inputLayout->count == 3 &&
+            d->inputLayout->registerMask == ((1u << position) | (1u << color0) | (1u << color1)));
       for (UINT i = 0; i < d->inputLayout->count; ++i) {
          const auto &e = d->inputLayout->elements[i];
          const auto &vb = d->vb[e.InputSlot];
-         if (e.InputRegister == 8) { // Missing COLOR1 always uses the original null slot.
-            CHECK(!vb.buffer && !vb.stride && e.Format == DXGI_FORMAT_R32G32B32_FLOAT);
-         } else if (e.InputRegister == 5) {
+         if (e.InputRegister == color1) { // Missing COLOR1 always uses the original null slot.
+            CHECK(!vb.buffer && !vb.stride && !vb.offset && !e.AlignedByteOffset &&
+               e.Format == DXGI_FORMAT_R32G32B32_FLOAT);
+         } else if (e.InputRegister == color0) {
             CHECK(vb.buffer && e.Format == DXGI_FORMAT_B8G8R8A8_UNORM);
             DWORD value;
-            std::memcpy(&value, nativeIo->memory.at(vb.buffer).data() + vb.offset + e.AlignedByteOffset, sizeof(value));
+            const auto &bytes = nativeIo->memory.at(vb.buffer);
+            const uint64_t start = uint64_t(vb.offset) + e.AlignedByteOffset;
+            CHECK(start + uint64_t(count - 1) * vb.stride + sizeof(value) <= bytes.size());
+            if (!explicitDiffuse) CHECK(start == 0 && bytes.size() == sizeof(value));
+            std::memcpy(&value, bytes.data() + size_t(start), sizeof(value));
             CHECK(value == (explicitDiffuse ? 0x80204060u : 0xffffffffu));
             CHECK(explicitDiffuse ? vb.stride == 16 : !vb.stride && vb.buffer->usage == D3D10_DDI_USAGE_IMMUTABLE);
-         } else CHECK(e.InputRegister == 2 && vb.buffer && e.InputSlot == 0);
+         } else CHECK(e.InputRegister == position && vb.buffer && e.InputSlot == 0);
       }
       ++nativeIo->draws;
    };
@@ -1679,16 +1693,39 @@ void native_diffuse_input()
    triangle.PrimitiveType = D3DPT_TRIANGLELIST;
    triangle.PrimitiveCount = 1;
    const auto draw = [&]() { return t.pfnDrawPrimitive(dev,&triangle,nullptr); };
+   // Slots 1 and 2 contain stale application streams and previous IA bindings.
+   // Neither stream belongs to this declaration. COLOR0 and COLOR1 reuse them.
+   Resource oldBuffer{};
+   D3D10DDI_HRESOURCE oldBuffers[2]{{&oldBuffer}, {&oldBuffer}};
+   const UINT oldStrides[]{32, 48}, oldOffsets[]{16, 20};
+   for (UINT slot = 1; slot <= 2; ++slot) {
+      D3DDDIARG_SETSTREAMSOURCEUM stale{slot, oldStrides[slot - 1]};
+      CHECK(t.pfnSetStreamSourceUm(dev, &stale, data) == S_OK);
+   }
+   f.legacy.graphics.pfnIaSetVertexBuffers(f.legacy.handle(), 1, 2, oldBuffers, oldStrides, oldOffsets);
+   for (UINT slot = 1; slot <= 2; ++slot)
+      CHECK(f.device.vb[slot].buffer == &oldBuffer && f.device.vb[slot].stride == oldStrides[slot - 1] &&
+         f.device.vb[slot].offset == oldOffsets[slot - 1]);
    f.io.failBufferCreate = true;
-   CHECK(draw()==E_OUTOFMEMORY && !f.io.draws);
-   CHECK(draw()==S_OK && draw()==S_OK && f.io.residentCreates==1);
+   CHECK(draw()==E_OUTOFMEMORY && !f.io.draws && !f.io.failBufferCreate);
+   CHECK(white_diffuse_capacity(&f.legacy) == 0 && f.io.residentCreateAttempts == 1 &&
+      f.io.immutableVertexCreateAttempts == 1 && !f.io.residentCreates);
+   CHECK(draw()==S_OK && white_diffuse_capacity(&f.legacy) == sizeof(DWORD));
+   CHECK(f.io.residentCreateAttempts == 2 && f.io.immutableVertexCreateAttempts == 2 && f.io.residentCreates == 1);
+   CHECK(draw()==S_OK && f.io.residentCreateAttempts == 2);
    explicitDiffuse = true;
    CHECK(t.pfnSetVertexShaderDecl(dev,present.ShaderHandle)==S_OK && draw()==S_OK);
    explicitDiffuse = false;
-   CHECK(t.pfnSetVertexShaderDecl(dev,missing.ShaderHandle)==S_OK && draw()==S_OK && f.io.residentCreates==1);
+   CHECK(t.pfnSetVertexShaderDecl(dev,missing.ShaderHandle)==S_OK && draw()==S_OK &&
+      f.io.residentCreates==1 && f.io.residentCreateAttempts==2);
 
    D3DDDIARG_RENDERSTATE dither{D3DDDIRS_DITHERENABLE,1};
    CHECK(t.pfnSetRenderState(dev,&dither)==S_OK && draw()==S_OK);
+   for (auto format : {DXGI_FORMAT_B8G8R8A8_UNORM_SRGB, DXGI_FORMAT_B8G8R8X8_UNORM_SRGB,
+                       DXGI_FORMAT_R8G8B8A8_UNORM_SRGB}) {
+      f.target.format = format;
+      CHECK(t.pfnSetRenderState(dev,&dither)==S_OK);
+   }
    dither.Value = 2;
    CHECK(t.pfnSetRenderState(dev,&dither)==D3DERR_NOTAVAILABLE);
    f.target.format = DXGI_FORMAT_B5G6R5_UNORM;

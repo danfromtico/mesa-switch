@@ -181,5 +181,6 @@ void destroy_shader_state(LegacyDevice *dev);
 RECT clear_bounds(const LegacyDevice *dev);
 void draw_target_changed(LegacyDevice *dev, UINT index = 0);
 void draw_depth_changed(LegacyDevice *dev);
+UINT white_diffuse_capacity(const LegacyDevice *dev);
 void destroy_draw_state(LegacyDevice *dev);
 }

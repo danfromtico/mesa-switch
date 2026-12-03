@@ -91,11 +91,12 @@ bool opcode_stage(OpCode op, bool vs, uint32_t major, uint32_t minor)
    case OpCode::eTexKill: case OpCode::eTexLd: return !vs;
    case OpCode::eDsX: case OpCode::eDsY: case OpCode::eTexLdd: return !vs && major >= 2;
    case OpCode::eTexLdl: return major >= 3;
+   case OpCode::eLoop: case OpCode::eEndLoop: return vs ? major >= 2 : major >= 3;
    case OpCode::eSetP: case OpCode::eBreakP: return major >= 2;
    case OpCode::eMova: return vs && major >= 2;
    case OpCode::eDcl: return vs || major >= 2;
    case OpCode::eDefI: case OpCode::eDefB:
-   case OpCode::eCall: case OpCode::eCallNz: case OpCode::eLoop: case OpCode::eRet: case OpCode::eEndLoop:
+   case OpCode::eCall: case OpCode::eCallNz: case OpCode::eRet:
    case OpCode::eLabel: case OpCode::eRep: case OpCode::eEndRep: case OpCode::eIf: case OpCode::eIfC:
    case OpCode::eElse: case OpCode::eEndIf: case OpCode::eBreak: case OpCode::eBreakC:
    case OpCode::ePow: case OpCode::eCrs: case OpCode::eSgn: case OpCode::eAbs: case OpCode::eNrm:
@@ -281,8 +282,10 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
                const uint32_t swizzle = (address >> 16) & 0xff;
                if (!register_in_range(address, info) || (address & 0x0f00e000u)) return false;
                if (addressType == RegisterType::eLoop) {
-                  if (swizzle && (address != 0xf0e40800u ||
-                      std::none_of(flow.begin(), flow.end(), [](const auto &p) { return p.first == OpCode::eLoop; })))
+                  // The converter can read only a lexically enclosing LOOP's counter.
+                  // D3D9 also permits a counter inherited by a subroutine from every caller.
+                  if ((address != 0xf0000800u && address != 0xf0e40800u) ||
+                      std::none_of(flow.begin(), flow.end(), [](const auto &p) { return p.first == OpCode::eLoop; }))
                      return false;
                } else if (addressType != RegisterType::eAddr || !vs || swizzle != (swizzle & 3) * 0x55) return false;
             }

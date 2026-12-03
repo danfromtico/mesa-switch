@@ -24,6 +24,7 @@ struct NativeLayout {
    uint32_t liveMask = 0;
    uint32_t unmatchedMask = 0;
    UINT whiteSlot = UINT_MAX;
+   UINT nullSlot = UINT_MAX;
    uint32_t bindingMask = 0;
    uint32_t streamMask = 0;
    std::array<UINT, max_vertex_streams> extent{};
@@ -313,14 +314,15 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
          next->extent[element->Stream] = std::max(next->extent[element->Stream], UINT(element->Offset) + format.bytes);
       }
       next->bindingMask = usedSlots;
-      UINT nullSlot = UINT_MAX;
+      UINT whiteSlot = UINT_MAX, nullSlot = UINT_MAX;
       for (uint32_t mask = next->unmatchedMask & vertex->inputRegisters; mask; mask &= mask - 1) {
          const UINT location = __builtin_ctz(mask);
          const bool diffuse = (diffuseMask & (1u << location)) != 0;
-         UINT &slot = diffuse ? next->whiteSlot : nullSlot;
+         UINT &slot = diffuse ? whiteSlot : nullSlot;
          if (slot == UINT_MAX) {
-            // Each default replaces at least one of the 16 active attributes.
-            slot = __builtin_ctz(~next->bindingMask & 0xffffu);
+            const UINT freeSlots = ~next->bindingMask & 0xffffu;
+            if (!freeSlots) return D3DERR_NOTAVAILABLE;
+            slot = __builtin_ctz(freeSlots);
             next->bindingMask |= 1u << slot;
          }
          const auto format = declaration_format(diffuse ? D3DDECLTYPE_D3DCOLOR : D3DDECLTYPE_FLOAT3);
@@ -330,6 +332,8 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
          layout.registerMask |= 1u << location;
       }
       if (next->layout.registerMask != vertex->inputRegisters) return D3DERR_NOTAVAILABLE;
+      next->whiteSlot = whiteSlot;
+      next->nullSlot = nullSlot;
       next->streamMask = usedSlots;
       next->uploadExtent = next->extent;
       for (UINT slot = 0; slot < max_vertex_streams; ++slot) {
@@ -674,9 +678,13 @@ static HRESULT APIENTRY set_clip_plane(HANDLE handle, const D3DDDIARG_SETCLIPPLA
 static bool rgb8_dither_targets(const LegacyDevice *dev)
 {
    for (auto *target : dev->targets) {
-      if (target && target->format != DXGI_FORMAT_B8G8R8X8_UNORM &&
-          target->format != DXGI_FORMAT_B8G8R8A8_UNORM && target->format != DXGI_FORMAT_R8G8B8A8_UNORM)
-         return false;
+      if (!target) continue;
+      switch (target->format) {
+      case DXGI_FORMAT_B8G8R8X8_UNORM: case DXGI_FORMAT_B8G8R8X8_UNORM_SRGB:
+      case DXGI_FORMAT_B8G8R8A8_UNORM: case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB:
+      case DXGI_FORMAT_R8G8B8A8_UNORM: case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB: break;
+      default: return false;
+      }
    }
    return true;
 }
@@ -1025,8 +1033,9 @@ static HRESULT programmable_textures(LegacyDevice *dev, DrawState &s, Shader *ve
    return S_OK;
 }
 
-static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, void *initial = nullptr)
+static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, uint32_t *initial = nullptr)
 {
+   if (initial && bytes != sizeof(*initial)) return E_INVALIDARG;
    if (bytes <= s.capacity)
       return S_OK;
    if (s.capacity) {
@@ -1052,14 +1061,22 @@ static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, voi
 }
 
 static HRESULT bind_vertex_buffers(LegacyDevice *dev, NativeLayout &layout, D3D10DDI_HRESOURCE *vertices,
-                                   const UINT *strides, const UINT *starts)
+                                   UINT *strides, UINT *starts)
 {
+   if (FAILED(dev->error)) return dev->error;
    if (layout.whiteSlot != UINT_MAX) {
       uint32_t white = 0xffffffffu;
       auto &buffer = dev->draw->whiteDiffuse;
       const HRESULT hr = vertex_buffer(dev, buffer, sizeof(white), &white);
       if (FAILED(hr)) return hr;
       vertices[layout.whiteSlot] = {buffer.vertices};
+      strides[layout.whiteSlot] = 0;
+      starts[layout.whiteSlot] = 0;
+   }
+   if (layout.nullSlot != UINT_MAX) {
+      vertices[layout.nullSlot] = {};
+      strides[layout.nullSlot] = 0;
+      starts[layout.nullSlot] = 0;
    }
    const auto h = dev->handle();
    dev->graphics.pfnIaSetInputLayout(h, {&layout.layout});
@@ -1437,6 +1454,11 @@ static HRESULT APIENTRY draw_indexed2(HANDLE handle, const D3DDDIARG_DRAWINDEXED
    return draw(dev, args->PrimitiveType, args->PrimitiveCount, 0, &indices, args->BaseVertexOffset);
 }
 
+UINT white_diffuse_capacity(const LegacyDevice *dev)
+{
+   return dev->draw ? dev->draw->whiteDiffuse.capacity : 0;
+}
+
 void destroy_draw_state(LegacyDevice *dev)
 {
    auto *s = dev->draw;
@@ -1451,7 +1473,7 @@ void destroy_draw_state(LegacyDevice *dev)
    table.pfnSetRasterizerState(h, {});
    for (auto &stream : s->streams)
       if (stream.capacity) table.pfnDestroyResource(h, {stream.vertices});
-   if (s->whiteDiffuse.capacity) table.pfnDestroyResource(h, {s->whiteDiffuse.vertices});
+   if (white_diffuse_capacity(dev)) table.pfnDestroyResource(h, {s->whiteDiffuse.vertices});
    for (auto &sampler : s->samplers)
       if (sampler.ready) table.pfnDestroySampler(h, {&sampler.sampler});
    while (s->declarations)
