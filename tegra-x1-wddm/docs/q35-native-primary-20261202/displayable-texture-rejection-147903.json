@@ -1,0 +1,62 @@
+{
+  "utc": "2026-12-03T02:57:19.917560+00:00",
+  "status": "Actual rejection localized; functional fix and requalification pending",
+  "fault": "Q35-NATIVE-FULLSCREEN-RESET-147014",
+  "boot": 147903,
+  "pid": 4436,
+  "source_commit": "eea68c42986fc9e372a0e9aaadb70cffadfcd98e",
+  "result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fullscreen-diagnostics-trial-v2/runtime-v2-arm64/result.json",
+    "sha256": "5ce58be7d9744a467cd559b4d1e895448195a35c2e871bd22b4c456bc7e19518"
+  },
+  "archive": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fullscreen-diagnostics-trial-v2/runtime-v2-arm64/archive-verified.json",
+    "sha256": "777941037371452293c79f17d08aacf468f78dcc200ee0b850723d16e4d7f067"
+  },
+  "native_trace": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/fullscreen-diagnostics-trial-v2/runtime-v2-arm64/native.jsonl",
+    "sha256": "cf60d1c3267466c0bba744dfef113ed1300cba2cb97791666961248498e49c16"
+  },
+  "trace_health": {
+    "matched": 5226,
+    "invalid": 0,
+    "events_lost": 0,
+    "buffers_lost": 0
+  },
+  "request": {
+    "flags_hex": "0x10881",
+    "flags": [
+      "RenderTarget",
+      "NotLockable",
+      "SharedResource",
+      "Texture"
+    ],
+    "flags2_hex": "0x8",
+    "flags2": [
+      "IsDisplayable"
+    ],
+    "surface_count": 1,
+    "format": 22,
+    "format_name": "X8R8G8B8",
+    "mip_levels": 1,
+    "pool": 3,
+    "pool_name": "LOCALVIDMEM",
+    "multisample_type": 0,
+    "multisample_quality": 0
+  },
+  "rejected_at": "create_resource2 passes supported Flags2.IsDisplayable into create_texture; create_texture unconditionally rejects displayable before allocation. No SetDisplayMode call was observed.",
+  "following_device_lost_ms": 156.0707,
+  "limits": "Device loss was observed after the resource rejection; its disappearance on the corrected path still needs verification. This capture does not prove multi-surface/MatchGdiPrimary support or their general applicability.",
+  "system_events": [],
+  "desktop_unchanged": true,
+  "next": "Implement displayable shared RT texture routing through the existing common runtime owner, add only affected existing contract coverage, then run the frozen public/game batch.",
+  "supersedes_initial_analysis": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-primary-v1/displayable-texture-rejection-147903.json",
+    "sha256": "d786fb5778e19b0f33d317d6ee63c31290199d1417d2ba7364db1dfec20ee2a4"
+  },
+  "prior_hypothesis_not_taken": "runtime_shared_tiled_validate also explicitly excludes displayable legacy9; make_ready already supports legacy9 writable aliases when a real kernel resource exists. Preserve those ownership checks.",
+  "runtime_path_review": "The captured single-layer X8R8G8B8 resource selects the existing linear runtime_shared_create path, which already supports legacy9 displayable writable aliases. No runtime_shared_tiled_validate change is needed or made.",
+  "implementation": "Route the single-level BGRA/BGRX displayable RT texture to the existing runtime-owned linear allocation with DISPLAYABLE_SURFACE and PRESENT. Allow that displayable single-level texture in existing Present1 resolution, retaining the runtime allocation handle, owner and lock checks. No KMD/NVK/caps change.",
+  "validation_scope": "Extend existing shared-texture and displayable-owner CPU controls for this path. Reuse the frozen ordinary public clients for hardware validation. Fix is not yet qualified.",
+  "updated_utc": "2026-12-03T03:17:03.889681+00:00"
+}

@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-03T03:30:21.029299+00:00",
+  "status": "three complete ABI builds and Windows CPU contracts passed; GPU pending",
+  "source_content": "d45ce5efecc1bc1ff351142ccf1a730fafcac030eb1a3c24f438cc799b706d88",
+  "parent_commit": "eea68c42986fc9e372a0e9aaadb70cffadfcd98e",
+  "patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/displayable-texture-v3.patch",
+    "sha256": "814060114fcb43aebff35552662045ae4db0cbd68b2237c495f51f54360d03a9"
+  },
+  "diagnosis": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/native-primary-v1/displayable-texture-diagnosis-147903-v2.json",
+    "sha256": "6b9331e384e6076ef163ade8dc1a017398fad0cafb1be01ae3a7d43132404add"
+  },
+  "build": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/displayable-texture-v3-qualified.json",
+    "sha256": "59837b82c5e169732935b742211906b2f9ab2198962843a256ff6050822951cf"
+  },
+  "cpu_receipts": [
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v3-x86-result.json",
+      "sha256": "b342d3177b4dfeabcfacb02083d020da2c812175abf10f9a2ad15ea5e77bfcc5"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v3-arm64-result.json",
+      "sha256": "cc1ce2054870386a3d0e5ce92bf88e1fc93cd34818d94771b1bb9894db07bfed"
+    },
+    {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v3-arm64ec-result.json",
+      "sha256": "3ece4080ce515576e9110ca7b8d4dddb9294e4a6d803b6987d73cd6576bf7cb9"
+    }
+  ],
+  "implementation": [
+    "Route BGRA/BGRX single-level displayable RT textures through the existing linear runtime owner with PRESENT and DISPLAYABLE_SURFACE.",
+    "Present1 accepts this texture form only with runtime displayable ownership; passes the original runtime allocation to PresentCb, preserving locking, subresource and owner checks.",
+    "Register Present1 with the resource callbacks; the final real-device callback table remains complete and equivalent."
+  ],
+  "unchanged": [
+    "No KMD/NVK/caps or shared-tiled implementation changes.",
+    "Public hardware clients and expected65 images/5devices are unchanged."
+  ],
+  "prior_cpu_failure": {
+    "result": {
+      "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v2-x86-result.json",
+      "sha256": "a65e6e5720d41daa5f80ec4957663f44aac7a57349aecb4ef3ef742eeaf498cf"
+    },
+    "cause": "The new CPU fixture called Present1 after installing only resource callbacks; Present1 was registered later by real device creation. The test table contained a null function pointer.",
+    "fix": "Move the existing Present1 assignment into the shared resource installer, used by both real creation and the fixture, and assert the pointer before calling.",
+    "superseded_by": [
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v3-x86-result.json",
+        "sha256": "b342d3177b4dfeabcfacb02083d020da2c812175abf10f9a2ad15ea5e77bfcc5"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v3-arm64-result.json",
+        "sha256": "cc1ce2054870386a3d0e5ce92bf88e1fc93cd34818d94771b1bb9894db07bfed"
+      },
+      {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/displayable-texture-v3-arm64ec-result.json",
+        "sha256": "3ece4080ce515576e9110ca7b8d4dddb9294e4a6d803b6987d73cd6576bf7cb9"
+      }
+    ]
+  },
+  "gpu_accepted": false,
+  "promoted": false,
+  "pushed": false
+}

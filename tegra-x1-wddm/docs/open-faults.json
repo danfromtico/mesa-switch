@@ -3757,17 +3757,21 @@
         "q35"
       ],
       "trigger": "ARM64 system D3D9 normal HWVP: windowed ten-image suite succeeds; Reset to1280x720@60 rotation2 and two backbuffers fails8876086a. Device-lost completion/cleanup trace also retained.",
-      "cause": "Unresolved; actual primary/swap-chain arguments and rejection point not captured. Do not infer a System GPU reset from per-device loss.",
-      "daily_workaround": "Keep Q35 candidate unpromoted; no repeat fullscreen attempt before diagnosis; restore exact5d45 after bounded windowed diagnostic.",
+      "cause": "Zero-loss147903 trace locates the first rejection: CreateResource2 flags0x10881 (RT/NotLockable/Shared/Texture), Flags2.IsDisplayable, one X8R8G8B8 LOCALVIDMEM level. legacy9 create_texture rejects displayable before allocation; SetDisplayMode is not reached. Device-lost trace follows156.0707ms later; corrected-path elimination still requires hardware evidence.",
+      "daily_workaround": "Keep candidate unpromoted. Actual failure request has been captured; implement the displayable texture creation/Present contract before further hardware qualification. Restore the selected accepted baseline between failed candidate phases.",
       "close_when": "Identify and correct actual fullscreen contract, complete Classic/Ex fullscreen/backbuffer/windowed restoration with correct modules/pixels and normal exit on affected four process entries; explain or eliminate device-loss trace.",
       "resolution": null,
       "evidence": [
         {
           "file": "tegra-x1-wddm/docs/q35-native-primary-20261202/fullscreen-failure-147014.json",
           "sha256": "af852ae8205bea874e5c926af1d4269cea88c5ad8c3e4bd5a87bd3c48035552a"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/q35-native-primary-20261202/displayable-texture-rejection-147903.json",
+          "sha256": "6b9331e384e6076ef163ade8dc1a017398fad0cafb1be01ae3a7d43132404add"
         }
       ],
-      "continuity": "Same147014/Code0/DWM/explorer, no System events. One once-boot candidate; partial results do not qualify full Q35."
+      "continuity": "147903/Code0/DWM1404/explorer5776 remained unchanged; no System events, zero ETW loss. Original147014 evidence is retained. Diagnostic candidate closed at147993 and exact5d45 restored at148085; this is not fault closure."
     }
   ],
   "independent_qualifications": [

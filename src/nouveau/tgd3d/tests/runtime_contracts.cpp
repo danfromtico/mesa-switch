@@ -1261,6 +1261,37 @@ static void displayable_owner_contract(UINT interface_version)
    producer.interfaceVersion = interface_version;
    CHECK(runtime_shared_create(&producer, &desc, {rt_resource(0)}, &p, &pitch) == S_OK);
    CHECK(runtime_is_displayable(p));
+   if (interface_version == D3D9_RUNTIME_INTERFACE) {
+      legacy9::LegacyDevice legacy; legacy.slot.state = &producer;
+      legacy9::Surface surface{}; surface.owner = &legacy;
+      surface.format = desc.Format; surface.target = true; surface.levels = 1;
+      surface.texture.reset(new legacy9::TextureLevel[1]());
+      auto &res = *new (surface.image) Resource(); res.dev = &producer;
+      res.storage.runtime = p;
+      static unsigned presentCalls;
+      presentCalls = 0;
+      legacy.present = [](HANDLE device, D3DDDICB_PRESENT *args) APIENTRY -> HRESULT {
+         CHECK(device == rt_device(0) && args->hContext == (HANDLE)(uintptr_t)0x300);
+         CHECK(args->hSrcAllocation == 0x60 && !args->hDstAllocation);
+         ++presentCalls; return S_OK;
+      };
+      const auto savedContext = producer.hContext;
+      producer.hContext = (HANDLE)(uintptr_t)0x300;
+      D3DDDI_DEVICEFUNCS table{}; legacy9::install_resource_functions(&table);
+      CHECK(table.pfnPresent1);
+      D3DDDIARG_PRESENTSURFACE source{&surface, 0};
+      D3DDDIARG_PRESENT1 present{}; present.phSrcResources = &source;
+      present.SrcResources = 1; present.Flags.Flip = 1;
+      CHECK(table.pfnPresent1(&legacy, &present) == S_OK && presentCalls == 1);
+      surface.lockedLevels = 1;
+      CHECK(table.pfnPresent1(&legacy, &present) == D3DERR_INVALIDCALL && presentCalls == 1);
+      surface.lockedLevels = 0; surface.levels = 2;
+      CHECK(table.pfnPresent1(&legacy, &present) == D3DERR_INVALIDCALL && presentCalls == 1);
+      surface.levels = 1; res.storage.runtime = nullptr;
+      CHECK(table.pfnPresent1(&legacy, &present) == D3DERR_INVALIDCALL && presentCalls == 1);
+      producer.hContext = savedContext;
+      res.~Resource(); // Borrowed owner p is released by the existing contract below.
+   }
    VkDeviceMemory memory = VK_NULL_HANDLE; uint32_t written = 0;
    for (displayableReply = 0; displayableReply <= 2; ++displayableReply) {
       HRESULT hr = runtime_bind_image(&producer, p, (VkImage)1, &memory, &written);
@@ -1834,6 +1865,7 @@ void runtime_contracts()
    removed_paging_fence_contract();
    displayable_owner_contract(D3DWDDM2_0_DDI_INTERFACE_VERSION);
    displayable_owner_contract(D3D11_1_DDI_INTERFACE_VERSION);
+   displayable_owner_contract(D3D9_RUNTIME_INTERFACE);
    failed_cleanup_ownership_contract();
    pending_destroy_contract();
    ordinary_backbuffer_contracts();

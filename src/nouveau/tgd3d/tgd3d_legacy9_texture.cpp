@@ -142,12 +142,13 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    D3DDDI_RESOURCEFLAGS allowed{};
    allowed.CpuOptimized = allowed.Texture = allowed.CubeMap = allowed.Volume = allowed.Dynamic = allowed.HintStatic = allowed.WriteOnly = allowed.NotLockable = 1;
    allowed.RenderTarget = allowed.DiscardRenderTarget = allowed.SharedResource = 1;
-   if (displayable || (args->Flags.Value & ~allowed.Value) ||
+   if ((args->Flags.Value & ~allowed.Value) ||
        args->MultisampleType != D3DDDIMULTISAMPLE_NONE || args->MultisampleQuality)
       return D3DERR_NOTAVAILABLE;
    const bool system = args->Pool == D3DDDIPOOL_SYSTEMMEM || args->Pool == D3DDDIPOOL_STAGINGMEM;
    const bool target = args->Flags.RenderTarget;
    const bool shared = args->Flags.SharedResource;
+   const bool runtimeOwned = shared || displayable;
    if ((target && (system || args->Flags.Volume || args->Flags.Dynamic)) ||
        (args->Flags.DiscardRenderTarget && !target)) return D3DERR_NOTAVAILABLE;
    if (!system && args->Pool != D3DDDIPOOL_VIDEOMEMORY && args->Pool != D3DDDIPOOL_LOCALVIDMEM &&
@@ -159,10 +160,15 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
        (description->format == DXGI_FORMAT_B4G4R4A4_UNORM && !dev->slot.state->caps->formatA4R4G4B4))
       return D3DERR_NOTAVAILABLE;
    const DXGI_FORMAT format = description->format;
-   if (shared && (system || !target || args->Flags.CubeMap || args->Flags.Volume ||
+   // Fullscreen D3D9 requests a single displayable render-target texture.
+   // Keep it associated with the runtime and use the common linear owner,
+   // including its independently opened writable allocation for NVK.
+   if (displayable && format != DXGI_FORMAT_B8G8R8A8_UNORM && format != DXGI_FORMAT_B8G8R8X8_UNORM)
+      return D3DERR_NOTAVAILABLE;
+   if (runtimeOwned && (system || !target || args->Flags.CubeMap || args->Flags.Volume ||
        args->MipLevels != 1 || args->SurfCount != 1 || shared_color_format(format) != description))
       return D3DERR_NOTAVAILABLE;
-   if (shared && !args->hResource) return E_INVALIDARG;
+   if (runtimeOwned && !args->hResource) return E_INVALIDARG;
    const auto *nativeFormat = format_info(format);
    const UINT texelBytes = nativeFormat->bytes, block = (nativeFormat->flags & FMT_BC) ? 4 : 1;
    if (block > 1 && (!dev->slot.state->caps->textureCompressionBC ||
@@ -191,7 +197,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
    surface->system = system;
    surface->cube = cube;
    surface->volume = volume;
-   surface->externallyWritable = shared;
+   surface->externallyWritable = runtimeOwned;
    surface->texture.reset(new (std::nothrow) TextureLevel[count]());
    if (!surface->texture) return E_OUTOFMEMORY;
 
@@ -245,17 +251,20 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
       desc.ResourceDimension = volume ? D3D10DDIRESOURCE_TEXTURE3D : cube ? D3D10DDIRESOURCE_TEXTURECUBE : D3D10DDIRESOURCE_TEXTURE2D;
       // Both linear and sRGB views must be legal on sampled-only images too.
       // The common typeless family enables mutable format creation explicitly.
-      desc.Format = shared ? format : color_resource_format(format);
+      desc.Format = runtimeOwned ? format : color_resource_format(format);
       desc.Usage = D3D10_DDI_USAGE_DEFAULT;
       desc.BindFlags = D3D10_DDI_BIND_SHADER_RESOURCE;
       if (target) desc.BindFlags |= D3D10_DDI_BIND_RENDER_TARGET;
-      if (shared) desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
+      if (displayable) {
+         desc.MiscFlags = D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE;
+         desc.BindFlags |= D3D10_DDI_BIND_PRESENT;
+      } else if (shared) desc.MiscFlags = D3D10_DDI_RESOURCE_MISC_SHARED;
       desc.SampleDesc.Count = 1;
       desc.ArraySize = cube ? texture_cube_faces : 1;
       desc.MipLevels = surface->levels;
       desc.pMipInfoList = mips.data();
       desc.pInitialDataUP = initial.data();
-      dev->graphics.pfnCreateResource(dev->handle(), &desc, surface->resource(), {shared ? args->hResource : nullptr});
+      dev->graphics.pfnCreateResource(dev->handle(), &desc, surface->resource(), {runtimeOwned ? args->hResource : nullptr});
       if (FAILED(dev->error)) return dev->error;
       if (FAILED(create_view(surface.get(), format, surface->view))) {
          dev->graphics.pfnDestroyResource(dev->handle(), surface->resource());

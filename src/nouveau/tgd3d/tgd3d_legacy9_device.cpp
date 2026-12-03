@@ -812,9 +812,14 @@ HRESULT APIENTRY present(HANDLE h, const D3DDDIARG_PRESENT *arg)
    D3DDDICB_PRESENT cb{};
    auto resolve = [&](Surface *surface, D3DKMT_HANDLE &allocation) -> HRESULT {
       if (!surface) return S_OK;
-      if (surface->owner != dev || surface->locked || surface->texture || surface->isBuffer()) return D3DERR_INVALIDCALL;
+      if (surface->owner != dev || surface->locked || surface->lockedLevels || surface->isBuffer()) return D3DERR_INVALIDCALL;
       if (surface->system) return D3DERR_NOTAVAILABLE;
       RuntimeResource *owner = R(surface->resource())->storage.runtime;
+      // WDDM fullscreen back buffers may be displayable RT textures. Their
+      // original runtime allocation, not the independently opened NVK writer,
+      // is the handle expected by PresentCb.
+      if (surface->texture && (!surface->target || surface->levels != 1 || surface->cube ||
+          surface->volume || !runtime_is_displayable(owner))) return D3DERR_INVALIDCALL;
       if (arg->Flags.Flip && !runtime_is_primary(owner) && !runtime_is_displayable(owner)) return D3DERR_NOTAVAILABLE;
       allocation = runtime_allocation(owner);
       return allocation ? S_OK : D3DERR_NOTAVAILABLE;
@@ -1197,6 +1202,7 @@ HRESULT tgd3d::legacy9::prepare_buffer(Surface *buffer)
 void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
 {
    table->pfnSetDisplayMode = set_display_mode;
+   table->pfnPresent1 = present1;
    // Keep WDDM 1.3+ replacement entries; legacy counterparts remain null.
    table->pfnCreateResource2 = create_resource2;
    table->pfnBufBlt1 = buffer_blt;
@@ -1248,10 +1254,9 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    std::memset(table, 0, offsetof(D3DDDI_DEVICEFUNCS, pfnTrimResidencySet) + sizeof(table->pfnTrimResidencySet));
    install_resource_functions(table);
    install_query_functions(table);
-   // Present1 and Flush1 replace their legacy entries in the negotiated table.
+   // Present1 is installed with resources; Flush1 replaces its legacy entry.
    // Keep the optional WDDM 1.3 callback group complete when exposing Present1.
    // The companion DXGI Present1 is installed by dxgi_fill_presentation13.
-   table->pfnPresent1 = present1;
    table->pfnFlush1 = flush1;
    table->pfnCheckCounterInfo = check_counter_info;
    table->pfnCheckCounter = check_counter;

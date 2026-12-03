@@ -2810,14 +2810,19 @@ void native_depth_states()
 
 void native_shared_textures()
 {
+   for (bool displayable : {false, true})
    for (D3DDDIFORMAT format : {D3DDDIFMT_X8R8G8B8, D3DDDIFMT_A8R8G8B8, D3DDDIFMT_A8B8G8R8,
                               D3DDDIFMT_A2B10G10R10, D3DDDIFMT_A16B16G16R16F}) {
+      if (displayable && format != D3DDDIFMT_X8R8G8B8 && format != D3DDDIFMT_A8R8G8B8) continue;
       NativeFixture f; auto &t = f.table; const HANDLE device = &f.legacy;
       const HANDLE original = reinterpret_cast<HANDLE>(uintptr_t(0x210));
       D3DDDI_SURFACEINFO info{}; info.Width = info.Height = 4; info.Depth = 1;
-      D3DDDIARG_CREATERESOURCE2 desc{}; desc.Format = format; desc.Pool = D3DDDIPOOL_VIDEOMEMORY;
+      D3DDDIARG_CREATERESOURCE2 desc{}; desc.Format = format;
+      desc.Pool = displayable ? D3DDDIPOOL_LOCALVIDMEM : D3DDDIPOOL_VIDEOMEMORY;
       desc.pSurfList = &info; desc.SurfCount = desc.MipLevels = 1;
       desc.Flags.Texture = desc.Flags.RenderTarget = desc.Flags.SharedResource = 1;
+      desc.Flags.NotLockable = displayable;
+      desc.Flags2.IsDisplayable = displayable;
       desc.hResource = original;
       desc.Flags.RenderTarget = 0;
       CHECK(t.pfnCreateResource2(device, &desc) == D3DERR_NOTAVAILABLE && !f.io.imageCreateAttempts && desc.hResource == original);
@@ -2834,8 +2839,10 @@ void native_shared_textures()
       auto *source = static_cast<Surface *>(desc.hResource);
       f.io.openedSource = R(source->resource());
       CHECK(source->externallyWritable && source->texture && source->levels == 1 && !source->lockable);
-      CHECK(f.io.lastRuntimeResource == original && f.io.lastMisc == D3D10_DDI_RESOURCE_MISC_SHARED &&
+      CHECK(f.io.lastRuntimeResource == original &&
+            f.io.lastMisc == (displayable ? D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE : D3D10_DDI_RESOURCE_MISC_SHARED) &&
             f.io.openedSource->format == color_format(format)->format);
+      CHECK(bool(f.io.openedSource->bind & D3D10_DDI_BIND_PRESENT) == displayable);
       f.legacy.graphics.pfnOpenResource = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_OPENRESOURCE *a,
                                            D3D10DDI_HRESOURCE out, D3D10DDI_HRTRESOURCE rt) APIENTRY {
          CHECK(a->hKMResource.handle == 0x53 && a->NumAllocations == 1 && rt.handle == reinterpret_cast<HANDLE>(uintptr_t(0x211)));
