@@ -23,7 +23,8 @@ struct NativeLayout {
    std::shared_ptr<const ShaderInterface> signature;
    uint32_t liveMask = 0;
    uint32_t unmatchedMask = 0;
-   UINT nullSlot = UINT_MAX;
+   UINT whiteSlot = UINT_MAX;
+   uint32_t bindingMask = 0;
    uint32_t streamMask = 0;
    std::array<UINT, max_vertex_streams> extent{};
    std::array<UINT, max_vertex_streams> uploadExtent{};
@@ -66,6 +67,7 @@ struct DrawState {
    Declaration *declarations = nullptr;
    Declaration *decl = nullptr;
    std::array<VertexStream, max_vertex_streams> streams{};
+   VertexStream whiteDiffuse{};
    std::array<UINT, max_vertex_streams> divisors{};
    uint32_t instanceMask = 0;
    uint64_t rateVersion = 1;
@@ -280,6 +282,7 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
       next->divisors = state.divisors;
       next->rateVersion = state.rateVersion;
       uint32_t usedSlots = 0;
+      uint32_t diffuseMask = 0;
       for (UINT i = 0; i < signature->attributeCount; ++i) {
          const auto &input = signature->attributes[i];
          const D3DDDIVERTEXELEMENT *element = nullptr;
@@ -289,6 +292,8 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
          }
          if (!element) {
             next->unmatchedMask |= 1u << input.location;
+            if (input.usage == D3DDECLUSAGE_COLOR && input.index == 0)
+               diffuseMask |= 1u << input.location;
             if (requiresAllSemantics) return D3DERR_INVALIDCALL;
             continue;
          }
@@ -307,19 +312,22 @@ static HRESULT programmable_layout(Declaration &decl, Shader *vertex, const Draw
          usedSlots |= 1u << element->Stream;
          next->extent[element->Stream] = std::max(next->extent[element->Stream], UINT(element->Offset) + format.bytes);
       }
-      const uint32_t missing = next->unmatchedMask & vertex->inputRegisters;
-      if (missing) {
-         // At most 16 legacy inputs, with at least one missing, leave a spare
-         // binding among the 16 slots. Do not reserve an application stream.
-         next->nullSlot = __builtin_ctz((~usedSlots) & 0xffffu);
-         for (uint32_t mask = missing; mask; mask &= mask - 1) {
-            const UINT location = __builtin_ctz(mask);
-            auto &layout = next->layout;
-            next->formats[layout.count] = VK_FORMAT_R32G32B32_SFLOAT;
-            layout.elements[layout.count++] = {next->nullSlot, 0, DXGI_FORMAT_R32G32B32_FLOAT,
-               D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, location};
-            layout.registerMask |= 1u << location;
+      next->bindingMask = usedSlots;
+      UINT nullSlot = UINT_MAX;
+      for (uint32_t mask = next->unmatchedMask & vertex->inputRegisters; mask; mask &= mask - 1) {
+         const UINT location = __builtin_ctz(mask);
+         const bool diffuse = (diffuseMask & (1u << location)) != 0;
+         UINT &slot = diffuse ? next->whiteSlot : nullSlot;
+         if (slot == UINT_MAX) {
+            // Each default replaces at least one of the 16 active attributes.
+            slot = __builtin_ctz(~next->bindingMask & 0xffffu);
+            next->bindingMask |= 1u << slot;
          }
+         const auto format = declaration_format(diffuse ? D3DDECLTYPE_D3DCOLOR : D3DDECLTYPE_FLOAT3);
+         auto &layout = next->layout;
+         next->formats[layout.count] = format.vk;
+         layout.elements[layout.count++] = {slot, 0, format.dxgi, D3D10_DDI_INPUT_PER_VERTEX_DATA, 0, location};
+         layout.registerMask |= 1u << location;
       }
       if (next->layout.registerMask != vertex->inputRegisters) return D3DERR_NOTAVAILABLE;
       next->streamMask = usedSlots;
@@ -617,7 +625,7 @@ static HRESULT fixed_state(D3DDDIRENDERSTATETYPE state, DWORD value)
    if (state >= D3DDDIRS_STIPPLEPATTERN00 && state <= D3DDDIRS_STIPPLEPATTERN31)
       return value == 0 || value == UINT32_MAX ? S_OK : D3DERR_NOTAVAILABLE;
    switch (state) {
-   case D3DDDIRS_LINEPATTERN: case D3DDDIRS_DITHERENABLE: case D3DDDIRS_SPECULARENABLE:
+   case D3DDDIRS_LINEPATTERN: case D3DDDIRS_SPECULARENABLE:
    case D3DDDIRS_ZVISIBLE: case D3DDDIRS_EDGEANTIALIAS: case D3DDDIRS_COLORKEYENABLE:
    case D3DDDIRS_OLDALPHABLENDENABLE: case D3DDDIRS_ZBIAS: case D3DDDIRS_RANGEFOGENABLE:
    case D3DDDIRS_COLORKEYBLENDENABLE: case D3DDDIRS_CLIPPLANEENABLE:
@@ -659,6 +667,18 @@ static HRESULT APIENTRY set_clip_plane(HANDLE handle, const D3DDDIARG_SETCLIPPLA
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    return dev->clip.set(args->Index, args->Plane) == ClipUpdate::Invalid ? E_INVALIDARG : S_OK;
+}
+
+// Dithering is unadvertised. Accept the runtime's enable hint on RGB8
+// targets and during state initialization, before any target is bound.
+static bool rgb8_dither_targets(const LegacyDevice *dev)
+{
+   for (auto *target : dev->targets) {
+      if (target && target->format != DXGI_FORMAT_B8G8R8X8_UNORM &&
+          target->format != DXGI_FORMAT_B8G8R8A8_UNORM && target->format != DXGI_FORMAT_R8G8B8A8_UNORM)
+         return false;
+   }
+   return true;
 }
 
 static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERSTATE *args)
@@ -708,6 +728,8 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    case BlendUpdate::Unhandled: break;
    }
    switch (static_cast<D3DRENDERSTATETYPE>(args->State)) {
+   case D3DRS_DITHERENABLE:
+      return !args->Value || (args->Value == 1 && rgb8_dither_targets(dev)) ? S_OK : D3DERR_NOTAVAILABLE;
    case D3DRS_CLIPPLANEENABLE:
       return dev->clip.enable(args->Value) == ClipUpdate::Invalid ? E_INVALIDARG : S_OK;
    case D3DRS_TEXTUREFACTOR:
@@ -1003,7 +1025,7 @@ static HRESULT programmable_textures(LegacyDevice *dev, DrawState &s, Shader *ve
    return S_OK;
 }
 
-static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes)
+static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, void *initial = nullptr)
 {
    if (bytes <= s.capacity)
       return S_OK;
@@ -1014,16 +1036,35 @@ static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes)
          return dev->error;
    }
    D3D10DDI_MIPINFO mip{bytes, 1, 1, bytes, 1, 1};
+   const D3D10_DDIARG_SUBRESOURCE_UP data{initial, bytes, bytes};
    D3D10DDIARG_CREATERESOURCE desc{};
    desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
-   desc.Usage = D3D10_DDI_USAGE_DYNAMIC;
+   desc.Usage = initial ? D3D10_DDI_USAGE_IMMUTABLE : D3D10_DDI_USAGE_DYNAMIC;
    desc.BindFlags = D3D10_DDI_BIND_VERTEX_BUFFER;
-   desc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE;
+   desc.MapFlags = initial ? 0 : D3D10_DDI_CPU_ACCESS_WRITE;
+   desc.pInitialDataUP = initial ? &data : nullptr;
    desc.pMipInfoList = &mip;
    desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
    dev->graphics.pfnCreateResource(dev->handle(), &desc, {s.vertices}, {});
    if (SUCCEEDED(dev->error))
       s.capacity = bytes;
+   return dev->error;
+}
+
+static HRESULT bind_vertex_buffers(LegacyDevice *dev, NativeLayout &layout, D3D10DDI_HRESOURCE *vertices,
+                                   const UINT *strides, const UINT *starts)
+{
+   if (layout.whiteSlot != UINT_MAX) {
+      uint32_t white = 0xffffffffu;
+      auto &buffer = dev->draw->whiteDiffuse;
+      const HRESULT hr = vertex_buffer(dev, buffer, sizeof(white), &white);
+      if (FAILED(hr)) return hr;
+      vertices[layout.whiteSlot] = {buffer.vertices};
+   }
+   const auto h = dev->handle();
+   dev->graphics.pfnIaSetInputLayout(h, {&layout.layout});
+   if (layout.bindingMask)
+      dev->graphics.pfnIaSetVertexBuffers(h, 0, 32u - __builtin_clz(layout.bindingMask), vertices, strides, starts);
    return dev->error;
 }
 
@@ -1190,7 +1231,6 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    if (SUCCEEDED(hr)) hr = programmable_layout(*s->decl, vertex, *s, &native);
    if (FAILED(hr)) return hr;
    auto *layout = &native->layout;
-   const UINT nullSlot = native->nullSlot;
    const uint32_t streamMask = native->streamMask;
    const auto *extents = &native->extent;
    if ((streamMask & s->instanceMask) && !s->indexedInstances) return D3DERR_INVALIDCALL;
@@ -1299,10 +1339,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       hr = prepare_buffer(indexBuffer);
       if (FAILED(hr)) return hr;
    }
-   table.pfnIaSetInputLayout(h, {layout});
-   // Missing inputs use a spare zero binding; real stream zero is not reserved.
-   const uint32_t bindings = streamMask | (nullSlot == UINT_MAX ? 0u : 1u << nullSlot);
-   if (bindings) table.pfnIaSetVertexBuffers(h, 0, 32u - __builtin_clz(bindings), vertices, strides, starts);
+   hr = bind_vertex_buffers(dev, *native, vertices, strides, starts);
+   if (FAILED(hr)) return hr;
    if (residentIndexed || dev->slot.state->indexBuffer)
       table.pfnIaSetIndexBuffer(h, residentIndexed ? indexBuffer->resource() : D3D10DDI_HRESOURCE{},
          residentIndexed && indices->size == 4 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT,
@@ -1413,6 +1451,7 @@ void destroy_draw_state(LegacyDevice *dev)
    table.pfnSetRasterizerState(h, {});
    for (auto &stream : s->streams)
       if (stream.capacity) table.pfnDestroyResource(h, {stream.vertices});
+   if (s->whiteDiffuse.capacity) table.pfnDestroyResource(h, {s->whiteDiffuse.vertices});
    for (auto &sampler : s->samplers)
       if (sampler.ready) table.pfnDestroySampler(h, {&sampler.sampler});
    while (s->declarations)

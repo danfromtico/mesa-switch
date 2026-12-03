@@ -229,8 +229,9 @@ struct NativeFixture : Fixture {
             ++nativeIo->imageCreates;
             return;
          }
-         CHECK(desc->Usage == D3D10_DDI_USAGE_DYNAMIC || desc->Usage == D3D10_DDI_USAGE_DEFAULT);
-         if (desc->Usage == D3D10_DDI_USAGE_DEFAULT) {
+         CHECK(desc->Usage == D3D10_DDI_USAGE_DYNAMIC || desc->Usage == D3D10_DDI_USAGE_DEFAULT ||
+            desc->Usage == D3D10_DDI_USAGE_IMMUTABLE);
+         if (desc->Usage != D3D10_DDI_USAGE_DYNAMIC) {
             ++nativeIo->residentCreateAttempts;
             CHECK((desc->BindFlags == D3D10_DDI_BIND_VERTEX_BUFFER || desc->BindFlags == D3D10_DDI_BIND_INDEX_BUFFER) &&
                !desc->MapFlags && desc->pInitialDataUP);
@@ -261,7 +262,8 @@ struct NativeFixture : Fixture {
          auto *r = static_cast<Resource *>(h.pDrvPrivate);
          if (nativeIo->images.erase(r)) ++nativeIo->imageDestroys;
          else CHECK(nativeIo->memory.erase(r) == 1);
-         if (r->usage == D3D10_DDI_USAGE_DEFAULT && r->dim == D3D10DDIRESOURCE_BUFFER) ++nativeIo->residentDestroys;
+         if ((r->usage == D3D10_DDI_USAGE_DEFAULT || r->usage == D3D10_DDI_USAGE_IMMUTABLE) &&
+             r->dim == D3D10DDIRESOURCE_BUFFER) ++nativeIo->residentDestroys;
          for (auto &stage : dev->stage)
             for (UINT i = 0; i < D3D_CB_SLOTS; ++i)
                if (stage.cb[i] == r) { stage.cb[i] = nullptr; stage.cbDirty |= 1u << i; }
@@ -1628,6 +1630,73 @@ void native_vertex_formats()
       CHECK(layout.vkFormat(0) == (format == DXGI_FORMAT_R8G8B8A8_UINT ? VK_FORMAT_R8G8B8A8_UINT : VK_FORMAT_R16G16_SINT));
       f.legacy.graphics.pfnDestroyElementLayout(f.legacy.handle(), {&layout});
    }
+}
+
+void native_diffuse_input()
+{
+   NativeFixture f;
+   auto &t = f.table;
+   HANDLE dev = &f.legacy;
+   static bool explicitDiffuse;
+   explicitDiffuse = false;
+   f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h, UINT count, UINT first) APIENTRY {
+      auto *d = D(h);
+      CHECK(count == 3 && !first && d->inputLayout->registerMask == ((1u << 2) | (1u << 5) | (1u << 8)));
+      for (UINT i = 0; i < d->inputLayout->count; ++i) {
+         const auto &e = d->inputLayout->elements[i];
+         const auto &vb = d->vb[e.InputSlot];
+         if (e.InputRegister == 8) { // Missing COLOR1 always uses the original null slot.
+            CHECK(!vb.buffer && !vb.stride && e.Format == DXGI_FORMAT_R32G32B32_FLOAT);
+         } else if (e.InputRegister == 5) {
+            CHECK(vb.buffer && e.Format == DXGI_FORMAT_B8G8R8A8_UNORM);
+            DWORD value;
+            std::memcpy(&value, nativeIo->memory.at(vb.buffer).data() + vb.offset + e.AlignedByteOffset, sizeof(value));
+            CHECK(value == (explicitDiffuse ? 0x80204060u : 0xffffffffu));
+            CHECK(explicitDiffuse ? vb.stride == 16 : !vb.stride && vb.buffer->usage == D3D10_DDI_USAGE_IMMUTABLE);
+         } else CHECK(e.InputRegister == 2 && vb.buffer && e.InputSlot == 0);
+      }
+      ++nativeIo->draws;
+   };
+   const UINT vs[]{0xfffe0200, 0x0200001f,0x80000000,0x900f0002, 0x0200001f,0x8000000a,0x900f0005,
+      0x0200001f,0x8001000a,0x900f0008, 0x02000001,0xc00f0000,0x90e40002,
+      0x03000002,0xd00f0000,0x90e40005,0x90e40008, 0xffff};
+   const UINT ps[]{0xffff0200,0x0200001f,0x80000000,0x900f0000,0x02000001,0x800f0800,0x90e40000,0xffff};
+   D3DDDIARG_CREATEVERTEXSHADERFUNC v{sizeof(vs)};
+   D3DDDIARG_CREATEPIXELSHADER p{sizeof(ps)};
+   CHECK(t.pfnCreateVertexShaderFunc(dev,&v,vs)==S_OK && t.pfnSetVertexShaderFunc(dev,v.ShaderHandle)==S_OK);
+   CHECK(t.pfnCreatePixelShader(dev,&p,ps)==S_OK && t.pfnSetPixelShader(dev,p.ShaderHandle)==S_OK);
+   const D3DDDIVERTEXELEMENT elements[]{{0,0,D3DDECLTYPE_FLOAT3,0,D3DDECLUSAGE_POSITION,0},
+      {0,12,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0}};
+   D3DDDIARG_CREATEVERTEXSHADERDECL missing{}, present{};
+   missing.NumVertexElements = 1;
+   present.NumVertexElements = 2;
+   CHECK(t.pfnCreateVertexShaderDecl(dev,&missing,elements)==S_OK && t.pfnCreateVertexShaderDecl(dev,&present,elements)==S_OK);
+   struct Vertex { float xyz[3]; DWORD color; };
+   const Vertex data[3]{{{0,0,0},0x80204060},{{1,0,0},0x80204060},{{0,1,0},0x80204060}};
+   D3DDDIARG_SETSTREAMSOURCEUM stream{0,sizeof(Vertex)};
+   CHECK(t.pfnSetStreamSourceUm(dev,&stream,data)==S_OK && t.pfnSetVertexShaderDecl(dev,missing.ShaderHandle)==S_OK);
+   D3DDDIARG_DRAWPRIMITIVE triangle{};
+   triangle.PrimitiveType = D3DPT_TRIANGLELIST;
+   triangle.PrimitiveCount = 1;
+   const auto draw = [&]() { return t.pfnDrawPrimitive(dev,&triangle,nullptr); };
+   f.io.failBufferCreate = true;
+   CHECK(draw()==E_OUTOFMEMORY && !f.io.draws);
+   CHECK(draw()==S_OK && draw()==S_OK && f.io.residentCreates==1);
+   explicitDiffuse = true;
+   CHECK(t.pfnSetVertexShaderDecl(dev,present.ShaderHandle)==S_OK && draw()==S_OK);
+   explicitDiffuse = false;
+   CHECK(t.pfnSetVertexShaderDecl(dev,missing.ShaderHandle)==S_OK && draw()==S_OK && f.io.residentCreates==1);
+
+   D3DDDIARG_RENDERSTATE dither{D3DDDIRS_DITHERENABLE,1};
+   CHECK(t.pfnSetRenderState(dev,&dither)==S_OK && draw()==S_OK);
+   dither.Value = 2;
+   CHECK(t.pfnSetRenderState(dev,&dither)==D3DERR_NOTAVAILABLE);
+   f.target.format = DXGI_FORMAT_B5G6R5_UNORM;
+   CHECK(draw()==S_OK); // Changing targets does not create a new draw failure.
+   dither.Value = 0;
+   CHECK(t.pfnSetRenderState(dev,&dither)==S_OK && draw()==S_OK);
+   dither.Value = 1;
+   CHECK(t.pfnSetRenderState(dev,&dither)==D3DERR_NOTAVAILABLE && draw()==S_OK);
 }
 
 void native_missing_vertex_inputs()
@@ -3788,6 +3857,7 @@ void legacy9_shader_ddi_contracts()
    common_sampler_cube_mode();
    native_dynamic_textures();
    native_missing_vertex_inputs();
+   native_diffuse_input();
    native_vertex_formats();
    native_multiple_streams();
    native_small_topology(D3DPT_TRIANGLEFAN);
