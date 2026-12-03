@@ -193,8 +193,10 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
    if (!info || (info.getType() == sm3::ShaderType::eVertex) != (stage == ShaderStage::Vertex))
       return false;
    const auto [major, minor] = info.getVersion();
-   if (major == 2 && minor) return false; // No software-vertex-processing register bank.
    const bool vs = stage == ShaderStage::Vertex;
+   // The D3D9 fixed-function converter can emit 0xfffe0201. It still has
+   // to fit the hardware register files checked by register_in_range().
+   if (major == 2 && minor > (vs ? 1u : 0u)) return false;
    std::vector<std::pair<OpCode, bool>> flow;
    std::set<uint32_t> declarations, definitions, semantics, labels;
    std::map<uint32_t, uint32_t> declarationMasks;
@@ -252,8 +254,11 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
             continue;
          }
          if (operand.kind != OperandKind::eDstReg && operand.kind != OperandKind::eSrcReg) return false;
+         // The parser represents LOOP's implicit counter as a destination.
+         // The runtime assembler writes aL as a source with identity swizzle.
+         const bool loopCounter = op == OpCode::eLoop && value == 0xf0e40800u;
          if (!register_in_range(value, info) || (value & 0xc000u) ||
-             (operand.kind == OperandKind::eDstReg && (value & (1u << 23)))) return false;
+             (operand.kind == OperandKind::eDstReg && (value & (1u << 23)) && !loopCounter)) return false;
          const RegisterType type = register_type(value);
          if (operand.kind == OperandKind::eDstReg) {
             hasDst = true;
@@ -274,10 +279,12 @@ bool validate(const std::vector<uint32_t> &code, ShaderStage stage,
                const uint32_t address = code[pos++];
                const auto addressType = register_type(address);
                const uint32_t swizzle = (address >> 16) & 0xff;
-               if (!register_in_range(address, info) || (address & 0x0f00e000u) ||
-                   (addressType != RegisterType::eAddr && addressType != RegisterType::eLoop) ||
-                   (addressType == RegisterType::eAddr && !vs) ||
-                   swizzle != (swizzle & 3) * 0x55 || (addressType == RegisterType::eLoop && swizzle)) return false;
+               if (!register_in_range(address, info) || (address & 0x0f00e000u)) return false;
+               if (addressType == RegisterType::eLoop) {
+                  if (swizzle && (address != 0xf0e40800u ||
+                      std::none_of(flow.begin(), flow.end(), [](const auto &p) { return p.first == OpCode::eLoop; })))
+                     return false;
+               } else if (addressType != RegisterType::eAddr || !vs || swizzle != (swizzle & 3) * 0x55) return false;
             }
          }
          if (operand.kind == OperandKind::eDstReg && shape.isPredicated()) {
