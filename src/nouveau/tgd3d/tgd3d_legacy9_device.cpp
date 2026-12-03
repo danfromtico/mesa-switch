@@ -23,25 +23,28 @@ bool valid_rect(const Surface *surface, const RECT &r, UINT sub = 0)
 }
 
 HRESULT allocate(Surface *res, D3D10DDI_HRESOURCE storage, HANDLE runtime, bool staging,
-                 const D3D10_DDIARG_SUBRESOURCE_UP *initial, bool shared = false, bool displayable = false)
+                 const D3D10_DDIARG_SUBRESOURCE_UP *initial, bool shared = false, bool displayable = false,
+                 DXGI_DDI_PRIMARY_DESC *primary = nullptr)
 {
    LegacyDevice *dev = res->owner;
    D3D10DDI_MIPINFO mip = {res->width, res->height, 1, res->width, res->height, 1};
    D3D10DDIARG_CREATERESOURCE desc{};
    desc.pMipInfoList = &mip;
    desc.pInitialDataUP = initial;
+   desc.pPrimaryDesc = primary;
    desc.ResourceDimension = D3D10DDIRESOURCE_TEXTURE2D;
    desc.Usage = staging ? D3D10_DDI_USAGE_STAGING : D3D10_DDI_USAGE_DEFAULT;
    desc.BindFlags = !staging && res->target ? D3D10_DDI_BIND_RENDER_TARGET : 0;
    if (!staging && res->depthTarget) desc.BindFlags |= D3D10_DDI_BIND_DEPTH_STENCIL;
    const bool presentable = res->format == DXGI_FORMAT_B8G8R8A8_UNORM || res->format == DXGI_FORMAT_B8G8R8X8_UNORM;
-   if (!staging && res->samples == 1 && (shared || displayable || (res->target && runtime && presentable))) {
+   if (!primary && !staging && res->samples == 1 && (shared || displayable || (res->target && runtime && presentable))) {
       // A standalone D3D9 render target may become the source of a windowed
       // Present. Keep its real allocation associated with the runtime handle.
       // The runtime controls whether that resource can be opened by another process.
       desc.MiscFlags = displayable ? D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE : D3D10_DDI_RESOURCE_MISC_SHARED;
       if (res->target) desc.BindFlags |= D3D10_DDI_BIND_PRESENT;
    }
+   if (primary) desc.BindFlags |= D3D10_DDI_BIND_PRESENT;
    desc.MapFlags = staging ? D3D10_DDI_CPU_ACCESS_READ | D3D10_DDI_CPU_ACCESS_WRITE : 0;
    desc.Format = res->format;
    desc.SampleDesc.Count = staging ? 1 : res->samples;
@@ -156,6 +159,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    supported.DiscardRenderTarget = supported.CpuOptimized = 1;
    supported.SharedResource = 1;
    supported.ZBuffer = 1;
+   supported.Primary = 1;
    if (args->Flags.Value & ~supported.Value) return D3DERR_NOTAVAILABLE;
    const auto *description = color_format(args->Format);
    DXGI_FORMAT format = description ? description->format : DXGI_FORMAT_UNKNOWN;
@@ -190,6 +194,24 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
       samples = multisample_count(available, UINT(args->MultisampleType), args->MultisampleQuality);
       if (!samples) return D3DERR_NOTAVAILABLE;
    } else if (args->MultisampleQuality) return D3DERR_NOTAVAILABLE;
+   DXGI_DDI_PRIMARY_DESC primary{};
+   if (args->Flags.Primary) {
+      if (system || samples != 1 || depth || first.pSysMem || args->VidPnSourceId != 0 ||
+          (format != DXGI_FORMAT_B8G8R8A8_UNORM && format != DXGI_FORMAT_B8G8R8X8_UNORM))
+         return D3DERR_NOTAVAILABLE;
+      if (!args->hResource || args->Rotation < D3DDDI_ROTATION_IDENTITY || args->Rotation > D3DDDI_ROTATION_270)
+         return E_INVALIDARG;
+      primary.VidPnSourceId = args->VidPnSourceId;
+      primary.ModeDesc.Width = first.Width;
+      primary.ModeDesc.Height = first.Height;
+      primary.ModeDesc.Format = format;
+      primary.ModeDesc.RefreshRate = {args->RefreshRate.Numerator, args->RefreshRate.Denominator};
+      primary.ModeDesc.ScanlineOrdering = DXGI_DDI_MODE_SCANLINE_ORDER_PROGRESSIVE;
+      primary.ModeDesc.Rotation = static_cast<DXGI_DDI_MODE_ROTATION>(args->Rotation);
+      // The common primary allocator owns storage orientation, panel/dock
+      // admission and runtime allocation lifetime. Creation never scans out;
+      // SetDisplayMode is the only operation that selects this allocation.
+   }
    const UINT pixelBytes = format_info(format)->bytes;
    if (first.Width > UINT_MAX / pixelBytes) return E_INVALIDARG;
    if (first.pSysMem && (first.SysMemPitch < first.Width * pixelBytes ||
@@ -220,7 +242,7 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    HRESULT hr = allocate(res.get(), res->resource(), args->hResource, system, first.pSysMem ? &initial : nullptr,
-                         args->Flags.SharedResource, displayable);
+                         args->Flags.SharedResource, displayable, args->Flags.Primary ? &primary : nullptr);
    if (FAILED(hr)) return hr;
    return finish_surface(res, args->hResource);
 }
@@ -828,6 +850,29 @@ HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
    return present(h, &one);
 }
 
+HRESULT APIENTRY set_display_mode(HANDLE h, const D3DDDIARG_SETDISPLAYMODE *args)
+{
+   if (!h || !args || !args->hResource || args->SubResourceIndex) return E_INVALIDARG;
+   auto *dev = static_cast<LegacyDevice *>(h);
+   Device *device = dev->slot.state;
+   DeviceDdiScope scope(device);
+   auto *surface = find_surface(dev, args->hResource);
+   if (!surface || surface->owner != dev) return E_INVALIDARG;
+   if (surface->system || surface->texture || surface->isBuffer() || surface->locked)
+      return D3DERR_INVALIDCALL;
+   RuntimeResource *owner = R(surface->resource())->storage.runtime;
+   if (!runtime_is_primary(owner)) return D3DERR_NOTAVAILABLE;
+   if (FAILED(device->lost)) return device->lost;
+   if (!runtime_allocation(owner)) return D3DDDIERR_DEVICEREMOVED;
+   // Like DXGI SetDisplayMode, the synchronous callback is not queued behind
+   // a runtime-context GPU wait. Complete real writes before selecting scanout.
+   HRESULT hr = flush(device, false);
+   if (SUCCEEDED(hr)) hr = wait_sequence(device, device->submitted, TGD3D_WAIT_MODE_CHANGE);
+   if (SUCCEEDED(hr)) hr = runtime_set_display_mode(owner, device, 0);
+   trace(TGD3D_TRACE_SET_DISPLAY_MODE, hr, runtime_allocation(owner), 0);
+   return hr;
+}
+
 LegacyQuery *find_query(LegacyDevice *dev, HANDLE handle)
 {
    const auto found = dev->queries.find(static_cast<LegacyQuery *>(handle));
@@ -1128,6 +1173,7 @@ HRESULT tgd3d::legacy9::prepare_buffer(Surface *buffer)
 
 void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
 {
+   table->pfnSetDisplayMode = set_display_mode;
    // Keep WDDM 1.3+ replacement entries; legacy counterparts remain null.
    table->pfnCreateResource2 = create_resource2;
    table->pfnBufBlt1 = buffer_blt;

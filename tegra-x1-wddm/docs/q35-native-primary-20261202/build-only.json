@@ -1,0 +1,84 @@
+{
+  "status": "cross-build and PE/hash checks passed; Windows CPU/GPU pending",
+  "source_content": "82b9710cd56e3fd82e97a3c4c809e5594b35405539e13dfb609991fc0ab38b17",
+  "clients": [
+    {
+      "abi": "arm64",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-arm64-v1/legacy9-runtime.exe",
+        "sha256": "06e4b3fec19367aa65258bb34ba6fda2dc5cf37cb99037f10e942337667bb174"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-arm64-v1/pe.txt",
+        "sha256": "bb6f58827342b2cb93874485c427d345951866771c04f01842ebc9404aeaa382"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-arm64-v1/build-result.json",
+        "sha256": "946e551a8bca47ca5af724e3e0bd64c598c3aca92f033d062af156f4815ae5f4"
+      }
+    },
+    {
+      "abi": "x64",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-x64-v1/legacy9-runtime.exe",
+        "sha256": "ec2a0c3f19e59d7df6e4d94c5a6561533223ded97e9a5c8bb5bf0ea6937a0d66"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-x64-v1/pe.txt",
+        "sha256": "da32894f4e96d27234d1967a418a09ecd692923f6ad24f57e57eca5616e59c75"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-x64-v1/build-result.json",
+        "sha256": "ba404b6de06c3f79a1392b4d83b1e1b356874f999f9a4307d3c174233011e1b8"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-arm64ec-v1/legacy9-runtime.exe",
+        "sha256": "c47ae7762a4a01cbc78dc95d192d388db09b7ce333436d8ad1bf2d0dc6f0d04f"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-arm64ec-v1/pe.txt",
+        "sha256": "de0f8d1f57896f00f73363619131679d18a610018e9f100e223c6065f2160eee"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-arm64ec-v1/build-result.json",
+        "sha256": "4a2b8c318c6e109c5b96224a27b6bac0bdcb6fdaf84a145a5d3f08e696b93a61"
+      }
+    },
+    {
+      "abi": "x86",
+      "exe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-x86-v1/legacy9-runtime.exe",
+        "sha256": "ff36664bdffb0db58b6e27aabc8349cfad1c27485e3fd50ac5e193a1d86993b0"
+      },
+      "pe": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-x86-v1/pe.txt",
+        "sha256": "6d65134130bb66daa977d0fa3e492b5d1d5cc55a42cb88b4a8ddf37b1dbbf334"
+      },
+      "build": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/runtime-native-primary-x86-v1/build-result.json",
+        "sha256": "d3ee015072d446323a6417ca8a0f96b47e7c125a7174a040546d77196aca2eca"
+      }
+    }
+  ],
+  "full_build": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/native-primary-v1-qualified.json",
+    "sha256": "f3187d79445f3ed503aa7e40623837f64418c2055b52216838944c84ad8a45dc"
+  },
+  "images_per_entry": 65,
+  "native_devices_per_entry": 5,
+  "source_patch": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/dsh-shaders/native-primary-v1.patch",
+    "sha256": "c018da823b3532a90bde9d749b50c1b74ab50e2fcee9ccfdfd64dcf48fc64091"
+  },
+  "local_gate_check": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/lineage-reconciliation-v1/push-dry-check.json",
+    "sha256": "93560864d0de98cd0b7cfa15611cb2c428d87c53097602927d228b5864d68568"
+  },
+  "windows_execution": false,
+  "hardware_execution": false,
+  "scope": "Native primary creation through existing common runtime allocation, SetDisplayMode completion; existing PURE caps plus public Classic/Ex fullscreen two-backbuffer/windowed cycle. Explicit MatchGdiPrimary/multi-surface DDI gaps retained.",
+  "updated_utc": "2026-12-03T00:17:42.469006+00:00"
+}

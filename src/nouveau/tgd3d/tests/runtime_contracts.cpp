@@ -176,7 +176,10 @@ static void primary_creation_contract()
    for (UINT rotation = D3DDDI_ROTATION_IDENTITY; rotation <= D3DDDI_ROTATION_270; rotation++)
    for (bool nonprerotated : {false, true})
    for (bool alpha : {false, true}) for (bool opened : {false, true})
+   for (bool legacy9 : {false, true})
    for (bool optional : {false, true}) for (const auto &failure : cases) {
+      if (legacy9 && (opened || optional || nonprerotated))
+         continue; /* D3D9 creates its own mandatory, runtime-oriented primary. */
       if (output && rotation != D3DDDI_ROTATION_IDENTITY)
          continue; /* External SST initially exposes identity only. */
       if (opened && optional)
@@ -186,6 +189,15 @@ static void primary_creation_contract()
       Adapter adapter; Device dev;
       pagingValues[0] = 0;
       init(&dev, &adapter, 0);
+      legacy9::LegacyDevice legacy;
+      legacy.slot.state = &dev;
+      if (legacy9) {
+         dev.caps = &adapter.vk.caps;
+         adapter.vk.caps.maxImageDimension2D = 16384;
+         dev.interfaceVersion = D3D9_RUNTIME_INTERFACE;
+         dev.runtimeQueueAccepted = true;
+         dev.hRTCoreLayer.handle = &legacy;
+      }
       if(output)display_capability(adapter);
       primaryError = S_OK;
       primaryFormat = alpha ? D3DDDIFMT_A8R8G8B8 : D3DDDIFMT_X8R8G8B8;
@@ -201,9 +213,10 @@ static void primary_creation_contract()
       primaryFailureStep = failure.step; primaryFailure = failure.vulkan;
       primaryRuntimeFailure = failure.runtime;
       expectedPrimaryDeallocations = deallocations + (failure.step != 4);
-      dev.um.pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER, HRESULT hr) APIENTRY {
+      dev.um.pfnSetErrorCb = [](D3D10DDI_HRTCORELAYER core, HRESULT hr) APIENTRY {
          CHECK(!primaryImages && !owners[0] && deallocations == expectedPrimaryDeallocations);
          primaryError = hr;
+         if (core.handle) static_cast<legacy9::LegacyDevice *>(core.handle)->error = hr;
       };
       dev.kt.pfnAllocateCb = [](HANDLE h, D3DDDICB_ALLOCATE *a) APIENTRY -> HRESULT {
          CHECK(h == rt_device(0) && a->hResource == rt_resource(0) && a->NumAllocations == 1);
@@ -302,8 +315,40 @@ static void primary_creation_contract()
       allocation.hAllocation = 0x60; allocation.pPrivateDriverData = &standard;
       allocation.PrivateDriverDataSize = sizeof(standard);
       D3D10DDIARG_OPENRESOURCE open = {}; open.NumAllocations = 1; open.pOpenAllocationInfo = &allocation;
+      D3DDDI_DEVICEFUNCS legacyTable{}; legacy9::install_resource_functions(&legacyTable);
+      legacy.graphics = table;
+      D3DDDI_SURFACEINFO legacyInfo{};
+      legacyInfo.Width = primaryWidth; legacyInfo.Height = primaryHeight; legacyInfo.Depth = 1;
+      D3DDDIARG_CREATERESOURCE2 legacyDesc{};
+      legacyDesc.Format = primaryFormat; legacyDesc.Pool = D3DDDIPOOL_VIDEOMEMORY;
+      legacyDesc.SurfCount = 1; legacyDesc.pSurfList = &legacyInfo;
+      legacyDesc.Flags.Primary = legacyDesc.Flags.NotLockable = 1;
+      legacyDesc.RefreshRate = {60, 1}; legacyDesc.Rotation = static_cast<D3DDDI_ROTATION>(rotation);
+      if (legacy9 && !failure.step) {
+         for (UINT invalid = 0; invalid < 7; ++invalid) {
+            auto bad = legacyDesc; bad.hResource = rt_resource(0);
+            switch (invalid) {
+            case 0: bad.Rotation = static_cast<D3DDDI_ROTATION>(0); break;
+            case 1: bad.VidPnSourceId = 1; break;
+            case 2: bad.Pool = D3DDDIPOOL_SYSTEMMEM; break;
+            case 3: bad.Format = D3DDDIFMT_R5G6B5; break;
+            case 4: bad.MultisampleType = D3DDDIMULTISAMPLE_2_SAMPLES; break;
+            case 5: bad.Flags.MatchGdiPrimary = 1; break;
+            case 6: bad.SurfCount = 2; break;
+            }
+            // Unsupported primary layouts must fail before allocating or
+            // changing scanout, without publishing a driver resource handle.
+            CHECK(FAILED(legacyTable.pfnCreateResource2(&legacy, &bad)));
+            CHECK(bad.hResource == rt_resource(0) && !legacy.surfaces && !primaryAllocations && !primaryModes);
+         }
+      }
       auto create_or_open = [&] {
-         if (opened) table.pfnOpenResource({&dev}, &open, {storage}, {rt_resource(0)});
+         if (legacy9) {
+            legacyDesc.hResource = rt_resource(0);
+            const HRESULT hr = legacyTable.pfnCreateResource2(&legacy, &legacyDesc);
+            CHECK(hr == primaryError);
+            if (FAILED(hr)) CHECK(legacyDesc.hResource == rt_resource(0) && !legacy.surfaces);
+         } else if (opened) table.pfnOpenResource({&dev}, &open, {storage}, {rt_resource(0)});
          else table.pfnCreateResource({&dev}, &desc, {storage}, {rt_resource(0)});
       };
       create_or_open();
@@ -319,13 +364,18 @@ static void primary_creation_contract()
          continue;
       }
       CHECK(primaryError == S_OK && primaryImages == 1);
-      if (!opened)
+      if (!opened && !legacy9)
          CHECK(primary.DriverFlags == 0);
-      auto *res = reinterpret_cast<Resource *>(storage);
+      auto *res = legacy9 ? R(static_cast<legacy9::Surface *>(legacyDesc.hResource)->resource()) :
+         reinterpret_cast<Resource *>(storage);
       CHECK(res->format == desc.Format && res->primary && res->pitch == primaryPitch);
       CHECK(res->width == primaryWidth && res->height == primaryHeight);
+      CHECK(!primaryModes); // Creating the primary cannot select scanout.
       CHECK(SUCCEEDED(runtime_set_display_mode(res->storage.runtime, &dev, 0)) && primaryModes == 1);
-      table.pfnDestroyResource({&dev}, {storage});
+      if (legacy9) {
+         CHECK(legacyTable.pfnDestroyResource(&legacy, legacyDesc.hResource) == (failure.step == 6 ? failure.expected : S_OK));
+         CHECK(!legacy.surfaces);
+      } else table.pfnDestroyResource({&dev}, {storage});
       CHECK(!primaryImages && !owners[0] && primaryError == (failure.step == 6 ? failure.expected : S_OK));
       CHECK(FAILED(dev.lost) == (failure.step == 6));
       CHECK(!dev.removalOnlyErrors);
@@ -350,6 +400,7 @@ static void primary_creation_contract()
       runtime_device_destroy(&dev);
    }
    std::puts("PASS: ARGB/XRGB four-direction primary Create/OpenResource and NONPREROTATED modes, exact pitch/extent, imported GPU VA and teardown (CPU control)");
+   std::puts("PASS: legacy9 primary creation uses the common panel/dock allocation and cleanup; unsupported layouts fail before allocation or scanout (CPU control)");
    std::puts("PASS: external 720p/1080p identity primary Create/Open, full byte ranges, old-KMD/Lite/malformed capability opt-out before allocation (CPU control)");
    std::puts("PASS: accepted optional/mandatory primaries publish direct-scanout DriverFlags without stale NO_SCANOUT (CPU control)");
    std::puts("PASS: four display-mode angles use explicit DC orientation; NONPREROTATED retains identity storage (CPU control)");
@@ -504,7 +555,7 @@ static void primary_mode_completion_contract()
       {0, VK_TIMEOUT, 30},
       {0, VK_ERROR_DEVICE_LOST, 1},
    };
-   for (const auto &c : cases) {
+   for (bool nativeLegacy : {false, true}) for (const auto &c : cases) {
       Adapter adapter; Device dev;
       init(&dev, &adapter, 0);
       modeCompleted = c.completed; modeWaitResult = c.wait;
@@ -538,19 +589,40 @@ static void primary_mode_completion_contract()
       D3D10DDIARG_OPENRESOURCE open = {};
       open.NumAllocations = 1; open.pOpenAllocationInfo = &allocation;
       RuntimeSharedDescription description;
-      Resource res; res.dev = &dev;
+      legacy9::LegacyDevice legacy; legacy.slot.state = &dev;
+      legacy9::Surface surface{}; surface.owner = &legacy;
+      surface.format = DXGI_FORMAT_B8G8R8A8_UNORM; legacy.surfaces = &surface;
+      auto &res = *new (surface.image) Resource(); res.dev = &dev;
       CHECK(runtime_shared_open(&dev, &open, {rt_resource(0)}, &res.storage.runtime, &description) == S_OK);
       DXGI1_1_DDI_BASE_FUNCTIONS dxgi = {}; dxgi_fill_table(&dxgi, true);
+      D3DDDI_DEVICEFUNCS legacyTable{}; legacy9::install_resource_functions(&legacyTable);
+      CHECK(legacyTable.pfnSetDisplayMode);
       DXGI_DDI_ARG_SETDISPLAYMODE mode = {};
       mode.hDevice = (DXGI_DDI_HDEVICE)&dev; mode.hResource = (DXGI_DDI_HRESOURCE)&res;
+      auto change_mode = [&] {
+         if (!nativeLegacy) return dxgi.pfnSetDisplayMode(&mode);
+         D3DDDIARG_SETDISPLAYMODE args{&surface, mode.SubResourceIndex};
+         if (mode.hDevice != (DXGI_DDI_HDEVICE)&dev) {
+            legacy9::LegacyDevice foreign; foreign.slot.state = &dev;
+            return legacyTable.pfnSetDisplayMode(&foreign, &args);
+         }
+         return legacyTable.pfnSetDisplayMode(&legacy, &args);
+      };
       mode.SubResourceIndex = 1;
-      CHECK(dxgi.pfnSetDisplayMode(&mode) == E_INVALIDARG && !modeWaits && !modeCallbacks);
+      CHECK(change_mode() == E_INVALIDARG && !modeWaits && !modeCallbacks);
       mode.SubResourceIndex = 0;
       Device foreign;
       mode.hDevice = (DXGI_DDI_HDEVICE)&foreign;
-      CHECK(dxgi.pfnSetDisplayMode(&mode) == E_INVALIDARG && !modeWaits && !modeCallbacks);
+      CHECK(change_mode() == E_INVALIDARG && !modeWaits && !modeCallbacks);
       mode.hDevice = (DXGI_DDI_HDEVICE)&dev;
-      const HRESULT hr = dxgi.pfnSetDisplayMode(&mode);
+      if (nativeLegacy) {
+         D3DDDIARG_SETDISPLAYMODE bad{reinterpret_cast<HANDLE>(uintptr_t(0xdead)), 0};
+         CHECK(legacyTable.pfnSetDisplayMode(&legacy, &bad) == E_INVALIDARG);
+         surface.locked = true;
+         CHECK(change_mode() == D3DERR_INVALIDCALL && !modeWaits && !modeCallbacks);
+         surface.locked = false;
+      }
+      const HRESULT hr = change_mode();
       CHECK(modeWaits == c.waits && dev.submitted == 1);
       if (c.wait == VK_SUCCESS) {
          CHECK(hr == S_OK && modeCallbacks == 1 && !modeErrors && modeCompleted == 1);
@@ -561,9 +633,10 @@ static void primary_mode_completion_contract()
       /* This fixture imports runtime metadata only: no real GPU backing or
        * in-flight work exists to release after a simulated wait failure. */
       CHECK(runtime_destroy(res.storage.runtime) == S_OK); res.storage.runtime = nullptr;
+      res.~Resource();
       runtime_device_destroy(&dev);
    }
-   std::puts("PASS: SetDisplayMode waits for submitted GPU work; completed work does not wait; timeout/removal cannot publish the primary (CPU control)");
+   std::puts("PASS: DXGI and legacy9 SetDisplayMode wait for submitted GPU work; completed work does not wait; timeout/removal cannot publish the primary (CPU control)");
 }
 
 // These fixtures exercise the real Present1/MPO implementations with runtime

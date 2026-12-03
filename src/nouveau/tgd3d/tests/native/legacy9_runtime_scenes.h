@@ -258,6 +258,38 @@ struct Scene {
          check(device->TestCooperativeLevel(),"TestCooperativeLevel");require(images==10,"complete classic image matrix");
       }
    }
+   void fullscreen_cycle(IDirect3D9Ex *factory,UINT adapter){
+      D3DDISPLAYMODEEX desktop{};desktop.Size=sizeof(desktop);D3DDISPLAYROTATION rotation{};
+      check(factory->GetAdapterDisplayModeEx(adapter,&desktop,&rotation),"desktop display mode before fullscreen");
+      require(desktop.Width && desktop.Height && desktop.Format==D3DFMT_X8R8G8B8,"native fullscreen desktop format");
+      require(row("fullscreen-mode\t%s\t%ux%u\trefresh=%u\tformat=%u\trotation=%u",api,desktop.Width,desktop.Height,desktop.RefreshRate,unsigned(desktop.Format),unsigned(rotation)),"fullscreen mode journal");
+      release_resources();width=desktop.Width;height=desktop.Height;
+      ShowWindow(window.hwnd,SW_RESTORE);SetForegroundWindow(window.hwnd);window.pump();
+      require(GetForegroundWindow()==window.hwnd,"fullscreen owns focus");
+      auto p=parameters();p.Windowed=FALSE;p.BackBufferCount=2;p.FullScreen_RefreshRateInHz=desktop.RefreshRate;
+      require(row("enter\t%s\tReset-fullscreen-two-backbuffers",api),"fullscreen reset journal");
+      check(ex?ex->ResetEx(&p,&desktop):device->Reset(&p),"Reset to fullscreen");
+      {
+         Com<IDirect3DSwapChain9> chain;check(device->GetSwapChain(0,chain.put()),"fullscreen swap chain");
+         D3DPRESENT_PARAMETERS actual{};check(chain->GetPresentParameters(&actual),"fullscreen presentation parameters");
+         require(!actual.Windowed && actual.BackBufferCount==2 && actual.BackBufferWidth==width && actual.BackBufferHeight==height,"actual fullscreen swap chain");
+         Com<IDirect3DSurface9> second;check(chain->GetBackBuffer(1,D3DBACKBUFFER_TYPE_MONO,second.put()),"second fullscreen backbuffer");
+         D3DSURFACE_DESC description{};check(second->GetDesc(&description),"second backbuffer description");
+         require(description.Width==width && description.Height==height,"second backbuffer extent");
+      }
+      fixed();paint("fullscreen-red",[&]{fixed_triangle(0xffff0000);});read("fullscreen-red",0xffff0000);
+      paint("fullscreen-green",[&]{fixed_triangle(0xff00ff00);});read("fullscreen-green",0xff00ff00);
+      release_resources();width=48;height=32;p=parameters();
+      require(row("enter\t%s\tReset-return-windowed",api),"windowed reset journal");
+      check(ex?ex->ResetEx(&p,nullptr):device->Reset(&p),"Reset to windowed");window.size(width,height);
+      fixed();paint("windowed-after-fullscreen",[&]{fixed_triangle(0xff0000ff);});read("windowed-after-fullscreen",0xff0000ff);
+      D3DDISPLAYMODEEX restored{};restored.Size=sizeof(restored);D3DDISPLAYROTATION restoredRotation{};
+      check(factory->GetAdapterDisplayModeEx(adapter,&restored,&restoredRotation),"desktop display mode after fullscreen");
+      require(restored.Width==desktop.Width && restored.Height==desktop.Height && restored.Format==desktop.Format &&
+         restored.RefreshRate==desktop.RefreshRate && restoredRotation==rotation,"desktop mode and rotation restored");
+      check(ex?ex->CheckDeviceState(window.hwnd):device->TestCooperativeLevel(),"device after fullscreen cycle");
+      require(row("fullscreen-restored\t%s\t%ux%u\trotation=%u",api,restored.Width,restored.Height,unsigned(restoredRotation)),"fullscreen restoration journal");
+   }
    UINT shared_scenes(IDirect3D9Ex *factory,UINT adapter){
       require(ex!=nullptr,"shared Ex producer");Scene consumer(window,directory.c_str(),true);
       consumer.api="ex-shared";consumer.width=width;consumer.height=height;auto params=consumer.parameters();
@@ -337,8 +369,9 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
       // service a PURE request as HAL. Verify drawing, state and Reset through
       // that documented route; do not invent a Get* rejection requirement.
       loaded_modules(scene.api,dll,umd,nvk);scene.run();if(isEx && !pure)total+=scene.shared_scenes(extended.p,adapter);
+      if(!pure)scene.fullscreen_cycle(extended.p,adapter);
       loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
    }
-   require(total==59,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
+   require(total==65,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
 }
 } // namespace legacy9_runtime
