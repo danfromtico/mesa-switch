@@ -49,11 +49,16 @@ enum tgd3d_trace_event {
    TGD3D_TRACE_VIDEO = 23,         /* arg0 operation, arg1 real session or sync target/observed */
    TGD3D_TRACE_TIMING = 30,        /* tgd3d_trace_timing */
    TGD3D_TRACE_LEGACY9 = 31,       /* arg0 operation << 32 | selector, arg1 operation data.
+                                    * 5 Present/Present1 flags. Success: bit 31 of selector marks Present1,
+                                    * src allocation << 32 | dst allocation. Failure: unmodified flags,
+                                    * SrcResources (UINT_MAX for Present) << 32 | FlipInterval.
                                     * 6 CreateResource2 flags, count << 32 | format; E_PENDING then result.
                                     * 7 surface rotation, width << 32 | height after basic argument checks.
                                     * 8 resource Flags2, mips << 32 | pool (request).
                                     * 9 SetDisplayMode subresource, opaque handle; E_PENDING then result.
-                                    * 10 resource sample count, full 32-bit quality (request). */
+                                    * 10 resource sample count, full 32-bit quality (request).
+                                    * 11 Blt flags, src DXGI format << 16 | dst format (0 for unknown);
+                                    * cross-format success or any failure. */
    TGD3D_TRACE_COPY_FLAGS = 32,    /* arg0 raw D3D11.1 copy/update flags; result from flag validation */
    TGD3D_TRACE_PIPELINE_LEVELS = 33, /* arg0 advertised DDI level mask, arg1 graphics UAV slots */
    TGD3D_TRACE_PRESENT1 = 34,       /* arg0 input Reserved, arg1 negotiated interface; E_PENDING entry, result return */

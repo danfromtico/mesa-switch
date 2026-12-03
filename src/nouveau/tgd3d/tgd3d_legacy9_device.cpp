@@ -610,20 +610,26 @@ HRESULT read_color(Surface *res, UINT sub, UINT flags, D3D10DDI_MAPPED_SUBRESOUR
 
 HRESULT APIENTRY blt(HANDLE h, const D3DDDIARG_BLT *args)
 {
-   if (!h || !args || !args->hSrcResource || !args->hDstResource) return E_INVALIDARG;
+   Surface *src = nullptr, *dst = nullptr;
+   const auto traced = [&](HRESULT hr) {
+      const UINT formats = ((src ? UINT(src->format) : 0) << 16) | (dst ? UINT(dst->format) : 0);
+      trace(TGD3D_TRACE_LEGACY9, hr, (UINT64_C(11) << 32) | (args ? args->Flags.Value : 0), formats);
+      return hr;
+   };
+   if (!h || !args) return traced(E_INVALIDARG);
    auto *dev = static_cast<LegacyDevice *>(h);
    DeviceDdiScope scope(dev->slot.state);
-   Surface *src = nullptr, *dst = nullptr;
    for (auto *res = dev->surfaces; res; res = res->next) {
       if (res == args->hSrcResource) src = res;
       if (res == args->hDstResource) dst = res;
    }
-   if (!src || !dst) return E_INVALIDARG;
+   if (!src || !dst) return traced(E_INVALIDARG);
    D3DDDI_BLTFLAGS allowed{}; allowed.Point = 1;
    if (src->samples > 1 && dst->samples == 1) allowed.Linear = 1;
-   if (args->Flags.Value & ~allowed.Value) return D3DERR_NOTAVAILABLE;
-   return copy_color(dst, args->DstSubResourceIndex, args->DstRect,
-                     src, args->SrcSubResourceIndex, args->SrcRect);
+   if (args->Flags.Value & ~allowed.Value) return traced(D3DERR_NOTAVAILABLE);
+   const HRESULT hr = copy_color(dst, args->DstSubResourceIndex, args->DstRect,
+                                 src, args->SrcSubResourceIndex, args->SrcRect);
+   return FAILED(hr) || src->format != dst->format ? traced(hr) : hr;
 }
 
 HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
@@ -795,20 +801,29 @@ HRESULT APIENTRY set_marker(HANDLE h)
    return static_cast<LegacyDevice *>(h)->slot.state->lost;
 }
 
-HRESULT APIENTRY present(HANDLE h, const D3DDDIARG_PRESENT *arg)
+static HRESULT present_rejected(HRESULT hr, UINT flags, UINT sources, UINT interval)
 {
-   if (!h || !arg || arg->SrcSubResourceIndex || arg->DstSubResourceIndex) return E_INVALIDARG;
+   trace(TGD3D_TRACE_LEGACY9, hr, (UINT64_C(5) << 32) | flags, (uint64_t(sources) << 32) | interval);
+   return hr;
+}
+
+static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sources)
+{
+   const auto reject = [&](HRESULT hr) {
+      return present_rejected(hr, arg ? arg->Flags.Value : 0, sources, arg ? UINT(arg->FlipInterval) : 0);
+   };
+   if (!h || !arg || arg->SrcSubResourceIndex || arg->DstSubResourceIndex) return reject(E_INVALIDARG);
    auto *dev = static_cast<LegacyDevice *>(h);
    Device *device = dev->slot.state;
-   if (FAILED(device->lost)) return device->lost;
+   if (FAILED(device->lost)) return reject(device->lost);
    D3DDDI_PRESENTFLAGS allowed{};
    allowed.Blt = allowed.Flip = allowed.ColorFill = 1;
    if ((arg->Flags.Value & ~allowed.Value) || (arg->Flags.Blt + arg->Flags.Flip + arg->Flags.ColorFill != 1) ||
-       (arg->Flags.Flip && UINT(arg->FlipInterval) > D3DDDI_FLIPINTERVAL_FOUR)) return D3DERR_NOTAVAILABLE;
+       (arg->Flags.Flip && UINT(arg->FlipInterval) > D3DDDI_FLIPINTERVAL_FOUR)) return reject(D3DERR_NOTAVAILABLE);
    auto *src = static_cast<Surface *>(arg->hSrcResource);
    auto *dst = static_cast<Surface *>(arg->hDstResource);
-   if (bool(src) == bool(arg->Flags.ColorFill) || (src && src == dst)) return E_INVALIDARG;
-   if (!dev->present || !device->hContext) return D3DERR_NOTAVAILABLE;
+   if (bool(src) == bool(arg->Flags.ColorFill) || (src && src == dst)) return reject(E_INVALIDARG);
+   if (!dev->present || !device->hContext) return reject(D3DERR_NOTAVAILABLE);
    D3DDDICB_PRESENT cb{};
    auto resolve = [&](Surface *surface, D3DKMT_HANDLE &allocation) -> HRESULT {
       if (!surface) return S_OK;
@@ -841,16 +856,28 @@ HRESULT APIENTRY present(HANDLE h, const D3DDDIARG_PRESENT *arg)
          if (FAILED(paced)) hr = paced;
       }
    }
-   trace(TGD3D_TRACE_LEGACY9, hr, (UINT64_C(5) << 32) | arg->Flags.Value,
+   if (FAILED(hr)) return reject(hr);
+   // Validated success flags leave bit 31 free to distinguish Present1.
+   const UINT origin = sources == UINT_MAX ? 0 : 0x80000000u;
+   trace(TGD3D_TRACE_LEGACY9, hr, (UINT64_C(5) << 32) | origin | arg->Flags.Value,
          (uint64_t(cb.hSrcAllocation) << 32) | cb.hDstAllocation);
    return hr;
 }
 
+HRESULT APIENTRY present(HANDLE h, const D3DDDIARG_PRESENT *arg)
+{
+   return present_single(h, arg, UINT_MAX);
+}
+
 HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
 {
-   if (!h || !arg || arg->Reserved || (arg->DirtyRects && !arg->pDirtyRects)) return E_INVALIDARG;
-   if (arg->SrcResources > 1) return D3DERR_NOTAVAILABLE;
-   if ((arg->SrcResources && !arg->phSrcResources) || (!arg->SrcResources && !arg->Flags.ColorFill)) return E_INVALIDARG;
+   const auto reject = [&](HRESULT hr) {
+      return present_rejected(hr, arg ? arg->Flags.Value : 0, arg ? arg->SrcResources : 0,
+                              arg ? UINT(arg->FlipInterval) : 0);
+   };
+   if (!h || !arg || arg->Reserved || (arg->DirtyRects && !arg->pDirtyRects)) return reject(E_INVALIDARG);
+   if (arg->SrcResources > 1) return reject(D3DERR_NOTAVAILABLE);
+   if ((arg->SrcResources && !arg->phSrcResources) || (!arg->SrcResources && !arg->Flags.ColorFill)) return reject(E_INVALIDARG);
    D3DDDIARG_PRESENT one{};
    if (arg->SrcResources) {
       one.hSrcResource = arg->phSrcResources[0].hResource;
@@ -860,7 +887,7 @@ HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
    for (UINT i = 0; i < arg->DirtyRects; ++i) {
       const RECT &r = arg->pDirtyRects[i];
       if (!src || src->owner != h || r.left < 0 || r.top < 0 || r.right < r.left || r.bottom < r.top ||
-          UINT(r.right) > src->width || UINT(r.bottom) > src->height) return E_INVALIDARG;
+          UINT(r.right) > src->width || UINT(r.bottom) > src->height) return reject(E_INVALIDARG);
    }
    one.hDstResource = arg->hDstResource;
    one.DstSubResourceIndex = arg->DstSubResourceIndex;
@@ -868,7 +895,7 @@ HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
    one.FlipInterval = arg->FlipInterval;
    // The D3D9 runtime retains its dirty rectangles and flip interval. Its
    // WDDM 2.0 present callback takes the resolved allocation handles.
-   return present(h, &one);
+   return present_single(h, &one, arg->SrcResources);
 }
 
 HRESULT APIENTRY set_display_mode(HANDLE h, const D3DDDIARG_SETDISPLAYMODE *args)
@@ -1117,7 +1144,10 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
    }
    if (convert) {
       hr = blit_bgra_targets(dev->slot.state, R(dst->resource()), dstSub, b, R(src->resource()), srcSub, a);
-      if (FAILED(hr)) return hr == DXGI_ERROR_UNSUPPORTED ? D3DERR_NOTAVAILABLE : hr;
+      if (hr == DXGI_ERROR_UNSUPPORTED) return D3DERR_NOTAVAILABLE;
+      if (hr == DXGI_ERROR_INVALID_CALL) return D3DERR_INVALIDCALL;
+      if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) return D3DDDIERR_DEVICEREMOVED;
+      if (FAILED(hr)) return hr;
    } else {
       // Common ResourceCopyRegion already handles overlapping image regions.
       const D3D10_DDI_BOX box{a.left, a.top, 0, a.right, a.bottom, 1};

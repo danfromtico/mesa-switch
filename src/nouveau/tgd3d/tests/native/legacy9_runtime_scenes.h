@@ -206,7 +206,15 @@ struct Scene {
       require(row("enter\t%s\tPresent",api),"present journal");const HRESULT hr=ex?ex->PresentEx(nullptr,nullptr,nullptr,nullptr,0):device->Present(nullptr,nullptr,nullptr,nullptr);
       require(row("present\t%s\t%08lx",api,(ULONG)hr),"present result journal");check(hr,"Present");require(hr==D3D_OK,"visible successful Present");window.pump();
    }
-   void xrgb_blt(){
+   void xrgb_blt(IDirect3D9 *d3d){
+      const HRESULT conversion = d3d->CheckDeviceFormatConversion(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL,
+                                                                   D3DFMT_X8R8G8B8, D3DFMT_A8R8G8B8);
+      require(row("xrgb-conversion\t%s\t%08lx",api,(ULONG)conversion),"format conversion journal");
+      if (conversion == D3DERR_NOTAVAILABLE) {
+         require(row("xrgb-blt\t%s\txrgb_blt=runtime-gated",api),"runtime-gated journal");
+         return;
+      }
+      require(conversion == S_OK,"XRGB to ARGB conversion capability");
       constexpr UINT w = 16, h = 8;
       constexpr DWORD untouched = 0x394c2715;
       const auto rgb = [](UINT x, UINT y) {
@@ -314,7 +322,51 @@ struct Scene {
          check(device->TestCooperativeLevel(),"TestCooperativeLevel");require(images==10,"complete classic image matrix");
       }
    }
-   void fullscreen_cycle(IDirect3D9Ex *factory,UINT adapter){
+   void lockable_fullscreen(D3DDISPLAYMODEEX &desktop){
+      auto p = parameters();
+      p.Windowed = FALSE;
+      p.Flags = D3DPRESENTFLAG_LOCKABLE_BACKBUFFER;
+      p.FullScreen_RefreshRateInHz = desktop.RefreshRate;
+      check(ex ? ex->ResetEx(&p,&desktop) : device->Reset(&p),"Reset to lockable XRGB fullscreen");
+      Com<IDirect3DSwapChain9> chain;
+      check(device->GetSwapChain(0,chain.put()),"lockable swap chain");
+      D3DPRESENT_PARAMETERS actual{};
+      check(chain->GetPresentParameters(&actual),"lockable presentation parameters");
+      require(!actual.Windowed && actual.BackBufferFormat == D3DFMT_X8R8G8B8 &&
+              actual.BackBufferCount == 1 && actual.BackBufferWidth == width && actual.BackBufferHeight == height &&
+              (actual.Flags & D3DPRESENTFLAG_LOCKABLE_BACKBUFFER),"actual fullscreen lockable XRGB backbuffer");
+      constexpr DWORD color = 0xff2468ac;
+      fixed();paint("fullscreen-lockable-xrgb",[&]{fixed_triangle(color);});
+      Com<IDirect3DSurface9> back;
+      check(device->GetBackBuffer(0,0,D3DBACKBUFFER_TYPE_MONO,back.put()),"lockable GetBackBuffer");
+      std::vector<BYTE> pixels(size_t(width)*height*4);
+      D3DLOCKED_RECT lock{};
+      check(back->LockRect(&lock,nullptr,D3DLOCK_READONLY | D3DLOCK_NOSYSLOCK),"lock fullscreen backbuffer");
+      const bool valid = lock.pBits && lock.Pitch >= INT(width*4);
+      if (valid) for (UINT y=0; y<height; ++y)
+         std::memcpy(pixels.data()+size_t(y)*width*4,static_cast<const BYTE *>(lock.pBits)+size_t(y)*lock.Pitch,width*4);
+      check(back->UnlockRect(),"unlock fullscreen backbuffer");
+      require(valid,"lockable fullscreen pitch");
+      save(std::string(api)+"-fullscreen-xrgb.locked.bin",pixels);
+      for (size_t i=0; i<pixels.size(); i+=4)
+         require(pixels[i]==BYTE(color) && pixels[i+1]==BYTE(color>>8) && pixels[i+2]==BYTE(color>>16),
+                 "lockable fullscreen RGB");
+      back.reset();
+      const auto now = [] {
+         LARGE_INTEGER ticks;
+         QueryPerformanceCounter(&ticks);
+         return UINT64(ticks.QuadPart);
+      };
+      const auto begin = now();
+      const HRESULT hr = ex ? ex->PresentEx(nullptr,nullptr,nullptr,nullptr,0) :
+                              device->Present(nullptr,nullptr,nullptr,nullptr);
+      const auto end = now();
+      require(row("fullscreen-lockable\t%s\t%ux%u\tformat=%u\tflags=%08lx\tPresent=%08lx\ttid=%lu\tbegin=%llu\tend=%llu",
+                  api,width,height,UINT(actual.BackBufferFormat),actual.Flags,(ULONG)hr,GetCurrentThreadId(),begin,end),
+              "lockable fullscreen present journal");
+      require(hr == S_OK,"lockable fullscreen Present");
+   }
+   void fullscreen_cycle(IDirect3D9Ex *factory,UINT adapter,bool &extraOK){
       D3DDISPLAYMODEEX desktop{};desktop.Size=sizeof(desktop);D3DDISPLAYROTATION rotation{};
       check(factory->GetAdapterDisplayModeEx(adapter,&desktop,&rotation),"desktop display mode before fullscreen");
       require(desktop.Width && desktop.Height && desktop.Format==D3DFMT_X8R8G8B8,"native fullscreen desktop format");
@@ -335,6 +387,8 @@ struct Scene {
       }
       fixed();paint("fullscreen-red",[&]{fixed_triangle(0xffff0000);});read("fullscreen-red",0xffff0000);
       paint("fullscreen-green",[&]{fixed_triangle(0xff00ff00);});read("fullscreen-green",0xff00ff00);
+      // The original windowed reset and desktop check must run on either outcome.
+      try { lockable_fullscreen(desktop); } catch (const std::runtime_error &) { extraOK=false; }
       release_resources();width=48;height=32;p=parameters();
       require(row("enter\t%s\tReset-return-windowed",api),"windowed reset journal");
       check(ex?ex->ResetEx(&p,nullptr):device->Reset(&p),"Reset to windowed");window.size(width,height);
@@ -401,7 +455,7 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
    require(row("adapter-identity\tLUID=%016llx\tvendor=%08lx\tdevice=%08lx",native,expected.VendorId,expected.DeviceId),"native adapter identity journal");
    UINT classicAdapter=UINT_MAX;matches=0;for(UINT i=0;i<classic->GetAdapterCount();++i){D3DADAPTER_IDENTIFIER9 id{};check(classic->GetAdapterIdentifier(i,0,&id),"classic adapter identity");if(id.VendorId==expected.VendorId && id.DeviceId==expected.DeviceId && !std::strcmp(id.DeviceName,expected.DeviceName)){classicAdapter=i;++matches;}}
    require(matches==1,"classic adapter matches native Ex LUID");
-   loaded_modules("before-create",dll,umd,nvk);Window window;UINT total=0;
+   loaded_modules("before-create",dll,umd,nvk);Window window;UINT total=0;bool extraOK=true;
    for(bool pure:{false,true})for(bool isEx:{false,true}){
       window.size(32,32);Scene scene(window,directory,isEx);
       if(pure)scene.api=isEx?"pure-ex":"pure-classic";
@@ -426,11 +480,15 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
       // service a PURE request as HAL. Verify drawing, state and Reset through
       // that documented route; do not invent a Get* rejection requirement.
       loaded_modules(scene.api,dll,umd,nvk);
-      if (!pure) scene.xrgb_blt();
       scene.run();if(isEx && !pure)total+=scene.shared_scenes(extended.p,adapter);
-      if(!pure)scene.fullscreen_cycle(extended.p,adapter);
+      if(!pure){
+         try { scene.xrgb_blt(isEx ? extended.p : classic.p); } catch (const std::runtime_error &) { extraOK=false; }
+         scene.fullscreen_cycle(extended.p,adapter,extraOK);
+      }
       loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
    }
-   require(total==65,"ordinary-runtime complete matrix");require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
+   require(total==65,"ordinary-runtime complete matrix");
+   require(extraOK,"public XRGB scenarios completed");
+   require(row("PASS\tordinary system D3D9/D3D9Ex\timages=%u\tno private DDI rendering",total),"completion journal");
 }
 } // namespace legacy9_runtime

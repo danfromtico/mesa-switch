@@ -167,16 +167,27 @@ static void legacy9_bgra_blt_contract()
    device.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_CREATERESOURCE *desc,
          D3D10DDI_HRESOURCE out, D3D10DDI_HRTRESOURCE runtime) APIENTRY {
       const bool xrgb = desc->Format == DXGI_FORMAT_B8G8R8X8_UNORM;
+      const bool texture = desc->Format == DXGI_FORMAT_B8G8R8X8_TYPELESS;
       const UINT bind = D3D10_DDI_BIND_RENDER_TARGET | D3D10_DDI_BIND_PRESENT;
-      CHECK(runtime.handle && desc->Usage == D3D10_DDI_USAGE_DEFAULT && desc->SampleDesc.Count == 1);
-      CHECK(desc->BindFlags == (xrgb ? bind : bind | D3D10_DDI_BIND_SHADER_RESOURCE));
-      CHECK(desc->MiscFlags == (xrgb ? D3D10_DDI_RESOURCE_MISC_SHARED : D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE));
+      CHECK(xrgb || texture || desc->Format == DXGI_FORMAT_B8G8R8A8_UNORM);
+      CHECK(bool(runtime.handle) == !texture && desc->Usage == D3D10_DDI_USAGE_DEFAULT && desc->SampleDesc.Count == 1);
+      if (texture) {
+         CHECK(desc->BindFlags == (D3D10_DDI_BIND_RENDER_TARGET | D3D10_DDI_BIND_SHADER_RESOURCE) && !desc->MiscFlags);
+      } else {
+         CHECK(desc->BindFlags == (xrgb ? bind : bind | D3D10_DDI_BIND_SHADER_RESOURCE));
+         CHECK(desc->MiscFlags == (xrgb ? D3D10_DDI_RESOURCE_MISC_SHARED : D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE));
+      }
       auto *r = new(out.pDrvPrivate) Resource{};
       r->dev = D(h); r->kind = ResKind::Image; r->bind = desc->BindFlags; r->format = desc->Format;
+      r->imageType = VK_IMAGE_TYPE_2D;
+      r->mips = r->arraySize = r->depth = 1;
+      r->samples = VK_SAMPLE_COUNT_1_BIT;
+      r->vkFormat = format_info(r->format)->vk;
       r->width = desc->pMipInfoList->TexelWidth; r->height = desc->pMipInfoList->TexelHeight;
-      r->storage.image = H<VkImage>(xrgb ? 10 : 20);
+      r->storage.image = H<VkImage>(texture ? 11 : xrgb ? 10 : 20);
       r->storage.aspects = r->aspects = VK_IMAGE_ASPECT_COLOR_BIT;
-      r->storage.writtenAllocation = xrgb ? 10 : 20;
+      r->storage.writtenAllocation = texture ? 0 : xrgb ? 10 : 20;
+      CHECK(!resource_runtime(r) && !runtime_is_offered(resource_runtime(r)));
    };
    device.graphics.pfnCreateRenderTargetView = [](D3D10DDI_HDEVICE, const D3D10DDIARG_CREATERENDERTARGETVIEW *,
          D3D10DDI_HRENDERTARGETVIEW out,D3D10DDI_HRTRENDERTARGETVIEW) APIENTRY { new(out.pDrvPrivate) View{}; };
@@ -191,7 +202,7 @@ static void legacy9_bgra_blt_contract()
    graphics.vk.CreateImageView = [](VkDevice, const VkImageViewCreateInfo *info, const VkAllocationCallbacks *, VkImageView *out) VKAPI_CALL {
       CHECK(info->format == VK_FORMAT_B8G8R8A8_UNORM && info->viewType == VK_IMAGE_VIEW_TYPE_2D);
       CHECK(!info->components.r && !info->components.g && !info->components.b);
-      CHECK(info->components.a == (!seen.reverse && info->image == H<VkImage>(10) ?
+      CHECK(info->components.a == (!seen.reverse && (info->image == H<VkImage>(10) || info->image == H<VkImage>(11)) ?
             VK_COMPONENT_SWIZZLE_ONE : VK_COMPONENT_SWIZZLE_IDENTITY));
       *out = H<VkImageView>(++seen.views); return VK_SUCCESS;
    };
@@ -273,8 +284,20 @@ static void legacy9_bgra_blt_contract()
    a->volume = true; reject(D3DERR_NOTAVAILABLE); a->volume = false;
    x->locked = true; reject(E_INVALIDARG); x->locked = false;
    blt.SrcSubResourceIndex = 1; reject(E_INVALIDARG); blt.SrcSubResourceIndex = 0;
+   auto &targetStorage = R(a->resource())->storage;
+   targetStorage.tiling = VK_IMAGE_TILING_LINEAR;
+   reject(D3DERR_NOTAVAILABLE);
+   targetStorage.win32ColorTarget = true;
+   create.hResource = H<HANDLE>(3); create.Format = D3DDDIFMT_X8R8G8B8;
+   create.Flags.Value = 0x10001; create.Flags2.Value = 0;
+   CHECK(table.pfnCreateResource2(&device,&create) == S_OK);
+   auto *texture = static_cast<Surface *>(create.hResource);
+   CHECK(texture->target && texture->texture && R(texture->resource())->format == DXGI_FORMAT_B8G8R8X8_TYPELESS);
+   blt.hSrcResource = texture; run(a);
+   CHECK(seen.views == 3);
    seen.reverse = true; blt.hSrcResource = a; blt.hDstResource = x; run(x);
-   CHECK(seen.views == 4 && graphics.writtenCount == 2 && graphics.dirty == DIRTY_ALL);
+   CHECK(seen.views == 5 && graphics.writtenCount == 2 && graphics.dirty == DIRTY_ALL);
+   CHECK(table.pfnDestroyResource(&device,texture) == S_OK);
    CHECK(table.pfnDestroyResource(&device,x) == S_OK && table.pfnDestroyResource(&device,a) == S_OK);
    std::puts("PASS: captured legacy9 XRGB/ARGB pfnBlt, point/full/offset draws, reverse, cache invalidation and rejection controls");
 }

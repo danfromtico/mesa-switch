@@ -197,6 +197,8 @@ static HRESULT draw_blit(Device *dev, BlitImage input, const RECT *source,
 {
    const auto [src, srcSub, source_format] = input;
    const auto [dst, dstSub, target_format] = output;
+   if (dst->storage.tiling == VK_IMAGE_TILING_LINEAR && !dst->storage.win32ColorTarget)
+      return DXGI_ERROR_UNSUPPORTED;
    if (src->imageType != VK_IMAGE_TYPE_2D ||
        dst->imageType != VK_IMAGE_TYPE_2D || src->storage.image == dst->storage.image ||
        !(src->bind & (D3D10_DDI_BIND_PRESENT | D3D10_DDI_BIND_RENDER_TARGET |
@@ -337,10 +339,26 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
 HRESULT blit_bgra_targets(Device *dev, Resource *dst, UINT dstSub, const RECT &target,
                           Resource *src, UINT srcSub, const RECT &source)
 {
+   // image_create makes the sRGB twin mutable for present/color targets.
+   const auto bgra_view = [](const Resource *r) {
+      const auto *info = format_info(r->format);
+      return info && info->vk == r->vkFormat &&
+         (r->vkFormat == VK_FORMAT_B8G8R8A8_UNORM ||
+          (r->vkFormat == VK_FORMAT_B8G8R8A8_SRGB &&
+           (r->bind & (D3D10_DDI_BIND_PRESENT | D3D10_DDI_BIND_RENDER_TARGET))));
+   };
+   if (!bgra_view(src) || !bgra_view(dst))
+      return DXGI_ERROR_UNSUPPORTED;
+   const auto valid_region = [](const Resource *r, UINT sub, const RECT &rect) {
+      if (sub >= r->subresources()) return false;
+      const UINT mip = sub % r->mips;
+      return rect.left >= 0 && rect.top >= 0 && rect.right > rect.left && rect.bottom > rect.top &&
+         UINT(rect.right) <= r->mipWidth(mip) && UINT(rect.bottom) <= r->mipHeight(mip);
+   };
+   if (!valid_region(src, srcSub, source) || !valid_region(dst, dstSub, target))
+      return DXGI_ERROR_INVALID_CALL;
    if (runtime_is_offered(resource_runtime(src)) || runtime_is_offered(resource_runtime(dst)))
       return DXGI_ERROR_INVALID_CALL;
-   // Legacy9 has checked the typed X8/A8 pair. Ordinary RT textures can have
-   // typeless storage; their BGRX family still supplies the alpha-one swizzle.
    return draw_blit(dev, {src, srcSub, VK_FORMAT_B8G8R8A8_UNORM}, &source,
                     {dst, dstSub, VK_FORMAT_B8G8R8A8_UNORM}, target, 0);
 }
