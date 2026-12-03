@@ -206,6 +206,60 @@ struct Scene {
       require(row("enter\t%s\tPresent",api),"present journal");const HRESULT hr=ex?ex->PresentEx(nullptr,nullptr,nullptr,nullptr,0):device->Present(nullptr,nullptr,nullptr,nullptr);
       require(row("present\t%s\t%08lx",api,(ULONG)hr),"present result journal");check(hr,"Present");require(hr==D3D_OK,"visible successful Present");window.pump();
    }
+   void xrgb_blt(){
+      constexpr UINT w = 16, h = 8;
+      constexpr DWORD untouched = 0x394c2715;
+      const auto rgb = [](UINT x, UINT y) {
+         return ((0x90u + 2*y + x) << 16) | ((0x50u + y) << 8) | (0x11u + x);
+      };
+      Com<IDirect3DSurface9> src, dst, readback;
+      Com<IDirect3DTexture9> target;
+      HANDLE shared = nullptr;
+      check(device->CreateRenderTarget(w,h,D3DFMT_X8R8G8B8,D3DMULTISAMPLE_NONE,0,TRUE,src.put(),nullptr),
+            "create lockable XRGB render target");
+      check(device->CreateTexture(w,h,1,D3DUSAGE_RENDERTARGET,D3DFMT_A8R8G8B8,D3DPOOL_DEFAULT,
+                                  target.put(),ex ? &shared : nullptr),"create ARGB target texture");
+      require(!ex || shared,"shared Ex target handle");
+      check(target->GetSurfaceLevel(0,dst.put()),"ARGB target level");
+      check(device->CreateOffscreenPlainSurface(w,h,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,readback.put(),nullptr),
+            "create ARGB readback");
+      D3DLOCKED_RECT lock{};
+      check(src->LockRect(&lock,nullptr,0),"lock XRGB for writing");
+      require(lock.pBits && lock.Pitch >= INT(4*w),"XRGB write pitch");
+      for (UINT y=0; y<h; ++y) for (UINT x=0; x<w; ++x) {
+         const DWORD pixel = rgb(x,y) | (((x^y)&1) ? 0x7f000000u : 0u);
+         std::memcpy(static_cast<BYTE *>(lock.pBits) + size_t(y)*lock.Pitch + 4*x,&pixel,4);
+      }
+      check(src->UnlockRect(),"unlock XRGB");
+      const RECT a{2,1,10,5}, b{5,3,13,7};
+      for (bool partial : {false,true}) {
+         check(device->ColorFill(dst.p,nullptr,untouched),"initialize ARGB target");
+         const HRESULT hr = device->StretchRect(src.p,partial ? &a : nullptr,dst.p,partial ? &b : nullptr,D3DTEXF_NONE);
+         check(hr,"XRGB to ARGB StretchRect");
+         require(hr == D3D_OK,"XRGB blit completed");
+         check(device->GetRenderTargetData(dst.p,readback.p),"ARGB target readback");
+         check(readback->LockRect(&lock,nullptr,D3DLOCK_READONLY),"lock ARGB readback");
+         require(lock.pBits && lock.Pitch >= INT(4*w),"ARGB readback pitch");
+         std::vector<BYTE> actual(4*w*h), expected(actual.size());
+         for (LONG y=0; y<LONG(h); ++y) {
+            std::memcpy(actual.data()+4*w*y,static_cast<const BYTE *>(lock.pBits)+size_t(y)*lock.Pitch,4*w);
+            for (LONG x=0; x<LONG(w); ++x) {
+               DWORD pixel = untouched;
+               if (!partial) pixel = 0xff000000u | rgb(x,y);
+               else if (x>=b.left && x<b.right && y>=b.top && y<b.bottom)
+                  pixel = 0xff000000u | rgb(a.left+x-b.left,a.top+y-b.top);
+               std::memcpy(expected.data()+4*(w*y+x),&pixel,4);
+            }
+         }
+         check(readback->UnlockRect(),"unlock ARGB readback");
+         const std::string name = std::string(api) + (partial ? "-xrgb-rect" : "-xrgb-full");
+         save(name+".actual.bin",actual);
+         save(name+".expected.bin",expected);
+         require(row("xrgb-blt\t%s\tStretchRect=%08lx\tBGRA-exact=%u",name.c_str(),(ULONG)hr,
+                     UINT(actual==expected)),"XRGB blit journal");
+         require(actual==expected,"XRGB blit BGRA bytes");
+      }
+   }
    void make_texture(){
       check(device->CreateTexture(2,2,1,D3DUSAGE_DYNAMIC,D3DFMT_A8R8G8B8,D3DPOOL_DEFAULT,texture.put(),nullptr),"CreateTexture");
       D3DLOCKED_RECT lock{};check(texture->LockRect(0,&lock,nullptr,D3DLOCK_DISCARD),"texture LockRect");const DWORD pixels[]{0xffff0000,0xff00ff00,0xff0000ff,0xffffff00};
@@ -371,7 +425,9 @@ static void run(HMODULE dll,unsigned long long native,const wchar_t *directory,c
       // With its fixed-function converter enabled, the system runtime may
       // service a PURE request as HAL. Verify drawing, state and Reset through
       // that documented route; do not invent a Get* rejection requirement.
-      loaded_modules(scene.api,dll,umd,nvk);scene.run();if(isEx && !pure)total+=scene.shared_scenes(extended.p,adapter);
+      loaded_modules(scene.api,dll,umd,nvk);
+      if (!pure) scene.xrgb_blt();
+      scene.run();if(isEx && !pure)total+=scene.shared_scenes(extended.p,adapter);
       if(!pure)scene.fullscreen_cycle(extended.p,adapter);
       loaded_modules(scene.api,dll,umd,nvk);total+=scene.images;scene.close();
    }

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * DXGI's explicitly requested rotation copy on the Vulkan graphics queue.
+ * DXGI rotation and D3D9 XRGB/ARGB copies on the Vulkan graphics queue.
  * DC column presentation uses the original surface and bypasses this path.
  */
 #include "tgd3d.h"
@@ -186,21 +186,26 @@ HRESULT red_primary_clear(Device *dev, Resource *res, UINT subresource)
 }
 #endif
 
-HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *source)
+struct BlitImage {
+   Resource *res;
+   UINT subresource;
+   VkFormat viewFormat;
+};
+
+static HRESULT draw_blit(Device *dev, BlitImage input, const RECT *source,
+                         BlitImage output, const RECT &target, UINT rotation)
 {
-   Resource *src = reinterpret_cast<Resource *>(args->hSrcResource);
-   Resource *dst = reinterpret_cast<Resource *>(args->hDstResource);
-   const UINT rotation = (UINT)args->Rotate - (UINT)DXGI_DDI_MODE_ROTATION_IDENTITY;
-   if (rotation < 1 || rotation > 3 || src->imageType != VK_IMAGE_TYPE_2D ||
+   const auto [src, srcSub, source_format] = input;
+   const auto [dst, dstSub, target_format] = output;
+   if (src->imageType != VK_IMAGE_TYPE_2D ||
        dst->imageType != VK_IMAGE_TYPE_2D || src->storage.image == dst->storage.image ||
        !(src->bind & (D3D10_DDI_BIND_PRESENT | D3D10_DDI_BIND_RENDER_TARGET |
                       D3D10_DDI_BIND_SHADER_RESOURCE)) ||
        !(dst->bind & D3D10_DDI_BIND_RENDER_TARGET))
       return DXGI_ERROR_UNSUPPORTED;
 #ifdef TGD3D_RED_PRIMARY_CONTROL
-   return red_primary_clear(dev, dst, args->DstSubresource);
+   if (rotation) return red_primary_clear(dev, dst, dstSub);
 #endif
-   const VkFormat source_format = blit_format(src), target_format = blit_format(dst);
    if (source_format == VK_FORMAT_UNDEFINED || target_format == VK_FORMAT_UNDEFINED ||
        /* Float/display conversion needs DXGI's implicit gamma conversion. It
         * is not advertised as implemented by this bounded rotation path. */
@@ -209,23 +214,23 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
       return DXGI_ERROR_UNSUPPORTED;
    HRESULT hr = blit_shaders(dev, rotation);
    VkImageView source_view = VK_NULL_HANDLE, target_view = VK_NULL_HANDLE;
-   if (SUCCEEDED(hr)) hr = blit_view(dev, src, args->SrcSubresource, true, source_format, &source_view);
-   if (SUCCEEDED(hr)) hr = blit_view(dev, dst, args->DstSubresource, false, target_format, &target_view);
+   if (SUCCEEDED(hr)) hr = blit_view(dev, src, srcSub, true, source_format, &source_view);
+   if (SUCCEEDED(hr)) hr = blit_view(dev, dst, dstSub, false, target_format, &target_view);
    if (FAILED(hr)) return hr;
    /* Split before allocating descriptors: a split retires the old pools. */
    VkCommandBuffer cmd = cmd_begin(dev, &dst->storage);
    if (!cmd) return FAILED(dev->lost) ? dev->lost : E_OUTOFMEMORY;
    VkDescriptorSet set = descriptor_set_alloc(dev, SET_TEX);
-   if (!set) return E_OUTOFMEMORY;
+   if (!set) return FAILED(dev->lost) ? dev->lost : E_OUTOFMEMORY;
 
-   const UINT imageWidth = src->mipWidth(args->SrcSubresource % src->mips);
-   const UINT imageHeight = src->mipHeight(args->SrcSubresource % src->mips);
+   const UINT imageWidth = src->mipWidth(srcSub % src->mips);
+   const UINT imageHeight = src->mipHeight(srcSub % src->mips);
    const UINT sw = source ? source->right - source->left : imageWidth;
    const UINT sh = source ? source->bottom - source->top : imageHeight;
    const float region[4] = {source ? float(source->left) / imageWidth : 0.0f,
       source ? float(source->top) / imageHeight : 0.0f,
       float(sw) / imageWidth, float(sh) / imageHeight};
-   const UINT dw = args->DstRight - args->DstLeft, dh = args->DstBottom - args->DstTop;
+   const UINT dw = target.right - target.left, dh = target.bottom - target.top;
    const bool quarter = rotation & 1;
    const bool scaled = dw != (quarter ? sh : sw) || dh != (quarter ? sw : sh);
    VkDescriptorImageInfo images[] = {
@@ -245,6 +250,7 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
    image_use(dev, src->storage, false);
    barrier_for_read(dev, src->storage.writeSerial);
    image_use(dev, dst->storage, true);
+   if (FAILED(dev->lost)) return dev->lost;
    cmd = dev->cmd;
    const auto &vk = dev->vk;
    VkRenderingAttachmentInfo attachment = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
@@ -253,7 +259,7 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
    VkRenderingInfo render = {VK_STRUCTURE_TYPE_RENDERING_INFO};
-   render.renderArea = {{(int32_t)args->DstLeft, (int32_t)args->DstTop}, {dw, dh}};
+   render.renderArea = {{target.left, target.top}, {dw, dh}};
    render.layerCount = 1;
    render.colorAttachmentCount = 1;
    render.pColorAttachments = &attachment;
@@ -276,6 +282,7 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
    vk.CmdSetPrimitiveRestartEnable(cmd, VK_FALSE);
    vk.CmdSetRasterizerDiscardEnable(cmd, VK_FALSE);
    vk.CmdSetRasterizationSamplesEXT(cmd, VK_SAMPLE_COUNT_1_BIT);
+   if (dev->caps->sampleLocations) vk.CmdSetSampleLocationsEnableEXT(cmd, VK_FALSE);
    vk.CmdSetPolygonModeEXT(cmd, VK_POLYGON_MODE_FILL);
    vk.CmdSetCullMode(cmd, VK_CULL_MODE_NONE);
    vk.CmdSetFrontFace(cmd, VK_FRONT_FACE_COUNTER_CLOCKWISE);
@@ -301,7 +308,7 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
    vk.CmdSetColorWriteMaskEXT(cmd, 0, 1, &mask);
    if (dev->caps->transformFeedback && vk.CmdSetRasterizationStreamEXT)
       vk.CmdSetRasterizationStreamEXT(cmd, 0);
-   const VkViewport viewport = {(float)args->DstLeft, (float)args->DstTop,
+   const VkViewport viewport = {(float)target.left, (float)target.top,
                                  (float)dw, (float)dh, 0.0f, 1.0f};
    vk.CmdSetViewportWithCount(cmd, 1, &viewport);
    vk.CmdSetScissorWithCount(cmd, 1, &render.renderArea);
@@ -314,6 +321,28 @@ HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *sour
    dev->stats.renderPasses++;
    dev->stats.copyBytes += (uint64_t)dw * dh * format_info(dst->format)->bytes;
    return S_OK;
+}
+
+HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *source)
+{
+   const UINT rotation = (UINT)args->Rotate - (UINT)DXGI_DDI_MODE_ROTATION_IDENTITY;
+   if (rotation < 1 || rotation > 3) return DXGI_ERROR_UNSUPPORTED;
+   auto *src = reinterpret_cast<Resource *>(args->hSrcResource);
+   auto *dst = reinterpret_cast<Resource *>(args->hDstResource);
+   const RECT target{LONG(args->DstLeft), LONG(args->DstTop), LONG(args->DstRight), LONG(args->DstBottom)};
+   return draw_blit(dev, {src, args->SrcSubresource, blit_format(src)}, source,
+                    {dst, args->DstSubresource, blit_format(dst)}, target, rotation);
+}
+
+HRESULT blit_bgra_targets(Device *dev, Resource *dst, UINT dstSub, const RECT &target,
+                          Resource *src, UINT srcSub, const RECT &source)
+{
+   if (runtime_is_offered(resource_runtime(src)) || runtime_is_offered(resource_runtime(dst)))
+      return DXGI_ERROR_INVALID_CALL;
+   // Legacy9 has checked the typed X8/A8 pair. Ordinary RT textures can have
+   // typeless storage; their BGRX family still supplies the alpha-one swizzle.
+   return draw_blit(dev, {src, srcSub, VK_FORMAT_B8G8R8A8_UNORM}, &source,
+                    {dst, dstSub, VK_FORMAT_B8G8R8A8_UNORM}, target, 0);
 }
 
 }

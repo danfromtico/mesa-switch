@@ -935,6 +935,8 @@ struct ResidencyScan {
 HRESULT prepare_resource_residency(Device *dev, ResidencyScan *scan = nullptr);
 bool direct_flip_compatible(Device *dev, const Resource *source, const Resource *target);
 HRESULT rotated_blit(Device *dev, const DXGI_DDI_ARG_BLT *args, const RECT *source = nullptr);
+HRESULT blit_bgra_targets(Device *dev, Resource *dst, UINT dstSub, const RECT &target,
+                          Resource *src, UINT srcSub, const RECT &source);
 void blit_destroy(Device *dev);
 #ifdef TGD3D_RED_PRIMARY_CONTROL
 HRESULT red_primary_clear(Device *dev, Resource *res, UINT subresource);

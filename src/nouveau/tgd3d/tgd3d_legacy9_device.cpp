@@ -1047,9 +1047,18 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
        src->subLocked(srcSub) || dst->subLocked(dstSub) ||
        !valid_rect(src, a, srcSub) || !valid_rect(dst, b, dstSub)) return E_INVALIDARG;
    if (src->isBuffer() || dst->isBuffer() || src->depthTarget || dst->depthTarget ||
-       src->volume || dst->volume || !src->sameFormat(*dst) ||
+       src->volume || dst->volume ||
        a.right - a.left != b.right - b.left || a.bottom - a.top != b.bottom - b.top)
       return D3DERR_NOTAVAILABLE;
+   const bool convert = !src->sameFormat(*dst);
+   if (convert) {
+      const bool bgraPair =
+         (src->format == DXGI_FORMAT_B8G8R8X8_UNORM && dst->format == DXGI_FORMAT_B8G8R8A8_UNORM) ||
+         (src->format == DXGI_FORMAT_B8G8R8A8_UNORM && dst->format == DXGI_FORMAT_B8G8R8X8_UNORM);
+      if (!bgraPair || src->system || dst->system || !src->target || !dst->target ||
+          src->samples != 1 || dst->samples != 1)
+         return D3DERR_NOTAVAILABLE;
+   }
    if (!texture_region_valid(a.left, a.top, a.right, a.bottom, src->subWidth(srcSub), src->subHeight(srcSub), src->blockSize()) ||
        !texture_region_valid(b.left, b.top, b.right, b.bottom, dst->subWidth(dstSub), dst->subHeight(dstSub), dst->blockSize()))
       return E_INVALIDARG;
@@ -1106,9 +1115,14 @@ HRESULT tgd3d::legacy9::copy_color(Surface *dst, UINT dstSub, const RECT &b,
       dev->graphics.pfnResourceUnmap(dev->handle(), src->staging(), srcSub);
       return dev->error;
    }
-   // Common ResourceCopyRegion already handles overlapping image regions.
-   const D3D10_DDI_BOX box{a.left, a.top, 0, a.right, a.bottom, 1};
-   dev->graphics.pfnResourceCopyRegion(dev->handle(), dst->resource(), dstSub, b.left, b.top, 0, src->resource(), srcSub, &box);
+   if (convert) {
+      hr = blit_bgra_targets(dev->slot.state, R(dst->resource()), dstSub, b, R(src->resource()), srcSub, a);
+      if (FAILED(hr)) return hr == DXGI_ERROR_UNSUPPORTED ? D3DERR_NOTAVAILABLE : hr;
+   } else {
+      // Common ResourceCopyRegion already handles overlapping image regions.
+      const D3D10_DDI_BOX box{a.left, a.top, 0, a.right, a.bottom, 1};
+      dev->graphics.pfnResourceCopyRegion(dev->handle(), dst->resource(), dstSub, b.left, b.top, 0, src->resource(), srcSub, &box);
+   }
    if (FAILED(dev->error)) return dev->error;
    dst->shadowCurrent = false;
    if (dst->texture && !dst->target) dst->texture[dstSub].cpuCurrent = false;

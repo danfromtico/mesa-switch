@@ -142,6 +142,143 @@ static void init(Adapter *adapter, D3DDDI_DEVICECALLBACKS *kt,
 }
 }
 
+static void legacy9_bgra_blt_contract()
+{
+   using namespace legacy9;
+   Device graphics{};
+   Adapter adapter{};
+   graphics.adapter = &adapter;
+   graphics.caps = &adapter.vk.caps;
+   adapter.vk.caps.maxImageDimension2D = 4096;
+   adapter.vk.caps.sampleLocations = true;
+   graphics.vk = api; // Explicit Vulkan substitutes initialized by init().
+   graphics.cmd = H<VkCommandBuffer>(1);
+   graphics.framePools.push_back(H<VkDescriptorPool>(2));
+   LegacyDevice device{};
+   device.slot.state = &graphics;
+   D3DDDI_DEVICEFUNCS table{};
+   install_resource_functions(&table);
+   static struct {
+      UINT draws, views, mask, sampleResets;
+      bool reverse;
+      RECT source, target;
+   } seen;
+   seen = {};
+   device.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_CREATERESOURCE *desc,
+         D3D10DDI_HRESOURCE out, D3D10DDI_HRTRESOURCE runtime) APIENTRY {
+      const bool xrgb = desc->Format == DXGI_FORMAT_B8G8R8X8_UNORM;
+      const UINT bind = D3D10_DDI_BIND_RENDER_TARGET | D3D10_DDI_BIND_PRESENT;
+      CHECK(runtime.handle && desc->Usage == D3D10_DDI_USAGE_DEFAULT && desc->SampleDesc.Count == 1);
+      CHECK(desc->BindFlags == (xrgb ? bind : bind | D3D10_DDI_BIND_SHADER_RESOURCE));
+      CHECK(desc->MiscFlags == (xrgb ? D3D10_DDI_RESOURCE_MISC_SHARED : D3DWDDM2_0DDI_RESOURCE_MISC_DISPLAYABLE_SURFACE));
+      auto *r = new(out.pDrvPrivate) Resource{};
+      r->dev = D(h); r->kind = ResKind::Image; r->bind = desc->BindFlags; r->format = desc->Format;
+      r->width = desc->pMipInfoList->TexelWidth; r->height = desc->pMipInfoList->TexelHeight;
+      r->storage.image = H<VkImage>(xrgb ? 10 : 20);
+      r->storage.aspects = r->aspects = VK_IMAGE_ASPECT_COLOR_BIT;
+      r->storage.writtenAllocation = xrgb ? 10 : 20;
+   };
+   device.graphics.pfnCreateRenderTargetView = [](D3D10DDI_HDEVICE, const D3D10DDIARG_CREATERENDERTARGETVIEW *,
+         D3D10DDI_HRENDERTARGETVIEW out,D3D10DDI_HRTRENDERTARGETVIEW) APIENTRY { new(out.pDrvPrivate) View{}; };
+   device.graphics.pfnCreateShaderResourceView = [](D3D10DDI_HDEVICE, const D3D10DDIARG_CREATESHADERRESOURCEVIEW *,
+         D3D10DDI_HSHADERRESOURCEVIEW out,D3D10DDI_HRTSHADERRESOURCEVIEW) APIENTRY { new(out.pDrvPrivate) View{}; };
+   device.graphics.pfnDestroyRenderTargetView = [](D3D10DDI_HDEVICE,D3D10DDI_HRENDERTARGETVIEW v) APIENTRY { static_cast<View *>(v.pDrvPrivate)->~View(); };
+   device.graphics.pfnDestroyShaderResourceView = [](D3D10DDI_HDEVICE,D3D10DDI_HSHADERRESOURCEVIEW v) APIENTRY { static_cast<View *>(v.pDrvPrivate)->~View(); };
+   device.graphics.pfnDestroyResource = [](D3D10DDI_HDEVICE,D3D10DDI_HRESOURCE r) APIENTRY { R(r)->~Resource(); };
+   graphics.vk.CreatePipelineLayout = [](VkDevice,const VkPipelineLayoutCreateInfo *,const VkAllocationCallbacks *,VkPipelineLayout *out) VKAPI_CALL {
+      *out = H<VkPipelineLayout>(30); return VK_SUCCESS;
+   };
+   graphics.vk.CreateImageView = [](VkDevice, const VkImageViewCreateInfo *info, const VkAllocationCallbacks *, VkImageView *out) VKAPI_CALL {
+      CHECK(info->format == VK_FORMAT_B8G8R8A8_UNORM && info->viewType == VK_IMAGE_VIEW_TYPE_2D);
+      CHECK(!info->components.r && !info->components.g && !info->components.b);
+      CHECK(info->components.a == (!seen.reverse && info->image == H<VkImage>(10) ?
+            VK_COMPONENT_SWIZZLE_ONE : VK_COMPONENT_SWIZZLE_IDENTITY));
+      *out = H<VkImageView>(++seen.views); return VK_SUCCESS;
+   };
+   graphics.vk.CreateShadersEXT = [](VkDevice, UINT count, const VkShaderCreateInfoEXT *info,
+                                     const VkAllocationCallbacks *, VkShaderEXT *out) VKAPI_CALL {
+      CHECK(count == 1);
+      if (info->stage == VK_SHADER_STAGE_VERTEX_BIT)
+         CHECK(info->pSpecializationInfo && *static_cast<const UINT *>(info->pSpecializationInfo->pData) == 0);
+      *out = H<VkShaderEXT>(100 + info->stage); return VK_SUCCESS;
+   };
+   graphics.vk.CreateSampler = [](VkDevice, const VkSamplerCreateInfo *info, const VkAllocationCallbacks *, VkSampler *out) VKAPI_CALL {
+      CHECK(info->minFilter == VK_FILTER_NEAREST && info->magFilter == VK_FILTER_NEAREST);
+      *out = H<VkSampler>(33); return VK_SUCCESS;
+   };
+   graphics.vk.AllocateDescriptorSets = [](VkDevice, const VkDescriptorSetAllocateInfo *, VkDescriptorSet *out) VKAPI_CALL {
+      *out = H<VkDescriptorSet>(44); return VK_SUCCESS;
+   };
+   graphics.vk.UpdateDescriptorSets = [](VkDevice, UINT n, const VkWriteDescriptorSet *w, UINT, const VkCopyDescriptorSet *) VKAPI_CALL {
+      CHECK(n == 2 && w[0].pImageInfo->sampler == H<VkSampler>(33) && w[1].pImageInfo->imageView);
+   };
+   graphics.vk.CmdPushConstants = [](VkCommandBuffer,VkPipelineLayout,VkShaderStageFlags,UINT offset,UINT size,const void *p) VKAPI_CALL {
+      const auto *uv = static_cast<const float *>(p);
+      const auto &a = seen.source;
+      CHECK(!offset && size == 4*sizeof(float) && uv[0] == float(a.left)/1280 && uv[1] == float(a.top)/720);
+      CHECK(uv[2] == float(a.right-a.left)/1280 && uv[3] == float(a.bottom-a.top)/720);
+   };
+   graphics.vk.CmdBeginRendering = [](VkCommandBuffer, const VkRenderingInfo *info) VKAPI_CALL {
+      const auto &b = seen.target;
+      CHECK(info->renderArea.offset.x == b.left && info->renderArea.offset.y == b.top);
+      CHECK(info->renderArea.extent.width == UINT(b.right-b.left) && info->renderArea.extent.height == UINT(b.bottom-b.top));
+      CHECK(info->pColorAttachments[0].loadOp == VK_ATTACHMENT_LOAD_OP_LOAD && info->pColorAttachments[0].storeOp == VK_ATTACHMENT_STORE_OP_STORE);
+   };
+   graphics.vk.CmdSetColorWriteMaskEXT = [](VkCommandBuffer,UINT,UINT,const VkColorComponentFlags *mask) VKAPI_CALL { seen.mask = *mask; };
+   graphics.vk.CmdSetSampleLocationsEnableEXT = [](VkCommandBuffer,VkBool32 enable) VKAPI_CALL { CHECK(!enable); ++seen.sampleResets; };
+   graphics.vk.CmdDraw = [](VkCommandBuffer,UINT verts,UINT instances,UINT first,UINT base) VKAPI_CALL {
+      CHECK(verts == 3 && instances == 1 && !first && !base && seen.mask == (seen.reverse ? 7u : 15u)); ++seen.draws;
+   };
+   D3DDDI_SURFACEINFO info{};
+   info.Width = 1280; info.Height = 720; info.Depth = 1;
+   D3DDDIARG_CREATERESOURCE2 create{};
+   create.Pool = D3DDDIPOOL_LOCALVIDMEM; create.SurfCount = create.MipLevels = 1; create.pSurfList = &info;
+   create.hResource = H<HANDLE>(1); create.Format = D3DDDIFMT_X8R8G8B8; create.Flags.Value = 0x1;
+   CHECK(table.pfnCreateResource2(&device,&create) == S_OK);
+   auto *x = static_cast<Surface *>(create.hResource);
+   create.hResource = H<HANDLE>(2); create.Format = D3DDDIFMT_A8R8G8B8; create.Flags.Value = 0x10881; create.Flags2.Value = 8;
+   CHECK(table.pfnCreateResource2(&device,&create) == S_OK);
+   auto *a = static_cast<Surface *>(create.hResource);
+   CHECK(x->target && x->lockable && !x->texture && a->target && a->texture && a->externallyWritable && !a->lockable);
+   D3DDDIARG_BLT blt{};
+   blt.hSrcResource = x; blt.hDstResource = a; blt.SrcRect = blt.DstRect = x->bounds();
+   const auto run = [&](Surface *dst) {
+      const UINT before = seen.draws;
+      seen.source = blt.SrcRect; seen.target = blt.DstRect; dst->shadowCurrent = true;
+      graphics.dirty = 0;
+      graphics.stage[STAGE_PS].bound = H<VkShaderEXT>(8);
+      graphics.stage[STAGE_PS].cbDirty = 0;
+      graphics.textureSet = graphics.texelBufferSet = H<VkDescriptorSet>(9);
+      CHECK(table.pfnBlt(&device,&blt) == S_OK && seen.draws == before+1 && seen.sampleResets == seen.draws && !dst->shadowCurrent);
+      CHECK(R(dst->resource())->storage.lastUse == graphics.recordingSeq() && R(dst->resource())->storage.writeSerial);
+      CHECK(graphics.dirty == DIRTY_ALL && !graphics.stage[STAGE_PS].bound && graphics.stage[STAGE_PS].cbDirty == ~0u);
+      CHECK(!graphics.textureSet && !graphics.texelBufferSet);
+   };
+   run(a);
+   CHECK(graphics.writtenCount == 1 && graphics.writtenAllocations[0] == 20 && seen.views == 2);
+   CHECK(R(x->resource())->storage.lastUse == graphics.recordingSeq() && !R(x->resource())->storage.writeSerial);
+   blt.Flags.Point = 1; blt.SrcRect = {7,9,30,22}; blt.DstRect = {42,53,65,66};
+   run(a);
+   CHECK(seen.views == 2 && graphics.stats.copyBytes == (1280*720+23*13)*4u);
+   const auto reject = [&](HRESULT expected) {
+      a->shadowCurrent = true;
+      CHECK(table.pfnBlt(&device,&blt) == expected && a->shadowCurrent && seen.draws == 2);
+   };
+   ++blt.DstRect.right; reject(D3DERR_NOTAVAILABLE); --blt.DstRect.right;
+   x->format = DXGI_FORMAT_B5G6R5_UNORM; reject(D3DERR_NOTAVAILABLE); x->format = DXGI_FORMAT_B8G8R8X8_UNORM;
+   x->samples = 4; reject(D3DERR_NOTAVAILABLE); x->samples = 1;
+   a->samples = 4; reject(D3DERR_NOTAVAILABLE); a->samples = 1;
+   x->depthTarget = true; reject(D3DERR_NOTAVAILABLE); x->depthTarget = false;
+   x->system = true; reject(D3DERR_NOTAVAILABLE); x->system = false;
+   a->volume = true; reject(D3DERR_NOTAVAILABLE); a->volume = false;
+   x->locked = true; reject(E_INVALIDARG); x->locked = false;
+   blt.SrcSubResourceIndex = 1; reject(E_INVALIDARG); blt.SrcSubResourceIndex = 0;
+   seen.reverse = true; blt.hSrcResource = a; blt.hDstResource = x; run(x);
+   CHECK(seen.views == 4 && graphics.writtenCount == 2 && graphics.dirty == DIRTY_ALL);
+   CHECK(table.pfnDestroyResource(&device,x) == S_OK && table.pfnDestroyResource(&device,a) == S_OK);
+   std::puts("PASS: captured legacy9 XRGB/ARGB pfnBlt, point/full/offset draws, reverse, cache invalidation and rejection controls");
+}
+
 static void legacy9_depth_resources()
 {
    using namespace legacy9;
@@ -687,6 +824,7 @@ static void legacy9_initialization_contract()
    legacy9_retry_contract();
    legacy9_mip_edges_contract();
    legacy9_depth_resources();
+   legacy9_bgra_blt_contract();
    legacy9_query_contracts();
    D3DDDIARG_SETDEPTHSTENCIL depth{};
    CHECK(table.pfnSetDepthStencil(device, &depth) == S_OK);
