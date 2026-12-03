@@ -21,15 +21,27 @@ function Get-SwitchPolicyFile($Snapshot,[string]$Name) {
 
 function Get-SwitchInstalledProfile([string]$Directory,[string[]]$Names,[switch]$AllowMissing) {
     $result=[ordered]@{}
+    $privateX86=@('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')
     foreach ($name in $Names) {
-        if ($name -cne 'nv_acr_ucode_prod.bin' -and $name -notmatch '^[a-z0-9_-]+\.(dll|sys)$') { throw "Invalid component name: $name" }
+        if ($name -cne 'nv_acr_ucode_prod.bin' -and $name -cnotin $privateX86 -and $name -notmatch '^[a-z0-9_-]+\.(dll|sys)$') { throw "Invalid component name: $name" }
         $file=if ($name -eq 'tegragpurender.sys') { Join-Path $env:windir 'System32/drivers/tegragpurender.sys' }
               elseif ($name -ceq 'nv_acr_ucode_prod.bin') { Join-Path $env:windir 'System32/drivers/TegraGpu/nv_acr_ucode_prod.bin' }
+              elseif ($name -cin $privateX86) { Join-Path (Join-Path $Directory 'private-x86') $name.Substring(12) }
               else { Join-Path (Join-Path $Directory 'app') $name }
         if ($AllowMissing -and ![IO.File]::Exists($file)) { continue }
         $result[$name]=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     return [pscustomobject]$result
+}
+
+function Assert-SwitchPrivateX86Registration([string]$Directory,$Profile,[string[]]$Slots,[bool]$WowPresent,[string[]]$WowSlots,[string]$WowKind) {
+    if (!$Profile.PSObject.Properties['private-x86/TegraGpuD3DVk.dll']) { return }
+    $native=Join-Path (Join-Path $Directory 'app') 'TegraGpuD3DVk.dll'
+    $x86=Join-Path (Join-Path $Directory 'private-x86') 'TegraGpuD3DVk.dll'
+    if (@($Slots).Count -ne 4 -or $Slots[0] -ine $native -or $Slots[1] -ine $native -or $Slots[2] -ine $native -or
+        !$WowPresent -or $WowKind -cne 'MultiString' -or @($WowSlots).Count -ne 1 -or $WowSlots[0] -ine $x86) {
+        throw 'Native D3D9 or private x86 registration differs from the tracked profile'
+    }
 }
 
 function Write-SwitchPolicyText([string]$Path,[string]$Text) {

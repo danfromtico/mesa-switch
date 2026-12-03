@@ -22,8 +22,11 @@ function Assert-SwitchProfile($Profile) {
     foreach ($name in @('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_d3d_x64.dll','tg_nvk_arm64.dll','tg_nvk_x64.dll')) {
         if ($name -notin $names) { throw "Required graphics component missing: $name" }
     }
+    $privateX86=@('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')
+    $privateCount=@($names|Where-Object {$_ -cin $privateX86}).Count
+    if ($privateCount -ne 0 -and $privateCount -ne 2) { throw 'The private x86 UMD and ICD must be tracked together' }
     foreach ($entry in $Profile.PSObject.Properties) {
-        if ($entry.Name -cne 'nv_acr_ucode_prod.bin' -and $entry.Name -notmatch '^[a-z0-9_-]+\.(sys|dll)$') { throw "Unexpected graphics component name: $($entry.Name)" }
+        if ($entry.Name -cne 'nv_acr_ucode_prod.bin' -and $entry.Name -cnotin $privateX86 -and $entry.Name -notmatch '^[a-z0-9_-]+\.(sys|dll)$') { throw "Unexpected graphics component name: $($entry.Name)" }
         Assert-SwitchHash $entry.Value
     }
 }
@@ -135,6 +138,11 @@ function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
     if ($Accepted -and $Accepted.PSObject.Properties['nv_acr_ucode_prod.bin'] -and !$Candidate.PSObject.Properties['nv_acr_ucode_prod.bin']) {
         throw 'The candidate must identify the already tracked ACR firmware'
     }
+    foreach ($name in @('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')) {
+        if ($Accepted -and $Accepted.PSObject.Properties[$name] -and !$Candidate.PSObject.Properties[$name]) {
+            throw 'The candidate must retain the tracked private x86 implementation'
+        }
+    }
     $desktopNames=@(Get-SwitchDesktopComponents $Evidence.trial)
     foreach ($entry in $Candidate.PSObject.Properties) {
         if ($entry.Name -in $desktopNames) { continue }
@@ -151,7 +159,10 @@ function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
         }
         $measured=@($Evidence.cases|Where-Object {
             $_.before_boot -eq $Evidence.trial.boot_record -and $_.loaded_components -and
-            $_.loaded_components.PSObject.Properties[$entry.Name].Value -eq $entry.Value
+            $_.loaded_components.PSObject.Properties[$entry.Name].Value -eq $entry.Value -and
+            (!$entry.Name.StartsWith('private-x86/') -or
+                ($_.client_abi -ceq 'x86' -and $_.passed -eq $true -and $_.output_verified -eq $true -and
+                 $_.normal_exit -eq $true -and $_.after_boot -eq $_.before_boot))
         })
         if (!$measured.Count) { throw "No test on the candidate boot loaded the changed component: $($entry.Name)" }
     }

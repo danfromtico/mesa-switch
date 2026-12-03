@@ -58,7 +58,7 @@ try {
         $class='SYSTEM\CurrentControlSet\Control\Class\'+(Get-PnpDeviceProperty -InstanceId 'ACPI\SWOA0F01\0' -KeyName DEVPKEY_Device_Driver).Data
         if($reg.Subkey -ne $class){throw 'Adapter registration changed'}
         $key=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($class)
-        try{$slots=@($key.GetValue('UserModeDriverName'));$icd=$key.GetValue('VulkanDriverName')}finally{$key.Close()}
+        try{$slots=@($key.GetValue('UserModeDriverName'));$icd=$key.GetValue('VulkanDriverName');$wowPresent=$key.GetValueNames() -contains 'UserModeDriverNameWow';$wowSlots=@();$wowKind='';if($wowPresent){$wowSlots=@($key.GetValue('UserModeDriverNameWow'));$wowKind=[string]$key.GetValueKind('UserModeDriverNameWow')}}finally{$key.Close()}
         if($m.kmd_version -ne '0.1.0.158' -or $slots.Count -ne 4 -or $slots[1] -ne $reg.TemporaryUmd -or $slots[2] -ne $slots[1] -or $icd -ne $reg.Manifest){throw 'Active package differs'}
         $k=(Get-FileHash "$env:windir\System32\drivers\tegragpurender.sys").Hash
         $u=(Get-FileHash $slots[1]).Hash
@@ -69,6 +69,17 @@ try {
         if($acrExpected){
             $acrFile=Join-Path $env:windir 'System32/drivers/TegraGpu/nv_acr_ucode_prod.bin'
             if((Get-FileHash -LiteralPath $acrFile).Hash -ne $acrExpected){throw 'Installed ACR differs from the selected package'}
+        }
+        $privateNames=@('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')
+        if($m.private_x86){
+            if(!$policy -or $m.private_x86 -isnot [pscustomobject] -or @($m.private_x86.PSObject.Properties).Count -ne 2){throw 'Private x86 tracking requires the installed policy and both DLLs'}
+            $privateLive=Get-SwitchInstalledProfile $Directory $privateNames
+            foreach($name in $privateNames){
+                $leaf=$name.Substring(12);$expected=$m.private_x86.PSObject.Properties[$leaf].Value.Sha256
+                Assert-SwitchHash $expected
+                if($privateLive.PSObject.Properties[$name].Value -ne $expected){throw 'Private x86 files differ from the package'}
+            }
+            Assert-SwitchPrivateX86Registration $Directory $privateLive $slots $wowPresent $wowSlots $wowKind
         }
         if($Mode -eq 'Accept' -and ($k -ne $VerifiedKmd -or $u -ne $VerifiedUmd -or $i -ne $VerifiedIcd)){throw 'Accepted baseline hashes differ'}
         if($persistent){
@@ -84,6 +95,9 @@ try {
             if($slots[1] -ne (Join-Path (Join-Path $Directory 'app') 'TegraGpuD3DVk.dll') -or $icd -ne (Join-Path (Join-Path $Directory 'app') 'nvk_windows_icd.json')){throw 'Registration points outside the selected graphics package'}
             if($approved -and $approved.directory -eq $Directory){
                 $live=Get-SwitchInstalledProfile $Directory @($approved.components.PSObject.Properties.Name)
+                if($live.PSObject.Properties[$privateNames[0]] -and !$m.private_x86){throw 'Tracked private x86 metadata is missing'}
+                if($m.private_x86 -and !$live.PSObject.Properties[$privateNames[0]]){throw 'Previously accepted profile does not cover the active private x86 implementation'}
+                Assert-SwitchPrivateX86Registration $Directory $live $slots $wowPresent $wowSlots $wowKind
                 if(!(Test-SwitchSameProfile $approved.components $live)){throw 'Previously accepted graphics package bytes changed'}
                 if($Mode -eq 'Restore' -or [string]::IsNullOrWhiteSpace($Qualification)){$approval='RestoreAccepted'}
             }
@@ -95,6 +109,9 @@ try {
                 $e=Read-SwitchEvidence $Qualification
                 Assert-SwitchProfile $e.Data.components
                 $live=Get-SwitchInstalledProfile $Directory @($e.Data.components.PSObject.Properties.Name)
+                if($live.PSObject.Properties[$privateNames[0]] -and !$m.private_x86){throw 'Tracked private x86 metadata is missing'}
+                if($m.private_x86 -and !$live.PSObject.Properties[$privateNames[0]]){throw 'Qualification omits the active private x86 implementation'}
+                Assert-SwitchPrivateX86Registration $Directory $live $slots $wowPresent $wowSlots $wowKind
                 $priorFile=Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($Qualification))) 'previous-qualification.json'
                 Assert-SwitchPromotion $ledger $e.Data $e.Sha256 $live $Directory $previousApproved $priorFile $Qualification
                 Assert-SwitchChangedComponentLoads $previousApproved.components $live $e.Data
@@ -115,6 +132,7 @@ try {
         }elseif($Mode -eq 'Trial' -and $policy){
             $names=@('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_d3d_x64.dll','tg_nvk_arm64.dll','tg_nvk_x64.dll')
             $names+=@($m.app.PSObject.Properties.Name|Where-Object {$_ -match '^[a-z0-9_-]+\.dll$' -and $_ -notin $names})
+            if($m.private_x86){$names+=$privateNames}
             $selectedBaseline=Read-SwitchPolicyJson (Get-SwitchPolicyFile $policy 'graphics-baseline.json')
             $acceptedAcr=$selectedBaseline.components.PSObject.Properties[$acrName]
             $baseFirmware=Join-Path (Join-Path $selectedBaseline.directory 'package') $acrName
