@@ -2033,8 +2033,8 @@ int wmain(int argc, wchar_t **argv) {
          run.close();require(!run.cleanupErrors && !run.contexts && !run.queues,"caps query cleanup and no UMD graphics device");std::printf("PASS\tnative caps only\tformats=%u\tno UMD device or GPU submissions\n",count);return 0;
       }catch(const std::exception &e){std::fprintf(stderr,"FAIL: %s\n",e.what());return 1;}
    }
-   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow") && lstrcmpW(argv[3],L"fixed-fragment"))) {
-      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow|fixed-fragment]\n");return 2;
+   if (argc < 3 || argc > 4 || (argc == 4 && lstrcmpW(argv[3],L"samplers") && lstrcmpW(argv[3],L"streams") && lstrcmpW(argv[3],L"instancing") && lstrcmpW(argv[3],L"depth") && lstrcmpW(argv[3],L"bias") && lstrcmpW(argv[3],L"mrt") && lstrcmpW(argv[3],L"rttex") && lstrcmpW(argv[3],L"resources") && lstrcmpW(argv[3],L"msaa-queries") && lstrcmpW(argv[3],L"render-flow") && lstrcmpW(argv[3],L"fixed-fragment") && lstrcmpW(argv[3],L"lines-semantics"))) {
+      std::fprintf(stderr,"usage: legacy9-pixels.exe ABSOLUTE_UMD_DLL EXISTING_NEW_OUTPUT_DIRECTORY [samplers|streams|instancing|depth|bias|mrt|rttex|resources|msaa-queries|render-flow|fixed-fragment|lines-semantics]\n");return 2;
    }
    const bool samplers=argc==4 && !lstrcmpW(argv[3],L"samplers");
    const bool streams=argc==4 && !lstrcmpW(argv[3],L"streams");
@@ -2048,12 +2048,14 @@ int wmain(int argc, wchar_t **argv) {
    const bool msaaQueries=argc==4 && !lstrcmpW(argv[3],L"msaa-queries");
    const bool renderFlow=argc==4 && !lstrcmpW(argv[3],L"render-flow");
    const bool fixedFragment=argc==4 && !lstrcmpW(argv[3],L"fixed-fragment");
+   const bool linesSemantics=argc==4 && !lstrcmpW(argv[3],L"lines-semantics");
    Run run; run.output=argv[2];
    try {
       run.open(argv[1]); module_hash(run.umd);
       for (const wchar_t *name : {L"libvulkan_nouveau.dll",L"tg_nvk_arm64.dll",L"tg_nvk_x64.dll"})
          if (HMODULE module=GetModuleHandleW(name)) module_hash(module);
       if (fixedFragment) {msaa_query_pixels(run);flow_pixels(run);fixed_fragment_pixels(run);point_pixels(run);line_pixels(run);semantic_pixels(run);}
+      else if (linesSemantics) {line_pixels(run);semantic_pixels(run);}
       else if (renderFlow) {msaa_query_pixels(run);flow_pixels(run);}
       else if (msaaQueries) msaa_query_pixels(run);
       else if (resources) {render_texture_pixels(run);resource_format_pixels(run);mrt_pixels(run);}
@@ -2063,12 +2065,12 @@ int wmain(int argc, wchar_t **argv) {
       else if (samplers) sampler_pixels(run); else {
          pixels(run);if(streams || instancing || depth) stream_pixels(run);if(instancing || depth) instance_pixels(run);if(depth) depth_pixels(run);
       }
-      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images+legacy9_point_test::images+legacy9_line_test::images+legacy9_semantic_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
+      require(run.images==(fixedFragment?142u+legacy9_fixed_test::images+legacy9_point_test::images+legacy9_line_test::images+legacy9_semantic_test::images:linesSemantics?legacy9_line_test::images+legacy9_semantic_test::images:renderFlow?142u:msaaQueries?40u:resources?552u:rttex?299u:mrt?237u:bias?178u:samplers?126u:depth?220u:instancing?94u:streams?77u:48u),"complete image matrix");
       run.close();
       require(run.contexts && run.contexts==run.contextsClosed && run.queues && run.queues==run.queuesClosed &&
          run.fences==2 && run.fencesClosed==2 && !run.cleanupErrors,"KMT/DDI cleanup");
       std::printf("PASS\tnative legacy9 pixels\tcontexts=%u/%u\tqueues=%u/%u\tfences=%u/%u\timages=%u\tsuite=%s\n",
-         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,fixedFragment?"fixed-fragment":renderFlow?"render-flow":msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
+         run.contexts,run.contextsClosed,run.queues,run.queuesClosed,run.fences,run.fencesClosed,run.images,fixedFragment?"fixed-fragment":linesSemantics?"lines-semantics":renderFlow?"render-flow":msaaQueries?"msaa-queries":resources?"resources":rttex?"rttex":mrt?"mrt":bias?"bias":samplers?"samplers":depth?"depth":instancing?"instancing":streams?"streams":"vertices");
       return 0;
    } catch (const std::exception &error) { std::fprintf(stderr,"FAIL: %s\n",error.what()); return 1; }
 }

@@ -86,13 +86,17 @@ inline unsigned smooth_mismatches(const Grid &grid,bool vertical) {
       mismatches+=std::abs(4*int(p[2])-int(p[1]))>4;
       mismatches+=std::abs(int(p[3])-int(p[1]))>1;
    }
-   // Native smooth kernels are implementation-dependent. A line halfway
-   // between two rows must give both rows fractional, symmetric coverage;
-   // exact endpoint alpha values are deliberately not prescribed here.
+   // Native smooth kernels are implementation-dependent (Vulkan Smooth Lines).
+   // Keep fractional coverage in both neighboring rows, but do not prescribe
+   // equality between them. For this width-one, alpha-half interior, use a
+   // conservative project quality bound of 3/4..5/4 of nominal total alpha;
+   // this is not an exact coverage equation imposed by the API specification.
    for(unsigned x=6;x<26;++x) {
       const auto &a=at(x,12),&b=at(x,13);
       for(auto green:{a[1],b[1]})mismatches+=green<8 || green>120;
-      mismatches+=std::abs(int(a[1])-int(b[1]))>8;
+      unsigned total=0;
+      for(unsigned row=9;row<=16;++row)total+=at(x,row)[1];
+      mismatches+=total<96 || total>160;
    }
    return mismatches;
 }

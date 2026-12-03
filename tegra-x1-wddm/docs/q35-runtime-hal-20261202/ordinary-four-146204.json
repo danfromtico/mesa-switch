@@ -1,0 +1,351 @@
+{
+  "status": "passed",
+  "scope": "Four ordinary system D3D9/9Ex process entries only. Classic10/Ex12/shared15 images per entry, Present/PresentEx, Reset/ResetEx, typed shared opens, native trace3 creates and normal zero-reference releases. Not full private matrix, games, full Q35 or baseline promotion.",
+  "source_commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+  "source_content": "80a924d8c7f74a363c1ea769283215d7c2f760c000c58252ed6729b92dad8480",
+  "boot": 146204,
+  "images": 148,
+  "entries": [
+    {
+      "abi": "arm64",
+      "pid": 4700,
+      "images": 37,
+      "native_device_creations": 3,
+      "normal_close": true,
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "C:\\Windows\\System32\\d3d9.dll": "6f053b30076a7ed8525bd0d5af736bbfb107e0553a55d3930e1ef467a23f70b9",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf"
+      },
+      "before": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "after": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-arm64/result.json",
+        "sha256": "f3ad82d9b85906cf01ee06f8ce3430c99ada0f5035908181b458c1ebbf7989ec"
+      },
+      "raw_archive": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-arm64/runtime.zip",
+        "sha256": "1df3d73ee44f6b75fcc738096bc96455fc2aea14f81e950176e39204c079ac2e"
+      },
+      "archive_verification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-arm64/archive-verified.json",
+        "sha256": "378214d387051e2461ff1de8d6004cc06df8fe6600c0c4eab502e3e25787bb65"
+      }
+    },
+    {
+      "abi": "x64",
+      "pid": 2580,
+      "images": 37,
+      "native_device_creations": 3,
+      "normal_close": true,
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\Windows\\System32\\d3d9.dll": "6f053b30076a7ed8525bd0d5af736bbfb107e0553a55d3930e1ef467a23f70b9",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "before": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "after": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x64/result.json",
+        "sha256": "03ea584c721b79ae395e308ed18609e104e3458e154ad7d394ff128c641d8648"
+      },
+      "raw_archive": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x64/runtime.zip",
+        "sha256": "21503afff792b48cfd4b43b7704fea5674338e58b000aeb92527a28560576890"
+      },
+      "archive_verification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x64/archive-verified.json",
+        "sha256": "3686fd952182a2ea99e10e706974053d41dbdb8bc3b142bfeedff8c5776b9fd7"
+      }
+    },
+    {
+      "abi": "arm64ec",
+      "pid": 5232,
+      "images": 37,
+      "native_device_creations": 3,
+      "normal_close": true,
+      "actual_modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "C:\\Windows\\System32\\d3d9.dll": "6f053b30076a7ed8525bd0d5af736bbfb107e0553a55d3930e1ef467a23f70b9",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+      },
+      "before": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "after": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-arm64ec/result.json",
+        "sha256": "2f8c84cd4862119cd74b87fcdfae850aecf6c2d74e77e8d9b6dedca2416c54b2"
+      },
+      "raw_archive": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-arm64ec/runtime.zip",
+        "sha256": "ec712076ca0abecd6318b490f6c582738b8c503cfe0dd214bedeb59808b4af86"
+      },
+      "archive_verification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-arm64ec/archive-verified.json",
+        "sha256": "5c78e655799164f30bdc334028533bddf088ded46dc8331a47fae48154c33d4a"
+      }
+    },
+    {
+      "abi": "x86",
+      "pid": 5284,
+      "images": 37,
+      "native_device_creations": 3,
+      "normal_close": true,
+      "actual_modules": {
+        "C:\\Windows\\SyChpe32\\d3d9.dll": "0dc6b0fe142ef60ad01a655c08b34f076a5c16f7776c68141683626f649550db",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll": "34653f9bc1be40b8e21adc619ce53083b4f6c33e3bd8a68a7db352dad315e821",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+      },
+      "before": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "after": {
+        "boot": 146204,
+        "code": 0,
+        "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+        "slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+          "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+        ],
+        "wow_present": true,
+        "wow_slots": [
+          "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+        ],
+        "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\nvk_windows_icd.json",
+        "permanent": false,
+        "one_time": true,
+        "token": 0,
+        "latest_system": 146272,
+        "dwm": [
+          1460
+        ],
+        "explorer": [
+          5708
+        ]
+      },
+      "result": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x86/result.json",
+        "sha256": "654182bcc2d050fbe40f77c02ea2d099073b7f5e0ede9ef538aaecb41f7f7fbe"
+      },
+      "raw_archive": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x86/runtime.zip",
+        "sha256": "edecacad6d4edfd0254a6bc34c7792eb1419b15a05ffd8f692611df89022e3af"
+      },
+      "archive_verification": {
+        "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/runtime-v2-x86/archive-verified.json",
+        "sha256": "5023c38ae2a71efa288112a1e27342a444a7a912c3304422e86b86c0a1315523"
+      }
+    }
+  ],
+  "candidate": {
+    "source_commit": "89121df89d7c31e8b9ec01e02b49117cf4a681ff",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "9887d04b91c3eb2935b4a9cc69169a7a3512aa5ab43f254d0d4e6b0d34d6821a",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+      "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+      "TegraGpuD3DVk.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf",
+      "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+      "tg_d3d_arm64.dll": "ddf04a4fec57a5a9f0f290b37adb76749610f4be8694bba97b63d0ba58b88abf"
+    },
+    "native_slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+    ],
+    "wow_present": true,
+    "wow_slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-depth-sample-format-v1-89121df89d7c\\private-x86\\TegraGpuD3DVk.dll"
+    ]
+  },
+  "event_interval": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/hardware/depth-sample-format-final-v1-intake.stdout",
+    "sha256": "cc69f6827c9f22c1c0aaadd62a7105d9f124af1f3c7e18ce4f28c737964d3410"
+  },
+  "recovery": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/verified-restore.json",
+    "sha256": "f4e5fe20ab0256661c52fc74c6961648d1374a7739bbfd85f33a10facf7784d7"
+  },
+  "recovery_boot": 146382,
+  "reuse_condition": "Same actual driver/wrapper/NVK hashes and paths, system runtime hashes, ordinary client inputs, registration and applicable behavior. Test-only private validator changes do not invalidate these results."
+}

@@ -1,0 +1,67 @@
+{
+  "status": "test-oracle defect corrected; remaining GPU cases pending",
+  "original_result": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/pixels-arm64/result.json",
+    "sha256": "e780c635114953d63bdf23b726f912998d7fb02eba1d788a5721cbb5528deb9f"
+  },
+  "original_archive_verification": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/pixels-arm64/archive-verified.json",
+    "sha256": "d13423da70aece5ce72fe1a7fe9602eac65a16e631cd31c8f2576e558a338393"
+  },
+  "captured_sample": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/depth-sample-format-trial-v1/pixels-arm64/analysis/line-tl-smooth-h-last0.bgra",
+    "sha256": "bb13a182acdbdf8e0f719b11baec33de1874f8092ca1d1272e56d9cb6bc96330"
+  },
+  "facts": {
+    "matched_images_before_failure": 380,
+    "failing_case": "line-tl-smooth-h-last0",
+    "old_mismatches": 20,
+    "interior_bgra_rows": [
+      [
+        14,
+        57,
+        28,
+        57
+      ],
+      [
+        18,
+        70,
+        35,
+        70
+      ]
+    ],
+    "old_unsupported_assertion": "abs(neighboring green coverage difference)<=8",
+    "actual_difference": 13,
+    "interior_total": 127,
+    "other_footprint_color_alpha_fractional_checks_passed": true
+  },
+  "reason": "Native smooth line coverage is implementation-dependent. The API requires coverage-modulated alpha, not exact equality between neighboring rows. No driver fix or vertex shift is supported by this result. Original failed receipt remains unchanged.",
+  "retained_checks": [
+    "bounded footprint",
+    "RGB coverage ratios and alpha modulation",
+    "both neighboring rows fractional",
+    "LASTPIXEL invariance in GPU client",
+    "complete allowed-band energy96..160, explicitly project quality bound, not normative API formula"
+  ],
+  "references": [
+    {
+      "url": "https://docs.vulkan.org/spec/latest/chapters/primsrast.html",
+      "section": "Smooth Lines",
+      "basis": "Implementation-dependent covered pixels/area computation approximating rectangle intersection."
+    },
+    {
+      "url": "https://docs.vulkan.org/spec/latest/chapters/fragops.html",
+      "section": "Multisample Coverage",
+      "basis": "Smooth-line coverage modulates fragment alpha."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/direct3d9/line-drawing-support-in-d3dx",
+      "basis": "Native hardware line antialiasing uses coverage to modulate shader alpha with blending."
+    }
+  ],
+  "host_controls": {
+    "path": "/Users/rujian/Documents/Codex/switch-gm20b-perf-evidence-20261127/followup-20261128/queue-q35/pixel-client/smooth-reference-host-v2/result.json",
+    "sha256": "829f13fcbe36d511d983faef485dd57d93159cceaee7c71cf2b38b1008ef8aea"
+  },
+  "gpu_claim": "One saved image evaluated offline; no claim that other smooth/semantic cases ran. Next ARM64 line35+semantic53=88 images preserves related state transitions; other3 entries run full442."
+}
