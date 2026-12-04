@@ -3,6 +3,7 @@
  * at de4a2161 and the documented Dxgkrnl contracts. See README for references.
  */
 #include "allocation.h"
+#include "shared_resource_abi.h"
 #include "adapter.h"
 #include "adapter_abi.h"
 #include "../platform/t214_dc.h"

@@ -2,6 +2,7 @@
 #ifndef TEGRA_GPU_ALLOCATION_ABI_H
 #define TEGRA_GPU_ALLOCATION_ABI_H
 #include <stdint.h>
+#include "abi_layout.h"
 
 #define TG_GPU_ALLOCATION_ABI 1u
 #define TG_GPU_ALLOCATION_CPU_VISIBLE 1u
@@ -17,7 +18,10 @@ struct tg_gpu_allocation_request {
     uint32_t version, flags;
     uint64_t bytes;
 };
-_Static_assert(sizeof(struct tg_gpu_allocation_request)==16,"allocation ABI");
+TG_GPU_ABI_ASSERT(sizeof(struct tg_gpu_allocation_request) == 16, "tg_gpu_allocation_request size");
+TG_GPU_ABI_OFFSET(tg_gpu_allocation_request, version, 0);
+TG_GPU_ABI_OFFSET(tg_gpu_allocation_request, flags, 4);
+TG_GPU_ABI_OFFSET(tg_gpu_allocation_request, bytes, 8);
 
 /* Explicit pitch-linear primary/shadow layout. Format and Rotation use the
  * numeric D3DDDIFORMAT and D3DDDI_ROTATION values; neither is a raw display
@@ -37,7 +41,17 @@ struct tg_gpu_primary_allocation_request {
     uint32_t Rotation;
     uint32_t Width, Height, Pitch, ModeRotation;
 };
-_Static_assert(sizeof(struct tg_gpu_primary_allocation_request)==48,"primary layout ABI");
+TG_GPU_ABI_ASSERT(sizeof(struct tg_gpu_primary_allocation_request) == 48, "tg_gpu_primary_allocation_request size");
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, Buffer, 0);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, Format, 16);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, RefreshRate, 20);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, RefreshRate.Numerator, 20);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, RefreshRate.Denominator, 24);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, Rotation, 28);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, Width, 32);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, Height, 36);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, Pitch, 40);
+TG_GPU_ABI_OFFSET(tg_gpu_primary_allocation_request, ModeRotation, 44);
 
 /* Existing linear-surface ABI: 128-byte rows, four-row storage height,
  * and page-rounded backing. Format uses D3DDDIFORMAT values. */
@@ -45,7 +59,12 @@ struct tg_gpu_linear_allocation_request {
     struct tg_gpu_allocation_request Buffer;
     uint32_t Format, Width, Height, Pitch;
 };
-_Static_assert(sizeof(struct tg_gpu_linear_allocation_request)==32,"linear surface ABI");
+TG_GPU_ABI_ASSERT(sizeof(struct tg_gpu_linear_allocation_request) == 32, "tg_gpu_linear_allocation_request size");
+TG_GPU_ABI_OFFSET(tg_gpu_linear_allocation_request, Buffer, 0);
+TG_GPU_ABI_OFFSET(tg_gpu_linear_allocation_request, Format, 16);
+TG_GPU_ABI_OFFSET(tg_gpu_linear_allocation_request, Width, 20);
+TG_GPU_ABI_OFFSET(tg_gpu_linear_allocation_request, Height, 24);
+TG_GPU_ABI_OFFSET(tg_gpu_linear_allocation_request, Pitch, 28);
 
 /* Resource-level data precedes the UMD's image/layout descriptor. VidMm
  * retains that descriptor for OpenResource; the KMD validates only the
@@ -64,5 +83,11 @@ struct tg_gpu_resource_request {
     uint64_t allocation_bytes;
     uint32_t reserved[2];
 };
-_Static_assert(sizeof(struct tg_gpu_resource_request)==32,"resource ABI");
+TG_GPU_ABI_ASSERT(sizeof(struct tg_gpu_resource_request) == 32, "tg_gpu_resource_request size");
+TG_GPU_ABI_OFFSET(tg_gpu_resource_request, version, 0);
+TG_GPU_ABI_OFFSET(tg_gpu_resource_request, header_bytes, 4);
+TG_GPU_ABI_OFFSET(tg_gpu_resource_request, allocation_count, 8);
+TG_GPU_ABI_OFFSET(tg_gpu_resource_request, driver_data_bytes, 12);
+TG_GPU_ABI_OFFSET(tg_gpu_resource_request, allocation_bytes, 16);
+TG_GPU_ABI_OFFSET(tg_gpu_resource_request, reserved, 24);
 #endif

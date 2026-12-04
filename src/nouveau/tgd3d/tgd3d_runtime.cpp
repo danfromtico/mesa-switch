@@ -826,15 +826,7 @@ HRESULT runtime_reclaim(Device *dev, RuntimeResource *const *resources, UINT cou
    return S_OK;
 }
 
-/* The KMD owns the storage envelope; the trailing pointer-free payload is
- * this driver's image description. OpenResource receives the same bytes. */
-struct SharedMetadata {
-   tg_gpu_resource_request storage;
-   uint32_t magic, version;
-   RuntimeSharedDescription description;
-   uint32_t reserved[2];
-};
-static_assert(sizeof(SharedMetadata) == 72, "shared image metadata ABI");
+using SharedMetadata = tg_gpu_shared_metadata_v1;
 
 static HRESULT shared_layout(const RuntimeSharedDescription &d,
                              tg_gpu_linear_allocation_request *allocation)
