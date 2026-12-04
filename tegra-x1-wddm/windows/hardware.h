@@ -14,7 +14,7 @@ typedef struct _TG_GPU_HARDWARE {
     TG_GPU_PRIVATE_MEMORY Boot,Work;
     struct tg_gpu_status Status;
     TG_GPU_DVFS Dvfs;
-    BOOLEAN Ready,GpuOwned,Isolated;
+    BOOLEAN Ready,GpuOwned,Isolated,PtimerDefaultRate;
 } TG_GPU_HARDWARE;
 
 /* PASSIVE, serialized cold start. The trusted platform supplies its declared

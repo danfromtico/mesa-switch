@@ -37,6 +37,12 @@ static PKSTART_ROUTINE thread_routine;static PVOID thread_context;
 static KMUTEX *busy_gate;
 static UINT vblank_writes;
 static KIRQL level;
+static LARGE_INTEGER NTAPI dock_qpc(PLARGE_INTEGER hz)
+{ CHECK(level==3 && !hz);return (LARGE_INTEGER){.QuadPart=1+(LONGLONG)KeQueryInterruptTime()}; }
+__typeof__(&KeQueryPerformanceCounter) const __imp_KeQueryPerformanceCounter=dock_qpc;
+static BOOLEAN NTAPI queue_vblank_retry(PRKDPC dpc,PVOID first,PVOID second)
+{ CHECK(level==3 && dpc==&a.Panel.VblankDpc && !first && !second);return TRUE; }
+__typeof__(&KeInsertQueueDpc) const __imp_KeInsertQueueDpc=queue_vblank_retry;
 static void tick(ULONGLONG t)
 {*(volatile ULONGLONG*)&ki_user_shared_data.InterruptTime+=t;if(auto_latch&&queued.Address){active=queued;queued=(TG_DOCK_FLIP){0};}}
 static VOID NTAPI init_mutex(PRKMUTEX m,ULONG l){CHECK(!l);m->Header.SignalState=1;}
@@ -259,6 +265,10 @@ void start(void)
         CHECK(TgGpuDockSetTarget(&a,0,2,TRUE)==STATUS_SUCCESS&&a.Dock.Published&&a.Dock.Selected&&park_calls==1&&!a.Panel.TargetActive);
         TG_DOCK_FLIP f={.Address=0x98000000,.Pitch=7680,.PresentId=77,.Visible=TRUE,.Format=D3DDDIFMT_X8R8G8B8};
         auto_latch=FALSE;CHECK(TgGpuDockFlip(&a,&f,FALSE)==STATUS_SUCCESS&&!a.Dock.Displayed.PresentId);
+        const UINT64 pending=a.Dock.Pending.Submission;
+        TG_DOCK_FLIP second=f; ++second.PresentId;
+        CHECK(TgGpuDockFlip(&a,&second,FALSE)==STATUS_DEVICE_BUSY &&
+              a.Dock.Pending.Submission==pending && a.Dock.Pending.PresentId==f.PresentId);
         a.Panel.NotifyMpoVBlank=TRUE;level=3;TgGpuDockControlVblank(&a);irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;
         CHECK(reported_target==0&&!reported_present&&a.Dock.Pending.PresentId==77);
         auto_latch=TRUE;tick(166667);level=3;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));level=0;

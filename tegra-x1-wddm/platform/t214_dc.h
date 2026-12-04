@@ -22,6 +22,9 @@
 #define T214_DC_BACK_PORCH         0x408
 #define T214_DC_ACTIVE_SIZE        0x409
 #define T214_DC_FRONT_PORCH        0x40a
+#define T214_DC_DISPLAY_DBG_TIMING 0x4f6u
+#define T214_DC_DBG_V_BLANK        (1u << 15)
+#define T214_DC_DBG_V_COUNT        0x7fffu
 #define T214_DC_WIN_A_OPTIONS      0xb80
 #define T214_DC_WIN_A_BYTE_SWAP    0xb81
 #define T214_DC_WIN_A_BUFFER       0xb82
@@ -150,5 +153,7 @@ enum tg_t214_dc_result tg_t214_dc_queue_immediate(struct tg_t214_dc *dc,
  * the restore activation completes before unmapping or freeing scanout.
  */
 enum tg_t214_dc_result tg_t214_dc_release(struct tg_t214_dc *dc);
+
+uint32_t tg_t214_dc_raster_word(const struct tg_t214_dc *dc);
 
 #endif

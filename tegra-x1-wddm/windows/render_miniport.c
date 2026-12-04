@@ -289,16 +289,6 @@ static NTSTATUS APIENTRY standard_allocation(HANDLE adapter,DXGKARG_GETSTANDARDA
     return TgGpuDdiGetStandardAllocationDriverData(adapter,args);
 }
 
-static NTSTATUS APIENTRY calibrate_clock(HANDLE adapter,UINT32 node,UINT32 engine,
-    DXGKARG_CALIBRATEGPUCLOCK *args)
-{
-    UNREFERENCED_PARAMETER(adapter);
-    UNREFERENCED_PARAMETER(node);
-    UNREFERENCED_PARAMETER(engine);
-    UNREFERENCED_PARAMETER(args);
-    return STATUS_NOT_SUPPORTED;
-}
-
 static NTSTATUS APIENTRY format_history(HANDLE context,DXGKARG_FORMATHISTORYBUFFER *args)
 {
     UNREFERENCED_PARAMETER(context);
@@ -328,6 +318,13 @@ static VOID unload(VOID)
     TgGpuTraceShutdown();
 }
 
+#ifdef TG_GPU_TEST_ALLOW_NEWER_DDI_HEADER
+/* Standalone 3.2-header size probe. Shipping miniports use the 2.6 view. */
+C_ASSERT(DXGKDDI_INTERFACE_VERSION == DXGKDDI_INTERFACE_VERSION_WDDM3_2);
+#else
+C_ASSERT(DXGKDDI_INTERFACE_VERSION == DXGKDDI_INTERFACE_VERSION_WDDM2_6);
+#endif
+
 DRIVER_INITIALIZE DriverEntry;
 NTSTATUS DriverEntry(PDRIVER_OBJECT object,PUNICODE_STRING path)
 {
@@ -335,7 +332,8 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT object,PUNICODE_STRING path)
     record_status(L"InitializeStatus",STATUS_PENDING);
     record_status(L"TraceStatus",TgGpuTraceInitialize());
     DRIVER_INITIALIZATION_DATA d={0};
-    d.Version=DXGKDDI_INTERFACE_VERSION;
+    d.Version = DXGKDDI_INTERFACE_VERSION_WDDM2_6;
+    TgGpuReadSchedulingPolicy();
     TgGpuRegisterAdapterDdis(&d);
 #ifdef TG_GPU_PAGING_DIAGNOSTICS
     d.DxgkDdiBuildPagingBuffer=diagnostic_paging_buffer;
@@ -353,7 +351,6 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT object,PUNICODE_STRING path)
     d.DxgkDdiQueryInterface=query_interface;
     d.DxgkDdiUnload=unload;
     d.DxgkDdiGetStandardAllocationDriverData=standard_allocation;
-    d.DxgkDdiCalibrateGpuClock=calibrate_clock;
     d.DxgkDdiFormatHistoryBuffer=format_history;
     d.DxgkDdiSetStablePowerState=set_stable_power;
     d.DxgkDdiSetVirtualMachineData=set_vm_data;

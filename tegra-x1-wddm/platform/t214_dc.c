@@ -343,3 +343,10 @@ enum tg_t214_dc_result tg_t214_dc_release(struct tg_t214_dc *dc)
     dc->owned = false;
     return TG_T214_DC_OK;
 }
+
+/* Switchroot tegra_dc_get_v_count reads DISPLAY_DBG_TIMING directly. This
+ * live timing register requires neither a window selector nor a bank switch. */
+uint32_t tg_t214_dc_raster_word(const struct tg_t214_dc *dc)
+{
+    return dc && dc->owned ? read_reg(&dc->io,T214_DC_DISPLAY_DBG_TIMING) : UINT32_MAX;
+}

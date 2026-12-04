@@ -31,6 +31,7 @@ typedef struct _TG_GPU_ADAPTER {
     TG_GPU_HARDWARE Hardware;
     TG_GPU_PLATFORM Platform;
     TG_GPU_WORKER Worker;
+    volatile LONG VblankRequests; /* Desired CRTC/MPO notifications across head acquisition. */
     TG_GPU_PANEL Panel;
     TG_GPU_BRIGHTNESS Brightness;
     TG_GPU_DOCK Dock;

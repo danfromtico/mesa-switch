@@ -230,9 +230,11 @@ static BOOLEAN NTAPI RundownAcquire(PEX_RUNDOWN_REF r)
 {CHECK(level<=DISPATCH_LEVEL);if(r->Count&1)return FALSE;r->Count+=2;return TRUE;}
 static VOID NTAPI RundownRelease(PEX_RUNDOWN_REF r)
 {CHECK(level<=DISPATCH_LEVEL && r->Count>=2);r->Count-=2;}
+static void (*rundown_wait_hook)(PEX_RUNDOWN_REF);
 static VOID NTAPI RundownWait(PEX_RUNDOWN_REF r)
 {
     CHECK(level==PASSIVE_LEVEL);r->Count|=1;
+    if (rundown_wait_hook) rundown_wait_hook(r);
     for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if(fault_workitems[i].routine) {
         TG_GPU_CONTEXT_ENGINE *e=fault_workitems[i].context;
         if(&e->FaultWorkRundown==r)RunFaultWorkItem(e);
@@ -384,7 +386,8 @@ VOID TgGpuTraceTdr(const TG_GPU_TDR_EVENT *record)
 }
 BOOLEAN TgGpuTraceResetPacketEnabled(VOID){return packet_trace_enabled;}
 VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *record){(VOID)record;}
-VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *record){(VOID)record;}
+static UINT display_caps_bytes;
+VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *record){display_caps_bytes=record->OutputBytes;}
 VOID TgGpuTraceStartupDiagnostic(const TG_GPU_STARTUP_DIAGNOSTIC_EVENT *record){(VOID)record;}
 VOID TgGpuTraceResetPacket(const TG_GPU_RESET_PACKET_EVENT *record,const VOID *commands)
 {
@@ -497,8 +500,51 @@ VOID (NTAPI * const __imp_KeInitializeMutex)(PRKMUTEX,ULONG)=InitializeMutex;
 NTSTATUS (NTAPI * const __imp_KeWaitForSingleObject)(PVOID,KWAIT_REASON,KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER)=WaitSingle;
 LONG (NTAPI * const __imp_KeReleaseMutex)(PRKMUTEX,BOOLEAN)=ReleaseMutex;
 /* Resource-only adapter tests must never open a bridge or start a thread. */
+static ULONG wow_opened, wow_closed, policy_vsync, policy_independent=1;
+static enum {WowAbsent,WowDll,WowWrongType,WowShort,WowEmpty} wow_registration;
+static NTSTATUS NTAPI open_driver_key(PDEVICE_OBJECT device, ULONG flags, ACCESS_MASK access, PHANDLE key)
+{
+    CHECK(level==PASSIVE_LEVEL && device && flags==PLUGPLAY_REGKEY_DRIVER && access==KEY_QUERY_VALUE);
+    *key=(HANDLE)&wow_opened; ++wow_opened;
+    return STATUS_SUCCESS;
+}
+static NTSTATUS NTAPI registry_values(ULONG relative, PCWSTR path, PRTL_QUERY_REGISTRY_TABLE table,
+                                      PVOID context, PVOID env)
+{
+    CHECK(!env && path && level==PASSIVE_LEVEL);
+    if (relative==RTL_REGISTRY_SERVICES) {
+        CHECK(table[0].Flags==(RTL_QUERY_REGISTRY_DIRECT|RTL_QUERY_REGISTRY_TYPECHECK));
+        *(ULONG *)table[0].EntryContext=policy_vsync;
+        if (table[1].EntryContext) {
+            CHECK(table[1].Flags==table[0].Flags && *(ULONG *)table[1].DefaultData==1);
+            *(ULONG *)table[1].EntryContext=policy_independent;
+        }
+        return STATUS_SUCCESS;
+    }
+    CHECK(relative==RTL_REGISTRY_HANDLE && path==(PCWSTR)&wow_opened && table[0].QueryRoutine);
+    WCHAR slot[]=L"private-x86.dll";
+    if (wow_registration==WowAbsent) return STATUS_SUCCESS;
+    if (wow_registration==WowEmpty) slot[0]=0;
+    return table[0].QueryRoutine(table[0].Name,wow_registration==WowWrongType ? REG_DWORD : REG_SZ,
+        slot,wow_registration==WowShort ? 1 : sizeof(slot),context,NULL);
+}
+static VOID NTAPI registry_name(PUNICODE_STRING name, PCWSTR text)
+{
+    USHORT n=0; while (text[n]) ++n;
+    name->Buffer=(PWSTR)text; name->Length=n*sizeof(WCHAR); name->MaximumLength=name->Length+sizeof(WCHAR);
+}
+__typeof__(&RtlInitUnicodeString) const __imp_RtlInitUnicodeString=registry_name;
+static PVOID NTAPI registry_routine(PUNICODE_STRING name)
+{
+    CHECK(name && name->Buffer);
+    return (PVOID)registry_values;
+}
+__typeof__(&IoOpenDeviceRegistryKey) const __imp_IoOpenDeviceRegistryKey=open_driver_key;
+__typeof__(&MmGetSystemRoutineAddress) const __imp_MmGetSystemRoutineAddress=registry_routine;
+NTSTATUS (NTAPI *const __imp_RtlQueryRegistryValues)(ULONG,PCWSTR,PRTL_QUERY_REGISTRY_TABLE,PVOID,PVOID)=registry_values;
 static NTSTATUS NTAPI UnexpectedClose(HANDLE h)
 {
+    if (h==(HANDLE)&wow_opened) { ++wow_closed; return STATUS_SUCCESS; }
     CHECK(restart_fixture.active && level==PASSIVE_LEVEL);
     if(h==(HANDLE)0x551){++restart_fixture.closes;return STATUS_SUCCESS;}
     if(h==(HANDLE)0x777){
@@ -518,6 +564,11 @@ static NTSTATUS NTAPI UnexpectedJoin(HANDLE h,BOOLEAN a,PLARGE_INTEGER t)
 }
 NTSTATUS (NTAPI * const __imp_ZwClose)(HANDLE)=UnexpectedClose;
 NTSTATUS (NTAPI * const __imp_ZwWaitForSingleObject)(HANDLE,BOOLEAN,PLARGE_INTEGER)=UnexpectedJoin;
+static KIRQL NTAPI clock_irql(void) { return level; }
+__typeof__(&KeGetCurrentIrql) const __imp_KeGetCurrentIrql=clock_irql;
+static BOOLEAN sampling_clock;
+static volatile LONG *fault_on_clock_qpc;
+static UINT clock_qpcs;
 #include "unexpected_platform.h"
 static PVOID NTAPI Pool(POOL_FLAGS flags,SIZE_T bytes,ULONG tag)
 {
@@ -1845,6 +1896,114 @@ static __declspec(noinline) void TestScanoutReservation(TG_GPU_CONTEXT_ENGINE *e
     }
 }
 
+static UINT clock_reads, fault_on_clock_read;
+static UINT32 clock_words[12];
+static UINT32 clock_read(void *context,UINT32 address)
+{
+    TG_GPU_WORK_QUEUE *q=context;
+    CHECK(level==PASSIVE_LEVEL && q->DispatchGate.Header.SignalState==0 &&
+          q->ClockReaders.Count==2 && !q->Engine->Creating && clock_reads<RTL_NUMBER_OF(clock_words));
+    CHECK(address==(clock_reads%3==1 ? 0x57009400u : 0x57009410u));
+    UINT32 word=clock_words[clock_reads++];
+    if (fault_on_clock_read==clock_reads) InterlockedExchange(&q->Engine->FaultIsr.Faulted,1);
+    return word;
+}
+static DXGKDDI_CALIBRATEGPUCLOCK *calibrate_during_stop;
+static void DrainClockReader(PEX_RUNDOWN_REF readers)
+{
+    TG_GPU_WORK_QUEUE *q=CONTAINING_RECORD(readers,TG_GPU_WORK_QUEUE,ClockReaders);
+    const UINT reads=clock_reads;
+    DXGKARG_CALIBRATEGPUCLOCK untouched={.GpuFrequency=17};
+    CHECK(q->Engine && !q->Engine->Creating && readers->Count==3 && q->DispatchGate.Header.SignalState==0);
+    CHECK(calibrate_during_stop(q->Engine,0,0,&untouched)==STATUS_DEVICE_NOT_READY &&
+          untouched.GpuFrequency==17 && clock_reads==reads);
+    ExReleaseRundownProtection(readers); /* the earlier zero-time gate poll lost to stop */
+    rundown_wait_hook=NULL;
+}
+static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
+{
+    static TG_GPU_CONTEXT_ENGINE clock_engine;
+    static TG_GPU_WORK_QUEUE queue;
+    static TG_GPU_HARDWARE hardware;
+    TG_GPU_CONTEXT_ENGINE *e=&clock_engine;
+    clock_reads=clock_qpcs=0;sampling_clock=TRUE;hardware.Power=(struct tg_gpu_power){0};
+    KeInitializeSpinLock(&e->Lock);KeInitializeMutex(&queue.DispatchGate,0);
+    ExInitializeRundownProtection(&queue.ClockReaders);
+    e->HardwareOwner=&hardware;e->QueueOwner=&queue;queue.Engine=e;
+    hardware.Io.read32=clock_read;hardware.Io.context=&queue;hardware.Ready=TRUE;
+    DXGKARG_CALIBRATEGPUCLOCK clock={.GpuFrequency=17};
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    hardware.Power.ready=true;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    hardware.Power.owned=true;hardware.Power.ready=false;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    hardware.Power.ready=true;e->Resetting=TRUE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->Resetting=FALSE;
+    e->RecoveryPending=TRUE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->RecoveryPending=FALSE;
+    e->FaultIsr.Faulted=1;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->FaultIsr.Faulted=0;
+    e->FaultIsr.GpuUnreachable=1;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->FaultIsr.GpuUnreachable=0;
+    e->Stopping=TRUE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    e->Stopping=FALSE;level=DISPATCH_LEVEL;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_INVALID_DEVICE_STATE);level=PASSIVE_LEVEL;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,1,0,&clock)==STATUS_INVALID_PARAMETER);
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,1,&clock)==STATUS_INVALID_PARAMETER);
+    queue.DispatchGate.Header.SignalState=0;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_BUSY && !e->Creating);
+    queue.DispatchGate.Header.SignalState=1;queue.Stop.Header.SignalState=1;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    CHECK(!clock_reads && !clock_qpcs && clock.GpuFrequency==17);
+    queue.Stop.Header.SignalState=0;hardware.PtimerDefaultRate=FALSE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_NOT_SUPPORTED &&
+          !clock_reads && !clock_qpcs && clock.GpuFrequency==17);
+    hardware.PtimerDefaultRate=TRUE;
+    clock_words[0]=3;clock_words[1]=0xffffffe0u;clock_words[2]=4;
+    clock_words[3]=4;clock_words[4]=0x20;clock_words[5]=4;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&
+          clock.GpuFrequency==614400000 && clock.GpuClockCounter==0x400000020ull &&
+          clock.CpuClockCounter==125 && !clock.Flags.Value && !e->Creating);
+    clock_reads=0;clock_words[0]=0x1fffffffu;clock_words[1]=0xffffffe0;clock_words[2]=0;
+    clock_words[3]=0;clock_words[4]=0x40;clock_words[5]=0;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&
+          clock.GpuClockCounter==0x40 && clock.CpuClockCounter==165);
+    clock_reads=0;clock_words[0]=0x3fffffffu;clock_words[1]=0xffffffe0u;clock_words[2]=0x1fffffffu;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==3 &&
+          clock.GpuClockCounter==0x1fffffffffffffe0ull);
+    clock_reads=0;clock_words[0]=clock_words[2]=MAXULONG;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR);
+    clock_reads=0;clock_words[0]=clock_words[2]=4;clock_words[1]=MAXULONG;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==3);
+    clock_reads=0;for (UINT i=0;i<RTL_NUMBER_OF(clock_words);++i) clock_words[i]=i;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==12 &&
+          clock.GpuClockCounter==0x1fffffffffffffe0ull && queue.DispatchGate.Header.SignalState==1);
+    for (fault_on_clock_read=1;fault_on_clock_read<=3;++fault_on_clock_read) {
+        clock_reads=0;clock_words[0]=clock_words[2]=4;
+        CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY &&
+              clock_reads==fault_on_clock_read && clock.GpuClockCounter==0x1fffffffffffffe0ull);
+        e->FaultIsr.Faulted=0;
+    }
+    fault_on_clock_read=0;clock_reads=0;
+    fault_on_clock_qpc=&e->FaultIsr.GpuUnreachable;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY &&
+          clock_reads==1 && !fault_on_clock_qpc && clock.GpuClockCounter==0x1fffffffffffffe0ull);
+    e->FaultIsr.GpuUnreachable=0;sampling_clock=FALSE;
+    /* Exercise the production release path with an admission paused before its gate poll. */
+    e->QueueOwner=NULL;e->Commands.Handle=(HANDLE)1;
+    CHECK(TgGpuInitializeWorkQueue(&queue,e)==STATUS_SUCCESS);
+    e->Creating=1;
+    CHECK(TgGpuStopWorkQueue(&queue)==STATUS_DEVICE_BUSY && !queue.ClockReaders.Count);
+    e->Creating=0;
+    CHECK(ExAcquireRundownProtection(&queue.ClockReaders));
+    LARGE_INTEGER poll={0};CHECK(KeWaitForSingleObject(&queue.DispatchGate,Executive,KernelMode,FALSE,&poll)==STATUS_SUCCESS);
+    calibrate_during_stop=d->DxgkDdiCalibrateGpuClock;rundown_wait_hook=DrainClockReader;
+    CHECK(TgGpuStopWorkQueue(&queue)==STATUS_SUCCESS && !rundown_wait_hook &&
+          !queue.Engine && !e->QueueOwner && !e->Creating && queue.ClockReaders.Count==1);
+    (VOID)KeReleaseMutex(&queue.DispatchGate,FALSE);
+}
+
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)
 {
     e->GpuChipset=0x12e; /* This fixture models a running B01 engine. */
@@ -1858,6 +2017,17 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     DXGK_PHYSICALADAPTERCAPS physical;
     UINT i;UINT64 address;
     CHECK(d->DxgkDdiQueryAdapterInfo==TgGpuDdiQueryAdapterInfo);
+    TestGpuClock(d);
+    DXGKARG_HISTORYBUFFERPRECISION precision={0}; UINT physical_index=0;
+    DXGKARG_QUERYADAPTERINFO history={.Type=DXGKQAITYPE_HISTORYBUFFERPRECISION,.pOutputData=&precision,
+        .OutputDataSize=sizeof(precision),.pInputData=&physical_index,.InputDataSize=sizeof(physical_index)};
+    BOOLEAN paging_only=e->PagingOnly;e->PagingOnly=FALSE;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && precision.PrecisionBits==61);
+    e->PagingOnly=TRUE;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && !precision.PrecisionBits);
+    physical_index=1; CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_INVALID_PARAMETER);
+    history.OutputDataSize--;CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_BUFFER_TOO_SMALL);
+    e->PagingOnly=paging_only;
     a.Type=DXGKQAITYPE_QUERYSEGMENT4;a.pInputData=&input;a.InputDataSize=sizeof(input);
     a.pOutputData=&segment;a.OutputDataSize=sizeof(segment);
     memset(&segment,0xa5,sizeof(segment));segment.NbSegment=0;
@@ -1949,7 +2119,7 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(!physical.VPRPagingNode);
     a.InputDataSize=sizeof(input)-1;
     CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_BUFFER_TOO_SMALL);
-    a.InputDataSize=sizeof(input);a.OutputDataSize=sizeof(physical)-1;
+    a.InputDataSize=sizeof(input);a.OutputDataSize=RTL_SIZEOF_THROUGH_FIELD(DXGK_PHYSICALADAPTERCAPS,Flags)-1;
     memset(&physical,0xa5,sizeof(physical));
     CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_BUFFER_TOO_SMALL);
     for(i=0;i<sizeof(physical);++i) CHECK(((UCHAR *)&physical)[i]==0xa5);
@@ -3345,17 +3515,55 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     query.pInputData=(PVOID)&caps_in;query.InputDataSize=sizeof(caps_in)-1;
     CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL);
     /* Both package entry points must answer before the first table or device handle. */
-    struct { DXGK_DRIVERCAPS caps; ULONG guard; } driver;
-    memset(&driver,0xa5,sizeof(driver));
-    query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DRIVERCAPS,
-        .pOutputData=&driver.caps,.OutputDataSize=sizeof(driver)};
-    CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS && driver.caps.MiscCaps.ComputeOnly);
-    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS && !driver.caps.MiscCaps.ComputeOnly);
-    CHECK(driver.caps.WDDMVersion==caps.WDDMVersion && driver.caps.FlipCaps.FlipOnVSyncMmIo &&
-          driver.caps.HighestAcceptableAddress.QuadPart==T214_SYSTEM_LIMIT-1 && driver.guard==0xa5a5a5a5u);
-    query.OutputDataSize=sizeof(driver.caps)-1;memset(&driver,0xa5,sizeof(driver));
-    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL);
-    for(UINT i=0;i<sizeof(driver);++i)CHECK(((UCHAR *)&driver)[i]==0xa5);
+    struct { DXGK_DRIVERCAPS caps; UCHAR newer[32], guard[8]; } driver;
+    const UINT prefix=RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,MiscCaps);
+    const UINT lengths[]={prefix-1,prefix,sizeof(driver.caps),sizeof(driver.caps)+sizeof(driver.newer)};
+    query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DRIVERCAPS,.pOutputData=&driver};
+    for (UINT display=0;display<2;++display) {
+        for (UINT n=0;n<RTL_NUMBER_OF(lengths);++n) {
+            memset(&driver,0xa5,sizeof(driver));
+            query.OutputDataSize=lengths[n];
+            NTSTATUS reply=display ? TgGpuDdiQueryDisplayAdapterInfo(a,&query) :
+                d.DxgkDdiQueryAdapterInfo(a,&query);
+            CHECK(reply==(n ? STATUS_SUCCESS : STATUS_BUFFER_TOO_SMALL));
+            if (n) {
+                CHECK(driver.caps.MiscCaps.ComputeOnly==!display &&
+                      driver.caps.FlipCaps.FlipOnVSyncMmIo==display &&
+                      driver.caps.MaxQueuedFlipOnVSync==display &&
+                      driver.caps.FlipCaps.FlipIndependent==display &&
+                      driver.caps.WDDMVersion==caps.WDDMVersion &&
+                      driver.caps.HighestAcceptableAddress.QuadPart==T214_SYSTEM_LIMIT-1 &&
+                      display_caps_bytes==lengths[n]);
+                for (UINT i=prefix;i<lengths[n];++i) CHECK(((UCHAR *)&driver)[i]==0);
+            }
+            for (UINT i=n ? lengths[n] : 0;i<sizeof(driver);++i) CHECK(((UCHAR *)&driver)[i]==0xa5);
+        }
+    }
+    query.OutputDataSize=sizeof(driver.caps);
+    for (policy_vsync=0;policy_vsync<2;++policy_vsync) {
+        TgGpuReadSchedulingPolicy();
+        CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS &&
+              driver.caps.SchedulingCaps.VSyncPowerSaveAware==policy_vsync &&
+              driver.caps.SchedulingCaps.HwQueuePacketCap==1);
+        CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS &&
+              !driver.caps.SchedulingCaps.VSyncPowerSaveAware && driver.caps.SchedulingCaps.HwQueuePacketCap==1);
+    }
+    policy_vsync=0; policy_independent=0; TgGpuReadSchedulingPolicy();
+    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS &&
+          !driver.caps.FlipCaps.FlipIndependent && driver.caps.FlipCaps.FlipOnVSyncMmIo &&
+          driver.caps.MaxQueuedFlipOnVSync==1 && !driver.caps.SchedulingCaps.VSyncPowerSaveAware);
+    policy_independent=1; TgGpuReadSchedulingPolicy();
+    DXGK_64_BIT_ONLY_CAPS only64;
+    query.Type=DXGKQAITYPE_64BITONLYCAPS;query.pOutputData=&only64;query.OutputDataSize=sizeof(only64)-1;
+    CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL && !wow_opened);
+    query.OutputDataSize=sizeof(only64);
+    CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS && only64.Value==1);
+    for (wow_registration=WowDll;wow_registration<=WowEmpty;++wow_registration) {
+        only64.Value=MAXULONG;
+        CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS &&
+              only64.Value==(UINT)(wow_registration==WowEmpty));
+    }
+    CHECK(wow_opened==5 && wow_closed==5);
     DXGK_DISPLAY_DRIVERCAPS_EXTENSION extension;
     query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION,
         .pOutputData=&extension,.OutputDataSize=sizeof(extension)};

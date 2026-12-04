@@ -56,6 +56,7 @@ typedef struct _TG_GPU_WORK_QUEUE {
     LIST_ENTRY FreePreempt;
     TG_GPU_QUEUE_ENTRY *PreemptStorage;
     UINT PreemptReserved;
+    EX_RUNDOWN_REF ClockReaders; /* Pins this generation while a calibration polls DispatchGate. */
 } TG_GPU_WORK_QUEUE;
 
 NTSTATUS TgGpuInitializeWorkQueue(TG_GPU_WORK_QUEUE *,TG_GPU_CONTEXT_ENGINE *);
