@@ -38,9 +38,10 @@ static NTSTATUS NTAPI wow_slot(PWSTR name, ULONG type, PVOID data, ULONG bytes,
 {
     UNREFERENCED_PARAMETER(name);
     UNREFERENCED_PARAMETER(entry);
-    if (type!=REG_SZ || !data || bytes<sizeof(WCHAR) || bytes%sizeof(WCHAR))
-        return STATUS_DATA_ERROR;
-    if (*(const WCHAR *)data) *(BOOLEAN *)context=TRUE;
+    /* Only a well-formed empty slot establishes absence. Keep WOW eligible
+     * if a registration has an unexpected type or string length. */
+    if (type!=REG_SZ || !data || bytes<sizeof(WCHAR) || bytes%sizeof(WCHAR) ||
+        *(const WCHAR *)data) *(BOOLEAN *)context=TRUE;
     return STATUS_SUCCESS;
 }
 

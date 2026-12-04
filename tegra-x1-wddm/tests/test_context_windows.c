@@ -500,7 +500,7 @@ NTSTATUS (NTAPI * const __imp_KeWaitForSingleObject)(PVOID,KWAIT_REASON,KPROCESS
 LONG (NTAPI * const __imp_KeReleaseMutex)(PRKMUTEX,BOOLEAN)=ReleaseMutex;
 /* Resource-only adapter tests must never open a bridge or start a thread. */
 static ULONG wow_opened, wow_closed, policy_vsync, policy_independent=1;
-static BOOLEAN wow_registered;
+static enum {WowAbsent,WowDll,WowWrongType,WowShort,WowEmpty} wow_registration;
 static NTSTATUS NTAPI open_driver_key(PDEVICE_OBJECT device, ULONG flags, ACCESS_MASK access, PHANDLE key)
 {
     CHECK(level==PASSIVE_LEVEL && device && flags==PLUGPLAY_REGKEY_DRIVER && access==KEY_QUERY_VALUE);
@@ -522,8 +522,10 @@ static NTSTATUS NTAPI registry_values(ULONG relative, PCWSTR path, PRTL_QUERY_RE
     }
     CHECK(relative==RTL_REGISTRY_HANDLE && path==(PCWSTR)&wow_opened && table[0].QueryRoutine);
     WCHAR slot[]=L"private-x86.dll";
-    return wow_registered ? table[0].QueryRoutine(table[0].Name,REG_SZ,slot,sizeof(slot),context,NULL) :
-        STATUS_SUCCESS;
+    if (wow_registration==WowAbsent) return STATUS_SUCCESS;
+    if (wow_registration==WowEmpty) slot[0]=0;
+    return table[0].QueryRoutine(table[0].Name,wow_registration==WowWrongType ? REG_DWORD : REG_SZ,
+        slot,wow_registration==WowShort ? 1 : sizeof(slot),context,NULL);
 }
 static VOID NTAPI registry_name(PUNICODE_STRING name, PCWSTR text)
 {
@@ -3555,8 +3557,12 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL && !wow_opened);
     query.OutputDataSize=sizeof(only64);
     CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS && only64.Value==1);
-    wow_registered=TRUE;
-    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS && !only64.Value && wow_opened==2 && wow_closed==2);
+    for (wow_registration=WowDll;wow_registration<=WowEmpty;++wow_registration) {
+        only64.Value=MAXULONG;
+        CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS &&
+              only64.Value==(UINT)(wow_registration==WowEmpty));
+    }
+    CHECK(wow_opened==5 && wow_closed==5);
     DXGK_DISPLAY_DRIVERCAPS_EXTENSION extension;
     query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION,
         .pOutputData=&extension,.OutputDataSize=sizeof(extension)};
