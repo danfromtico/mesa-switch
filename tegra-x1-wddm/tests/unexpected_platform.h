@@ -66,6 +66,10 @@ static LARGE_INTEGER NTAPI UnexpectedQpc(PLARGE_INTEGER f)
 {
     if (sampling_clock) {
         CHECK(!f && level==PASSIVE_LEVEL);
+        if (fault_on_clock_qpc) {
+            InterlockedExchange(fault_on_clock_qpc,1);
+            fault_on_clock_qpc=NULL;
+        }
         return (LARGE_INTEGER){.QuadPart=100+10*(clock_qpcs++)};
     }
     LARGE_INTEGER z={0};

@@ -359,14 +359,37 @@ NTSTATUS APIENTRY TgGpuDdiQueryDisplayAdapterInfo(HANDLE adapter, const DXGKARG_
 #define TG_PTIMER_TIME_1 (T214_GPU_REG_BASE + 0x009410u)
 #define TG_PTIMER_HZ (19200000ull * 32)
 
-static NTSTATUS sample_ptimer(const struct tg_gpu_power_io *io, DXGKARG_CALIBRATEGPUCLOCK *clock)
+static BOOLEAN clock_healthy_locked(TG_GPU_CONTEXT_ENGINE *e)
+{
+    return !e->Stopping && !e->Resetting && !e->RecoveryPending &&
+        !TgGpuIsFaultLatched(&e->FaultIsr) &&
+        !InterlockedCompareExchange(&e->FaultIsr.GpuUnreachable,0,0);
+}
+
+static BOOLEAN clock_healthy(TG_GPU_CONTEXT_ENGINE *e)
+{
+    KIRQL irql;
+    KeAcquireSpinLock(&e->Lock,&irql);
+    BOOLEAN healthy=clock_healthy_locked(e);
+    KeReleaseSpinLock(&e->Lock,irql);
+    return healthy;
+}
+
+static NTSTATUS sample_ptimer(TG_GPU_CONTEXT_ENGINE *e,const struct tg_gpu_power_io *io,
+                              DXGKARG_CALIBRATEGPUCLOCK *clock)
 {
     for (UINT i=0;i<4;++i) {
+        /* A fault can latch independently of DispatchGate. Check before
+         * each PRI transaction and discard a pair interrupted by recovery. */
+        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
         UINT32 high=io->read32(io->context,TG_PTIMER_TIME_1);
         LONGLONG before=KeQueryPerformanceCounter(NULL).QuadPart;
+        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
         UINT32 low=io->read32(io->context,TG_PTIMER_TIME_0);
         LONGLONG after=KeQueryPerformanceCounter(NULL).QuadPart;
+        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
         UINT32 last=io->read32(io->context,TG_PTIMER_TIME_1);
+        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
         if (high==MAXULONG || last==MAXULONG) return STATUS_DEVICE_DATA_ERROR;
         high &= TG_PTIMER_HIGH_MASK;
         if (high!=(last & TG_PTIMER_HIGH_MASK)) continue;
@@ -392,7 +415,7 @@ static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine
     if (KeGetCurrentIrql()!=PASSIVE_LEVEL) return STATUS_INVALID_DEVICE_STATE;
     KIRQL irql;
     KeAcquireSpinLock(&e->Lock,&irql);
-    TG_GPU_WORK_QUEUE *q=e->Stopping ? NULL : e->QueueOwner;
+    TG_GPU_WORK_QUEUE *q=clock_healthy_locked(e) ? e->QueueOwner : NULL;
     if (q) ++e->Creating;
     KeReleaseSpinLock(&e->Lock,irql);
     if (!q) return STATUS_DEVICE_NOT_READY;
@@ -402,12 +425,12 @@ static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine
     if (status==STATUS_SUCCESS) {
         KeAcquireSpinLock(&e->Lock,&irql);
         TG_GPU_HARDWARE *h=e->HardwareOwner;
-        BOOLEAN ready=!e->Stopping && e->QueueOwner==q && !KeReadStateEvent(&q->Stop) &&
+        BOOLEAN ready=clock_healthy_locked(e) && e->QueueOwner==q && !KeReadStateEvent(&q->Stop) &&
             h && h->Ready && !h->Isolated && h->Power.owned && h->Power.ready && h->Io.read32;
         KeReleaseSpinLock(&e->Lock,irql);
         if (!ready) status=STATUS_DEVICE_NOT_READY;
         else if (!h->PtimerDefaultRate) status=STATUS_NOT_SUPPORTED;
-        else status=sample_ptimer(&h->Io,clock);
+        else status=sample_ptimer(e,&h->Io,clock);
     } else {
         status=STATUS_DEVICE_BUSY;
     }

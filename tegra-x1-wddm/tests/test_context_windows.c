@@ -562,6 +562,7 @@ NTSTATUS (NTAPI * const __imp_ZwWaitForSingleObject)(HANDLE,BOOLEAN,PLARGE_INTEG
 static KIRQL NTAPI clock_irql(void) { return level; }
 __typeof__(&KeGetCurrentIrql) const __imp_KeGetCurrentIrql=clock_irql;
 static BOOLEAN sampling_clock;
+static volatile LONG *fault_on_clock_qpc;
 static UINT clock_qpcs;
 #include "unexpected_platform.h"
 static PVOID NTAPI Pool(POOL_FLAGS flags,SIZE_T bytes,ULONG tag)
@@ -1890,7 +1891,7 @@ static __declspec(noinline) void TestScanoutReservation(TG_GPU_CONTEXT_ENGINE *e
     }
 }
 
-static UINT clock_reads;
+static UINT clock_reads, fault_on_clock_read;
 static UINT32 clock_words[12];
 static UINT32 clock_read(void *context,UINT32 address)
 {
@@ -1898,7 +1899,9 @@ static UINT32 clock_read(void *context,UINT32 address)
     CHECK(level==PASSIVE_LEVEL && q->DispatchGate.Header.SignalState==0 &&
           clock_reads<RTL_NUMBER_OF(clock_words));
     CHECK(address==(clock_reads%3==1 ? 0x57009400u : 0x57009410u));
-    return clock_words[clock_reads++];
+    UINT32 word=clock_words[clock_reads++];
+    if (fault_on_clock_read==clock_reads) InterlockedExchange(&q->Engine->FaultIsr.Faulted,1);
+    return word;
 }
 static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
 {
@@ -1908,7 +1911,7 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     TG_GPU_CONTEXT_ENGINE *e=&clock_engine;
     clock_reads=clock_qpcs=0;sampling_clock=TRUE;hardware.Power=(struct tg_gpu_power){0};
     KeInitializeSpinLock(&e->Lock);KeInitializeMutex(&queue.DispatchGate,0);
-    e->HardwareOwner=&hardware;e->QueueOwner=&queue;
+    e->HardwareOwner=&hardware;e->QueueOwner=&queue;queue.Engine=e;
     hardware.Io.read32=clock_read;hardware.Io.context=&queue;hardware.Ready=TRUE;
     DXGKARG_CALIBRATEGPUCLOCK clock={.GpuFrequency=17};
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
@@ -1916,7 +1919,15 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
     hardware.Power.owned=true;hardware.Power.ready=false;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
-    hardware.Power.ready=true;e->Stopping=TRUE;
+    hardware.Power.ready=true;e->Resetting=TRUE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->Resetting=FALSE;
+    e->RecoveryPending=TRUE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->RecoveryPending=FALSE;
+    e->FaultIsr.Faulted=1;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->FaultIsr.Faulted=0;
+    e->FaultIsr.GpuUnreachable=1;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);e->FaultIsr.GpuUnreachable=0;
+    e->Stopping=TRUE;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
     e->Stopping=FALSE;level=DISPATCH_LEVEL;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_INVALID_DEVICE_STATE);level=PASSIVE_LEVEL;
@@ -1950,7 +1961,17 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     clock_reads=0;for (UINT i=0;i<RTL_NUMBER_OF(clock_words);++i) clock_words[i]=i;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==12 &&
           clock.GpuClockCounter==0x1fffffffffffffe0ull && queue.DispatchGate.Header.SignalState==1);
-    sampling_clock=FALSE;
+    for (fault_on_clock_read=1;fault_on_clock_read<=3;++fault_on_clock_read) {
+        clock_reads=0;clock_words[0]=clock_words[2]=4;
+        CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY &&
+              clock_reads==fault_on_clock_read && clock.GpuClockCounter==0x1fffffffffffffe0ull);
+        e->FaultIsr.Faulted=0;
+    }
+    fault_on_clock_read=0;clock_reads=0;
+    fault_on_clock_qpc=&e->FaultIsr.GpuUnreachable;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY &&
+          clock_reads==1 && !fault_on_clock_qpc && clock.GpuClockCounter==0x1fffffffffffffe0ull);
+    e->FaultIsr.GpuUnreachable=0;sampling_clock=FALSE;
 }
 
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)
