@@ -475,17 +475,17 @@ void destroy_shader_state(LegacyDevice *dev)
 
 void install_shader_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   TGD3D_DEVICE_ENTRY(table, pfnCreateVertexShaderFunc, create_vs);
-   TGD3D_DEVICE_ENTRY(table, pfnCreatePixelShader, create_ps);
-   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderFunc, bind_vs);
-   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShader, bind_ps);
-   TGD3D_DEVICE_ENTRY(table, pfnDeleteVertexShaderFunc, destroy_vs);
-   TGD3D_DEVICE_ENTRY(table, pfnDeletePixelShader, destroy_ps);
-   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderConst, set_vsf);
-   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderConstI, set_vsi);
-   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderConstB, set_vsb);
-   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShaderConst, set_psf);
-   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShaderConstI, set_psi);
-   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShaderConstB, set_psb);
+   TGD3D_LEGACY9_ENTRY(table, pfnCreateVertexShaderFunc, create_vs);
+   TGD3D_LEGACY9_ENTRY(table, pfnCreatePixelShader, create_ps);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetVertexShaderFunc, bind_vs);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetPixelShader, bind_ps);
+   TGD3D_LEGACY9_ENTRY(table, pfnDeleteVertexShaderFunc, destroy_vs);
+   TGD3D_LEGACY9_ENTRY(table, pfnDeletePixelShader, destroy_ps);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetVertexShaderConst, set_vsf);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetVertexShaderConstI, set_vsi);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetVertexShaderConstB, set_vsb);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetPixelShaderConst, set_psf);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetPixelShaderConstI, set_psi);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetPixelShaderConstB, set_psb);
 }
 } // namespace tgd3d::legacy9

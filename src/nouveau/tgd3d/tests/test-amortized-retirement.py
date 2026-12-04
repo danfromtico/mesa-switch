@@ -959,7 +959,15 @@ int main() {
       res.usage = D3D10_DDI_USAGE_DYNAMIC; CHECK(resource_slice_alloc(&res, &dynamic) == S_OK);
       res.usage = D3D10_DDI_USAGE_STAGING; CHECK(resource_slice_alloc(&res, &staging) == S_OK);
       CHECK(white.chunk == fixed.chunk && dynamic.chunk == staging.chunk && white.chunk != dynamic.chunk);
-      slice_release(&dev, fixed, 0); slice_release(&dev, dynamic, 0); slice_release(&dev, staging, 0);
+      res.usage = D3D10_DDI_USAGE_DEFAULT;
+      res.slice = fixed;
+      for (unsigned i = 0; i < 2; ++i) {
+         Slice replacement;
+         CHECK(resource_slice_alloc(&res, &replacement) == S_OK && replacement.chunk == dynamic.chunk);
+         slice_release(&dev, res.slice, 0);
+         res.slice = replacement;
+      }
+      slice_release(&dev, res.slice, 0); slice_release(&dev, dynamic, 0); slice_release(&dev, staging, 0);
       upload_trim(&dev);
       CHECK(!dev.currentChunk && dev.chunks.size() == 1 && dev.currentStaticChunk == white.chunk && white.chunk->live == 1);
       slice_release(&dev, white, 0); upload_trim(&dev);

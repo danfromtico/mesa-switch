@@ -66,6 +66,14 @@ struct LegacyDevice {
    void begin() { error = slot.state->lost; }
 };
 
+inline Device *legacy_scope_device(HANDLE h)
+{
+   return h ? static_cast<LegacyDevice *>(h)->slot.state : nullptr;
+}
+
+#define TGD3D_LEGACY9_ENTRY(table, member, function) \
+   (table)->member = TGD3D_WRAPPED_FN(table, member, function, ::tgd3d::legacy9::legacy_scope_device)
+
 struct LegacyQuery {
    D3DDDIQUERYTYPE type;
    alignas(Query) BYTE storage[sizeof(Query)];

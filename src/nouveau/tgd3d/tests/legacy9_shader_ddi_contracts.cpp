@@ -83,7 +83,8 @@ struct NativeIo {
    UINT cbMapAttempts = 0, vertexMaps = 0, draws = 0;
    UINT noOverwrites = 0, vertexDiscards = 0;
    UINT indexDiscards = 0, indexAppends = 0;
-   bool failIndexMap = false;
+   bool failIndexMap = false, tearingDownDraw = false;
+   UINT16 *changeIndexOnMap = nullptr;
    UINT samplerCreates = 0, samplerDestroys = 0, textureUploads = 0;
    UINT residentCreateAttempts = 0, residentCreates = 0, residentDestroys = 0;
    UINT immutableVertexCreateAttempts = 0;
@@ -117,6 +118,10 @@ void APIENTRY cpu_map(D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE handle, UINT subresou
          return;
       }
    } else if (r->bind == D3D10_DDI_BIND_INDEX_BUFFER) {
+      if (nativeIo->changeIndexOnMap) {
+         *nativeIo->changeIndexOnMap = UINT16_MAX;
+         nativeIo->changeIndexOnMap = nullptr;
+      }
       if (mode == D3D10_DDI_MAP_WRITE_NOOVERWRITE) ++nativeIo->indexAppends;
       else {
          ++nativeIo->indexDiscards;
@@ -304,6 +309,8 @@ struct NativeFixture : Fixture {
             for (UINT i = 0; i < D3D_CB_SLOTS; ++i)
                if (stage.cb[i] == r) { stage.cb[i] = nullptr; stage.cbDirty |= 1u << i; }
          for (auto &vb : dev->vb) if (vb.buffer == r) vb.buffer = nullptr;
+         if (nativeIo->tearingDownDraw && r->bind == D3D10_DDI_BIND_INDEX_BUFFER && r->usage == D3D10_DDI_USAGE_DYNAMIC)
+            CHECK(!dev->indexBuffer && !dev->indexOffset && dev->indexFormat == DXGI_FORMAT_R16_UINT);
          if (dev->indexBuffer == r) dev->indexBuffer = nullptr;
          if (r->bind == D3D10_DDI_BIND_INDEX_BUFFER && r->usage == D3D10_DDI_USAGE_DEFAULT) ++nativeIo->indexDestroys;
          r->~Resource();
@@ -495,6 +502,7 @@ struct NativeFixture : Fixture {
       };
    }
    ~NativeFixture() {
+      io.tearingDownDraw = true;
       destroy_shader_state(&legacy);
       destroy_draw_state(&legacy);
       while (legacy.surfaces) CHECK(table.pfnDestroyResource(&legacy, legacy.surfaces) == S_OK);
@@ -2831,7 +2839,7 @@ void native_instancing()
    CHECK(t.pfnSetStreamSource(device,&is)==S_OK);expected.colors=originalColors;expected.instanceStride=12;expected.instanceOffset=4;
    up={0,16};CHECK(t.pfnSetStreamSourceUm(device,&up,positions.data()+4)==S_OK);
    expected.indexed=true;expected.geometryStride=12;expected.geometryOffset=0;
-   CHECK(render()==S_OK && f.io.vertexMaps==4 && f.device.vb[15].buffer==R(instance->resource()) && f.device.indexBuffer && f.device.indexBuffer != indexGpu);
+   CHECK(render()==S_OK && f.io.vertexMaps==4 && f.device.vb[15].buffer==R(instance->resource()) && f.device.indexBuffer == indexGpu && !f.io.indexAppends && !f.io.indexDiscards);
    const UINT beforeReset=f.io.draws;
    CHECK(frequency(0,1)==S_OK && render()==D3DERR_INVALIDCALL && f.io.draws==beforeReset);
    CHECK(frequency(15,1)==S_OK && t.pfnSetStreamSource(device,&gs)==S_OK);

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
@@ -68,6 +69,28 @@ inline IndexValidation scan_index_window(const uint8_t *data, const IndexValidat
          break;
       }
       result.stripCut |= triangleStrip && index_strip_cut(value, key.size);
+   }
+   return result;
+}
+
+constexpr uint32_t index_batch_count = 256;
+
+// Validate exactly the bytes copied to the GPU. Upload mappings may be
+// write-combined, so the CPU only reads the source and the stack snapshot.
+inline IndexValidation copy_index_window(uint8_t *dst, const uint8_t *src, const IndexValidationKey &key, bool strip) {
+   alignas(uint32_t) uint8_t block[index_batch_count * sizeof(uint32_t)];
+   IndexValidation result{key, true, false};
+   IndexValidationKey part = key;
+   for (uint32_t first = 0; first < key.count; first += part.count) {
+      part.count = std::min(index_batch_count, key.count - first);
+      const size_t bytes = size_t(part.count) * key.size;
+      std::memcpy(block, src, bytes);
+      const auto checked = scan_index_window(block, part, strip);
+      result.stripCut |= checked.stripCut;
+      if (!checked.valid) { result.valid = false; break; }
+      std::memcpy(dst, block, bytes);
+      src += bytes;
+      dst += bytes;
    }
    return result;
 }

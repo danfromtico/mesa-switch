@@ -56,6 +56,112 @@ static void window_dispatch(D3D10DDI_HDEVICE h, UINT count, UINT instances, UINT
    }
 }
 
+static void borrowed_strip_snapshots(NativeFixture &f)
+{
+   const HANDLE d = &f.legacy;
+   // The IB Map callback changes the borrowed array. A short strip submits
+   // its already validated stack copy, including the original first index.
+   UINT16 small[]{2,0,1};
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE2 up{D3DPT_TRIANGLESTRIP,0,0,3,0,1};
+   windowDraw.record = false; windowDraw.instances = 1;
+   windowDraw.indexed = true; windowDraw.base = 0; windowDraw.count = 3;
+   f.io.changeIndexOnMap = small;
+   CHECK(f.table.pfnDrawIndexedPrimitive2(d,&up,2,small,nullptr) == S_OK && small[0] == UINT16_MAX);
+   UINT16 first;
+   std::memcpy(&first, f.io.memory.at(f.device.indexBuffer).data() + f.device.indexOffset, sizeof(first));
+   CHECK(first == 2);
+
+   std::array<UINT16,257> large{};
+   up.PrimitiveCount = 255;
+   f.io.changeIndexOnMap = &large.back();
+   const UINT before = windowDraw.draws;
+   CHECK(f.table.pfnDrawIndexedPrimitive2(d,&up,2,large.data(),nullptr) == E_INVALIDARG);
+   CHECK(large.back() == UINT16_MAX && windowDraw.draws == before);
+   // A legal cut in the second block can still gather if IB mapping fails.
+   up.MinIndex = 65533; up.BaseVertexOffset = -65533 * 12;
+   large.fill(65533); large.back() = UINT16_MAX;
+   windowDraw.indexed = false; windowDraw.count = UINT(large.size());
+   f.io.failIndexMap = true;
+   CHECK(f.table.pfnDrawIndexedPrimitive2(d,&up,2,large.data(),nullptr) == S_OK && windowDraw.draws == before + 1);
+   CHECK(f.table.pfnDrawIndexedPrimitive2(d,&up,2,large.data(),nullptr) == S_OK && windowDraw.draws == before + 2);
+}
+
+static void sparse_index_windows(NativeFixture &f, HANDLE positionShader, HANDLE twoInputShader, HANDLE decl)
+{
+   auto &t = f.table;
+   const HANDLE d = &f.legacy;
+   const D3DDDIARG_SETSTREAMSOURCEFREQ regular0{0,1}, regular1{1,1};
+   CHECK(t.pfnSetStreamSourceFreq(d,&regular0) == S_OK && t.pfnSetStreamSourceFreq(d,&regular1) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(d,positionShader) == S_OK && t.pfnSetVertexShaderDecl(d,decl) == S_OK);
+   borrowed_strip_snapshots(f);
+   const UINT16 indices[]{2,0,1};
+   CHECK(t.pfnSetIndicesUm(d,2,indices) == S_OK);
+   f.legacy.graphics.pfnDraw = [](D3D10DDI_HDEVICE h,UINT n,UINT first) APIENTRY {
+      CHECK(n == 3 && !first && !D(h)->indexBuffer); ++nativeIo->draws;
+   };
+   f.legacy.graphics.pfnDrawIndexed = [](D3D10DDI_HDEVICE,UINT,UINT,INT) APIENTRY { CHECK(false); };
+   const UINT indexMaps = f.io.indexAppends + f.io.indexDiscards;
+   D3DDDIARG_DRAWINDEXEDPRIMITIVE draw{};
+   draw.PrimitiveType = D3DPT_TRIANGLELIST; draw.PrimitiveCount = 1;
+   const auto gather = [&](UINT slots, UINT packedStride) {
+      // Count changed bytes in the actual IA backing, including any ring padding.
+      for (auto &[resource, bytes] : f.io.memory)
+         if (resource->bind == D3D10_DDI_BIND_VERTEX_BUFFER && resource->usage == D3D10_DDI_USAGE_DYNAMIC)
+            std::fill(bytes.begin(), bytes.end(), 0xcd);
+      const UINT before = f.io.draws;
+      CHECK(t.pfnDrawIndexedPrimitive(d,&draw) == S_OK && f.io.draws == before + 1);
+      CHECK(indexMaps == f.io.indexAppends + f.io.indexDiscards);
+      const auto &buf = f.io.memory.at(f.device.vb[0].buffer);
+      for (UINT i = 0; i < slots; ++i) {
+         const auto &vb = f.device.vb[i];
+         CHECK(vb.buffer == f.device.vb[0].buffer && vb.stride == packedStride);
+         CHECK(vb.offset + 3 * packedStride <= buf.size());
+         CHECK(std::all_of(buf.begin() + vb.offset, buf.begin() + vb.offset + 3 * packedStride,
+                           [](BYTE b){ return b == 0x5a; }));
+      }
+      const size_t written = size_t(std::count(buf.begin(), buf.end(), BYTE(0x5a)));
+      CHECK(written == size_t(slots) * 3 * packedStride);
+      std::printf("PASS: sparse DIP vertices=%u streams=%u Draw(3) VB payload=%zu bytes, no IB map\n",
+                  draw.NumVertices, slots, written);
+   };
+   draw.NumVertices = 65536;
+   std::vector<BYTE> borrowed(size_t(draw.NumVertices) * 12, 0x5a);
+   D3DDDIARG_SETSTREAMSOURCEUM stream{0,12};
+   CHECK(t.pfnSetStreamSourceUm(d,&stream,borrowed.data()) == S_OK);
+   gather(1,12);
+
+   draw.NumVertices = 1u << 20;
+#ifdef _WIN64
+   // Reserve the actual 4 GiB address range. Only the three selected records
+   // are accessible, so a speculative window read would hit an unmapped page.
+   const size_t wideSize = size_t(draw.NumVertices) * 4096;
+   CHECK(wideSize > UINT_MAX);
+   auto *wide = static_cast<BYTE *>(VirtualAlloc(nullptr,wideSize,MEM_RESERVE,PAGE_NOACCESS));
+   CHECK(wide && VirtualAlloc(wide,3 * 4096,MEM_COMMIT,PAGE_READWRITE) == wide);
+   std::memset(wide,0x5a,3 * 4096);
+   stream.Stride = 4096;
+   CHECK(t.pfnSetStreamSourceUm(d,&stream,wide) == S_OK);
+   gather(1,12);
+   CHECK(t.pfnSetStreamSourceUm(d,&stream,nullptr) == S_OK && VirtualFree(wide,0,MEM_RELEASE));
+#endif
+   // Zero-stride inputs keep the source addressable on x86 as well. The two
+   // 2048-byte upload extents sum to exactly 4 GiB over the declared window.
+   const D3DDDIVERTEXELEMENT wideDecl[]{
+      {0,2036,D3DDECLTYPE_FLOAT3,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+      {1,2040,D3DDECLTYPE_FLOAT2,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_TEXCOORD,0},
+   };
+   D3DDDIARG_CREATEVERTEXSHADERDECL layout{}; layout.NumVertexElements = 2;
+   CHECK(t.pfnCreateVertexShaderDecl(d,&layout,wideDecl) == S_OK && t.pfnSetVertexShaderDecl(d,layout.ShaderHandle) == S_OK);
+   CHECK(t.pfnSetVertexShaderFunc(d,twoInputShader) == S_OK);
+   std::array<BYTE,2048> constant; constant.fill(0x5a);
+   for (UINT slot = 0; slot < 2; ++slot) {
+      stream = {slot,0};
+      CHECK(t.pfnSetStreamSourceUm(d,&stream,constant.data()) == S_OK);
+   }
+   CHECK(uint64_t(draw.NumVertices) * (2 * constant.size()) == uint64_t(UINT_MAX) + 1);
+   gather(2,2048);
+}
+
 static void native_index_windows(bool optimized)
 {
    NativeFixture f;
@@ -158,6 +264,7 @@ static void native_index_windows(bool optimized)
    CHECK(t.pfnSetStreamSourceFreq(d,&geom) == S_OK && t.pfnSetStreamSourceFreq(d,&rate) == S_OK);
    indexed.PrimitiveType = D3DPT_TRIANGLELIST; windowDraw.instances = 2;
    CHECK(t.pfnSetIndicesUm(d,4,list32) == S_OK && t.pfnDrawIndexedPrimitive(d,&indexed) == S_OK);
-   if (windowDraw.capture) CHECK(!std::fclose(windowDraw.capture));
+   if (windowDraw.capture) { CHECK(!std::fclose(windowDraw.capture)); windowDraw.capture = nullptr; }
    CHECK(windowDraw.draws == 9);
+   if (optimized) sparse_index_windows(f, v.ShaderHandle, inst.ShaderHandle, decl.ShaderHandle);
 }

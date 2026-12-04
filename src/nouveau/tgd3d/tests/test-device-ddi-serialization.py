@@ -7,6 +7,8 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 header = (root / "tgd3d.h").read_text()
+legacy_header = (root / "tgd3d_legacy9.h").read_text()
+legacy_resolver = legacy_header[legacy_header.index("inline Device *legacy_scope_device("):legacy_header.index("struct LegacyQuery {")]
 device_cpp = (root / "tgd3d_device.cpp").read_text()
 mutex = header[header.index("struct DeviceDdiMutex {"):header.index("struct FrameCounters {")]
 scope = header[header.index("struct DeviceDdiScope {"):header.index("static inline Resource *R(")]
@@ -20,6 +22,7 @@ amortized = device_cpp[
 import re
 legacy_sources = "\n".join(p.read_text() for p in root.glob("tgd3d_legacy9*.cpp"))
 assert re.findall(r"table->(pfn\w+)\s*=", legacy_sources) == ["pfnDestroyDevice"]
+assert "TGD3D_DEVICE_ENTRY(" not in legacy_sources
 assert "DeviceDdiScope scope(" not in legacy_sources
 for group in ("resource", "state", "draw", "shader", "query"):
     assert group + "_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9)" in legacy_sources
@@ -100,10 +103,12 @@ static void seal_runtime_owners(Device *) {}
 Device *D(D3D10DDI_HDEVICE h) { return static_cast<Device *>(h.pDrvPrivate); }
 struct Args { Device *hDevice; };
 Device *DD(Device *h) { return h; }
-Device *ddi_scope_device(HANDLE h) { return h ? static_cast<DeviceSlot *>(h)->state : nullptr; }
-''' + scope + "\n" + amortized + r'''
+
+''' + scope + '\nnamespace legacy9 { struct LegacyDevice { DeviceSlot slot; };\n' + legacy_resolver + '\n}\n' + amortized + r'''
 } // namespace tgd3d
 using namespace tgd3d;
+template<class T> concept RuntimeHandle = requires(T h) { ddi_scope_device(h); };
+static_assert(!RuntimeHandle<HANDLE> && RuntimeHandle<D3D10DDI_HDEVICE> && RuntimeHandle<Args *>);
 struct Table {
  int (*pfnDraw)(D3D10DDI_HDEVICE, int);
  int (*pfnTrim)(Args *);
@@ -149,7 +154,7 @@ int Outer(D3D10DDI_HDEVICE h, int value) {
  return r;
 }
 static int LegacyDraw(HANDLE h, int value) {
- Device *d = ddi_scope_device(h);
+ Device *d = legacy9::legacy_scope_device(h);
  Table raw{};
  TGD3D_COMMON_ENTRY(&raw, pfnDraw, Inner, CommonDdi::InsideLegacy9);
  const unsigned entered = lockEntries;
@@ -158,7 +163,7 @@ static int LegacyDraw(HANDLE h, int value) {
  return Draw({d}, value);
 }
 static void LegacyMarked(HANDLE h) {
- Device *d = ddi_scope_device(h);
+ Device *d = legacy9::legacy_scope_device(h);
  Table raw{};
  TGD3D_COMMON_ENTRY(&raw, pfnDraw, Inner, CommonDdi::InsideLegacy9);
  for (int i = 0; i < 20; ++i) raw.pfnDraw({d}, 1);
@@ -167,7 +172,7 @@ int main() {
  Adapter adapter;
  {
   Device d;
-  DeviceSlot slot{&d};
+  legacy9::LegacyDevice slot{{&d}};
   d.hRTCoreLayer = {&d};
   d.performAmortizedProcessing = [](D3D10DDI_HRTCORELAYER layer) {
    auto *dev = static_cast<Device *>(layer.handle);
@@ -176,7 +181,7 @@ int main() {
    dev->value = 21;
   };
   struct { void (*pfnSet)(HANDLE); } table{};
-  TGD3D_DEVICE_ENTRY(&table, pfnSet, LegacyMarked);
+  TGD3D_LEGACY9_ENTRY(&table, pfnSet, LegacyMarked);
   table.pfnSet(&slot);
   assert(d.value == 21 && d.ddiRefs == 1 && !d.ddiMutex.amortizedPending && !d.ddiMutex.inAmortized);
  }
@@ -187,8 +192,8 @@ int main() {
   TGD3D_DEVICE_ENTRY(&table, pfnDraw, Draw);
   TGD3D_DEVICE_ENTRY(&table, pfnTrim, Trim);
   struct { int (*pfnDraw)(HANDLE, int); } legacy{};
-  TGD3D_DEVICE_ENTRY(&legacy, pfnDraw, LegacyDraw);
-  DeviceSlot legacySlot{&a};
+  TGD3D_LEGACY9_ENTRY(&legacy, pfnDraw, LegacyDraw);
+  legacy9::LegacyDevice legacySlot{{&a}};
   std::thread drawing([&]{
    const unsigned before = lockEntries;
    assert(legacy.pfnDraw(&legacySlot,7)==7 && lockEntries == before + 1);

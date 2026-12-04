@@ -745,14 +745,12 @@ struct AmortizedToken {
 AmortizedToken amortized_prepare(Device *dev);
 void amortized_finish(Device *dev, AmortizedToken token);
 
-static inline Device *ddi_scope_device(D3D10DDI_HDEVICE h)
+inline Device *ddi_scope_device(D3D10DDI_HDEVICE h)
 {
    return h.pDrvPrivate ? D(h) : nullptr;
 }
 
-Device *ddi_scope_device(HANDLE legacyDevice);
-
-template<typename Args> static Device *ddi_scope_device(Args *args)
+template<typename Args> inline auto ddi_scope_device(Args *args) -> decltype(DD(args->hDevice))
 {
    return args && args->hDevice ? DD(args->hDevice) : nullptr;
 }
@@ -761,8 +759,8 @@ template<typename Signature, Signature function> struct DeviceDdiEntry;
 template<typename Result, typename First, typename... Rest,
          Result (APIENTRY *function)(First, Rest...)>
 struct DeviceDdiEntry<Result (APIENTRY *)(First, Rest...), function> {
-   static Result APIENTRY call(First first, Rest... rest) {
-      Device *dev = ddi_scope_device(first);
+   template<Device *(*resolve)(First)> static Result APIENTRY call(First first, Rest... rest) {
+      Device *dev = resolve(first);
       AmortizedToken token{};
       if constexpr (std::is_void_v<Result>) {
          {
@@ -788,14 +786,14 @@ struct DeviceDdiEntry<Result (APIENTRY *)(First, Rest...), function> {
 
 /* Leave CalcPrivate* free-threaded. Device destruction owns its lock inside
  * release_device so the scope ends before the mutex itself is destroyed. */
-#define TGD3D_WRAPPED_FN(table, member, function) \
-   DeviceDdiEntry<decltype((table)->member), static_cast<decltype((table)->member)>(function)>::call
+#define TGD3D_WRAPPED_FN(table, member, function, resolve) \
+   DeviceDdiEntry<decltype((table)->member), static_cast<decltype((table)->member)>(function)>::template call<resolve>
 #define TGD3D_DEVICE_ENTRY(table, member, function) \
-   (table)->member = TGD3D_WRAPPED_FN(table, member, function)
+   (table)->member = TGD3D_WRAPPED_FN(table, member, function, ddi_scope_device)
 
 enum class CommonDdi { Runtime, InsideLegacy9 };
 #define TGD3D_COMMON_ENTRY(table, member, function, mode) \
-   (table)->member = (mode) == CommonDdi::InsideLegacy9 ? (function) : TGD3D_WRAPPED_FN(table, member, function)
+   (table)->member = (mode) == CommonDdi::InsideLegacy9 ? (function) : TGD3D_WRAPPED_FN(table, member, function, ddi_scope_device)
 static inline Resource *R(D3D10DDI_HRESOURCE h) { return static_cast<Resource *>(h.pDrvPrivate); }
 static inline bool runtime_private_allocations(const Device *dev)
 {

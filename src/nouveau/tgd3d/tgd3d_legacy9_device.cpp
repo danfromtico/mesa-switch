@@ -1231,37 +1231,32 @@ HRESULT tgd3d::legacy9::prepare_buffer(Surface *buffer)
 
 void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   TGD3D_DEVICE_ENTRY(table, pfnSetDisplayMode, set_display_mode);
-   TGD3D_DEVICE_ENTRY(table, pfnPresent1, present1);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetDisplayMode, set_display_mode);
+   TGD3D_LEGACY9_ENTRY(table, pfnPresent1, present1);
    // Keep WDDM 1.3+ replacement entries; legacy counterparts remain null.
-   TGD3D_DEVICE_ENTRY(table, pfnCreateResource2, create_resource2);
-   TGD3D_DEVICE_ENTRY(table, pfnBufBlt1, buffer_blt);
-   TGD3D_DEVICE_ENTRY(table, pfnTexBlt1, texture_blt);
-   TGD3D_DEVICE_ENTRY(table, pfnVolBlt1, volume_blt);
-   TGD3D_DEVICE_ENTRY(table, pfnOpenResource, open_resource);
-   TGD3D_DEVICE_ENTRY(table, pfnQueryResourceResidency, query_residency);
-   TGD3D_DEVICE_ENTRY(table, pfnSetPriority, set_priority);
-   TGD3D_DEVICE_ENTRY(table, pfnUpdateSubresourceUP, update_subresource);
-   TGD3D_DEVICE_ENTRY(table, pfnDestroyResource, destroy_resource);
-   TGD3D_DEVICE_ENTRY(table, pfnLock, lock_surface);
-   TGD3D_DEVICE_ENTRY(table, pfnUnlock, unlock_surface);
-   TGD3D_DEVICE_ENTRY(table, pfnSetRenderTarget, set_target);
-   TGD3D_DEVICE_ENTRY(table, pfnBlt, blt);
-   TGD3D_DEVICE_ENTRY(table, pfnClear, clear);
-   TGD3D_DEVICE_ENTRY(table, pfnColorFill, color_fill);
+   TGD3D_LEGACY9_ENTRY(table, pfnCreateResource2, create_resource2);
+   TGD3D_LEGACY9_ENTRY(table, pfnBufBlt1, buffer_blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnTexBlt1, texture_blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnVolBlt1, volume_blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnOpenResource, open_resource);
+   TGD3D_LEGACY9_ENTRY(table, pfnQueryResourceResidency, query_residency);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetPriority, set_priority);
+   TGD3D_LEGACY9_ENTRY(table, pfnUpdateSubresourceUP, update_subresource);
+   TGD3D_LEGACY9_ENTRY(table, pfnDestroyResource, destroy_resource);
+   TGD3D_LEGACY9_ENTRY(table, pfnLock, lock_surface);
+   TGD3D_LEGACY9_ENTRY(table, pfnUnlock, unlock_surface);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetRenderTarget, set_target);
+   TGD3D_LEGACY9_ENTRY(table, pfnBlt, blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnClear, clear);
+   TGD3D_LEGACY9_ENTRY(table, pfnColorFill, color_fill);
 }
 
 void tgd3d::legacy9::install_query_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   TGD3D_DEVICE_ENTRY(table, pfnCreateQuery, create_query);
-   TGD3D_DEVICE_ENTRY(table, pfnDestroyQuery, destroy_query);
-   TGD3D_DEVICE_ENTRY(table, pfnIssueQuery, issue_query);
-   TGD3D_DEVICE_ENTRY(table, pfnGetQueryData, get_query_data);
-}
-
-Device *tgd3d::ddi_scope_device(HANDLE h)
-{
-   return h ? static_cast<legacy9::LegacyDevice *>(h)->slot.state : nullptr;
+   TGD3D_LEGACY9_ENTRY(table, pfnCreateQuery, create_query);
+   TGD3D_LEGACY9_ENTRY(table, pfnDestroyQuery, destroy_query);
+   TGD3D_LEGACY9_ENTRY(table, pfnIssueQuery, issue_query);
+   TGD3D_LEGACY9_ENTRY(table, pfnGetQueryData, get_query_data);
 }
 
 HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args)
@@ -1292,11 +1287,11 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    // Present1 is installed with resources; Flush1 replaces its legacy entry.
    // Keep the optional WDDM 1.3 callback group complete when exposing Present1.
    // The companion DXGI Present1 is installed by dxgi_fill_presentation13.
-   TGD3D_DEVICE_ENTRY(table, pfnFlush1, flush1);
-   TGD3D_DEVICE_ENTRY(table, pfnCheckCounterInfo, check_counter_info);
-   TGD3D_DEVICE_ENTRY(table, pfnCheckCounter, check_counter);
-   TGD3D_DEVICE_ENTRY(table, pfnSetMarkerMode, set_marker_mode);
-   TGD3D_DEVICE_ENTRY(table, pfnSetMarker, set_marker);
+   TGD3D_LEGACY9_ENTRY(table, pfnFlush1, flush1);
+   TGD3D_LEGACY9_ENTRY(table, pfnCheckCounterInfo, check_counter_info);
+   TGD3D_LEGACY9_ENTRY(table, pfnCheckCounter, check_counter);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetMarkerMode, set_marker_mode);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetMarker, set_marker);
    table->pfnDestroyDevice=destroy_device;
    install_draw_functions(table);
    args->hDevice=legacy.release();

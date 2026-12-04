@@ -170,7 +170,7 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
 {
    Device *dev = res->dev;
    if (!runtime_private_allocations(dev)) {
-      const bool stable = res->kind == ResKind::Buffer &&
+      const bool stable = !res->slice && res->kind == ResKind::Buffer &&
          (res->usage == D3D10_DDI_USAGE_DEFAULT || res->usage == D3D10_DDI_USAGE_IMMUTABLE);
       return allocate_slice(dev, res->size, 256, out, stable ? dev->currentStaticChunk : dev->currentChunk);
    }
