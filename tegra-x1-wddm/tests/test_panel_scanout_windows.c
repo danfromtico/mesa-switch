@@ -31,7 +31,8 @@ static TG_GPU_ADAPTER adapter;
 static KIRQL level;
 static BOOLEAN dpc_queued, timer_armed;
 static ULONGLONG timer_due;
-static UINT rearm_events;
+static UINT rearm_events, timer_arms, timer_cancels, dpc_flushes;
+extern NTSTATUS TgDockFixtureStopStatus;
 static PKDEFERRED_ROUTINE timer_callback;
 static VOID NTAPI init_timer_lock(PKSPIN_LOCK lock) { *lock=0; }
 static KIRQL NTAPI timer_lock(PKSPIN_LOCK lock)
@@ -49,17 +50,17 @@ static BOOLEAN NTAPI queue_retry(PRKDPC dpc,PVOID p,PVOID q)
 static BOOLEAN NTAPI set_timer(PKTIMER timer,LARGE_INTEGER due,PKDPC dpc)
 {
     CHECK(level==DISPATCH_LEVEL && timer==&adapter.Panel.VblankTimer && dpc==&adapter.Panel.VblankDpc && due.QuadPart<0);
-    timer_armed=TRUE; timer_due=KeQueryInterruptTime()-due.QuadPart;return FALSE;
+    ++timer_arms;timer_armed=TRUE; timer_due=KeQueryInterruptTime()-due.QuadPart;return FALSE;
 }
 static BOOLEAN NTAPI cancel_timer(PKTIMER timer)
-{ CHECK(timer==&adapter.Panel.VblankTimer && level==DISPATCH_LEVEL);timer_armed=FALSE;return TRUE; }
+{ CHECK(timer==&adapter.Panel.VblankTimer && level==DISPATCH_LEVEL);++timer_cancels;timer_armed=FALSE;return TRUE; }
 static VOID fire_dpc(void)
 {
     CHECK(dpc_queued || (timer_armed && KeQueryInterruptTime()>=timer_due));
     timer_armed=dpc_queued=FALSE;level=DISPATCH_LEVEL;
     timer_callback(&adapter.Panel.VblankDpc,&adapter,NULL,NULL);level=PASSIVE_LEVEL;
 }
-static VOID NTAPI flush_dpcs(VOID) { if (dpc_queued) fire_dpc(); }
+static VOID NTAPI flush_dpcs(VOID) { CHECK(level==PASSIVE_LEVEL);++dpc_flushes;if (dpc_queued) fire_dpc(); }
 __typeof__(&KeInitializeTimer) const __imp_KeInitializeTimer=init_timer;
 __typeof__(&KeInitializeDpc) const __imp_KeInitializeDpc=init_dpc;
 __typeof__(&KeInsertQueueDpc) const __imp_KeInsertQueueDpc=queue_retry;
@@ -560,6 +561,13 @@ static void raster_controls(const DRIVER_INITIALIZATION_DATA *d)
     CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_DEVICE_NOT_READY && model.reads==reads);
     adapter.Panel.TargetActive=TRUE;
 }
+static void finish_vblank_insertion(void)
+{
+    CHECK(!adapter.Panel.TimerReady && adapter.Panel.DpcInsertState==(TG_VBLANK_DPC_CLOSED|TG_VBLANK_DPC_INSERTING));
+    dpc_queued=TRUE;
+    InterlockedAnd(&adapter.Panel.DpcInsertState,~TG_VBLANK_DPC_INSERTING);
+}
+
 static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
 {
     TG_GPU_FAULT_ISR *diag=&adapter.Engine.FaultIsr;
@@ -1080,10 +1088,40 @@ void start(void)
     CHECK(adapter.Panel.Displayed.Address==T214_GPU_POST_FB_BASE&&!adapter.Panel.Pending.Address&&!adapter.Panel.Displayed.PresentId);
     CHECK(TgGpuPanelSetTargetActive(&adapter,TRUE)==STATUS_SUCCESS);
     active_is(T214_GPU_POST_FB_BASE,TRUE);
+    /* Failed POST restoration retains DC ownership, but drains all timer work. */
+    const UINT arms=timer_arms,cancels=timer_cancels,flushes=dpc_flushes;
+    const struct tg_t214_dc_scanout pending_restore={.address=T214_GPU_POST_FB_BASE,.visible=false};
+    CHECK(tg_t214_dc_queue_surface(&adapter.Panel.Dc,&pending_restore,false)==TG_T214_DC_OK);
+    dpc_queued=TRUE;skip_sync=TRUE;adapter.Panel.Stopping=TRUE;
+    fire_dpc(); CHECK(!timer_armed && timer_arms==arms);
+    skip_sync=FALSE;adapter.Panel.Stopping=FALSE;
+    timer_armed=TRUE;auto_latch=FALSE;
+    adapter.Panel.DpcInsertState=TG_VBLANK_DPC_INSERTING;on_advance=finish_vblank_insertion;
+    CHECK(TgGpuPanelStop(&adapter)==STATUS_IO_TIMEOUT && adapter.Panel.Dc.owned);
+    CHECK(!adapter.Panel.TimerReady && !timer_armed && !dpc_queued &&
+          timer_arms==arms && timer_cancels==cancels+1 && dpc_flushes==flushes+1);
+    TgGpuQueueVblankDpc(&adapter.Panel);
+    CHECK(!dpc_queued && adapter.Panel.DpcInsertState==TG_VBLANK_DPC_CLOSED);
+    auto_latch=TRUE;latch(&model,true);
     CHECK(TgGpuPanelStop(&adapter)==STATUS_SUCCESS && !adapter.Panel.Dc.owned);
+    /* Dock failure, released DC, and StartDevice before memset use the same teardown. */
+    TgGpuInitVblankTimer(&adapter);adapter.Panel.TimerReady=TRUE;timer_armed=dpc_queued=TRUE;
+    TgDockFixtureStopStatus=STATUS_IO_TIMEOUT;
+    CHECK(d.DxgkDdiStopDevice(&adapter)==STATUS_IO_TIMEOUT && !timer_armed && !dpc_queued);
+    TgGpuInitVblankTimer(&adapter);adapter.Panel.TimerReady=TRUE;timer_armed=dpc_queued=TRUE;
+    CHECK(d.DxgkDdiRemoveDevice(&adapter)==STATUS_IO_TIMEOUT && !timer_armed && !dpc_queued);
+    TgDockFixtureStopStatus=STATUS_SUCCESS;
+    TgGpuInitVblankTimer(&adapter);adapter.Panel.TimerReady=TRUE;timer_armed=dpc_queued=TRUE;
+    CHECK(TgGpuPanelStop(&adapter)==STATUS_SUCCESS && !timer_armed && !dpc_queued);
+    CHECK(timer_arms==arms && timer_cancels==cancels+4 && dpc_flushes==flushes+4);
     check_reported_child(&d); /* A released DC still identifies the same outlet. */
     CHECK(model.active[T214_DC_WIN_A_STRIDE]==2880 && !(model.active[T214_DC_WIN_A_OPTIONS]&0x15));
     CHECK(notifications && level==PASSIVE_LEVEL);
+    TgGpuInitVblankTimer(&adapter);adapter.Panel.TimerReady=TRUE;timer_armed=dpc_queued=TRUE;
+    adapter.Resources.PanelAvailable=FALSE;
+    CHECK(TgGpuPanelStart(&adapter)==STATUS_DEVICE_CONFIGURATION_ERROR &&
+          !timer_armed && !dpc_queued && !adapter.Panel.TimerInitialized &&
+          timer_arms==arms && timer_cancels==cancels+5 && dpc_flushes==flushes+5);
     const char text[]="PASS: WDDM four-direction storage/MPO rotation, source visibility and hidden rebinding, modeset retirement, full-layout latch and POST recovery (model only)\r\n";
     ULONG written;WriteFile(GetStdHandle((ULONG)-11),text,sizeof(text)-1,&written,NULL);
     ExitProcess(0);

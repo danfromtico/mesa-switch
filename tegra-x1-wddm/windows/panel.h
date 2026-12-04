@@ -47,7 +47,8 @@ typedef struct _TG_GPU_PANEL {
     KSPIN_LOCK TimerLock; /* Serializes timer arming and DDI retries with teardown. */
     KTIMER VblankTimer;
     KDPC VblankDpc;
-    BOOLEAN TimerReady;
+    volatile LONG TimerReady, DpcInsertState;
+    BOOLEAN TimerInitialized;
     DXGK_DISPLAY_INFORMATION Boot;
     TG_GPU_PANEL_FLIP Pending, Displayed;
     UINT64 NextSubmission, CompletedSubmission;
@@ -61,6 +62,18 @@ typedef struct _TG_GPU_PANEL {
 
 struct _TG_GPU_ADAPTER;
 void TgGpuInitVblankTimer(struct _TG_GPU_ADAPTER *adapter);
+/* All DIRQL producers use display interrupt synchronization and the same
+ * KDPC. Close admission atomically, preserving an insertion already in flight. */
+#define TG_VBLANK_DPC_INSERTING 1
+#define TG_VBLANK_DPC_CLOSED 2
+static inline void TgGpuQueueVblankDpc(TG_GPU_PANEL *panel)
+{
+    if (InterlockedCompareExchange(&panel->DpcInsertState,TG_VBLANK_DPC_INSERTING,0)!=0) return;
+    if (panel->TimerReady && !panel->Stopping)
+        (VOID)KeInsertQueueDpc(&panel->VblankDpc,NULL,NULL);
+    InterlockedAnd(&panel->DpcInsertState,~TG_VBLANK_DPC_INSERTING);
+}
+
 /* At display DIRQL: timers cannot be armed here. Queue one DPC per storm. */
 static inline void TgGpuMaskVblank(TG_GPU_PANEL *panel, TG_GPU_VBLANK_RATE *rate)
 {
@@ -68,8 +81,7 @@ static inline void TgGpuMaskVblank(TG_GPU_PANEL *panel, TG_GPU_VBLANK_RATE *rate
     rate->Masked=TRUE;
     rate->LastVblankQpc=0;
     rate->RetryAfter=KeQueryInterruptTime()+TG_GPU_VBLANK_WINDOW_100NS;
-    if (panel->TimerReady && !panel->Stopping)
-        (VOID)KeInsertQueueDpc(&panel->VblankDpc,NULL,NULL);
+    TgGpuQueueVblankDpc(panel);
 }
 extern const D3DKMDT_VIDEO_SIGNAL_INFO TgGpuPanelSignal;
 _IRQL_requires_(PASSIVE_LEVEL)

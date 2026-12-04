@@ -423,7 +423,7 @@ static BOOLEAN control_vblank(PVOID context)
     VBLANK_ACTION *action=context;
     TG_GPU_ADAPTER *a=action->Adapter;
     TG_GPU_PANEL *panel=&a->Panel;
-    if (!panel->Dc.owned || panel->Stopping) return TRUE;
+    if (!panel->TimerReady || !panel->Dc.owned || panel->Stopping) return TRUE;
     const LONG requests=InterlockedCompareExchange(&a->VblankRequests,0,0);
     const BOOLEAN dock=a->Dock.Selected!=0;
     panel->NotifyVBlank=(requests & 1)!=0;
@@ -458,8 +458,7 @@ static BOOLEAN control_vblank(PVOID context)
     if (action->Rearmed && (dock ? (!a->Dock.Published || a->Dock.Stopping || !a->Dock.Video.irq) :
                                      !panel->Dc.vblank))
         action->Rearmed=FALSE;
-    if (!action->Timer && action->Delay && panel->TimerReady)
-        (VOID)KeInsertQueueDpc(&panel->VblankDpc,NULL,NULL);
+    if (!action->Timer && action->Delay) TgGpuQueueVblankDpc(panel);
     return TRUE;
 }
 
@@ -469,8 +468,9 @@ static VOID vblank_dpc(PKDPC dpc, PVOID context, PVOID arg1, PVOID arg2)
     UNREFERENCED_PARAMETER(dpc);
     UNREFERENCED_PARAMETER(arg1);
     UNREFERENCED_PARAMETER(arg2);
+    if (!InterlockedCompareExchange(&a->Panel.TimerReady,0,0)) return;
     VBLANK_ACTION action={.Adapter=a,.Timer=TRUE};
-    if (!NT_SUCCESS(TgGpuPanelSynchronize(a,control_vblank,&action)))
+    if (!NT_SUCCESS(TgGpuPanelSynchronize(a,control_vblank,&action)) && !a->Panel.Stopping)
         action.Delay=TG_GPU_VBLANK_WINDOW_100NS;
     KIRQL irql;
     KeAcquireSpinLock(&a->Panel.TimerLock,&irql);
@@ -491,6 +491,8 @@ void TgGpuInitVblankTimer(TG_GPU_ADAPTER *a)
     KeInitializeSpinLock(&a->Panel.TimerLock);
     KeInitializeTimer(&a->Panel.VblankTimer);
     KeInitializeDpc(&a->Panel.VblankDpc,vblank_dpc,a);
+    InterlockedExchange(&a->Panel.DpcInsertState,0);
+    a->Panel.TimerInitialized=TRUE;
 }
 
 static NTSTATUS APIENTRY control_interrupt(HANDLE context, DXGK_INTERRUPT_TYPE type, BOOLEAN enable)
