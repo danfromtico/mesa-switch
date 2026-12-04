@@ -1927,7 +1927,10 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     queue.DispatchGate.Header.SignalState=1;queue.Stop.Header.SignalState=1;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
     CHECK(!clock_reads && !clock_qpcs && clock.GpuFrequency==17);
-    queue.Stop.Header.SignalState=0;
+    queue.Stop.Header.SignalState=0;hardware.PtimerDefaultRate=FALSE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_NOT_SUPPORTED &&
+          !clock_reads && !clock_qpcs && clock.GpuFrequency==17);
+    hardware.PtimerDefaultRate=TRUE;
     clock_words[0]=3;clock_words[1]=0xffffffe0u;clock_words[2]=4;
     clock_words[3]=4;clock_words[4]=0x20;clock_words[5]=4;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&

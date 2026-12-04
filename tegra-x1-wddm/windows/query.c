@@ -405,7 +405,9 @@ static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine
         BOOLEAN ready=!e->Stopping && e->QueueOwner==q && !KeReadStateEvent(&q->Stop) &&
             h && h->Ready && !h->Isolated && h->Power.owned && h->Power.ready && h->Io.read32;
         KeReleaseSpinLock(&e->Lock,irql);
-        status=ready ? sample_ptimer(&h->Io,clock) : STATUS_DEVICE_NOT_READY;
+        if (!ready) status=STATUS_DEVICE_NOT_READY;
+        else if (!h->PtimerDefaultRate) status=STATUS_NOT_SUPPORTED;
+        else status=sample_ptimer(&h->Io,clock);
     } else {
         status=STATUS_DEVICE_BUSY;
     }
