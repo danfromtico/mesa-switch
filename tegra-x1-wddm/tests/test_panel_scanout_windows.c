@@ -570,6 +570,11 @@ static void finish_vblank_insertion(void)
 
 static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
 {
+    const UINT before_invalid=model.writes;
+    CHECK(d->DxgkDdiControlInterrupt(NULL,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_INVALID_PARAMETER);
+    CHECK(d->DxgkDdiControlInterrupt(NULL,DXGK_INTERRUPT_DMA_COMPLETED,TRUE)==STATUS_INVALID_PARAMETER);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_DMA_COMPLETED,TRUE)==STATUS_NOT_IMPLEMENTED);
+    CHECK(!adapter.VblankRequests && before_invalid==model.writes);
     TG_GPU_FAULT_ISR *diag=&adapter.Engine.FaultIsr;
     UINT *r=model.assembly;
     const ULONG polled=TG_DC_FRAME_END, underflow=1u<<8;

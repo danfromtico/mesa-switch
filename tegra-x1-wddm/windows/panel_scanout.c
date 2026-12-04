@@ -499,8 +499,8 @@ static NTSTATUS APIENTRY control_interrupt(HANDLE context, DXGK_INTERRUPT_TYPE t
 {
     TG_GPU_ADAPTER *a=context;
     PAGED_CODE();
-    if (!a || (type!=DXGK_INTERRUPT_CRTC_VSYNC &&
-               type!=DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2))
+    if (!a) return STATUS_INVALID_PARAMETER;
+    if (type!=DXGK_INTERRUPT_CRTC_VSYNC && type!=DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2)
         return STATUS_NOT_IMPLEMENTED;
     const LONG bit=type==DXGK_INTERRUPT_CRTC_VSYNC ? 1 : 2;
     if (enable) InterlockedOr(&a->VblankRequests,bit);
