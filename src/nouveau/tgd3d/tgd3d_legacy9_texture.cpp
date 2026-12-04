@@ -372,7 +372,6 @@ HRESULT APIENTRY update_subresource(HANDLE handle, const D3DDDIARG_UPDATESUBRESO
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args || !args->hResource) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    return update_subresource_locked(dev, args);
 }
 
@@ -381,7 +380,6 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
    auto *dev = static_cast<LegacyDevice *>(h);
    if (!dev || !args || !args->hSrcResource || !args->hDstResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    Surface *src = nullptr, *dst = nullptr;
    for (auto *surface = dev->surfaces; surface; surface = surface->next) {
       if (surface == args->hSrcResource) src = surface;
@@ -463,7 +461,6 @@ HRESULT APIENTRY volume_blt(HANDLE h, const D3DDDIARG_VOLUMEBLT1 *args)
    auto *dev = static_cast<LegacyDevice *>(h);
    if (!dev || !args || !args->hSrcResource || !args->hDstResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    Surface *src = nullptr, *dst = nullptr;
    for (auto *surface = dev->surfaces; surface; surface = surface->next) {
       if (surface == args->hSrcResource) src = surface;

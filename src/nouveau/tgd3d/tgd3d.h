@@ -750,6 +750,8 @@ static inline Device *ddi_scope_device(D3D10DDI_HDEVICE h)
    return h.pDrvPrivate ? D(h) : nullptr;
 }
 
+Device *ddi_scope_device(HANDLE legacyDevice);
+
 template<typename Args> static Device *ddi_scope_device(Args *args)
 {
    return args && args->hDevice ? DD(args->hDevice) : nullptr;
@@ -786,9 +788,14 @@ struct DeviceDdiEntry<Result (APIENTRY *)(First, Rest...), function> {
 
 /* Leave CalcPrivate* free-threaded. Device destruction owns its lock inside
  * release_device so the scope ends before the mutex itself is destroyed. */
+#define TGD3D_WRAPPED_FN(table, member, function) \
+   DeviceDdiEntry<decltype((table)->member), static_cast<decltype((table)->member)>(function)>::call
 #define TGD3D_DEVICE_ENTRY(table, member, function) \
-   (table)->member = DeviceDdiEntry<decltype((table)->member), \
-      static_cast<decltype((table)->member)>(function)>::call
+   (table)->member = TGD3D_WRAPPED_FN(table, member, function)
+
+enum class CommonDdi { Runtime, InsideLegacy9 };
+#define TGD3D_COMMON_ENTRY(table, member, function, mode) \
+   (table)->member = (mode) == CommonDdi::InsideLegacy9 ? (function) : TGD3D_WRAPPED_FN(table, member, function)
 static inline Resource *R(D3D10DDI_HRESOURCE h) { return static_cast<Resource *>(h.pDrvPrivate); }
 static inline bool runtime_private_allocations(const Device *dev)
 {
@@ -805,6 +812,7 @@ void device_fill_table20(D3DWDDM2_0DDI_DEVICEFUNCS *table);
 SIZE_T APIENTRY CalcPrivateDeviceSize(D3D10DDI_HADAPTER, const D3D10DDIARG_CALCPRIVATEDEVICESIZE *);
 HRESULT initialize_graphics_device(Device *dev, bool use_runtime_queue, bool allow_independent);
 void release_device(DeviceSlot *slot);
+void release_device(DeviceSlot *slot, void (*releaseChildren)(void *), void *owner);
 HRESULT APIENTRY CreateDevice(D3D10DDI_HADAPTER, D3D10DDIARG_CREATEDEVICE *);
 void mark_amortized_processing(Device *dev);
 AmortizedToken amortized_prepare(Device *dev);
@@ -866,7 +874,7 @@ void upload_trim(Device *dev);
 
 /* tgd3d_resource.cpp */
 HRESULT resource_result(VkResult result);
-void resource_fill_table(D3D10DDI_DEVICEFUNCS *table);
+void resource_fill_table(D3D10DDI_DEVICEFUNCS *table, CommonDdi mode = CommonDdi::Runtime);
 void create_resource_with_stride(D3D10DDI_HDEVICE, const D3D10DDIARG_CREATERESOURCE *,
                                  D3D10DDI_HRESOURCE, D3D10DDI_HRTRESOURCE, UINT stride);
 void resource_creation_error(Device *dev, HRESULT hr, DXGI_DDI_PRIMARY_DESC *primary = nullptr);
@@ -880,7 +888,7 @@ HRESULT image_create(Device *dev, Resource *res);
 void storage_destroy(Device *dev, ImageStorage &storage, bool immediate);
 
 /* tgd3d_state.cpp */
-void state_fill_table(D3D10DDI_DEVICEFUNCS *table);
+void state_fill_table(D3D10DDI_DEVICEFUNCS *table, CommonDdi mode = CommonDdi::Runtime);
 void set_constant_buffers(Device *dev, Stage stage, UINT start, UINT count,
                           const D3D10DDI_HRESOURCE *buffers,
                           const UINT *first = nullptr, const UINT *sizes = nullptr);
@@ -889,7 +897,7 @@ void set_samplers(Device *, Stage, UINT, UINT, const D3D10DDI_HSAMPLER *);
 bool blend_uses_dual_source(const BlendState *state);
 
 /* tgd3d_shader.cpp */
-void shader_fill_table(D3D10DDI_DEVICEFUNCS *table);
+void shader_fill_table(D3D10DDI_DEVICEFUNCS *table, CommonDdi mode = CommonDdi::Runtime);
 // Constructs at caller-owned storage on success; failure leaves no live Shader.
 HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::ShaderSource> &source, Shader *storage);
 VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<const StreamOutput> &capture = {});
@@ -907,7 +915,7 @@ void seal_shader_programs(Device *dev);
 void destroy_shader_programs(Device *dev); /* only after the existing idle proof */
 
 /* tgd3d_draw.cpp */
-void draw_fill_table(D3D10DDI_DEVICEFUNCS *table);
+void draw_fill_table(D3D10DDI_DEVICEFUNCS *table, CommonDdi mode = CommonDdi::Runtime);
 void APIENTRY DrawIndirect11(D3D10DDI_HDEVICE device, D3D10DDI_HRESOURCE args, UINT offset);
 void APIENTRY DrawIndexedIndirect11(D3D10DDI_HDEVICE device, D3D10DDI_HRESOURCE args, UINT offset);
 HRESULT device_layouts_create(Device *dev);
@@ -932,7 +940,7 @@ void APIENTRY DestroyUav11(D3D10DDI_HDEVICE, D3D11DDI_HUNORDEREDACCESSVIEW);
 void create_buffer_srv11(Device *, Resource *, void *memory, UINT first, UINT count, DXGI_FORMAT, UINT flags);
 
 /* tgd3d_query.cpp */
-void query_fill_table(D3D10DDI_DEVICEFUNCS *table);
+void query_fill_table(D3D10DDI_DEVICEFUNCS *table, CommonDdi mode = CommonDdi::Runtime);
 void query_pass_begin(Device *dev, VkCommandBuffer cmd, bool compute = false);
 void query_pass_end(Device *dev, VkCommandBuffer cmd);
 bool capture_indirect_invocations(Device *, VkCommandBuffer, Resource *arguments, UINT offset, UINT groupSize);

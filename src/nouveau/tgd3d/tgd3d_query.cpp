@@ -450,16 +450,16 @@ static void APIENTRY CheckCounter(D3D10DDI_HDEVICE hDevice, D3D10DDI_QUERY, D3D1
    TG_ERROR(D(hDevice), DXGI_ERROR_UNSUPPORTED);
 }
 
-void query_fill_table(D3D10DDI_DEVICEFUNCS *t)
+void query_fill_table(D3D10DDI_DEVICEFUNCS *t, CommonDdi mode)
 {
    t->pfnCalcPrivateQuerySize = CalcPrivateQuerySize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateQuery, CreateQuery);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyQuery, DestroyQuery);
-   TGD3D_DEVICE_ENTRY(t, pfnQueryBegin, QueryBegin);
-   TGD3D_DEVICE_ENTRY(t, pfnQueryEnd, QueryEnd);
-   TGD3D_DEVICE_ENTRY(t, pfnQueryGetData, QueryGetData);
-   TGD3D_DEVICE_ENTRY(t, pfnCheckCounterInfo, CheckCounterInfo);
-   TGD3D_DEVICE_ENTRY(t, pfnCheckCounter, CheckCounter);
+   TGD3D_COMMON_ENTRY(t, pfnCreateQuery, CreateQuery, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyQuery, DestroyQuery, mode);
+   TGD3D_COMMON_ENTRY(t, pfnQueryBegin, QueryBegin, mode);
+   TGD3D_COMMON_ENTRY(t, pfnQueryEnd, QueryEnd, mode);
+   TGD3D_COMMON_ENTRY(t, pfnQueryGetData, QueryGetData, mode);
+   TGD3D_COMMON_ENTRY(t, pfnCheckCounterInfo, CheckCounterInfo, mode);
+   TGD3D_COMMON_ENTRY(t, pfnCheckCounter, CheckCounter, mode);
 }
 
 }

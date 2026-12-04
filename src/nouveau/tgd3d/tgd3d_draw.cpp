@@ -1225,15 +1225,15 @@ static void APIENTRY ClearDepthStencilView(D3D10DDI_HDEVICE hDevice, D3D10DDI_HD
    clear_view(dev, view, aspects, value);
 }
 
-void draw_fill_table(D3D10DDI_DEVICEFUNCS *t)
+void draw_fill_table(D3D10DDI_DEVICEFUNCS *t, CommonDdi mode)
 {
-   TGD3D_DEVICE_ENTRY(t, pfnDraw, Draw);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawIndexed, DrawIndexed);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawInstanced, DrawInstanced);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawIndexedInstanced, DrawIndexedInstanced);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawAuto, DrawAuto);
-   TGD3D_DEVICE_ENTRY(t, pfnClearRenderTargetView, ClearRenderTargetView);
-   TGD3D_DEVICE_ENTRY(t, pfnClearDepthStencilView, ClearDepthStencilView);
+   TGD3D_COMMON_ENTRY(t, pfnDraw, Draw, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawIndexed, DrawIndexed, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawInstanced, DrawInstanced, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawIndexedInstanced, DrawIndexedInstanced, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawAuto, DrawAuto, mode);
+   TGD3D_COMMON_ENTRY(t, pfnClearRenderTargetView, ClearRenderTargetView, mode);
+   TGD3D_COMMON_ENTRY(t, pfnClearDepthStencilView, ClearDepthStencilView, mode);
 }
 
 }

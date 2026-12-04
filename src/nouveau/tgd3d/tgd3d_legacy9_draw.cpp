@@ -380,7 +380,6 @@ static HRESULT APIENTRY create_decl(HANDLE handle, D3DDDIARG_CREATEVERTEXSHADERD
    if (!handle || !args || !elems || !args->NumVertexElements || args->NumVertexElements > MAXD3DDECLLENGTH + 1)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    Declaration input{};
@@ -421,7 +420,6 @@ static HRESULT APIENTRY bind_decl(HANDLE handle, HANDLE object)
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    if (dev->draw && dev->draw->decl == object) return S_OK;
@@ -439,7 +437,6 @@ static HRESULT APIENTRY delete_decl(HANDLE handle, HANDLE object)
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !object) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    if (!dev->draw) return E_INVALIDARG;
    auto &s = *dev->draw;
    Declaration **prev = &s.declarations;
@@ -461,7 +458,6 @@ static HRESULT APIENTRY set_stream(HANDLE handle, const D3DDDIARG_SETSTREAMSOURC
    if (args->Stream >= max_vertex_streams) return E_INVALIDARG;
    if (args->Stride > max_stream_stride) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
@@ -492,7 +488,6 @@ static HRESULT APIENTRY set_buffer_stream(HANDLE handle, const D3DDDIARG_SETSTRE
    if (args->Stream >= max_vertex_streams) return E_INVALIDARG;
    if (args->Stride > max_stream_stride) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    auto *buffer = registered_draw_resource(dev, args->hVertexBuffer, dev->vertexStreams[args->Stream]);
    if (args->hVertexBuffer && (!buffer || !buffer->isBuffer() || buffer->indexSize || args->Offset > buffer->width))
       return E_INVALIDARG;
@@ -517,7 +512,6 @@ static HRESULT APIENTRY set_stream_frequency(HANDLE handle, const D3DDDIARG_SETS
    // Unflagged divisors greater than one are the separate software-VP path.
    if (!flags && value != 1) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    if (flags == D3DSTREAMSOURCE_INSTANCEDATA && value != 1 && !dev->slot.state->caps->instanceDivisor)
@@ -545,7 +539,6 @@ static HRESULT APIENTRY set_indices(HANDLE handle, const D3DDDIARG_SETINDICES *a
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args)
       return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    auto *buffer = registered_draw_resource(dev, args->hIndexBuffer);
    if (args->hIndexBuffer && (!buffer || !buffer->isBuffer() || !buffer->indexSize || buffer->indexSize != args->Stride))
       return E_INVALIDARG;
@@ -563,7 +556,6 @@ static HRESULT APIENTRY set_indices_um(HANDLE handle, UINT size, const void *ind
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || (indices && size != 2 && size != 4))
       return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    auto *s = draw_state(dev);
    if (!s)
       return E_OUTOFMEMORY;
@@ -577,7 +569,6 @@ static HRESULT APIENTRY update_w_info(HANDLE handle, const D3DDDIARG_WINFO *info
 {
    if (!handle || !info) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    // The runtime calls this during state initialization, including WNear ==
@@ -686,7 +677,6 @@ static HRESULT APIENTRY set_clip_plane(HANDLE handle, const D3DDDIARG_SETCLIPPLA
 {
    if (!handle || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    return dev->clip.set(args->Index, args->Plane) == ClipUpdate::Invalid ? E_INVALIDARG : S_OK;
@@ -713,7 +703,6 @@ static HRESULT APIENTRY set_render_state(HANDLE handle, const D3DDDIARG_RENDERST
    if (!handle || !args)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    // BeginScene/EndScene reach the DDI as SCENECAPTURE notifications. Draws
@@ -831,7 +820,6 @@ static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    if (legacy_displacement_sampler(stage)) return resource ? D3DERR_NOTAVAILABLE : S_OK;
@@ -852,7 +840,6 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
 {
    if (!handle || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    const UINT index = legacy_sampler_index(args->Stage);
@@ -1187,7 +1174,6 @@ static HRESULT APIENTRY validate_device(HANDLE handle, D3DDDIARG_VALIDATETEXTURE
 {
    if (!handle || !result) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    auto *s = draw_state(dev);
@@ -1524,7 +1510,6 @@ static HRESULT APIENTRY draw_primitive(HANDLE handle, const D3DDDIARG_DRAWPRIMIT
    if (!handle || !args)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    return draw(dev, args->PrimitiveType, args->PrimitiveCount, args->VStart);
 }
 
@@ -1533,7 +1518,6 @@ static HRESULT APIENTRY draw_primitive2(HANDLE handle, const D3DDDIARG_DRAWPRIMI
    if (!handle || !args)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    return draw(dev, args->PrimitiveType, args->PrimitiveCount, 0, nullptr, args->FirstVertexOffset);
 }
 
@@ -1541,7 +1525,6 @@ static HRESULT APIENTRY draw_indexed(HANDLE handle, const D3DDDIARG_DRAWINDEXEDP
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    const DrawState *s = dev->draw;
    if (!s || (!dev->indexStream && !s->userIndices)) return D3DERR_INVALIDCALL;
    Surface *buffer = dev->indexStream;
@@ -1556,7 +1539,6 @@ static HRESULT APIENTRY draw_indexed2(HANDLE handle, const D3DDDIARG_DRAWINDEXED
 {
    if (!handle || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    IndexSpan indices{static_cast<const BYTE *>(data), args->StartIndexOffset, UINT64_MAX,
                      size, args->MinIndex, args->NumVertices};
    return draw(dev, args->PrimitiveType, args->PrimitiveCount, 0, &indices, args->BaseVertexOffset);
@@ -1595,7 +1577,6 @@ static HRESULT APIENTRY set_depth_surface(HANDLE handle, const D3DDDIARG_SETDEPT
 {
    if (!handle || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(handle);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    if (args->hZBuffer == dev->depthTarget) return S_OK;
@@ -1612,29 +1593,29 @@ static HRESULT APIENTRY set_depth_surface(HANDLE handle, const D3DDDIARG_SETDEPT
 
 void install_draw_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   table->pfnCreateVertexShaderDecl = create_decl;
-   table->pfnSetVertexShaderDecl = bind_decl;
-   table->pfnDeleteVertexShaderDecl = delete_decl;
-   table->pfnSetStreamSource = set_buffer_stream;
-   table->pfnSetStreamSourceUm = set_stream;
-   table->pfnSetStreamSourceFreq = set_stream_frequency;
-   table->pfnUpdateWInfo = update_w_info;
-   table->pfnValidateDevice = validate_device;
-   table->pfnSetViewport = set_viewport;
-   table->pfnSetScissorRect = set_scissor;
-   table->pfnSetZRange = set_depth_range;
-   table->pfnSetRenderState = set_render_state;
-   table->pfnSetClipPlane = set_clip_plane;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateVertexShaderDecl, create_decl);
+   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderDecl, bind_decl);
+   TGD3D_DEVICE_ENTRY(table, pfnDeleteVertexShaderDecl, delete_decl);
+   TGD3D_DEVICE_ENTRY(table, pfnSetStreamSource, set_buffer_stream);
+   TGD3D_DEVICE_ENTRY(table, pfnSetStreamSourceUm, set_stream);
+   TGD3D_DEVICE_ENTRY(table, pfnSetStreamSourceFreq, set_stream_frequency);
+   TGD3D_DEVICE_ENTRY(table, pfnUpdateWInfo, update_w_info);
+   TGD3D_DEVICE_ENTRY(table, pfnValidateDevice, validate_device);
+   TGD3D_DEVICE_ENTRY(table, pfnSetViewport, set_viewport);
+   TGD3D_DEVICE_ENTRY(table, pfnSetScissorRect, set_scissor);
+   TGD3D_DEVICE_ENTRY(table, pfnSetZRange, set_depth_range);
+   TGD3D_DEVICE_ENTRY(table, pfnSetRenderState, set_render_state);
+   TGD3D_DEVICE_ENTRY(table, pfnSetClipPlane, set_clip_plane);
    install_shader_functions(table);
-   table->pfnSetDepthStencil = set_depth_surface;
-   table->pfnSetTexture = set_texture;
-   table->pfnSetTextureStageState = set_texture_state;
-   table->pfnSetIndices = set_indices;
-   table->pfnSetIndicesUm = set_indices_um;
-   table->pfnDrawIndexedPrimitive = draw_indexed;
-   table->pfnDrawIndexedPrimitive2 = draw_indexed2;
-   table->pfnDrawPrimitive = draw_primitive;
-   table->pfnDrawPrimitive2 = draw_primitive2;
+   TGD3D_DEVICE_ENTRY(table, pfnSetDepthStencil, set_depth_surface);
+   TGD3D_DEVICE_ENTRY(table, pfnSetTexture, set_texture);
+   TGD3D_DEVICE_ENTRY(table, pfnSetTextureStageState, set_texture_state);
+   TGD3D_DEVICE_ENTRY(table, pfnSetIndices, set_indices);
+   TGD3D_DEVICE_ENTRY(table, pfnSetIndicesUm, set_indices_um);
+   TGD3D_DEVICE_ENTRY(table, pfnDrawIndexedPrimitive, draw_indexed);
+   TGD3D_DEVICE_ENTRY(table, pfnDrawIndexedPrimitive2, draw_indexed2);
+   TGD3D_DEVICE_ENTRY(table, pfnDrawPrimitive, draw_primitive);
+   TGD3D_DEVICE_ENTRY(table, pfnDrawPrimitive2, draw_primitive2);
 }
 
 } // namespace tgd3d::legacy9

@@ -64,7 +64,6 @@ namespace {
 HRESULT create(LegacyDevice *dev, const UINT *code, UINT bytes, ShaderStage stage, HANDLE *out)
 {
    if (!dev || !out) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    try {
@@ -233,7 +232,6 @@ HRESULT set_constants(HANDLE handle, const Args *args, const void *data, ShaderS
 {
    auto *dev = static_cast<LegacyDevice *>(handle);
    if (!dev || !args) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    const uint32_t limit = ShaderConstants::register_limit(stage, bank);
@@ -275,7 +273,6 @@ ShaderObject *lookup(LegacyDevice *dev, HANDLE handle, ShaderStage stage)
 HRESULT bind(LegacyDevice *dev, HANDLE handle, ShaderStage stage)
 {
    if (!dev) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    ShaderObject *object = lookup(dev, handle, stage);
@@ -287,7 +284,6 @@ HRESULT bind(LegacyDevice *dev, HANDLE handle, ShaderStage stage)
 HRESULT destroy(LegacyDevice *dev, HANDLE handle, ShaderStage stage)
 {
    if (!dev) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    ShaderObject *object = lookup(dev, handle, stage);
    if (!object) return E_INVALIDARG;
    auto &s = *dev->shaderState;
@@ -314,7 +310,6 @@ HRESULT APIENTRY destroy_ps(HANDLE dev, HANDLE shader) { return destroy(static_c
 
 UINT programmable_shader_mask(const LegacyDevice *dev)
 {
-   DeviceDdiScope scope(dev->slot.state);
    return dev->shaderState ? (dev->shaderState->bound[0] ? 1u : 0u) | (dev->shaderState->bound[1] ? 2u : 0u) : 0;
 }
 
@@ -331,7 +326,6 @@ bool legacy_pixel_projection(const LegacyDevice *dev)
 HRESULT prepare_programmable_shaders(LegacyDevice *dev, Shader **vertex, Shader **pixel, const FixedShader *fixed, bool linePerspective)
 {
    if (!dev || !vertex || !pixel) return E_INVALIDARG;
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    try {
@@ -475,24 +469,23 @@ HRESULT prepare_line_shader(LegacyDevice *dev, Shader *vertex, const D3DDDIARG_V
 
 void destroy_shader_state(LegacyDevice *dev)
 {
-   DeviceDdiScope scope(dev->slot.state);
    delete dev->shaderState;
    dev->shaderState = nullptr;
 }
 
 void install_shader_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   table->pfnCreateVertexShaderFunc = create_vs;
-   table->pfnCreatePixelShader = create_ps;
-   table->pfnSetVertexShaderFunc = bind_vs;
-   table->pfnSetPixelShader = bind_ps;
-   table->pfnDeleteVertexShaderFunc = destroy_vs;
-   table->pfnDeletePixelShader = destroy_ps;
-   table->pfnSetVertexShaderConst = set_vsf;
-   table->pfnSetVertexShaderConstI = set_vsi;
-   table->pfnSetVertexShaderConstB = set_vsb;
-   table->pfnSetPixelShaderConst = set_psf;
-   table->pfnSetPixelShaderConstI = set_psi;
-   table->pfnSetPixelShaderConstB = set_psb;
+   TGD3D_DEVICE_ENTRY(table, pfnCreateVertexShaderFunc, create_vs);
+   TGD3D_DEVICE_ENTRY(table, pfnCreatePixelShader, create_ps);
+   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderFunc, bind_vs);
+   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShader, bind_ps);
+   TGD3D_DEVICE_ENTRY(table, pfnDeleteVertexShaderFunc, destroy_vs);
+   TGD3D_DEVICE_ENTRY(table, pfnDeletePixelShader, destroy_ps);
+   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderConst, set_vsf);
+   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderConstI, set_vsi);
+   TGD3D_DEVICE_ENTRY(table, pfnSetVertexShaderConstB, set_vsb);
+   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShaderConst, set_psf);
+   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShaderConstI, set_psi);
+   TGD3D_DEVICE_ENTRY(table, pfnSetPixelShaderConstB, set_psb);
 }
 } // namespace tgd3d::legacy9

@@ -975,18 +975,18 @@ VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<c
    return handle;
 }
 
-void shader_fill_table(D3D10DDI_DEVICEFUNCS *t)
+void shader_fill_table(D3D10DDI_DEVICEFUNCS *t, CommonDdi mode)
 {
    t->pfnCalcPrivateShaderSize = CalcPrivateShaderSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateVertexShader, CreateVertexShader);
-   TGD3D_DEVICE_ENTRY(t, pfnCreateGeometryShader, CreateGeometryShader);
-   TGD3D_DEVICE_ENTRY(t, pfnCreatePixelShader, CreatePixelShader);
+   TGD3D_COMMON_ENTRY(t, pfnCreateVertexShader, CreateVertexShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnCreateGeometryShader, CreateGeometryShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnCreatePixelShader, CreatePixelShader, mode);
    t->pfnCalcPrivateGeometryShaderWithStreamOutput = CalcPrivateGeometryShaderWithStreamOutput;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateGeometryShaderWithStreamOutput, CreateGeometryShaderWithStreamOutput);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyShader, DestroyShader);
-   TGD3D_DEVICE_ENTRY(t, pfnVsSetShader, VsSetShader);
-   TGD3D_DEVICE_ENTRY(t, pfnGsSetShader, GsSetShader);
-   TGD3D_DEVICE_ENTRY(t, pfnPsSetShader, PsSetShader);
+   TGD3D_COMMON_ENTRY(t, pfnCreateGeometryShaderWithStreamOutput, CreateGeometryShaderWithStreamOutput, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyShader, DestroyShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnVsSetShader, VsSetShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnGsSetShader, GsSetShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnPsSetShader, PsSetShader, mode);
 }
 
 }

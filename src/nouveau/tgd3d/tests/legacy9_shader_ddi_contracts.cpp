@@ -34,7 +34,7 @@ struct Fixture {
       adapter.vk.shaderProgramInterning = true;
       adapter.vk.graphicsShaderShortcut = true;
       legacy.slot.state = &device;
-      shader_fill_table(&legacy.graphics);
+      shader_fill_table(&legacy.graphics, CommonDdi::InsideLegacy9);
       install_draw_functions(&table);
       device.vk.CreateShadersEXT = [](VkDevice, uint32_t count, const VkShaderCreateInfoEXT *info,
                                      const VkAllocationCallbacks *, VkShaderEXT *out) VKAPI_CALL {
@@ -193,7 +193,7 @@ struct NativeFixture : Fixture {
       adapter.vk.caps.formatA4R4G4B4 = true;
       adapter.vk.caps.textureCompressionBC = true;
       legacy.targets[0] = &target;
-      state_fill_table(&legacy.graphics);
+      state_fill_table(&legacy.graphics, CommonDdi::InsideLegacy9);
       legacy.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE d, const D3D10DDIARG_CREATERESOURCE *desc,
                                              D3D10DDI_HRESOURCE h, D3D10DDI_HRTRESOURCE rt) APIENTRY {
          if (desc->ResourceDimension != D3D10DDIRESOURCE_BUFFER) {
