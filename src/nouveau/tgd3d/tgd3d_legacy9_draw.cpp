@@ -2,7 +2,6 @@
  * Native D3D9 vertex fetch, generated fixed stages and application shaders.
  */
 #include "tgd3d_legacy9.h"
-#include <cassert>
 #include "tgd3d_legacy9_blend.h"
 #include "tgd3d_legacy9_depth.h"
 #include "tgd3d_legacy9_shader.h"
@@ -10,7 +9,9 @@
 #include "tgd3d_legacy9_fixed.h"
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
+#include <functional>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -53,9 +54,20 @@ static_assert(D3DTEXF_NONE == 0 && D3DTEXF_POINT == 1 && D3DTEXF_LINEAR == 2 && 
 static_assert(D3D10_DDI_FILTER_MIN_MAG_MIP_LINEAR == 0x15 && D3D10_DDI_FILTER_ANISOTROPIC == 0x55);
 
 struct SamplingState : SamplerParameters {
-   Sampler sampler{};
-   SamplerDescription applied{};
-   bool ready = false, dirty = true;
+   Sampler *sampler = nullptr;
+   bool dirty = true;
+};
+
+struct SamplerHash {
+   size_t operator()(const SamplerDescription &d) const {
+      size_t key = d.filter;
+      auto mix = [&key](size_t x) { key = (key ^ x) * 16777619u; };
+      mix(d.addressU); mix(d.addressV); mix(d.addressW); mix(d.maxAnisotropy);
+      std::hash<float> hash; // Equal +0/-0 values must hash identically.
+      mix(hash(d.bias)); mix(hash(d.minLOD)); mix(hash(d.maxLOD));
+      for (float channel : d.border) mix(hash(channel));
+      return key;
+   }
 };
 
 struct VertexStream {
@@ -94,6 +106,7 @@ struct DrawState {
    float blendConstant[4]{1, 1, 1, 1};
    UINT sampleMask = UINT_MAX;
    std::array<SamplingState, legacy_sampler_count> samplers{};
+   std::unordered_map<SamplerDescription, Sampler, SamplerHash> samplerCache;
    FixedPixelKey fixedPixel, lastPixelKey;
    FixedTransformedKey lastVertexKey;
    FixedShader fixedShaders[2];
@@ -959,6 +972,47 @@ static HRESULT APIENTRY set_texture_state(HANDLE handle, const D3DDDIARG_TEXTURE
    return S_OK;
 }
 
+static HRESULT cached_sampler(LegacyDevice *dev, const SamplerDescription &key, Sampler **out)
+{
+   auto &state = *dev->draw;
+   auto &cache = state.samplerCache;
+   auto found = cache.find(key);
+   if (found != cache.end()) { *out = &found->second; return S_OK; }
+
+   // At most twenty sampler slots can be bound. Keep ample room for the
+   // device's other samplers and for GPU retirement of evicted entries.
+   constexpr size_t limit = 128;
+   static_assert(legacy_sampler_count < limit);
+   if (cache.size() == limit) {
+      auto victim = std::find_if(cache.begin(), cache.end(), [&](const auto &entry) {
+         return std::none_of(state.samplers.begin(), state.samplers.end(),
+            [&](const SamplingState &slot) { return slot.sampler == &entry.second; });
+      });
+      assert(victim != cache.end());
+      dev->graphics.pfnDestroySampler(dev->handle(), {&victim->second});
+      cache.erase(victim);
+      if (FAILED(dev->error)) return dev->error;
+   }
+   try {
+      found = cache.try_emplace(key).first;
+   } catch (const std::bad_alloc &) { return E_OUTOFMEMORY; }
+   D3D10_DDI_SAMPLER_DESC desc{};
+   desc.Filter = static_cast<D3D10_DDI_FILTER>(key.filter);
+   desc.AddressU = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(key.addressU);
+   desc.AddressV = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(key.addressV);
+   desc.AddressW = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(key.addressW);
+   desc.MipLODBias = key.bias;
+   desc.MinLOD = key.minLOD;
+   desc.MaxLOD = key.maxLOD;
+   desc.MaxAnisotropy = key.maxAnisotropy;
+   desc.ComparisonFunc = D3D10_DDI_COMPARISON_ALWAYS;
+   std::copy(key.border.begin(), key.border.end(), desc.BorderColor);
+   dev->graphics.pfnCreateSampler(dev->handle(), &desc, {&found->second}, {});
+   if (FAILED(dev->error)) { cache.erase(found); return dev->error; }
+   *out = &found->second;
+   return S_OK;
+}
+
 // Shared binding only: never bind the fixed-function shaders or their CB0 here.
 static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *texture, Stage stage, UINT index,
                                UINT dimension = 0, bool dynamic = false)
@@ -981,30 +1035,17 @@ static HRESULT texture_sampler(LegacyDevice *dev, SamplingState &s, Surface *tex
       // The flag only affects cube views, so changing texture dimensions does
       // not need a different sampler or a new per-draw qualification pass.
       const auto effective = s.description(UINT(caps.maxSamplerAnisotropy), caps.maxSamplerLodBias, caps.nonSeamlessCubeMap);
-      if (!s.ready || s.applied != effective) {
-         if (s.ready) {
-            table.pfnDestroySampler(h, {&s.sampler});
-            s.ready = false;
-         }
-         D3D10_DDI_SAMPLER_DESC desc{};
-         desc.Filter = static_cast<D3D10_DDI_FILTER>(effective.filter);
-         desc.AddressU = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(effective.addressU);
-         desc.AddressV = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(effective.addressV);
-         desc.AddressW = static_cast<D3D10_DDI_TEXTURE_ADDRESS_MODE>(effective.addressW);
-         desc.MipLODBias = effective.bias;
-         desc.MinLOD = effective.minLOD;
-         desc.MaxLOD = effective.maxLOD;
-         desc.MaxAnisotropy = effective.maxAnisotropy;
-         desc.ComparisonFunc = D3D10_DDI_COMPARISON_ALWAYS;
-         std::copy(effective.border.begin(), effective.border.end(), desc.BorderColor);
-         table.pfnCreateSampler(h, &desc, {&s.sampler}, {});
-         if (FAILED(dev->error)) return dev->error;
-         s.ready = true;
-         s.applied = effective;
+      const HRESULT hr = cached_sampler(dev, effective, &s.sampler);
+      if (FAILED(hr)) {
+         const D3D10DDI_HSAMPLER empty{};
+         const auto set = stage == STAGE_VS ? table.pfnVsSetSamplers : table.pfnPsSetSamplers;
+         set(h, index, 1, &empty);
+         s.sampler = nullptr;
+         return hr;
       }
       s.dirty = false;
    }
-   D3D10DDI_HSAMPLER sampler{&s.sampler};
+   D3D10DDI_HSAMPLER sampler{s.sampler};
    const auto resources = stage == STAGE_VS ? table.pfnVsSetShaderResources : table.pfnPsSetShaderResources;
    const auto samplers = stage == STAGE_VS ? table.pfnVsSetSamplers : table.pfnPsSetSamplers;
    if (dynamic) {
@@ -1539,8 +1580,8 @@ void destroy_draw_state(LegacyDevice *dev)
       if (stream.capacity) table.pfnDestroyResource(h, {stream.vertices});
    if (s->vertexRing.capacity) table.pfnDestroyResource(h, {s->vertexRing.vertices});
    if (white_diffuse_capacity(dev)) table.pfnDestroyResource(h, {s->whiteDiffuse.vertices});
-   for (auto &sampler : s->samplers)
-      if (sampler.ready) table.pfnDestroySampler(h, {&sampler.sampler});
+   for (auto &entry : s->samplerCache)
+      table.pfnDestroySampler(h, {&entry.second});
    while (s->declarations)
       delete_decl(dev, s->declarations);
    delete s;

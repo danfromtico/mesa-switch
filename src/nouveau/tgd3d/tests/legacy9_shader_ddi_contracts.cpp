@@ -1071,10 +1071,17 @@ void native_texture_controls()
    f.io.failSamplerCreate = true;
    const UINT beforeSamplerFailure = f.io.draws;
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == E_OUTOFMEMORY && f.io.draws == beforeSamplerFailure);
-   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.samplerCreates == 2 && f.io.samplerDestroys == 1);
+   CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.samplerCreates == 2 && !f.io.samplerDestroys);
    CHECK(UINT(f.io.lastSampler.Filter) == (sampler_non_seamless_cube_bit | 0x10) && f.io.cbMapAttempts == maps && creates == compiled);
    CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    CHECK(f.io.samplerCreates == 2 && f.io.cbMapAttempts == maps && creates == compiled);
+   Sampler *linear = f.device.stage[STAGE_PS].sampler[0];
+   filter.Value = D3DTEXF_POINT;
+   CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.device.stage[STAGE_PS].sampler[0] != linear);
+   filter.Value = D3DTEXF_LINEAR;
+   CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
+   CHECK(f.device.stage[STAGE_PS].sampler[0] == linear && f.io.samplerCreates == 2);
    texture.lockedLevels = 1;
    const UINT beforeLocked = f.io.draws;
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == D3DERR_INVALIDCALL && f.io.draws == beforeLocked);
@@ -3639,7 +3646,7 @@ void native_sampler_states()
       const auto sampler = [&](Stage stage, UINT slot) -> const D3D10_DDI_SAMPLER_DESC & {
          return f.io.samplerDescriptions.at(f.device.stage[stage].sampler[slot]);
       };
-      CHECK(render() == S_OK && f.io.samplerCreates == 2);
+      CHECK(render() == S_OK && f.io.samplerCreates == 1);
       CHECK((UINT(sampler(STAGE_PS, 15).Filter) & sampler_non_seamless_cube_bit) &&
             (UINT(sampler(STAGE_VS, 3).Filter) & sampler_non_seamless_cube_bit));
       const UINT compiled = creates, maps = f.io.cbMapAttempts, uploads = f.io.textureUploads;
@@ -3648,10 +3655,10 @@ void native_sampler_states()
       const UINT psSlot = shader_texture_slot(15, dimension), vsSlot = shader_texture_slot(3, dimension);
       CHECK(f.device.stage[STAGE_PS].srv[psSlot] == linear && f.device.stage[STAGE_VS].srv[vsSlot] == linear);
       CHECK(set(D3DDDITSS_MAXANISOTROPY, 8) == S_OK && set(D3DDDITSS_BORDERCOLOR, 0x80402010) == S_OK);
-      CHECK(render() == S_OK && f.io.samplerCreates == 2 && !f.io.samplerDestroys); // Stored but inactive.
-      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 3) == S_OK && render() == S_OK && f.io.samplerCreates == 2);
+      CHECK(render() == S_OK && f.io.samplerCreates == 1 && !f.io.samplerDestroys); // Stored but inactive.
+      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 3) == S_OK && render() == S_OK && f.io.samplerCreates == 1);
       CHECK(sampler(STAGE_PS, 15).MinLOD == 0 && sampler(STAGE_PS, 15).MaxLOD == 0);
-      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 1) == S_OK && render() == S_OK && f.io.samplerCreates == 2);
+      CHECK(set(D3DDDITSS_MAXMIPLEVEL, 1) == S_OK && render() == S_OK && f.io.samplerCreates == 1);
       CHECK(sampler(STAGE_PS, 15).MinLOD == 0 && sampler(STAGE_PS, 15).MaxLOD == 0);
       CHECK(set(D3DDDITSS_ADDRESSU, D3DTADDRESS_MIRROR) == S_OK && set(D3DDDITSS_ADDRESSV, D3DTADDRESS_BORDER) == S_OK);
       CHECK(set(D3DDDITSS_ADDRESSW, D3DTADDRESS_MIRRORONCE) == S_OK && set(D3DDDITSS_MINFILTER, D3DTEXF_ANISOTROPIC) == S_OK);
@@ -3728,6 +3735,19 @@ void native_sampler_states()
       CHECK(set(D3DDDITSS_SRGBTEXTURE, 1) == S_OK && t.pfnSetTexture(device, 15, nullptr) == S_OK && render() == S_OK);
       CHECK(!f.device.stage[STAGE_PS].srv[psSlot] && f.device.stage[STAGE_VS].srv[vsSlot] == srgb && f.io.viewCreates == 2);
       CHECK(t.pfnSetTexture(device, 15, texture) == S_OK && render() == S_OK && f.device.stage[STAGE_PS].srv[psSlot] == srgb);
+      if (kind == 0) {
+         // Distinct border colors fill the cache. Eviction must preserve the
+         // other stage's live immutable sampler, and the current key on repeat.
+         Sampler *held = f.device.stage[STAGE_VS].sampler[3];
+         CHECK(set(D3DDDITSS_ADDRESSU, D3DTADDRESS_BORDER) == S_OK);
+         for (UINT i = 0; i < 160; ++i) {
+            CHECK(set(D3DDDITSS_BORDERCOLOR, 0xff000000u | i) == S_OK && render() == S_OK);
+            CHECK(sampler(STAGE_PS, 15).BorderColor[2] == float(i) / 255);
+            CHECK(f.io.samplerDescriptions.size() <= 128 && f.device.stage[STAGE_VS].sampler[3] == held);
+         }
+         const UINT count = f.io.samplerCreates;
+         CHECK(f.io.samplerDestroys && render() == S_OK && f.io.samplerCreates == count);
+      }
       CHECK(t.pfnDestroyResource(device, texture) == S_OK && f.io.imageViews.empty() && f.io.images.empty());
       CHECK(f.io.viewDestroys == 2 && f.io.imageDestroys == 1 && !f.legacy.sampled[15] && !f.legacy.sampled[19]);
       CHECK(!f.device.stage[STAGE_PS].srv[psSlot] && !f.device.stage[STAGE_VS].srv[vsSlot] && render() == S_OK);
@@ -3830,7 +3850,9 @@ void native_sampler_slots()
    D3DDDIARG_TEXTURESTAGESTATE filter{15, D3DDDITSS_MINFILTER, D3DTEXF_LINEAR};
    const VkSampler vsHandle = vsSampler->sampler;
    CHECK(t.pfnSetTextureStageState(device, &filter) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
-   CHECK(f.io.samplerCreates == 3 && f.io.samplerDestroys == 1 && vsSampler->sampler == vsHandle);
+   CHECK(f.io.samplerCreates == 3 && !f.io.samplerDestroys && vsSampler->sampler == vsHandle);
+   CHECK(f.device.stage[STAGE_PS].sampler[15] != psSampler); // The prior immutable description remains reusable.
+   psSampler = f.device.stage[STAGE_PS].sampler[15];
    CHECK(UINT(f.io.samplerDescriptions.at(psSampler).Filter) == (sampler_non_seamless_cube_bit | 0x10) &&
          UINT(f.io.samplerDescriptions.at(vsSampler).Filter) == (sampler_non_seamless_cube_bit | 4));
    CHECK(f.io.cbMapAttempts == maps && creates == compiled);
@@ -3849,7 +3871,7 @@ void native_sampler_slots()
    CHECK(t.pfnSetTexture(device, 15, &first) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
    allNullFlags(0);
    CHECK(t.pfnSetPixelShader(device, m.ShaderHandle) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
-   CHECK(f.device.stage[STAGE_PS].srv[0] == firstView && f.device.stage[STAGE_PS].srv[45] == firstView && f.io.samplerCreates == 4);
+   CHECK(f.device.stage[STAGE_PS].srv[0] == firstView && f.device.stage[STAGE_PS].srv[45] == firstView && f.io.samplerCreates == 3);
    const UINT multiMaps = f.io.cbMapAttempts, multiCompiled = creates;
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.cbMapAttempts == multiMaps && creates == multiCompiled);
    CHECK(t.pfnSetPixelShader(device, p.ShaderHandle) == S_OK && t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK);
@@ -3867,7 +3889,7 @@ void native_sampler_slots()
    allNullFlags(1);
    const UINT warmed = f.io.cbMapAttempts;
    CHECK(t.pfnDrawPrimitive(device, &draw, nullptr) == S_OK && f.io.cbMapAttempts == warmed);
-   CHECK(f.io.samplerCreates == 4 && f.io.textureUploads == 1 && creates == multiCompiled);
+   CHECK(f.io.samplerCreates == 3 && f.io.textureUploads == 1 && creates == multiCompiled);
    CHECK(t.pfnDeleteVertexShaderDecl(device, decl.ShaderHandle) == S_OK);
 }
 }
