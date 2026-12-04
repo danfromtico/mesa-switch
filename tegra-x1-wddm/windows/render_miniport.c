@@ -226,7 +226,10 @@ static BOOLEAN interrupt(PVOID context,ULONG message)
 {
     TG_GPU_ADAPTER *a=context;
     if(!a || message)return FALSE;
-    return TgGpuServiceFaultIsr(&a->Engine.FaultIsr,&a->Engine.Dxgk);
+    (VOID)InterlockedIncrement(&a->Engine.FaultIsr.InterruptEnterCount);
+    const BOOLEAN handled=TgGpuServiceFaultIsr(&a->Engine.FaultIsr,&a->Engine.Dxgk);
+    (VOID)InterlockedIncrement(&a->Engine.FaultIsr.InterruptExitCount);
+    return handled;
 }
 
 static NTSTATUS query_children(PVOID context,PDXGK_CHILD_DESCRIPTOR children,ULONG bytes)

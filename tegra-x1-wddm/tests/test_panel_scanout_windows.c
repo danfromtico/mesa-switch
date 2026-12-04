@@ -29,7 +29,7 @@ static struct display_model model;
 static TG_GPU_ADAPTER adapter;
 static KIRQL level;
 static BOOLEAN auto_latch=TRUE;
-static BOOLEAN select_dock_during_sync;
+static BOOLEAN select_dock_during_sync, lose_dc_during_sync, skip_sync;
 static BOOLEAN corrupt_active_size_on_latch=FALSE;
 static BOOLEAN drop_target_active_on_latch=FALSE;
 static UINT stalls, notifications, sync_calls;
@@ -74,6 +74,8 @@ static NTSTATUS APIENTRY synchronize(HANDLE handle,PKSYNCHRONIZE_ROUTINE routine
     PVOID context,ULONG message,PBOOLEAN result)
 {
     CHECK(handle==&adapter && !message && level<=DISPATCH_LEVEL);
+    if(lose_dc_during_sync){adapter.Panel.Dc.owned=false;lose_dc_during_sync=FALSE;}
+    if(skip_sync){*result=FALSE;return STATUS_SUCCESS;}
     if(select_dock_during_sync){adapter.Dock.Selected=TRUE;select_dock_during_sync=FALSE;}
     KIRQL old=level;level=3;++sync_calls;*result=routine(context);level=old;
     return STATUS_SUCCESS;
@@ -440,6 +442,86 @@ static __declspec(noinline) void crtc_vblank_mpo_completion(const DRIVER_INITIAL
     CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
 }
 
+static BOOLEAN observe_sync(PVOID context)
+{
+    TG_GPU_FAULT_ISR *diag = context;
+    CHECK(level==3 && diag->PanelSyncEnterCount==diag->PanelSyncExitCount+1);
+    return FALSE;
+}
+
+static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
+{
+    TG_GPU_FAULT_ISR *diag=&adapter.Engine.FaultIsr;
+    UINT *r=model.assembly;
+    const ULONG polled=TG_DC_FRAME_END, underflow=1u<<8;
+    LONG entry=diag->PanelSyncEnterCount;
+    CHECK(TgGpuPanelSynchronize(&adapter,observe_sync,diag)==STATUS_UNSUCCESSFUL);
+    CHECK(diag->PanelSyncEnterCount==entry+1 && diag->PanelSyncExitCount==entry+1);
+    skip_sync=TRUE;
+    CHECK(TgGpuPanelSynchronize(&adapter,observe_sync,diag)==STATUS_UNSUCCESSFUL);
+    skip_sync=FALSE;
+    CHECK(diag->PanelSyncEnterCount==entry+2 && diag->PanelSyncExitCount==entry+2);
+    lose_dc_during_sync=TRUE;
+    const unsigned before_loss=model.writes;
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_DEVICE_NOT_READY);
+    CHECK(!adapter.Panel.NotifyVBlank && model.writes==before_loss);
+    adapter.Panel.Dc.owned=true;
+    CHECK(!d->DxgkDdiInterruptRoutine(NULL,0));
+    level=3;
+    const unsigned before_io=model.reads+model.writes;
+    CHECK(!d->DxgkDdiInterruptRoutine(&adapter,1) && model.reads+model.writes==before_io);
+    r[T214_DC_INT_ENABLE]=polled|underflow;
+    r[T214_DC_INT_STATUS]=polled|underflow;
+    const unsigned before_writes=model.writes;
+    CHECK(!d->DxgkDdiInterruptRoutine(&adapter,0) && model.writes==before_writes);
+    CHECK(!diag->PanelUnexpectedCount && !notifications);
+    r[T214_DC_INT_MASK]=underflow;
+    CHECK(d->DxgkDdiInterruptRoutine(&adapter,0));
+    CHECK(!r[T214_DC_INT_MASK] && r[T214_DC_INT_ENABLE]==(polled|underflow) &&
+          r[T214_DC_INT_STATUS]==polled && diag->PanelUnexpectedCount==1 && !notifications);
+    CHECK(!d->DxgkDdiInterruptRoutine(&adapter,0));
+    level=PASSIVE_LEVEL;
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    /* Simultaneous unmasked FRAME_END+VBlank are both serviced, with one
+     * notify. An underflow latch masked for a diagnostic reader survives. */
+    r[T214_DC_INT_MASK]|=polled;
+    r[T214_DC_INT_STATUS]|=underflow;
+    signal_vblank(d);
+    CHECK(r[T214_DC_INT_STATUS]==underflow && r[T214_DC_INT_MASK]==T214_DC_VBLANK_INT &&
+          r[T214_DC_INT_ENABLE]==(polled|underflow|T214_DC_VBLANK_INT) &&
+          diag->PanelUnexpectedCount==2 && notifications==1);
+    r[T214_DC_INT_ENABLE]=MAXULONG;
+    signal_vblank(d);
+    CHECK(r[T214_DC_INT_STATUS]==underflow && r[T214_DC_INT_MASK]==T214_DC_VBLANK_INT &&
+          diag->PanelUnexpectedCount==2 && notifications==2);
+    r[T214_DC_INT_ENABLE]=polled|underflow|T214_DC_VBLANK_INT;
+    r[T214_DC_INT_STATUS]=0;
+    for (UINT i=0;i<120;++i) {
+        advance(166667);
+        signal_vblank(d);
+    }
+    CHECK(!diag->PanelStormCount && notifications==122);
+    advance(TG_GPU_VBLANK_WINDOW_100NS);
+    for (UINT i=0;i<TG_GPU_VBLANK_LIMIT;++i)
+        signal_vblank(d);
+    const UINT delivered=notifications;
+    CHECK(!diag->PanelStormCount && adapter.Panel.Dc.vblank);
+    signal_vblank(d);
+    CHECK(diag->PanelStormCount==1 && adapter.Panel.PanelRate.Masked &&
+          !adapter.Panel.Dc.vblank && !r[T214_DC_INT_MASK] && notifications==delivered);
+    CHECK(r[T214_DC_INT_ENABLE]==(polled|underflow) && !r[T214_DC_INT_STATUS]);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_DEVICE_BUSY);
+    CHECK(!r[T214_DC_INT_MASK] && !adapter.Panel.Dc.vblank);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    signal_vblank(d);
+    CHECK(diag->PanelStormCount==1 && notifications==delivered+1 && !adapter.Panel.PanelRate.Masked);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
+    CHECK(diag->InterruptEnterCount==diag->InterruptExitCount &&
+          diag->PanelSyncEnterCount==diag->PanelSyncExitCount && diag->IsrProbeEnterCount==0);
+    r[T214_DC_INT_ENABLE]=0;
+}
+
 void start(void)
 {
     DRIVER_INITIALIZATION_DATA d={0};TgGpuRegisterPanelLifecycle(&d);
@@ -459,6 +541,7 @@ void start(void)
     adapter.Panel.Displayed=(TG_GPU_PANEL_FLIP){.Address=T214_GPU_POST_FB_BASE,.Visible=TRUE};
     adapter.Engine.Dxgk=(DXGKRNL_INTERFACE){.DeviceHandle=&adapter,
         .DxgkCbSynchronizeExecution=synchronize,.DxgkCbNotifyInterrupt=interrupt,.DxgkCbQueueDpc=queue_dpc};
+    interrupt_controls(&d);
     check_reported_child(&d);
     CHECK(d.DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
     for(UINT r=0;r<4;++r) {

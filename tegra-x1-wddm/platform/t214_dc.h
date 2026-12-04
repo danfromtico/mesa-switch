@@ -114,6 +114,9 @@ bool tg_t214_dc_has_boot_mode(const struct tg_t214_dc_io *io);
 enum tg_t214_dc_result tg_t214_dc_acquire(struct tg_t214_dc *dc,
     const struct tg_t214_dc_io *io);
 void tg_t214_dc_set_vblank(struct tg_t214_dc *dc, bool enabled);
+/* Return the W1C bits serviced on this owned controller. Unexpected routed
+ * sources lose their IRQ route; masked poll/status latches are preserved. */
+uint32_t tg_t214_dc_ack_interrupt(struct tg_t214_dc *dc);
 bool tg_t214_dc_ack_vblank(struct tg_t214_dc *dc);
 uint64_t tg_t214_dc_active_address(struct tg_t214_dc *dc);
 /* Read the active bank only after its pending activation has completed. */

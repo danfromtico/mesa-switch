@@ -421,12 +421,28 @@ static BOOLEAN control_vblank(PVOID context)
 {
     VBLANK_ACTION *action = context;
     TG_GPU_PANEL *panel = &action->Adapter->Panel;
+    if (!panel->Dc.owned) {
+        action->Status = action->Enable ? STATUS_DEVICE_NOT_READY : STATUS_SUCCESS;
+        return TRUE;
+    }
+    /* Do not acknowledge a WDDM enable that the storm latch suppresses.
+     * Dropping both notification types (or reacquiring the head) rearms it. */
+    if (action->Enable && (action->Adapter->Dock.Selected ?
+            panel->DockRate.Masked : panel->PanelRate.Masked)) {
+        action->Status = STATUS_DEVICE_BUSY;
+        return TRUE;
+    }
     if (action->Type == DXGK_INTERRUPT_CRTC_VSYNC)
         panel->NotifyVBlank = action->Enable;
     else
         panel->NotifyMpoVBlank = action->Enable;
-    tg_t214_dc_set_vblank(&panel->Dc, !panel->Stopping && !action->Adapter->Dock.Selected &&
-        (panel->NotifyVBlank || panel->NotifyMpoVBlank));
+    const BOOLEAN requested = panel->NotifyVBlank || panel->NotifyMpoVBlank;
+    if (!requested) {
+        panel->PanelRate = (TG_GPU_VBLANK_RATE){0};
+        panel->DockRate = (TG_GPU_VBLANK_RATE){0};
+    }
+    tg_t214_dc_set_vblank(&panel->Dc, requested && !panel->PanelRate.Masked &&
+        !panel->Stopping && !action->Adapter->Dock.Selected);
     action->Status=TgGpuDockControlVblank(action->Adapter);
     return TRUE;
 }
@@ -447,17 +463,23 @@ static NTSTATUS APIENTRY control_interrupt(HANDLE context, DXGK_INTERRUPT_TYPE t
     return NT_SUCCESS(status)?action.Status:status;
 }
 
-static BOOLEAN panel_interrupt(PVOID context, ULONG message)
+static BOOLEAN service_panel_interrupt(TG_GPU_ADAPTER *adapter)
 {
-    TG_GPU_ADAPTER *adapter = context;
     TG_GPU_PANEL *panel = &adapter->Panel;
-    if (message)
-        return FALSE;
 
     /* Acknowledge Display A VBlank first so a hung GPU PRI read can never
      * starve or delay 60 Hz scanout interrupts. */
-    const BOOLEAN vblank = tg_t214_dc_ack_vblank(&panel->Dc);
-    if (vblank) {
+    const ULONG serviced = tg_t214_dc_ack_interrupt(&panel->Dc);
+    const ULONG expected = panel->Dc.vblank ? T214_DC_VBLANK_INT : 0;
+    if (serviced & ~expected)
+        (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelUnexpectedCount);
+    if (serviced & expected) {
+        if (TgGpuVblankStorm(&panel->PanelRate)) {
+            panel->PanelRate.Masked = TRUE;
+            tg_t214_dc_set_vblank(&panel->Dc, false);
+            (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelStormCount);
+            return TRUE;
+        }
         struct tg_t214_dc_scanout active;
         (VOID)TgGpuPanelReadLatched(panel, &active);
         if(adapter->Dock.Selected)return TRUE;
@@ -505,8 +527,20 @@ static BOOLEAN panel_interrupt(PVOID context, ULONG message)
         return TRUE;
     }
 
-    if(TgGpuDockInterrupt(adapter))return TRUE;
+    if (serviced || TgGpuDockInterrupt(adapter))
+        return TRUE;
     return TgGpuServiceFaultIsr(&adapter->Engine.FaultIsr, &adapter->Engine.Dxgk);
+}
+
+static BOOLEAN panel_interrupt(PVOID context, ULONG message)
+{
+    TG_GPU_ADAPTER *adapter = context;
+    if (!adapter || message)
+        return FALSE;
+    (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.InterruptEnterCount);
+    const BOOLEAN handled = service_panel_interrupt(adapter);
+    (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.InterruptExitCount);
+    return handled;
 }
 
 static NTSTATUS APIENTRY get_scanline(HANDLE context, DXGKARG_GETSCANLINE *args)

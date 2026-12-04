@@ -68,6 +68,7 @@ static VOID clear(void){CHECK(TgGpuReleaseResources(&dxgk,&resources)==STATUS_SU
 void start(void){
  for(ULONG b=0;b<4;++b)if(b!=1)for(ULONG n=0;n<2;++n){init(TRUE,(BOOLEAN)n,b==3);chip=b==0?0x2110:0x2120;odm=b==0?4:b==2?0x10000:0x40000;
   CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_SUCCESS&&resources.DockAvailable&&resources.DockBoard==b&&resources.AulaBrightness==(b==3));
+  CHECK(resources.PanelAvailable&&resources.DisplayRegisters&&resources.LicMapping&&resources.Lic.u.Memory.Length==T214_GPU_LIC_SIZE);
   CHECK(TgGpuDockRegister(&resources,0x6000655c,FALSE)&&!TgGpuDockRegister(&resources,0x6000655c,TRUE));
   CHECK(!TgGpuDockRegister(&resources,0x600060e0,TRUE)&&TgGpuDockRegister(&resources,0x60006290,TRUE));
   if(n){CHECK(resources.DockMapping[TgDockPmc]==resources.NvdecMapping[TgNvdecPmc]&&!(resources.DockOwnedMaps&(1u<<TgDockPmc)));}clear();
@@ -75,6 +76,11 @@ void start(void){
  /* Incomplete, duplicate, wrong-access and bad-IRQ bundles fail before MMIO. */
  for(ULONG c=0;c<4;++c){init(TRUE,FALSE,FALSE);if(c==0)remove_memory(0x54580000);if(c==1)add(0x54580000,0x40000,TRUE);if(c==2)find(0x70019244)->Flags=0;if(c==3)--list->Count;CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_DEVICE_CONFIGURATION_ERROR&&!maps);}
  init(TRUE,FALSE,FALSE);odm=0x20000;CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_DEVICE_CONFIGURATION_ERROR&&!live);
+ /* The Hoag panel+LIC profile has no DC-B/AUX/DSI resource to access. */
+ init(FALSE,FALSE,FALSE);odm=0x20000;
+ CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_SUCCESS&&resources.PanelAvailable&&
+       resources.DisplayRegisters&&resources.LicMapping&&!resources.DockAvailable&&!resources.AulaBrightness&&
+       !TgGpuDockRegister(&resources,0x54240000,TRUE)&&!TgGpuDockRegister(&resources,0x54040000,FALSE));clear();
  /* A malformed optional decoder remains optional on the old Lite profile. */
  init(FALSE,TRUE,FALSE);find(0x60006298)->u.Memory.Length=4;CHECK(TgGpuAcquireResources(&dxgk,&resources)==STATUS_SUCCESS&&!resources.DockAvailable&&resources.NvdecInfo.status==TG_NVDEC_RESOURCES_INVALID);clear();
  ULONG failures=0;

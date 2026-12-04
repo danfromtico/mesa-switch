@@ -34,8 +34,11 @@ NTSTATUS TgGpuPanelSynchronize(TG_GPU_ADAPTER *adapter, PKSYNCHRONIZE_ROUTINE ro
 {
     const DXGKRNL_INTERFACE *dxgk = &adapter->Engine.Dxgk;
     BOOLEAN invoked = FALSE;
+    /* Include time spent acquiring the interrupt lock before callback entry. */
+    (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelSyncEnterCount);
     NTSTATUS status = dxgk->DxgkCbSynchronizeExecution(dxgk->DeviceHandle,
         routine, context, 0, &invoked);
+    (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelSyncExitCount);
     return NT_SUCCESS(status) && !invoked ? STATUS_UNSUCCESSFUL : status;
 }
 

@@ -163,6 +163,7 @@ static BOOLEAN unpublish(PVOID context)
     x->Status=STATUS_IO_DEVICE_ERROR;
     if(d->Video.owned&&!tg_dp_video_vblank(&d->Video,false))return TRUE;
     InterlockedExchange(&d->Published,FALSE);
+    d->Adapter->Panel.DockRate = (TG_GPU_VBLANK_RATE){0};
     x->Status=STATUS_SUCCESS;
     return TRUE;
 }
@@ -449,7 +450,8 @@ static BOOLEAN select_panel(PVOID context)
 {
     TG_GPU_DOCK *d=context;InterlockedExchange(&d->Selected,FALSE);
     TG_GPU_PANEL *panel=&d->Adapter->Panel;
-    tg_t214_dc_set_vblank(&panel->Dc,!panel->Stopping&&(panel->NotifyVBlank||panel->NotifyMpoVBlank));
+    tg_t214_dc_set_vblank(&panel->Dc,!panel->Stopping&&!panel->PanelRate.Masked&&
+        (panel->NotifyVBlank||panel->NotifyMpoVBlank));
     return TRUE;
 }
 NTSTATUS TgGpuDockSetTarget(TG_GPU_ADAPTER *a,ULONG target,ULONG mode,BOOLEAN active)
@@ -635,7 +637,8 @@ NTSTATUS TgGpuDockSetVisibility(TG_GPU_ADAPTER *a,BOOLEAN visible)
 NTSTATUS TgGpuDockControlVblank(TG_GPU_ADAPTER *a)
 {
     TG_GPU_DOCK *d=&a->Dock;
-    if(d->Published&&!tg_dp_video_vblank(&d->Video,!d->Stopping&&d->Selected&&
+    if (!d->Selected) return STATUS_SUCCESS;
+    if(d->Published&&!tg_dp_video_vblank(&d->Video,!d->Stopping&&!a->Panel.DockRate.Masked&&
         (a->Panel.NotifyVBlank||a->Panel.NotifyMpoVBlank)))return STATUS_IO_DEVICE_ERROR;
     return STATUS_SUCCESS;
 }
@@ -643,6 +646,16 @@ BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a)
 {
     TG_GPU_DOCK *d=&a->Dock;
     if(!d->Published||!tg_dp_video_ack_vblank(&d->Video))return FALSE;
+    TG_GPU_VBLANK_RATE *rate = &a->Panel.DockRate;
+    if (rate->Masked || TgGpuVblankStorm(rate)) {
+        if (!rate->Masked)
+            (VOID)InterlockedIncrement(&a->Engine.FaultIsr.DockStormCount);
+        rate->Masked = TRUE;
+        /* A partial disable retains Video.irq and Published for the next
+         * delivery/stop retry. Never synthesize a flip on this path. */
+        (VOID)tg_dp_video_vblank(&d->Video, false);
+        return TRUE;
+    }
     (VOID)latched(d);
     if(!d->Selected||d->Stopping)return TRUE;
     const DXGKRNL_INTERFACE *dxgk=&a->Engine.Dxgk;

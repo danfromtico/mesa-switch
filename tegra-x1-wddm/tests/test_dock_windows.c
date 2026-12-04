@@ -35,12 +35,14 @@ static BOOLEAN latch_on_restore;
 static UINT restore_calls;
 static PKSTART_ROUTINE thread_routine;static PVOID thread_context;
 static KMUTEX *busy_gate;
+static UINT vblank_writes;
 static KIRQL level;
 static void tick(ULONGLONG t)
 {*(volatile ULONGLONG*)&ki_user_shared_data.InterruptTime+=t;if(auto_latch&&queued.Address){active=queued;queued=(TG_DOCK_FLIP){0};}}
 static VOID NTAPI init_mutex(PRKMUTEX m,ULONG l){CHECK(!l);m->Header.SignalState=1;}
 static NTSTATUS NTAPI wait_one(PVOID p,KWAIT_REASON reason,KPROCESSOR_MODE mode,BOOLEAN alert,PLARGE_INTEGER due)
 {
+    CHECK(level<=APC_LEVEL);
     CHECK(reason==Executive&&mode==KernelMode&&!alert&&due&&due->QuadPart<=0);
     if(p==&a.Dock.Wake){CHECK(wake_stop);a.Dock.Stopping=TRUE;return STATUS_SUCCESS;}
     CHECK(p==&a.Dock.Gate||p==&a.Dock.LifeGate||p==&a.Queue.DispatchGate);
@@ -54,7 +56,7 @@ static VOID NTAPI init_event(PRKEVENT e,EVENT_TYPE t,BOOLEAN s)
 {CHECK(t==SynchronizationEvent);e->Header.SignalState=s;}
 static LONG NTAPI set_event(PRKEVENT e,KPRIORITY i,BOOLEAN w)
 {CHECK(e==&a.Dock.Wake&&!i&&!w);e->Header.SignalState=1;return 0;}
-static KIRQL NTAPI spin(PKSPIN_LOCK p){CHECK(!*p);*p=1;return PASSIVE_LEVEL;}
+static KIRQL NTAPI spin(PKSPIN_LOCK p){CHECK(level<=DISPATCH_LEVEL && !*p);*p=1;return PASSIVE_LEVEL;}
 static VOID NTAPI init_spin(PKSPIN_LOCK p){*p=0;}
 static VOID NTAPI unspin(PKSPIN_LOCK p,KIRQL old){CHECK(*p==1&&!old);*p=0;}
 static KIRQL NTAPI irql(void){return level;}
@@ -218,7 +220,7 @@ BOOLEAN TgGpuScanoutSupportsDirectFlip(const TG_GPU_TABLE_SEGMENT *t)
 {CHECK(t==&a.Tables);return TRUE;}
 bool tg_dp_video_latched(struct tg_dp_video *p,uint64_t *address,unsigned *pitch,bool *visible)
 {CHECK(level==3);if(!p->ready||queued.Address)return false;*address=active.Address;*pitch=active.Pitch;*visible=active.Visible!=FALSE;return true;}
-bool tg_dp_video_vblank(struct tg_dp_video *p,bool enable){CHECK(level==3);if(enable)p->irq=true;
+bool tg_dp_video_vblank(struct tg_dp_video *p,bool enable){CHECK(level==3);++vblank_writes;if(enable)p->irq=true;
  if(enable?irq_enable_fail:irq_disable_fail)return false;p->irq=enable;return true;}
 bool tg_dp_video_ack_vblank(struct tg_dp_video *p){CHECK(level==3);bool v=irq&&p->irq;irq=FALSE;return v;}
 
@@ -337,6 +339,27 @@ void start(void)
     CHECK(TgGpuDockStart(&a)==STATUS_SUCCESS);thread_routine(thread_context);
     CHECK(thread_done&&notifications==2&&!owned(&a.Dock)&&!provider_refs);
     CHECK(TgGpuDockStop(&a)==STATUS_SUCCESS&&!a.Dock.Thread);
+    /* Lite has no dock. A failed external publish can also retain cleanup
+     * ownership with Selected still false. Neither case may enter video
+     * register access or take a PASSIVE/DISPATCH lock at DIRQL. */
+    setup(1);a.Resources.DockAvailable=FALSE;a.Dock.Reported=FALSE;
+    level=3;
+    unsigned writes=vblank_writes;
+    CHECK(TgGpuDockControlVblank(&a)==STATUS_SUCCESS && vblank_writes==writes);
+    a.Dock.Published=TRUE;
+    CHECK(TgGpuDockControlVblank(&a)==STATUS_SUCCESS && vblank_writes==writes);
+    a.Dock.Published=FALSE;level=0;
+    setup(2);poll_port(&a.Dock);a.Panel.NotifyMpoVBlank=TRUE;
+    CHECK(TgGpuDockSetTarget(&a,0,2,TRUE)==STATUS_SUCCESS && a.Dock.Video.irq);
+    level=3;
+    for(UINT i=0;i<TG_GPU_VBLANK_LIMIT;++i){irq=TRUE;CHECK(TgGpuDockInterrupt(&a));}
+    CHECK(a.Dock.Video.irq && !a.Engine.FaultIsr.DockStormCount);
+    irq_disable_fail=TRUE;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));
+    CHECK(a.Dock.Video.irq && a.Dock.Published && a.Engine.FaultIsr.DockStormCount==1);
+    irq_disable_fail=FALSE;irq=TRUE;CHECK(TgGpuDockInterrupt(&a));
+    CHECK(!a.Dock.Video.irq && a.Panel.DockRate.Masked && a.Engine.FaultIsr.DockStormCount==1);
+    CHECK(TgGpuDockControlVblank(&a)==STATUS_SUCCESS && !a.Dock.Video.irq);
+    level=0;clean();
     setup(2);a.Dock.Selected=TRUE;select_panel_on_gate=TRUE;
     CHECK(TgGpuDockSetVisibility(&a,FALSE)==STATUS_SUCCESS&&panel_visibility_calls==1&&!a.Panel.SourceVisible);clean();
     setup(2);poll_port(&a.Dock);a.Panel.NotifyMpoVBlank=TRUE;

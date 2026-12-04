@@ -18,8 +18,30 @@ typedef struct _TG_GPU_PANEL_FLIP {
     D3DDDIFORMAT Format;
 } TG_GPU_PANEL_FLIP;
 
+/* Both display heads run at 60 Hz (about six VBlanks per 100 ms).
+ * The 33rd receipt in one window closes only that head's route. All access
+ * is serialized by display interrupt synchronization. */
+#define TG_GPU_VBLANK_WINDOW_100NS 1000000ull
+#define TG_GPU_VBLANK_LIMIT 32u
+typedef struct _TG_GPU_VBLANK_RATE {
+    ULONGLONG WindowStart;
+    ULONG Count;
+    BOOLEAN Masked;
+} TG_GPU_VBLANK_RATE;
+
+static inline BOOLEAN TgGpuVblankStorm(TG_GPU_VBLANK_RATE *rate)
+{
+    const ULONGLONG now = KeQueryInterruptTime();
+    if (!rate->Count || now - rate->WindowStart >= TG_GPU_VBLANK_WINDOW_100NS) {
+        rate->WindowStart = now;
+        rate->Count = 0;
+    }
+    return ++rate->Count > TG_GPU_VBLANK_LIMIT;
+}
+
 typedef struct _TG_GPU_PANEL {
     struct tg_t214_dc Dc;
+    TG_GPU_VBLANK_RATE PanelRate, DockRate;
     DXGK_DISPLAY_INFORMATION Boot;
     TG_GPU_PANEL_FLIP Pending, Displayed;
     UINT64 NextSubmission, CompletedSubmission;

@@ -23,6 +23,9 @@ static ULONG_PTR image_cookie=0x00002b992ddfa232ULL;
 const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used={
     .Size=sizeof(IMAGE_LOAD_CONFIG_DIRECTORY64),.SecurityCookie=(ULONGLONG)&image_cookie
 };
+extern BOOLEAN TgTestDropNextFirClear;
+void TgTestFaultLic(PULONG registers, BOOLEAN ignore_set, BOOLEAN ignore_clear);
+
 __declspec(dllimport) void __stdcall ExitProcess(ULONG);
 __declspec(dllimport) HANDLE __stdcall GetStdHandle(ULONG);
 __declspec(dllimport) BOOL __stdcall WriteFile(HANDLE,const void *,ULONG,ULONG *,void *);
@@ -2898,6 +2901,7 @@ static __declspec(noinline) VOID TestAdapterTerminalShutdown(const DXGKRNL_INTER
         shutdown_gpu_regs[0x100/4]=0u;shutdown_gpu_regs[0x2140/4]=0x40000001u;
         shutdown_gpu_regs[0x4010c/4]=0x01000010u;shutdown_gpu_regs[0x640/4]=0x40u;
         shutdown_gpu_regs[0x140/4]=0u;
+        TgTestFaultLic(shutdown_lic_regs,FALSE,FALSE);
         shutdown_lic_regs[12/4]=0x00001234u|T214_GPU_LIC_STALL;
         shutdown_lic_regs[24/4]=T214_GPU_LIC_STALL|0x8u;
         CHECK(TgGpuArmFaultIsr(&a.Engine.FaultIsr,&a.Engine.Dxgk,
@@ -4250,6 +4254,17 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     CHECK(TgGpuInitializeWorkQueue(&q,&e)==STATUS_SUCCESS);
     e.AdapterLuid=(LUID){0x55aa,1};
 
+    TgTestFaultLic(lic_regs,FALSE,FALSE);
+    /* An invalid snapshot must still gate inherited delivery on both sides.
+     * Never RMW an unreadable class or sample GPU fault status while unarmed. */
+    gpu_regs[0x140/4]=1;
+    lic_regs[12/4]=0x00001234u|T214_GPU_LIC_STALL;
+    lic_regs[0]=T214_GPU_LIC_STALL;
+    lic_regs[24/4]=MAXULONG;
+    CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_DEVICE_DATA_ERROR);
+    CHECK(!e.FaultIsr.Armed && !gpu_regs[0x140/4] && !lic_regs[0] &&
+          lic_regs[12/4]==0x1234u && lic_regs[24/4]==MAXULONG);
+
     /* B09: arm_sync rejects 0xffffffff on LIC_CLASS without modifying it. */
     lic_regs[12/4]=0x00001234u;
     lic_regs[24/4]=MAXULONG;
@@ -4258,13 +4273,31 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_DEVICE_DATA_ERROR);
     CHECK(lic_regs[24/4]==MAXULONG && e.FaultIsr.Armed==0);
 
+    lic_regs[0]=T214_GPU_LIC_STALL;
+    lic_regs[12/4]=T214_GPU_LIC_STALL|2;
+    lic_regs[24/4]=T214_GPU_LIC_STALL|8;
+    gpu_regs[0x140/4]=1;
+    TgTestDropNextFirClear=TRUE; /* Post-enable verification sees pending. */
+    CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_DEVICE_DATA_ERROR);
+    CHECK(!e.FaultIsr.Armed && !e.FaultIsr.PendingRestore &&
+          !gpu_regs[0x140/4] && !lic_regs[0] && lic_regs[12/4]==2 &&
+          lic_regs[24/4]==(T214_GPU_LIC_STALL|8));
+    gpu_regs[0x140/4]=MAXULONG; /* Retain the unverified GPU gate until retry. */
+    lic_regs[12/4]|=T214_GPU_LIC_STALL;
+    CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_DEVICE_DATA_ERROR);
+    CHECK(!e.FaultIsr.Armed && e.FaultIsr.PendingRestore && e.FaultIsr.GpuRegs==gpu_regs &&
+          !e.FaultIsr.LicRegs && lic_regs[12/4]==2 && gpu_regs[0x140/4]==MAXULONG);
+    CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&e.Dxgk,TRUE)==STATUS_SUCCESS);
+    CHECK(!e.FaultIsr.PendingRestore && !e.FaultIsr.GpuRegs && !gpu_regs[0x140/4]);
+
     /* B09: arm_sync rolls back GPU masks when LIC_IER readback lacks SPI 157. */
-    lic_regs[12/4]=0x00001234u; /* missing T214_GPU_LIC_STALL */
+    TgTestFaultLic(lic_regs,TRUE,FALSE);
+    lic_regs[12/4]=0x00001234u; /* ignored IER_SET */
     lic_regs[24/4]=T214_GPU_LIC_STALL|0x8u;
     gpu_regs[0x2140/4]=0x40000000u|0x1u;
     gpu_regs[0x4010c/4]=0x01000010u;
     gpu_regs[0x640/4]=0x00000040u;
-    gpu_regs[0x140/4]=0u;
+    gpu_regs[0x140/4]=1u; /* inherited master must not be restored */
     CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_DEVICE_DATA_ERROR);
     CHECK(e.FaultIsr.Armed==0 && gpu_regs[0x140/4]==0u &&
           gpu_regs[0x2140/4]==(0x40000000u|0x1u) &&
@@ -4283,14 +4316,16 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     CHECK(e.FaultIsr.Armed==0 && !e.FaultIsr.GpuSaved && !e.FaultIsr.PendingRestore &&
           gpu_regs[0x640/4]==MAXULONG);
 
+    TgTestFaultLic(lic_regs,FALSE,FALSE);
     lic_regs[12/4]=MAXULONG;
     lic_regs[24/4]=T214_GPU_LIC_STALL|0x8u;
     gpu_regs[0x640/4]=MAXULONG;
     CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_SUCCESS);
     CHECK(e.FaultIsr.Armed==1 && gpu_regs[0x640/4]==TG_GPU_MC_STALL_MASK &&
-          e.FaultIsr.SavedPmcMask==MAXULONG && e.FaultIsr.SavedLicEnable==MAXULONG);
+          e.FaultIsr.SavedPmcMask==MAXULONG && lic_regs[12/4]==MAXULONG);
     CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&e.Dxgk,TRUE)==STATUS_SUCCESS);
     CHECK(!e.FaultIsr.LicSaved && !e.FaultIsr.GpuSaved && !e.FaultIsr.PendingRestore);
+    CHECK(lic_regs[12/4]==(MAXULONG & ~T214_GPU_LIC_STALL) && !gpu_regs[0x140/4]);
     /* Reset Epoch back to 0 so the existing Epoch==1 sequence below runs identically. */
     e.FaultIsr.Epoch=0;
     gpu_regs[0x640/4]=MAXULONG;
@@ -4348,6 +4383,26 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     CHECK(gpu_regs[0x140/4]==0u && (lic_regs[20/4]&T214_GPU_LIC_STALL));
     CHECK(gpu_regs[0x204/4]==1u && gpu_regs[0x2630/4]==0u && gpu_regs[0x259c/4]==((1u<<2)|(1u<<5)));
     CHECK(TgGpuIsFaultLatched(&e.FaultIsr));
+    /* A second entry while disarmed must not read PRI, overwrite the slot
+     * or queue a second DPC. Preserve every neighboring FIR/IER bit. */
+    {
+        const LONG probed=e.FaultIsr.IsrProbeEnterCount;
+        lic_regs[0]=2u;
+        CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && !e.FaultIsr.DisarmedMaskCount);
+        lic_regs[0]|=T214_GPU_LIC_STALL;
+        lic_regs[12/4]|=T214_GPU_LIC_STALL;
+        CHECK(TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.DisarmedMaskCount==1);
+        CHECK(lic_regs[0]==2u && lic_regs[12/4]==0x1234u &&
+              lic_regs[8/4]==T214_GPU_LIC_STALL && lic_regs[20/4]==T214_GPU_LIC_STALL);
+        CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk));
+        lic_regs[12/4]|=T214_GPU_LIC_STALL; /* enabled alone is not ownership of this IRQ */
+        CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.DisarmedMaskCount==2);
+        lic_regs[0]=MAXULONG;
+        CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.DisarmedMaskCount==2);
+        lic_regs[0]=0;
+        CHECK(lic_regs[12/4]==0x1234u && e.FaultIsr.IsrProbeEnterCount==probed &&
+              e.FaultIsr.IsrEnterCount==1 && e.FaultIsr.DpcPending==1 && e.FaultIsr.FaultEpoch==1);
+    }
 
     /* B04: NotifyFence at DIRQL refuses to advance LastCompletedFence while faulted. */
     {
@@ -4498,10 +4553,12 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&bad_dxgk,TRUE)==STATUS_INVALID_DEVICE_STATE);
     CHECK(e.FaultIsr.GpuRegs==gpu_regs && e.FaultIsr.LicRegs==lic_regs);
 
-    /* B09: LIC_IER fails to restore saved T214_GPU_LIC_STALL -> disarm fails & keeps LicSaved! */
-    lic_regs[12/4]=0x00001234u; /* missing T214_GPU_LIC_STALL in IER readback */
+    /* A dropped mask write must fail disarm and retain ownership for retry. */
+    TgTestFaultLic(lic_regs,FALSE,TRUE);
+    lic_regs[12/4]=0x00001234u|T214_GPU_LIC_STALL;
     CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&e.Dxgk,TRUE)==STATUS_UNSUCCESSFUL);
     CHECK(e.FaultIsr.LicSaved && e.FaultIsr.LicRegs==lic_regs);
+    TgTestFaultLic(lic_regs,FALSE,FALSE);
     lic_regs[12/4]=0x00001234u|T214_GPU_LIC_STALL;
 
     /* B07/AB06 (T5): Disarm advances epoch & clears ActiveEpoch so retiring
@@ -4573,19 +4630,17 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     e.FaultIsr.SavedFifoEnable=0x40000001u;
     e.FaultIsr.SavedPbdmaEnable=0x01000010u;
     e.FaultIsr.SavedPmcMask=0x00000040u;
-    e.FaultIsr.SavedPmcEnable=0u;
+    gpu_regs[0x140/4]=1u;
     e.FaultIsr.GpuSaved=TRUE;
     e.FaultIsr.GpuRegs=gpu_regs;
-    e.FaultIsr.PendingRestore=0x04u|0x20u; /* TG_RESTORE_FIFO_EN | TG_RESTORE_PMC_EN */
+    e.FaultIsr.PendingRestore=0x04u|0x40u; /* TG_RESTORE_FIFO_EN | TG_RESTORE_PMC_DISABLE */
     gpu_regs[0x2140/4]=0x12345678u;
     CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&e.Dxgk,TRUE)==STATUS_SUCCESS);
-    CHECK(gpu_regs[0x2140/4]==0x40000001u && !e.FaultIsr.GpuSaved &&
+    CHECK(!gpu_regs[0x140/4] && gpu_regs[0x2140/4]==0x40000001u && !e.FaultIsr.GpuSaved &&
           !e.FaultIsr.PendingRestore && !e.FaultIsr.GpuRegs);
 
-    /* B09 v6 counterexample: PendingRestore==0x01 (LIC_CLASS only, after an
-     * earlier attempt restored IER=0x20000004 while CLASS failed): retry writes
-     * IER_CLR first, so it MUST re-enroll LIC_IER and write IER_SET bit 29! */
-    e.FaultIsr.SavedLicEnable=0x20000004u;
+    /* Retrying CLASS must leave the stall route masked and preserve all
+     * neighboring IER bits even if firmware originally enabled bit 29. */
     e.FaultIsr.SavedLicClass=0x20000008u;
     e.FaultIsr.LicSaved=TRUE;
     e.FaultIsr.LicRegs=lic_regs;
@@ -4595,7 +4650,7 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     lic_regs[20/4]=0u;
     lic_regs[24/4]=0x00000008u;
     CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&e.Dxgk,FALSE)==STATUS_SUCCESS);
-    CHECK((lic_regs[16/4]&T214_GPU_LIC_STALL)==T214_GPU_LIC_STALL &&
+    CHECK(!lic_regs[16/4] && lic_regs[12/4]==4u &&
           lic_regs[24/4]==0x20000008u && !e.FaultIsr.LicSaved &&
           !e.FaultIsr.PendingRestore && !e.FaultIsr.LicRegs);
 
@@ -4682,7 +4737,8 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
         CHECK(TgGpuServiceFaultIsr(&pa.Engine.FaultIsr,&pa.Engine.Dxgk));
         in_sync=FALSE;level=old;
         CHECK(pa.Engine.FaultIsr.Faulted==1 && pa.Engine.FaultIsr.DpcPending==1);
-        lic_regs[12/4]=0x00001234u; /* missing T214_GPU_LIC_STALL on restore readback */
+        TgTestFaultLic(lic_regs,FALSE,TRUE);
+        lic_regs[12/4]=0x00001234u|T214_GPU_LIC_STALL; /* stuck IER on disarm */
         const UINT rec_int_before=recovery_interrupts;
         CHECK(TgGpuSetAdapterPowerState(&pa,DISPLAY_ADAPTER_HW_ID,PowerDeviceD3,PowerActionNone)==STATUS_UNSUCCESSFUL);
         CHECK(pa.Queue.DispatchGate.Header.SignalState==0 &&
@@ -4697,7 +4753,7 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
         CHECK(pa.Engine.RecoveryPending && pa.Engine.RecoveryNotified &&
               recovery_interrupts==rec_int_before+1);
 
-        lic_regs[12/4]=0x00001234u|T214_GPU_LIC_STALL;
+        TgTestFaultLic(lic_regs,FALSE,FALSE);
         CHECK(TgGpuDisarmFaultIsr(&pa.Engine.FaultIsr,&pa.Engine.Dxgk,FALSE)==STATUS_SUCCESS);
         pa.Engine.HardwareOwner=NULL;pa.Hardware.Engine=NULL;
         CHECK(TgGpuStopWorkQueue(&pa.Queue)==STATUS_SUCCESS);

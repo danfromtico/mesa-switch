@@ -58,6 +58,21 @@ int main(void)
         m.active[T214_DC_WIN_A_H_OFFSET]=0;
         assert(m.assembly[T214_DC_STATE_ACCESS]==0);
     }
+    /* A stuck ACT_REQ consumes one sample, with no polling or writes. The
+     * recovery entry may replace the armed request without waiting for it. */
+    const struct tg_t214_dc_scanout previous = active;
+    m.assembly[T214_DC_STATE_CONTROL] = T214_DC_WIN_A_ACT_REQ;
+    const unsigned before_reads=m.reads, before_writes=m.writes;
+    assert(tg_t214_dc_queue_surface(&dc,&previous,false)==TG_T214_DC_BUSY);
+    assert(m.reads==before_reads+1 && m.writes==before_writes);
+    assert(!tg_t214_dc_latched_surface(&dc,&active));
+    assert(m.reads==before_reads+2 && m.writes==before_writes);
+    assert(tg_t214_dc_restore_surface(&dc,&previous)==TG_T214_DC_OK);
+    assert(m.assembly[T214_DC_STATE_CONTROL] & T214_DC_WIN_A_ACT_REQ);
+    assert(!tg_t214_dc_latched_surface(&dc,&active));
+    latch(&m,true);
+    assert(tg_t214_dc_latched_surface(&dc,&active) && active.address==previous.address);
+
     unsigned writes=m.writes;
     struct tg_t214_dc_scanout bad={.address=0xfff00000,.visible=true};
     assert(tg_t214_dc_queue_surface(&dc,&bad,false)==TG_T214_DC_INVALID && m.writes==writes);

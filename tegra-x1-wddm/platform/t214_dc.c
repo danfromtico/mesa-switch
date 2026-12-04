@@ -137,14 +137,43 @@ void tg_t214_dc_set_vblank(struct tg_t214_dc *dc, bool enabled)
     dc->vblank = enabled;
 }
 
+uint32_t tg_t214_dc_ack_interrupt(struct tg_t214_dc *dc)
+{
+    if (!dc->owned)
+        return 0;
+    const struct tg_t214_dc_io *io = &dc->io;
+    uint32_t pending = read_reg(io, T214_DC_INT_STATUS);
+    if (!pending || pending == UINT32_MAX)
+        return 0;
+    const uint32_t expected = dc->vblank ? T214_DC_VBLANK_INT : 0;
+    if (pending & ~expected) {
+        /* Acquire requires no effective IRQ routes. An unexpected source can
+         * drive the owned DC line only when both MASK and ENABLE are set.
+         * Preserve masked status (notably Aula's polled FRAME_END), producer
+         * enables, and unrelated routes. */
+        const uint32_t mask = read_reg(io, T214_DC_INT_MASK);
+        const uint32_t enable = read_reg(io, T214_DC_INT_ENABLE);
+        if (mask == UINT32_MAX || enable == UINT32_MAX) {
+            /* No RMW from an untrusted bitmap. Still service the known
+             * VBlank route if its valid status sample identified it. */
+            pending &= expected;
+        } else {
+            pending &= mask & enable;
+            const uint32_t unexpected = pending & ~expected;
+            if (unexpected)
+                write_reg(io, T214_DC_INT_MASK, mask & ~unexpected);
+        }
+    }
+    if (pending) {
+        write_reg(io, T214_DC_INT_STATUS, pending);
+        (void)read_reg(io, T214_DC_INT_STATUS);
+    }
+    return pending;
+}
+
 bool tg_t214_dc_ack_vblank(struct tg_t214_dc *dc)
 {
-    const struct tg_t214_dc_io *io = &dc->io;
-    if (!dc->owned || !dc->vblank || !(read_reg(io, T214_DC_INT_STATUS) & T214_DC_VBLANK_INT))
-        return false;
-    write_reg(io, T214_DC_INT_STATUS, T214_DC_VBLANK_INT);
-    (void)read_reg(io, T214_DC_INT_STATUS);
-    return true;
+    return (tg_t214_dc_ack_interrupt(dc) & T214_DC_VBLANK_INT) && dc->vblank;
 }
 
 uint64_t tg_t214_dc_active_address(struct tg_t214_dc *dc)

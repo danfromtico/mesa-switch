@@ -387,6 +387,9 @@ if args.windows_tests:
     subprocess.run([args.clang_cl, *flags, "/DRELOCATABLE_USER_SHARED_DATA",
                     "/clang:-funwind-tables", f"/Fo{platform_io_model}", "--",
                     str(root / "windows/platform_io.c")], check=True)
+    fault_lic_model = args.out / "fault_isr_lic_model.obj"
+    subprocess.run([args.clang_cl, *flags, f"/Fo{fault_lic_model}", "--",
+                    str(root / "tests/fault_isr_lic_model.c")], check=True)
     context_test = args.out / "test_context_windows.obj"
     context_model = args.out / "context_model.obj"
     inactive_video = args.out / "nvdec_inactive_fixture.obj"
@@ -408,7 +411,7 @@ if args.windows_tests:
     subprocess.run([args.link, "/nologo", "/machine:arm64", "/subsystem:console,10.0",
                     "/entry:start", "/include:_load_config_used", "/nodefaultlib", "/release", "/opt:ref", "/timestamp:0",
                     f"/out:{args.out / 'test-context.exe'}", str(context_test),
-                    str(context_model),
+                    str(context_model), str(fault_lic_model),
                     str(inactive_video), str(inactive_brightness), str(inactive_dock), str(platform_io_model), str(library), str(sdk_lib)], check=True)
     timings_test = args.out / "test_panel_timings_windows.obj"
     subprocess.run([args.clang_cl, *flags, "/clang:-funwind-tables", f"/Fo{timings_test}", "--",
