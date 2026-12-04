@@ -659,6 +659,7 @@ static void test_consumer_liveness(void)
     g_pmic_regs[6]&=(UCHAR)~1u;
 }
 
+static volatile LONG event_configured=1;
 struct event_submit {
     TG_GPU_PLATFORM *p;
     PRKEVENT signal;
@@ -680,15 +681,19 @@ static void test_event_dispatch_race(TG_GPU_RESOURCES *resources)
     pthread_t thread;
     KeInitializeEvent(&signal,NotificationEvent,FALSE);
     assert(TgGpuOpenPlatform(&p,resources)==STATUS_SUCCESS);
-    assert(TgGpuPlatformEventBind(&p,&signal,&a.epoch,&a.generation,NULL));
+    assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,NULL));
     g_pause_event_dispatch=true;g_inside_dispatch=false;g_release_dispatch=false;g_cancel_inline=true;
     unsigned cancels=g_event_cancels;
     assert(!pthread_create(&thread,NULL,submit_event_thread,&a));
     pthread_mutex_lock(&g_sync_mtx);
     while (!g_inside_dispatch) pthread_cond_wait(&g_sync_cv,&g_sync_mtx);
     pthread_mutex_unlock(&g_sync_mtx);
+    InterlockedExchange(&event_configured,0);
     TgGpuPlatformEventCancel(&p);
-    assert(!p.EventWait && !p.EventSignal && g_event_cancels==cancels);
+    BOOLEAN ready=TRUE;
+    assert(!TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,&ready));
+    assert(!ready && p.EvtStopping && !p.EventWait && !p.EventSignal && g_event_cancels==cancels);
+    InterlockedExchange(&event_configured,1);
     assert(TgGpuClosePlatform(&p)==STATUS_SUCCESS);
     memset(&p,0xcc,sizeof(p));
     pthread_mutex_lock(&g_sync_mtx);
@@ -702,13 +707,13 @@ static void test_event_dispatch_race(TG_GPU_RESOURCES *resources)
 
     memset(&p,0,sizeof(p));
     assert(TgGpuOpenPlatform(&p,resources)==STATUS_SUCCESS);
-    assert(TgGpuPlatformEventBind(&p,&signal,&a.epoch,&a.generation,NULL));
+    assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,NULL));
     g_fail_event_completion=true;
     submit_event_thread(&a);
     struct tg_gpu_platform_event out={0};
     assert(signal.signaled && !g_event_irp);
     assert(TgGpuPlatformEventTake(&p,&signal,&out)==STATUS_INSUFFICIENT_RESOURCES);
-    assert(TgGpuPlatformEventBind(&p,&signal,&a.epoch,&a.generation,NULL) && !p.EventRejected);
+    assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,NULL) && !p.EventRejected);
     TgGpuPlatformEventCancel(&p);
     assert(TgGpuClosePlatform(&p)==STATUS_SUCCESS);
 }
@@ -722,7 +727,7 @@ static void test_event_retirement(TG_GPU_RESOURCES *resources)
         struct tg_gpu_platform_event event={.abi=TG_GPU_EVENT_ABI,.size=sizeof(event)};
         KeInitializeEvent(&signal,NotificationEvent,FALSE);
         assert(TgGpuOpenPlatform(&p,resources)==STATUS_SUCCESS);
-        assert(TgGpuPlatformEventBind(&p,&signal,&epoch,&generation,NULL));
+        assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&epoch,&generation,NULL));
         assert(TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_SUCCESS);
         PIRP first=g_event_irp;
         assert(first && TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_SUCCESS);
@@ -747,7 +752,7 @@ static void test_event_retirement(TG_GPU_RESOURCES *resources)
             n.Event=path==2?GUID_TARGET_DEVICE_REMOVE_CANCELLED:GUID_TARGET_DEVICE_REMOVE_COMPLETE;
             assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS && !p.QueryRemove);
             ULONG next, next_gen;
-            assert(TgGpuPlatformEventBind(&p,&signal,&next,&next_gen,NULL));
+            assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&next,&next_gen,NULL));
             assert(next!=epoch && next_gen==generation+(path==3));
             assert(TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_RETRY);
         }
@@ -788,7 +793,7 @@ static void test_publish_and_allocate(TG_GPU_RESOURCES *res)
         assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS);
         n.Event=GUID_TARGET_DEVICE_REMOVE_CANCELLED;
         assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS);
-        assert(TgGpuPlatformEventBind(&p,&signal,&epoch,&generation,&ready) && !ready);
+        assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&epoch,&generation,&ready) && !ready);
         KeClearEvent(&signal);
         g_pause_open=true;g_open_entered=g_open_release=false;
         struct open_race a={.p=&p,.bounded=i!=0};
@@ -808,7 +813,7 @@ static void test_publish_and_allocate(TG_GPU_RESOURCES *res)
         assert(!pthread_join(thread,NULL));
         g_pause_open=false;g_watch_signal=NULL;
         assert(a.result==STATUS_SUCCESS && signal.signaled && !p.Opening);
-        assert(TgGpuPlatformEventBind(&p,&signal,&epoch,&generation,&ready) && ready);
+        assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&epoch,&generation,&ready) && ready);
     }
 
     LONG pool=atomic_load(&g_live_pool), irps=atomic_load(&g_live_irps);

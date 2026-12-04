@@ -702,14 +702,22 @@ VOID TgGpuPlatformEventCancel(TG_GPU_PLATFORM *p)
     cancel_detached_wait(w,TRUE);
 }
 
-BOOLEAN TgGpuPlatformEventBind(TG_GPU_PLATFORM *p,PRKEVENT signal,ULONG *epoch,ULONG *generation,BOOLEAN *ready)
+BOOLEAN TgGpuPlatformEventBind(TG_GPU_PLATFORM *p,PRKEVENT signal,volatile LONG *configured,
+                               ULONG *epoch,ULONG *generation,BOOLEAN *ready)
 {
     KIRQL irql;
     KeAcquireSpinLock(&p->HandleLock,&irql);
-    set_worker_signal_locked(p,signal);
-    p->EvtStopping=p->Closing || p->QueryRemove;
     *epoch=p->BridgeEpoch;
     *generation=p->ProviderGeneration;
+    /* Cancel unlinks the old subscription under this lock. A worker that
+     * sampled Configured before reset must never rebind after that unlink. */
+    if (!InterlockedCompareExchange(configured,0,0)) {
+        if (ready) *ready=FALSE;
+        KeReleaseSpinLock(&p->HandleLock,irql);
+        return FALSE;
+    }
+    set_worker_signal_locked(p,signal);
+    p->EvtStopping=p->Closing || p->QueryRemove;
     if (ready) *ready=p->Bridge && p->FileObject && !p->EvtStopping;
     BOOLEAN available=!p->EventRejected && !p->HandshakeExpired;
     KeReleaseSpinLock(&p->HandleLock,irql);

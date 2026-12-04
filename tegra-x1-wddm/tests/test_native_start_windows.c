@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* Exercise the kernel entry's permit consumption with controlled file/key
  * operations. No registry, file, hardware or live driver is changed. */
-#define TG_GPU_NATIVE_TEST_VERSION 146
 #include "../windows/native_start_test.c"
 #include <ntimage.h>
 static ULONG_PTR image_cookie=0x00002b992ddfa232ULL;
@@ -40,7 +39,7 @@ static NTSTATUS NTAPI create_file(PHANDLE handle,ACCESS_MASK access,POBJECT_ATTR
     CHECK(access==(FILE_READ_DATA|FILE_WRITE_DATA|FILE_READ_ATTRIBUTES|SYNCHRONIZE));
     CHECK(attributes==FILE_ATTRIBUTE_NORMAL && share==FILE_SHARE_READ && disposition==FILE_OPEN);
     CHECK(options==(FILE_SYNCHRONOUS_IO_NONALERT|FILE_NON_DIRECTORY_FILE|FILE_WRITE_THROUGH));
-    CHECK(named(a->ObjectName,L"\\SystemRoot\\System32\\drivers\\TgGpuBootTest146.bin"));
+    CHECK(named(a->ObjectName,L"\\SystemRoot\\System32\\drivers\\TgGpuBootTest" TG_WIDE(TG_STRING(TG_GPU_NATIVE_TEST_VERSION)) L".bin"));
     ++model.opens;if(model.failure==2)return STATUS_OBJECT_NAME_NOT_FOUND;
     *handle=(HANDLE)2;++model.handles;return STATUS_SUCCESS;
 }

@@ -23,7 +23,7 @@ static struct {
     LONGLONG expected_timeout[4];
     BOOLEAN have_timer,armed;
     UINT busy_arms,timer_allocs,timer_arms,timer_cancels,timer_deletes;
-    UINT services,wait_count,joins,closes,recovery_requests,dvfs_steps,dvfs_wakes,dvfs_begins,dvfs_completes;
+    UINT services,wait_count,joins,event_cancels,closes,recovery_requests,dvfs_steps,dvfs_wakes,dvfs_begins,dvfs_completes;
 } model;
 /* No real thread/dispatcher/GPU is used by this native scheduling fixture. */
 static NTSTATUS Create(PHANDLE out,ULONG access,POBJECT_ATTRIBUTES attr,HANDLE process,
@@ -89,7 +89,7 @@ static NTSTATUS NTAPI Wait(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REAS
 }
 static NTSTATUS NTAPI Join(HANDLE h,BOOLEAN alertable,PLARGE_INTEGER timeout)
 {CHECK(h==(HANDLE)123 && !alertable && (timeout && timeout->QuadPart==-10000000LL) &&
-    worker.Stop.Header.SignalState);++model.joins;return model.join;}
+    worker.Stop.Header.SignalState && model.event_cancels==model.joins+1);++model.joins;return model.join;}
 static NTSTATUS NTAPI Close(HANDLE h)
 {CHECK(h==(HANDLE)123 && model.terminated && model.joins);++model.closes;return model.close;}
 NTSTATUS (* const __imp_PsCreateSystemThread)(PHANDLE,ULONG,POBJECT_ATTRIBUTES,HANDLE,PCLIENT_ID,PKSTART_ROUTINE,PVOID)=Create;
@@ -127,7 +127,10 @@ VOID TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *d,PRKEVENT signal,BOOLEAN busy)
     if (busy) ++model.busy_arms;
 }
 VOID TgGpuPlatformEventCancel(struct _TG_GPU_PLATFORM *p)
-{CHECK(p==hardware.Dvfs.Platform && model.joins && !worker.Queue->Lock);}
+{
+    CHECK(p==hardware.Dvfs.Platform && !hardware.Dvfs.Configured && !worker.Queue->Lock);
+    ++model.event_cancels;
+}
 PLARGE_INTEGER TgGpuDvfsWaitTimeout(const TG_GPU_DVFS *d,LARGE_INTEGER *storage)
 {
     CHECK(d==&hardware.Dvfs && storage && d->Configured);

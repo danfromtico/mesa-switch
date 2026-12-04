@@ -49,7 +49,7 @@ NTSTATUS TgGpuPlatformTryEventRequest(TG_GPU_PLATFORM *,struct tg_gpu_pmic_reque
 NTSTATUS TgGpuReferencePlatformBridge(TG_GPU_PLATFORM *,PFILE_OBJECT *,PDEVICE_OBJECT *);
 /* Single PASSIVE worker. Bind snapshots the PnP identity before Arm. Take
  * clears the notification before inspecting the completion under the locks. */
-BOOLEAN TgGpuPlatformEventBind(TG_GPU_PLATFORM *,PRKEVENT,ULONG *BridgeEpoch,ULONG *Generation,BOOLEAN *Ready);
+BOOLEAN TgGpuPlatformEventBind(TG_GPU_PLATFORM *,PRKEVENT,volatile LONG *Configured,ULONG *BridgeEpoch,ULONG *Generation,BOOLEAN *Ready);
 NTSTATUS TgGpuPlatformEventArm(TG_GPU_PLATFORM *,const struct tg_gpu_platform_event *,
     PRKEVENT,ULONG BridgeEpoch,ULONG Generation,BOOLEAN AllowReopen);
 NTSTATUS TgGpuPlatformEventTake(TG_GPU_PLATFORM *,PRKEVENT,struct tg_gpu_platform_event *);

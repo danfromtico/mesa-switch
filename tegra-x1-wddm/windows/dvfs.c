@@ -355,7 +355,7 @@ static VOID bind_event(TG_GPU_DVFS *d, PRKEVENT signal)
 {
     ULONG epoch, generation;
     BOOLEAN ready;
-    BOOLEAN capable = TgGpuPlatformEventBind(d->Platform, signal, &epoch, &generation, &ready);
+    BOOLEAN capable = TgGpuPlatformEventBind(d->Platform, signal, &d->Configured, &epoch, &generation, &ready);
     d->WorkerSignal = signal;
     if (!d->BindingKnown || epoch != d->EventBridgeEpoch || generation != d->EventGeneration) {
         d->BindingKnown = TRUE;

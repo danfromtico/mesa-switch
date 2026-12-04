@@ -537,13 +537,22 @@ static LONGLONG timeout_100ns(void)
     return TgGpuDvfsWaitTimeout(&hardware.Dvfs,&t)?t.QuadPart:0;
 }
 
+/* Each independent policy scenario models a fresh StartHardware generation.
+ * Its predecessor has retired the worker binding and the platform wait. */
+static void cold_attach(void)
+{
+    CHECK(!model.parked && !platform.EventWait && !platform.EventSignal);
+    memset(&hardware.Dvfs,0,sizeof(hardware.Dvfs));
+    TgGpuDvfsAttach(&hardware,&platform,&queue);
+}
+
 static void test_event_mode(void)
 {
     TG_GPU_DVFS *d=&hardware.Dvfs;
     model.wait_status=STATUS_SUCCESS;
     model.seq=model.epoch=1;
     model.trace_len=0;
-    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    cold_attach();
     CHECK(!model.trace_len);
     arm_event();
     CHECK(event_signal.Header.SignalState && model.trace_len==1 && !model.in_seq);
@@ -556,6 +565,11 @@ static void test_event_mode(void)
     CHECK(model.in_seq==2 && model.parked && !event_signal.Header.SignalState);
     CHECK(model.lo==INT32_MIN && model.hi==INT32_MAX && d->EventDriven);
     UINT requests=model.requests, arms=model.arms, reads=model.rail_reads, measures=model.measures;
+    PIRP parked=model.parked;
+    ULONG sequence=d->EvtSeq, generation=d->EventGeneration;
+    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    CHECK(model.parked==parked && d->WaitArmed && d->EvtSeq==sequence &&
+          d->EventGeneration==generation && model.arms==arms && model.requests==requests);
     for (UINT i=0;i<10;++i) {
         model.qpc_ticks+=1000000;
         CHECK(!TgGpuDvfsWaitTimeout(d,&(LARGE_INTEGER){0}));
@@ -664,7 +678,7 @@ static void test_reconnect_and_handshake(void)
     TG_GPU_DVFS *d=&hardware.Dvfs;
     model.wait_status=STATUS_SUCCESS;
     model.policy=TG_GPU_DVFS_POLICY_PACK(1,153600u,768000u,1);
-    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    cold_attach();
     arm_event();step_event();arm_event();
     CHECK(d->EventDriven && d->TempValid && model.parked);
     CHECK(tg_gpu_clock_set_rate(&hardware.Io,&hardware.Power,768000,800000,&hardware.Clock)==TG_GPU_CLOCK_OK);
@@ -751,7 +765,7 @@ static void test_transient_busy_and_hud(void)
     const NTSTATUS transient[]={STATUS_CANCELLED,STATUS_DELETE_PENDING,STATUS_INSUFFICIENT_RESOURCES,
         STATUS_DEVICE_NOT_READY,STATUS_IO_TIMEOUT};
     model.wait_status=STATUS_SUCCESS;
-    TgGpuDvfsAttach(&hardware,&platform,&queue);arm_event();step_event();arm_event();
+    cold_attach();arm_event();step_event();arm_event();
     for (UINT i=0;i<RTL_NUMBER_OF(transient);++i) {
         ULONG gen=d->EventGeneration;
         complete_wait(transient[i]);step_event();arm_event();
@@ -834,7 +848,7 @@ static void test_legacy_trace(BOOLEAN disabled)
     model.registry_off=disabled;
     UINT arms=model.arms;
     model.trace_len=0;
-    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    cold_attach();
     if (!disabled) {
         arm_event();step_event();
         CHECK(model.trace[0]==TG_GPU_IOCTL_PMIC_WAIT_EVENT);
@@ -923,7 +937,7 @@ void start(void)
         notify_provider(TRUE);
         model.wait_status=rejected[i];
         UINT attempts=model.arms;
-        TgGpuDvfsAttach(&hardware,&platform,&queue);
+        cold_attach();
         arm_event();step_event();arm_event();step_event();arm_event();
         CHECK(model.arms==attempts+1 && !hardware.Dvfs.EventDriven && timeout_100ns()==-5000000);
         TgGpuPlatformEventCancel(&platform);
@@ -931,7 +945,7 @@ void start(void)
     /* Exercise q35 policy/governor regressions with the rollback switch set. */
     model.registry_off=TRUE;
     /* 1. Boot default Mode 0: stays fixed at 460.8 MHz / 800 mV. */
-    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    cold_attach();
     CHECK(hardware.Dvfs.Configured==1 && hardware.Dvfs.Mode==TgGpuDvfsFixed);
     CHECK(model.reported_khz==460800u && model.reported_uv==800000u);
     model.qpc_ticks+=600000ULL;

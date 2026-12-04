@@ -95,9 +95,9 @@ NTSTATUS TgGpuStopWorkerEx(TG_GPU_WORKER *w,PLARGE_INTEGER timeout)
     InterlockedExchange(&w->Hardware->Dvfs.Configured,0);
     TgGpuPauseWorkQueue(w->Queue);
     (VOID)KeSetEvent(&w->Stop,IO_NO_INCREMENT,FALSE);
+    TgGpuPlatformEventCancel(w->Hardware->Dvfs.Platform);
     status=ZwWaitForSingleObject(w->Thread,FALSE,timeout?timeout:&bounded);
     if(status!=STATUS_SUCCESS)return NT_SUCCESS(status)?STATUS_DEVICE_BUSY:status;
-    TgGpuPlatformEventCancel(w->Hardware->Dvfs.Platform);
     status=ZwClose(w->Thread);
     if(NT_SUCCESS(status)){w->Thread=NULL;w->Queue=NULL;w->Hardware=NULL;}
     return status;
