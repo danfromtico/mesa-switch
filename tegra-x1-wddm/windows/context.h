@@ -105,6 +105,8 @@ struct _TG_GPU_CONTEXT_ENGINE {
     BOOLEAN RecoveryPending,RecoverySending,RecoveryNotified,Resetting,ShutdownFinal;
     ULONG RecoverySendToken,RecoveryActiveToken;
     /* Resident nonpaged diagnostic breadcrumbs (lock-free, safe at any IRQL). */
+    volatile LONG DiagRestartSite, DiagRestartStatus, DiagRestartCleanup;
+    volatile LONG DiagRestartPmcIntr, DiagRestartPmcSampled;
     volatile LONG DiagWorkerStage;
     volatile LONG DiagLastPagingKind;
     volatile LONG DiagCommitSeq;

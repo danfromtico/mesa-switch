@@ -25,6 +25,14 @@ static NTSTATUS UnexpectedThread(PHANDLE h,ULONG access,POBJECT_ATTRIBUTES a,HAN
     CHECK(restart_fixture.active && h && access==SYNCHRONIZE && a &&
         a->Attributes==OBJ_KERNEL_HANDLE && !p && !id && routine && context);
     if(!NT_SUCCESS(restart_fixture.thread_status))return restart_fixture.thread_status;
+    if(restart_fixture.irq_at_worker_start) {
+        TG_GPU_CONTEXT_ENGINE *e=((TG_GPU_WORKER *)context)->Queue->Engine;
+        CHECK(e->Resetting && e->FaultIsr.Armed);
+        in_sync=TRUE;
+        CHECK(TgGpuServiceFaultIsr(&e->FaultIsr,&e->Dxgk));
+        in_sync=FALSE;
+        fail_sync=restart_fixture.fail_restart_disarm;
+    }
     restart_fixture.active_worker=context;
     *h=(HANDLE)0x777;
     ++restart_fixture.threads_started;
@@ -65,12 +73,13 @@ static NTSTATUS NTAPI UnexpectedQueryValueKey(HANDLE k,PUNICODE_STRING n,KEY_VAL
 static LARGE_INTEGER NTAPI UnexpectedQpc(PLARGE_INTEGER f)
 {
     if (sampling_clock) {
-        CHECK(!f && level==PASSIVE_LEVEL);
+        CHECK(level<=DISPATCH_LEVEL);
+        if (f) f->QuadPart=1000000;
         if (fault_on_clock_qpc) {
             InterlockedExchange(fault_on_clock_qpc,1);
             fault_on_clock_qpc=NULL;
         }
-        return (LARGE_INTEGER){.QuadPart=100+10*(clock_qpcs++)};
+        return (LARGE_INTEGER){.QuadPart=clock_base+10*(clock_qpcs++)};
     }
     LARGE_INTEGER z={0};
     CHECK(restart_fixture.active);

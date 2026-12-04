@@ -103,6 +103,9 @@ static KIRQL lock_meta(KSPIN_LOCK *lock) {pthread_mutex_lock(&metadata);assert(!
 static void KeReleaseSpinLock(KSPIN_LOCK *lock,KIRQL old) {
     assert(!old&&*lock);*lock=0;pthread_mutex_unlock(&metadata);
 }
+static LONG InterlockedExchange(volatile LONG *p,LONG value) {
+    return __atomic_exchange_n(p,value,__ATOMIC_SEQ_CST);
+}
 static LONG InterlockedCompareExchange(volatile LONG *p,LONG exchange,LONG compare) {
     __atomic_compare_exchange_n(p,&compare,exchange,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);return compare;
 }

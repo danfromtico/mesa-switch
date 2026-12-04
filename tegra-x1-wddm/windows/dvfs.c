@@ -248,7 +248,12 @@ VOID TgGpuDvfsAttach(TG_GPU_HARDWARE *h, TG_GPU_PLATFORM *p, TG_GPU_WORK_QUEUE *
         locked = TRUE;
     }
     d = &h->Dvfs;
-    RtlZeroMemory(d, sizeof(*d));
+    /* StartHardware zeroed this generation before publishing Ready. A
+     * second attach must preserve live policy, votes, waits and telemetry. */
+    if (InterlockedCompareExchange(&d->Configured,0,0)) {
+        if (locked) (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
+        return;
+    }
     d->Platform = p;
     d->BootKhz = h->Clock.target_khz;
     d->BootUv = h->Clock.rail_uv;

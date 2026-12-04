@@ -10,6 +10,9 @@
 #include "submit_ddi.h"
 #define TAG 0x44674754u
 
+/* Symbol for offline kernel dumps. Add/Remove own the pointer's lifetime. */
+TG_GPU_ADAPTER *volatile g_TgGpuAdapterForDump;
+
 static BOOLEAN mapped(const TG_GPU_ADAPTER *a)
 {
     if(a->Resources.LicMapping || a->Resources.DisplayRegisters || a->Resources.SpeedoRevisionMapping ||
@@ -35,6 +38,7 @@ NTSTATUS APIENTRY TgGpuDdiAddDevice(PDEVICE_OBJECT physical,PVOID *out)
     KeInitializeMutex(&a->Brightness.Gate,0);
     a->Brightness.Stopping=TRUE;
     TgGpuRecordStartup(a,TgGpuStartupAdded,STATUS_SUCCESS);
+    InterlockedExchangePointer((PVOID volatile *)&g_TgGpuAdapterForDump,a);
     *out=a;
     return STATUS_SUCCESS;
 }
@@ -155,6 +159,7 @@ NTSTATUS APIENTRY TgGpuDdiRemoveDevice(PVOID context)
      * clamp/reset isolation proof captured prior to resource unmap (A05 / T7). */
     TgGpuHandOffUnresolvedRail(&a->Platform,a->Platform.PreservedGpuIsolated);
     (VOID)TgGpuRetryUnresolvedRailRelease();
+    InterlockedCompareExchangePointer((PVOID volatile *)&g_TgGpuAdapterForDump,NULL,a);
     TgGpuDestroyFaultWork(&a->Engine);
     ExFreePoolWithTag(a,TAG);return STATUS_SUCCESS;
 }

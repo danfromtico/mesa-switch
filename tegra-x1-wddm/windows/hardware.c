@@ -1,10 +1,5 @@
 /* SPDX-License-Identifier: MIT */
 #include "hardware.h"
-#include "../platform/t214_resources.h"
-
-#define TG_PTIMER_CLOCK_DIV (T214_GPU_REG_BASE + 0x009200u)
-#define TG_PTIMER_CLOCK_MUL (T214_GPU_REG_BASE + 0x009210u)
-
 NTSTATUS TgGpuStartHardware(TG_GPU_HARDWARE *h,TG_GPU_CONTEXT_ENGINE *e,
     const struct tg_gpu_power_io *io,UCHAR address,const struct tg_gpu_gr_payload *firmware)
 {
@@ -20,6 +15,7 @@ NTSTATUS TgGpuStartHardware(TG_GPU_HARDWARE *h,TG_GPU_CONTEXT_ENGINE *e,
         KeReleaseSpinLock(&e->Lock,irql);return STATUS_INVALID_DEVICE_STATE;
     }
     RtlZeroMemory(h,sizeof(*h));h->Engine=e;h->Io=*io;
+    h->Ptimer=(struct tg_gpu_ptimer_calibration){0};
     e->HardwareOwner=h;e->UserdBar1Ready=FALSE;
     KeReleaseSpinLock(&e->Lock,irql);
     h->Status.version=TG_GPU_CONTROL_VERSION;h->Status.target_khz=TG_GPU_RENDER_KHZ;
@@ -54,14 +50,6 @@ NTSTATUS TgGpuStartHardware(TG_GPU_HARDWARE *h,TG_GPU_CONTEXT_ENGINE *e,
     if(h->Status.execution_result!=TG_GPU_EXEC_OK)return STATUS_DEVICE_DATA_ERROR;
     status=TgGpuInitializeGraphicsTemplate(e,&work,&h->Status.graphics);
     if(!NT_SUCCESS(status))return status;
-    /* Calibrate only the qualified unity setting. A different or unreadable
-     * scale disables clock calibration for this start, not graphics. */
-    if (h->Power.owned && h->Power.ready) {
-        UINT32 div=io->read32(io->context,TG_PTIMER_CLOCK_DIV);
-        UINT32 mul=io->read32(io->context,TG_PTIMER_CLOCK_MUL);
-        /* DIV is a nonzero 16-bit value, and f = source * MUL / DIV. */
-        h->PtimerDefaultRate=div>0 && div<=0xffffu && mul==div;
-    }
     KeAcquireSpinLock(&e->Lock,&irql);
     if(e->Stopping)status=STATUS_DEVICE_NOT_READY;
     else {
@@ -85,7 +73,9 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
     if(e->QueueOwner || e->Active || e->Notification || e->Channel.referenced || e->Creating) {
         KeReleaseSpinLock(&e->Lock,irql);return STATUS_DEVICE_BUSY;
     }
+    InterlockedExchange(&h->Dvfs.Configured,0);
     h->Ready=FALSE;e->UserdBar1Ready=FALSE;
+    h->Ptimer=(struct tg_gpu_ptimer_calibration){0};
     KeReleaseSpinLock(&e->Lock,irql);
     if(!h->Isolated) {
         if(h->Power.ready) {
@@ -126,7 +116,11 @@ NTSTATUS TgGpuStopHardware(TG_GPU_HARDWARE *h)
     TG_GPU_CONTEXT_ENGINE *e;KIRQL irql;NTSTATUS status;
     PAGED_CODE();
     if(!h)return STATUS_INVALID_PARAMETER;
-    e=h->Engine;if(!e)return STATUS_SUCCESS;
+    e=h->Engine;
+    if(!e) {
+        h->Ptimer=(struct tg_gpu_ptimer_calibration){0};
+        return STATUS_SUCCESS;
+    }
     status=TgGpuIsolateHardware(h);
     if(!h->Isolated || (status!=STATUS_SUCCESS && status!=STATUS_DEVICE_DATA_ERROR))return status;
     status=TgGpuFreePrivateMemory(&e->Dxgk,&h->Work);
