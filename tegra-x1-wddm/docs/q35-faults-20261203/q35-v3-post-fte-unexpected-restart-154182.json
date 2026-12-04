@@ -1,0 +1,38 @@
+{
+  "fault_id": "Q35-V3-POST-FTE-UNEXPECTED-RESTART-154182",
+  "original_ledger_commit": "06beef169eb2bb9e33153d848668415dec229445",
+  "trigger": "After the five-case FTE task ended on candidate boot 154182, SSH disconnected while returning completed War3 evidence. The last observed System record was 154254 with GPU Code 0. The next observed boot was 154255 with Code 43 and a consumed one-time token. The public x64, ARM64EC and ARM64 clients had not started.",
+  "finding": "Undetermined. EventLog 6008/154264 and Kernel-Power 41/154273 document an uncontrolled shutdown. Kernel-Power BugcheckCode and all four parameters are zero. No crash dump was observed. Boot-time clock adjustments preclude inferring the exact shutdown time from event wall-clock timestamps.",
+  "original_evidence": [
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/post-fte-connection-loss.json",
+      "bytes": 2277,
+      "sha256": "92844496a38e911ad568cd89ccabc8eaf301c1925206a7be2d8e324c607983d4"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/reconnected-after-fte.json",
+      "bytes": 2681,
+      "sha256": "112a4ba1ba047b835def29d006c24c9f1dee52ba60bfb0d6de4a7a7e0a3bc156"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/new-boot-fault.json",
+      "bytes": 9285,
+      "sha256": "1b2af2151672f6b718400090e762ecd633d150d49d80d901901efd9c4674970f"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/task-fte.json",
+      "bytes": 114440,
+      "sha256": "b33fb70cd6e304647d2e56a31dd5229927ba39f94b6df67518c89fb324867b71"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/fte/verification.json",
+      "bytes": 21882,
+      "sha256": "8c499701592d21aaecb82b0d4ecab2659ba434bdec7f7c5bae0deb6f93354b13"
+    },
+    {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/war3/retry/complete-return.json",
+      "bytes": 560,
+      "sha256": "2eb2bf8d93e99d2189253c41902a5840de94067437d3fd36622958d1e8806321"
+    }
+  ]
+}

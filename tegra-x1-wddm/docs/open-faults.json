@@ -3904,6 +3904,35 @@
           "sha256": "00e24b6ab9a035c00fccdb0d265016f8a2cf8a1e18a11e323b6e96a435d6ad00"
         }
       ]
+    },
+    {
+      "id": "Q35-V3-POST-FTE-UNEXPECTED-RESTART-154182",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "q35",
+        "candidate-desktop",
+        "post-test-archive"
+      ],
+      "trigger": "After the five-case FTE task ended on candidate boot 154182, SSH disconnected while returning completed War3 evidence. The last observed System record was 154254 with GPU Code 0. The next observed boot was 154255 with Code 43 and a consumed one-time token. The public x64, ARM64EC and ARM64 clients had not started.",
+      "cause": "Undetermined. EventLog 6008/154264 and Kernel-Power 41/154273 document an uncontrolled shutdown. Kernel-Power BugcheckCode and all four parameters are zero. No crash dump was observed. Boot-time clock adjustments preclude inferring the exact shutdown time from event wall-clock timestamps.",
+      "daily_workaround": "Use the accepted mpo-disabled-5d45f201a2f4 configuration for daily operation. Keep the Q35 candidate on trial authorization.",
+      "close_when": "Establish the cause of this uncontrolled restart and verify the affected candidate desktop with hardware and restart-chain evidence. Retain the independent 153739 ARM64 watchdog record.",
+      "boot": 154182,
+      "next_boot": 154255,
+      "candidate_commit": "e229f7f715b2d3cbfce62cad5c1544defac9d908",
+      "system_records": {
+        "last_observed_before": 154254,
+        "boot": 154255,
+        "unexpected_shutdown": 154264,
+        "kernel_power": 154273
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261203/q35-v3-post-fte-unexpected-restart-154182.json",
+          "sha256": "c81b89aa5c4a8cc03af66a269b6feab033d435f39a966c217659801e3a58a521"
+        }
+      ]
     }
   ],
   "independent_qualifications": [
