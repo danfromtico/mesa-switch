@@ -100,6 +100,7 @@ struct Surface {
    UINT subresources() const { return texture ? texture_subresource_count(levels, cube) : 1; }
    UINT indexSize = 0; // Zero for vertex buffers, two or four bytes for index buffers.
    BufferUploadState bufferUpload;
+   IndexValidation indexValidation;
    UINT lockedOffset = 0, lockedBytes = 0;
    bool mightDrawLocked = false, allowLockedDraw = false;
    bool isBuffer() const { return format == DXGI_FORMAT_UNKNOWN; }

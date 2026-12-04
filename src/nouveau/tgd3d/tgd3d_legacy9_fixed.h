@@ -17,11 +17,18 @@ struct FixedPixelStage {
    uint32_t result = 1; // CURRENT or TEMP
    uint32_t dimension = 0; // null, or SM DCL type: 2D=2, cube=3, volume=4
    uint32_t projected = 0; // zero or the coordinate count (2..4)
+   bool operator==(const FixedPixelStage &s) const {
+      return color == s.color && alpha == s.alpha && result == s.result &&
+             dimension == s.dimension && projected == s.projected;
+   }
 };
 
 struct FixedPixelKey {
    std::array<FixedPixelStage, fixed_texture_stages> stages{};
    bool specular = false;
+   bool operator==(const FixedPixelKey &key) const {
+      return stages == key.stages && specular == key.specular;
+   }
 };
 
 // Float register bank: factor c0; stage constants c1..c8; bump matrices
@@ -226,6 +233,10 @@ struct FixedTransformedKey {
    bool pointSize = false, fog = false;
    std::array<uint32_t, fixed_texture_stages> coordinateIndex{0,1,2,3,4,5,6,7};
    std::array<uint32_t, fixed_texture_stages> projected{}; // PS 1.1..1.3 expects the divisor in W.
+   bool operator==(const FixedTransformedKey &key) const {
+      return colors == key.colors && coordinates == key.coordinates && pointSize == key.pointSize &&
+             fog == key.fog && coordinateIndex == key.coordinateIndex && projected == key.projected;
+   }
 };
 
 // POSITIONT has already undergone application/runtime transform and lighting.

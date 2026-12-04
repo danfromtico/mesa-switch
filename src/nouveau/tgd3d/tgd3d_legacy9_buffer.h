@@ -8,14 +8,30 @@ namespace tgd3d::legacy9 {
 // Clear only after successful creation/upload; a failed GPU operation must retry.
 struct BufferUploadState {
    uint32_t first = UINT32_MAX, end = 0;
+   uint64_t contentVersion = 0;
    bool ready = false;
    bool dirty() const { return first < end; }
    void written(uint32_t offset, uint32_t bytes) {
       if (!bytes) return;
+      ++contentVersion;
       if (offset < first) first = offset;
       if (offset + bytes > end) end = offset + bytes;
    }
    void clean() { first = UINT32_MAX; end = 0; }
+};
+
+struct IndexValidationKey {
+   uint64_t version, start;
+   uint32_t count, size, minimum, vertices, primitive;
+   bool operator==(const IndexValidationKey &k) const {
+      return version == k.version && start == k.start && count == k.count && size == k.size &&
+             minimum == k.minimum && vertices == k.vertices && primitive == k.primitive;
+   }
+};
+
+struct IndexValidation {
+   IndexValidationKey key{}; // No draw can have a zero count.
+   bool valid = false, stripCut = false;
 };
 
 // Preserve the existing prefix-copy path for large strides, byte-unaligned
