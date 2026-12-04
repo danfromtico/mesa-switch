@@ -1632,6 +1632,7 @@ static void recording_and_frame_boundaries()
    dev.vk.GetSemaphoreCounterValue = [](VkDevice, VkSemaphore, uint64_t *value) VKAPI_CALL {
       ++reads; *value = completedValue; return VK_SUCCESS;
    };
+   dev.barrierDedup = true;
    CHECK(!sequence_done(&dev, 1) && sequence_done(&dev, 0) && reads == 0);
    command_barrier(&dev);
    CHECK(barriers == 1);
@@ -1646,12 +1647,46 @@ static void recording_and_frame_boundaries()
    command_barrier(&dev);
    command_barrier(&dev);
    CHECK(barriers == 4);
+   image_use(&dev, img, true); // Already in GENERAL, no Vulkan work since the last barrier.
+   CHECK(!dev.workSinceBarrier && img.writeSerial > dev.barrierSerial);
+   barrier_for_read(&dev, img.writeSerial);
+   CHECK(barriers == 5 && dev.barrierSerial == img.writeSerial);
+   command_barrier(&dev);
+   CHECK(barriers == 5);
    CHECK(flush(&dev, false) == S_OK);
    completedValue = 1;
    const unsigned before = reads;
    CHECK(sequence_done(&dev, 1) && sequence_done(&dev, 1) && reads == before + 1);
    CHECK(!sequence_done(&dev, 2) && reads == before + 1);
    cmd_destroy(&dev);
+   // Each generated mip consumes the previous blit. No layout transition
+   // intervenes on this ready image, so every level must re-arm the work bit.
+   reset(); Device mips; init_device(mips, &adapter);
+   Resource texture; texture.dev = &mips; texture.kind = ResKind::Image;
+   texture.width = texture.height = 8; texture.depth = texture.arraySize = 1; texture.mips = 4;
+   texture.storage.image = handle<VkImage>(731); texture.storage.layoutReady = true;
+   View srv; srv.res = &texture; srv.info.viewType = VK_IMAGE_VIEW_TYPE_2D;
+   srv.info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 4, 0, 1};
+   static Device *recording;
+   static UINT blits;
+   recording = &mips; blits = 0;
+   mips.vk.CmdBlitImage = [](VkCommandBuffer, VkImage, VkImageLayout, VkImage, VkImageLayout,
+                             UINT count, const VkImageBlit *region, VkFilter) VKAPI_CALL {
+      CHECK(count == 1 && recording->workSinceBarrier && region->srcSubresource.mipLevel == blits);
+      CHECK(region->dstSubresource.mipLevel == blits + 1 && barriers == blits + 2);
+      ++blits;
+   };
+   D3D10DDI_DEVICEFUNCS table{}; resource_fill_table(&table);
+   table.pfnGenMips({&mips}, {&srv});
+   barrier_for_read(&mips, texture.storage.writeSerial);
+   CHECK(blits == 3 && barriers == 5);
+   cmd_destroy(&mips);
+   // The per-device fallback emits full dependencies even for an idle pair.
+   reset(); Device fallback; init_device(fallback, &adapter);
+   fallback.barrierDedup = false;
+   command_barrier(&fallback); command_barrier(&fallback);
+   CHECK(barriers == 2 && fallback.barrierSerial == fallback.writeSerial);
+   cmd_destroy(&fallback);
 #ifndef TGD3D_CPU_SYNC_CONTROL
    for (unsigned latency = 1; latency <= 4; ++latency) {
       reset(); Device frames; init_device(frames, &adapter);

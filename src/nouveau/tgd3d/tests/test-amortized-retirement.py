@@ -39,7 +39,7 @@ dev_cb_select = slice_between(
     include_end=True,
 )
 
-cmd_completed = slice_between(cmd_cpp, "void Device::setError(", "/* ------------------------------------------------------------------ */\n\nHRESULT sync_create(")
+cmd_completed = slice_between(cmd_cpp, "Device::Device()", "/* ------------------------------------------------------------------ */\n\nHRESULT sync_create(")
 cmd_defer_wait = slice_between(cmd_cpp, "static void destroy_deferred(", "bool cleanup_idle(")
 cmd_flush = cmd_cpp[cmd_cpp.index("static HRESULT flush_recorded(Device *dev, bool waitForSpace)\n{"):cmd_cpp.rindex("\n}")]
 
@@ -49,7 +49,7 @@ res_image_storage = slice_between(resource_cpp, "HRESULT image_create(Device *de
 res_view_get = slice_between(resource_cpp, "VkImageView view_get(", "static View *view_init(")
 res_view_destroy = slice_between(resource_cpp, "static void view_destroy(", "   view->~View();\n}", include_end=True)
 
-dxgi_present = slice_between(dxgi_cpp, "static HRESULT APIENTRY Present(", "static bool inside(")
+dxgi_present = slice_between(dxgi_cpp, "static HRESULT present_result(", "static bool inside(")
 dxgi_present1 = slice_between(dxgi_cpp, "static HRESULT APIENTRY Present1(", "static bool mpo_plane(")
 
 shader_layout = slice_between(shader_cache_cpp, "VkResult create_compute_shader_layout(", "static bool buffer_kind(")
@@ -154,12 +154,17 @@ template<typename T> static inline LONG InterlockedIncrement(volatile T *p) {
 template<typename T> static inline LONG InterlockedDecrement(volatile T *p) {
    return __atomic_sub_fetch(p, 1, __ATOMIC_SEQ_CST);
 }
-static const wchar_t *latencySetting = L"";
+static const wchar_t *latencySetting = L"", *dedupSetting = L"";
+static unsigned settingReads = 0;
 static inline DWORD GetEnvironmentVariableW(const wchar_t *name, wchar_t *out, DWORD capacity) {
-   if (std::wcscmp(name, L"TGD3D_FRAME_LATENCY") != 0) return 0;
-   const DWORD n = std::wcslen(latencySetting);
+   const wchar_t *value;
+   if (std::wcscmp(name, L"TGD3D_FRAME_LATENCY") == 0) value = latencySetting;
+   else if (std::wcscmp(name, L"TGD3D_BARRIER_DEDUP") == 0) value = dedupSetting;
+   else return 0;
+   ++settingReads;
+   const DWORD n = std::wcslen(value);
    if (n >= capacity) return n+1;
-   std::wcscpy(out, latencySetting); return n;
+   std::wcscpy(out, value); return n;
 }
 
 /* Minimal Vulkan/DDI ABI stand-ins for macOS host compilation. */
@@ -529,7 +534,7 @@ struct ShaderBinding { uint32_t binding; VkDescriptorType type; };
 enum { DIRTY_GRAPHICS_UAVS = 1, DIRTY_TEXTURES = 2, DIRTY_TEXEL_BUFFERS = 4, DIRTY_BLEND = 8, DIRTY_DEPTH_STENCIL = 16 };
 ''' + h_deferred_slice + "\n" + h_mutex_slice + r'''
 struct Device : DeviceSlot {
-   Device() : DeviceSlot{this} {}
+   Device();
    Device(const Device &) = delete;
    Device &operator=(const Device &) = delete;
    DeviceDdiMutex ddiMutex;
@@ -565,7 +570,8 @@ struct Device : DeviceSlot {
    VkSemaphore fence = 1, runtimeFence = 1, ingress = 0, runtimeIngress = 0;
    bool uncertainSubmit = false;
    uint64_t submitted = 0, completedCache = 0, presentSeq[4]{};
-   unsigned presentCursor = 0, presentLatency = 0;
+   unsigned presentCursor = 0, presentLatency = 2;
+   bool barrierDedup = true;
    FrameCounters frame;
    uint64_t *runtimeFenceValue = nullptr;
    bool runtimeQueueAccepted = false;
@@ -640,10 +646,6 @@ HRESULT flush(Device *dev, bool waitForSpace);
 
 static HRESULT resource_result(VkResult r) {
    return r == VK_SUCCESS ? S_OK : r == VK_ERROR_OUT_OF_HOST_MEMORY || r == VK_ERROR_OUT_OF_DEVICE_MEMORY ? E_OUTOFMEMORY : DXGI_ERROR_DEVICE_REMOVED;
-}
-static HRESULT present_result(Device *dev, HRESULT hr) {
-   if (FAILED(hr) && SUCCEEDED(dev->lost)) TG_ERROR(dev, DXGI_ERROR_DEVICE_REMOVED);
-   return hr;
 }
 static bool device_teardown(Device *dev) { return dev->allowTeardown; }
 static void seal_runtime_owners(Device *) {}
@@ -838,10 +840,49 @@ int main() {
    }
 
    for (auto test : {std::pair{L"1", 1u}, {L"4", 4u}, {L"0", 2u}, {L"5", 2u}, {L"12", 2u}, {L"", 2u}}) {
+      latencySetting = dedupSetting = test.first;
+      const unsigned before = settingReads;
       Device dev; setup_device(dev, adapter);
-      latencySetting = test.first;
-      CHECK(flush_present(&dev, nullptr) == S_OK && dev.presentLatency == test.second);
+      CHECK(settingReads == before + 2 && dev.presentLatency == test.second);
+      CHECK(dev.barrierDedup == (std::wcscmp(test.first, L"0") != 0));
+      latencySetting = L"3"; dedupSetting = L"0";
+      CHECK(flush_present(&dev, nullptr) == S_OK && flush_present(&dev, nullptr) == S_OK);
+      CHECK(settingReads == before + 2 && dev.presentLatency == test.second);
+      CHECK(dev.barrierDedup == (std::wcscmp(test.first, L"0") != 0));
    }
+   latencySetting = dedupSetting = L"";
+   // A successful empty Present polls in retire once. Both known callback loss
+   // and a removal sentinel observed by flush must still reach the caller.
+   for (unsigned mode = 0; mode < 6; ++mode) {
+      Device dev; setup_device(dev, adapter);
+      static unsigned reads, callbacks;
+      reads = callbacks = 0;
+      dev.vk.GetSemaphoreCounterValue = [](VkDevice, VkSemaphore, uint64_t *v) {
+         ++reads; *v = g_completed; return VK_SUCCESS;
+      };
+      RuntimeResource rt; Resource surf; surf.dev = &dev; surf.storage.runtime = &rt;
+      dev.hContext = (HANDLE)1; dev.hRTDevice.handle = &dev;
+      DXGI_DDI_BASE_CALLBACKS cb{[](HANDLE h, DXGIDDICB_PRESENT *) -> HRESULT {
+         ++callbacks; auto *d = static_cast<Device *>(h);
+         if (d->submitted == 2) d->lost = DXGI_ERROR_DEVICE_REMOVED;
+         if (d->submitted == 4) return DXGI_ERROR_DEVICE_RESET;
+         if (d->submitted == 5) return D3DDDIERR_DEVICEREMOVED;
+         if (d->submitted == 6) g_completed = UINT64_MAX; // First observable at the next real fence poll.
+         return S_OK;
+      }};
+      dev.dxgi = &cb; dev.submitted = mode + 1; g_completed = mode == 2 ? UINT64_MAX : dev.submitted;
+      DXGI_DDI_ARG_PRESENT present{}; present.hDevice = &dev;
+      present.hSurfaceToPresent = (DXGI_DDI_HRESOURCE)&surf; present.Flags.Blt = 1;
+      const HRESULT expected[] = {S_OK, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_REMOVED,
+                                  DXGI_ERROR_DEVICE_RESET, D3DDDIERR_DEVICEREMOVED, S_OK};
+      CHECK(Present(&present) == expected[mode] && dev.lost == expected[mode]);
+      CHECK(reads == 1 && callbacks == (mode != 2));
+      if (!mode) CHECK(dev.completedCache == dev.submitted);
+      if (mode == 5) {
+         CHECK(Present(&present) == DXGI_ERROR_DEVICE_REMOVED && reads == 2 && callbacks == 1);
+      }
+   }
+   g_completed = 0;
    // Exercise both the timing keyword and the actual DXGI submission boundary.
    {
       Device dev; setup_device(dev, adapter);

@@ -20,6 +20,16 @@ static HRESULT flush_recorded(Device *dev, bool waitForSpace);
 
 typedef NTSTATUS(APIENTRY *PFN_ShareObjects)(UINT, const D3DKMT_HANDLE *, void *, DWORD, HANDLE *);
 
+Device::Device() : DeviceSlot{this}
+{
+   wchar_t value[2];
+   if (GetEnvironmentVariableW(L"TGD3D_FRAME_LATENCY", value, ARRAYSIZE(value)) == 1 &&
+       value[0] >= L'1' && value[0] <= L'4')
+      presentLatency = value[0] - L'0';
+   barrierDedup = !(GetEnvironmentVariableW(L"TGD3D_BARRIER_DEDUP", value, ARRAYSIZE(value)) == 1 &&
+                    value[0] == L'0');
+}
+
 void Device::setError(HRESULT hr, const char *file, int line)
 {
    trace_error(hr, file, (unsigned)line);
@@ -324,7 +334,9 @@ VkCommandBuffer cmd_begin(Device *dev, ImageStorage *write)
 void command_barrier(Device *dev)
 {
    end_rendering(dev);
-   if (dev->cmd && !dev->workSinceBarrier) return;
+   // A failed attachment setup can announce a write without recording a draw.
+   if (dev->cmd && dev->barrierDedup && !dev->workSinceBarrier && dev->writeSerial == dev->barrierSerial)
+      return;
    VkCommandBuffer cmd = ensure_cmd(dev);
    if (!cmd)
       return;
@@ -1010,11 +1022,6 @@ HRESULT flush_present(Device *dev, uint64_t *submitEnd)
    if (submitEnd) *submitEnd = qpc_now();
    if (FAILED(hr)) return hr;
 
-   if (!dev->presentLatency) {
-      wchar_t value[2]{};
-      const DWORD n = GetEnvironmentVariableW(L"TGD3D_FRAME_LATENCY", value, ARRAYSIZE(value));
-      dev->presentLatency = n == 1 && value[0] >= L'1' && value[0] <= L'4' ? value[0] - L'0' : 2;
-   }
    const unsigned slot = dev->presentCursor;
    const uint64_t target = dev->presentSeq[(slot + 4 - dev->presentLatency) % 4];
    dev->presentSeq[slot] = dev->submitted;

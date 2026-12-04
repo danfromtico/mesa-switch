@@ -1647,17 +1647,15 @@ static bool copy_region(Device *dev, Resource *dst, UINT dst_sub, UINT dx, UINT 
          /* Vulkan forbids overlapping source/destination bytes in one copy.
           * Capture the source before writing any part of the destination. */
          VkBufferCopy first = {from, scratch.offset, region.size};
-         dev->vk.CmdCopyBuffer(dev->cmd, src->slice.buffer(), scratch.buffer(), 1, &first);
+         dev->vk.CmdCopyBuffer(cmd, src->slice.buffer(), scratch.buffer(), 1, &first);
          buffer_written(dev);
          barrier_for_read(dev, dev->bufferWriteSerial);
          region.srcOffset = scratch.offset;
-         dev->vk.CmdCopyBuffer(dev->cmd, scratch.buffer(), dst->slice.buffer(), 1, &region);
-         slice_release(dev, scratch, dev->recordingSeq());
-      } else {
-         dev->vk.CmdCopyBuffer(dev->cmd, src->slice.buffer(), dst->slice.buffer(), 1, &region);
       }
-      src->sliceLastUse = dst->sliceLastUse = dst->sliceLastWrite = dev->recordingSeq();
+      dev->vk.CmdCopyBuffer(cmd, overlap ? scratch.buffer() : src->slice.buffer(), dst->slice.buffer(), 1, &region);
       buffer_written(dev);
+      src->sliceLastUse = dst->sliceLastUse = dst->sliceLastWrite = dev->recordingSeq();
+      if (overlap) slice_release(dev, scratch, dev->recordingSeq());
       dev->stats.copyBytes += end - begin;
       return true;
    }
@@ -1796,7 +1794,8 @@ static bool copy_region(Device *dev, Resource *dst, UINT dst_sub, UINT dx, UINT 
    }
    if (dst->kind == ResKind::Image)
       image_use(dev, dst->storage, true);
-   cmd = dev->cmd;
+   cmd = cmd_draw(dev);
+   if (!cmd) return false;
    const uint64_t bytes = (uint64_t)row_bytes(info, extent.width) * row_count(info, extent.height) *
                           extent.depth;
    if (dst->kind == ResKind::Image && src->kind == ResKind::Image) {
@@ -1895,7 +1894,8 @@ static void APIENTRY ResourceResolveSubresource(D3D10DDI_HDEVICE hDevice, D3D10D
    image_use(dev, src->storage, false);
    barrier_for_read(dev, src->storage.writeSerial);
    image_use(dev, dst->storage, true);
-   if (FAILED(dev->lost)) return;
+   VkCommandBuffer cmd = cmd_draw(dev);
+   if (!cmd) return;
    VkImageResolve2 region = {VK_STRUCTURE_TYPE_IMAGE_RESOLVE_2};
    region.srcSubresource = layers_of(src, srcSub, VK_IMAGE_ASPECT_COLOR_BIT);
    region.dstSubresource = layers_of(dst, dstSub, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -1905,7 +1905,7 @@ static void APIENTRY ResourceResolveSubresource(D3D10DDI_HDEVICE hDevice, D3D10D
    resolve.srcImage = src->storage.image; resolve.dstImage = dst->storage.image;
    resolve.srcImageLayout = resolve.dstImageLayout = VK_IMAGE_LAYOUT_GENERAL;
    resolve.regionCount = 1; resolve.pRegions = &region;
-   dev->vk.CmdResolveImage2(dev->cmd, &resolve);
+   dev->vk.CmdResolveImage2(cmd, &resolve);
    dev->stats.copyBytes += uint64_t(region.extent.width) * region.extent.height * info->bytes;
 }
 
@@ -1919,17 +1919,17 @@ static void APIENTRY GenMips(D3D10DDI_HDEVICE hDevice, D3D10DDI_HSHADERRESOURCEV
    const VkImageSubresourceRange range = view->info.subresourceRange;
    if (range.levelCount < 2)
       return;
-   VkCommandBuffer cmd = cmd_begin(dev, &res->storage);
-   if (!cmd) return;
+   if (!cmd_begin(dev, &res->storage)) return;
    image_use(dev, res->storage, true);
-   cmd = dev->cmd;
+   if (FAILED(dev->lost)) return;
    const uint32_t layers = view->info.viewType == VK_IMAGE_VIEW_TYPE_CUBE ? 6 :
       view->info.viewType == VK_IMAGE_VIEW_TYPE_3D ? 1 : range.layerCount;
    for (uint32_t i = 1; i < range.levelCount; i++) {
       const uint32_t src = range.baseMipLevel + i - 1, dst = src + 1;
       /* Each level reads the level written just before it. */
       barrier_for_read(dev, ++dev->writeSerial);
-      cmd = dev->cmd;
+      VkCommandBuffer cmd = cmd_draw(dev);
+      if (!cmd) return;
       VkImageBlit blit = {};
       blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, src, range.baseArrayLayer, layers};
       blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, dst, range.baseArrayLayer, layers};

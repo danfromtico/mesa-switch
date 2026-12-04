@@ -550,7 +550,7 @@ struct FrameStats {
 };
 
 struct Device : DeviceSlot {
-   Device() : DeviceSlot{this} {}
+   Device();
    Device(const Device &) = delete;
    Device &operator=(const Device &) = delete;
    DeviceDdiMutex ddiMutex;
@@ -596,6 +596,7 @@ struct Device : DeviceSlot {
    VkCommandPool cmdPool = VK_NULL_HANDLE;
    VkCommandBuffer cmd = VK_NULL_HANDLE;
    bool cmdHasWork = false;
+   bool barrierDedup = true;
    bool workSinceBarrier = true; // Preserve the first dependency in each recording.
    bool rendering = false;
    std::vector<VkCommandBuffer> freeCommands;
@@ -620,7 +621,7 @@ struct Device : DeviceSlot {
    D3DKMT_HANDLE runtimeIngress = 0;
    uint64_t submitted = 0, completedCache = 0;
    uint64_t presentSeq[4]{};
-   unsigned presentCursor = 0, presentLatency = 0;
+   unsigned presentCursor = 0, presentLatency = 2;
    bool uncertainSubmit = false; /* a failed QueueSubmit2 may have issued work */
    uint64_t gated = 0;
    D3DKMT_HANDLE runtimeFence = 0;
@@ -811,7 +812,7 @@ void amortized_finish(Device *dev, AmortizedToken token);
 /* tgd3d_cmd.cpp: command recording, submission and the queue fence */
 VkCommandBuffer cmd_begin(Device *dev, ImageStorage *write = nullptr);
 bool prepare_image_writes(Device *dev, const ImageStorage *const *images, UINT count);
-VkCommandBuffer cmd_draw(Device *dev);        /* command buffer inside the current render pass */
+VkCommandBuffer cmd_draw(Device *dev);        /* mark subsequent recording without inserting another barrier */
 void end_rendering(Device *dev);
 HRESULT flush(Device *dev, bool waitForSpace);
 HRESULT flush_present(Device *dev, uint64_t *submitEnd = nullptr);

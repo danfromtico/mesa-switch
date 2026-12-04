@@ -252,8 +252,8 @@ static HRESULT draw_blit(Device *dev, BlitImage input, const RECT *source,
    image_use(dev, src->storage, false);
    barrier_for_read(dev, src->storage.writeSerial);
    image_use(dev, dst->storage, true);
-   if (FAILED(dev->lost)) return dev->lost;
-   cmd = dev->cmd;
+   cmd = cmd_draw(dev);
+   if (!cmd) return FAILED(dev->lost) ? dev->lost : E_OUTOFMEMORY;
    const auto &vk = dev->vk;
    VkRenderingAttachmentInfo attachment = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
    attachment.imageView = target_view;

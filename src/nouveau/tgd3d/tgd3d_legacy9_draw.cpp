@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <functional>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <iterator>
 #include <new>
@@ -1157,9 +1158,10 @@ static IndexValidation validate_indices(const IndexSpan &span, UINT count, D3DPR
       return result;
    };
    if (owner && owner->indexValidation.key == key) {
-#ifndef NDEBUG
+#ifdef TGD3D_VERIFY_INDEX_CACHE
       const auto checked = scan();
-      assert(checked.valid == owner->indexValidation.valid && checked.stripCut == owner->indexValidation.stripCut);
+      if (checked.valid != owner->indexValidation.valid || checked.stripCut != owner->indexValidation.stripCut)
+         std::abort();
 #endif
       return owner->indexValidation;
    }
@@ -1399,7 +1401,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
          }
       }
    }
-   bool wrapRing = totalRingBytes > vertex_ring_bytes - s->ringCursor;
+   // Cursor zero persists until the first successful map, including after a failed DISCARD.
+   bool discardRing = !s->ringCursor || totalRingBytes > vertex_ring_bytes - s->ringCursor;
    auto &table = dev->graphics; const auto h = dev->handle();
    D3D10DDI_HRESOURCE vertices[max_vertex_streams]{};
    UINT strides[max_vertex_streams]{}, starts[max_vertex_streams]{};
@@ -1420,7 +1423,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
          if (FAILED(hr)) return hr;
          vertices[slot] = {backing.vertices}; strides[slot] = uploadStride;
          D3D10DDI_MAPPED_SUBRESOURCE mapped{};
-         if (source.ringBytes && !wrapRing) {
+         if (source.ringBytes && !discardRing) {
             starts[slot] = s->ringCursor;
             table.pfnDynamicIABufferMapNoOverwrite(h, vertices[slot], 0, D3D10_DDI_MAP_WRITE_NOOVERWRITE, 0, &mapped);
          } else {
@@ -1429,7 +1432,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
          if (FAILED(dev->error)) return dev->error;
          if (source.ringBytes) {
             s->ringCursor = starts[slot] + source.ringBytes;
-            wrapRing = false;
+            discardRing = false;
          }
          auto *out = static_cast<BYTE *>(mapped.pData) + starts[slot];
          bool valid = true;

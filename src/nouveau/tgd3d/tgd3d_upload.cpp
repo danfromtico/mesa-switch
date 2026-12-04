@@ -15,6 +15,7 @@ enum : VkDeviceSize {
    DEDICATED_THRESHOLD = CHUNK_SIZE / 4,
    MAX_IDLE_CHUNKS = 16,
    MAX_DEDICATED_IDLE_BYTES = 32 * 1024 * 1024,
+   MAX_RESOURCE_IDLE_CHUNKS = 1024,
    MAX_RESOURCE_IDLE_BYTES = 32 * 1024 * 1024,
    MAX_OWNER_IDLE_CHUNKS = 128,
 };
@@ -343,6 +344,7 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
        * Keep the runtime's allocation and mapping tied to this exact owner. */
       if (owner && SUCCEEDED(dev->lost) && !runtime_is_offered(chunk->runtime) &&
           owner->idleSliceCount < MAX_OWNER_IDLE_CHUNKS &&
+          dev->idleResourceSliceCount < MAX_RESOURCE_IDLE_CHUNKS &&
           chunk->reuseCharge <= MAX_RESOURCE_IDLE_BYTES - dev->idleResourceSliceBytes) {
          chunk->cached = true;
          chunk->reuseNext = owner->idleSlices;

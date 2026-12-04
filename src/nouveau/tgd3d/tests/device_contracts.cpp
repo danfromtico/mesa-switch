@@ -159,11 +159,18 @@ static void legacy9_bgra_blt_contract()
    D3DDDI_DEVICEFUNCS table{};
    install_resource_functions(&table);
    static struct {
-      UINT draws, views, mask, sampleResets;
+      UINT draws, views, mask, sampleResets, barriers;
+      Device *dev;
+      ImageStorage *announceWrite;
       bool reverse;
       RECT source, target;
    } seen;
    seen = {};
+   seen.dev = &graphics;
+   graphics.barrierDedup = true;
+   graphics.vk.CmdPipelineBarrier2 = [](VkCommandBuffer, const VkDependencyInfo *dep) VKAPI_CALL {
+      seen.barriers += dep->memoryBarrierCount;
+   };
    device.graphics.pfnCreateResource = [](D3D10DDI_HDEVICE h, const D3D10DDIARG_CREATERESOURCE *desc,
          D3D10DDI_HRESOURCE out, D3D10DDI_HRTRESOURCE runtime) APIENTRY {
       const bool xrgb = desc->Format == DXGI_FORMAT_B8G8R8X8_UNORM;
@@ -222,6 +229,11 @@ static void legacy9_bgra_blt_contract()
    };
    graphics.vk.UpdateDescriptorSets = [](VkDevice, UINT n, const VkWriteDescriptorSet *w, UINT, const VkCopyDescriptorSet *) VKAPI_CALL {
       CHECK(n == 2 && w[0].pImageInfo->sampler == H<VkSampler>(33) && w[1].pImageInfo->imageView);
+      if (seen.announceWrite) {
+         // Exercise the inner source-read dependency after draw_blit acquired its cmd.
+         image_use(seen.dev, *seen.announceWrite, true);
+         seen.announceWrite = nullptr;
+      }
    };
    graphics.vk.CmdPushConstants = [](VkCommandBuffer,VkPipelineLayout,VkShaderStageFlags,UINT offset,UINT size,const void *p) VKAPI_CALL {
       const auto *uv = static_cast<const float *>(p);
@@ -238,6 +250,7 @@ static void legacy9_bgra_blt_contract()
    graphics.vk.CmdSetColorWriteMaskEXT = [](VkCommandBuffer,UINT,UINT,const VkColorComponentFlags *mask) VKAPI_CALL { seen.mask = *mask; };
    graphics.vk.CmdSetSampleLocationsEnableEXT = [](VkCommandBuffer,VkBool32 enable) VKAPI_CALL { CHECK(!enable); ++seen.sampleResets; };
    graphics.vk.CmdDraw = [](VkCommandBuffer,UINT verts,UINT instances,UINT first,UINT base) VKAPI_CALL {
+      CHECK(seen.dev->workSinceBarrier);
       CHECK(verts == 3 && instances == 1 && !first && !base && seen.mask == (seen.reverse ? 7u : 15u)); ++seen.draws;
    };
    D3DDDI_SURFACEINFO info{};
@@ -268,8 +281,17 @@ static void legacy9_bgra_blt_contract()
    run(a);
    CHECK(graphics.writtenCount == 1 && graphics.writtenAllocations[0] == 20 && seen.views == 2);
    CHECK(R(x->resource())->storage.lastUse == graphics.recordingSeq() && !R(x->resource())->storage.writeSerial);
+   // Simulate attachment setup announcing a write after a barrier, then failing
+   // before any Vulkan rendering command. Both images already have their layout.
+   command_barrier(&graphics);
+   const UINT before = seen.barriers;
+   image_use(&graphics, R(x->resource())->storage, true);
+   CHECK(!graphics.workSinceBarrier && graphics.writeSerial > graphics.barrierSerial);
    blt.Flags.Point = 1; blt.SrcRect = {7,9,30,22}; blt.DstRect = {42,53,65,66};
    run(a);
+   CHECK(seen.barriers == before + 1 && graphics.workSinceBarrier);
+   barrier_for_read(&graphics, R(a->resource())->storage.writeSerial);
+   CHECK(seen.barriers == before + 2 && graphics.barrierSerial == graphics.writeSerial);
    CHECK(seen.views == 2 && graphics.stats.copyBytes == (1280*720+23*13)*4u);
    const auto reject = [&](HRESULT expected) {
       a->shadowCurrent = true;
@@ -293,6 +315,7 @@ static void legacy9_bgra_blt_contract()
    CHECK(table.pfnCreateResource2(&device,&create) == S_OK);
    auto *texture = static_cast<Surface *>(create.hResource);
    CHECK(texture->target && texture->texture && R(texture->resource())->format == DXGI_FORMAT_B8G8R8X8_TYPELESS);
+   seen.announceWrite = &R(texture->resource())->storage;
    blt.hSrcResource = texture; run(a);
    CHECK(seen.views == 3);
    seen.reverse = true; blt.hSrcResource = a; blt.hDstResource = x; run(x);

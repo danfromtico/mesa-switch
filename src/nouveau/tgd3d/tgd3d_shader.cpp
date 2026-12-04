@@ -887,6 +887,12 @@ HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::
    if (!dev->caps->graphicsStageSupported(stage) || !dev->caps->scalarBlockLayout ||
        dev->caps->cbSlots < legacy9::shader_buffer_count) return DXGI_ERROR_UNSUPPORTED;
    Shader *shader = new (storage) Shader();
+   for (auto &binding : dev->stage) {
+      if (binding.shader != storage) continue;
+      binding.bound = VK_NULL_HANDLE;
+      binding.cbDirty = ~0u;
+      dev->dirty |= DIRTY_SHADERS | DIRTY_TEXTURES | DIRTY_TEXEL_BUFFERS | DIRTY_GRAPHICS_UAVS;
+   }
    shader->dev = dev;
    shader->stage = stage;
    shader->legacy = source;
@@ -903,6 +909,8 @@ HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::
    }
    const HRESULT hr = FAILED(shader->error) ? shader->error : E_FAIL;
    trace(TGD3D_TRACE_SHADER_REJECT, hr, (uint64_t(stage) << 32) | source->code().size(), (uintptr_t)storage);
+   for (auto &binding : dev->stage)
+      if (binding.shader == storage) binding.shader = nullptr;
    shader->~Shader();
    return hr;
 }

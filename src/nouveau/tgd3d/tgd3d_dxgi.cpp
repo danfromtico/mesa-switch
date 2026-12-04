@@ -55,8 +55,10 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
    if (SUCCEEDED(hr)) hr = dev->framePacer.prepare();
    uint64_t pacing_ns = 0;
    uint64_t qpc[4] = {qpc_now(), 0, 0, 0};
+   bool sampledCompletion = false;
    if (SUCCEEDED(hr)) {
       hr = flush_present(dev, &qpc[1]);
+      sampledCompletion = SUCCEEDED(hr); // Successful flush retired against the real fence.
       qpc[2] = qpc_now();
    }
    const uint64_t backpressure = dev->stats.backpressureNs;
@@ -80,7 +82,7 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
       if (SUCCEEDED(hr) && SUCCEEDED(dev->lost))
          mark_amortized_processing(dev);
    }
-   const uint64_t completed = dev->completed();
+   const uint64_t completed = sampledCompletion && SUCCEEDED(dev->lost) ? dev->completedCache : dev->completed();
    const uint64_t value[6] = {args->Flags.Value, (uint64_t)args->FlipInterval,
                               dev->submitted - completed, backpressure, dev->framePacer.fps(), pacing_ns};
    if (SUCCEEDED(hr) && FAILED(dev->lost)) hr = dev->lost;
@@ -640,7 +642,9 @@ static HRESULT begin_color_transfer(Device *dev, Resource *dst, Resource *src)
    image_use(dev, src->storage, false);
    barrier_for_read(dev, src->storage.writeSerial);
    image_use(dev, dst->storage, true);
-   return dev->lost;
+   // Both the raw copy and scaled blit record a new transfer after the source dependency.
+   if (!cmd_draw(dev)) return FAILED(dev->lost) ? dev->lost : E_OUTOFMEMORY;
+   return S_OK;
 }
 
 /* Both offsets refer to a single color subresource. Callers validate the

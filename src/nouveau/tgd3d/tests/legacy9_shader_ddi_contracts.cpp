@@ -508,6 +508,33 @@ Surface *native_buffer(NativeFixture &f, const void *bytes, UINT size, bool exte
    return static_cast<Surface *>(desc.hResource);
 }
 
+void shader_storage_rebind()
+{
+   Fixture f;
+   const UINT code[]{0xffff0200,0x02000001,0x800f0800,0xa0e40000,0xffff};
+   ShaderError error;
+   auto source = ShaderSource::snapshot(code, sizeof(code), ShaderStage::Pixel, error);
+   CHECK(source);
+   alignas(Shader) BYTE bytes[sizeof(Shader)];
+   auto *storage = reinterpret_cast<Shader *>(bytes);
+   auto &stage = f.device.stage[STAGE_PS];
+   for (auto result : {VK_SUCCESS, VK_ERROR_OUT_OF_HOST_MEMORY}) {
+      backendResult = result;
+      stage.shader = storage; stage.bound = (VkShaderEXT)(uintptr_t)55;
+      stage.cbDirty = 0; f.device.dirty = 0;
+      HRESULT hr = create_legacy9_shader(&f.device, source, storage);
+      CHECK((f.device.dirty & DIRTY_SHADERS) && !stage.bound && stage.cbDirty == ~0u);
+      if (result == VK_SUCCESS) {
+         CHECK(hr == S_OK && stage.shader == storage);
+         f.legacy.graphics.pfnDestroyShader(f.legacy.handle(), {storage});
+         retire(&f.device, true);
+      } else {
+         CHECK(hr == E_OUTOFMEMORY && !stage.shader);
+      }
+   }
+   backendResult = VK_SUCCESS;
+}
+
 void native_index_residency()
 {
    NativeFixture f;
@@ -1978,8 +2005,10 @@ void native_multiple_streams()
    D3DDDIARG_SETSTREAMSOURCEUM up{15,12}; CHECK(t.pfnSetStreamSourceUm(device,&up,colors.data()+8)==S_OK);
    expected.stride[1]=8; expected.offset[1]=0; expect({1,2,3},{1,2,3},colors);
    const UINT beforeFailure=f.io.draws; f.io.failVertexMap=true;
+   CHECK(!f.io.vertexDiscards && !f.io.noOverwrites);
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==E_OUTOFMEMORY && f.io.draws==beforeFailure);
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.io.vertexMaps==2);
+   CHECK(f.io.vertexDiscards == 2 && !f.io.noOverwrites); // Failed first DISCARD retried.
    colors[12+12*2]^=0xff; expect({1,2,3},{1,2,3},colors);
    CHECK(t.pfnDrawPrimitive(device,&draw,nullptr)==S_OK && f.io.vertexMaps==3);
    expected.stride[0]=12; expected.offset[0]=0; expect({1,3,2},{1,3,2},colors);
@@ -3963,6 +3992,7 @@ void legacy9_shader_ddi_contracts()
    CHECK(destroys == creates);
    native_draw_controls();
    native_resident_buffers();
+   shader_storage_rebind();
    native_index_residency();
    CHECK(destroys == creates);
    native_texture_controls();

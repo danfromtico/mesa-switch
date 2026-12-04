@@ -416,6 +416,29 @@ static void resource_slice_limits_contracts()
       CHECK(trim_memory(&dev) == S_OK && dev.chunks.empty() && !res.idleSlices);
       runtime_device_destroy(&dev);
    }
+   {
+      Adapter adapter; Device dev; init(&dev, &adapter); dev.resourceSliceReusePolicy = 1;
+      Resource owners[9];
+      for (UINT i = 0; i < 9; ++i) {
+         auto &owner = owners[i];
+         owner.dev = &dev; owner.hRT.handle = h<HANDLE>(i+1);
+         owner.size = 256; owner.usage = D3D10_DDI_USAGE_DYNAMIC;
+         Slice slices[128];
+         for (auto &slice : slices) CHECK(resource_slice_alloc(&owner, &slice) == S_OK);
+         for (auto slice : slices) slice_release(&dev, slice, 0);
+         CHECK(owner.idleSliceCount == (i < 8 ? 128 : 0));
+      }
+      CHECK(dev.idleResourceSliceCount == 1024 && dev.idleResourceSliceBytes == 4 * 1024 * 1024);
+      CHECK(dev.chunks.size() == 1024 && s.deallocations == 128);
+      Slice reused, extra;
+      CHECK(resource_slice_alloc(&owners[0], &reused) == S_OK && dev.idleResourceSliceCount == 1023);
+      CHECK(resource_slice_alloc(&owners[8], &extra) == S_OK);
+      slice_release(&dev, extra, 0); slice_release(&dev, reused, 0);
+      CHECK(owners[8].idleSliceCount == 1 && owners[0].idleSliceCount == 127 && s.deallocations == 129);
+      CHECK(trim_memory(&dev) == S_OK && !dev.idleResourceSliceCount && !dev.idleResourceSliceBytes);
+      CHECK(dev.chunks.empty() && s.allocations.empty() && s.memory.empty());
+      runtime_device_destroy(&dev);
+   }
    // The original allocation/release path is retained for the process A/B
    // control and for shared/opened/non-dynamic resources.
    for (unsigned excluded = 0; excluded < 4; ++excluded) {
