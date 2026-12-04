@@ -416,7 +416,7 @@ static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine
     KIRQL irql;
     KeAcquireSpinLock(&e->Lock,&irql);
     TG_GPU_WORK_QUEUE *q=clock_healthy_locked(e) ? e->QueueOwner : NULL;
-    if (q) ++e->Creating;
+    if (q && (KeReadStateEvent(&q->Stop) || !ExAcquireRundownProtection(&q->ClockReaders))) q=NULL;
     KeReleaseSpinLock(&e->Lock,irql);
     if (!q) return STATUS_DEVICE_NOT_READY;
     LARGE_INTEGER no_wait={0};
@@ -434,8 +434,8 @@ static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine
     } else {
         status=STATUS_DEVICE_BUSY;
     }
-    KeAcquireSpinLock(&e->Lock,&irql); --e->Creating; KeReleaseSpinLock(&e->Lock,irql);
     if (acquired) (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
+    ExReleaseRundownProtection(&q->ClockReaders);
     return status;
 }
 

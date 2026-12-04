@@ -229,9 +229,11 @@ static BOOLEAN NTAPI RundownAcquire(PEX_RUNDOWN_REF r)
 {CHECK(level<=DISPATCH_LEVEL);if(r->Count&1)return FALSE;r->Count+=2;return TRUE;}
 static VOID NTAPI RundownRelease(PEX_RUNDOWN_REF r)
 {CHECK(level<=DISPATCH_LEVEL && r->Count>=2);r->Count-=2;}
+static void (*rundown_wait_hook)(PEX_RUNDOWN_REF);
 static VOID NTAPI RundownWait(PEX_RUNDOWN_REF r)
 {
     CHECK(level==PASSIVE_LEVEL);r->Count|=1;
+    if (rundown_wait_hook) rundown_wait_hook(r);
     for(UINT i=0;i<RTL_NUMBER_OF(fault_workitems);++i)if(fault_workitems[i].routine) {
         TG_GPU_CONTEXT_ENGINE *e=fault_workitems[i].context;
         if(&e->FaultWorkRundown==r)RunFaultWorkItem(e);
@@ -1897,11 +1899,23 @@ static UINT32 clock_read(void *context,UINT32 address)
 {
     TG_GPU_WORK_QUEUE *q=context;
     CHECK(level==PASSIVE_LEVEL && q->DispatchGate.Header.SignalState==0 &&
-          clock_reads<RTL_NUMBER_OF(clock_words));
+          q->ClockReaders.Count==2 && !q->Engine->Creating && clock_reads<RTL_NUMBER_OF(clock_words));
     CHECK(address==(clock_reads%3==1 ? 0x57009400u : 0x57009410u));
     UINT32 word=clock_words[clock_reads++];
     if (fault_on_clock_read==clock_reads) InterlockedExchange(&q->Engine->FaultIsr.Faulted,1);
     return word;
+}
+static DXGKDDI_CALIBRATEGPUCLOCK *calibrate_during_stop;
+static void DrainClockReader(PEX_RUNDOWN_REF readers)
+{
+    TG_GPU_WORK_QUEUE *q=CONTAINING_RECORD(readers,TG_GPU_WORK_QUEUE,ClockReaders);
+    const UINT reads=clock_reads;
+    DXGKARG_CALIBRATEGPUCLOCK untouched={.GpuFrequency=17};
+    CHECK(q->Engine && !q->Engine->Creating && readers->Count==3 && q->DispatchGate.Header.SignalState==0);
+    CHECK(calibrate_during_stop(q->Engine,0,0,&untouched)==STATUS_DEVICE_NOT_READY &&
+          untouched.GpuFrequency==17 && clock_reads==reads);
+    ExReleaseRundownProtection(readers); /* the earlier zero-time gate poll lost to stop */
+    rundown_wait_hook=NULL;
 }
 static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
 {
@@ -1911,6 +1925,7 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     TG_GPU_CONTEXT_ENGINE *e=&clock_engine;
     clock_reads=clock_qpcs=0;sampling_clock=TRUE;hardware.Power=(struct tg_gpu_power){0};
     KeInitializeSpinLock(&e->Lock);KeInitializeMutex(&queue.DispatchGate,0);
+    ExInitializeRundownProtection(&queue.ClockReaders);
     e->HardwareOwner=&hardware;e->QueueOwner=&queue;queue.Engine=e;
     hardware.Io.read32=clock_read;hardware.Io.context=&queue;hardware.Ready=TRUE;
     DXGKARG_CALIBRATEGPUCLOCK clock={.GpuFrequency=17};
@@ -1972,6 +1987,18 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY &&
           clock_reads==1 && !fault_on_clock_qpc && clock.GpuClockCounter==0x1fffffffffffffe0ull);
     e->FaultIsr.GpuUnreachable=0;sampling_clock=FALSE;
+    /* Exercise the production release path with an admission paused before its gate poll. */
+    e->QueueOwner=NULL;e->Commands.Handle=(HANDLE)1;
+    CHECK(TgGpuInitializeWorkQueue(&queue,e)==STATUS_SUCCESS);
+    e->Creating=1;
+    CHECK(TgGpuStopWorkQueue(&queue)==STATUS_DEVICE_BUSY && !queue.ClockReaders.Count);
+    e->Creating=0;
+    CHECK(ExAcquireRundownProtection(&queue.ClockReaders));
+    LARGE_INTEGER poll={0};CHECK(KeWaitForSingleObject(&queue.DispatchGate,Executive,KernelMode,FALSE,&poll)==STATUS_SUCCESS);
+    calibrate_during_stop=d->DxgkDdiCalibrateGpuClock;rundown_wait_hook=DrainClockReader;
+    CHECK(TgGpuStopWorkQueue(&queue)==STATUS_SUCCESS && !rundown_wait_hook &&
+          !queue.Engine && !e->QueueOwner && !e->Creating && queue.ClockReaders.Count==1);
+    (VOID)KeReleaseMutex(&queue.DispatchGate,FALSE);
 }
 
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)

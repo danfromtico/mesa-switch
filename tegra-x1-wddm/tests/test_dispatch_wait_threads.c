@@ -15,6 +15,7 @@
 typedef int32_t NTSTATUS,LONG;typedef uint32_t ULONG,UINT,UINT32;typedef uint64_t UINT64,ULONGLONG;
 typedef int64_t LONGLONG;typedef int BOOLEAN,BOOL,KIRQL,KWAIT_REASON,KPROCESSOR_MODE,WAIT_TYPE,EVENT_TYPE,KPRIORITY;
 typedef void VOID,*PVOID,*HANDLE;typedef HANDLE *PHANDLE;typedef size_t SIZE_T;
+typedef struct { uintptr_t Count; } EX_RUNDOWN_REF; /* Queue layout only in this wait fixture. */
 typedef struct { LONGLONG QuadPart; } LARGE_INTEGER,*PLARGE_INTEGER;
 typedef struct { int kind,signaled,manual,depth;pthread_t owner; } OBJECT,KMUTEX,KEVENT,*PKMUTEX,*PKEVENT;
 typedef int KSPIN_LOCK;typedef struct { unsigned Attributes; } OBJECT_ATTRIBUTES,*POBJECT_ATTRIBUTES;
