@@ -53,4 +53,8 @@ $badLedger=Clone $original.Data
 $newFault=Clone $badLedger.faults[0]
 $newFault.id='TEST-NEW-Q35-RESTART';$newFault.status='open';$newFault.resolution=$null;$badLedger.faults+=@($newFault)
 MustBlock {Assert-SwitchPromotion $badLedger $e.Data $e.Sha256 $e.Data.components $e.Data.directory $previous '' $path}
+$missing=Clone $original.Data
+$missing.faults=@($missing.faults|Where-Object id -cne 'Q35-V3-PUBLIC-ARM64-DPC-WATCHDOG-153739')
+MustBlock {Assert-SwitchPromotion $missing $e.Data $e.Sha256 $e.Data.components $e.Data.directory $previous '' $path}
+MustBlock {Assert-SwitchPromotion $original.Data $e.Data 'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c' $e.Data.components $e.Data.directory $previous '' $path}
 Write-Output 'PASS Q35 one-use desktop selection, private x86 identity and retained open-fault gate'
