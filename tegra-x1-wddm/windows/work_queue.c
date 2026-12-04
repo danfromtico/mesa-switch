@@ -612,6 +612,9 @@ NTSTATUS TgGpuResetWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io *
     KeAcquireSpinLock(&q->Lock,&irql);q->Paused=TRUE;
     if(q->Servicing) { KeReleaseSpinLock(&q->Lock,irql);return STATUS_DEVICE_BUSY; }
     q->Servicing=TRUE;w=&q->Current;KeReleaseSpinLock(&q->Lock,irql);
+    /* Calibration never takes DispatchGate. Drain any in-flight TIME reads
+     * before ResetContextWork can stop clocks or power down the aperture. */
+    ExWaitForRundownProtectionRelease(&q->ClockReaders);
     if(w->CompletionReady && !w->Notified) {
         status=TgGpuCancelContextNotification(q->Engine,w);
         if(!NT_SUCCESS(status)) goto done;
@@ -648,6 +651,7 @@ NTSTATUS TgGpuResetWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io *
         if(owned)free_entry(q,entry);else RtlZeroMemory(entry,sizeof(*entry));
     }
 done:
+    ExReInitializeRundownProtection(&q->ClockReaders);
     KeAcquireSpinLock(&q->Lock,&irql);q->Failure=status;q->Servicing=FALSE;KeReleaseSpinLock(&q->Lock,irql);
     return status;
 }
@@ -669,8 +673,7 @@ NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *q)
     PAGED_CODE();
     if(!q || !q->Engine) return STATUS_INVALID_PARAMETER;
     e=q->Engine;
-    /* QueueOwner stays published until rundown completes. A calibration that
-     * lost DispatchGate to stop only polls the mutex and releases its pin. */
+    /* Close this generation before clearing either owner pointer. */
     ExWaitForRundownProtectionRelease(&q->ClockReaders);
     KeAcquireSpinLock(&q->Lock,&irql);q->Paused=TRUE;
     if(q->Servicing || q->Current.Engine || q->Preemptions || !IsListEmpty(&q->Pending)) {

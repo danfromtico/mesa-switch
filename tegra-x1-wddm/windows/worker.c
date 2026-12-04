@@ -92,6 +92,7 @@ NTSTATUS TgGpuStopWorkerEx(TG_GPU_WORKER *w,PLARGE_INTEGER timeout)
     PAGED_CODE();
     if(!w)return STATUS_INVALID_PARAMETER;
     if(!w->Thread)return STATUS_SUCCESS;
+    InterlockedExchange(&w->Hardware->Dvfs.Configured,0);
     TgGpuPauseWorkQueue(w->Queue);
     (VOID)KeSetEvent(&w->Stop,IO_NO_INCREMENT,FALSE);
     status=ZwWaitForSingleObject(w->Thread,FALSE,timeout?timeout:&bounded);

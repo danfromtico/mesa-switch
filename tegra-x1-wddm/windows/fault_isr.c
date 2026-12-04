@@ -8,7 +8,6 @@
 #include "paging.h"
 #include "../platform/t214_resources.h"
 
-#define GPU_PMC_INTR_0          0x000100u
 #define GPU_PMC_INTR_EN_0       0x000140u
 #define GPU_PMC_INTR_EN_1       0x000144u
 #define GPU_PMC_ENABLE          0x000200u
@@ -420,7 +419,7 @@ BOOLEAN TgGpuServiceFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxg
     /* Resident breadcrumb BEFORE the first GPU PRI read (B03/N3): if the PRI
      * read hangs on AXI/MSELECT, IsrProbeEnterCount == IsrProbeDoneCount + 1. */
     (VOID)InterlockedIncrement(&Isr->IsrProbeEnterCount);
-    const ULONG mc_intr0 = reg_read(gpu, GPU_PMC_INTR_0);
+    const ULONG mc_intr0 = reg_read(gpu, TG_GPU_PMC_INTR_0);
     (VOID)InterlockedIncrement(&Isr->IsrProbeDoneCount);
 
     const BOOLEAN unreachable = (mc_intr0 == MAXULONG);
@@ -583,7 +582,7 @@ BOOLEAN TgGpuCaptureFaultDetails(TG_GPU_FAULT_ISR *Isr, const struct tg_gpu_powe
     }
 
     const ULONG base = 0x57000000u;
-    const ULONG mc_intr0 = Io->read32(Io->context, base + GPU_PMC_INTR_0);
+    const ULONG mc_intr0 = Io->read32(Io->context, base + TG_GPU_PMC_INTR_0);
     TG_GPU_FAULT_ISR_EVENT captured = slot->TopHalf;
     captured.Phase = TgGpuFaultPhasePassiveCapture;
     if (mc_intr0 == MAXULONG) {

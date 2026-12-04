@@ -2,6 +2,30 @@
 #ifndef TG_GPU_RESET_BACKEND_H
 #define TG_GPU_RESET_BACKEND_H
 #include "worker.h"
+/* Wire values in TGDB v3. Restart runs at serialized PASSIVE, while dump
+ * collection can interrupt it at any IRQL. Publish the site after its status. */
+enum tg_gpu_restart_site {
+    TgGpuRestartNone, TgGpuRestartGuard, TgGpuRestartRestoreResult,
+    TgGpuRestartStopHw, TgGpuRestartFreeMem, TgGpuRestartStartHw,
+    TgGpuRestartIoStatus, TgGpuRestartInitQueue, TgGpuRestartGate,
+    TgGpuRestartArm, TgGpuRestartStartWorker, TgGpuRestartEpochUnhealthy,
+    TgGpuRestartPreflight, TgGpuRestartFirmware
+};
+static inline NTSTATUS TgGpuRecordRestartFailure(TG_GPU_CONTEXT_ENGINE *e,
+    enum tg_gpu_restart_site site,NTSTATUS status)
+{
+    InterlockedExchange(&e->DiagRestartStatus,status);
+    InterlockedExchange(&e->DiagRestartSite,site);
+    return status;
+}
+static inline VOID TgGpuBeginRestart(TG_GPU_CONTEXT_ENGINE *e)
+{
+    InterlockedExchange(&e->DiagRestartSite,TgGpuRestartNone);
+    InterlockedExchange(&e->DiagRestartStatus,STATUS_SUCCESS);
+    InterlockedExchange(&e->DiagRestartCleanup,STATUS_SUCCESS);
+    InterlockedExchange(&e->DiagRestartPmcSampled,FALSE);
+    InterlockedExchange(&e->DiagRestartPmcIntr,0);
+}
 /* Serialized PASSIVE lifetime, shared by the future adapter's global TDR DDIs
  * and the probe. Reset joins/detaches execution and proves isolation without
  * freeing its private backing. No GPU access is allowed during OS cleanup.

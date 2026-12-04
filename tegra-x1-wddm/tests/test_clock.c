@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "../platform/t214_clock.h"
+#include "../platform/t214_ptimer.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -595,8 +596,30 @@ static void test_t210_clock(void)
     reset();
 }
 
+static void test_ptimer_rate(void)
+{
+    const uint64_t hz=10000000, ticks=hz/100, nominal=6144000;
+    const int differences[]={-61441,-61440,0,61440,61441};
+    for (unsigned i=0;i<sizeof(differences)/sizeof(differences[0]);++i) {
+        struct tg_gpu_ptimer_calibration c={0};
+        uint64_t first=TG_PTIMER_MASK-1023;
+        uint64_t second=(first+nominal+differences[i]) & TG_PTIMER_MASK;
+        assert(!tg_gpu_ptimer_observe(&c,1,first,7,hz));
+        assert(!tg_gpu_ptimer_observe(&c,1,second-640,7+ticks-1,hz));
+        assert(tg_gpu_ptimer_observe(&c,1,second,7+ticks,hz)==(i>0 && i<4));
+        assert(!tg_gpu_ptimer_observe(&c,2,second+nominal,7+2*ticks,hz));
+        assert(!c.verified && c.epoch==2);
+    }
+    struct tg_gpu_ptimer_calibration c={0};
+    assert(!tg_gpu_ptimer_observe(&c,1,32,0,hz));
+    assert(tg_gpu_ptimer_observe(&c,1,32+TG_PTIMER_HZ*86400,86400*hz,hz));
+    assert(!tg_gpu_ptimer_observe(&c,1,0,86400*hz+1,hz) && !c.sampled);
+    assert(!tg_gpu_ptimer_observe(&c,1,32,UINT64_MAX,UINT64_MAX) && !c.sampled);
+}
+
 int main(void)
 {
+    test_ptimer_rate();
     test_t210_clock();
     struct tg_gpu_power p = {.owned = true, .ready = true, .pmic_address = 0x33};
     struct tg_gpu_power_io io = {NULL, read_reg, write_reg, read_pmic, write_pmic, delay, NULL};

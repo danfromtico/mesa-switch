@@ -24,7 +24,6 @@ static TG_GPU_HARDWARE hardware;
 enum {FailNone,FailPower,FailFrontend,FailClock,FailBoot,FailMap,FailTemplate};
 static struct {
     UINT fail_stage,allocs,fail_after,reads,drains,clock_stops,downs,frees;
-    UINT ptimer_div,ptimer_mul,ptimer_reads;
     HANDLE fail_free;
     BOOLEAN fail_drain,fail_down,fail_isolation,fail_clock_stop,clock_started,execute_stopped,mapped;
 } model;
@@ -81,7 +80,7 @@ NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *q)
 NTSTATUS TgGpuStartWorker(TG_GPU_WORKER *w,TG_GPU_WORK_QUEUE *q,TG_GPU_HARDWARE *h)
 {CHECK(w==&worker && q==&queue && h==&hardware && h->Ready && !w->Thread);if(engine.Resetting)CHECK(gate_depth && engine.RecoveryPending);if(fail_thread)return STATUS_NO_MEMORY;w->Thread=(HANDLE)1;w->Queue=q;w->Hardware=h;return STATUS_SUCCESS;}
 NTSTATUS TgGpuStopWorker(TG_GPU_WORKER *w)
-{CHECK(w==&worker && !gate_depth);if(fail_join)return STATUS_UNSUCCESSFUL;w->Thread=NULL;w->Queue=NULL;w->Hardware=NULL;return STATUS_SUCCESS;}
+{CHECK(w==&worker && !gate_depth && !hardware.Dvfs.Configured);if(fail_join)return STATUS_UNSUCCESSFUL;w->Thread=NULL;w->Queue=NULL;w->Hardware=NULL;return STATUS_SUCCESS;}
 NTSTATUS TgGpuStopWorkerEx(TG_GPU_WORKER *w,PLARGE_INTEGER timeout)
 {CHECK(timeout && timeout->QuadPart==-10000000LL);return TgGpuStopWorker(w);}
 static KIRQL NTAPI Lock(PKSPIN_LOCK l){KIRQL old=level;CHECK(!*l);*l=1;level=DISPATCH_LEVEL;return old;}
@@ -114,11 +113,8 @@ static NTSTATUS NTAPI Free(HANDLE device,const DXGKARGCB_FREECONTIGUOUSMEMORY *a
 static UINT32 Read(void *p,UINT32 address)
 {
     CHECK(p==&model && level==PASSIVE_LEVEL);++model.reads;
-    if(address==0x57009200 || address==0x57009210) {
-        CHECK(hardware.Power.owned && hardware.Power.ready && !hardware.Ready);
-        ++model.ptimer_reads;
-        return address==0x57009200 ? model.ptimer_div : model.ptimer_mul;
-    }
+    /* Cold start/stop must never access the PRI timer configuration or TIME words. */
+    CHECK(address!=0x57009200 && address!=0x57009210 && address!=0x57009400 && address!=0x57009410);
     if(address==0x7000e6d4)return model.fail_isolation?0:1;
     CHECK(address==0x6000628c);return model.fail_isolation?0:0x01000000;
 }
@@ -207,7 +203,7 @@ static void Setup(void)
     memset(&engine,0,sizeof(engine));memset(&hardware,0,sizeof(hardware));memset(&model,0,sizeof(model));
     memset(&queue,0,sizeof(queue));memset(&worker,0,sizeof(worker));
     InitializeListHead(&engine.Contexts);fail_join=fail_queue=fail_thread=FALSE;CHECK(!gate_depth);
-    model.fail_after=UINT32_MAX;model.ptimer_div=model.ptimer_mul=1;
+    model.fail_after=UINT32_MAX;
     engine.Dxgk.Version=DXGKDDI_INTERFACE_VERSION_WDDM2_4;engine.Dxgk.DeviceHandle=(HANDLE)1;
     engine.Dxgk.DxgkCbAllocateContiguousMemory=Allocate;engine.Dxgk.DxgkCbFreeContiguousMemory=Free;
     engine.Commands=(TG_GPU_PRIVATE_MEMORY){(HANDLE)9,commands,{.QuadPart=0xc1000000},sizeof(commands)};
@@ -256,6 +252,8 @@ static void TestReset(void)
         status=TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&hardware.Io,0x33,&firmware);
         if(failure>=4 && failure<=6) {
             CHECK(!NT_SUCCESS(status) && engine.Resetting && engine.RecoveryPending && !worker.Thread);
+            const enum tg_gpu_restart_site sites[]={TgGpuRestartStopHw,TgGpuRestartFreeMem,TgGpuRestartStartWorker};
+            CHECK(engine.DiagRestartSite==(LONG)sites[failure-4] && engine.DiagRestartStatus==status);
             model.fail_free=NULL;fail_thread=FALSE;
             CHECK(TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&io,0x33,&firmware)==STATUS_SUCCESS);
         } else CHECK(status==STATUS_SUCCESS);
@@ -327,12 +325,12 @@ void start(void)
     for(UINT stage=FailPower;stage<=FailTemplate;++stage) {
         Setup();model.fail_stage=stage;
         CHECK(!NT_SUCCESS(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)));
-        CHECK(!hardware.Ready && engine.HardwareOwner==&hardware && !model.ptimer_reads);
+        CHECK(!hardware.Ready && engine.HardwareOwner==&hardware);
         CHECK(NT_SUCCESS(TgGpuStopHardware(&hardware)));Finish();
     }
     Setup();CHECK(NT_SUCCESS(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)));
     CHECK(hardware.Ready && engine.UserdBar1Ready && engine.UserdBar1Offset==0x13000 && model.mapped);
-    CHECK(model.ptimer_reads==2 && hardware.PtimerDefaultRate);
+    CHECK(!hardware.Ptimer.verified && !hardware.Ptimer.sampled);
     CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_INVALID_PARAMETER);
     engine.QueueOwner=(PVOID)1;CHECK(TgGpuStopHardware(&hardware)==STATUS_DEVICE_BUSY && hardware.Ready);
     engine.QueueOwner=NULL;model.fail_drain=TRUE;
@@ -353,15 +351,12 @@ void start(void)
     model.fail_clock_stop=TRUE;
     CHECK(TgGpuStopHardware(&hardware)==STATUS_DEVICE_DATA_ERROR && hardware.Isolated && !hardware.Clock.owned);
     CHECK(hardware.Status.restore_result && !hardware.Engine);Finish();
-    const UINT ratios[][3]={{2,1,FALSE},{1,2,FALSE},{0,0,FALSE},{1,0,FALSE},
-                           {MAXULONG,MAXULONG,FALSE},{0x10000,0x10000,FALSE},
-                           {2,2,TRUE},{0xffff,0xffff,TRUE}};
-    for (UINT i=0;i<RTL_NUMBER_OF(ratios);++i) {
-        Setup();model.ptimer_div=ratios[i][0];model.ptimer_mul=ratios[i][1];
-        CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_SUCCESS &&
-              hardware.Ready && model.ptimer_reads==2 && hardware.PtimerDefaultRate==ratios[i][2]);
-        CHECK(TgGpuStopHardware(&hardware)==STATUS_SUCCESS);Finish();
-    }
+    Setup();hardware.Ptimer=(struct tg_gpu_ptimer_calibration){.sampled=true,.verified=true};
+    CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_SUCCESS &&
+          !hardware.Ptimer.sampled && !hardware.Ptimer.verified);
+    hardware.Ptimer=(struct tg_gpu_ptimer_calibration){.sampled=true,.verified=true};
+    CHECK(TgGpuStopHardware(&hardware)==STATUS_SUCCESS && !hardware.Ptimer.sampled && !hardware.Ptimer.verified);
+    Finish();
     TestReset();
     WriteFile(GetStdHandle((ULONG)-11),pass,sizeof(pass)-1,&written,NULL);ExitProcess(0);
 }

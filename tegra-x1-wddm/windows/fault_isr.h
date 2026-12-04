@@ -13,6 +13,7 @@
  * bit 28 = PBUS (PRI timeout / squash / FECS error)
  * bit 30 = PPRIV_RING (PRI ring error)
  */
+#define TG_GPU_PMC_INTR_0         0x000100u
 #define TG_GPU_MC_STALL_PFIFO     0x00000100u
 #define TG_GPU_MC_STALL_PBUS      0x10000000u
 #define TG_GPU_MC_STALL_PRIV_RING 0x40000000u

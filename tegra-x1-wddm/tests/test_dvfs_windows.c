@@ -938,6 +938,11 @@ void start(void)
     CHECK(TgGpuDvfsStep(&hardware,&queue,TRUE)==STATUS_SUCCESS);
     CHECK(hardware.Dvfs.Transitions==0 && hardware.Clock.target_khz==460800u && hardware.Clock.rail_uv==800000u);
 
+    TG_GPU_DVFS saved=hardware.Dvfs;
+    hardware.Dvfs.Transitions=17;
+    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    CHECK(hardware.Dvfs.Transitions==17 && hardware.Dvfs.Configured && !model.gate_depth);
+    hardware.Dvfs.Transitions=saved.Transitions;
     const ULONG boot_khz=hardware.Dvfs.BootKhz;
     const UINT before_gate_writes=model.pmic_writes;
     for(UINT failure=0;failure<2;++failure) {
@@ -1088,7 +1093,7 @@ void start(void)
     model.telemetry_rail_status=STATUS_IO_TIMEOUT;
     model.reported_uv=0xdeadbeefu;
     TgGpuDvfsAttach(&hardware,&platform,&queue);
-    CHECK(platform.IoStatus==STATUS_SUCCESS && model.reported_uv==0u);
+    CHECK(platform.IoStatus==STATUS_SUCCESS && model.reported_uv==0xdeadbeefu);
     model.telemetry_rail_status=STATUS_SUCCESS;
     model.qpc_ticks+=1100000ULL;
     CHECK(TgGpuDvfsStep(&hardware,&queue,FALSE)==STATUS_SUCCESS &&

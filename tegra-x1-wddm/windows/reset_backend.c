@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "reset_backend.h"
+#include "../platform/t214_resources.h"
 
 /* tg_gpu_power_down proves PMC clamp and CAR reset before releasing the rail.
  * If only that final release failed because its provider is already in D3, a
@@ -49,6 +50,9 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     if(shutdown)e->ShutdownFinal=TRUE;
     if(reset && !e->RecoveryPending){e->RecoveryPending=TRUE;e->RecoveryStatus=STATUS_IO_TIMEOUT;}
     KeReleaseSpinLock(&e->Lock,engine_irql);KeReleaseSpinLock(&q->Lock,irql);
+    /* Close DVFS admission before joining its sole worker. A failed join
+     * retains hardware ownership and leaves DVFS closed for the next reset. */
+    InterlockedExchange(&h->Dvfs.Configured,0);
     TgGpuStopFaultWork(e);
     if(q->Engine)(VOID)KeSetEvent(&q->Stop,IO_NO_INCREMENT,FALSE);
     /* Never join while holding DispatchGate: a waking worker may be waiting
@@ -149,48 +153,73 @@ NTSTATUS TgGpuRestartBackendEx(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     const NTSTATUS *io_status,PVOID gpu_regs,PVOID lic_regs,BOOLEAN preserve_roots)
 {
     struct tg_gpu_power_io next_io;KIRQL irql,engine_irql;NTSTATUS status,cleanup;
-    BOOLEAN armed=FALSE;LONG armed_epoch=0;
+    BOOLEAN arm_attempted=FALSE,armed=FALSE;LONG armed_epoch=0;
     PAGED_CODE();
-    if(!e || !q || !h || !w || !io || !firmware || !e->Resetting || e->ShutdownFinal ||
+    if(!e)return STATUS_INVALID_DEVICE_STATE;
+    TgGpuBeginRestart(e);
+    if(!q || !h || !w || !io || !firmware || !e->Resetting || e->ShutdownFinal ||
        !h->Isolated || h->Power.owned || w->Thread || q->Engine ||
-       (h->Engine && h->Engine!=e))return STATUS_INVALID_DEVICE_STATE;
-    if(h->Status.restore_result)return STATUS_DEVICE_DATA_ERROR;
+       (h->Engine && h->Engine!=e))
+        return TgGpuRecordRestartFailure(e,TgGpuRestartGuard,STATUS_INVALID_DEVICE_STATE);
+    if(h->Status.restore_result)
+        return TgGpuRecordRestartFailure(e,TgGpuRestartRestoreResult,STATUS_DEVICE_DATA_ERROR);
     next_io=*io; /* io may point into h, which cold StartHardware clears. */
-    status=TgGpuStopHardware(h);if(!NT_SUCCESS(status))return status;
+    status=TgGpuStopHardware(h);
+    if(!NT_SUCCESS(status))return TgGpuRecordRestartFailure(e,TgGpuRestartStopHw,status);
     status=TgGpuFreePrivateMemory(&e->Dxgk,&e->Graphics.Memory);
-    if(!NT_SUCCESS(status))return status;
+    if(!NT_SUCCESS(status))return TgGpuRecordRestartFailure(e,TgGpuRestartFreeMem,status);
     e->Graphics.ImageBytes=0;
     /* Isolation and detached queue/worker are prerequisites for reusing the
      * private command backing. This never initializes an expected fence. */
     RtlZeroMemory(e->Commands.CpuAddress,e->Commands.Bytes);KeMemoryBarrier();
     RtlZeroMemory(&e->Channel,sizeof(e->Channel));
+    enum tg_gpu_restart_site site=TgGpuRestartStartHw;
     status=TgGpuStartHardware(h,e,&next_io,address,firmware);
     if(!NT_SUCCESS(status))goto fail;
     if(io_status && !NT_SUCCESS(*io_status)) {
+        site=TgGpuRestartIoStatus;
         status=*io_status;
         goto fail;
     }
+    site=TgGpuRestartInitQueue;
     status=TgGpuInitializeWorkQueue(q,e);if(!NT_SUCCESS(status))goto fail;
+    site=TgGpuRestartGate;
     status=TgGpuWaitForGate(&q->DispatchGate,NULL);
     if(status!=STATUS_SUCCESS)goto fail;
     /* Validate IoStatus and arm the stall ISR BEFORE starting the worker or
      * releasing RecoveryPending/Resetting, so no submit can race an unarmed
      * or failed restart epoch. */
     if(gpu_regs && lic_regs) {
-        status=TgGpuArmFaultIsr(&e->FaultIsr,&e->Dxgk,gpu_regs,lic_regs);
+        site=TgGpuRestartArm;
+        /* Powered cold-start snapshot, before the arm callback clears benign
+         * RUNLIST/ENGINE_EVENT sources. Real stall sources stay with the ISR. */
+        ULONG pmc=h->Io.read32(h->Io.context,T214_GPU_REG_BASE+TG_GPU_PMC_INTR_0);
+        InterlockedExchange(&e->DiagRestartPmcIntr,(LONG)pmc);
+        InterlockedExchange(&e->DiagRestartPmcSampled,TRUE);
+        if(io_status && !NT_SUCCESS(*io_status)) {
+            site=TgGpuRestartIoStatus;
+            status=*io_status;
+        } else if(pmc==MAXULONG)status=STATUS_DEVICE_DATA_ERROR;
+        else {
+            arm_attempted=TRUE;
+            status=TgGpuArmFaultIsr(&e->FaultIsr,&e->Dxgk,gpu_regs,lic_regs);
+        }
         if(NT_SUCCESS(status)) {
             armed=TRUE;
             armed_epoch=TgGpuCurrentFaultEpoch(&e->FaultIsr);
         }
     }
-    if(NT_SUCCESS(status))
+    if(NT_SUCCESS(status)) {
+        site=TgGpuRestartStartWorker;
         status=TgGpuStartWorker(w,q,h);
+    }
     if(NT_SUCCESS(status)) {
         KeAcquireSpinLock(&q->Lock,&irql);KeAcquireSpinLock(&e->Lock,&engine_irql);
         if(armed && !TgGpuFaultEpochHealthy(&e->FaultIsr,armed_epoch)) {
             /* A new stall fault latched between ArmFaultIsr and releasing
              * Resetting (AB06). Keep Resetting/RecoveryPending asserted and
              * fail this restart so the fault cannot be swallowed. */
+            site=TgGpuRestartEpochUnhealthy;
             status=STATUS_DEVICE_DATA_ERROR;
         } else {
             e->RecoveryPending=e->RecoveryNotified=e->RecoverySending=e->Resetting=FALSE;
@@ -202,17 +231,23 @@ NTSTATUS TgGpuRestartBackendEx(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
     if(NT_SUCCESS(status))return status;
 fail:
-    if(armed) {
+    TgGpuRecordRestartFailure(e,site,status);
+    if(arm_attempted) {
+        /* A failed arm can still own partially restored delivery masks. */
         NTSTATUS disarm=TgGpuDisarmFaultIsr(&e->FaultIsr,&e->Dxgk,
             h->Power.owned && h->Power.ready);
-        if(!NT_SUCCESS(disarm))return disarm;
+        if(!NT_SUCCESS(disarm)) {
+            InterlockedExchange(&e->DiagRestartCleanup,disarm);
+            return status; /* Still armed. Retain the queue, memory and rail. */
+        }
     }
     cleanup=(preserve_roots && e->PagingOnly)?
         TgGpuSuspendBackend(e,q,h,w):
         TgGpuResetBackend(e,q,h,w);
     if(cleanup==STATUS_DEVICE_BUSY)
         cleanup=TgGpuResetBackend(e,q,h,w);
-    return NT_SUCCESS(cleanup)?status:cleanup;
+    InterlockedExchange(&e->DiagRestartCleanup,cleanup);
+    return status;
 }
 NTSTATUS TgGpuRestartBackend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     TG_GPU_HARDWARE *h,TG_GPU_WORKER *w,const struct tg_gpu_power_io *io,

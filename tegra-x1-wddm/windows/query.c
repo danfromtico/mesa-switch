@@ -13,6 +13,29 @@ C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,PagingBufferSegmentId) < offsetof(DXGK_Q
 C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,PagingBufferSize) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
 C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,PagingBufferPrivateDataSize) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
 
+/* The OS may supply exactly the WDDM 2.6 prefix. Check the full storage
+ * of each field we populate, including the containing words of bitfields. */
+#define TG_GPU_DRIVER_CAPS_BYTES RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,MiscCaps)
+#define TG_GPU_CAP_FITS(member) C_ASSERT(RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,member)<=TG_GPU_DRIVER_CAPS_BYTES)
+TG_GPU_CAP_FITS(HighestAcceptableAddress);
+TG_GPU_CAP_FITS(InterruptMessageNumber);
+TG_GPU_CAP_FITS(WDDMVersion);
+TG_GPU_CAP_FITS(MaxQueuedFlipOnVSync);
+TG_GPU_CAP_FITS(FlipCaps);
+TG_GPU_CAP_FITS(SupportNonVGA);
+TG_GPU_CAP_FITS(SupportSmoothRotation);
+TG_GPU_CAP_FITS(SupportDirectFlip);
+TG_GPU_CAP_FITS(SupportMultiPlaneOverlay);
+TG_GPU_CAP_FITS(MaxOverlayPlanes);
+TG_GPU_CAP_FITS(MaxQueuedMultiPlaneOverlayFlipVSync);
+TG_GPU_CAP_FITS(PresentationCaps);
+TG_GPU_CAP_FITS(GpuEngineTopology);
+TG_GPU_CAP_FITS(SchedulingCaps);
+TG_GPU_CAP_FITS(MemoryManagementCaps);
+TG_GPU_CAP_FITS(PreemptionCaps);
+TG_GPU_CAP_FITS(SupportPerEngineTDR);
+#undef TG_GPU_CAP_FITS
+
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
 
 /* TIME_1[28:0] and TIME_0[31:0], including the five fixed low bits. */
@@ -21,6 +44,8 @@ static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
 
 static ULONG vsync_power_save;
 static ULONG flip_independent=1;
+static ULONG max_queued_flip_on_vsync=1;
+static ULONG hw_queue_packet_cap=1;
 
 void TgGpuReadSchedulingPolicy(void)
 {
@@ -32,6 +57,14 @@ void TgGpuReadSchedulingPolicy(void)
          .DefaultData=&off,.DefaultLength=sizeof(off)},
         {.Flags=RTL_QUERY_REGISTRY_DIRECT | RTL_QUERY_REGISTRY_TYPECHECK,
          .Name=L"FlipIndependent",.EntryContext=&flip_independent,
+         .DefaultType=(REG_DWORD << RTL_QUERY_REGISTRY_TYPECHECK_SHIFT) | REG_DWORD,
+         .DefaultData=&on,.DefaultLength=sizeof(on)},
+        {.Flags=RTL_QUERY_REGISTRY_DIRECT | RTL_QUERY_REGISTRY_TYPECHECK,
+         .Name=L"MaxQueuedFlipOnVSync",.EntryContext=&max_queued_flip_on_vsync,
+         .DefaultType=(REG_DWORD << RTL_QUERY_REGISTRY_TYPECHECK_SHIFT) | REG_DWORD,
+         .DefaultData=&on,.DefaultLength=sizeof(on)},
+        {.Flags=RTL_QUERY_REGISTRY_DIRECT | RTL_QUERY_REGISTRY_TYPECHECK,
+         .Name=L"HwQueuePacketCap",.EntryContext=&hw_queue_packet_cap,
          .DefaultType=(REG_DWORD << RTL_QUERY_REGISTRY_TYPECHECK_SHIFT) | REG_DWORD,
          .DefaultData=&on,.DefaultLength=sizeof(on)}, {0}};
     (VOID)RtlQueryRegistryValues(RTL_REGISTRY_SERVICES,L"tegragpurender\\Parameters",
@@ -57,6 +90,8 @@ static NTSTATUS query_64bit_caps(TG_GPU_ADAPTER *adapter, const DXGKARG_QUERYADA
     HANDLE key;
     BOOLEAN has_wow=FALSE;
     RTL_QUERY_REGISTRY_TABLE slots[]={{.Name=L"UserModeDriverNameWow",.QueryRoutine=wow_slot},{0}};
+    /* AddDevice sets the PDO before publishing the adapter to dxgkrnl. */
+    if (!adapter->PhysicalDevice) return STATUS_DEVICE_NOT_READY;
     NTSTATUS status=IoOpenDeviceRegistryKey(adapter->PhysicalDevice,PLUGPLAY_REGKEY_DRIVER,KEY_QUERY_VALUE,&key);
     if (!NT_SUCCESS(status)) return status;
     status=RtlQueryRegistryValues(RTL_REGISTRY_HANDLE,(PCWSTR)key,slots,&has_wow,NULL);
@@ -119,14 +154,14 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         return NT_SUCCESS(status) ? query_64bit_caps(adapter,a) : status;
     case DXGKQAITYPE_DRIVERCAPS: {
         DXGK_DRIVERCAPS caps={0};
-        const UINT bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,MiscCaps);
+        const UINT bytes=TG_GPU_DRIVER_CAPS_BYTES;
         status=buffers(a,0,bytes);
         if (!NT_SUCCESS(status)) return status;
         caps.HighestAcceptableAddress.QuadPart=T214_SYSTEM_LIMIT-1;
         caps.InterruptMessageNumber=0; /* line-based */
         caps.WDDMVersion=wddm_version;
         caps.MiscCaps.ComputeOnly=!display;
-        caps.MaxQueuedFlipOnVSync = display ? 1 : 0;
+        caps.MaxQueuedFlipOnVSync = display && max_queued_flip_on_vsync!=0;
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.FlipCaps.FlipIndependent=display && flip_independent!=0;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
@@ -151,7 +186,7 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.SchedulingCaps.LowIrqlPreemptCommand=1;
         /* SubmitCommandVirtual queues software work. Only Engine.Active can
          * own the GR/CE node until its fence retires. */
-        caps.SchedulingCaps.HwQueuePacketCap=1;
+        caps.SchedulingCaps.HwQueuePacketCap=hw_queue_packet_cap!=0;
         caps.SchedulingCaps.VSyncPowerSaveAware=display && vsync_power_save==1;
         caps.MemoryManagementCaps.VirtualAddressingSupported=1;
         caps.MemoryManagementCaps.GpuMmuSupported=1;
@@ -365,7 +400,6 @@ NTSTATUS APIENTRY TgGpuDdiQueryDisplayAdapterInfo(HANDLE adapter, const DXGKARG_
  * (deko3d dkTimestampToNs: 625/384 ns per raw unit). DVFS changes GR, not PTIMER. */
 #define TG_PTIMER_TIME_0 (T214_GPU_REG_BASE + 0x009400u)
 #define TG_PTIMER_TIME_1 (T214_GPU_REG_BASE + 0x009410u)
-#define TG_PTIMER_HZ (19200000ull * 32)
 
 static BOOLEAN clock_healthy_locked(TG_GPU_CONTEXT_ENGINE *e)
 {
@@ -374,40 +408,44 @@ static BOOLEAN clock_healthy_locked(TG_GPU_CONTEXT_ENGINE *e)
         !InterlockedCompareExchange(&e->FaultIsr.GpuUnreachable,0,0);
 }
 
-static BOOLEAN clock_healthy(TG_GPU_CONTEXT_ENGINE *e)
+static BOOLEAN clock_healthy(TG_GPU_CONTEXT_ENGINE *e,LONG epoch)
 {
     KIRQL irql;
     KeAcquireSpinLock(&e->Lock,&irql);
-    BOOLEAN healthy=clock_healthy_locked(e);
+    BOOLEAN healthy=clock_healthy_locked(e) && TgGpuFaultEpochHealthy(&e->FaultIsr,epoch) &&
+        TgGpuCurrentFaultEpoch(&e->FaultIsr)==epoch;
     KeReleaseSpinLock(&e->Lock,irql);
     return healthy;
 }
 
-static NTSTATUS sample_ptimer(TG_GPU_CONTEXT_ENGINE *e,const struct tg_gpu_power_io *io,
+static NTSTATUS sample_ptimer(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_HARDWARE *h,LONG epoch,
                               DXGKARG_CALIBRATEGPUCLOCK *clock)
 {
+    const struct tg_gpu_power_io *io=&h->Io;
     for (UINT i=0;i<4;++i) {
-        /* A fault can latch independently of DispatchGate. Check before
-         * each PRI transaction and discard a pair interrupted by recovery. */
-        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
+        LARGE_INTEGER frequency;
+        if (!clock_healthy(e,epoch)) return STATUS_DEVICE_NOT_READY;
         UINT32 high=io->read32(io->context,TG_PTIMER_TIME_1);
-        LONGLONG before=KeQueryPerformanceCounter(NULL).QuadPart;
-        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
+        if (high==MAXULONG) return STATUS_DEVICE_DATA_ERROR;
+        LONGLONG before=KeQueryPerformanceCounter(&frequency).QuadPart;
+        if (!clock_healthy(e,epoch)) return STATUS_DEVICE_NOT_READY;
         UINT32 low=io->read32(io->context,TG_PTIMER_TIME_0);
         LONGLONG after=KeQueryPerformanceCounter(NULL).QuadPart;
-        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
+        if (low==MAXULONG || before<0 || after<before || frequency.QuadPart<=0)
+            return STATUS_DEVICE_DATA_ERROR;
+        if (!clock_healthy(e,epoch)) return STATUS_DEVICE_NOT_READY;
         UINT32 last=io->read32(io->context,TG_PTIMER_TIME_1);
-        if (!clock_healthy(e)) return STATUS_DEVICE_NOT_READY;
-        if (high==MAXULONG || last==MAXULONG) return STATUS_DEVICE_DATA_ERROR;
+        if (!clock_healthy(e,epoch)) return STATUS_DEVICE_NOT_READY;
+        if (last==MAXULONG) return STATUS_DEVICE_DATA_ERROR;
         high &= TG_PTIMER_HIGH_MASK;
         if (high!=(last & TG_PTIMER_HIGH_MASK)) continue;
-        /* TIME_0 advances in steps of 32. An all-ones low read is invalid
-         * even if the adjacent high register still responded. */
-        if (low==MAXULONG || before<0 || after<before)
-            return STATUS_DEVICE_DATA_ERROR;
+        UINT64 gpu=((UINT64)high<<32)|low;
+        UINT64 cpu=(UINT64)(before+(after-before)/2);
+        if (!gpu) return STATUS_DEVICE_DATA_ERROR;
+        if (!tg_gpu_ptimer_observe(&h->Ptimer,(ULONG)epoch,gpu,cpu,(UINT64)frequency.QuadPart))
+            return STATUS_NOT_SUPPORTED;
         *clock=(DXGKARG_CALIBRATEGPUCLOCK){.GpuFrequency=TG_PTIMER_HZ,
-            .GpuClockCounter=((UINT64)high<<32)|low,
-            .CpuClockCounter=(UINT64)(before+(after-before)/2)};
+            .GpuClockCounter=gpu,.CpuClockCounter=cpu};
         return STATUS_SUCCESS;
     }
     return STATUS_DEVICE_DATA_ERROR;
@@ -418,31 +456,32 @@ static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine
 {
     TG_GPU_CONTEXT_ENGINE *e=handle;
     if (!e || !clock || node || engine) return STATUS_INVALID_PARAMETER;
-    /* The WDK permits callers through DISPATCH. The platform PRI callback
-     * and queue ownership checks require PASSIVE. Never wake a stopped GPU. */
-    if (KeGetCurrentIrql()!=PASSIVE_LEVEL) return STATUS_INVALID_DEVICE_STATE;
+    if (KeGetCurrentIrql()>DISPATCH_LEVEL) return STATUS_INVALID_DEVICE_STATE;
+    /* The two platform TIME addresses resolve only to nonpaged GPU MMIO.
+     * A timer DPC can interrupt a DispatchGate owner on the same thread;
+     * avoid a recursive mutex acquisition. Rundown pins MMIO across reset. */
     KIRQL irql;
     KeAcquireSpinLock(&e->Lock,&irql);
-    TG_GPU_WORK_QUEUE *q=clock_healthy_locked(e) ? e->QueueOwner : NULL;
-    if (q && (KeReadStateEvent(&q->Stop) || !ExAcquireRundownProtection(&q->ClockReaders))) q=NULL;
-    KeReleaseSpinLock(&e->Lock,irql);
-    if (!q) return STATUS_DEVICE_NOT_READY;
-    LARGE_INTEGER no_wait={0};
-    NTSTATUS status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,&no_wait);
-    BOOLEAN acquired=status==STATUS_SUCCESS || status==STATUS_ABANDONED;
-    if (status==STATUS_SUCCESS) {
-        KeAcquireSpinLock(&e->Lock,&irql);
-        TG_GPU_HARDWARE *h=e->HardwareOwner;
-        BOOLEAN ready=clock_healthy_locked(e) && e->QueueOwner==q && !KeReadStateEvent(&q->Stop) &&
-            h && h->Ready && !h->Isolated && h->Power.owned && h->Power.ready && h->Io.read32;
+    TG_GPU_WORK_QUEUE *q=e->QueueOwner;
+    if (!q || !clock_healthy_locked(e) || KeReadStateEvent(&q->Stop) ||
+        !ExAcquireRundownProtection(&q->ClockReaders)) {
         KeReleaseSpinLock(&e->Lock,irql);
-        if (!ready) status=STATUS_DEVICE_NOT_READY;
-        else if (!h->PtimerDefaultRate) status=STATUS_NOT_SUPPORTED;
-        else status=sample_ptimer(e,&h->Io,clock);
-    } else {
-        status=STATUS_DEVICE_BUSY;
+        return STATUS_DEVICE_NOT_READY;
     }
-    if (acquired) (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
+    TG_GPU_HARDWARE *h=e->HardwareOwner;
+    LONG epoch=TgGpuCurrentFaultEpoch(&e->FaultIsr);
+    BOOLEAN ready=h && h->Ready && !h->Isolated && h->Power.owned && h->Power.ready && h->Io.read32;
+    KeReleaseSpinLock(&e->Lock,irql);
+    NTSTATUS status=STATUS_DEVICE_NOT_READY;
+    if (ready) {
+        if (InterlockedCompareExchange(&q->ClockSampling,1,0)) status=STATUS_DEVICE_BUSY;
+        else {
+            status=sample_ptimer(e,h,epoch,clock);
+            if (status!=STATUS_SUCCESS && status!=STATUS_NOT_SUPPORTED)
+                h->Ptimer=(struct tg_gpu_ptimer_calibration){0};
+            InterlockedExchange(&q->ClockSampling,0);
+        }
+    }
     ExReleaseRundownProtection(&q->ClockReaders);
     return status;
 }
