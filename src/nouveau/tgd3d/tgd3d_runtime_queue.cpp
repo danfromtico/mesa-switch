@@ -19,6 +19,8 @@ struct RuntimeSubmitContext {
    SRWLOCK lock = SRWLOCK_INIT;
    LONG refs = 1;                    // registry reference plus active calls
    UINT sequence = 0;
+   std::unique_ptr<BYTE[]> scratch;
+   UINT scratchCapacity = 0;
    bool closing = false;
    bool released = false;
 };
@@ -170,9 +172,13 @@ static VkResult submit(void *opaque, void *token, uint64_t address, const void *
    auto *c = call.context;
    if (c->sequence == 0x7fffffffu) return VK_ERROR_DEVICE_LOST;
    const UINT size = sizeof(tg_gpu_submit_request) + bytes;
-   std::unique_ptr<BYTE[]> storage(new (std::nothrow) BYTE[size]);
-   if (!storage) return VK_ERROR_OUT_OF_HOST_MEMORY;
-   auto *request = reinterpret_cast<tg_gpu_submit_request *>(storage.get());
+   if (size > c->scratchCapacity) {
+      std::unique_ptr<BYTE[]> larger(new (std::nothrow) BYTE[size]);
+      if (!larger) return VK_ERROR_OUT_OF_HOST_MEMORY;
+      c->scratch = std::move(larger);
+      c->scratchCapacity = size;
+   }
+   auto *request = reinterpret_cast<tg_gpu_submit_request *>(c->scratch.get());
    *request = {}; request->version = TG_GPU_SUBMIT_ABI; request->size = size; request->command_bytes = bytes;
    MemoryBarrier(); memcpy(request + 1, words, bytes);
    D3DDDICB_SUBMITCOMMAND args = {};

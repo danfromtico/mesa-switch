@@ -334,6 +334,8 @@ VkCommandBuffer cmd_begin(Device *dev, ImageStorage *write)
 void command_barrier(Device *dev)
 {
    end_rendering(dev);
+   // After this barrier, record further vk.Cmd* on the same command buffer through
+   // cmd_draw/cmd_begin, or mark the work with buffer_written. Reads count for WAR.
    // A failed attachment setup can announce a write without recording a draw.
    if (dev->cmd && dev->barrierDedup && !dev->workSinceBarrier && dev->writeSerial == dev->barrierSerial)
       return;

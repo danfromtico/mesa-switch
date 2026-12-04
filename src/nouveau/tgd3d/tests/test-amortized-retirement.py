@@ -130,7 +130,7 @@ constexpr UINT D3D10_0_DDI_INTERFACE_VERSION = 0x00030001u;
 constexpr UINT D3D11_1_DDI_INTERFACE_VERSION = 0x00070001u;
 constexpr UINT D3DWDDM2_0_DDI_INTERFACE_VERSION = 0x00080001u;
 constexpr DWORD INFINITE = 0xFFFFFFFFu;
-constexpr UINT D3D10_DDI_USAGE_DYNAMIC = 2;
+constexpr UINT D3D10_DDI_USAGE_DEFAULT = 0, D3D10_DDI_USAGE_IMMUTABLE = 1, D3D10_DDI_USAGE_DYNAMIC = 2, D3D10_DDI_USAGE_STAGING = 3;
 constexpr uint64_t TGD3D_MAX_IN_FLIGHT = 8;
 #define ARRAYSIZE(a) (sizeof(a) / sizeof((a)[0]))
 
@@ -579,7 +579,7 @@ struct Device : DeviceSlot {
    uint32_t writtenAllocations[16]{};
    uint64_t firstCommandQpc = 0;
    std::vector<Chunk *> chunks;
-   Chunk *currentChunk = nullptr, *idleChunks = nullptr, *idleDedicated[8]{};
+   Chunk *currentChunk = nullptr, *currentStaticChunk = nullptr, *idleChunks = nullptr, *idleDedicated[29]{};
    uint32_t idleChunkCount = 0;
    VkDeviceSize idleDedicatedBytes = 0;
    int resourceSliceReusePolicy = -1;
@@ -897,7 +897,7 @@ int main() {
          timingEnabled = enabled;
          for (unsigned i = 0; i < 2; ++i) {
             CHECK(slice_alloc(&dev, 300000, 16, &slice) == S_OK);
-            CHECK(slice.chunk->size == 524288);
+            CHECK(slice.chunk->size == 320 * 1024);
             slice_release(&dev, slice, 0);
             dev.cmd = 0x10; dev.cmdHasWork = true;
             dev.stats.draws = 3; dev.stats.renderPasses = 2;
@@ -928,17 +928,17 @@ int main() {
          *req = {capacity, 4096, 1};
       };
       Slice a, b;
-      CHECK(slice_alloc(&dev, 17u<<20, 16, &a) == S_OK && a.chunk->size == (32u<<20));
+      CHECK(slice_alloc(&dev, 17u<<20, 16, &a) == S_OK && a.chunk->size == (20u<<20));
       CHECK(slice_alloc(&dev, 32u<<20, 16, &b) == S_OK && b.chunk != a.chunk);
       slice_release(&dev, a, 1); // Current recording still owns it.
       slice_release(&dev, b, 0);
       upload_trim(&dev);
       CHECK(dev.chunks.size() == 1 && a.chunk->live && !dev.idleDedicatedBytes);
       dev.submitted = g_completed = 1; retire(&dev);
-      CHECK(dev.idleDedicatedBytes == (32u<<20));
-      CHECK(slice_alloc(&dev, 1u<<20, 16, &b) == S_OK);
+      CHECK(dev.idleDedicatedBytes == (20u<<20));
+      CHECK(slice_alloc(&dev, 13u<<20, 16, &b) == S_OK);
       slice_release(&dev, b, 0);
-      CHECK(dev.chunks.size() == 1 && dev.idleDedicatedBytes == (32u<<20));
+      CHECK(dev.chunks.size() == 1 && dev.idleDedicatedBytes == (20u<<20));
       CHECK(slice_alloc(&dev, 20u<<20, 16, &b) == S_OK && b.chunk == a.chunk);
       slice_release(&dev,b,0); upload_trim(&dev);
       std::vector<Slice> live(80);
@@ -951,7 +951,19 @@ int main() {
       CHECK(dev.idleChunkCount == 14 && dev.chunks.size() == 16);
       for (auto slice : live) slice_release(&dev,slice,0);
       upload_trim(&dev);
-      CHECK(!dev.idleChunkCount && dev.chunks.size() == 1 && dev.currentChunk);
+      CHECK(!dev.idleChunkCount && dev.chunks.empty() && !dev.currentChunk);
+      Resource res; res.dev = &dev; res.size = 4; res.kind = ResKind::Buffer;
+      Slice white, fixed, dynamic, staging;
+      res.usage = D3D10_DDI_USAGE_IMMUTABLE; CHECK(resource_slice_alloc(&res, &white) == S_OK);
+      res.usage = D3D10_DDI_USAGE_DEFAULT; CHECK(resource_slice_alloc(&res, &fixed) == S_OK);
+      res.usage = D3D10_DDI_USAGE_DYNAMIC; CHECK(resource_slice_alloc(&res, &dynamic) == S_OK);
+      res.usage = D3D10_DDI_USAGE_STAGING; CHECK(resource_slice_alloc(&res, &staging) == S_OK);
+      CHECK(white.chunk == fixed.chunk && dynamic.chunk == staging.chunk && white.chunk != dynamic.chunk);
+      slice_release(&dev, fixed, 0); slice_release(&dev, dynamic, 0); slice_release(&dev, staging, 0);
+      upload_trim(&dev);
+      CHECK(!dev.currentChunk && dev.chunks.size() == 1 && dev.currentStaticChunk == white.chunk && white.chunk->live == 1);
+      slice_release(&dev, white, 0); upload_trim(&dev);
+      CHECK(!dev.currentStaticChunk && dev.chunks.empty());
       upload_destroy(&dev);
    }
 

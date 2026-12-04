@@ -631,10 +631,11 @@ struct Device : DeviceSlot {
 
    /* Host-visible storage */
    std::vector<Chunk *> chunks;
-   Chunk *currentChunk = nullptr;
+   Chunk *currentChunk = nullptr;       // transient and driver-internal uploads
+   Chunk *currentStaticChunk = nullptr; // DEFAULT/IMMUTABLE buffer storage
    Chunk *idleChunks = nullptr;
    uint32_t idleChunkCount = 0; // Free pooled chunks, excluding the current reserve.
-   Chunk *idleDedicated[8]{}; // 256 KiB through 32 MiB
+   Chunk *idleDedicated[29]{}; // Four size classes per doubling, 256 KiB through 32 MiB
    VkDeviceSize idleDedicatedBytes = 0;
    int resourceSliceReusePolicy = -1; /* process-scoped A/B control, read once */
    VkDeviceSize idleResourceSliceBytes = 0, peakResourceSliceBytes = 0;

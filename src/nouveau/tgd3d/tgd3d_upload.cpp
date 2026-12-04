@@ -23,9 +23,14 @@ enum : VkDeviceSize {
 // Called only for eligible sizes. Bucket zero holds a 256 KiB buffer.
 static unsigned dedicated_bucket(VkDeviceSize size)
 {
+   VkDeviceSize base = DEDICATED_THRESHOLD;
    unsigned bucket = 0;
-   while ((DEDICATED_THRESHOLD << bucket) < size) ++bucket;
-   return bucket;
+   while (size > 2 * base) {
+      base *= 2;
+      bucket += 4;
+   }
+   const VkDeviceSize step = base / 4;
+   return bucket + unsigned((size - base + step - 1) / step);
 }
 
 static bool reusable_resource(Resource *res)
@@ -148,6 +153,8 @@ static void chunk_destroy(Device *dev, Chunk *chunk)
    }
    if (dev->currentChunk == chunk)
       dev->currentChunk = nullptr;
+   if (dev->currentStaticChunk == chunk)
+      dev->currentStaticChunk = nullptr;
    dev->vk.DestroyBuffer(dev->vkdev, chunk->buffer, nullptr);
    dev->vk.FreeMemory(dev->vkdev, chunk->memory, nullptr);
    if (chunk->runtime) {
@@ -157,10 +164,16 @@ static void chunk_destroy(Device *dev, Chunk *chunk)
    delete chunk;
 }
 
+static HRESULT allocate_slice(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slice *out, Chunk *&current);
+
 HRESULT resource_slice_alloc(Resource *res, Slice *out)
 {
    Device *dev = res->dev;
-   if (!runtime_private_allocations(dev)) return slice_alloc(dev, res->size, 256, out);
+   if (!runtime_private_allocations(dev)) {
+      const bool stable = res->kind == ResKind::Buffer &&
+         (res->usage == D3D10_DDI_USAGE_DEFAULT || res->usage == D3D10_DDI_USAGE_IMMUTABLE);
+      return allocate_slice(dev, res->size, 256, out, stable ? dev->currentStaticChunk : dev->currentChunk);
+   }
    *out = {};
    if (FAILED(dev->lost)) return dev->lost;
    if (!res->hRT.handle || !res->size || res->size > TG_GPU_MEMORY_BUDGET_BYTES)
@@ -225,7 +238,7 @@ void slice_unmap(Device *dev, Slice slice)
    }
 }
 
-HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slice *out)
+static HRESULT allocate_slice(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slice *out, Chunk *&current)
 {
    *out = {};
    if (FAILED(dev->lost))
@@ -242,7 +255,8 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
       VkDeviceSize capacity = (size + 4095) & ~VkDeviceSize(4095);
       if (size <= MAX_DEDICATED_IDLE_BYTES) {
          const unsigned bucket = dedicated_bucket(size);
-         capacity = DEDICATED_THRESHOLD << bucket;
+         const VkDeviceSize base = DEDICATED_THRESHOLD << (bucket / 4);
+         capacity = base + (bucket % 4) * (base / 4);
          Chunk *&head = dev->idleDedicated[bucket];
          if ((chunk = head)) {
             head = chunk->reuseNext;
@@ -268,7 +282,7 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
    }
    bool recycled = false;
    for (int attempt = 0; attempt < 2; attempt++) {
-      Chunk *chunk = dev->currentChunk;
+      Chunk *chunk = current;
       if (chunk) {
          const VkDeviceSize offset = (chunk->used + alignment - 1) & ~(alignment - 1);
          if (offset + size <= chunk->size) {
@@ -286,21 +300,26 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
          }
       }
       /* Prefer a chunk every slice of which has been returned. */
-      dev->currentChunk = nullptr;
+      current = nullptr;
       if (Chunk *idle = dev->idleChunks) {
          dev->idleChunks = idle->reuseNext;
          --dev->idleChunkCount;
          idle->reuseNext = nullptr;
          idle->used = 0;
-         dev->currentChunk = idle;
+         current = idle;
          recycled = true;
       } else {
-         HRESULT hr = chunk_create(dev, CHUNK_SIZE, false, &dev->currentChunk);
+         HRESULT hr = chunk_create(dev, CHUNK_SIZE, false, &current);
          if (FAILED(hr))
             return hr;
       }
    }
    return E_OUTOFMEMORY;
+}
+
+HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slice *out)
+{
+   return allocate_slice(dev, size, alignment, out, dev->currentChunk);
 }
 
 void slice_release(Device *dev, Slice slice, uint64_t lastUse)
@@ -368,12 +387,13 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
       chunk_destroy(dev, chunk);
       return;
    }
-   if (chunk == dev->currentChunk) {
+   if (chunk == dev->currentChunk || chunk == dev->currentStaticChunk) {
       chunk->used = 0;
       return;
    }
-   // Keep one of the sixteen pooled chunks as the active bump reserve.
-   if (dev->idleChunkCount < MAX_IDLE_CHUNKS - 1) {
+   // Only completely free chunks can move between the two bump pools.
+   const unsigned active = unsigned(dev->currentChunk != nullptr) + unsigned(dev->currentStaticChunk != nullptr);
+   if (dev->idleChunkCount + active < MAX_IDLE_CHUNKS) {
       chunk->reuseNext = dev->idleChunks;
       dev->idleChunks = chunk;
       ++dev->idleChunkCount;
@@ -435,7 +455,8 @@ void upload_trim(Device *dev)
    dev->idleChunkCount = 0;
    for (Chunk *&head : dev->idleDedicated) drain(head);
    dev->idleDedicatedBytes = 0;
-   /* The current bump reserve and slices awaiting GPU retirement stay live. */
+   if (dev->currentChunk && !dev->currentChunk->live) chunk_destroy(dev, dev->currentChunk);
+   if (dev->currentStaticChunk && !dev->currentStaticChunk->live) chunk_destroy(dev, dev->currentStaticChunk);
    for (size_t i = 0; i < dev->chunks.size();) {
       Chunk *chunk = dev->chunks[i];
       if (chunk->cached) chunk_destroy(dev, chunk);
