@@ -1,2 +1,3 @@
 # Hardware receipts and their SHA-256 references must use the same bytes on Windows and macOS.
 *.json -text
+q35-native-primary-20261202/fullscreen-blt-caps-148349.txt -text
