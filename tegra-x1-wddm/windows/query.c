@@ -6,6 +6,13 @@
 #include "diagnostic_events.h"
 #include "work_queue.h"
 
+/* QUERYSEGMENT4 validates through SegmentDescriptorStride before using these members. */
+C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,NbSegment) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
+C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,pSegmentDescriptor) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
+C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,PagingBufferSegmentId) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
+C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,PagingBufferSize) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
+C_ASSERT(offsetof(DXGK_QUERYSEGMENTOUT4,PagingBufferPrivateDataSize) < offsetof(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
+
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
 
 /* TIME_1[28:0] and TIME_0[31:0], including the five fixed low bits. */
