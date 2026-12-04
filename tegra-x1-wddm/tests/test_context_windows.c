@@ -4322,10 +4322,10 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     gpu_regs[0x640/4]=MAXULONG;
     CHECK(TgGpuArmFaultIsr(&e.FaultIsr,&e.Dxgk,gpu_regs,lic_regs)==STATUS_SUCCESS);
     CHECK(e.FaultIsr.Armed==1 && gpu_regs[0x640/4]==TG_GPU_MC_STALL_MASK &&
-          e.FaultIsr.SavedPmcMask==MAXULONG && lic_regs[12/4]==MAXULONG);
+          e.FaultIsr.SavedPmcMask==MAXULONG && lic_regs[12/4]==(MAXULONG & ~T214_GPU_LIC_NONSTALL));
     CHECK(TgGpuDisarmFaultIsr(&e.FaultIsr,&e.Dxgk,TRUE)==STATUS_SUCCESS);
     CHECK(!e.FaultIsr.LicSaved && !e.FaultIsr.GpuSaved && !e.FaultIsr.PendingRestore);
-    CHECK(lic_regs[12/4]==(MAXULONG & ~T214_GPU_LIC_STALL) && !gpu_regs[0x140/4]);
+    CHECK(lic_regs[12/4]==(MAXULONG & ~(T214_GPU_LIC_STALL | T214_GPU_LIC_NONSTALL)) && !gpu_regs[0x140/4]);
     /* Reset Epoch back to 0 so the existing Epoch==1 sequence below runs identically. */
     e.FaultIsr.Epoch=0;
     gpu_regs[0x640/4]=MAXULONG;
@@ -4337,8 +4337,13 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     CHECK(!(gpu_regs[0x2140/4]&0x40000000u) && !(gpu_regs[0x4010c/4]&0x01000000u));
     CHECK(!(lic_regs[24/4]&T214_GPU_LIC_STALL) && (lic_regs[16/4]&T214_GPU_LIC_STALL));
 
-    /* Spurious check when idle returns FALSE without disarming; probe counters match. */
+    /* An unclaimed nonstall route is closed at both gates without faulting. */
+    lic_regs[0]=T214_GPU_LIC_NONSTALL|4u;
+    lic_regs[12/4]|=T214_GPU_LIC_NONSTALL;
+    gpu_regs[0x144/4]=1u;
     CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.Armed==1);
+    CHECK(e.FaultIsr.UnclaimedCount==1 && e.FaultIsr.NonstallMaskCount==1 &&
+          !gpu_regs[0x144/4] && lic_regs[0]==4u && lic_regs[12/4]==(0x1234u|T214_GPU_LIC_STALL));
     CHECK(e.FaultIsr.IsrProbeEnterCount==1 && e.FaultIsr.IsrProbeDoneCount==1);
 
     /* B03/B04/B08: Minimal DIRQL top-half masks GPU 0x140 and LIC only, NEVER
@@ -4388,7 +4393,11 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
     {
         const LONG probed=e.FaultIsr.IsrProbeEnterCount;
         lic_regs[0]=2u;
+        lic_regs[12/4]|=T214_GPU_LIC_NONSTALL;
+        gpu_regs[0x144/4]=1u;
         CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && !e.FaultIsr.DisarmedMaskCount);
+        CHECK(e.FaultIsr.NonstallMaskCount==2 && e.FaultIsr.UnclaimedCount==2 &&
+              gpu_regs[0x144/4]==1u && lic_regs[12/4]==0x1234u);
         lic_regs[0]|=T214_GPU_LIC_STALL;
         lic_regs[12/4]|=T214_GPU_LIC_STALL;
         CHECK(TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.DisarmedMaskCount==1);

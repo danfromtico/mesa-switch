@@ -10,6 +10,7 @@
 
 #define GPU_PMC_INTR_0          0x000100u
 #define GPU_PMC_INTR_EN_0       0x000140u
+#define GPU_PMC_INTR_EN_1       0x000144u
 #define GPU_PMC_ENABLE          0x000200u
 #define GPU_PMC_INTR_MSK_0      0x000640u
 #define GPU_PBUS_INTR_0         0x001100u
@@ -81,10 +82,9 @@ static BOOLEAN restore_lic_pending(TG_GPU_FAULT_ISR *isr, volatile PULONG lic)
         return TRUE;
     if (!lic)
         return FALSE;
-    /* Only our stall route is retired. Never publish an enabled LIC line
-     * without a running epoch, even when firmware left IER bit 29 set. */
-    reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_STALL);
-    reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_STALL);
+    /* Retire both GPU routes. Neither may deliver after the epoch ends. */
+    reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_STALL | T214_GPU_LIC_NONSTALL);
+    reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_STALL | T214_GPU_LIC_NONSTALL);
     if (isr->LicSaved && (pending & TG_RESTORE_LIC_CLASS)) {
         const ULONG cls = reg_read(lic, LIC_CLASS_OFFSET);
         if (cls != MAXULONG)
@@ -100,7 +100,7 @@ static BOOLEAN restore_lic_pending(TG_GPU_FAULT_ISR *isr, volatile PULONG lic)
     }
     const ULONG fir = reg_read(lic, LIC_FIR_OFFSET);
     const ULONG ier = reg_read(lic, LIC_IER_OFFSET);
-    if ((fir | ier) & T214_GPU_LIC_STALL)
+    if ((fir | ier) & (T214_GPU_LIC_STALL | T214_GPU_LIC_NONSTALL))
         pending |= TG_RESTORE_LIC_IER;
     else
         pending &= ~TG_RESTORE_LIC_IER;
@@ -231,8 +231,9 @@ static BOOLEAN arm_sync(PVOID context)
     reg_write(gpu, GPU_PMC_INTR_MSK_0, TG_GPU_MC_STALL_MASK);
 
     /* Route GIC SPI 157 (LIC bank 4 bit 29) as IRQ and enable it. */
+    reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_NONSTALL);
     reg_write(lic, LIC_CLASS_OFFSET, lic_cls_before & ~T214_GPU_LIC_STALL);
-    reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_STALL);
+    reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_STALL | T214_GPU_LIC_NONSTALL);
     reg_write(lic, LIC_IER_SET_OFFSET, T214_GPU_LIC_STALL);
     reg_write(gpu, GPU_PMC_INTR_EN_0, 1u);
 
@@ -247,6 +248,7 @@ static BOOLEAN arm_sync(PVOID context)
     if (fifo_after == MAXULONG || (fifo_after & (TG_GPU_FIFO_ERROR_MASK | PFIFO_RUNLIST_EVENT)) != TG_GPU_FIFO_ERROR_MASK ||
         pbdma_after == MAXULONG || (pbdma_after & PBDMA_ENGINE_EVENT) != 0u ||
         msk_after != TG_GPU_MC_STALL_MASK || (en_after & 3u) != 1u ||
+        ((lic_ier_after | lic_fir_after) & T214_GPU_LIC_NONSTALL) ||
         (lic_fir_after & T214_GPU_LIC_STALL) != 0u || !(lic_ier_after & T214_GPU_LIC_STALL) ||
         lic_cls_after == MAXULONG || (lic_cls_after & T214_GPU_LIC_STALL)) {
         /* Reverse-order rollback of all registers modified above (B09).
@@ -360,6 +362,22 @@ NTSTATUS TgGpuDisarmFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxg
     return TgGpuDisarmFaultIsrEx(Isr, Dxgk, GpuPowered, NULL, NULL);
 }
 
+/* An enabled LIC bit alone does not identify the shared interrupt. Only an
+ * armed epoch with a successful PMC status read may touch the GPU aperture. */
+static BOOLEAN unclaimed_irq(TG_GPU_FAULT_ISR *isr, volatile PULONG gpu,
+                             volatile PULONG lic, ULONG fir, ULONG ier)
+{
+    if (lic && fir != MAXULONG && ((fir | ier) & T214_GPU_LIC_NONSTALL)) {
+        reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_NONSTALL);
+        reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_NONSTALL);
+        if (gpu)
+            reg_write(gpu, GPU_PMC_INTR_EN_1, 0u);
+        (VOID)InterlockedIncrement(&isr->NonstallMaskCount);
+    }
+    (VOID)InterlockedIncrement(&isr->UnclaimedCount);
+    return FALSE;
+}
+
 BOOLEAN TgGpuServiceFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxgk)
 {
     if (!Isr)
@@ -367,25 +385,29 @@ BOOLEAN TgGpuServiceFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxg
     volatile PULONG lic = Isr->LicRegs;
     if (!InterlockedCompareExchange(&Isr->Armed, 0, 0)) {
         if (!lic)
-            return FALSE;
+            return unclaimed_irq(Isr, NULL, NULL, 0, 0);
         /* This assigned LIC slice exposes FIR (forced pending), not raw
          * GIC pending. Mask an unexpectedly open physical route as well,
          * but only claim an interrupt positively identified by FIR. */
         const ULONG fir = reg_read(lic, LIC_FIR_OFFSET);
         if (fir == MAXULONG)
-            return FALSE;
+            return unclaimed_irq(Isr, NULL, lic, fir, 0);
+        const ULONG ier = reg_read(lic, LIC_IER_OFFSET);
         const BOOLEAN forced = (fir & T214_GPU_LIC_STALL) != 0;
-        if (!forced && !(reg_read(lic, LIC_IER_OFFSET) & T214_GPU_LIC_STALL))
-            return FALSE;
+        if (!forced && !(ier & T214_GPU_LIC_STALL))
+            return unclaimed_irq(Isr, NULL, lic, fir, ier);
         reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_STALL);
         reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_STALL);
         (VOID)InterlockedIncrement(&Isr->DisarmedMaskCount);
-        return forced;
+        if (forced)
+            return TRUE;
+        return unclaimed_irq(Isr, NULL, lic, fir, ier);
     }
 
     volatile PULONG gpu = Isr->GpuRegs;
     if (!gpu || !lic)
-        return FALSE;
+        return unclaimed_irq(Isr, NULL, lic, lic ? reg_read(lic, LIC_FIR_OFFSET) : 0,
+                             lic ? reg_read(lic, LIC_IER_OFFSET) : 0);
 
     /* Resident breadcrumb BEFORE the first GPU PRI read (B03/N3): if the PRI
      * read hangs on AXI/MSELECT, IsrProbeEnterCount == IsrProbeDoneCount + 1. */
@@ -395,7 +417,8 @@ BOOLEAN TgGpuServiceFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxg
 
     const BOOLEAN unreachable = (mc_intr0 == MAXULONG);
     if (!unreachable && !(mc_intr0 & TG_GPU_MC_STALL_MASK))
-        return FALSE;
+        return unclaimed_irq(Isr, gpu, lic, reg_read(lic, LIC_FIR_OFFSET),
+                             reg_read(lic, LIC_IER_OFFSET));
 
     /* Latch software Faulted BEFORE masking hardware so concurrent Worker paths
      * observe the fault immediately even if the mask write stalls. */

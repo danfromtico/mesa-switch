@@ -64,6 +64,7 @@ typedef struct _TG_GPU_FAULT_ISR {
     volatile LONG InterruptEnterCount, InterruptExitCount;
     volatile LONG PanelSyncEnterCount, PanelSyncExitCount;
     volatile LONG DisarmedMaskCount, PanelStormCount, DockStormCount, PanelUnexpectedCount;
+    volatile LONG NonstallMaskCount, UnclaimedCount;
     volatile LONG IsrProbeEnterCount;
     volatile LONG IsrProbeDoneCount;
     volatile LONG IsrEnterCount;
