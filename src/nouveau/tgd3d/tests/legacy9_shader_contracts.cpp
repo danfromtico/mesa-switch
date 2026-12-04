@@ -684,6 +684,15 @@ void buffer_controls() {
    require(!resident_index_range(10, 0, 0) && !resident_index_range(10, 3, 0), "invalid index size never divides");
    require(index_strip_cut(UINT16_MAX, 2) && !index_strip_cut(UINT16_MAX, 4) && index_strip_cut(UINT32_MAX, 4),
       "D3D10 strip-cut values must not silently change D3D9 topology");
+   const uint32_t strip32[]{UINT32_MAX-3, UINT32_MAX-1, UINT32_MAX, UINT32_MAX-2};
+   IndexValidationKey window{1,0,4,4,UINT32_MAX-3,4,0};
+   auto high = scan_index_window(reinterpret_cast<const uint8_t *>(strip32), window, true);
+   require(high.valid && high.stripCut, "full-width strip marker selects the gather path in a representable window");
+   high = scan_index_window(reinterpret_cast<const uint8_t *>(strip32), window, false);
+   require(high.valid && !high.stripCut, "full-width list marker remains an ordinary vertex");
+   window.minimum = 0; window.vertices = 0x100000;
+   require(!scan_index_window(reinterpret_cast<const uint8_t *>(strip32), window, true).valid,
+      "published 20-bit vertex window rejects out-of-range 32-bit indices");
    for (uint32_t minimum : {0u, 1u, 65535u})
       for (uint32_t vertices : {0u, 1u, 2u, 65536u})
          for (uint32_t value : {0u, 1u, 65534u, 65535u, UINT32_MAX}) {

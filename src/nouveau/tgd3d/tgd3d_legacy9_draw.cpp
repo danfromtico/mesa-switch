@@ -84,8 +84,8 @@ struct DrawState {
    Declaration *declarations = nullptr;
    Declaration *decl = nullptr;
    std::array<VertexStream, max_vertex_streams> streams{};
-   VertexStream whiteDiffuse{}, vertexRing{};
-   UINT ringCursor = 0;
+   VertexStream whiteDiffuse{}, vertexRing{}, indexRing{}, largeIndices{};
+   UINT ringCursor = 0, indexCursor = 0;
    std::array<UINT, max_vertex_streams> divisors{};
    uint32_t instanceMask = 0;
    uint64_t rateVersion = 1;
@@ -1067,7 +1067,8 @@ static HRESULT programmable_textures(LegacyDevice *dev, DrawState &s, Shader *ve
    return S_OK;
 }
 
-static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, uint32_t *initial = nullptr)
+static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, uint32_t *initial = nullptr,
+                             UINT bind = D3D10_DDI_BIND_VERTEX_BUFFER)
 {
    if (initial && bytes != sizeof(*initial)) return E_INVALIDARG;
    if (bytes <= s.capacity)
@@ -1083,7 +1084,7 @@ static HRESULT vertex_buffer(LegacyDevice *dev, VertexStream &s, UINT bytes, uin
    D3D10DDIARG_CREATERESOURCE desc{};
    desc.ResourceDimension = D3D10DDIRESOURCE_BUFFER;
    desc.Usage = initial ? D3D10_DDI_USAGE_IMMUTABLE : D3D10_DDI_USAGE_DYNAMIC;
-   desc.BindFlags = D3D10_DDI_BIND_VERTEX_BUFFER;
+   desc.BindFlags = bind;
    desc.MapFlags = initial ? 0 : D3D10_DDI_CPU_ACCESS_WRITE;
    desc.pInitialDataUP = initial ? &data : nullptr;
    desc.pMipInfoList = &mip;
@@ -1127,34 +1128,55 @@ struct IndexSpan {
    Surface *buffer = nullptr; // Only owned resource indices can reuse GPU storage.
 };
 
-static IndexValidation validate_indices(const IndexSpan &span, UINT count, D3DPRIMITIVETYPE primitive)
+static IndexValidation validate_indices(const IndexSpan &span, UINT count, D3DPRIMITIVETYPE primitive,
+                                        const BYTE *snapshot = nullptr)
 {
    // Borrowed memory and an outstanding writable Lock have no observable write epoch.
    Surface *owner = span.buffer && !span.buffer->external && !span.buffer->locked ? span.buffer : nullptr;
    const IndexValidationKey key{owner ? owner->bufferUpload.contentVersion : 0, span.start, count,
                                 span.size, span.minimum, span.vertices, UINT(primitive)};
-   auto scan = [&] {
-      IndexValidation result{key, true, false};
-      const BYTE *values = span.data + size_t(span.start);
-      for (UINT i = 0; i < count; ++i) {
-         UINT value = 0;
-         std::memcpy(&value, values + size_t(i) * span.size, span.size);
-         if (!index_in_range(value, span.minimum, span.vertices)) { result.valid = false; break; }
-         result.stripCut |= primitive == D3DPT_TRIANGLESTRIP && index_strip_cut(value, span.size);
-      }
-      return result;
-   };
+   const BYTE *values = snapshot ? snapshot : span.data + size_t(span.start);
+   const bool triangleStrip = primitive == D3DPT_TRIANGLESTRIP;
    if (owner && owner->indexValidation.key == key) {
 #ifdef TGD3D_VERIFY_INDEX_CACHE
-      const auto checked = scan();
+      const auto checked = scan_index_window(values, key, triangleStrip);
       if (checked.valid != owner->indexValidation.valid || checked.stripCut != owner->indexValidation.stripCut)
          std::abort();
 #endif
       return owner->indexValidation;
    }
-   const auto result = scan();
+   const auto result = scan_index_window(values, key, triangleStrip);
    if (owner) owner->indexValidation = result;
    return result;
+}
+
+static HRESULT upload_indices(LegacyDevice *dev, DrawState &s, const IndexSpan &indices, UINT count,
+                              D3D10DDI_HRESOURCE *binding, UINT *offset, D3DPRIMITIVETYPE primitive, IndexValidation *validation)
+{
+   const UINT bytes = count * indices.size; // count is bounded by max_primitives.
+   const bool pooled = bytes <= vertex_ring_bytes / 2;
+   VertexStream &storage = pooled ? s.indexRing : s.largeIndices;
+   HRESULT hr = vertex_buffer(dev, storage, pooled ? vertex_ring_bytes : bytes, nullptr, D3D10_DDI_BIND_INDEX_BUFFER);
+   if (FAILED(hr)) return hr;
+   *binding = {storage.vertices};
+   const UINT aligned = (bytes + 15u) & ~15u;
+   const bool append = pooled && s.indexCursor && aligned <= vertex_ring_bytes - s.indexCursor;
+   *offset = append ? s.indexCursor : 0;
+   auto &table = dev->graphics;
+   D3D10DDI_MAPPED_SUBRESOURCE map{};
+   if (append)
+      table.pfnDynamicIABufferMapNoOverwrite(dev->handle(), *binding, 0, D3D10_DDI_MAP_WRITE_NOOVERWRITE, 0, &map);
+   else
+      table.pfnDynamicIABufferMapDiscard(dev->handle(), *binding, 0, D3D10_DDI_MAP_WRITE_DISCARD, 0, &map);
+   if (FAILED(dev->error)) return dev->error;
+   BYTE *snapshot = static_cast<BYTE *>(map.pData) + *offset;
+   std::memcpy(snapshot, indices.data + size_t(indices.start), bytes);
+   // Validate exactly the bytes the GPU will fetch, after the runtime Map callback.
+   // An owned, unlocked IB can still use its content epoch and original range key.
+   *validation = validate_indices(indices, count, primitive, snapshot);
+   table.pfnDynamicIABufferUnmap(dev->handle(), *binding, 0);
+   if (pooled && SUCCEEDED(dev->error)) s.indexCursor = *offset + aligned;
+   return dev->error;
 }
 
 static FixedPixelKey fixed_pixel_key(LegacyDevice *dev, const DrawState &s, UINT shaderMask)
@@ -1361,13 +1383,25 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
       if (!source.instance) allResident &= source.resident;
    }
    Surface *indexBuffer = indices ? indices->buffer : nullptr;
-   bool residentIndexed = allResident && indices && indexBuffer && !indexBuffer->external && !indexBuffer->locked &&
-      indexBuffer->indexSize == indices->size && resident_index_range(indexBuffer->width, indices->size, indices->start);
-   if (residentIndexed || (indices && !(streamMask & ~s->instanceMask))) {
+   const bool residentIndices = allResident && indices && indexBuffer && !indexBuffer->external &&
+      !indexBuffer->locked && indexBuffer->indexSize == indices->size &&
+      resident_index_range(indexBuffer->width, indices->size, indices->start);
+   bool indexed = indices && (streamMask & ~s->instanceMask);
+   D3D10DDI_HRESOURCE ib{};
+   UINT indexOffset = 0;
+   if (indices && (!indexed || residentIndices || primitive == D3DPT_TRIANGLESTRIP)) {
+      // Legacy strips treat all-ones as a vertex. The gather fallback must
+      // also work when no index-buffer backing can be allocated.
       const auto check = validate_indices(*indices, count, primitive);
       if (!check.valid) return E_INVALIDARG;
-      // Legacy strips have no cut index. Keep the existing snapshot fallback.
-      residentIndexed &= !check.stripCut;
+      indexed &= !check.stripCut;
+   }
+   if (indexed && !residentIndices) {
+      IndexValidation copied{};
+      hr = upload_indices(dev, *s, *indices, count, &ib, &indexOffset, primitive, &copied);
+      if (FAILED(hr)) return hr;
+      if (!copied.valid) return E_INVALIDARG;
+      indexed &= !copied.stripCut;
    }
    // Reserve all ring-backed streams together. A DISCARD between two streams
    // of this draw would rename the resource before its first stream is bound.
@@ -1375,7 +1409,8 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    for (uint32_t mask = streamMask; mask; mask &= mask - 1) {
       const UINT slot = __builtin_ctz(mask);
       auto &source = sources[slot];
-      if (source.resident && (source.instance || !indices || residentIndexed)) continue;
+      if (source.resident && (source.instance || !indices || indexed)) continue;
+      if (indexed && !source.instance) source.records = verticesInRange;
       const uint64_t bytes = uint64_t(source.records) * native->uploadExtent[slot];
       if (bytes > UINT_MAX) return E_OUTOFMEMORY;
       source.uploadBytes = UINT(bytes);
@@ -1395,7 +1430,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    for (uint32_t mask = streamMask; mask; mask &= mask - 1) {
       const UINT slot = __builtin_ctz(mask);
       auto &stream = s->streams[slot]; const auto &source = sources[slot];
-      if (source.resident && (source.instance || !indices || residentIndexed)) {
+      if (source.resident && (source.instance || !indices || indexed)) {
          Surface *buffer = dev->vertexStreams[slot];
          hr = prepare_buffer(buffer);
          if (FAILED(hr)) return hr;
@@ -1421,41 +1456,50 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
             discardRing = false;
          }
          auto *out = static_cast<BYTE *>(mapped.pData) + starts[slot];
-         bool valid = true;
-         const BYTE *indexBytes = indices ? indices->data + size_t(indices->start) : nullptr;
-         for (UINT i = 0; i < source.records; ++i) {
-            UINT vertex = i;
-            if (indices && !source.instance) {
-               UINT value = 0; std::memcpy(&value, indexBytes + size_t(i) * indices->size, indices->size);
-               if (!index_in_range(value, minimum, verticesInRange)) { valid = false; break; }
-               vertex = value - minimum;
-            }
-            const BYTE *input = source.data + size_t(vertex) * stream.stride;
-            auto *destination = out + size_t(i) * uploadStride;
-            if (!(native->packedStreams & (1u << slot))) std::memcpy(destination, input, uploadStride);
-            else {
-               for (UINT element = 0; element < layout->count; ++element) {
-                  const auto &attribute = layout->elements[element];
-                  if (attribute.InputSlot != slot) continue;
-                  std::memcpy(destination + attribute.AlignedByteOffset, input + native->sourceOffset[element], native->elementBytes[element]);
+         const bool gather = indices && !indexed && !source.instance;
+         const bool packed = native->packedStreams & (1u << slot);
+         if (!gather && !packed && stream.stride == uploadStride) {
+            std::memcpy(out, source.data, source.uploadBytes);
+         } else {
+            for (UINT i = 0; i < source.records; ++i) {
+               UINT vertex = i;
+               if (gather) {
+                  UINT value = 0;
+                  std::memcpy(&value, indices->data + size_t(indices->start) + size_t(i) * indices->size, indices->size);
+                  // Borrowed bytes may change across a reentrant Map callback.
+                  if (!index_in_range(value, minimum, verticesInRange)) {
+                     table.pfnDynamicIABufferUnmap(h, vertices[slot], 0);
+                     return E_INVALIDARG;
+                  }
+                  vertex = value - minimum;
+               }
+               const BYTE *input = source.data + size_t(vertex) * stream.stride;
+               auto *destination = out + size_t(i) * uploadStride;
+               if (!packed) std::memcpy(destination, input, uploadStride);
+               else {
+                  for (UINT element = 0; element < layout->count; ++element) {
+                     const auto &attribute = layout->elements[element];
+                     if (attribute.InputSlot != slot) continue;
+                     std::memcpy(destination + attribute.AlignedByteOffset, input + native->sourceOffset[element], native->elementBytes[element]);
+                  }
                }
             }
          }
          table.pfnDynamicIABufferUnmap(h, vertices[slot], 0);
          if (FAILED(dev->error)) return dev->error;
-         if (!valid) return E_INVALIDARG;
       }
    }
-   if (residentIndexed) {
+   if (indexed && residentIndices) {
       hr = prepare_buffer(indexBuffer);
       if (FAILED(hr)) return hr;
+      ib = indexBuffer->resource();
+      indexOffset = UINT(indices->start);
    }
    hr = bind_vertex_buffers(dev, *native, vertices, strides, starts);
    if (FAILED(hr)) return hr;
-   if (residentIndexed || dev->slot.state->indexBuffer)
-      table.pfnIaSetIndexBuffer(h, residentIndexed ? indexBuffer->resource() : D3D10DDI_HRESOURCE{},
-         residentIndexed && indices->size == 4 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT,
-         residentIndexed ? UINT(indices->start) : 0);
+   if (indexed || dev->slot.state->indexBuffer)
+      table.pfnIaSetIndexBuffer(h, indexed ? ib : D3D10DDI_HRESOURCE{},
+         indexed && indices->size == 4 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT, indexed ? indexOffset : 0);
    static_assert(UINT(D3DPT_TRIANGLELIST) == UINT(D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST) &&
                  UINT(D3DPT_TRIANGLESTRIP) == UINT(D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP) &&
                  UINT(D3DPT_TRIANGLEFAN) == UINT(legacy_triangle_fan));
@@ -1490,7 +1534,7 @@ static HRESULT draw(LegacyDevice *dev, D3DPRIMITIVETYPE primitive, UINT primitiv
    table.pfnSetDepthStencilState(h, {&s->depth}, s->depthParameters.reference);
    table.pfnSetBlendState(h, {&s->blend}, s->blendConstant,
       dev->targets[0]->samples > 1 ? s->sampleMask : UINT_MAX);
-   if (residentIndexed) {
+   if (indexed) {
       // VB starts at BaseVertex + MinIndex (already span-checked). Subtract
       // MinIndex in the GPU fetch, preserving signed API base and raw indices.
       if (s->indexedInstances) table.pfnDrawIndexedInstanced(h, count, s->instances, 0, -INT(minimum), 0);
@@ -1564,6 +1608,8 @@ void destroy_draw_state(LegacyDevice *dev)
    for (auto &stream : s->streams)
       if (stream.capacity) table.pfnDestroyResource(h, {stream.vertices});
    if (s->vertexRing.capacity) table.pfnDestroyResource(h, {s->vertexRing.vertices});
+   if (s->indexRing.capacity) table.pfnDestroyResource(h, {s->indexRing.vertices});
+   if (s->largeIndices.capacity) table.pfnDestroyResource(h, {s->largeIndices.vertices});
    if (white_diffuse_capacity(dev)) table.pfnDestroyResource(h, {s->whiteDiffuse.vertices});
    for (auto &entry : s->samplerCache)
       table.pfnDestroySampler(h, {&entry.second});

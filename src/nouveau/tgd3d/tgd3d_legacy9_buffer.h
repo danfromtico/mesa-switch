@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #pragma once
 #include <cstdint>
+#include <cstring>
 
 namespace tgd3d::legacy9 {
 
@@ -53,6 +54,22 @@ constexpr bool index_in_range(uint32_t value, uint32_t minimum, uint32_t vertice
 // The shared D3D10 backend enables strip restart; D3D9 treats this as a vertex.
 constexpr bool index_strip_cut(uint32_t value, uint32_t size) {
    return size == 2 ? value == UINT16_MAX : value == UINT32_MAX;
+}
+
+// The caller has checked the byte span. A legacy triangle strip containing
+// the native restart value has to gather these vertices and issue a plain draw.
+inline IndexValidation scan_index_window(const uint8_t *data, const IndexValidationKey &key, bool triangleStrip) {
+   IndexValidation result{key, true, false};
+   for (uint32_t i = 0; i < key.count; ++i) {
+      uint32_t value = 0;
+      std::memcpy(&value, data + size_t(i) * key.size, key.size);
+      if (!index_in_range(value, key.minimum, key.vertices)) {
+         result.valid = false;
+         break;
+      }
+      result.stripCut |= triangleStrip && index_strip_cut(value, key.size);
+   }
+   return result;
 }
 
 } // namespace tgd3d::legacy9
