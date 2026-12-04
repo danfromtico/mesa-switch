@@ -14,30 +14,32 @@ also remains unresolved. [Game results and remaining work](tegra-x1-wddm/docs/ga
 
 ### Switch Lite (HDH-001): selected daily GPU baseline
 
-The owner selected source **`5d45f201a2f4`** after confirming that the desktop
-was normal with permanent boot permission. A subsequent read-only intake at
-boot **138783** confirmed GPU **Code 0**, permanent permission, the installed
-KMD hash and the expected tgd3d/NVK modules in DWM and Explorer.
-This is an **owner-approved baseline**, not a new automatic or four-ABI hardware
-qualification. Existing WebGL/watchdog faults remain open.
-[Selection and exact evidence](tegra-x1-wddm/docs/mpo-disabled-20261201/qualification.json) ·
+The owner selected **Q35 tgd3d `e229f7f715b2` and KMD `eda2a8c75f6e`** after
+separate Opus 5.5 source reviews and a desktop check on this Switch Lite.
+The one-use boot **154639** and permanent boot **154728** reached **Code 0**.
+DWM and Explorer responded on both boots. Their native modules and the modules
+loaded by private x86, x64 and ARM64EC clients matched the selected package.
+The permanent boot had its one-use key and token cleared. The rollback package
+is `mpo-disabled-5d45f201a2f4`.
+[Desktop qualification](tegra-x1-wddm/docs/q35-desktop-0x133-20261203/qualification.json) ·
+[Permanent boot](tegra-x1-wddm/docs/q35-desktop-0x133-20261203/permanent-desktop.json) ·
 [Current baseline](tegra-x1-wddm/docs/graphics-baseline.json)
 
 | Component | Implementation / entry | SHA-256 prefix |
 | --- | --- | --- |
-| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys`; global MPO advertisement disabled | `9887d04b91c3` |
-| tgd3d | Complete ARM64X, native ARM64 and ARM64EC implementations | `3ccaf6ea892b` |
+| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys` with interrupt and DIRQL hardening | `551303cbd4fb` |
+| tgd3d | Complete ARM64X, native ARM64 and ARM64EC implementations | `debcc2c84a38` |
 | NVK native ARM64 | `tg_nvk_arm64.dll` | `c119460f005b` |
 | NVK x64 / ARM64EC clients | ARM64EC implementation in `tg_nvk_x64.dll` | `f2a8739e4e50` |
 | NVK system entry | Existing ARM64X routing `libvulkan_nouveau.dll` | `3ca2d9eb0fdf` |
-| Private x86 tgd3d / NVK | Existing private ICD entry | `07ca0dd86206` / `d9f47ec31f79` |
+| Private x86 tgd3d / NVK | Existing private ICD entry | `eb93ebf9fad2` / `cccce2d2d9bd` |
 
-The KMD retains ordinary primary presentation and DirectFlip while disabling
-hardware overlay capability at both adapter and source queries. The old UMD
-MPO callback was not added. The tgd3d build is `9fb6232c1b5f`, with the integrated
-amortized-processing and resource-retirement fixes; NVK remains the accepted
-`87a1e88e32c` implementation. Audio, Wi-Fi and other board components remain
-separate from this GPU change. The exact prior 87a package is retained for rollback.
+The KMD retains ordinary primary presentation and DirectFlip with global MPO
+disabled. NVK comes from `87a1e88e32c`. On the earlier Q35 UMD trial at boot
+154182, Warcraft III recovered full menu colors and exited normally on all
+three routes. Four FTE cold/warm runs passed. The interactive FTE case failed
+at the first key. The watchdog on boot 153739 and the subsequent unexplained
+restart from 154182 to 154255 remain open. [Fault ledger](tegra-x1-wddm/docs/open-faults.json)
 
 DC column scan, four-direction transitions and dock/DP output are **not accepted
 by this selection**. The desktop report does not prove physical column scanning.

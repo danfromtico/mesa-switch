@@ -146,6 +146,17 @@ if ([string]::IsNullOrWhiteSpace($Qualification) -or $Qualification -notmatch '^
     throw 'Specify a repository-relative hardware qualification in tegra-x1-wddm/docs'
 }
 $e=Read-SwitchEvidence (Join-Path $root $Qualification)
+if ($publishing -and $e.Sha256 -ceq '9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6') {
+    $folder=Split-Path (Join-Path $root $Qualification)
+    $publication=Read-SwitchEvidence (Join-Path $folder 'publication.json')
+    if ($publication.Sha256 -cne '95911c2ef93a1c3474e21acbf560f6d52594fee2a9f28daa5efdc65559abc41e' -or
+        $publication.Data.source_commit -cne $e.Data.source_commit -or $publication.Data.one_time_boot -ne $e.Data.trial.boot_record -or
+        $publication.Data.permanent_boot -le $e.Data.trial.boot_record -or $publication.Data.gpu_code -ne 0 -or
+        !$publication.Data.permanent -or $publication.Data.one_time -or $null -ne $publication.Data.token) { throw 'Q35 permanent desktop publication receipt differs' }
+    foreach ($entry in $publication.Data.files.PSObject.Properties) {
+        if ((Get-FileHash -LiteralPath (Join-Path $folder $entry.Name)).Hash -ine $entry.Value) { throw "Q35 permanent boot evidence changed: $($entry.Name)" }
+    }
+}
 $activeComparison=@($comparisons|Where-Object evidence_sha256 -eq $e.Sha256)
 if($activeComparison.Count){
     $before=$activeComparison[0].before_commit

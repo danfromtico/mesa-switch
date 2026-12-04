@@ -1,0 +1,21 @@
+{
+  "mode": "accept",
+  "before_boot": 154639,
+  "before_record": 154711,
+  "reason": "SwitchWOA Q35 KMD eda2a8c7 accept",
+  "prepared": {
+    "permanent": true,
+    "one_time": false,
+    "token": null
+  },
+  "grant": {
+    "Mode": "Accept",
+    "Approval": "QualifiedPromotion",
+    "Directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+    "Images": "551303CBD4FB9C6D5BAAABBFF85BC6E2776A94478F233EFB718536D160819B81/DEBCC2C84A3851414B3F20D787FEB80DABAF5F99424853C0BD5C7A35BEE22C53/3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB",
+    "PersistentNativeBoot": true,
+    "OneUsePermit": false
+  },
+  "utc": "2026-12-04T01:53:06.0184329Z",
+  "requested": true
+}

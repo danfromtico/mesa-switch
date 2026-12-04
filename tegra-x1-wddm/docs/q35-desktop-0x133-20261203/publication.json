@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "source_commit": "eda2a8c75f6e148985ea0be39004f415ca725095",
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+  "one_time_boot": 154639,
+  "permanent_boot": 154728,
+  "gpu_code": 0,
+  "permanent": true,
+  "one_time": false,
+  "token": null,
+  "controlled_boots": [
+    154548,
+    154639,
+    154728
+  ],
+  "desktop": [
+    {
+      "Name": "dwm",
+      "Id": 1400,
+      "SessionId": 1,
+      "Responding": true
+    },
+    {
+      "Name": "explorer",
+      "Id": 5732,
+      "SessionId": 1,
+      "Responding": true
+    }
+  ],
+  "client_abis": [
+    "x86",
+    "x64",
+    "arm64ec"
+  ],
+  "rollback": "mpo-disabled-5d45f201a2f4",
+  "files": {
+    "qualification.json": "9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6",
+    "permanent-desktop.json": "249ca8f83a4c282ffaf547343add6edb3333684074ae6ef8908923184b23eb2b",
+    "permanent-client-modules.json": "3003f2bd0a6d9688a7d783031384559167598f382ed3d970669578054b5df39b",
+    "permanent-permission.json": "1b7ec91fc378e081c52eb83074eca7c7ed19411da291255c3f6efe3a712c48a4",
+    "cleanup.json": "9c3695278ac7f30fbf838cbea70a1fe2cac907dcaa75a3ec80e42440bad90394"
+  }
+}

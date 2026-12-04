@@ -1,0 +1,86 @@
+{
+  "boot": 154728,
+  "utc": "2026-12-04T01:57:36.2467488Z",
+  "clients": [
+    {
+      "abi": "x86",
+      "pid": 2892,
+      "exe_sha256": "9b0bf99da12e0acfda440840863d82f91a37ecfe32a97b11b74cf6a411579d96",
+      "os_exit": 0,
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\private-x86\\TegraGpuD3DVk.dll",
+          "sha256": "eb93ebf9fad27327782b1968547cb63781f90ad4559f77dee46ef3bba2ed51be"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\private-x86\\libvulkan_nouveau.dll",
+          "sha256": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+        }
+      ],
+      "journal": [
+        "pid\t2892",
+        "adapter\t414f5753\t31304630",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\private-x86\\TegraGpuD3DVk.dll",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\private-x86\\libvulkan_nouveau.dll",
+        "device_refs\t0"
+      ]
+    },
+    {
+      "abi": "x64",
+      "pid": 5000,
+      "exe_sha256": "269d506b9ece43eb0067da703b7a8f17e381ad3c43d4f47b5ca1afa12b8444e1",
+      "os_exit": 0,
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+          "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll",
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_x64.DLL",
+          "sha256": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+        }
+      ],
+      "journal": [
+        "pid\t5000",
+        "adapter\t414f5753\t31304630",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_x64.DLL",
+        "device_refs\t0"
+      ]
+    },
+    {
+      "abi": "arm64ec",
+      "pid": 2228,
+      "exe_sha256": "42538231aa5f9bd18c2c2c6a61a6cf5e05f51e0b6094c31d0e08ebc06f971431",
+      "os_exit": 0,
+      "modules": [
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+          "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll",
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_x64.DLL",
+          "sha256": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36"
+        }
+      ],
+      "journal": [
+        "pid\t2228",
+        "adapter\t414f5753\t31304630",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll",
+        "module\tC:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_x64.DLL",
+        "device_refs\t0"
+      ]
+    }
+  ],
+  "passed": true
+}

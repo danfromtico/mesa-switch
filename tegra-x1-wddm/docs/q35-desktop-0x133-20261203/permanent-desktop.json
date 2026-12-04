@@ -1,0 +1,228 @@
+{
+  "oldest_record": 105927,
+  "events": [
+    {
+      "id": 1074,
+      "record": 154529,
+      "provider": "User32",
+      "utc": "2026-12-04T01:37:45.9238133Z",
+      "message": "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA Q35 KMD eda2a8c7 close-base"
+    },
+    {
+      "id": 13,
+      "record": 154547,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "utc": "2026-12-04T01:38:06.1249114Z",
+      "message": "操作系统将在系统时间 ‎2026‎-‎12‎-‎04T01:38:06.124907400Z 关闭。"
+    },
+    {
+      "id": 12,
+      "record": 154548,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "utc": "2026-12-04T01:38:10.6519640Z",
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T01:38:08.325826300Z 启动。"
+    },
+    {
+      "id": 1074,
+      "record": 154623,
+      "provider": "User32",
+      "utc": "2026-12-04T01:42:49.2849152Z",
+      "message": "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA Q35 KMD eda2a8c7 arm"
+    },
+    {
+      "id": 13,
+      "record": 154638,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "utc": "2026-12-04T01:43:08.5446018Z",
+      "message": "操作系统将在系统时间 ‎2026‎-‎12‎-‎04T01:43:08.544598000Z 关闭。"
+    },
+    {
+      "id": 12,
+      "record": 154639,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "utc": "2026-12-04T01:43:13.0813684Z",
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T01:43:10.734986000Z 启动。"
+    },
+    {
+      "id": 1074,
+      "record": 154712,
+      "provider": "User32",
+      "utc": "2026-12-04T01:53:16.2758508Z",
+      "message": "The process C:\\Windows\\system32\\shutdown.exe (DESKTOP-5RCUK3G) has initiated the 重启 of computer DESKTOP-5RCUK3G on behalf of user DESKTOP-5RCUK3G\\ruje for the following reason: 没有找到这个原因的标题\r\n Reason Code: 0x800000ff\r\n Shutdown Type: 重启\r\n Comment: SwitchWOA Q35 KMD eda2a8c7 accept"
+    },
+    {
+      "id": 13,
+      "record": 154727,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "utc": "2026-12-04T01:53:35.7300246Z",
+      "message": "操作系统将在系统时间 ‎2026‎-‎12‎-‎04T01:53:35.730021400Z 关闭。"
+    },
+    {
+      "id": 12,
+      "record": 154728,
+      "provider": "Microsoft-Windows-Kernel-General",
+      "utc": "2026-12-04T01:53:40.2961886Z",
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T01:53:37.953324800Z 启动。"
+    }
+  ],
+  "bookmark": {
+    "schema": 1,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+    "components": {
+      "tegragpurender.sys": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+      "TegraGpuD3DVk.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_arm64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "tg_d3d_x64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+      "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+      "private-x86/TegraGpuD3DVk.dll": "eb93ebf9fad27327782b1968547cb63781f90ad4559f77dee46ef3bba2ed51be",
+      "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff",
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+    },
+    "first_record": 154622,
+    "prior_boot": 154548
+  },
+  "interval_first": 154528,
+  "state": {
+    "computer": "DESKTOP-5RCUK3G",
+    "utc": "2026-12-04T01:58:01.4662970Z",
+    "boot": 154728,
+    "code": 0,
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+    "power": "Online",
+    "permanent": true,
+    "one_time": false,
+    "token": null,
+    "slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+      "C:\\Windows\\System32\\DriverStore\\FileRepository\\tegragpurender.inf_arm64_f38bdcb88dea68ac\\tegragpuno3d.dll"
+    ],
+    "wow_present": true,
+    "wow_slots": [
+      "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\private-x86\\TegraGpuD3DVk.dll"
+    ],
+    "icd": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\nvk_windows_icd.json",
+    "policy_revision": "8caad11a5213579bce6fe84081849e652b9764b64db987aa92bd560d797e9223",
+    "start_gate": 0,
+    "hardware_status": 0,
+    "oem_inf": "oem15.inf",
+    "components": {
+      "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "tegragpurender.sys": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+      "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "tg_d3d_x64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+      "TegraGpuD3DVk.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+      "tg_d3d_arm64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "private-x86/TegraGpuD3DVk.dll": "eb93ebf9fad27327782b1968547cb63781f90ad4559f77dee46ef3bba2ed51be",
+      "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+    },
+    "kernel": {
+      "boot": 154728,
+      "started": true,
+      "dwm": [
+        1400
+      ],
+      "loaded_file_sha256": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+      "file_path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+      "token_file": false,
+      "loaded_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+      "explorer": [
+        5732
+      ],
+      "address": "fffff80e94750000",
+      "service": "Running"
+    },
+    "desktop": [
+      {
+        "Name": "dwm",
+        "Id": 1400,
+        "SessionId": 1,
+        "Responding": true
+      },
+      {
+        "Name": "explorer",
+        "Id": 5732,
+        "SessionId": 1,
+        "Responding": true
+      }
+    ],
+    "modules": [
+      {
+        "process": "dwm",
+        "pid": 1400,
+        "path": "C:\\Windows\\system32\\D3D10Warp.dll",
+        "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce"
+      },
+      {
+        "process": "dwm",
+        "pid": 1400,
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+        "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53"
+      },
+      {
+        "process": "dwm",
+        "pid": 1400,
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll",
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "process": "dwm",
+        "pid": 1400,
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_arm64.DLL",
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+      },
+      {
+        "process": "explorer",
+        "pid": 5732,
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll",
+        "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53"
+      },
+      {
+        "process": "explorer",
+        "pid": 5732,
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll",
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      {
+        "process": "explorer",
+        "pid": 5732,
+        "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_arm64.DLL",
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3"
+      },
+      {
+        "process": "explorer",
+        "pid": 5732,
+        "path": "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+        "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce"
+      }
+    ],
+    "accepted": {
+      "schema": 1,
+      "source_commit": "eda2a8c75f6e148985ea0be39004f415ca725095",
+      "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+      "components": {
+        "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+        "tegragpurender.sys": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+        "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "tg_d3d_x64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+        "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+        "TegraGpuD3DVk.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+        "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "tg_d3d_arm64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+        "private-x86/TegraGpuD3DVk.dll": "eb93ebf9fad27327782b1968547cb63781f90ad4559f77dee46ef3bba2ed51be",
+        "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+      },
+      "qualification": "9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6",
+      "qualification_sha256": "9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6",
+      "boot_record": 154639,
+      "qualification_boot_record": 154639
+    },
+    "latest_system": 154796
+  },
+  "interval_last": 154796
+}
