@@ -8,6 +8,10 @@
 
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
 
+/* TIME_1[28:0] and TIME_0[31:0], including the five fixed low bits. */
+#define TG_PTIMER_PRECISION_BITS 61u
+#define TG_PTIMER_HIGH_MASK (MAXULONG >> (64u-TG_PTIMER_PRECISION_BITS))
+
 static ULONG vsync_power_save;
 static ULONG flip_independent=1;
 
@@ -197,7 +201,7 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         /* PrecisionBits is the counter's wrap width, not ticks per second.
          * One entry for the GR/CE node of physical adapter zero. */
         const DXGK_QUERYHISTORYBUFFERPRECISIONIN *in=a->pInputData;
-        const DXGKARG_HISTORYBUFFERPRECISION precision={.PrecisionBits=e->PagingOnly ? 0 : 64};
+        const DXGKARG_HISTORYBUFFERPRECISION precision={.PrecisionBits=e->PagingOnly ? 0 : TG_PTIMER_PRECISION_BITS};
         status=buffers(a,a->InputDataSize ? sizeof(*in) : 0,sizeof(precision));
         if (!NT_SUCCESS(status)) return status;
         if (a->InputDataSize && in->PhysicalAdapterIndex) return STATUS_INVALID_PARAMETER;
@@ -349,7 +353,7 @@ NTSTATUS APIENTRY TgGpuDdiQueryDisplayAdapterInfo(HANDLE adapter, const DXGKARG_
 }
 
 /* GM20B NV_PTIMER_TIME_0/1 are independent read-only 32-bit PRI words.
- * The Tegra 19.2 MHz timer advances its raw 64-bit timestamp in steps of 32
+ * The Tegra 19.2 MHz timer advances its raw 61-bit timestamp in steps of 32
  * (deko3d dkTimestampToNs: 625/384 ns per raw unit). DVFS changes GR, not PTIMER. */
 #define TG_PTIMER_TIME_0 (T214_GPU_REG_BASE + 0x009400u)
 #define TG_PTIMER_TIME_1 (T214_GPU_REG_BASE + 0x009410u)
@@ -362,7 +366,10 @@ static NTSTATUS sample_ptimer(const struct tg_gpu_power_io *io, DXGKARG_CALIBRAT
         LONGLONG before=KeQueryPerformanceCounter(NULL).QuadPart;
         UINT32 low=io->read32(io->context,TG_PTIMER_TIME_0);
         LONGLONG after=KeQueryPerformanceCounter(NULL).QuadPart;
-        if (high!=io->read32(io->context,TG_PTIMER_TIME_1)) continue;
+        UINT32 last=io->read32(io->context,TG_PTIMER_TIME_1);
+        if (high==MAXULONG || last==MAXULONG) return STATUS_DEVICE_DATA_ERROR;
+        high &= TG_PTIMER_HIGH_MASK;
+        if (high!=(last & TG_PTIMER_HIGH_MASK)) continue;
         /* TIME_0 advances in steps of 32. An all-ones low read is invalid
          * even if the adjacent high register still responded. */
         if (low==MAXULONG || before<0 || after<before)

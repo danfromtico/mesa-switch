@@ -1933,15 +1933,20 @@ static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&
           clock.GpuFrequency==614400000 && clock.GpuClockCounter==0x400000020ull &&
           clock.CpuClockCounter==125 && !clock.Flags.Value && !e->Creating);
-    clock_reads=0;clock_words[0]=MAXULONG;clock_words[1]=0xffffffe0;clock_words[2]=0;
+    clock_reads=0;clock_words[0]=0x1fffffffu;clock_words[1]=0xffffffe0;clock_words[2]=0;
     clock_words[3]=0;clock_words[4]=0x40;clock_words[5]=0;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&
           clock.GpuClockCounter==0x40 && clock.CpuClockCounter==165);
+    clock_reads=0;clock_words[0]=0x3fffffffu;clock_words[1]=0xffffffe0u;clock_words[2]=0x1fffffffu;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==3 &&
+          clock.GpuClockCounter==0x1fffffffffffffe0ull);
+    clock_reads=0;clock_words[0]=clock_words[2]=MAXULONG;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR);
     clock_reads=0;clock_words[0]=clock_words[2]=4;clock_words[1]=MAXULONG;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==3);
     clock_reads=0;for (UINT i=0;i<RTL_NUMBER_OF(clock_words);++i) clock_words[i]=i;
     CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==12 &&
-          clock.GpuClockCounter==0x40 && queue.DispatchGate.Header.SignalState==1);
+          clock.GpuClockCounter==0x1fffffffffffffe0ull && queue.DispatchGate.Header.SignalState==1);
     sampling_clock=FALSE;
 }
 
@@ -1963,7 +1968,7 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     DXGKARG_QUERYADAPTERINFO history={.Type=DXGKQAITYPE_HISTORYBUFFERPRECISION,.pOutputData=&precision,
         .OutputDataSize=sizeof(precision),.pInputData=&physical_index,.InputDataSize=sizeof(physical_index)};
     BOOLEAN paging_only=e->PagingOnly;e->PagingOnly=FALSE;
-    CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && precision.PrecisionBits==64);
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && precision.PrecisionBits==61);
     e->PagingOnly=TRUE;
     CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && !precision.PrecisionBits);
     physical_index=1; CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_INVALID_PARAMETER);
