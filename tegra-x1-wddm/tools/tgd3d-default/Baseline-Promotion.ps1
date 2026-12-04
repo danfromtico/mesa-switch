@@ -125,9 +125,12 @@ function Assert-SwitchOwnerDesktopSelection($Ledger,$Evidence,[string]$Hash,$Can
     }
     if ($oneTime) {
         $root=Split-Path $Qualification
+        $atSelection=Read-SwitchEvidence (Join-Path $root 'selection-faults.json')
+        if ($atSelection.Sha256 -cne '22746a5088aa9d4b36546a93abb0420093a0a9ba0abd43419a5c720fb13ca286') { throw 'Q35 selection ledger changed' }
+        Assert-SwitchFaultHistory $atSelection.Data $Ledger
         foreach ($name in 'desktop','clients','package','previous','previous_qualification') {
             $ref=$owner.Data.$name
-            if ((Get-FileHash -LiteralPath (Join-Path $root $ref.evidence_file)).Hash -ine $ref.evidence_sha256) { throw "Q35 desktop evidence changed: $name" }
+            if ((Get-FileHash -LiteralPath (Join-Path $root $ref.evidence_file) -ErrorAction Stop).Hash -ine $ref.evidence_sha256) { throw "Q35 desktop evidence changed: $name" }
         }
         $interval=Read-SwitchPolicyJson (Join-Path $root $owner.Data.desktop.evidence_file)
         $live=$interval.state
@@ -154,7 +157,8 @@ function Assert-SwitchOwnerDesktopSelection($Ledger,$Evidence,[string]$Hash,$Can
         $live=Read-SwitchPolicyJson (Join-Path (Split-Path $Qualification) 'post-restart-live.json')
         $kernel=$live.kmd_disk_hash
     }
-    if ($live.code -ne 0 -or $live.permanent -eq $oneTime -or $live.one_time -ne $oneTime -or
+    if ($live.code -ne 0 -or $live.permanent -isnot [bool] -or $live.one_time -isnot [bool] -or
+        $live.permanent -eq $oneTime -or $live.one_time -ne $oneTime -or
         $live.boot -ne $Evidence.trial.boot_record -or
         $live.directory -cne $Directory -or $kernel -cne $Candidate.'tegragpurender.sys') { throw 'Owner selection lacks matching desktop readback' }
     foreach ($process in @('dwm','explorer')) {
