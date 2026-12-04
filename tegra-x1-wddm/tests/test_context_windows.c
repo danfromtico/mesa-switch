@@ -4399,11 +4399,12 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
         CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && !e.FaultIsr.DisarmedMaskCount);
         CHECK(e.FaultIsr.NonstallMaskCount==2 && e.FaultIsr.UnclaimedCount==2 &&
               gpu_regs[0x144/4]==1u && lic_regs[12/4]==0x1234u);
-        lic_regs[0]|=T214_GPU_LIC_STALL;
-        lic_regs[12/4]|=T214_GPU_LIC_STALL;
+        lic_regs[0]|=T214_GPU_LIC_STALL|T214_GPU_LIC_NONSTALL;
+        lic_regs[12/4]|=T214_GPU_LIC_STALL|T214_GPU_LIC_NONSTALL;
         CHECK(TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.DisarmedMaskCount==1);
         CHECK(lic_regs[0]==2u && lic_regs[12/4]==0x1234u &&
-              lic_regs[8/4]==T214_GPU_LIC_STALL && lic_regs[20/4]==T214_GPU_LIC_STALL);
+              e.FaultIsr.NonstallMaskCount==3 && e.FaultIsr.UnclaimedCount==2 &&
+              gpu_regs[0x144/4]==1 && e.FaultIsr.IsrProbeEnterCount==probed);
         CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk));
         lic_regs[12/4]|=T214_GPU_LIC_STALL; /* enabled alone is not ownership of this IRQ */
         CHECK(!TgGpuServiceFaultIsr(&e.FaultIsr,&e.Dxgk) && e.FaultIsr.DisarmedMaskCount==2);

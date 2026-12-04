@@ -53,12 +53,13 @@ static struct {
     UINT32 fail_khz;
     UINT gate_depth,pmic_writes;
     PIRP parked;
-    UINT requests, arms, rail_reads, measures, abi_reports;
+    UINT requests, arms, opens, work_items, cancels, rail_reads, measures, abi_reports;
     UINT trace_len;
     ULONG trace[96],seq,epoch,reasons,telemetry_ms,in_seq;
     INT32 lo,hi;
     BOOLEAN race_on_pull, remove_on_pull, down, registry_off;
-    NTSTATUS wait_status;
+    NTSTATUS wait_status, open_status, policy_status, vote_status, temp_status;
+    BOOLEAN hold_handshake;
     KIRQL level;
 } model;
 
@@ -70,6 +71,8 @@ static NTSTATUS NTAPI OpenFile(PHANDLE handle,ACCESS_MASK access,POBJECT_ATTRIBU
     UNREFERENCED_PARAMETER(size);UNREFERENCED_PARAMETER(attr);
     UNREFERENCED_PARAMETER(share);UNREFERENCED_PARAMETER(disp);
     UNREFERENCED_PARAMETER(opts);UNREFERENCED_PARAMETER(ea);UNREFERENCED_PARAMETER(ea_size);
+    ++model.opens;
+    if (!NT_SUCCESS(model.open_status)) return model.open_status;
     iosb->Status=STATUS_SUCCESS;*handle=(HANDLE)123;return STATUS_SUCCESS;
 }
 static NTSTATUS NTAPI CloseHandle(HANDLE h)
@@ -171,6 +174,7 @@ static void deliver(ULONG reasons)
 static BOOLEAN NTAPI DvfsCancelIrp(PIRP irp)
 {
     CHECK(model.level==PASSIVE_LEVEL && irp==model.parked);
+    ++model.cancels;
     complete_wait(STATUS_CANCELLED);
     return TRUE;
 }
@@ -196,7 +200,9 @@ static NTSTATUS FASTCALL DvfsCallDriver(PDEVICE_OBJECT dev,PIRP irp)
               sp->Parameters.DeviceIoControl.OutputBufferLength==48);
         ++model.arms;
         model.in_seq=in->seq;model.lo=in->temp_lo_c;model.hi=in->temp_hi_c;model.parked=irp;
-        if (!NT_SUCCESS(model.wait_status) || (!model.down && (in->seq!=model.seq || in->epoch!=model.epoch))) {
+        if (!NT_SUCCESS(model.wait_status) || (!model.down && !(model.hold_handshake && !in->seq) &&
+            (in->seq!=model.seq || in->epoch!=model.epoch ||
+             (INT32)model.temp<in->temp_lo_c || (INT32)model.temp>in->temp_hi_c))) {
             complete_wait(model.wait_status);return model.wait_status;
         }
         return STATUS_PENDING;
@@ -212,10 +218,10 @@ static NTSTATUS FASTCALL DvfsCallDriver(PDEVICE_OBJECT dev,PIRP irp)
         model.race_on_pull=FALSE;deliver(TG_GPU_EVT_POLICY);
     }
     if(op->reg==TG_GPU_PMIC_QUERY_ADDRESS)op->value=0x33;
-    else if(op->reg==TG_GPU_PMIC_QUERY_TEMP)op->value=model.temp;
+    else if(op->reg==TG_GPU_PMIC_QUERY_TEMP){op->value=model.temp;status=model.temp_status;}
     else if(op->reg==TG_GPU_PMIC_QUERY_EMC_KHZ)op->value=model.emc_khz;
     else if(op->reg==TG_GPU_PMIC_QUERY_EMC_VOTE)
-        op->value=model.emc_failed==model.emc_vote?model.emc_ack:model.emc_vote;
+        {op->value=model.emc_failed==model.emc_vote?model.emc_ack:model.emc_vote;status=model.vote_status;}
     else if(op->reg==TG_GPU_PMIC_REPORT_EMC_ABI){CHECK(op->write==1 && op->value==TG_GPU_EMC_VOTE_ABI);}
     else if(op->reg==TG_GPU_PMIC_REPORT_EMC_ACK){
         CHECK(op->write==1 && model.gate_depth && !queue.Current.Engine && !engine.Channel.referenced);
@@ -236,7 +242,7 @@ static NTSTATUS FASTCALL DvfsCallDriver(PDEVICE_OBJECT dev,PIRP irp)
             ++model.emc_failures;
         }
     }
-    else if(op->reg==TG_GPU_PMIC_QUERY_DVFS_POLICY)op->value=model.policy;
+    else if(op->reg==TG_GPU_PMIC_QUERY_DVFS_POLICY){op->value=model.policy;status=model.policy_status;}
     else if(op->reg==TG_GPU_PMIC_REPORT_ABI){
         CHECK(op->write==1 && op->value==TG_GPU_LIVE_COUNTER_ABI);
         status=model.telemetry_report_status;
@@ -297,6 +303,8 @@ NTSTATUS (NTAPI *const __imp_KeWaitForMultipleObjects)(ULONG,PVOID[],WAIT_TYPE,K
     KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER,PKWAIT_BLOCK)=WaitGates;
 static LONG NTAPI ReleaseMutex(PRKMUTEX m,BOOLEAN wait)
 {CHECK(m==&queue.DispatchGate && !wait && model.gate_depth && model.level==PASSIVE_LEVEL);--model.gate_depth;return 0;}
+static LONG NTAPI ReadEvent(PRKEVENT e){CHECK(e==&event_signal);return e->Header.SignalState;}
+__typeof__(&KeReadStateEvent) const __imp_KeReadStateEvent=ReadEvent;
 static LONG NTAPI SetEvent(PRKEVENT e,KPRIORITY prio,BOOLEAN wait)
 {CHECK((e==&queue.Wake || e==&event_signal || ((PUCHAR)e>=(PUCHAR)dvfs_pool && (PUCHAR)e<(PUCHAR)dvfs_pool+sizeof(dvfs_pool))) && !prio && !wait);e->Header.SignalState=1;return 0;}
 static KIRQL NTAPI LockSpin(PKSPIN_LOCK l)
@@ -347,7 +355,7 @@ static UCHAR dvfs_workitem_buf[64];
 static PIO_WORKITEM NTAPI DvfsAllocWorkItem(PDEVICE_OBJECT d){CHECK(d==&dvfs_owner);return (PIO_WORKITEM)dvfs_workitem_buf;}
 static VOID NTAPI DvfsFreeWorkItem(PIO_WORKITEM w){CHECK((PVOID)w==dvfs_workitem_buf);}
 static VOID NTAPI DvfsQueueWorkItem(PIO_WORKITEM w,PIO_WORKITEM_ROUTINE r,WORK_QUEUE_TYPE q,PVOID ctx)
-{CHECK((PVOID)w==dvfs_workitem_buf && r && q==DelayedWorkQueue);r(&dvfs_owner,ctx);}
+{CHECK((PVOID)w==dvfs_workitem_buf && r && q==DelayedWorkQueue);++model.work_items;r(&dvfs_owner,ctx);}
 PIRP (NTAPI * const __imp_IoAllocateIrp)(CCHAR,BOOLEAN)=DvfsAllocIrp;
 VOID (NTAPI * const __imp_IoFreeIrp)(PIRP)=DvfsFreeIrp;
 PIO_WORKITEM (NTAPI * const __imp_IoAllocateWorkItem)(PDEVICE_OBJECT)=DvfsAllocWorkItem;
@@ -520,7 +528,7 @@ static void step_event(void)
 
 static void arm_event(void)
 {
-    TgGpuDvfsArmPlatformEvent(&hardware.Dvfs,&event_signal);
+    TgGpuDvfsArmPlatformEvent(&hardware.Dvfs,&event_signal,FALSE);
 }
 
 static LONGLONG timeout_100ns(void)
@@ -593,7 +601,7 @@ static void test_event_mode(void)
     deliver(TG_GPU_EVT_PROVIDER_DOWN);
     requests=model.requests;
     step_event();arm_event();
-    CHECK(d->ProviderDown && !timeout_100ns() && model.parked && model.requests==requests);
+    CHECK(d->ProviderDown && !d->TempValid && timeout_100ns()==-2500000 && model.parked && model.requests==requests);
     model.epoch++;model.temp=42;model.down=FALSE;
     deliver(TG_GPU_EVT_PROVIDER_UP);step_event();arm_event();
     CHECK(!d->ProviderDown && !d->ThermalThrottled && d->EvtEpoch==model.epoch &&
@@ -633,20 +641,186 @@ static void test_event_mode(void)
     CHECK(model.in_seq==0 && event_signal.Header.SignalState);
     step_event();arm_event();
     CHECK(!d->ProviderDown && model.parked && (d->EvtReasons&TG_GPU_EVT_RESYNC));
-    /* An unsolicited cancel selects legacy once. Only completed PnP removal
-     * opens a new negotiation; the same provider after cancelled removal does not. */
+    /* A transport cancellation keeps event support for this provider. */
     complete_wait(STATUS_CANCELLED);step_event();
     arms=model.arms;arm_event();
-    CHECK(!d->EventDriven && model.arms==arms && timeout_100ns()==-5000000);
-    notify_provider(FALSE);arm_event();
-    CHECK(!d->EventDriven && model.arms==arms);
-    notify_provider(TRUE);arm_event();step_event();arm_event();
+    CHECK(d->EventDriven && model.arms==arms && timeout_100ns()==-2500000 && !platform.EventRejected);
+    model.qpc_ticks+=250000;arm_event();step_event();arm_event();
     CHECK(d->EventDriven && model.parked && model.arms==arms+2 && !timeout_100ns());
     TgGpuPlatformEventCancel(&platform);
     CHECK(!model.parked);
     model.wait_status=STATUS_INVALID_DEVICE_REQUEST;
     model.policy=TG_GPU_DVFS_POLICY_PACK(0,460800u,460800u,0);
     model.emc_vote=model.emc_ack=0;
+}
+
+static void busy_arm(void)
+{
+    TgGpuDvfsArmPlatformEvent(&hardware.Dvfs,&event_signal,TRUE);
+}
+
+static void test_reconnect_and_handshake(void)
+{
+    TG_GPU_DVFS *d=&hardware.Dvfs;
+    model.wait_status=STATUS_SUCCESS;
+    model.policy=TG_GPU_DVFS_POLICY_PACK(1,153600u,768000u,1);
+    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    arm_event();step_event();arm_event();
+    CHECK(d->EventDriven && d->TempValid && model.parked);
+    CHECK(tg_gpu_clock_set_rate(&hardware.Io,&hardware.Power,768000,800000,&hardware.Clock)==TG_GPU_CLOCK_OK);
+    notify_provider(TRUE);
+    model.open_status=STATUS_DEVICE_NOT_READY;
+    UINT attempts=model.opens, jobs=model.work_items, requests=model.requests;
+    const UINT rail=hardware.Clock.rail_uv;
+    arm_event();
+    CHECK(model.opens==++attempts && model.work_items==++jobs && d->ProviderDown);
+    d->EmcVoteWord=0x25fu; d->EmcFloorUv=725000; d->EmcRetainedFloorUv=740000;
+    engine.Channel.referenced=true;
+    CHECK(TgGpuDvfsStep(&hardware,&queue,TRUE)==STATUS_SUCCESS);
+    CHECK(hardware.Clock.target_khz==768000 && model.requests==requests);
+    engine.Channel.referenced=false;
+    CHECK(TgGpuDvfsStep(&hardware,&queue,TRUE)==STATUS_SUCCESS);
+    CHECK(!d->TempValid && hardware.Clock.target_khz==TG_GPU_HIOPT_SAFE_KHZ &&
+          hardware.Clock.rail_uv==rail && !model.emc_ack && !model.emc_failed && model.requests==requests);
+    const UINT periods[]={250000,500000,1000000,2000000,2000000};
+    for (UINT i=0;i<RTL_NUMBER_OF(periods);++i) {
+        ULONGLONG due=d->ReconnectDueUs;
+        CHECK(due==model.qpc_ticks+periods[i]);
+        model.qpc_ticks+=200000;
+        step_event(); /* idle clock decay continues with the rail pinned */
+        for (UINT n=0;n<32;++n) {busy_arm();arm_event();}
+        CHECK(model.opens==attempts && model.work_items==jobs && model.requests==requests);
+        model.qpc_ticks=due-1;arm_event();
+        CHECK(model.opens==attempts && timeout_100ns()==-10);
+        model.qpc_ticks=due;
+        busy_arm(); /* even at expiry, no synchronous CREATE on the fence path */
+        CHECK(model.opens==attempts);
+        arm_event();CHECK(model.opens==++attempts && model.work_items==++jobs);
+        step_event();
+    }
+    CHECK(hardware.Clock.target_khz==153600 && hardware.Clock.rail_uv==rail &&
+          d->EmcRetainedFloorUv==740000 && !model.emc_ack && model.requests==requests);
+
+    /* Legacy .36 arrives with no further PnP event. The existing deadline
+     * reopens it once and its protocol refusal selects the normal cadence. */
+    model.open_status=STATUS_SUCCESS;model.wait_status=STATUS_INVALID_DEVICE_REQUEST;
+    model.policy=TG_GPU_DVFS_POLICY_PACK(0,460800u,460800u,2);
+    model.qpc_ticks=d->ReconnectDueUs;
+    arm_event();step_event();arm_event();
+    CHECK(!d->EventDriven && platform.EventRejected && timeout_100ns()==-5000000 &&
+          hardware.Clock.target_khz==460800 && model.opens==attempts+1);
+
+    notify_provider(TRUE);model.wait_status=STATUS_SUCCESS;model.hold_handshake=TRUE;
+    d->Mode=TgGpuDvfsHighOpt;
+    CHECK(tg_gpu_clock_set_rate(&hardware.Io,&hardware.Power,768000,800000,&hardware.Clock)==TG_GPU_CLOCK_OK);
+    requests=model.requests;
+    UINT cancels=model.cancels;
+    arm_event();
+    CHECK(model.parked && !model.in_seq && d->HandshakeDueUs==model.qpc_ticks+1000000);
+    CHECK(TgGpuDvfsStep(&hardware,&queue,TRUE)==STATUS_SUCCESS);
+    CHECK(!d->TempValid && hardware.Clock.target_khz==TG_GPU_HIOPT_SAFE_KHZ &&
+          hardware.Clock.rail_uv==800000 && model.requests==requests);
+    ULONGLONG deadline=d->HandshakeDueUs;
+    for (UINT n=0;n<4;++n) {
+        model.qpc_ticks+=200000;arm_event();step_event();
+        CHECK(model.cancels==cancels && d->HandshakeDueUs==deadline && model.requests==requests);
+    }
+    CHECK(hardware.Clock.target_khz==153600);
+    model.qpc_ticks=deadline-1;
+    busy_arm();CHECK(timeout_100ns()==-10 && model.parked);
+    model.qpc_ticks++;busy_arm();
+    CHECK(!model.parked && model.cancels==cancels+1 && platform.HandshakeExpired &&
+          !platform.EventRejected && !d->EventDriven && model.requests==requests);
+    step_event();arm_event();
+    CHECK(!d->EventDriven && timeout_100ns()==-5000000);
+    UINT arms=model.arms;
+    arm_event();CHECK(model.arms==arms);
+    notify_provider(FALSE);arm_event();
+    CHECK(model.parked && d->HandshakeDueUs);
+    model.qpc_ticks=d->HandshakeDueUs;
+    complete_wait(STATUS_SUCCESS); /* a completed handshake wins expiry */
+    model.hold_handshake=FALSE;
+    busy_arm();arm_event();step_event();arm_event();
+    CHECK(!platform.HandshakeExpired && !platform.EventRejected && d->EventDriven && model.parked);
+    TgGpuPlatformEventCancel(&platform);
+}
+
+static void test_transient_busy_and_hud(void)
+{
+    TG_GPU_DVFS *d=&hardware.Dvfs;
+    const NTSTATUS transient[]={STATUS_CANCELLED,STATUS_DELETE_PENDING,STATUS_INSUFFICIENT_RESOURCES,
+        STATUS_DEVICE_NOT_READY,STATUS_IO_TIMEOUT};
+    model.wait_status=STATUS_SUCCESS;
+    TgGpuDvfsAttach(&hardware,&platform,&queue);arm_event();step_event();arm_event();
+    for (UINT i=0;i<RTL_NUMBER_OF(transient);++i) {
+        ULONG gen=d->EventGeneration;
+        complete_wait(transient[i]);step_event();arm_event();
+        CHECK(d->ProviderDown && !platform.EventRejected && timeout_100ns()==-2500000);
+        model.qpc_ticks=d->ReconnectDueUs;arm_event();step_event();arm_event();
+        CHECK(d->EventDriven && !d->ProviderDown && gen==d->EventGeneration && model.parked);
+    }
+    model.vote_status=STATUS_IO_TIMEOUT;
+    deliver(TG_GPU_EVT_EMC_VOTE);step_event();arm_event();
+    CHECK(!platform.EventRejected && d->ProviderDown && !model.parked && timeout_100ns()==-2500000);
+    model.vote_status=STATUS_SUCCESS;model.temp_status=STATUS_DEVICE_NOT_READY;
+    model.qpc_ticks=d->ReconnectDueUs;arm_event();step_event();arm_event();
+    CHECK(d->EventDriven && d->ProviderDown && !d->TempValid && timeout_100ns()==-5000000);
+    model.temp_status=STATUS_SUCCESS;model.qpc_ticks=d->ReconnectDueUs;
+    arm_event();step_event();arm_event();
+    model.telemetry_ms=1;deliver(TG_GPU_EVT_TELEMETRY);step_event();arm_event();
+    CHECK(timeout_100ns()==-1000000);
+    UINT measures=model.measures, reads=model.rail_reads;
+    for (UINT i=0;i<99;++i) {model.qpc_ticks+=1000; step_event();}
+    CHECK(measures==model.measures && reads==model.rail_reads);
+    model.qpc_ticks+=1000;step_event();
+    CHECK(model.measures>measures && model.rail_reads==reads+1);
+    model.telemetry_ms=MAXULONG;deliver(TG_GPU_EVT_TELEMETRY);step_event();arm_event();
+    CHECK(timeout_100ns()==-600000000);
+    model.telemetry_ms=0;deliver(TG_GPU_EVT_TELEMETRY);step_event();arm_event();
+    CHECK(timeout_100ns()==0);
+
+    /* More than a grace period with a real pending KMD IRP and two delivered
+     * frames. No authoritative query or clock operation on the busy path. */
+    model.policy=TG_GPU_DVFS_POLICY_PACK(1,153600u,768000u,3);
+    UINT requests=model.requests;
+    measures=model.measures;
+    queue.Current.Engine=&engine;
+    deliver(TG_GPU_EVT_POLICY);busy_arm();
+    CHECK(model.parked && d->BusyWait && model.in_seq==model.seq && model.lo==INT32_MIN && model.hi==INT32_MAX);
+    model.emc_vote=(20u<<8)|98u;model.temp=82;
+    deliver(TG_GPU_EVT_EMC_VOTE|TG_GPU_EVT_THERMAL);busy_arm();
+    model.qpc_ticks+=3100000;busy_arm();
+    CHECK(model.requests==requests && model.measures==measures && model.emc_ack!=model.emc_vote);
+    CHECK(model.parked && tg_emc_gpu_wait_live(true,1,0,model.qpc_ticks*10) &&
+          (d->PendingReasons&(TG_GPU_EVT_POLICY|TG_GPU_EVT_EMC_VOTE|TG_GPU_EVT_THERMAL))==
+           (TG_GPU_EVT_POLICY|TG_GPU_EVT_EMC_VOTE|TG_GPU_EVT_THERMAL));
+    queue.Current.Engine=NULL;arm_event();step_event();arm_event();
+    CHECK(model.parked && d->ThermalThrottled && model.lo==73 && model.emc_ack==model.emc_vote);
+
+    /* Stale WAIT hint and cooler/fresher QUERY_TEMP. Keep event mode, delay
+     * only an unchanged subscription; a new edge during that delay survives. */
+    model.temp=65;complete_wait(STATUS_SUCCESS);
+    model.temp=82;step_event();arm_event();
+    CHECK(d->EventDriven && !platform.EventRejected && d->TempC==82 && !model.parked &&
+          timeout_100ns()==-2500000);
+    deliver(TG_GPU_EVT_THERMAL);model.temp=42;model.qpc_ticks+=249999;
+    arm_event();CHECK(!model.parked && !event_signal.Header.SignalState);
+    model.qpc_ticks++;arm_event();step_event();arm_event();
+    CHECK(model.parked && !d->ThermalThrottled && model.lo==30 && model.hi==50);
+
+    deliver(TG_GPU_EVT_POLICY);requests=model.requests;
+    hardware.Ready=FALSE;step_event();
+    CHECK(!event_signal.Header.SignalState && d->PendingReasons && model.requests==requests);
+    hardware.Ready=TRUE;arm_event();step_event();arm_event();
+    CHECK(model.parked && !d->PendingReasons && model.requests>requests);
+    model.policy=TG_GPU_DVFS_POLICY_PACK(0,460800u,460800u,4);
+    model.emc_vote=21u<<8;
+    deliver(TG_GPU_EVT_POLICY|TG_GPU_EVT_EMC_VOTE);step_event();arm_event();
+    CHECK(hardware.Clock.target_khz==460800 && hardware.Clock.rail_uv==800000);
+    TgGpuPlatformEventCancel(&platform);
+    model.emc_vote=model.emc_ack=0;
+    model.policy=TG_GPU_DVFS_POLICY_PACK(0,460800u,460800u,0);
+    model.wait_status=STATUS_INVALID_DEVICE_REQUEST;
 }
 
 /* Both .36 rejecting WAIT and the registry override must emit the same PMIC
@@ -686,7 +860,7 @@ static void test_legacy_trace(BOOLEAN disabled)
 
 void start(void)
 {
-    static const char pass[]="PASS: event idle zero I/O, window/sequence/rebind races, capped ACK retry, HUD, legacy golden trace, thermal and rollback controls\r\n";
+    static const char pass[]="PASS: idle zero I/O, busy WAIT, bounded reconnect and handshake, local rail-pinned downclock, HUD bounds, transient/protocol classification, EMC and legacy trace\r\n";
     ULONG written;
     TG_GPU_QUEUE_ENTRY dummy1={0},dummy2={0};
 
@@ -739,10 +913,12 @@ void start(void)
     CHECK(hardware.Clock.target_khz==460800u && hardware.Clock.rail_uv==800000u);
 
     test_event_mode();
+    test_reconnect_and_handshake();
+    test_transient_busy_and_hud();
     test_legacy_trace(TRUE);
     test_legacy_trace(FALSE);
     const NTSTATUS rejected[]={STATUS_INVALID_DEVICE_REQUEST,STATUS_NOT_SUPPORTED,STATUS_INVALID_PARAMETER,
-        STATUS_REVISION_MISMATCH,STATUS_ACCESS_DENIED,STATUS_DEVICE_BUSY,STATUS_CANCELLED};
+        STATUS_REVISION_MISMATCH,STATUS_ACCESS_DENIED,STATUS_DEVICE_BUSY,STATUS_DEVICE_PROTOCOL_ERROR};
     for (UINT i=0;i<RTL_NUMBER_OF(rejected);++i) {
         notify_provider(TRUE);
         model.wait_status=rejected[i];

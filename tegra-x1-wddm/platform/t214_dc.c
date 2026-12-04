@@ -146,20 +146,23 @@ uint32_t tg_t214_dc_ack_interrupt(struct tg_t214_dc *dc)
     if (!pending || pending == UINT32_MAX)
         return 0;
     const uint32_t expected = dc->vblank ? T214_DC_VBLANK_INT : 0;
+    uint32_t observed = pending;
     if (pending & ~expected) {
         /* Acquire requires no effective IRQ routes. An unexpected source can
          * drive the owned DC line only when both MASK and ENABLE are set.
          * Preserve masked status (notably Aula's polled FRAME_END), producer
-         * enables, and unrelated routes. */
+         * enables, and unrelated routes when both route reads are valid. */
         const uint32_t mask = read_reg(io, T214_DC_INT_MASK);
         const uint32_t enable = read_reg(io, T214_DC_INT_ENABLE);
         if (mask == UINT32_MAX || enable == UINT32_MAX) {
-            /* STATUS was valid. Close every foreign route without using
-             * either suspect bitmap, then W1C the original status sample. */
+            /* Report the observed anomaly, but W1C only our owned status:
+             * Aula polls FRAME_END independently of interrupt delivery. */
             write_reg(io, T214_DC_INT_MASK, expected);
+            pending &= expected;
             ++dc->invalid_route_count;
         } else {
             pending &= mask & enable;
+            observed = pending;
             const uint32_t unexpected = pending & ~expected;
             if (unexpected)
                 write_reg(io, T214_DC_INT_MASK, mask & ~unexpected);
@@ -169,7 +172,7 @@ uint32_t tg_t214_dc_ack_interrupt(struct tg_t214_dc *dc)
         write_reg(io, T214_DC_INT_STATUS, pending);
         (void)read_reg(io, T214_DC_INT_STATUS);
     }
-    return pending;
+    return observed;
 }
 
 bool tg_t214_dc_ack_vblank(struct tg_t214_dc *dc)

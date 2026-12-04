@@ -14,10 +14,11 @@ static VOID run(PVOID context)
     timeout.QuadPart=-10000; /* dispatcher fallback and subsequent pending waits */
     for(;;) {
         BOOLEAN dvfs=InterlockedCompareExchange(&w->Hardware->Dvfs.Configured,0,0)!=0;
-        if (!pending && dvfs)
-            TgGpuDvfsArmPlatformEvent(&w->Hardware->Dvfs,&w->PlatformSignal);
+        BOOLEAN ready=dvfs && w->Hardware->Ready && w->Queue->Engine;
+        if (ready)
+            TgGpuDvfsArmPlatformEvent(&w->Hardware->Dvfs,&w->PlatformSignal,pending);
         PLARGE_INTEGER wait_timeout=pending?&timeout:
-            (dvfs?TgGpuDvfsWaitTimeout(&w->Hardware->Dvfs,&dvfs_timeout):NULL);
+            (ready?TgGpuDvfsWaitTimeout(&w->Hardware->Dvfs,&dvfs_timeout):NULL);
         /* A relative dispatcher timeout can defer a completed fence to the
          * next system tick. Arm a one-shot only while work is outstanding. */
         BOOLEAN precise=pending && poll_timer!=NULL;
@@ -32,6 +33,7 @@ static VOID run(PVOID context)
         if(wait!=STATUS_WAIT_0+1 && !(!pending && wait==STATUS_WAIT_0+2) && !(wait_timeout && wait==STATUS_TIMEOUT)) {
             status=NT_SUCCESS(wait)?STATUS_UNSUCCESSFUL:wait;break;
         }
+        if (!pending && !dvfs && wait==STATUS_WAIT_0+2) KeClearEvent(&w->PlatformSignal);
         if(!pending && dvfs) {
             status=TgGpuDvfsStep(w->Hardware,w->Queue,wait==STATUS_WAIT_0+1);
             if(status==STATUS_CANCELLED && KeReadStateEvent(&w->Queue->Stop)) {

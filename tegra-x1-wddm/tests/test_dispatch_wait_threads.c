@@ -94,6 +94,9 @@ static LONG KeSetEvent(PKEVENT e,KPRIORITY priority,BOOLEAN wait) {
     assert(!priority&&!wait);pthread_mutex_lock(&dispatcher);e->signaled=1;pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&dispatcher);return 0;
 }
+static void KeClearEvent(PKEVENT e) {
+    pthread_mutex_lock(&dispatcher);e->signaled=0;pthread_mutex_unlock(&dispatcher);
+}
 static LONG KeReadStateEvent(PKEVENT e) {
     pthread_mutex_lock(&dispatcher);int v=e->signaled;pthread_mutex_unlock(&dispatcher);return v;
 }
@@ -154,7 +157,7 @@ static BOOLEAN ExSetTimer(PEX_TIMER a,LONGLONG b,LONGLONG c,PEXT_SET_PARAMETERS 
 static BOOLEAN ExCancelTimer(PEX_TIMER a,PEXT_CANCEL_PARAMETERS b){(void)a;(void)b;abort();}
 static BOOLEAN ExDeleteTimer(PEX_TIMER a,BOOLEAN b,BOOLEAN c,PEXT_DELETE_PARAMETERS d)
 {(void)a;(void)b;(void)c;(void)d;abort();}
-static void TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *d,PKEVENT signal){(void)d;(void)signal;}
+static void TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *d,PKEVENT signal,BOOLEAN busy){(void)d;(void)signal;(void)busy;}
 static void TgGpuPlatformEventCancel(PVOID p){(void)p;}
 static PLARGE_INTEGER TgGpuDvfsWaitTimeout(const TG_GPU_DVFS *d,LARGE_INTEGER *s){(void)d;s->QuadPart=-10000;return s;}
 static NTSTATUS TgGpuDvfsStep(TG_GPU_HARDWARE *h,TG_GPU_WORK_QUEUE *q,BOOLEAN woke)

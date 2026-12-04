@@ -364,8 +364,8 @@ NTSTATUS TgGpuDisarmFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxg
 
 /* An enabled LIC bit alone does not identify the shared interrupt. Only an
  * armed epoch with a successful PMC status read may touch the GPU aperture. */
-static BOOLEAN unclaimed_irq(TG_GPU_FAULT_ISR *isr, volatile PULONG gpu,
-                             volatile PULONG lic, ULONG fir, ULONG ier)
+static VOID mask_nonstall(TG_GPU_FAULT_ISR *isr, volatile PULONG gpu,
+                          volatile PULONG lic, ULONG fir, ULONG ier)
 {
     if (lic && fir != MAXULONG && ((fir | ier) & T214_GPU_LIC_NONSTALL)) {
         reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_NONSTALL);
@@ -374,6 +374,12 @@ static BOOLEAN unclaimed_irq(TG_GPU_FAULT_ISR *isr, volatile PULONG gpu,
             reg_write(gpu, GPU_PMC_INTR_EN_1, 0u);
         (VOID)InterlockedIncrement(&isr->NonstallMaskCount);
     }
+}
+
+static BOOLEAN unclaimed_irq(TG_GPU_FAULT_ISR *isr, volatile PULONG gpu,
+                             volatile PULONG lic, ULONG fir, ULONG ier)
+{
+    mask_nonstall(isr, gpu, lic, fir, ier);
     (VOID)InterlockedIncrement(&isr->UnclaimedCount);
     return FALSE;
 }
@@ -399,8 +405,10 @@ BOOLEAN TgGpuServiceFaultIsr(TG_GPU_FAULT_ISR *Isr, const DXGKRNL_INTERFACE *Dxg
         reg_write(lic, LIC_IER_CLR_OFFSET, T214_GPU_LIC_STALL);
         reg_write(lic, LIC_FIR_CLR_OFFSET, T214_GPU_LIC_STALL);
         (VOID)InterlockedIncrement(&Isr->DisarmedMaskCount);
-        if (forced)
+        if (forced) {
+            mask_nonstall(Isr, NULL, lic, fir, ier);
             return TRUE;
+        }
         return unclaimed_irq(Isr, NULL, lic, fir, ier);
     }
 

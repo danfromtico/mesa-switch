@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "../platform/t214_dc.h"
+#include "../platform/aula_dsi.h"
 #include "../platform/t214_resources.h"
 #include <assert.h>
 #include <stdio.h>
@@ -39,9 +40,10 @@ int main(void)
         m.assembly[T214_DC_INT_MASK]=(i&1u) ? UINT32_MAX : 0x200u;
         const uint32_t enable=(i&1u) ? 0x400u : UINT32_MAX;
         m.assembly[T214_DC_INT_ENABLE]=enable;
-        m.assembly[T214_DC_INT_STATUS]=0x600u|expected;
-        assert(tg_t214_dc_ack_interrupt(&dc)==(0x600u|expected));
-        assert(dc.invalid_route_count==i+1 && !m.assembly[T214_DC_INT_STATUS] &&
+        const uint32_t foreign=0x600u|TG_DC_FRAME_END; /* FRAME_END is polled by Aula */
+        m.assembly[T214_DC_INT_STATUS]=foreign|expected;
+        assert(tg_t214_dc_ack_interrupt(&dc)==(foreign|expected));
+        assert(dc.invalid_route_count==i+1 && m.assembly[T214_DC_INT_STATUS]==foreign &&
                m.assembly[T214_DC_INT_MASK]==expected && m.assembly[T214_DC_INT_ENABLE]==enable);
     }
     const unsigned before_invalid=m.writes;

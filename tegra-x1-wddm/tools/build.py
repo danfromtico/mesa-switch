@@ -459,7 +459,7 @@ if args.windows_tests:
     img2_renames = [f"/D{sym}=Img2_{sym}" for sym in (
         "TgGpuSetPlatformDriverObject", "TgGpuOpenPlatform", "TgGpuClosePlatform",
         "TgGpuPlatformRequest", "TgGpuPlatformTryRequest", "TgGpuPlatformTryVoteRequest",
-        "TgGpuPlatformTryEventRequest", "TgGpuPlatformEventBind", "TgGpuPlatformEventArm", "TgGpuPlatformEventTake", "TgGpuPlatformEventCancel",
+        "TgGpuPlatformEventRetire", "TgGpuPlatformTryEventRequest", "TgGpuPlatformEventBind", "TgGpuPlatformEventArm", "TgGpuPlatformEventTake", "TgGpuPlatformEventCancel",
         "TgGpuReferencePlatformBridge", "TgGpuPlatformPreflight", "TgGpuPlatformAbandonRail",
         "TgGpuPlatformRefreshIsolation", "TgGpuHandOffUnresolvedRail",
         "TgGpuRetryUnresolvedRailRelease", "TgGpuQueryUnresolvedRail", "TgGpuPlatformIo")]
