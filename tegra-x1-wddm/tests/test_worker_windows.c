@@ -59,7 +59,7 @@ static BOOLEAN DeleteTimer(PEX_TIMER timer,BOOLEAN cancel,BOOLEAN wait,PEXT_DELE
     ++model.timer_deletes;return FALSE;
 }
 static VOID NTAPI InitializeEvent(PRKEVENT e,EVENT_TYPE type,BOOLEAN state)
-{CHECK(e==&worker.Stop && type==NotificationEvent && !state);e->Header.SignalState=state;}
+{CHECK((e==&worker.Stop || e==&worker.PlatformSignal) && type==NotificationEvent && !state);e->Header.SignalState=state;}
 static LONG NTAPI SetEvent(PRKEVENT e,KPRIORITY priority,BOOLEAN wait)
 {CHECK((e==&worker.Stop || e==&queue.Stop) && !priority && !wait);e->Header.SignalState=1;return 0;}
 static LONG NTAPI ReadEvent(PRKEVENT e)
@@ -78,7 +78,9 @@ static NTSTATUS NTAPI Wait(ULONG count,PVOID objects[],WAIT_TYPE type,KWAIT_REAS
         if(model.waits[i]==STATUS_TIMEOUT){model.armed=FALSE;return STATUS_WAIT_0+2;}
         return model.waits[i];
     }
-    CHECK(count==2);
+    if (model.services && model.service[model.services-1]==STATUS_PENDING)
+        CHECK(count==2);
+    else CHECK(count==3 && objects[2]==&worker.PlatformSignal);
     CHECK((timeout!=NULL)==model.timed[i]);
     if(timeout)CHECK(timeout->QuadPart==(model.expected_timeout[i]?model.expected_timeout[i]:-10000));
     return model.waits[i];
@@ -117,6 +119,10 @@ NTSTATUS TgGpuRequestEngineRecoveryAt(TG_GPU_CONTEXT_ENGINE *e,NTSTATUS status,
     CHECK(e==&engine && !NT_SUCCESS(status) && queue.Paused && queue.Failure==status);
     ++model.recovery_requests;return STATUS_SUCCESS;
 }
+VOID TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *d,PRKEVENT signal)
+{CHECK(d==&hardware.Dvfs && signal==&worker.PlatformSignal && d->Configured);}
+VOID TgGpuPlatformEventCancel(struct _TG_GPU_PLATFORM *p)
+{CHECK(p==hardware.Dvfs.Platform && model.joins && !worker.Queue->Lock);}
 PLARGE_INTEGER TgGpuDvfsWaitTimeout(const TG_GPU_DVFS *d,LARGE_INTEGER *storage)
 {
     CHECK(d==&hardware.Dvfs && storage && d->Configured);
@@ -219,6 +225,13 @@ void start(void)
     model.waits[0]=STATUS_TIMEOUT;model.dvfs_status=STATUS_DEVICE_DATA_ERROR;
     CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
     CHECK(model.dvfs_steps==1 && !model.services && queue.Paused && model.recovery_requests==1);
+    CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS);
+    Setup();hardware.Dvfs.Configured=1;
+    model.timed[0]=model.timed[1]=TRUE;
+    model.expected_timeout[0]=model.expected_timeout[1]=-2000000LL;
+    model.waits[0]=STATUS_WAIT_0+2;model.waits[1]=STATUS_WAIT_0;
+    CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);model.routine(model.context);
+    CHECK(model.dvfs_steps==1 && !model.services && !model.dvfs_wakes && !model.recovery_requests);
     CHECK(TgGpuStopWorker(&worker)==STATUS_SUCCESS);
     /* Cancellation only means normal exit when this queue is being stopped. */
     for(UINT path=0;path<3;++path) {

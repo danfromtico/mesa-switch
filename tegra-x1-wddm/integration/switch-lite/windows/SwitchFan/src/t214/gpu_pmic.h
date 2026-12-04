@@ -64,9 +64,37 @@ static NTSTATUS SwFanGpuApplyReleased(PSWFAN_DEVICE Dev)
     return STATUS_SUCCESS;
 }
 
+/* The companion driver supplies its kernel-WAIT liveness snapshot and ACK
+ * event. These defaults also build against the original .36 device layout. */
+#ifndef SWFAN_GPU_WAIT_LIVE
+#ifdef SWFAN_HAVE_GPU_EVENTS
+static BOOLEAN SwFanGpuWaitLive(PSWFAN_DEVICE Dev, ULONGLONG Now)
+{
+    BOOLEAN live;
+    if (!Dev->GpuEvt.Lock) return FALSE;
+    WdfSpinLockAcquire(Dev->GpuEvt.Lock);
+    live = tg_emc_gpu_wait_live(Dev->GpuEvt.Accepting, Dev->GpuEvt.Parked,
+                                Dev->GpuEvt.LastDeliverTime, Now);
+    WdfSpinLockRelease(Dev->GpuEvt.Lock);
+    return live;
+}
+#define SWFAN_GPU_WAIT_LIVE(dev,now) SwFanGpuWaitLive(dev,now)
+#else
+#define SWFAN_GPU_WAIT_LIVE(dev,now) FALSE
+#endif
+#endif
+#ifndef SWFAN_GPU_ACK_NOTIFY
+#ifdef SWFAN_HAVE_GPU_EVENTS
+#define SWFAN_GPU_ACK_NOTIFY(dev) ((VOID)KeSetEvent(&(dev)->EmcGpuAckEvent,IO_NO_INCREMENT,FALSE))
+#else
+#define SWFAN_GPU_ACK_NOTIFY(dev) ((void)0)
+#endif
+#endif
+
 static BOOLEAN SwFanGpuLiveCounter(PSWFAN_DEVICE Dev)
 {
-    return Dev->GpuAbiTime && KeQueryInterruptTime() - Dev->GpuAbiTime <= 20000000ULL;
+    const ULONGLONG now = KeQueryInterruptTime();
+    return tg_emc_gpu_consumer_live(Dev->GpuAbiTime, now, 20000000ULL, SWFAN_GPU_WAIT_LIVE(Dev, now));
 }
 
 #define SWFAN_TEMP_MAX_AGE_100NS 50000000ULL /* 5 s thermal freshness bound */
@@ -214,6 +242,7 @@ static NTSTATUS SwFanGpuPmic(PSWFAN_DEVICE Dev, WDFREQUEST Request, ULONG_PTR *I
                 250000u + 5000u * M1Code, (EnCtrl & 1u) != 0)) Status = STATUS_INVALID_DEVICE_STATE;
             SwFanPmicUnlock(Dev);
             if (!NT_SUCCESS(Status)) return Status;
+            SWFAN_GPU_ACK_NOTIFY(Dev);
         } else if (Op.reg == TG_GPU_PMIC_CLAIM_RAIL) {
             if (Op.value != TG_GPU_EMC_VOTE_ABI || Op.address > 0xffffu)
                 return STATUS_INVALID_PARAMETER;
@@ -246,6 +275,7 @@ static NTSTATUS SwFanGpuPmic(PSWFAN_DEVICE Dev, WDFREQUEST Request, ULONG_PTR *I
             else { Dev->EmcGpuVote.failed = Op.value; Status = STATUS_SUCCESS; }
             SwFanPmicUnlock(Dev);
             if (!NT_SUCCESS(Status)) return Status;
+            SWFAN_GPU_ACK_NOTIFY(Dev);
         } else if (Op.reg == TG_GPU_PMIC_RELEASE_RAIL) {
             const ULONG req_token = (Op.value >> 16) & 0xffffu;
             const ULONG rel_value = Op.value & 0xffffu;

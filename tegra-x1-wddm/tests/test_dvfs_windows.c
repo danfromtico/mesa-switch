@@ -9,6 +9,7 @@
 #include "../integration/switch-lite/windows/SwitchFan/src/t214/emc_gpu_vote.h"
 #include <ntimage.h>
 #include "platform_unicode_fixture.h"
+#include "platform_event_fixture.h"
 
 static ULONG_PTR image_cookie=0x00002b992ddfa232ULL;
 const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used={
@@ -26,6 +27,7 @@ static TG_GPU_RESOURCES resources;
 static TG_GPU_PLATFORM platform;
 KUSER_SHARED_DATA ki_user_shared_data;
 static TG_GPU_HARDWARE hardware;
+static KEVENT event_signal;
 static TG_GPU_WORK_QUEUE queue;
 static TG_GPU_CONTEXT_ENGINE engine;
 static ULONG gpu_regs[0x140000/4];
@@ -50,6 +52,13 @@ static struct {
     BOOLEAN counter_bad,fail_target_counter,stop_on_gate;
     UINT32 fail_khz;
     UINT gate_depth,pmic_writes;
+    PIRP parked;
+    UINT requests, arms, rail_reads, measures, abi_reports;
+    UINT trace_len;
+    ULONG trace[96],seq,epoch,reasons,telemetry_ms,in_seq;
+    INT32 lo,hi;
+    BOOLEAN race_on_pull, remove_on_pull, down, registry_off;
+    NTSTATUS wait_status;
     KIRQL level;
 } model;
 
@@ -67,14 +76,21 @@ static NTSTATUS NTAPI CloseHandle(HANDLE h)
 {CHECK(h==(HANDLE)123 || h==(HANDLE)456);return STATUS_SUCCESS;}
 static NTSTATUS NTAPI OpenKey(PHANDLE key,ACCESS_MASK access,POBJECT_ATTRIBUTES attrs)
 {
-    UNREFERENCED_PARAMETER(key);UNREFERENCED_PARAMETER(access);UNREFERENCED_PARAMETER(attrs);
+    UNREFERENCED_PARAMETER(access);UNREFERENCED_PARAMETER(attrs);
+    if (model.registry_off) { *key=(HANDLE)456; return STATUS_SUCCESS; }
     return STATUS_OBJECT_NAME_NOT_FOUND;
 }
 static NTSTATUS NTAPI QueryValueKey(HANDLE key,PUNICODE_STRING name,KEY_VALUE_INFORMATION_CLASS cls,
     PVOID info,ULONG length,PULONG result_len)
 {
-    UNREFERENCED_PARAMETER(key);UNREFERENCED_PARAMETER(name);UNREFERENCED_PARAMETER(cls);
-    UNREFERENCED_PARAMETER(info);UNREFERENCED_PARAMETER(length);UNREFERENCED_PARAMETER(result_len);
+    static const WCHAR flag[]=L"GpuPlatformEvents";
+    CHECK(key==(HANDLE)456 && cls==KeyValuePartialInformation);
+    if (name->Length==sizeof(flag)-sizeof(WCHAR) && !memcmp(name->Buffer,flag,name->Length)) {
+        KEY_VALUE_PARTIAL_INFORMATION *v=info;
+        CHECK(length>=sizeof(*v));
+        v->Type=REG_DWORD;v->DataLength=4;memset(v->Data,0,4);*result_len=sizeof(*v);
+        return STATUS_SUCCESS;
+    }
     return STATUS_OBJECT_NAME_NOT_FOUND;
 }
 static POBJECT_TYPE dvfs_file_type=(POBJECT_TYPE)(ULONG_PTR)0x46494c45u;
@@ -83,39 +99,118 @@ static DEVICE_OBJECT dvfs_dev={.StackSize=1};
 static DRIVER_OBJECT dvfs_driver;
 static DEVICE_OBJECT dvfs_owner={.DriverObject=&dvfs_driver,.StackSize=1};
 static FILE_OBJECT dvfs_file={.DeviceObject=&dvfs_dev};
-static UCHAR dvfs_pool[4][512],dvfs_irp_buf[512];
-static BOOLEAN dvfs_pool_used[4];
+static DECLSPEC_ALIGN(16) UCHAR dvfs_pool[8][512],dvfs_irp_buf[8][512];
+static BOOLEAN dvfs_pool_used[8],irp_used[8];
 static VOID NTAPI DvfsInitSpin(PKSPIN_LOCK l){*l=0;}
 static VOID NTAPI DvfsInitEvent(PRKEVENT ev,EVENT_TYPE t,BOOLEAN state){CHECK(ev && t==NotificationEvent);ev->Header.SignalState=state?1:0;}
 static PVOID NTAPI DvfsAllocPool2(POOL_FLAGS f,SIZE_T b,ULONG t){
     UNREFERENCED_PARAMETER(f);UNREFERENCED_PARAMETER(t);CHECK(b<=sizeof(dvfs_pool[0]));
-    for(UINT i=0;i<4;++i){if(!dvfs_pool_used[i]){dvfs_pool_used[i]=TRUE;memset(dvfs_pool[i],0,b);return dvfs_pool[i];}}
+    for(UINT i=0;i<8;++i){if(!dvfs_pool_used[i]){dvfs_pool_used[i]=TRUE;memset(dvfs_pool[i],0,b);return dvfs_pool[i];}}
     CHECK(FALSE);return NULL;
 }
 static VOID NTAPI DvfsFreePool(PVOID p,ULONG t){
     UNREFERENCED_PARAMETER(t);
-    for(UINT i=0;i<4;++i){if(p==dvfs_pool[i]){CHECK(dvfs_pool_used[i]);dvfs_pool_used[i]=FALSE;return;}}
+    for(UINT i=0;i<8;++i){if(p==dvfs_pool[i]){CHECK(dvfs_pool_used[i]);dvfs_pool_used[i]=FALSE;return;}}
     CHECK(FALSE);
 }
-static PIRP NTAPI DvfsAllocIrp(CCHAR s,BOOLEAN q){UNREFERENCED_PARAMETER(q);PIRP irp=(PIRP)dvfs_irp_buf;memset(irp,0,sizeof(dvfs_irp_buf));irp->Type=IO_TYPE_IRP;irp->Size=(USHORT)sizeof(dvfs_irp_buf);irp->StackCount=s;irp->CurrentLocation=(CCHAR)(s+1);irp->Tail.Overlay.CurrentStackLocation=(PIO_STACK_LOCATION)(irp+1)+s;return irp;}
-static VOID NTAPI DvfsFreeIrp(PIRP irp){CHECK((PVOID)irp==dvfs_irp_buf);}
+static PIRP NTAPI DvfsAllocIrp(CCHAR count,BOOLEAN quota)
+{
+    CHECK(!quota && count==1);
+    for (UINT i=0;i<RTL_NUMBER_OF(irp_used);++i) if (!irp_used[i]) {
+        irp_used[i]=TRUE;
+        PIRP irp=(PIRP)dvfs_irp_buf[i];
+        irp->Size=sizeof(dvfs_irp_buf[i]);irp->StackCount=count;
+        ModelReuseIrp(irp,STATUS_SUCCESS);
+        return irp;
+    }
+    CHECK(FALSE);return NULL;
+}
+static VOID NTAPI DvfsFreeIrp(PIRP irp)
+{
+    for (UINT i=0;i<RTL_NUMBER_OF(irp_used);++i) if ((PVOID)irp==dvfs_irp_buf[i]) {
+        CHECK(irp_used[i]);irp_used[i]=FALSE;return;
+    }
+    CHECK(FALSE);
+}
 static NTSTATUS NTAPI DvfsSetCompEx(PDEVICE_OBJECT d,PIRP irp,PIO_COMPLETION_ROUTINE cb,PVOID ctx,BOOLEAN s,BOOLEAN e,BOOLEAN c)
 {CHECK(d==&dvfs_owner);IoSetCompletionRoutine(irp,cb,ctx,s,e,c);return STATUS_SUCCESS;}
 static NTSTATUS NTAPI DvfsRefHandle(HANDLE h,ACCESS_MASK a,POBJECT_TYPE t,KPROCESSOR_MODE m,PVOID *o,POBJECT_HANDLE_INFORMATION i)
 {UNREFERENCED_PARAMETER(h);UNREFERENCED_PARAMETER(a);UNREFERENCED_PARAMETER(t);UNREFERENCED_PARAMETER(m);UNREFERENCED_PARAMETER(i);*o=&dvfs_file;return STATUS_SUCCESS;}
-static LONG_PTR FASTCALL DvfsRefObj(PVOID o){CHECK(o==&dvfs_file || o==&dvfs_owner);return 1;}
-static LONG_PTR FASTCALL DvfsDerefObj(PVOID o){CHECK(o==&dvfs_file || o==&dvfs_owner);return 0;}
+static LONG_PTR FASTCALL DvfsRefObj(PVOID o){CHECK(o==&dvfs_file || o==&dvfs_owner || o==&dvfs_dev);return 1;}
+static LONG_PTR FASTCALL DvfsDerefObj(PVOID o){CHECK(o==&dvfs_file || o==&dvfs_owner || o==&dvfs_dev);return 0;}
 static PDEVICE_OBJECT NTAPI DvfsRelDev(PFILE_OBJECT fo){CHECK(fo==&dvfs_file);return &dvfs_dev;}
-static BOOLEAN NTAPI DvfsCancelIrp(PIRP irp){UNREFERENCED_PARAMETER(irp);return FALSE;}
+static VOID complete_wait(NTSTATUS status)
+{
+    PIRP irp=model.parked;
+    CHECK(irp!=NULL);
+    PIO_STACK_LOCATION sp=IoGetNextIrpStackLocation(irp);
+    struct tg_gpu_platform_event *out=irp->AssociatedIrp.SystemBuffer;
+    model.parked=NULL;
+    if (status==STATUS_SUCCESS) {
+        out->reasons=model.reasons;
+        if (!out->seq || out->epoch!=model.epoch) out->reasons|=TG_GPU_EVT_RESYNC;
+        out->seq=model.seq;
+        out->epoch=model.epoch;
+        out->telemetry_ms=model.telemetry_ms;
+        out->temp_c=(INT32)model.temp;
+        out->flags=model.down?0:TG_GPU_EVT_FLAG_PROVIDER_D0|TG_GPU_EVT_FLAG_TEMP_VALID;
+        model.reasons=0;
+    }
+    irp->IoStatus.Status=status;
+    irp->IoStatus.Information=status==STATUS_SUCCESS?sizeof(*out):0;
+    CHECK(sp->CompletionRoutine(&dvfs_dev,irp,sp->Context)==STATUS_MORE_PROCESSING_REQUIRED);
+}
+
+static void deliver(ULONG reasons)
+{
+    if (++model.seq==0) ++model.seq;
+    model.reasons|=reasons;
+    if (model.parked) complete_wait(STATUS_SUCCESS);
+}
+
+static BOOLEAN NTAPI DvfsCancelIrp(PIRP irp)
+{
+    CHECK(model.level==PASSIVE_LEVEL && irp==model.parked);
+    complete_wait(STATUS_CANCELLED);
+    return TRUE;
+}
+
 static NTSTATUS NTAPI DvfsRegPnp(IO_NOTIFICATION_EVENT_CATEGORY c,ULONG f,PVOID d,PDRIVER_OBJECT drv,PDRIVER_NOTIFICATION_CALLBACK_ROUTINE cb,PVOID ctx,PVOID *e)
 {UNREFERENCED_PARAMETER(c);UNREFERENCED_PARAMETER(f);UNREFERENCED_PARAMETER(d);UNREFERENCED_PARAMETER(drv);model.provider_notify=cb;model.provider_context=ctx;*e=(PVOID)1;return STATUS_SUCCESS;}
 static NTSTATUS NTAPI DvfsUnregPnp(PVOID e){UNREFERENCED_PARAMETER(e);return STATUS_SUCCESS;}
+static void notify_provider(BOOLEAN removed);
 static NTSTATUS FASTCALL DvfsCallDriver(PDEVICE_OBJECT dev,PIRP irp)
 {
     PIO_STACK_LOCATION sp=IoGetNextIrpStackLocation(irp);
     struct tg_gpu_pmic_request *op=irp->AssociatedIrp.SystemBuffer;
     NTSTATUS status=STATUS_SUCCESS;
-    CHECK(model.level==PASSIVE_LEVEL && dev==&dvfs_dev && sp->Parameters.DeviceIoControl.IoControlCode==TG_GPU_IOCTL_PMIC);
+    ULONG code=sp->Parameters.DeviceIoControl.IoControlCode;
+    CHECK(model.level==PASSIVE_LEVEL && dev==&dvfs_dev);
+    if (model.trace_len<RTL_NUMBER_OF(model.trace))
+        model.trace[model.trace_len++]=code==TG_GPU_IOCTL_PMIC ? op->reg : code;
+    if (code==TG_GPU_IOCTL_PMIC_WAIT_EVENT) {
+        struct tg_gpu_platform_event *in=irp->AssociatedIrp.SystemBuffer;
+        CHECK(!model.parked && irp->RequestorMode==KernelMode && sp->FileObject==&dvfs_file);
+        CHECK(in->abi==TG_GPU_EVENT_ABI && in->size==48 &&
+              sp->Parameters.DeviceIoControl.InputBufferLength==48 &&
+              sp->Parameters.DeviceIoControl.OutputBufferLength==48);
+        ++model.arms;
+        model.in_seq=in->seq;model.lo=in->temp_lo_c;model.hi=in->temp_hi_c;model.parked=irp;
+        if (!NT_SUCCESS(model.wait_status) || (!model.down && (in->seq!=model.seq || in->epoch!=model.epoch))) {
+            complete_wait(model.wait_status);return model.wait_status;
+        }
+        return STATUS_PENDING;
+    }
+    CHECK(code==TG_GPU_IOCTL_PMIC);
+    ++model.requests;
+    if (op->reg==TG_GPU_PMIC_QUERY_DVFS_POLICY && model.remove_on_pull) {
+        model.remove_on_pull=FALSE;notify_provider(FALSE);
+    }
+    if (op->reg==0x23 && !op->write) ++model.rail_reads;
+    if (op->reg==TG_GPU_PMIC_REPORT_ABI) ++model.abi_reports;
+    if (op->reg==TG_GPU_PMIC_QUERY_DVFS_POLICY && model.race_on_pull) {
+        model.race_on_pull=FALSE;deliver(TG_GPU_EVT_POLICY);
+    }
     if(op->reg==TG_GPU_PMIC_QUERY_ADDRESS)op->value=0x33;
     else if(op->reg==TG_GPU_PMIC_QUERY_TEMP)op->value=model.temp;
     else if(op->reg==TG_GPU_PMIC_QUERY_EMC_KHZ)op->value=model.emc_khz;
@@ -203,7 +298,7 @@ NTSTATUS (NTAPI *const __imp_KeWaitForMultipleObjects)(ULONG,PVOID[],WAIT_TYPE,K
 static LONG NTAPI ReleaseMutex(PRKMUTEX m,BOOLEAN wait)
 {CHECK(m==&queue.DispatchGate && !wait && model.gate_depth && model.level==PASSIVE_LEVEL);--model.gate_depth;return 0;}
 static LONG NTAPI SetEvent(PRKEVENT e,KPRIORITY prio,BOOLEAN wait)
-{CHECK((e==&queue.Wake || ((PUCHAR)e>=(PUCHAR)dvfs_pool && (PUCHAR)e<(PUCHAR)dvfs_pool+sizeof(dvfs_pool))) && !prio && !wait);e->Header.SignalState=1;return 0;}
+{CHECK((e==&queue.Wake || e==&event_signal || ((PUCHAR)e>=(PUCHAR)dvfs_pool && (PUCHAR)e<(PUCHAR)dvfs_pool+sizeof(dvfs_pool))) && !prio && !wait);e->Header.SignalState=1;return 0;}
 static KIRQL NTAPI LockSpin(PKSPIN_LOCK l)
 {KIRQL old=model.level;CHECK(!*l);*l=1;model.level=DISPATCH_LEVEL;return old;}
 static VOID NTAPI UnlockSpin(PKSPIN_LOCK l,KIRQL old)
@@ -225,6 +320,7 @@ static void GpuWrite32(void *ctx,UINT32 addr,UINT32 val)
         gpu_regs[0x137018u/4]|=20u<<24;
     }
     if(addr==0x57134124u && val==0x00110320u) {
+        ++model.measures;
         UINT32 coeff=gpu_regs[0x137004u/4];
         UINT32 m=coeff&0xffu,n=(coeff>>8)&0xffu,p=(coeff>>16)&0x3fu;
         UINT32 khz=(m && p)?(38400u*n/m/p/2u):0;
@@ -417,9 +513,180 @@ static void test_provider_replacement(void)
     CHECK(hardware.Clock.target_khz==460800u && hardware.Clock.rail_uv==590000u);
 }
 
+static void step_event(void)
+{
+    CHECK(TgGpuDvfsStep(&hardware,&queue,FALSE)==STATUS_SUCCESS);
+}
+
+static void arm_event(void)
+{
+    TgGpuDvfsArmPlatformEvent(&hardware.Dvfs,&event_signal);
+}
+
+static LONGLONG timeout_100ns(void)
+{
+    LARGE_INTEGER t;
+    return TgGpuDvfsWaitTimeout(&hardware.Dvfs,&t)?t.QuadPart:0;
+}
+
+static void test_event_mode(void)
+{
+    TG_GPU_DVFS *d=&hardware.Dvfs;
+    model.wait_status=STATUS_SUCCESS;
+    model.seq=model.epoch=1;
+    model.trace_len=0;
+    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    CHECK(!model.trace_len);
+    arm_event();
+    CHECK(event_signal.Header.SignalState && model.trace_len==1 && !model.in_seq);
+    model.race_on_pull=TRUE;
+    step_event();
+    CHECK(d->EvtSeq==1 && model.seq==2 && d->EvtEpoch==1 && model.abi_reports==1);
+    arm_event(); /* event published while pulling: seq=1 completes inline */
+    CHECK(model.in_seq==1 && event_signal.Header.SignalState && !model.parked);
+    step_event();arm_event();
+    CHECK(model.in_seq==2 && model.parked && !event_signal.Header.SignalState);
+    CHECK(model.lo==INT32_MIN && model.hi==INT32_MAX && d->EventDriven);
+    UINT requests=model.requests, arms=model.arms, reads=model.rail_reads, measures=model.measures;
+    for (UINT i=0;i<10;++i) {
+        model.qpc_ticks+=1000000;
+        CHECK(!TgGpuDvfsWaitTimeout(d,&(LARGE_INTEGER){0}));
+        step_event();arm_event();
+    }
+    CHECK(model.requests==requests && model.arms==arms && model.rail_reads==reads &&
+          model.measures==measures && model.abi_reports==1);
+
+    model.emc_vote=(1u<<8)|98u;
+    engine.Channel.referenced=true;
+    deliver(TG_GPU_EVT_EMC_VOTE);step_event();arm_event();
+    const UINT periods[]={20000,40000,80000,160000,320000,500000,500000};
+    for (UINT i=0;i<RTL_NUMBER_OF(periods);++i) {
+        CHECK(timeout_100ns()==-(LONGLONG)periods[i]*10);
+        model.qpc_ticks+=1000;step_event(); /* unrelated wake preserves deadline */
+        CHECK(timeout_100ns()==-(LONGLONG)(periods[i]-1000)*10);
+        model.qpc_ticks+=periods[i]-1000;
+        if (i+1==RTL_NUMBER_OF(periods)) engine.Channel.referenced=false;
+        step_event();
+    }
+    CHECK(model.emc_ack==model.emc_vote && !timeout_100ns() && model.measures>measures);
+    CHECK(model.rail_reads==reads);
+    measures=model.measures;
+    model.telemetry_ms=1000;
+    deliver(TG_GPU_EVT_TELEMETRY);step_event();arm_event();
+    CHECK(timeout_100ns()==-10000000LL && model.measures>measures && model.rail_reads==++reads);
+    measures=model.measures;model.qpc_ticks+=900000;
+    step_event();arm_event();
+    CHECK(timeout_100ns()==-1000000 && model.measures==measures && model.rail_reads==reads);
+    model.qpc_ticks+=100000;step_event();arm_event();
+    CHECK(model.measures>measures && model.rail_reads==++reads);
+    model.telemetry_ms=0;
+    deliver(TG_GPU_EVT_TELEMETRY);step_event();arm_event();
+    CHECK(!timeout_100ns());
+    deliver(TG_GPU_EVT_RAIL);step_event();arm_event();
+    CHECK(model.rail_reads==++reads);
+
+    /* A thermal event forces a real temperature query even in Fixed mode. */
+    model.temp=81;
+    deliver(TG_GPU_EVT_THERMAL);step_event();arm_event();
+    CHECK(d->ThermalThrottled && d->TempC==81);
+    model.down=TRUE;
+    deliver(TG_GPU_EVT_PROVIDER_DOWN);
+    requests=model.requests;
+    step_event();arm_event();
+    CHECK(d->ProviderDown && !timeout_100ns() && model.parked && model.requests==requests);
+    model.epoch++;model.temp=42;model.down=FALSE;
+    deliver(TG_GPU_EVT_PROVIDER_UP);step_event();arm_event();
+    CHECK(!d->ProviderDown && !d->ThermalThrottled && d->EvtEpoch==model.epoch &&
+          model.abi_reports==2 && model.parked && !timeout_100ns());
+
+    model.policy=TG_GPU_DVFS_POLICY_PACK(1,153600u,768000u,1);
+    deliver(TG_GPU_EVT_POLICY);
+    CHECK(TgGpuDvfsStep(&hardware,&queue,TRUE)==STATUS_SUCCESS);
+    arm_event();
+    CHECK(model.lo==30 && model.hi==50 && timeout_100ns()==-2000000);
+    for (UINT i=0;i<4 && timeout_100ns();++i) {
+        model.qpc_ticks+=200000;
+        step_event();arm_event();
+    }
+    CHECK(!d->AboveFloor && !timeout_100ns() && hardware.Clock.target_khz==153600u);
+    /* Provider sampled outside the inclusive window before parking this
+     * request. A window-only completion may have the same seq and no reasons. */
+    model.temp=75;
+    complete_wait(STATUS_SUCCESS);step_event();arm_event();
+    CHECK(model.lo==70 && model.hi==79);
+    model.temp=82;
+    deliver(TG_GPU_EVT_THERMAL);step_event();arm_event();
+    CHECK(model.lo==73 && model.hi==90 && d->ThermalThrottled);
+    model.policy=TG_GPU_DVFS_POLICY_PACK(0,460800u,460800u,2);
+    model.temp=42;
+    deliver(TG_GPU_EVT_POLICY|TG_GPU_EVT_THERMAL);step_event();arm_event();
+    CHECK(hardware.Clock.rail_uv==800000u && hardware.Clock.target_khz==460800u);
+    /* A consumer may drain the reason bitmap between pull and re-arm. */
+    model.seq++;
+    complete_wait(STATUS_SUCCESS);step_event();arm_event();
+    CHECK(model.abi_reports==3 && model.parked && !timeout_100ns());
+    model.remove_on_pull=TRUE;
+    requests=model.requests;
+    deliver(TG_GPU_EVT_POLICY);step_event();
+    CHECK(d->EventDriven && d->ProviderDown && requests+1==model.requests && !model.parked);
+    arm_event();
+    CHECK(model.in_seq==0 && event_signal.Header.SignalState);
+    step_event();arm_event();
+    CHECK(!d->ProviderDown && model.parked && (d->EvtReasons&TG_GPU_EVT_RESYNC));
+    /* An unsolicited cancel selects legacy once. Only completed PnP removal
+     * opens a new negotiation; the same provider after cancelled removal does not. */
+    complete_wait(STATUS_CANCELLED);step_event();
+    arms=model.arms;arm_event();
+    CHECK(!d->EventDriven && model.arms==arms && timeout_100ns()==-5000000);
+    notify_provider(FALSE);arm_event();
+    CHECK(!d->EventDriven && model.arms==arms);
+    notify_provider(TRUE);arm_event();step_event();arm_event();
+    CHECK(d->EventDriven && model.parked && model.arms==arms+2 && !timeout_100ns());
+    TgGpuPlatformEventCancel(&platform);
+    CHECK(!model.parked);
+    model.wait_status=STATUS_INVALID_DEVICE_REQUEST;
+    model.policy=TG_GPU_DVFS_POLICY_PACK(0,460800u,460800u,0);
+    model.emc_vote=model.emc_ack=0;
+}
+
+/* Both .36 rejecting WAIT and the registry override must emit the same PMIC
+ * sequence as q35. Bind repeatedly to check one rejection per generation. */
+static void test_legacy_trace(BOOLEAN disabled)
+{
+    const ULONG golden[]={TG_GPU_PMIC_QUERY_DVFS_POLICY,TG_GPU_PMIC_QUERY_TEMP,
+        TG_GPU_PMIC_QUERY_EMC_KHZ,TG_GPU_PMIC_QUERY_EMC_VOTE,TG_GPU_PMIC_REPORT_ABI,
+        TG_GPU_PMIC_REPORT_EMC_ABI,0x23,TG_GPU_PMIC_REPORT_GPU_KHZ,TG_GPU_PMIC_REPORT_GPU_UV,
+        TG_GPU_PMIC_REPORT_GPU_STATUS};
+    model.registry_off=disabled;
+    UINT arms=model.arms;
+    model.trace_len=0;
+    TgGpuDvfsAttach(&hardware,&platform,&queue);
+    if (!disabled) {
+        arm_event();step_event();
+        CHECK(model.trace[0]==TG_GPU_IOCTL_PMIC_WAIT_EVENT);
+    }
+    UINT skip=disabled?0:1;
+    CHECK(model.trace_len==skip+RTL_NUMBER_OF(golden));
+    for (UINT i=0;i<RTL_NUMBER_OF(golden);++i) CHECK(model.trace[skip+i]==golden[i]);
+    CHECK(timeout_100ns()==-5000000 && !hardware.Dvfs.EventDriven);
+    UINT first=model.trace_len;
+    model.qpc_ticks+=249999;
+    step_event();arm_event();
+    CHECK(model.trace_len==first);
+    model.qpc_ticks++;step_event();arm_event();
+    CHECK(model.trace_len==first+2 && model.trace[first]==TG_GPU_PMIC_QUERY_DVFS_POLICY &&
+          model.trace[first+1]==TG_GPU_PMIC_QUERY_EMC_VOTE);
+    model.qpc_ticks+=750000;step_event();arm_event();
+    CHECK(model.trace_len==first+10 && model.trace[first+4]==TG_GPU_PMIC_REPORT_ABI &&
+          model.trace[first+6]==0x23 && model.trace[first+9]==TG_GPU_PMIC_REPORT_GPU_STATUS);
+    CHECK(model.arms==arms+skip);
+    TgGpuPlatformEventCancel(&platform);
+    model.registry_off=FALSE;
+}
+
 void start(void)
 {
-    static const char pass[]="PASS: WDDM HighOPT GPU DVFS quiescent gating, policy switch, thermal throttle and rollback recovery (controlled substitutes)\r\n";
+    static const char pass[]="PASS: event idle zero I/O, window/sequence/rebind races, capped ACK retry, HUD, legacy golden trace, thermal and rollback controls\r\n";
     ULONG written;
     TG_GPU_QUEUE_ENTRY dummy1={0},dummy2={0};
 
@@ -471,6 +738,22 @@ void start(void)
     CHECK(tg_gpu_clock_start(&hardware.Io,&hardware.Power,TG_GPU_LOW_POWER_KHZ,&hardware.Clock)==TG_GPU_CLOCK_OK);
     CHECK(hardware.Clock.target_khz==460800u && hardware.Clock.rail_uv==800000u);
 
+    test_event_mode();
+    test_legacy_trace(TRUE);
+    test_legacy_trace(FALSE);
+    const NTSTATUS rejected[]={STATUS_INVALID_DEVICE_REQUEST,STATUS_NOT_SUPPORTED,STATUS_INVALID_PARAMETER,
+        STATUS_REVISION_MISMATCH,STATUS_ACCESS_DENIED,STATUS_DEVICE_BUSY,STATUS_CANCELLED};
+    for (UINT i=0;i<RTL_NUMBER_OF(rejected);++i) {
+        notify_provider(TRUE);
+        model.wait_status=rejected[i];
+        UINT attempts=model.arms;
+        TgGpuDvfsAttach(&hardware,&platform,&queue);
+        arm_event();step_event();arm_event();step_event();arm_event();
+        CHECK(model.arms==attempts+1 && !hardware.Dvfs.EventDriven && timeout_100ns()==-5000000);
+        TgGpuPlatformEventCancel(&platform);
+    }
+    /* Exercise q35 policy/governor regressions with the rollback switch set. */
+    model.registry_off=TRUE;
     /* 1. Boot default Mode 0: stays fixed at 460.8 MHz / 800 mV. */
     TgGpuDvfsAttach(&hardware,&platform,&queue);
     CHECK(hardware.Dvfs.Configured==1 && hardware.Dvfs.Mode==TgGpuDvfsFixed);

@@ -111,6 +111,7 @@ static LONG InterlockedCompareExchange(volatile LONG *p,LONG exchange,LONG compa
 #define TEGRA_GPU_CONTEXT_H
 #define TEGRA_GPU_PAGING_BUFFER_H
 #define TG_GPU_COMMAND_SNAPSHOT_H
+#define TG_GPU_PLATFORM_IO_H
 #define TG_GPU_WINDOWS_HARDWARE_H
 typedef struct { BOOLEAN UserdBar1Ready; } TG_GPU_CONTEXT_ENGINE;
 typedef struct { int unused; } TG_GPU_CONTEXT_WORK;
@@ -120,7 +121,7 @@ typedef struct { int unused; } DXGKARG_SUBMITCOMMANDVIRTUAL,DXGKARG_PREEMPTCOMMA
 struct tg_gpu_power_io { int unused; };struct tg_gpu_power { BOOLEAN owned,ready; };
 struct tg_gpu_clock { int unused; };struct tg_gpu_command_info;
 enum tg_gpu_execution_source { TestExecution };enum { TgGpuRecoveryWorker };
-typedef struct { volatile LONG Configured; } TG_GPU_DVFS;
+typedef struct { volatile LONG Configured; PVOID Platform; } TG_GPU_DVFS;
 typedef struct { TG_GPU_CONTEXT_ENGINE *Engine;struct tg_gpu_power_io Io;struct tg_gpu_power Power;
     TG_GPU_DVFS Dvfs;BOOLEAN Ready; } TG_GPU_HARDWARE;
 #include "../windows/worker.h"
@@ -153,6 +154,8 @@ static BOOLEAN ExSetTimer(PEX_TIMER a,LONGLONG b,LONGLONG c,PEXT_SET_PARAMETERS 
 static BOOLEAN ExCancelTimer(PEX_TIMER a,PEXT_CANCEL_PARAMETERS b){(void)a;(void)b;abort();}
 static BOOLEAN ExDeleteTimer(PEX_TIMER a,BOOLEAN b,BOOLEAN c,PEXT_DELETE_PARAMETERS d)
 {(void)a;(void)b;(void)c;(void)d;abort();}
+static void TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *d,PKEVENT signal){(void)d;(void)signal;}
+static void TgGpuPlatformEventCancel(PVOID p){(void)p;}
 static PLARGE_INTEGER TgGpuDvfsWaitTimeout(const TG_GPU_DVFS *d,LARGE_INTEGER *s){(void)d;s->QuadPart=-10000;return s;}
 static NTSTATUS TgGpuDvfsStep(TG_GPU_HARDWARE *h,TG_GPU_WORK_QUEUE *q,BOOLEAN woke)
 {(void)h;(void)q;(void)woke;return STATUS_SUCCESS;}

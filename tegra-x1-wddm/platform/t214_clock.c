@@ -138,9 +138,17 @@ uint32_t tg_gpu_clock_hiopt_index(uint32_t target_khz)
     return UINT32_MAX;
 }
 
+static const int32_t trips[TG_GPU_THERMAL_RANGES - 1u] = { 20, 30, 50, 70, 90 };
+
+void tg_gpu_clock_thermal_range_bounds(uint32_t range, int32_t *lo, int32_t *hi)
+{
+    /* Inclusive: at trips[r-1] the descending sample still belongs to r. */
+    *lo = range && range < TG_GPU_THERMAL_RANGES ? trips[range-1] : INT32_MIN;
+    *hi = range < TG_GPU_THERMAL_RANGES-1u ? trips[range] : INT32_MAX;
+}
+
 uint32_t tg_gpu_clock_thermal_range(int32_t temp_c, uint32_t prev_range)
 {
-    static const int32_t trips[TG_GPU_THERMAL_RANGES - 1u] = { 20, 30, 50, 70, 90 };
     uint32_t r = 0;
     while (r < TG_GPU_THERMAL_RANGES - 1u && temp_c > trips[r])
         ++r;

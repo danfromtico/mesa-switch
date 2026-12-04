@@ -15,6 +15,22 @@ struct tg_emc_gpu_vote {
     bool released, release_valid;
     bool claimed, handoff_active, handoff_isolated;
 };
+static inline bool tg_emc_gpu_wait_live(bool accepting, int32_t parked, uint64_t delivered_at,
+                                        uint64_t now)
+{
+    return accepting && (parked > 0 || (delivered_at && now >= delivered_at &&
+                                        now - delivered_at <= 30000000ULL));
+}
+
+/* A recognized ABI remains mandatory. The event provider supplies accepting
+ * WAIT liveness (including the post-delivery grace); legacy callers pass false
+ * and keep their original 2/3/6-second window, in interrupt-time units. */
+static inline bool tg_emc_gpu_consumer_live(uint64_t abi_time, uint64_t now,
+                                           uint64_t legacy_window, bool wait_live)
+{
+    return abi_time && (wait_live || (now >= abi_time && now - abi_time <= legacy_window));
+}
+
 static inline bool tg_emc_gpu_request(struct tg_emc_gpu_vote *s, uint32_t uv,
                                       bool memory_down_complete)
 {

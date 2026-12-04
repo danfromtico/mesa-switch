@@ -232,6 +232,12 @@ static void test_hiopt_characterization(void)
     assert(tg_gpu_clock_hiopt_uv(1659u, 460800u, 6, 1600000u) == UINT32_MAX);
 
     /* Thermal range boundaries + 1 C downward cooldown hysteresis. */
+    for (uint32_t prev=0; prev<TG_GPU_THERMAL_RANGES; ++prev) {
+        int32_t lo, hi;
+        tg_gpu_clock_thermal_range_bounds(prev,&lo,&hi);
+        for (int32_t t=-40; t<=120; ++t)
+            assert((t>=lo && t<=hi)==(tg_gpu_clock_thermal_range(t,prev)==prev));
+    }
     r = tg_gpu_clock_thermal_range(20, TG_GPU_THERMAL_RANGES);
     assert(r == 0);
     r = tg_gpu_clock_thermal_range(21, r);
