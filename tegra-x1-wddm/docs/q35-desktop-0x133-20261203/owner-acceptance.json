@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "decision": "accept-baseline-and-publish",
+  "basis": "Project owner explicitly accepts a clean, one-time desktop boot, verified live modules, responsive DWM and Explorer and an event-clean interval after both independent source reviews. A second controlled permanent boot is required before publication.",
+  "owner_instruction": "经独立复审无阻塞问题后，直接并入主线并晋升为新的日用基线；不需要过多实机长测，只需验证能够正常启动进入桌面（Code 0、DWM/Explorer 健康、实载组件哈希一致）即可永久化并发布。",
+  "source_commit": "eda2a8c75f6e148985ea0be39004f415ca725095",
+  "previous_source_commit": "5d45f201a2f440faf9414209b0b20f5091855f7a",
+  "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+  "components": {
+    "nv_acr_ucode_prod.bin": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+    "tegragpurender.sys": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+    "libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+    "tg_d3d_x64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+    "tg_nvk_x64.dll": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+    "TegraGpuD3DVk.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+    "tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+    "tg_d3d_arm64.dll": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+    "private-x86/TegraGpuD3DVk.dll": "eb93ebf9fad27327782b1968547cb63781f90ad4559f77dee46ef3bba2ed51be",
+    "private-x86/libvulkan_nouveau.dll": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+  },
+  "reviews": {
+    "q35": {
+      "path": "evidence/followup-20261128/queue-q35/candidate-v3-live-e229f7f7-pass2/opus-5-5-q35-final-and-tgd3d-perf-review.md",
+      "sha256": "9e2ca6ca28c9c898916a4c9f474cd3cd1a71d1a0664e2860bed0c67d4b6ddd08",
+      "decision": "APPROVED_WITH_MINOR_NOTES",
+      "P0": 0,
+      "P1": 0
+    },
+    "kmd": {
+      "path": "evidence/followup-20261128/queue-q35/kmd-0x133-hardening/opus-5-5-reaudit.md",
+      "sha256": "26185e2f5233fc60d4af82271758ab335db6cda5e95d42ddf3642c22a0f74d94",
+      "decision": "APPROVED_WITH_MINOR_NOTES",
+      "P0": 0,
+      "P1": 0
+    }
+  },
+  "open_faults_retained": [
+    "GM20B-POST-QUALIFICATION-RESTART-92154",
+    "GM20B-CLOSED-GATE-SHUTDOWN-91989",
+    "GM20B-LEGACY-SEQUENTIAL-RESTART",
+    "GM20B-WDDM20-PRESENT1-REMOVAL",
+    "GM20B-WDDM20-FLIP-RESTART",
+    "SWITCH-LOAD-TRANSITION-RESTART",
+    "SWITCH-WIFI-STARTUP",
+    "GM20B-NATIVE-RECOVERY-BOOT-RESTART",
+    "SWITCH-COMMIT-PRESSURE-RESTART",
+    "SWITCH-DESKTOP-RESTART-SHUTDOWN",
+    "GM20B-POST-SELECTION-CONTROL-RESTART",
+    "SWITCH-BASELINE-HANDOFF-RESTARTS",
+    "GM20B-BOARD-CDD-POST-PRESENT-RESTART-91557",
+    "GM20B-DMA-CANDIDATE-BOOT-RESTART-91732",
+    "SWITCH-EXPLORER-WINUI-HEADER-BLANK",
+    "GM20B-ON-DEMAND-CANDIDATE-BOOT-95090-RESET",
+    "GM20B-KMT-NULLRENDERING-COMPLETION-96251",
+    "SWITCH-CONTROLLED-CRASH-DUMP-MISSING-97176",
+    "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
+    "GM20B-WEATHER-NEWS-UI-RESTART-97983",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99653",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99725",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99793",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99868",
+    "GM20B-FORMAL-C4-UNEXPLAINED-RESTART-99935",
+    "GM20B-SD0513-CANDIDATE-UNCLEAN-BOOT-100134",
+    "SWITCH-SD0513-DIRECT-NT-DUMP-ABSENT-100210",
+    "GM20B-C4-SD0513-UNEXPLAINED-BOOT-100286",
+    "GM20B-C4-SD0515-DESKTOP-BLACK-SCREEN-100692",
+    "GM20B-TDR-RESTART-IOSTATUS-PREFLIGHT",
+    "GM20B-STALL-FAULT-ISR-AND-RAIL-OWNERSHIP",
+    "GM20B-PAL4-PDE-KIND-20261127",
+    "GM20B-PRIOR-BASELINE-RESTART-107334",
+    "GM20B-NONSTALL-COUNT-UNRESPONSIVE-110327",
+    "SWITCH-ROTATION-TRANSITION-RESTART-20261116",
+    "DC-CAPS-CODE43-127335",
+    "DC-SCANOUT-STARTUP-RESTART-128633",
+    "DC-MPO-DWM-RECREATE-129206",
+    "LITE-BASELINE-PNP-STOP-BLACK-130334",
+    "FOURBOARD-DWM-DESCRIPTOR-POOL-130884",
+    "GM20B-MSAA-DWM-FALLBACK-126712",
+    "DC-LOGONUI-BLACK-131261",
+    "MODERN-DDI-SEARCHHOST-REMOVAL-132353",
+    "MODERN-DDI-UNEXPLAINED-RESTART-132353",
+    "MODERN-DDI-WEBVIEW-SHADER-132713",
+    "MODERN-DDI-WEBVIEW-DPC-134176",
+    "SWITCH-POWER-OFF-UNCLASSIFIED-134418",
+    "NAK-ISOLATION-EDGE-DPC-134606",
+    "DPC-DEFERRED-WORK-EDGE-WATCHDOG-135344",
+    "DPC-PREEMPT-RESERVE-EDGE-REUSE-135785",
+    "DPC-RESUBMISSION-DIAG-WATCHDOG-136146",
+    "ORIGINAL-7E61-PRESELECTION-SHUTDOWN-137312",
+    "DWM-DDI10-SOURCE-HIDDEN-137479",
+    "DWM-DDI10-PREBOOT-SHUTDOWN-137479",
+    "Q27-APP-POLICY-DESKTOP-FREEZE-138082",
+    "FL110-LEGACY-DDI-DESKTOP-BLACK-138433",
+    "OWNER-5D45-EDGE-WEBGL-RESTARTS-141932",
+    "Q35-NATIVE-FTE-REPLAY-TIMEOUT-146569",
+    "Q35-NATIVE-FULLSCREEN-RESET-147014",
+    "Q35-5D45-IDLE-VIDEO-TDR-152957",
+    "Q35-5D45-UNEXPECTED-SHUTDOWN-153403",
+    "Q35-5D45-PREFLIGHT-BUGCHECK-153477",
+    "Q35-V3-PUBLIC-ARM64-DPC-WATCHDOG-153739",
+    "Q35-V3-POST-FTE-UNEXPECTED-RESTART-154182"
+  ],
+  "package": {
+    "evidence_file": "signed-package.json",
+    "evidence_sha256": "94510daf8f41834eb6d44856d1a59011ba4128a23f6ef1819c16e777d4ffbbd7"
+  },
+  "desktop": {
+    "evidence_file": "one-time-desktop.json",
+    "evidence_sha256": "1c58f3e468fdbc8273590e39c5fd6c8321b4a55335e999490597cda2da3e561f"
+  },
+  "clients": {
+    "evidence_file": "client-modules.json",
+    "evidence_sha256": "27ebe27281f382c95b22a3ea7f79124fc2249c84b9765968cc7a608534657e8a"
+  },
+  "previous": {
+    "evidence_file": "previous-baseline.json",
+    "evidence_sha256": "e2a9c23047e5dad27fe6df8d5ec88a1b5fb26b1f481f11f51789c508bb013ec0"
+  },
+  "previous_qualification": {
+    "evidence_file": "previous-qualification.json",
+    "evidence_sha256": "bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c"
+  },
+  "historical_results": {
+    "trial_boot": 154182,
+    "war3_natural_exits": 3,
+    "fte_cold_warm_passes": 4,
+    "fte_interactive": "initial key failed",
+    "restart_after_game_archive": 154255,
+    "watchdog_boot": 153739
+  },
+  "selection_scope": "Boot and module identity on this Switch. Historical 0x133 attribution, interactive FTE, affected presentation scenarios and physical column scan retain their recorded status."
+}

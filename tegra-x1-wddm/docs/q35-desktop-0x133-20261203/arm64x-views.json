@@ -1,0 +1,22 @@
+{
+  "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+  "native_machine": "0xaa64",
+  "ec_machine": "0x8664",
+  "native_exports": {
+    "OpenAdapter": 112916,
+    "OpenAdapter10": 107976,
+    "OpenAdapter10_2": 108164
+  },
+  "ec_exports": {
+    "OpenAdapter": 5308432,
+    "OpenAdapter10": 5308448,
+    "OpenAdapter10_2": 5308464
+  },
+  "ec_implementations": {
+    "OpenAdapter": "0x2946ac",
+    "OpenAdapter10": "0x293164",
+    "OpenAdapter10_2": "0x293224"
+  },
+  "forwarders": false,
+  "llvm_readobj_sha256": "84f95d9450cd43bfd9daf686feaab30203dd642f7727fa602527600ead68cf0b"
+}

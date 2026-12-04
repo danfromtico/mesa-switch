@@ -22,8 +22,11 @@ function Assert-SwitchProfile($Profile) {
     foreach ($name in @('tegragpurender.sys','TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_d3d_arm64.dll','tg_d3d_x64.dll','tg_nvk_arm64.dll','tg_nvk_x64.dll')) {
         if ($name -notin $names) { throw "Required graphics component missing: $name" }
     }
+    $privateX86=@('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')
+    $privateCount=@($names|Where-Object {$_ -cin $privateX86}).Count
+    if ($privateCount -ne 0 -and $privateCount -ne 2) { throw 'The private x86 UMD and ICD must be tracked together' }
     foreach ($entry in $Profile.PSObject.Properties) {
-        if ($entry.Name -cne 'nv_acr_ucode_prod.bin' -and $entry.Name -notmatch '^[a-z0-9_-]+\.(sys|dll)$') { throw "Unexpected graphics component name: $($entry.Name)" }
+        if ($entry.Name -cne 'nv_acr_ucode_prod.bin' -and $entry.Name -cnotin $privateX86 -and $entry.Name -notmatch '^[a-z0-9_-]+\.(sys|dll)$') { throw "Unexpected graphics component name: $($entry.Name)" }
         Assert-SwitchHash $entry.Value
     }
 }
@@ -86,9 +89,13 @@ function Assert-SwitchArm64xImplementation($Evidence,$Candidate,[string]$Directo
     }
 }
 
-# This exact owner selection uses a permanent boot, not a new automatic trial.
-# It retains the missing ABI/complete-event interval as explicit limitations.
+# Owner decisions bind the source, scope, qualification and original receipts.
 function Test-SwitchOwnerDesktopSelection($Evidence) {
+    if ($Evidence.source_commit -ceq 'eda2a8c75f6e148985ea0be39004f415ca725095') {
+        return ($Evidence.acceptance.mode -ceq 'owner-manual' -and
+            $Evidence.acceptance.selection_scope -ceq 'owner-authorized-one-time-desktop' -and
+            $Evidence.acceptance.evidence_sha256 -ceq '13d1969a8c4f16cb11a9e0eca9606db52e2d6f305b7fb99b97986120ef0dc288')
+    }
     return ($Evidence.source_commit -ceq '5d45f201a2f440faf9414209b0b20f5091855f7a' -and
         $Evidence.acceptance.mode -ceq 'owner-manual' -and
         $Evidence.acceptance.selection_scope -ceq 'owner-confirmed-desktop-permanent' -and
@@ -96,14 +103,16 @@ function Test-SwitchOwnerDesktopSelection($Evidence) {
 }
 
 function Assert-SwitchOwnerDesktopSelection($Ledger,$Evidence,[string]$Hash,$Candidate,[string]$Directory,$Previous,[string]$Qualification) {
-    if ($Hash -cne 'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c' -or !(Test-SwitchOwnerDesktopSelection $Evidence)) { throw 'No registered owner desktop selection' }
+    $oneTime=$Evidence.acceptance.selection_scope -ceq 'owner-authorized-one-time-desktop'
+    $expectedHash=if($oneTime){'9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6'}else{'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c'}
+    if ($Hash -cne $expectedHash -or !(Test-SwitchOwnerDesktopSelection $Evidence)) { throw 'No registered owner desktop selection' }
     $saved=Read-SwitchEvidence $Qualification
     if ($saved.Sha256 -cne $Hash -or ($saved.Data|ConvertTo-Json -Depth 50 -Compress) -cne ($Evidence|ConvertTo-Json -Depth 50 -Compress)) { throw 'Owner-selected qualification bytes changed' }
     Assert-SwitchFaultLedger $Ledger
     Assert-SwitchCaseFiles $Evidence $Qualification
     $ownerFile=Join-Path (Split-Path $Qualification) 'owner-acceptance.json'
     $owner=Read-SwitchEvidence $ownerFile
-    if ($owner.Sha256 -cne '4ff156c3f9f10039dc71f986eba24e980a96c7c64f01bb7cb55eaf594f0eabd6' -or
+    if ($owner.Sha256 -cne $Evidence.acceptance.evidence_sha256 -or
         $owner.Data.decision -cne 'accept-baseline-and-publish' -or
         $owner.Data.source_commit -cne $Evidence.source_commit -or
         $owner.Data.previous_source_commit -cne $Evidence.base_commit -or
@@ -114,11 +123,42 @@ function Assert-SwitchOwnerDesktopSelection($Ledger,$Evidence,[string]$Hash,$Can
     foreach ($fault in @($Ledger.faults|Where-Object status -ceq 'open')) {
         if ($fault.id -cnotin $owner.Data.open_faults_retained) { throw 'Owner selection does not cover new open fault' }
     }
-    $live=Read-SwitchPolicyJson (Join-Path (Split-Path $Qualification) 'post-restart-live.json')
-    if ($live.code -ne 0 -or !$live.permanent -or $live.one_time -or
+    if ($oneTime) {
+        $root=Split-Path $Qualification
+        foreach ($name in 'desktop','clients','package','previous','previous_qualification') {
+            $ref=$owner.Data.$name
+            if ((Get-FileHash -LiteralPath (Join-Path $root $ref.evidence_file)).Hash -ine $ref.evidence_sha256) { throw "Q35 desktop evidence changed: $name" }
+        }
+        $interval=Read-SwitchPolicyJson (Join-Path $root $owner.Data.desktop.evidence_file)
+        $live=$interval.state
+        $kernel=$live.kernel.loaded_file_sha256
+        if ($live.token -ne 0 -or !$live.kernel.started -or $live.kernel.boot -ne $live.boot -or
+            !(Test-SwitchSameProfile $live.components $Candidate) -or
+            $interval.bookmark.first_record -ne $Evidence.system_log.first_record -or $interval.interval_last -ne $Evidence.system_log.last_record -or
+            @($interval.events|Where-Object {$_.id -in 41,1001,4101,6008}).Count) { throw 'Q35 one-time kernel or restart evidence differs' }
+        $clients=Read-SwitchPolicyJson (Join-Path $root $owner.Data.clients.evidence_file)
+        if (!$clients.passed -or $clients.boot -ne $live.boot) { throw 'Q35 module observation is outside the trial boot' }
+        foreach ($abi in 'x86','x64','arm64ec') {
+            $client=@($clients.clients|Where-Object abi -ceq $abi)
+            if ($client.Count -ne 1 -or $client[0].os_exit -ne 0) { throw "Missing Q35 client exit: $abi" }
+            $names=if($abi -eq 'x86'){@('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')}else{@('TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_nvk_x64.dll')}
+            foreach ($name in $names) {
+                $relative=if($abi -eq 'x86'){$name.Replace('/','\')}else{'app\'+$name}
+                $path=$Directory+'\'+$relative
+                if (@($client[0].modules|Where-Object {$_.path -ieq $path -and $_.sha256 -ceq $Candidate.$name}).Count -ne 1) { throw "Q35 client module differs: $abi $name" }
+            }
+        }
+        $full=$Candidate.'TegraGpuD3DVk.dll'
+        if ($full -cne $Candidate.'tg_d3d_arm64.dll' -or $full -cne $Candidate.'tg_d3d_x64.dll' -or $full -cne $Evidence.trial.arm64x_implementation.sha256) { throw 'Q35 ARM64X slot identity differs' }
+    } else {
+        $live=Read-SwitchPolicyJson (Join-Path (Split-Path $Qualification) 'post-restart-live.json')
+        $kernel=$live.kmd_disk_hash
+    }
+    if ($live.code -ne 0 -or $live.permanent -eq $oneTime -or $live.one_time -ne $oneTime -or
         $live.boot -ne $Evidence.trial.boot_record -or
-        $live.directory -cne $Directory -or $live.kmd_disk_hash -cne $Candidate.'tegragpurender.sys') { throw 'Owner selection lacks matching permanent desktop readback' }
+        $live.directory -cne $Directory -or $kernel -cne $Candidate.'tegragpurender.sys') { throw 'Owner selection lacks matching desktop readback' }
     foreach ($process in @('dwm','explorer')) {
+        if ($oneTime -and @($live.desktop|Where-Object {$_.Name -ieq $process -and $_.Responding}).Count -ne 1) { throw "Q35 desktop unavailable: $process" }
         foreach ($name in @('TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_nvk_arm64.dll')) {
             $matches=@($live.modules|Where-Object {$_.process -ceq $process -and
                 $_.path -ieq ($Directory+'\app\'+$name) -and $_.sha256 -ceq $Candidate.$name})
@@ -134,6 +174,11 @@ function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
     }
     if ($Accepted -and $Accepted.PSObject.Properties['nv_acr_ucode_prod.bin'] -and !$Candidate.PSObject.Properties['nv_acr_ucode_prod.bin']) {
         throw 'The candidate must identify the already tracked ACR firmware'
+    }
+    foreach ($name in @('private-x86/TegraGpuD3DVk.dll','private-x86/libvulkan_nouveau.dll')) {
+        if ($Accepted -and $Accepted.PSObject.Properties[$name] -and !$Candidate.PSObject.Properties[$name]) {
+            throw 'The candidate must retain the tracked private x86 implementation'
+        }
     }
     $desktopNames=@(Get-SwitchDesktopComponents $Evidence.trial)
     foreach ($entry in $Candidate.PSObject.Properties) {
@@ -151,7 +196,10 @@ function Assert-SwitchChangedComponentLoads($Accepted,$Candidate,$Evidence) {
         }
         $measured=@($Evidence.cases|Where-Object {
             $_.before_boot -eq $Evidence.trial.boot_record -and $_.loaded_components -and
-            $_.loaded_components.PSObject.Properties[$entry.Name].Value -eq $entry.Value
+            $_.loaded_components.PSObject.Properties[$entry.Name].Value -eq $entry.Value -and
+            (!$entry.Name.StartsWith('private-x86/') -or
+                ($_.client_abi -ceq 'x86' -and $_.passed -eq $true -and $_.output_verified -eq $true -and
+                 $_.normal_exit -eq $true -and $_.after_boot -eq $_.before_boot))
         })
         if (!$measured.Count) { throw "No test on the candidate boot loaded the changed component: $($entry.Name)" }
     }
@@ -448,7 +496,7 @@ function Assert-SwitchOwnerApproval($Ledger, $Evidence, [string]$EvidenceSha256,
 }
 
 function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Candidate, [string]$Directory, $Previous, [string]$PreviousQualification, [string]$Qualification) {
-    if ($EvidenceSha256 -ceq 'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c') {
+    if ($EvidenceSha256 -cin @('bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c','9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6')) {
         Assert-SwitchOwnerDesktopSelection $Ledger $Evidence $EvidenceSha256 $Candidate $Directory $Previous $Qualification
         return
     }

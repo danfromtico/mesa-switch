@@ -1,0 +1,215 @@
+{
+  "computer": "DESKTOP-5RCUK3G",
+  "utc": "2026-12-04T01:41:45.3179103Z",
+  "verified": true,
+  "files": [
+    {
+      "path": "app/TegraGpuD3DVk.dll",
+      "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/libvulkan_nouveau.dll",
+      "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/nvdec.bin",
+      "sha256": "7b5ac5ad66dad47e77f2a056991e422dd2630fa17e0a57a5874af492efa0f909",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/nvdec.bin.LICENSE",
+      "sha256": "bc5225a57f49c5249dcf238e4ae6437811677a2a8a7f579c3d839e058653ee44",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/nvk_windows_icd.json",
+      "sha256": "bd6ef3354ca6152e8ce21688f698ec7cbb54a70fbd3a1984d4c7d520eeeda125",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/tg_d3d_arm64.dll",
+      "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/tg_d3d_x64.dll",
+      "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/tg_nvk_arm64.dll",
+      "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "app/tg_nvk_x64.dll",
+      "sha256": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "icd-registration.json",
+      "sha256": "8bfe7c381917bf0d4a41131ecedfc5944a8942e9bbe8418017b77088d9c3375d",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "package/NETB_img.bin",
+      "sha256": "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "5B285E5DE99B935C2619E54B1656B8A2F271BA845E80952FAADFD09960D6EEA3",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/fecs.bin",
+      "sha256": "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "6B5A3CE1F2FD1381B8AED500E0D034561A8B3054E7702E8447E12FCDE7978253",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/fecs_sig.bin",
+      "sha256": "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "0CCA8B6FB18BDC660AD65970F54EC9DD5C51AE9D9AB68244B1C4DC017F6248FC",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/gpccs.bin",
+      "sha256": "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "97BDA367D2B2CFFA98B8084DAE7803233474E439D1BDF6EDC4029B405695F7BA",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/gpmu_ucode_desc.bin",
+      "sha256": "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "E76B29528F63AB09CE85E91767C8A3FA5DC6A4704C7CA0EFB1FAF095F1FAF76B",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/gpmu_ucode_image.bin",
+      "sha256": "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "1E14AF6FB9760CFB37C95199BBBB2C01F51BA1AD6B56104A27BEAC137368E699",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/nv_acr_ucode_prod.bin",
+      "sha256": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "F948C259CA1C9FC8AAD3013FE67372243BE025B2790016F0AD9E60F7F4534841",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/pmu_bl.bin",
+      "sha256": "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "364CF184D6F3AE0130AE449748E688D76BBA3E33DE2704CA536A5144751F12E1",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/pmu_sig.bin",
+      "sha256": "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "DE3AAB7BF47484CE8B8CF4F66DE551E43F06D8F3DB177BF9E5AAF1B653A5C132",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/tegragpuno3d.dll",
+      "sha256": "bf490b3816830cd1d2db79113bb24a9e384094ed742c83815985d7ed9ba3280d",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "DD3091A052E1E920DDFAA834BA56337E846B1F4416176CE4D5ADFD4AD597F44C",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/tegragpurender.cat",
+      "sha256": "43d8a912bc3914e21ff85cde0c4c6af7d3902e202e7c14fee8cf23bd54723e8c",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "package/tegragpurender.inf",
+      "sha256": "e42f98492893d5dc0d18ccdda151abe760f89f7fc9073a6c005c00f861421bf8",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": "E42F98492893D5DC0D18CCDDA151ABE760F89F7FC9073A6C005C00F861421BF8",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "package/tegragpurender.sys",
+      "sha256": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": "36BFAE9032A4858051239FA090E839B0284AE665B9B96924E279D904E4C0516F",
+      "winverifytrust": "00000000"
+    },
+    {
+      "path": "private-x86/TegraGpuD3DVk.dll",
+      "sha256": "eb93ebf9fad27327782b1968547cb63781f90ad4559f77dee46ef3bba2ed51be",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "private-x86/libvulkan_nouveau.dll",
+      "sha256": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff",
+      "authenticode": "Valid",
+      "signer": "CN=Switch Lite GPU Test Code",
+      "member_digest": null,
+      "winverifytrust": null
+    },
+    {
+      "path": "trial-components.json",
+      "sha256": "0ed7a85b5275b7c99914513718f788a8a266c85788c02488ae38881887ccf2ca",
+      "authenticode": null,
+      "signer": null,
+      "member_digest": null,
+      "winverifytrust": null
+    }
+  ]
+}
