@@ -383,7 +383,8 @@ VOID TgGpuTraceTdr(const TG_GPU_TDR_EVENT *record)
 }
 BOOLEAN TgGpuTraceResetPacketEnabled(VOID){return packet_trace_enabled;}
 VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *record){(VOID)record;}
-VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *record){(VOID)record;}
+static UINT display_caps_bytes;
+VOID TgGpuTraceDisplayCaps(const TG_GPU_DISPLAY_CAPS_EVENT *record){display_caps_bytes=record->OutputBytes;}
 VOID TgGpuTraceStartupDiagnostic(const TG_GPU_STARTUP_DIAGNOSTIC_EVENT *record){(VOID)record;}
 VOID TgGpuTraceResetPacket(const TG_GPU_RESET_PACKET_EVENT *record,const VOID *commands)
 {
@@ -1948,7 +1949,7 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(!physical.VPRPagingNode);
     a.InputDataSize=sizeof(input)-1;
     CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_BUFFER_TOO_SMALL);
-    a.InputDataSize=sizeof(input);a.OutputDataSize=sizeof(physical)-1;
+    a.InputDataSize=sizeof(input);a.OutputDataSize=RTL_SIZEOF_THROUGH_FIELD(DXGK_PHYSICALADAPTERCAPS,Flags)-1;
     memset(&physical,0xa5,sizeof(physical));
     CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_BUFFER_TOO_SMALL);
     for(i=0;i<sizeof(physical);++i) CHECK(((UCHAR *)&physical)[i]==0xa5);
@@ -3344,17 +3345,28 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     query.pInputData=(PVOID)&caps_in;query.InputDataSize=sizeof(caps_in)-1;
     CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL);
     /* Both package entry points must answer before the first table or device handle. */
-    struct { DXGK_DRIVERCAPS caps; ULONG guard; } driver;
-    memset(&driver,0xa5,sizeof(driver));
-    query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DRIVERCAPS,
-        .pOutputData=&driver.caps,.OutputDataSize=sizeof(driver)};
-    CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS && driver.caps.MiscCaps.ComputeOnly);
-    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS && !driver.caps.MiscCaps.ComputeOnly);
-    CHECK(driver.caps.WDDMVersion==caps.WDDMVersion && driver.caps.FlipCaps.FlipOnVSyncMmIo &&
-          driver.caps.HighestAcceptableAddress.QuadPart==T214_SYSTEM_LIMIT-1 && driver.guard==0xa5a5a5a5u);
-    query.OutputDataSize=sizeof(driver.caps)-1;memset(&driver,0xa5,sizeof(driver));
-    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL);
-    for(UINT i=0;i<sizeof(driver);++i)CHECK(((UCHAR *)&driver)[i]==0xa5);
+    struct { DXGK_DRIVERCAPS caps; UCHAR newer[32], guard[8]; } driver;
+    const UINT prefix=RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,MiscCaps);
+    const UINT lengths[]={prefix-1,prefix,sizeof(driver.caps),sizeof(driver.caps)+sizeof(driver.newer)};
+    query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DRIVERCAPS,.pOutputData=&driver};
+    for (UINT display=0;display<2;++display) {
+        for (UINT n=0;n<RTL_NUMBER_OF(lengths);++n) {
+            memset(&driver,0xa5,sizeof(driver));
+            query.OutputDataSize=lengths[n];
+            NTSTATUS reply=display ? TgGpuDdiQueryDisplayAdapterInfo(a,&query) :
+                d.DxgkDdiQueryAdapterInfo(a,&query);
+            CHECK(reply==(n ? STATUS_SUCCESS : STATUS_BUFFER_TOO_SMALL));
+            if (n) {
+                CHECK(driver.caps.MiscCaps.ComputeOnly==!display &&
+                      driver.caps.FlipCaps.FlipOnVSyncMmIo==display &&
+                      driver.caps.WDDMVersion==caps.WDDMVersion &&
+                      driver.caps.HighestAcceptableAddress.QuadPart==T214_SYSTEM_LIMIT-1 &&
+                      display_caps_bytes==lengths[n]);
+                for (UINT i=prefix;i<lengths[n];++i) CHECK(((UCHAR *)&driver)[i]==0);
+            }
+            for (UINT i=n ? lengths[n] : 0;i<sizeof(driver);++i) CHECK(((UCHAR *)&driver)[i]==0xa5);
+        }
+    }
     DXGK_DISPLAY_DRIVERCAPS_EXTENSION extension;
     query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION,
         .pOutputData=&extension,.OutputDataSize=sizeof(extension)};

@@ -328,6 +328,8 @@ static VOID unload(VOID)
     TgGpuTraceShutdown();
 }
 
+C_ASSERT(DXGKDDI_INTERFACE_VERSION >= DXGKDDI_INTERFACE_VERSION_WDDM2_6);
+
 DRIVER_INITIALIZE DriverEntry;
 NTSTATUS DriverEntry(PDRIVER_OBJECT object,PUNICODE_STRING path)
 {
@@ -335,7 +337,7 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT object,PUNICODE_STRING path)
     record_status(L"InitializeStatus",STATUS_PENDING);
     record_status(L"TraceStatus",TgGpuTraceInitialize());
     DRIVER_INITIALIZATION_DATA d={0};
-    d.Version=DXGKDDI_INTERFACE_VERSION;
+    d.Version = DXGKDDI_INTERFACE_VERSION_WDDM2_6;
     TgGpuRegisterAdapterDdis(&d);
 #ifdef TG_GPU_PAGING_DIAGNOSTICS
     d.DxgkDdiBuildPagingBuffer=diagnostic_paging_buffer;

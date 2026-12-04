@@ -15,6 +15,14 @@ static NTSTATUS buffers(const DXGKARG_QUERYADAPTERINFO *a, UINT input, UINT outp
     return STATUS_SUCCESS;
 }
 
+/* The registered DDI controls the reply size. The caller owns exactly
+ * OutputDataSize bytes, even when its layout is newer than our WDK. */
+static void write_caps(const DXGKARG_QUERYADAPTERINFO *a, const void *caps, UINT bytes)
+{
+    RtlZeroMemory(a->pOutputData,a->OutputDataSize);
+    RtlCopyMemory(a->pOutputData,caps,bytes);
+}
+
 static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINFO *a, BOOLEAN display)
 {
     TG_GPU_CONTEXT_ENGINE *e=adapter;
@@ -26,9 +34,10 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         /* DxgKrnl asks before StartDevice has installed callbacks or tables. */
         const DXGK_WDDMDEVICECAPS caps={.WDDMVersion=wddm_version};
         /* The version reply is fixed; an output-only query needs no input. */
-        status=buffers(a,a->InputDataSize ? sizeof(DXGK_WDDMDEVICECAPSIN) : 0,sizeof(caps));
+        const UINT bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_WDDMDEVICECAPS,WDDMVersion);
+        status=buffers(a,a->InputDataSize ? sizeof(DXGK_WDDMDEVICECAPSIN) : 0,bytes);
         if (!NT_SUCCESS(status)) return status;
-        RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        write_caps(a,&caps,bytes);
         return STATUS_SUCCESS;
     }
     if (a->Type==DXGKQAITYPE_GPUVERSION) {
@@ -45,7 +54,8 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
     switch (a->Type) {
     case DXGKQAITYPE_DRIVERCAPS: {
         DXGK_DRIVERCAPS caps={0};
-        status=buffers(a,0,sizeof(caps));
+        const UINT bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,MiscCaps);
+        status=buffers(a,0,bytes);
         if (!NT_SUCCESS(status)) return status;
         caps.HighestAcceptableAddress.QuadPart=T214_SYSTEM_LIMIT-1;
         caps.InterruptMessageNumber=0; /* line-based */
@@ -82,21 +92,20 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         /* The single GR/CE runlist escalates active engine timeouts to the
          * adapter-wide reset rather than discarding unrelated state. */
         caps.SupportPerEngineTDR=TRUE;
-        RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        write_caps(a,&caps,bytes);
         const TG_GPU_DISPLAY_CAPS_EVENT reply={
             .AdapterLuid=e->AdapterLuid, .DisplayEntry=display,
-            .WddmVersion=caps.WDDMVersion, .OutputBytes=sizeof(caps),
+            .WddmVersion=caps.WDDMVersion, .OutputBytes=a->OutputDataSize,
             .DirectFlip=caps.SupportDirectFlip, .MultiPlaneOverlay=caps.SupportMultiPlaneOverlay,
             .MaxOverlayPlanes=caps.MaxOverlayPlanes};
         TgGpuTraceDisplayCaps(&reply);
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION: {
-        const DXGK_DISPLAY_DRIVERCAPS_EXTENSION caps={0};
         if (!display) return STATUS_NOT_SUPPORTED;
-        status=buffers(a,0,sizeof(caps));
+        status=buffers(a,0,RTL_SIZEOF_THROUGH_FIELD(DXGK_DISPLAY_DRIVERCAPS_EXTENSION,Value));
         if (!NT_SUCCESS(status)) return status;
-        RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        RtlZeroMemory(a->pOutputData,a->OutputDataSize);
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_UMDRIVERPRIVATE:
@@ -179,7 +188,8 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         const DXGK_QUERYSEGMENTIN4 *in=a->pInputData;
         DXGK_QUERYSEGMENTOUT4 *out=a->pOutputData;
         DXGK_SEGMENTDESCRIPTOR4 desc={0},aperture={0};
-        status=buffers(a,sizeof(*in),sizeof(*out));
+        const SIZE_T descriptor_bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_SEGMENTDESCRIPTOR4,NumUEFIFrameBufferRanges);
+        status=buffers(a,sizeof(*in),RTL_SIZEOF_THROUGH_FIELD(DXGK_QUERYSEGMENTOUT4,SegmentDescriptorStride));
         if (!NT_SUCCESS(status)) return status;
         if (in->PhysicalAdapterIndex) return STATUS_INVALID_PARAMETER;
         const UINT segments=e->Tables->Scanout.Handle ? TG_GPU_SCANOUT_SEGMENT :
@@ -189,7 +199,7 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
          */
         if (!out->NbSegment) { out->NbSegment=segments;return STATUS_SUCCESS; }
         if (out->NbSegment!=segments || !out->pSegmentDescriptor ||
-            out->SegmentDescriptorStride<sizeof(desc) ||
+            out->SegmentDescriptorStride<descriptor_bytes ||
             out->SegmentDescriptorStride>SIZE_MAX/segments) return STATUS_INVALID_PARAMETER;
         desc.Flags=table.Flags;
         desc.BaseAddress=table.BaseAddress;
@@ -200,16 +210,16 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         /* Only our known descriptor bytes belong to this WDDM 2.6 driver;
          * preserve a larger OS stride and its extension bytes.
          */
-        RtlCopyMemory(out->pSegmentDescriptor,&desc,sizeof(desc));
+        RtlCopyMemory(out->pSegmentDescriptor,&desc,descriptor_bytes);
         aperture.Flags.Aperture=1;
         aperture.Size=aperture.CommitLimit=TG_GPU_PAGING_APERTURE_BYTES;
         RtlCopyMemory(out->pSegmentDescriptor+out->SegmentDescriptorStride,
-                      &aperture,sizeof(aperture));
+                      &aperture,descriptor_bytes);
         if (segments==TG_GPU_SCANOUT_SEGMENT) {
             status=TgGpuDescribeScanoutSegment(e->Tables,&desc);
             if (!NT_SUCCESS(status)) return status;
             RtlCopyMemory(out->pSegmentDescriptor+2*out->SegmentDescriptorStride,
-                          &desc,sizeof(desc));
+                          &desc,descriptor_bytes);
         }
         out->PagingBufferSegmentId=TG_GPU_PAGING_APERTURE_SEGMENT;
         out->PagingBufferSize=TG_GPU_DMA_BUFFER_BYTES;
@@ -219,7 +229,8 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
     case DXGKQAITYPE_GPUMMUCAPS: {
         const DXGK_QUERYGPUMMUCAPSIN *in=a->pInputData;
         DXGK_GPUMMUCAPS caps={0};
-        status=buffers(a,sizeof(*in),sizeof(caps));
+        const UINT bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_GPUMMUCAPS,PageTableLevelCount);
+        status=buffers(a,sizeof(*in),bytes);
         if (!NT_SUCCESS(status)) return status;
         if (in->PhysicalAdapterIndex) return STATUS_INVALID_PARAMETER;
         caps.ReadOnlyMemorySupported=1;
@@ -230,7 +241,7 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         /* No coherent, zero, NX, large or dual-PTE support. Initial CPU
          * updates remain a separate validated path in BuildPagingBuffer.
          */
-        RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        write_caps(a,&caps,bytes);
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_PAGETABLELEVELDESC: {
@@ -247,14 +258,15 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
     case DXGKQAITYPE_PHYSICALADAPTERCAPS: {
         const DXGK_QUERYPHYSICALADAPTERCAPSIN *in=a->pInputData;
         DXGK_PHYSICALADAPTERCAPS caps={0};
-        status=buffers(a,sizeof(*in),sizeof(caps));
+        const UINT bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_PHYSICALADAPTERCAPS,Flags);
+        status=buffers(a,sizeof(*in),bytes);
         if (!NT_SUCCESS(status)) return status;
         if (in->PhysicalAdapterIndex) return STATUS_INVALID_PARAMETER;
         caps.NumExecutionNodes=1;
         caps.PagingNodeIndex=0; /* paging shares the ordered execution node */
         caps.DxgkPhysicalAdapterHandle=e->Dxgk.DeviceHandle;
         caps.Flags.GpuMmuSupported=1;
-        RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+        write_caps(a,&caps,bytes);
         return STATUS_SUCCESS;
     }
     default:
