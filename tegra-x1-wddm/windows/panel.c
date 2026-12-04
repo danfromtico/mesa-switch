@@ -49,6 +49,13 @@ static BOOLEAN acquire_dc(PVOID context)
     const struct tg_t214_dc_io io = {adapter->Resources.DisplayRegisters,
         read_register, write_register};
     action->Result = tg_t214_dc_acquire(&adapter->Panel.Dc, &io);
+    if (action->Result==TG_T214_DC_OK) {
+        adapter->Panel.TimerReady=TRUE;
+        LONG requests=InterlockedCompareExchange(&adapter->VblankRequests,0,0);
+        adapter->Panel.NotifyVBlank=(requests & 1)!=0;
+        adapter->Panel.NotifyMpoVBlank=(requests & 2)!=0;
+        if (requests) tg_t214_dc_set_vblank(&adapter->Panel.Dc,true);
+    }
     return TRUE;
 }
 
@@ -78,6 +85,9 @@ NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
         (boot.ColorFormat != D3DDDIFMT_X8R8G8B8 && boot.ColorFormat != D3DDDIFMT_A8R8G8B8))
         return STATUS_DEVICE_CONFIGURATION_ERROR;
 
+    if (boot.TargetId == D3DDDI_ID_UNINITIALIZED) boot.TargetId=0;
+    adapter->Panel.Boot=boot;
+    TgGpuInitVblankTimer(adapter);
     PANEL_ACTION action = {.Adapter = adapter};
     status = TgGpuPanelSynchronize(adapter, acquire_dc, &action);
     if (!NT_SUCCESS(status))
@@ -85,9 +95,6 @@ NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
     if (action.Result != TG_T214_DC_OK)
         return action.Result == TG_T214_DC_BUSY ? STATUS_DEVICE_BUSY :
             STATUS_DEVICE_CONFIGURATION_ERROR;
-    if (boot.TargetId == D3DDDI_ID_UNINITIALIZED)
-        boot.TargetId = 0;
-    adapter->Panel.Boot = boot;
     adapter->Panel.PathRotation = D3DKMDT_VPPR_IDENTITY;
     adapter->Panel.SourceVisible = adapter->Panel.Dc.boot_visible;
     adapter->Panel.TargetActive = TRUE;
@@ -186,7 +193,19 @@ NTSTATUS TgGpuPanelStop(TG_GPU_ADAPTER *adapter)
     if (!adapter->Panel.Dc.owned)
         return STATUS_SUCCESS;
     PANEL_ACTION action = {.Adapter = adapter};
-    return wait_for_panel(&action, restore_dc);
+    NTSTATUS status=wait_for_panel(&action, restore_dc);
+    if (NT_SUCCESS(status)) {
+        /* Stopping closed the IRQ producer under display synchronization.
+         * Serialize with a DPC between its synchronized check and KeSetTimer. */
+        KIRQL irql;
+        KeAcquireSpinLock(&adapter->Panel.TimerLock,&irql);
+        adapter->Panel.TimerReady=FALSE;
+        (VOID)KeCancelTimer(&adapter->Panel.VblankTimer);
+        KeReleaseSpinLock(&adapter->Panel.TimerLock,irql);
+        KeFlushQueuedDpcs();
+        InterlockedExchange(&adapter->VblankRequests,0);
+    }
+    return status;
 }
 
 NTSTATUS TgGpuPanelSetVisibility(TG_GPU_ADAPTER *adapter, BOOLEAN visible)

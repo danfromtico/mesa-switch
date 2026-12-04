@@ -37,6 +37,9 @@ static PKSTART_ROUTINE thread_routine;static PVOID thread_context;
 static KMUTEX *busy_gate;
 static UINT vblank_writes;
 static KIRQL level;
+static BOOLEAN NTAPI queue_vblank_retry(PRKDPC dpc,PVOID first,PVOID second)
+{ CHECK(level==3 && dpc==&a.Panel.VblankDpc && !first && !second);return TRUE; }
+__typeof__(&KeInsertQueueDpc) const __imp_KeInsertQueueDpc=queue_vblank_retry;
 static void tick(ULONGLONG t)
 {*(volatile ULONGLONG*)&ki_user_shared_data.InterruptTime+=t;if(auto_latch&&queued.Address){active=queued;queued=(TG_DOCK_FLIP){0};}}
 static VOID NTAPI init_mutex(PRKMUTEX m,ULONG l){CHECK(!l);m->Header.SignalState=1;}

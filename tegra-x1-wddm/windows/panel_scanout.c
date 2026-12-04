@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "adapter.h"
 #include "allocation.h"
+#include "diagnostic_events.h"
 #include "panel_snapshot.h"
 #include "../platform/t214_resources.h"
 
@@ -412,55 +413,102 @@ static NTSTATUS APIENTRY check_mpo(HANDLE context, DXGKARG_CHECKMULTIPLANEOVERLA
 
 typedef struct _VBLANK_ACTION {
     TG_GPU_ADAPTER *Adapter;
-    DXGK_INTERRUPT_TYPE Type;
-    BOOLEAN Enable;
-    NTSTATUS Status;
+    ULONGLONG Delay;
+    ULONG Rearmed, Target;
+    BOOLEAN Timer;
 } VBLANK_ACTION;
 
 static BOOLEAN control_vblank(PVOID context)
 {
-    VBLANK_ACTION *action = context;
-    TG_GPU_PANEL *panel = &action->Adapter->Panel;
-    if (!panel->Dc.owned) {
-        action->Status = action->Enable ? STATUS_DEVICE_NOT_READY : STATUS_SUCCESS;
-        return TRUE;
+    VBLANK_ACTION *action=context;
+    TG_GPU_ADAPTER *a=action->Adapter;
+    TG_GPU_PANEL *panel=&a->Panel;
+    if (!panel->Dc.owned || panel->Stopping) return TRUE;
+    const LONG requests=InterlockedCompareExchange(&a->VblankRequests,0,0);
+    const BOOLEAN dock=a->Dock.Selected!=0;
+    panel->NotifyVBlank=(requests & 1)!=0;
+    panel->NotifyMpoVBlank=(requests & 2)!=0;
+    const ULONGLONG now=KeQueryInterruptTime();
+    TG_GPU_VBLANK_RATE *heads[]={&panel->PanelRate,&panel->DockRate};
+    for (UINT i=0;i<RTL_NUMBER_OF(heads);++i) {
+        TG_GPU_VBLANK_RATE *rate=heads[i];
+        if (!rate->Masked) continue;
+        if (action->Timer && now>=rate->RetryAfter) {
+            *rate=(TG_GPU_VBLANK_RATE){0};
+            if (requests && i==(UINT)dock) {
+                action->Rearmed=TRUE;
+                action->Target=dock ? a->Dock.Target : panel->Boot.TargetId;
+            }
+        } else {
+            ULONGLONG delay=now<rate->RetryAfter ? rate->RetryAfter-now : 1;
+            if (!action->Delay || delay<action->Delay) action->Delay=delay;
+        }
     }
-    /* Do not acknowledge a WDDM enable that the storm latch suppresses.
-     * Dropping both notification types (or reacquiring the head) rearms it. */
-    if (action->Enable && (action->Adapter->Dock.Selected ?
-            panel->DockRate.Masked : panel->PanelRate.Masked)) {
-        action->Status = STATUS_DEVICE_BUSY;
-        return TRUE;
+    tg_t214_dc_set_vblank(&panel->Dc,requests && !dock && !panel->PanelRate.Masked);
+    if (!NT_SUCCESS(TgGpuDockControlVblank(a))) {
+        /* A partial register write must not become a successful rearm event. */
+        TgGpuMaskVblank(panel,&panel->DockRate);
+        action->Rearmed=FALSE;
+        if (!action->Delay) action->Delay=TG_GPU_VBLANK_WINDOW_100NS;
     }
-    if (action->Type == DXGK_INTERRUPT_CRTC_VSYNC)
-        panel->NotifyVBlank = action->Enable;
-    else
-        panel->NotifyMpoVBlank = action->Enable;
-    const BOOLEAN requested = panel->NotifyVBlank || panel->NotifyMpoVBlank;
-    if (!requested) {
-        panel->PanelRate = (TG_GPU_VBLANK_RATE){0};
-        panel->DockRate = (TG_GPU_VBLANK_RATE){0};
-    }
-    tg_t214_dc_set_vblank(&panel->Dc, requested && !panel->PanelRate.Masked &&
-        !panel->Stopping && !action->Adapter->Dock.Selected);
-    action->Status=TgGpuDockControlVblank(action->Adapter);
+    if (action->Rearmed && (dock ? (!a->Dock.Published || a->Dock.Stopping || !a->Dock.Video.irq) :
+                                     !panel->Dc.vblank))
+        action->Rearmed=FALSE;
+    if (!action->Timer && action->Delay && panel->TimerReady)
+        (VOID)KeInsertQueueDpc(&panel->VblankDpc,NULL,NULL);
     return TRUE;
+}
+
+static VOID vblank_dpc(PKDPC dpc, PVOID context, PVOID arg1, PVOID arg2)
+{
+    TG_GPU_ADAPTER *a=context;
+    UNREFERENCED_PARAMETER(dpc);
+    UNREFERENCED_PARAMETER(arg1);
+    UNREFERENCED_PARAMETER(arg2);
+    VBLANK_ACTION action={.Adapter=a,.Timer=TRUE};
+    if (!NT_SUCCESS(TgGpuPanelSynchronize(a,control_vblank,&action)))
+        action.Delay=TG_GPU_VBLANK_WINDOW_100NS;
+    KIRQL irql;
+    KeAcquireSpinLock(&a->Panel.TimerLock,&irql);
+    if (action.Delay && a->Panel.TimerReady) {
+        LARGE_INTEGER due={.QuadPart=-(LONGLONG)action.Delay};
+        (VOID)KeSetTimer(&a->Panel.VblankTimer,due,&a->Panel.VblankDpc);
+    }
+    KeReleaseSpinLock(&a->Panel.TimerLock,irql);
+    if (action.Rearmed) {
+        TG_GPU_DISPLAY_EVENT event={.Version=1,.Operation=TgGpuDisplayVblankRearmed,
+            .AdapterLuid=a->Engine.AdapterLuid,.PathId=action.Target,.Status=STATUS_SUCCESS};
+        TgGpuTraceDisplay(&event);
+    }
+}
+
+void TgGpuInitVblankTimer(TG_GPU_ADAPTER *a)
+{
+    KeInitializeSpinLock(&a->Panel.TimerLock);
+    KeInitializeTimer(&a->Panel.VblankTimer);
+    KeInitializeDpc(&a->Panel.VblankDpc,vblank_dpc,a);
 }
 
 static NTSTATUS APIENTRY control_interrupt(HANDLE context, DXGK_INTERRUPT_TYPE type, BOOLEAN enable)
 {
-    TG_GPU_ADAPTER *adapter = context;
+    TG_GPU_ADAPTER *a=context;
     PAGED_CODE();
-    if (!adapter)
-        return STATUS_INVALID_PARAMETER;
-    if (type != DXGK_INTERRUPT_CRTC_VSYNC &&
-        type != DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2)
-        return STATUS_NOT_SUPPORTED;
-    if (!adapter->Panel.Dc.owned)
-        return enable ? STATUS_DEVICE_NOT_READY : STATUS_SUCCESS;
-    VBLANK_ACTION action = {adapter, type, enable,STATUS_UNSUCCESSFUL};
-    NTSTATUS status=TgGpuPanelSynchronize(adapter, control_vblank, &action);
-    return NT_SUCCESS(status)?action.Status:status;
+    if (!a || (type!=DXGK_INTERRUPT_CRTC_VSYNC &&
+               type!=DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2))
+        return STATUS_NOT_IMPLEMENTED;
+    const LONG bit=type==DXGK_INTERRUPT_CRTC_VSYNC ? 1 : 2;
+    if (enable) InterlockedOr(&a->VblankRequests,bit);
+    else InterlockedAnd(&a->VblankRequests,~bit);
+    if (a->Panel.TimerReady && a->Engine.Dxgk.DxgkCbSynchronizeExecution) {
+        VBLANK_ACTION action={.Adapter=a};
+        if (!NT_SUCCESS(TgGpuPanelSynchronize(a,control_vblank,&action))) {
+            KIRQL irql;
+            KeAcquireSpinLock(&a->Panel.TimerLock,&irql);
+            if (a->Panel.TimerReady) (VOID)KeInsertQueueDpc(&a->Panel.VblankDpc,NULL,NULL);
+            KeReleaseSpinLock(&a->Panel.TimerLock,irql);
+        }
+    }
+    return STATUS_SUCCESS;
 }
 
 static BOOLEAN service_panel_interrupt(TG_GPU_ADAPTER *adapter)
@@ -475,7 +523,7 @@ static BOOLEAN service_panel_interrupt(TG_GPU_ADAPTER *adapter)
         (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelUnexpectedCount);
     if (serviced & expected) {
         if (TgGpuVblankStorm(&panel->PanelRate)) {
-            panel->PanelRate.Masked = TRUE;
+            TgGpuMaskVblank(panel,&panel->PanelRate);
             tg_t214_dc_set_vblank(&panel->Dc, false);
             (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelStormCount);
             return TRUE;

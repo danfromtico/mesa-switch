@@ -497,8 +497,45 @@ VOID (NTAPI * const __imp_KeInitializeMutex)(PRKMUTEX,ULONG)=InitializeMutex;
 NTSTATUS (NTAPI * const __imp_KeWaitForSingleObject)(PVOID,KWAIT_REASON,KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER)=WaitSingle;
 LONG (NTAPI * const __imp_KeReleaseMutex)(PRKMUTEX,BOOLEAN)=ReleaseMutex;
 /* Resource-only adapter tests must never open a bridge or start a thread. */
+static ULONG wow_opened, wow_closed, policy_vsync;
+static BOOLEAN wow_registered;
+static NTSTATUS NTAPI open_driver_key(PDEVICE_OBJECT device, ULONG flags, ACCESS_MASK access, PHANDLE key)
+{
+    CHECK(level==PASSIVE_LEVEL && device && flags==PLUGPLAY_REGKEY_DRIVER && access==KEY_QUERY_VALUE);
+    *key=(HANDLE)&wow_opened; ++wow_opened;
+    return STATUS_SUCCESS;
+}
+static NTSTATUS NTAPI registry_values(ULONG relative, PCWSTR path, PRTL_QUERY_REGISTRY_TABLE table,
+                                      PVOID context, PVOID env)
+{
+    CHECK(!env && path && level==PASSIVE_LEVEL);
+    if (relative==RTL_REGISTRY_SERVICES) {
+        CHECK(table[0].Flags==(RTL_QUERY_REGISTRY_DIRECT|RTL_QUERY_REGISTRY_TYPECHECK));
+        *(ULONG *)table[0].EntryContext=policy_vsync;
+        return STATUS_SUCCESS;
+    }
+    CHECK(relative==RTL_REGISTRY_HANDLE && path==(PCWSTR)&wow_opened && table[0].QueryRoutine);
+    WCHAR slot[]=L"private-x86.dll";
+    return wow_registered ? table[0].QueryRoutine(table[0].Name,REG_SZ,slot,sizeof(slot),context,NULL) :
+        STATUS_SUCCESS;
+}
+static VOID NTAPI registry_name(PUNICODE_STRING name, PCWSTR text)
+{
+    USHORT n=0; while (text[n]) ++n;
+    name->Buffer=(PWSTR)text; name->Length=n*sizeof(WCHAR); name->MaximumLength=name->Length+sizeof(WCHAR);
+}
+__typeof__(&RtlInitUnicodeString) const __imp_RtlInitUnicodeString=registry_name;
+static PVOID NTAPI registry_routine(PUNICODE_STRING name)
+{
+    CHECK(name && name->Buffer);
+    return (PVOID)registry_values;
+}
+__typeof__(&IoOpenDeviceRegistryKey) const __imp_IoOpenDeviceRegistryKey=open_driver_key;
+__typeof__(&MmGetSystemRoutineAddress) const __imp_MmGetSystemRoutineAddress=registry_routine;
+NTSTATUS (NTAPI *const __imp_RtlQueryRegistryValues)(ULONG,PCWSTR,PRTL_QUERY_REGISTRY_TABLE,PVOID,PVOID)=registry_values;
 static NTSTATUS NTAPI UnexpectedClose(HANDLE h)
 {
+    if (h==(HANDLE)&wow_opened) { ++wow_closed; return STATUS_SUCCESS; }
     CHECK(restart_fixture.active && level==PASSIVE_LEVEL);
     if(h==(HANDLE)0x551){++restart_fixture.closes;return STATUS_SUCCESS;}
     if(h==(HANDLE)0x777){
@@ -3367,6 +3404,23 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
             for (UINT i=n ? lengths[n] : 0;i<sizeof(driver);++i) CHECK(((UCHAR *)&driver)[i]==0xa5);
         }
     }
+    query.OutputDataSize=sizeof(driver.caps);
+    for (policy_vsync=0;policy_vsync<2;++policy_vsync) {
+        TgGpuReadSchedulingPolicy();
+        CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS &&
+              driver.caps.SchedulingCaps.VSyncPowerSaveAware==policy_vsync &&
+              driver.caps.SchedulingCaps.HwQueuePacketCap==1);
+        CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS &&
+              !driver.caps.SchedulingCaps.VSyncPowerSaveAware && driver.caps.SchedulingCaps.HwQueuePacketCap==1);
+    }
+    policy_vsync=0; TgGpuReadSchedulingPolicy();
+    DXGK_64_BIT_ONLY_CAPS only64;
+    query.Type=DXGKQAITYPE_64BITONLYCAPS;query.pOutputData=&only64;query.OutputDataSize=sizeof(only64)-1;
+    CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL && !wow_opened);
+    query.OutputDataSize=sizeof(only64);
+    CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS && only64.Value==1);
+    wow_registered=TRUE;
+    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS && !only64.Value && wow_opened==2 && wow_closed==2);
     DXGK_DISPLAY_DRIVERCAPS_EXTENSION extension;
     query=(DXGKARG_QUERYADAPTERINFO){.Type=DXGKQAITYPE_DISPLAY_DRIVERCAPS_EXTENSION,
         .pOutputData=&extension,.OutputDataSize=sizeof(extension)};

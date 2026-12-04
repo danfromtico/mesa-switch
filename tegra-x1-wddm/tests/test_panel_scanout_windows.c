@@ -4,6 +4,7 @@
  */
 #include "../windows/adapter.h"
 #include "../windows/allocation.h"
+#include "../windows/diagnostic_events.h"
 #include "../windows/panel_snapshot.h"
 #include "../platform/t214_resources.h"
 #include <ntimage.h>
@@ -28,6 +29,45 @@ KUSER_SHARED_DATA ki_user_shared_data;
 static struct display_model model;
 static TG_GPU_ADAPTER adapter;
 static KIRQL level;
+static BOOLEAN dpc_queued, timer_armed;
+static ULONGLONG timer_due;
+static UINT rearm_events;
+static PKDEFERRED_ROUTINE timer_callback;
+static VOID NTAPI init_timer_lock(PKSPIN_LOCK lock) { *lock=0; }
+static KIRQL NTAPI timer_lock(PKSPIN_LOCK lock)
+{ CHECK(!*lock && level<=DISPATCH_LEVEL);*lock=1;KIRQL old=level;level=DISPATCH_LEVEL;return old; }
+static VOID NTAPI timer_unlock(PKSPIN_LOCK lock,KIRQL old)
+{ CHECK(*lock && level==DISPATCH_LEVEL);*lock=0;level=old; }
+__typeof__(&KeInitializeSpinLock) const __imp_KeInitializeSpinLock=init_timer_lock;
+__typeof__(&KeAcquireSpinLockRaiseToDpc) const __imp_KeAcquireSpinLockRaiseToDpc=timer_lock;
+__typeof__(&KeReleaseSpinLock) const __imp_KeReleaseSpinLock=timer_unlock;
+static VOID NTAPI init_timer(PKTIMER timer) { CHECK(timer==&adapter.Panel.VblankTimer); }
+static VOID NTAPI init_dpc(PRKDPC dpc,PKDEFERRED_ROUTINE routine,PVOID context)
+{ CHECK(dpc==&adapter.Panel.VblankDpc && context==&adapter);timer_callback=routine; }
+static BOOLEAN NTAPI queue_retry(PRKDPC dpc,PVOID p,PVOID q)
+{ CHECK(dpc==&adapter.Panel.VblankDpc && !p && !q);BOOLEAN old=dpc_queued;dpc_queued=TRUE;return !old; }
+static BOOLEAN NTAPI set_timer(PKTIMER timer,LARGE_INTEGER due,PKDPC dpc)
+{
+    CHECK(level==DISPATCH_LEVEL && timer==&adapter.Panel.VblankTimer && dpc==&adapter.Panel.VblankDpc && due.QuadPart<0);
+    timer_armed=TRUE; timer_due=KeQueryInterruptTime()-due.QuadPart;return FALSE;
+}
+static BOOLEAN NTAPI cancel_timer(PKTIMER timer)
+{ CHECK(timer==&adapter.Panel.VblankTimer && level==DISPATCH_LEVEL);timer_armed=FALSE;return TRUE; }
+static VOID fire_dpc(void)
+{
+    CHECK(dpc_queued || (timer_armed && KeQueryInterruptTime()>=timer_due));
+    timer_armed=dpc_queued=FALSE;level=DISPATCH_LEVEL;
+    timer_callback(&adapter.Panel.VblankDpc,&adapter,NULL,NULL);level=PASSIVE_LEVEL;
+}
+static VOID NTAPI flush_dpcs(VOID) { if (dpc_queued) fire_dpc(); }
+__typeof__(&KeInitializeTimer) const __imp_KeInitializeTimer=init_timer;
+__typeof__(&KeInitializeDpc) const __imp_KeInitializeDpc=init_dpc;
+__typeof__(&KeInsertQueueDpc) const __imp_KeInsertQueueDpc=queue_retry;
+__typeof__(&KeSetTimer) const __imp_KeSetTimer=set_timer;
+__typeof__(&KeCancelTimer) const __imp_KeCancelTimer=cancel_timer;
+__typeof__(&KeFlushQueuedDpcs) const __imp_KeFlushQueuedDpcs=flush_dpcs;
+VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *e)
+{ CHECK(level==DISPATCH_LEVEL && e->Operation==TgGpuDisplayVblankRearmed && e->PathId==7);++rearm_events; }
 static BOOLEAN auto_latch=TRUE;
 static BOOLEAN select_dock_during_sync, lose_dc_during_sync, skip_sync;
 static BOOLEAN corrupt_active_size_on_latch=FALSE;
@@ -463,7 +503,7 @@ static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
     CHECK(diag->PanelSyncEnterCount==entry+2 && diag->PanelSyncExitCount==entry+2);
     lose_dc_during_sync=TRUE;
     const unsigned before_loss=model.writes;
-    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_DEVICE_NOT_READY);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
     CHECK(!adapter.Panel.NotifyVBlank && model.writes==before_loss);
     adapter.Panel.Dc.owned=true;
     CHECK(!d->DxgkDdiInterruptRoutine(NULL,0));
@@ -510,12 +550,26 @@ static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
     CHECK(diag->PanelStormCount==1 && adapter.Panel.PanelRate.Masked &&
           !adapter.Panel.Dc.vblank && !r[T214_DC_INT_MASK] && notifications==delivered);
     CHECK(r[T214_DC_INT_ENABLE]==(polled|underflow) && !r[T214_DC_INT_STATUS]);
-    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_DEVICE_BUSY);
-    CHECK(!r[T214_DC_INT_MASK] && !adapter.Panel.Dc.vblank);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    CHECK(!r[T214_DC_INT_MASK] && !adapter.Panel.Dc.vblank && dpc_queued);
+    fire_dpc();
+    CHECK(timer_armed && !rearm_events);
+    advance(TG_GPU_VBLANK_WINDOW_100NS-1);
+    CHECK(!adapter.Panel.Dc.vblank);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    fire_dpc(); CHECK(timer_armed && !rearm_events);
+    advance(1); fire_dpc(); CHECK(adapter.Panel.Dc.vblank && rearm_events==1 && !timer_armed);
+    /* Disabling the last consumer while masked must outlive a stale timer. */
+    for (UINT i=0;i<=TG_GPU_VBLANK_LIMIT;++i) signal_vblank(d);
+    CHECK(adapter.Panel.PanelRate.Masked && dpc_queued);
+    fire_dpc();
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
+    advance(TG_GPU_VBLANK_WINDOW_100NS); fire_dpc();
+    CHECK(!adapter.Panel.Dc.vblank && rearm_events==1);
     CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
     CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
     signal_vblank(d);
-    CHECK(diag->PanelStormCount==1 && notifications==delivered+1 && !adapter.Panel.PanelRate.Masked);
+    CHECK(diag->PanelStormCount==2 && notifications==delivered+TG_GPU_VBLANK_LIMIT+1 && !adapter.Panel.PanelRate.Masked);
     CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
     CHECK(diag->InterruptEnterCount==diag->InterruptExitCount &&
           diag->PanelSyncEnterCount==diag->PanelSyncExitCount && diag->IsrProbeEnterCount==0);
@@ -541,6 +595,7 @@ void start(void)
     adapter.Panel.Displayed=(TG_GPU_PANEL_FLIP){.Address=T214_GPU_POST_FB_BASE,.Visible=TRUE};
     adapter.Engine.Dxgk=(DXGKRNL_INTERFACE){.DeviceHandle=&adapter,
         .DxgkCbSynchronizeExecution=synchronize,.DxgkCbNotifyInterrupt=interrupt,.DxgkCbQueueDpc=queue_dpc};
+    TgGpuInitVblankTimer(&adapter);adapter.Panel.TimerReady=TRUE;
     interrupt_controls(&d);
     check_reported_child(&d);
     CHECK(d.DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);

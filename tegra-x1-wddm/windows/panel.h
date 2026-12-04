@@ -25,6 +25,7 @@ typedef struct _TG_GPU_PANEL_FLIP {
 #define TG_GPU_VBLANK_LIMIT 32u
 typedef struct _TG_GPU_VBLANK_RATE {
     ULONGLONG WindowStart;
+    ULONGLONG RetryAfter;
     ULONG Count;
     BOOLEAN Masked;
 } TG_GPU_VBLANK_RATE;
@@ -42,6 +43,10 @@ static inline BOOLEAN TgGpuVblankStorm(TG_GPU_VBLANK_RATE *rate)
 typedef struct _TG_GPU_PANEL {
     struct tg_t214_dc Dc;
     TG_GPU_VBLANK_RATE PanelRate, DockRate;
+    KSPIN_LOCK TimerLock; /* Serializes timer arming and DDI retries with teardown. */
+    KTIMER VblankTimer;
+    KDPC VblankDpc;
+    BOOLEAN TimerReady;
     DXGK_DISPLAY_INFORMATION Boot;
     TG_GPU_PANEL_FLIP Pending, Displayed;
     UINT64 NextSubmission, CompletedSubmission;
@@ -54,6 +59,16 @@ typedef struct _TG_GPU_PANEL {
 } TG_GPU_PANEL;
 
 struct _TG_GPU_ADAPTER;
+void TgGpuInitVblankTimer(struct _TG_GPU_ADAPTER *adapter);
+/* At display DIRQL: timers cannot be armed here. Queue one DPC per storm. */
+static inline void TgGpuMaskVblank(TG_GPU_PANEL *panel, TG_GPU_VBLANK_RATE *rate)
+{
+    if (rate->Masked) return;
+    rate->Masked=TRUE;
+    rate->RetryAfter=KeQueryInterruptTime()+TG_GPU_VBLANK_WINDOW_100NS;
+    if (panel->TimerReady && !panel->Stopping)
+        (VOID)KeInsertQueueDpc(&panel->VblankDpc,NULL,NULL);
+}
 extern const D3DKMDT_VIDEO_SIGNAL_INFO TgGpuPanelSignal;
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgGpuPanelStart(struct _TG_GPU_ADAPTER *adapter);

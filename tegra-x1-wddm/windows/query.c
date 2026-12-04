@@ -1,10 +1,54 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
+#include "adapter.h"
 #include "display_abi.h"
 #include "diagnostic_events.h"
 #include "work_queue.h"
 
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
+
+static ULONG vsync_power_save;
+
+void TgGpuReadSchedulingPolicy(void)
+{
+    ULONG off=0;
+    RTL_QUERY_REGISTRY_TABLE settings[]={
+        {.Flags=RTL_QUERY_REGISTRY_DIRECT | RTL_QUERY_REGISTRY_TYPECHECK,
+         .Name=L"VSyncPowerSaveAware",.EntryContext=&vsync_power_save,
+         .DefaultType=(REG_DWORD << RTL_QUERY_REGISTRY_TYPECHECK_SHIFT) | REG_DWORD,
+         .DefaultData=&off,.DefaultLength=sizeof(off)}, {0}};
+    (VOID)RtlQueryRegistryValues(RTL_REGISTRY_SERVICES,L"tegragpurender\\Parameters",
+                                  settings,NULL,NULL);
+}
+
+/* RtlQueryRegistryValues expands REG_MULTI_SZ into individual REG_SZ
+ * callbacks. Empty slots do not name a user-mode driver. */
+static NTSTATUS NTAPI wow_slot(PWSTR name, ULONG type, PVOID data, ULONG bytes,
+                               PVOID context, PVOID entry)
+{
+    UNREFERENCED_PARAMETER(name);
+    UNREFERENCED_PARAMETER(entry);
+    if (type!=REG_SZ || !data || bytes<sizeof(WCHAR) || bytes%sizeof(WCHAR))
+        return STATUS_DATA_ERROR;
+    if (*(const WCHAR *)data) *(BOOLEAN *)context=TRUE;
+    return STATUS_SUCCESS;
+}
+
+static NTSTATUS query_64bit_caps(TG_GPU_ADAPTER *adapter, const DXGKARG_QUERYADAPTERINFO *a)
+{
+    HANDLE key;
+    BOOLEAN has_wow=FALSE;
+    RTL_QUERY_REGISTRY_TABLE slots[]={{.Name=L"UserModeDriverNameWow",.QueryRoutine=wow_slot},{0}};
+    NTSTATUS status=IoOpenDeviceRegistryKey(adapter->PhysicalDevice,PLUGPLAY_REGKEY_DRIVER,KEY_QUERY_VALUE,&key);
+    if (!NT_SUCCESS(status)) return status;
+    status=RtlQueryRegistryValues(RTL_REGISTRY_HANDLE,(PCWSTR)key,slots,&has_wow,NULL);
+    ZwClose(key);
+    if (!NT_SUCCESS(status)) return status;
+    DXGK_64_BIT_ONLY_CAPS caps={.SupportsOnly64Bit=!has_wow};
+    RtlZeroMemory(a->pOutputData,a->OutputDataSize);
+    RtlCopyMemory(a->pOutputData,&caps,sizeof(caps));
+    return STATUS_SUCCESS;
+}
 
 static NTSTATUS buffers(const DXGKARG_QUERYADAPTERINFO *a, UINT input, UINT output)
 {
@@ -52,6 +96,9 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         return STATUS_SUCCESS;
     }
     switch (a->Type) {
+    case DXGKQAITYPE_64BITONLYCAPS:
+        status=buffers(a,0,RTL_SIZEOF_THROUGH_FIELD(DXGK_64_BIT_ONLY_CAPS,Value));
+        return NT_SUCCESS(status) ? query_64bit_caps(adapter,a) : status;
     case DXGKQAITYPE_DRIVERCAPS: {
         DXGK_DRIVERCAPS caps={0};
         const UINT bytes=RTL_SIZEOF_THROUGH_FIELD(DXGK_DRIVERCAPS,MiscCaps);
@@ -82,6 +129,10 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.SchedulingCaps.MultiEngineAware=1;
         caps.SchedulingCaps.PreemptionAware=1;
         caps.SchedulingCaps.LowIrqlPreemptCommand=1;
+        /* SubmitCommandVirtual queues software work. Only Engine.Active can
+         * own the GR/CE node until its fence retires. */
+        caps.SchedulingCaps.HwQueuePacketCap=1;
+        caps.SchedulingCaps.VSyncPowerSaveAware=display && vsync_power_save==1;
         caps.MemoryManagementCaps.VirtualAddressingSupported=1;
         caps.MemoryManagementCaps.GpuMmuSupported=1;
         /* Linear system-memory resources support copy; no cross-adapter
