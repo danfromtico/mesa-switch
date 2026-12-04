@@ -389,18 +389,32 @@ static void resource_slice_limits_contracts()
       for (UINT i = 0; i < 3; ++i) {
          resources[i] = reinterpret_cast<Resource *>(storage[i]);
          table.pfnCreateResource({&dev}, &desc, {resources[i]}, {h<HANDLE>(i + 1)});
-         std::vector<Slice> slices(large ? 10 : 40);
+         std::vector<Slice> slices(large ? 16 : 130);
          for (auto &slice : slices) CHECK(resource_slice_alloc(resources[i], &slice) == S_OK);
          for (auto slice : slices) slice_release(&dev, slice, 0);
-         CHECK(resources[i]->idleSliceCount <= 32 && dev.idleResourceSliceCount <= 64 &&
-               dev.idleResourceSliceBytes <= 8 * 1024 * 1024);
+         CHECK(resources[i]->idleSliceCount <= 128 &&
+               dev.idleResourceSliceBytes <= 32 * 1024 * 1024);
       }
-      CHECK(dev.idleResourceSliceCount == (large ? 8 : 64));
-      CHECK(dev.idleResourceSliceBytes == (large ? 8 * 1024 * 1024 : 4 * 1024 * 1024));
+      CHECK(dev.idleResourceSliceCount == (large ? 32 : 3 * 128));
+      CHECK(dev.idleResourceSliceBytes == (large ? 32 * 1024 * 1024 : 3 * 128 * 4096));
       CHECK(trim_memory(&dev) == S_OK && !dev.idleResourceSliceCount && !dev.idleResourceSliceBytes);
       for (auto *res : resources) { CHECK(!res->idleSlices); table.pfnDestroyResource({&dev}, {res}); }
       CHECK(s.allocations.empty() && s.memory.empty() && dev.chunks.empty() && !s.errors);
       cmd_destroy(&dev); runtime_device_destroy(&dev);
+   }
+   {
+      Adapter adapter; Device dev; init(&dev, &adapter); dev.resourceSliceReusePolicy = 1;
+      dev.vk.GetBufferMemoryRequirements = [](VkDevice, VkBuffer buffer, VkMemoryRequirements *req) VKAPI_CALL {
+         *req = {s.buffers.at((uintptr_t)buffer) + 1, 4096, 1};
+      };
+      Resource res; res.dev = &dev; res.hRT.handle = h<HANDLE>(1); res.size = 256;
+      res.usage = D3D10_DDI_USAGE_DYNAMIC;
+      Slice slice;
+      CHECK(resource_slice_alloc(&res, &slice) == S_OK && slice.chunk->reuseCharge == 8192);
+      slice_release(&dev, slice, 0);
+      CHECK(dev.idleResourceSliceBytes == 8192 && res.idleSliceCount == 1);
+      CHECK(trim_memory(&dev) == S_OK && dev.chunks.empty() && !res.idleSlices);
+      runtime_device_destroy(&dev);
    }
    // The original allocation/release path is retained for the process A/B
    // control and for shared/opened/non-dynamic resources.

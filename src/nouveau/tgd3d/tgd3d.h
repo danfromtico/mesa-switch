@@ -531,8 +531,20 @@ struct DeviceDdiMutex {
    DeviceDdiMutex &operator=(const DeviceDdiMutex &) = delete;
 };
 
+struct FrameCounters {
+   uint32_t submits = 0, renderPasses = 0, draws = 0;
+   uint32_t sliceAlloc = 0, sliceReuse = 0, chunkCreate = 0, commandBarriers = 0;
+   uint32_t vertexBinds = 0, indexBinds = 0;
+};
+
+struct VertexBufferBindings {
+   VkBuffer buffers[16]{};
+   VkDeviceSize offsets[16]{}, sizes[16]{}, strides[16]{};
+   uint32_t count = 0;
+};
+
 struct FrameStats {
-   uint32_t draws = 0, renderPasses = 0, submits = 0;
+   uint32_t draws = 0, renderPasses = 0;
    uint64_t uploadBytes = 0, copyBytes = 0, readbackBytes = 0;
    uint64_t backpressureNs = 0;
 };
@@ -584,6 +596,7 @@ struct Device : DeviceSlot {
    VkCommandPool cmdPool = VK_NULL_HANDLE;
    VkCommandBuffer cmd = VK_NULL_HANDLE;
    bool cmdHasWork = false;
+   bool workSinceBarrier = true; // Preserve the first dependency in each recording.
    bool rendering = false;
    std::vector<VkCommandBuffer> freeCommands;
    std::list<SubmittedCommands> submittedCommands;
@@ -605,7 +618,9 @@ struct Device : DeviceSlot {
    VkSemaphore fence = VK_NULL_HANDLE;
    VkSemaphore ingress = VK_NULL_HANDLE;
    D3DKMT_HANDLE runtimeIngress = 0;
-   uint64_t submitted = 0;
+   uint64_t submitted = 0, completedCache = 0;
+   uint64_t presentSeq[4]{};
+   unsigned presentCursor = 0, presentLatency = 0;
    bool uncertainSubmit = false; /* a failed QueueSubmit2 may have issued work */
    uint64_t gated = 0;
    D3DKMT_HANDLE runtimeFence = 0;
@@ -616,6 +631,10 @@ struct Device : DeviceSlot {
    /* Host-visible storage */
    std::vector<Chunk *> chunks;
    Chunk *currentChunk = nullptr;
+   Chunk *idleChunks = nullptr;
+   uint32_t idleChunkCount = 0; // Free pooled chunks, excluding the current reserve.
+   Chunk *idleDedicated[8]{}; // 256 KiB through 32 MiB
+   VkDeviceSize idleDedicatedBytes = 0;
    int resourceSliceReusePolicy = -1; /* process-scoped A/B control, read once */
    VkDeviceSize idleResourceSliceBytes = 0, peakResourceSliceBytes = 0;
    uint32_t idleResourceSliceCount = 0, peakResourceSliceCount = 0;
@@ -640,6 +659,10 @@ struct Device : DeviceSlot {
    View *graphicsUav[D3D_UAV_SLOTS] = {};
    ElementLayout *inputLayout = nullptr;
    VertexBinding vb[16];
+   VertexBufferBindings emittedVB;
+   VkBuffer emittedIB = VK_NULL_HANDLE;
+   VkDeviceSize emittedIBOffset = 0;
+   VkIndexType emittedIBType = VK_INDEX_TYPE_UINT16;
    Resource *soTargets[4] = {};
    Resource *indexBuffer = nullptr;
    DXGI_FORMAT indexFormat = DXGI_FORMAT_R16_UINT;
@@ -669,6 +692,7 @@ struct Device : DeviceSlot {
    uint64_t writeSerial = 1, barrierSerial = 0, bufferWriteSerial = 0;
 
    FrameStats stats;
+   FrameCounters frame;
    uint64_t firstCommandQpc = 0;
 
    /* Sequence the command buffer being recorded will signal. */
@@ -790,6 +814,8 @@ bool prepare_image_writes(Device *dev, const ImageStorage *const *images, UINT c
 VkCommandBuffer cmd_draw(Device *dev);        /* command buffer inside the current render pass */
 void end_rendering(Device *dev);
 HRESULT flush(Device *dev, bool waitForSpace);
+HRESULT flush_present(Device *dev, uint64_t *submitEnd = nullptr);
+void trace_frame(Device *dev, HRESULT result);
 void command_barrier(Device *dev);
 HRESULT wait_sequence(Device *dev, uint64_t seq, tgd3d_wait_reason reason);
 bool cleanup_idle(Device *dev);

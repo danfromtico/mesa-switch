@@ -41,9 +41,9 @@ dev_cb_select = slice_between(
 
 cmd_completed = slice_between(cmd_cpp, "void Device::setError(", "/* ------------------------------------------------------------------ */\n\nHRESULT sync_create(")
 cmd_defer_wait = slice_between(cmd_cpp, "static void destroy_deferred(", "bool cleanup_idle(")
-cmd_flush = slice_between(cmd_cpp, "static HRESULT flush_recorded(Device *dev, bool waitForSpace)\n{", "   return flush_recorded(dev, waitForSpace);\n}", include_end=True)
+cmd_flush = cmd_cpp[cmd_cpp.index("static HRESULT flush_recorded(Device *dev, bool waitForSpace)\n{"):cmd_cpp.rindex("\n}")]
 
-upload_funcs = slice_between(upload_cpp, "enum : VkDeviceSize {", "void upload_trim(")
+upload_funcs = upload_cpp[upload_cpp.index("enum : VkDeviceSize {"):upload_cpp.rindex("\n}")]
 
 res_image_storage = slice_between(resource_cpp, "HRESULT image_create(Device *dev, Resource *res)\n{", "/* ------------------------------------------------------------------ */\n/* Texel transfer helpers")
 res_view_get = slice_between(resource_cpp, "VkImageView view_get(", "static View *view_init(")
@@ -62,6 +62,7 @@ source = r'''
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cwchar>
 #include <cstring>
 #include <limits>
 #include <list>
@@ -130,7 +131,7 @@ constexpr UINT D3D11_1_DDI_INTERFACE_VERSION = 0x00070001u;
 constexpr UINT D3DWDDM2_0_DDI_INTERFACE_VERSION = 0x00080001u;
 constexpr DWORD INFINITE = 0xFFFFFFFFu;
 constexpr UINT D3D10_DDI_USAGE_DYNAMIC = 2;
-constexpr uint64_t TGD3D_MAX_IN_FLIGHT = 2;
+constexpr uint64_t TGD3D_MAX_IN_FLIGHT = 8;
 #define ARRAYSIZE(a) (sizeof(a) / sizeof((a)[0]))
 
 using CRITICAL_SECTION = std::recursive_mutex;
@@ -153,7 +154,13 @@ template<typename T> static inline LONG InterlockedIncrement(volatile T *p) {
 template<typename T> static inline LONG InterlockedDecrement(volatile T *p) {
    return __atomic_sub_fetch(p, 1, __ATOMIC_SEQ_CST);
 }
-static inline DWORD GetEnvironmentVariableW(const wchar_t *, wchar_t *, DWORD) { return 0; }
+static const wchar_t *latencySetting = L"";
+static inline DWORD GetEnvironmentVariableW(const wchar_t *name, wchar_t *out, DWORD capacity) {
+   if (std::wcscmp(name, L"TGD3D_FRAME_LATENCY") != 0) return 0;
+   const DWORD n = std::wcslen(latencySetting);
+   if (n >= capacity) return n+1;
+   std::wcscpy(out, latencySetting); return n;
+}
 
 /* Minimal Vulkan/DDI ABI stand-ins for macOS host compilation. */
 using VkDeviceSize = uint64_t;
@@ -389,6 +396,7 @@ enum {
 #define TGD3D_TIMING_SUBMIT 3
 #define TGD3D_TIMING_PRESENT 4
 #define TGD3D_TIMING_RESIDENCY_SCAN 5
+#define TGD3D_TIMING_FRAME 6
 
 enum { FMT_R_AS_ALPHA = 1, FMT_DEPTH = 2, FMT_STENCIL = 4, FMT_TYPELESS = 8 };
 struct FormatInfo { VkFormat vk; uint16_t flags; uint16_t family; };
@@ -556,14 +564,18 @@ struct Device : DeviceSlot {
    std::vector<VkDescriptorPool> framePools, freePools;
    VkSemaphore fence = 1, runtimeFence = 1, ingress = 0, runtimeIngress = 0;
    bool uncertainSubmit = false;
-   uint64_t submitted = 0;
+   uint64_t submitted = 0, completedCache = 0, presentSeq[4]{};
+   unsigned presentCursor = 0, presentLatency = 0;
+   FrameCounters frame;
    uint64_t *runtimeFenceValue = nullptr;
    bool runtimeQueueAccepted = false;
    UINT writtenCount = 0;
    uint32_t writtenAllocations[16]{};
    uint64_t firstCommandQpc = 0;
    std::vector<Chunk *> chunks;
-   Chunk *currentChunk = nullptr;
+   Chunk *currentChunk = nullptr, *idleChunks = nullptr, *idleDedicated[8]{};
+   uint32_t idleChunkCount = 0;
+   VkDeviceSize idleDedicatedBytes = 0;
    int resourceSliceReusePolicy = -1;
    VkDeviceSize idleResourceSliceBytes = 0, peakResourceSliceBytes = 0;
    uint32_t idleResourceSliceCount = 0, peakResourceSliceCount = 0;
@@ -598,8 +610,16 @@ struct Device : DeviceSlot {
 static inline void trace(int, HRESULT = 0, uint64_t = 0, uint64_t = 0) {}
 static inline void trace_error(HRESULT, const char *, unsigned) {}
 static inline void trace_message(const char *) {}
-static inline void trace_timing(int, HRESULT, uint64_t, uint64_t, const uint64_t *, const uint64_t *) {}
-static inline bool trace_timing_enabled() { return false; }
+static bool timingEnabled;
+static unsigned frameEvents;
+static uint64_t frameValues[6];
+static inline void trace_timing(int kind, HRESULT, uint64_t, uint64_t, const uint64_t *, const uint64_t *values) {
+   if (kind == TGD3D_TIMING_FRAME) {
+      ++frameEvents;
+      std::copy_n(values, 6, frameValues);
+   }
+}
+static inline bool trace_timing_enabled() { return timingEnabled; }
 static inline uint64_t qpc_now() { return 1; }
 static inline uint64_t qpc_nanoseconds(uint64_t dt) { return dt; }
 #define TG_ERROR(dev, hr) ((dev)->setError((hr), __FILE__, __LINE__))
@@ -815,6 +835,83 @@ int main() {
       CHECK(FAILED(dev.lost) && amortized_calls == 0);
       retire(&dev, true);
       dev.submittedCommands.clear();
+   }
+
+   for (auto test : {std::pair{L"1", 1u}, {L"4", 4u}, {L"0", 2u}, {L"5", 2u}, {L"12", 2u}, {L"", 2u}}) {
+      Device dev; setup_device(dev, adapter);
+      latencySetting = test.first;
+      CHECK(flush_present(&dev, nullptr) == S_OK && dev.presentLatency == test.second);
+   }
+   // Exercise both the timing keyword and the actual DXGI submission boundary.
+   {
+      Device dev; setup_device(dev, adapter);
+      RuntimeResource rt;
+      Resource surf; surf.dev = &dev; surf.storage.runtime = &rt;
+      DXGI_DDI_BASE_CALLBACKS cb{[](HANDLE, DXGIDDICB_PRESENT *) -> HRESULT { return S_OK; }};
+      dev.dxgi = &cb; dev.hContext = (HANDLE)1;
+      DXGI_DDI_ARG_PRESENT present{}; present.hDevice = &dev;
+      present.hSurfaceToPresent = (DXGI_DDI_HRESOURCE)&surf; present.Flags.Blt = 1;
+      Slice slice;
+      for (bool enabled : {false, true}) {
+         timingEnabled = enabled;
+         for (unsigned i = 0; i < 2; ++i) {
+            CHECK(slice_alloc(&dev, 300000, 16, &slice) == S_OK);
+            CHECK(slice.chunk->size == 524288);
+            slice_release(&dev, slice, 0);
+            dev.cmd = 0x10; dev.cmdHasWork = true;
+            dev.stats.draws = 3; dev.stats.renderPasses = 2;
+            if (!i) CHECK(flush(&dev, false) == S_OK);
+         }
+         CHECK(Present(&present) == S_OK);
+         CHECK(frameEvents == unsigned(enabled));
+         if (enabled) {
+            CHECK(frameValues[0] == 2 && frameValues[1] == 4 && frameValues[2] == 6);
+            CHECK(frameValues[3] == 2 && frameValues[4] == 0);
+         }
+         CHECK(!dev.frame.submits && !dev.frame.sliceReuse);
+      }
+      timingEnabled = false;
+      CHECK(dev.chunks.size() == 1 && dev.idleDedicatedBytes);
+      upload_trim(&dev);
+      CHECK(dev.chunks.empty() && !dev.idleDedicatedBytes);
+      upload_destroy(&dev);
+   }
+
+   {
+      Device dev; setup_device(dev, adapter);
+      static VkDeviceSize capacity;
+      dev.vk.CreateBuffer = [](VkDevice, const VkBufferCreateInfo *info, const VkAllocationCallbacks *, VkBuffer *out) {
+         capacity = info->size; *out = ++g_next_handle; return VK_SUCCESS;
+      };
+      dev.vk.GetBufferMemoryRequirements = [](VkDevice, VkBuffer, VkMemoryRequirements *req) {
+         *req = {capacity, 4096, 1};
+      };
+      Slice a, b;
+      CHECK(slice_alloc(&dev, 17u<<20, 16, &a) == S_OK && a.chunk->size == (32u<<20));
+      CHECK(slice_alloc(&dev, 32u<<20, 16, &b) == S_OK && b.chunk != a.chunk);
+      slice_release(&dev, a, 1); // Current recording still owns it.
+      slice_release(&dev, b, 0);
+      upload_trim(&dev);
+      CHECK(dev.chunks.size() == 1 && a.chunk->live && !dev.idleDedicatedBytes);
+      dev.submitted = g_completed = 1; retire(&dev);
+      CHECK(dev.idleDedicatedBytes == (32u<<20));
+      CHECK(slice_alloc(&dev, 1u<<20, 16, &b) == S_OK);
+      slice_release(&dev, b, 0);
+      CHECK(dev.chunks.size() == 1 && dev.idleDedicatedBytes == (32u<<20));
+      CHECK(slice_alloc(&dev, 20u<<20, 16, &b) == S_OK && b.chunk == a.chunk);
+      slice_release(&dev,b,0); upload_trim(&dev);
+      std::vector<Slice> live(80);
+      for (auto &slice : live) CHECK(slice_alloc(&dev, (1u<<18)-16, 16, &slice) == S_OK);
+      CHECK(dev.chunks.size() == 20);
+      for (auto slice : live) slice_release(&dev, slice, 0);
+      CHECK(dev.idleChunkCount == 15 && dev.chunks.size() == 16);
+      live.resize(5);
+      for (auto &slice : live) CHECK(slice_alloc(&dev, (1u<<18)-16, 16, &slice) == S_OK);
+      CHECK(dev.idleChunkCount == 14 && dev.chunks.size() == 16);
+      for (auto slice : live) slice_release(&dev,slice,0);
+      upload_trim(&dev);
+      CHECK(!dev.idleChunkCount && dev.chunks.size() == 1 && dev.currentChunk);
+      upload_destroy(&dev);
    }
 
    /* 3. R1: Balanced reservation via DeferredReserveScope across image, views, and compute layout + exception unwind. */

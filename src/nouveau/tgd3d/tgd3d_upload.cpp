@@ -13,11 +13,19 @@ namespace tgd3d {
 enum : VkDeviceSize {
    CHUNK_SIZE = 1024 * 1024,
    DEDICATED_THRESHOLD = CHUNK_SIZE / 4,
-   MAX_IDLE_CHUNKS = 4,
-   MAX_RESOURCE_IDLE_BYTES = 8 * 1024 * 1024,
-   MAX_RESOURCE_IDLE_CHUNKS = 64,
-   MAX_OWNER_IDLE_CHUNKS = 32,
+   MAX_IDLE_CHUNKS = 16,
+   MAX_DEDICATED_IDLE_BYTES = 32 * 1024 * 1024,
+   MAX_RESOURCE_IDLE_BYTES = 32 * 1024 * 1024,
+   MAX_OWNER_IDLE_CHUNKS = 128,
 };
+
+// Called only for eligible sizes. Bucket zero holds a 256 KiB buffer.
+static unsigned dedicated_bucket(VkDeviceSize size)
+{
+   unsigned bucket = 0;
+   while ((DEDICATED_THRESHOLD << bucket) < size) ++bucket;
+   return bucket;
+}
 
 static bool reusable_resource(Resource *res)
 {
@@ -119,11 +127,12 @@ static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chun
    chunk->cpu = static_cast<uint8_t *>(cpu);
    chunk->size = size;
    chunk->dedicated = dedicated;
-   /* Charge at least a WDDM 64-KiB granule, not just the application's bytes. */
+   /* Bound retained memory by the actual backing requirement at page granularity. */
    chunk->reuseCharge = req.size <= MAX_RESOURCE_IDLE_BYTES ?
-      (req.size + 65535) & ~VkDeviceSize(65535) : MAX_RESOURCE_IDLE_BYTES + 1;
+      (req.size + 4095) & ~VkDeviceSize(4095) : MAX_RESOURCE_IDLE_BYTES + 1;
    dev->chunks.push_back(chunk);
    *out = chunk;
+   if (trace_timing_enabled()) ++dev->frame.chunkCreate;
    return S_OK;
 }
 
@@ -171,6 +180,7 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
       ++dev->liveSlices;
       chunk->used = res->size;
       ++dev->resourceSliceReuses;
+      if (trace_timing_enabled()) ++dev->frame.sliceReuse;
       *out = fresh;
       return S_OK;
    }
@@ -180,6 +190,7 @@ HRESULT resource_slice_alloc(Resource *res, Slice *out)
    HRESULT hr = chunk_create(dev, (res->size + 4095) & ~VkDeviceSize(4095), true, &chunk, res->hRT);
    if (FAILED(hr)) return hr;
    if (eligible) ++dev->resourceSliceAllocations;
+   if (trace_timing_enabled()) ++dev->frame.sliceAlloc;
    if (reuse && chunk->reuseCharge <= MAX_RESOURCE_IDLE_BYTES) chunk->reuseOwner = res;
    chunk->live = 1;
    ++dev->liveSlices;
@@ -226,9 +237,27 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
       return E_OUTOFMEMORY;
    if (size >= DEDICATED_THRESHOLD) {
       Chunk *chunk = nullptr;
-      HRESULT hr = chunk_create(dev, (size + 4095) & ~VkDeviceSize(4095), true, &chunk);
-      if (FAILED(hr))
-         return hr;
+      if (size > UINT64_MAX - 4095) return E_OUTOFMEMORY;
+      VkDeviceSize capacity = (size + 4095) & ~VkDeviceSize(4095);
+      if (size <= MAX_DEDICATED_IDLE_BYTES) {
+         const unsigned bucket = dedicated_bucket(size);
+         capacity = DEDICATED_THRESHOLD << bucket;
+         Chunk *&head = dev->idleDedicated[bucket];
+         if ((chunk = head)) {
+            head = chunk->reuseNext;
+            chunk->reuseNext = nullptr;
+            dev->idleDedicatedBytes -= chunk->reuseCharge;
+            HRESULT hr = slice_map(dev, {chunk, 0, size});
+            if (FAILED(hr)) { chunk_destroy(dev, chunk); return hr; }
+         }
+      }
+      if (chunk) {
+         if (trace_timing_enabled()) ++dev->frame.sliceReuse;
+      } else {
+         HRESULT hr = chunk_create(dev, capacity, true, &chunk);
+         if (FAILED(hr)) return hr;
+         if (trace_timing_enabled()) ++dev->frame.sliceAlloc;
+      }
       chunk->live = 1;
       ++dev->liveSlices;
       chunk->used = size;
@@ -236,6 +265,7 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
       out->size = size;
       return S_OK;
    }
+   bool recycled = false;
    for (int attempt = 0; attempt < 2; attempt++) {
       Chunk *chunk = dev->currentChunk;
       if (chunk) {
@@ -245,6 +275,10 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
             chunk->live++;
             ++dev->liveSlices;
             out->chunk = chunk;
+            if (trace_timing_enabled()) {
+               if (recycled) ++dev->frame.sliceReuse;
+               else ++dev->frame.sliceAlloc;
+            }
             out->offset = offset;
             out->size = size;
             return S_OK;
@@ -252,14 +286,14 @@ HRESULT slice_alloc(Device *dev, VkDeviceSize size, VkDeviceSize alignment, Slic
       }
       /* Prefer a chunk every slice of which has been returned. */
       dev->currentChunk = nullptr;
-      for (Chunk *idle : dev->chunks) {
-         if (!idle->dedicated && !idle->live && idle != chunk) {
-            idle->used = 0;
-            dev->currentChunk = idle;
-            break;
-         }
-      }
-      if (!dev->currentChunk) {
+      if (Chunk *idle = dev->idleChunks) {
+         dev->idleChunks = idle->reuseNext;
+         --dev->idleChunkCount;
+         idle->reuseNext = nullptr;
+         idle->used = 0;
+         dev->currentChunk = idle;
+         recycled = true;
+      } else {
          HRESULT hr = chunk_create(dev, CHUNK_SIZE, false, &dev->currentChunk);
          if (FAILED(hr))
             return hr;
@@ -309,7 +343,6 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
        * Keep the runtime's allocation and mapping tied to this exact owner. */
       if (owner && SUCCEEDED(dev->lost) && !runtime_is_offered(chunk->runtime) &&
           owner->idleSliceCount < MAX_OWNER_IDLE_CHUNKS &&
-          dev->idleResourceSliceCount < MAX_RESOURCE_IDLE_CHUNKS &&
           chunk->reuseCharge <= MAX_RESOURCE_IDLE_BYTES - dev->idleResourceSliceBytes) {
          chunk->cached = true;
          chunk->reuseNext = owner->idleSlices;
@@ -321,6 +354,15 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
          dev->peakResourceSliceCount = std::max(dev->peakResourceSliceCount, dev->idleResourceSliceCount);
          return;
       }
+      if (!chunk->runtime && SUCCEEDED(dev->lost) && chunk->size >= DEDICATED_THRESHOLD &&
+          chunk->size <= MAX_DEDICATED_IDLE_BYTES &&
+          chunk->reuseCharge <= MAX_DEDICATED_IDLE_BYTES - dev->idleDedicatedBytes) {
+         Chunk *&head = dev->idleDedicated[dedicated_bucket(chunk->size)];
+         chunk->reuseNext = head;
+         head = chunk;
+         dev->idleDedicatedBytes += chunk->reuseCharge;
+         return;
+      }
       chunk_destroy(dev, chunk);
       return;
    }
@@ -328,11 +370,22 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
       chunk->used = 0;
       return;
    }
-   size_t idle = 0;
-   for (Chunk *other : dev->chunks)
-      idle += !other->dedicated && !other->live;
-   if (idle > MAX_IDLE_CHUNKS)
+   // Keep one of the sixteen pooled chunks as the active bump reserve.
+   if (dev->idleChunkCount < MAX_IDLE_CHUNKS - 1) {
+      chunk->reuseNext = dev->idleChunks;
+      dev->idleChunks = chunk;
+      ++dev->idleChunkCount;
+   } else {
       chunk_destroy(dev, chunk);
+   }
+}
+
+static void clear_idle_lists(Device *dev)
+{
+   dev->idleChunks = nullptr;
+   dev->idleChunkCount = 0;
+   for (Chunk *&head : dev->idleDedicated) head = nullptr;
+   dev->idleDedicatedBytes = 0;
 }
 
 void upload_destroy(Device *dev)
@@ -341,6 +394,7 @@ void upload_destroy(Device *dev)
    trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 2, dev->resourceSliceReuses);
    trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 3, dev->peakResourceSliceBytes);
    trace(TGD3D_TRACE_RESOURCE_SLICE_CACHE, dev->lost, 4, dev->peakResourceSliceCount);
+   clear_idle_lists(dev);
    dev->deferredSlices.clear();
    dev->freeDeferredSlices.clear();
    dev->liveSlices = 0;
@@ -367,11 +421,22 @@ void resource_slice_detach(Resource *res)
 
 void upload_trim(Device *dev)
 {
-   /* live includes slices still in the retirement queue. Keep the current
-    * upload reserve so Trim does not discard state needed to keep operating. */
+   // Unlink non-runtime free lists before destroying any runtime allocations.
+   // The latter may reenter allocation/Trim through a runtime callback.
+   auto drain = [dev](Chunk *&head) {
+      while (Chunk *chunk = head) {
+         head = chunk->reuseNext;
+         chunk_destroy(dev, chunk);
+      }
+   };
+   drain(dev->idleChunks);
+   dev->idleChunkCount = 0;
+   for (Chunk *&head : dev->idleDedicated) drain(head);
+   dev->idleDedicatedBytes = 0;
+   /* The current bump reserve and slices awaiting GPU retirement stay live. */
    for (size_t i = 0; i < dev->chunks.size();) {
       Chunk *chunk = dev->chunks[i];
-      if (!chunk->live && chunk != dev->currentChunk) chunk_destroy(dev, chunk);
+      if (chunk->cached) chunk_destroy(dev, chunk);
       else ++i;
    }
 }

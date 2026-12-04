@@ -8,7 +8,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 header = (root / "tgd3d.h").read_text()
 device_cpp = (root / "tgd3d_device.cpp").read_text()
-mutex = header[header.index("struct DeviceDdiMutex {"):header.index("struct FrameStats {")]
+mutex = header[header.index("struct DeviceDdiMutex {"):header.index("struct FrameCounters {")]
 scope = header[header.index("struct DeviceDdiScope {"):header.index("static inline Resource *R(")]
 amortized = device_cpp[
     device_cpp.index("void mark_amortized_processing("):

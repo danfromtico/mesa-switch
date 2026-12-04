@@ -441,6 +441,8 @@ void decode_frame(unsigned fault, bool release_target_early, Geometry geometry =
       video.pfnDestroyVideoDecoderOutputView({&dev}, view);
       functions.pfnDestroyResource({&dev}, {res}); ::operator delete(res);
    }
+   CHECK(!dev.liveSlices);
+   upload_trim(&dev);
    CHECK(!state.buffers && !state.memories && state.freed.size() >= array_size * frame_bytes);
    for (size_t i=0;i<state.freed.size();++i) {
       uint8_t expected = 0xa5;

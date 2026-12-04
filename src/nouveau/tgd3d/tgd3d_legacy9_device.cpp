@@ -844,7 +844,7 @@ static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sourc
    if (SUCCEEDED(hr)) hr = device->framePacer.prepare();
    // Flush orders the callback on hContext behind all preceding NVK writes,
    // including clears still pending for this render target.
-   if (SUCCEEDED(hr)) hr = flush(device, true);
+   if (SUCCEEDED(hr)) hr = flush_present(device);
    if (SUCCEEDED(hr)) {
       cb.hContext = device->hContext;
       hr = dev->present(device->hRTDevice.handle, &cb);
@@ -856,6 +856,7 @@ static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sourc
          if (FAILED(paced)) hr = paced;
       }
    }
+   trace_frame(device, hr);
    if (FAILED(hr)) return reject(hr);
    // Validated success flags leave bit 31 free to distinguish Present1.
    const UINT origin = sources == UINT_MAX ? 0 : 0x80000000u;

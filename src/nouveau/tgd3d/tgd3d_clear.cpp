@@ -137,7 +137,7 @@ static void clear_attachment_rects(Device *dev, View *view, VkImageAspectFlags a
       rendering.pColorAttachments = &attachment;
    }
    dev->vk.CmdBeginRendering(cmd, &rendering);
-   ++dev->stats.renderPasses;
+   if (trace_timing_enabled()) ++dev->stats.renderPasses;
    /* A bounded batch avoids allocating proportional to the runtime rectangle
     * count. Clears ignore draw predication and do not contribute occlusion. */
    VkClearAttachment clear = {};

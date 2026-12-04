@@ -56,11 +56,7 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
    uint64_t pacing_ns = 0;
    uint64_t qpc[4] = {qpc_now(), 0, 0, 0};
    if (SUCCEEDED(hr)) {
-      hr = flush(dev, false);
-      qpc[1] = qpc_now();
-   }
-   if (SUCCEEDED(hr)) {
-      hr = flush(dev, true);
+      hr = flush_present(dev, &qpc[1]);
       qpc[2] = qpc_now();
    }
    const uint64_t backpressure = dev->stats.backpressureNs;
@@ -87,6 +83,8 @@ static HRESULT APIENTRY Present(DXGI_DDI_ARG_PRESENT *args)
    const uint64_t completed = dev->completed();
    const uint64_t value[6] = {args->Flags.Value, (uint64_t)args->FlipInterval,
                               dev->submitted - completed, backpressure, dev->framePacer.fps(), pacing_ns};
+   if (SUCCEEDED(hr) && FAILED(dev->lost)) hr = dev->lost;
+   trace_frame(dev, hr);
    trace_timing(TGD3D_TIMING_PRESENT, hr, dev->submitted, completed, qpc, value);
    return hr;
 }

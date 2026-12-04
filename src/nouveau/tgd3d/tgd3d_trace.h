@@ -123,6 +123,9 @@ enum tgd3d_timing_kind {
     * The outer interval includes any paging waits.
     * completed is unused. sequence is the attempted render timeline value. */
    TGD3D_TIMING_RESIDENCY_SCAN = 5,
+   /* One Present interval. Values: submits, passes, draws, then high/low
+    * uint32 pairs: slice allocations/reuses, chunk creates/barriers, VB/IB binds. */
+   TGD3D_TIMING_FRAME = 6,
 };
 
 enum tgd3d_wait_reason {

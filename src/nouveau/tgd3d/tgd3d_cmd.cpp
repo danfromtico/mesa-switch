@@ -7,7 +7,7 @@
  * Vulkan wait/render/signal -> runtime wait. A separate wait on the prior
  * Vulkan completion value supplies memory ordering across submissions.
  * Polling/DO_NOT_WAIT submissions never apply CPU backpressure; ordinary
- * Flush/Present may wait once two submissions are outstanding.
+ * Flush limits outstanding submissions and Present limits outstanding frames.
  */
 #include "tgd3d.h"
 #include "vulkan/util/vk_internal_exts.h"
@@ -15,7 +15,7 @@
 
 namespace tgd3d {
 
-enum { TGD3D_MAX_IN_FLIGHT = 2 };
+enum { TGD3D_MAX_IN_FLIGHT = 8 };
 static HRESULT flush_recorded(Device *dev, bool waitForSpace);
 
 typedef NTSTATUS(APIENTRY *PFN_ShareObjects)(UINT, const D3DKMT_HANDLE *, void *, DWORD, HANDLE *);
@@ -58,12 +58,15 @@ uint64_t Device::completed()
       TG_ERROR(this, DXGI_ERROR_DEVICE_REMOVED);
       return 0;
    }
+   completedCache = std::min(value, submitted);
    return value;
 }
 
 bool sequence_done(Device *dev, uint64_t seq)
 {
-   return seq == 0 || dev->completed() >= seq;
+   if (seq > dev->submitted || (seq && FAILED(dev->lost))) return false;
+   if (seq <= dev->completedCache) return true;
+   return dev->completed() >= seq;
 }
 
 /* ------------------------------------------------------------------ */
@@ -241,6 +244,9 @@ static VkCommandBuffer ensure_cmd(Device *dev)
    dev->cmdHasWork = false;
    /* A new command buffer inherits no state. */
    dev->dirty = DIRTY_ALL;
+   dev->emittedVB.count = 0;
+   dev->emittedIB = VK_NULL_HANDLE;
+   dev->workSinceBarrier = true;
    for (auto &stage : dev->stage) {
       stage.cbDirty = ~0u;
       stage.bound = VK_NULL_HANDLE;
@@ -258,6 +264,7 @@ void end_rendering(Device *dev)
       return;
    query_pass_end(dev, dev->cmd);
    dev->vk.CmdEndRendering(dev->cmd);
+   dev->workSinceBarrier = true;
    dev->rendering = false;
 }
 
@@ -265,7 +272,7 @@ VkCommandBuffer cmd_draw(Device *dev)
 {
    VkCommandBuffer cmd = ensure_cmd(dev);
    if (cmd)
-      dev->cmdHasWork = true;
+      dev->workSinceBarrier = dev->cmdHasWork = true;
    return cmd;
 }
 
@@ -308,6 +315,7 @@ VkCommandBuffer cmd_begin(Device *dev, ImageStorage *write)
       return VK_NULL_HANDLE;
    dev->cmdHasWork = true;
    command_barrier(dev);
+   dev->workSinceBarrier = true; // The caller now records its transfer/compute work.
    return cmd;
 }
 
@@ -316,6 +324,7 @@ VkCommandBuffer cmd_begin(Device *dev, ImageStorage *write)
 void command_barrier(Device *dev)
 {
    end_rendering(dev);
+   if (dev->cmd && !dev->workSinceBarrier) return;
    VkCommandBuffer cmd = ensure_cmd(dev);
    if (!cmd)
       return;
@@ -329,6 +338,8 @@ void command_barrier(Device *dev)
    dev->vk.CmdPipelineBarrier2(cmd, &info);
    dev->cmdHasWork = true;
    dev->barrierSerial = dev->writeSerial;
+   dev->workSinceBarrier = false;
+   if (trace_timing_enabled()) ++dev->frame.commandBarriers;
 }
 
 void image_use(Device *dev, ImageStorage &storage, bool write)
@@ -367,6 +378,7 @@ void image_use(Device *dev, ImageStorage &storage, bool write)
       VkDependencyInfo info = {VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
       info.imageMemoryBarrierCount = 1; info.pImageMemoryBarriers = &barrier;
       dev->vk.CmdPipelineBarrier2(cmd, &info);
+      dev->workSinceBarrier = true;
       storage.layoutReady = true; storage.acquireSeq = dev->recordingSeq();
       dev->cmdHasWork = true;
    } else if (!storage.layoutReady) {
@@ -392,6 +404,7 @@ void image_use(Device *dev, ImageStorage &storage, bool write)
       info.imageMemoryBarrierCount = 1;
       info.pImageMemoryBarriers = &barrier;
       dev->vk.CmdPipelineBarrier2(cmd, &info);
+      dev->workSinceBarrier = true;
       storage.layoutReady = true;
    }
    if (write)
@@ -400,6 +413,7 @@ void image_use(Device *dev, ImageStorage &storage, bool write)
 
 void buffer_written(Device *dev)
 {
+   dev->workSinceBarrier = true;
    dev->bufferWriteSerial = ++dev->writeSerial;
 }
 
@@ -467,7 +481,8 @@ void flush_pending_clears(Device *dev, const View *except_bound)
       }
       dev->vk.CmdBeginRendering(cmd, &info);
       dev->vk.CmdEndRendering(cmd);
-      dev->stats.renderPasses++;
+      dev->workSinceBarrier = true;
+      if (trace_timing_enabled()) ++dev->stats.renderPasses;
    }
 }
 
@@ -915,7 +930,11 @@ static HRESULT flush_recorded(Device *dev, bool waitForSpace)
       dev->cmdHasWork = false;
       dev->submitted = value;
       submittedWork = true;
-      dev->stats.submits++;
+      if (timing) {
+         ++dev->frame.submits;
+         dev->frame.draws += dev->stats.draws;
+         dev->frame.renderPasses += dev->stats.renderPasses;
+      }
       if (submit_begin) {
          const uint64_t qpc[4] = {dev->firstCommandQpc, submit_begin, qpc_now(), 0};
          const uint64_t values[6] = {dev->stats.draws, dev->stats.renderPasses,
@@ -978,6 +997,49 @@ HRESULT flush(Device *dev, bool waitForSpace)
    if (FAILED(dev->lost)) return dev->lost;
    flush_pending_clears(dev, nullptr);
    return flush_recorded(dev, waitForSpace);
+}
+
+HRESULT flush_present(Device *dev, uint64_t *submitEnd)
+{
+#ifdef TGD3D_CPU_SYNC_CONTROL
+   // The diagnostic synchronous bridge also covers presentation.
+   HRESULT hr = flush(dev, true);
+#else
+   HRESULT hr = flush(dev, false);
+#endif
+   if (submitEnd) *submitEnd = qpc_now();
+   if (FAILED(hr)) return hr;
+
+   if (!dev->presentLatency) {
+      wchar_t value[2]{};
+      const DWORD n = GetEnvironmentVariableW(L"TGD3D_FRAME_LATENCY", value, ARRAYSIZE(value));
+      dev->presentLatency = n == 1 && value[0] >= L'1' && value[0] <= L'4' ? value[0] - L'0' : 2;
+   }
+   const unsigned slot = dev->presentCursor;
+   const uint64_t target = dev->presentSeq[(slot + 4 - dev->presentLatency) % 4];
+   dev->presentSeq[slot] = dev->submitted;
+   dev->presentCursor = (slot + 1) % 4;
+   if (target > dev->completedCache) {
+      hr = wait_cpu(dev, target, TGD3D_WAIT_BACKPRESSURE);
+      if (FAILED(hr)) return hr;
+      retire(dev);
+   }
+   return dev->lost;
+}
+
+void trace_frame(Device *dev, HRESULT hr)
+{
+   if (trace_timing_enabled()) {
+      const FrameCounters &f = dev->frame;
+      const uint64_t values[6] = {f.submits, f.renderPasses, f.draws,
+         (uint64_t(f.sliceAlloc) << 32) | f.sliceReuse,
+         (uint64_t(f.chunkCreate) << 32) | f.commandBarriers,
+         (uint64_t(f.vertexBinds) << 32) | f.indexBinds};
+      const uint64_t stamps[4] = {qpc_now(), 0, 0, 0};
+      trace_timing(TGD3D_TIMING_FRAME, hr, dev->submitted, dev->completedCache, stamps, values);
+   }
+   dev->frame = {};
+   dev->stats.backpressureNs = 0;
 }
 
 }

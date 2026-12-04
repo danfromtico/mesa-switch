@@ -59,7 +59,9 @@ struct Device {
    struct { HANDLE handle{}; } hRTDevice;
    struct { HRESULT prepare() { return S_OK; } HRESULT finish() { return S_OK; } } framePacer;
 };
-static HRESULT flush(Device *, bool) { return S_OK; }
+static UINT frameSamples;
+static HRESULT flush_present(Device *) { return S_OK; }
+static void trace_frame(Device *, HRESULT) { ++frameSamples; }
 struct D3D10_DDI_BOX { LONG left, top, front, right, bottom, back; };
 struct D3D10DDI_MAPPED_SUBRESOURCE { void *pData; UINT RowPitch; };
 struct D3DDDIARG_UPDATESUBRESOURCEUP {
@@ -154,7 +156,9 @@ static void test_present(LegacyDevice &dev, Surface &src) {
    assert(present(&dev,&classic) == D3DERR_NOTAVAILABLE && event.count == before+1);
    assert(event.key == ((uint64_t(5)<<32)|4) && event.hr == D3DERR_NOTAVAILABLE && event.data == ((uint64_t(UINT_MAX)<<32)|7));
    classic.FlipInterval=1;
+   const UINT priorSamples = frameSamples;
    assert(present(&dev,&classic) == S_OK && event.count == before+2 && event.key == ((uint64_t(5)<<32)|4));
+   assert(frameSamples == priorSamples+1);
    assert(event.hr == S_OK && event.data == uint64_t(34)<<32);
    src.storage.runtime=nullptr;
 }
