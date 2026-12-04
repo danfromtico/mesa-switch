@@ -28,18 +28,8 @@ namespace tgd3d {
  * Array stride and PTE kinds are selected by the matching NVK image creator;
  * the producer's exact creation/requirements and driver identity are checked
  * again by each importer before binding its own runtime allocation handle. */
-struct SharedTiledMetadata {
-   tg_gpu_resource_request storage;
-   uint32_t magic, version;
-   RuntimeSharedDescription description;
-   uint32_t array_size, vk_format, image_flags, image_usage;
-   uint64_t image_bytes, alignment;
-   uint32_t memory_types, driver_version;
-   uint8_t device_uuid[VK_UUID_SIZE], driver_uuid[VK_UUID_SIZE];
-   uint64_t adapter_luid;
-   uint32_t reserved[2];
-};
-static_assert(sizeof(SharedTiledMetadata) == 152, "optimal shared-image metadata ABI");
+using SharedTiledMetadata = tg_gpu_shared_tiled_metadata;
+static_assert(sizeof(SharedTiledMetadata::device_uuid) == VK_UUID_SIZE, "shared image UUID size");
 static constexpr uint32_t shared_magic = 0x52534754; /* TGSR */
 
 struct Mapping {

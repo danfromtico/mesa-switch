@@ -14,6 +14,9 @@
 /* KMTQAITYPE_UMDRIVERPRIVATE returns adapter info. Callers initialize the
  * header for Windows paths that forward input to the miniport. */
 struct tg_gpu_adapter_query {uint32_t version,size;};
+TG_GPU_ABI_ASSERT(sizeof(struct tg_gpu_adapter_query) == 8, "tg_gpu_adapter_query size");
+TG_GPU_ABI_OFFSET(tg_gpu_adapter_query, version, 0);
+TG_GPU_ABI_OFFSET(tg_gpu_adapter_query, size, 4);
 struct tg_gpu_adapter_info {
     uint32_t version, size, flags, reserved;
     uint64_t memory_budget_bytes;
