@@ -154,9 +154,10 @@ uint32_t tg_t214_dc_ack_interrupt(struct tg_t214_dc *dc)
         const uint32_t mask = read_reg(io, T214_DC_INT_MASK);
         const uint32_t enable = read_reg(io, T214_DC_INT_ENABLE);
         if (mask == UINT32_MAX || enable == UINT32_MAX) {
-            /* No RMW from an untrusted bitmap. Still service the known
-             * VBlank route if its valid status sample identified it. */
-            pending &= expected;
+            /* STATUS was valid. Close every foreign route without using
+             * either suspect bitmap, then W1C the original status sample. */
+            write_reg(io, T214_DC_INT_MASK, expected);
+            ++dc->invalid_route_count;
         } else {
             pending &= mask & enable;
             const uint32_t unexpected = pending & ~expected;

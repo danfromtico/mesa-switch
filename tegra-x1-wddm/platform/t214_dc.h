@@ -95,6 +95,7 @@ struct tg_t214_dc {
     bool vblank;
     bool boot_hcounter;
     bool boot_visible;
+    uint32_t invalid_route_count; /* ISR-serialized invalid MASK/ENABLE samples */
 };
 
 enum tg_t214_dc_result {

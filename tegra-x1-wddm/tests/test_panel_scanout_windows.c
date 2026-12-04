@@ -492,8 +492,8 @@ static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
           diag->PanelUnexpectedCount==2 && notifications==1);
     r[T214_DC_INT_ENABLE]=MAXULONG;
     signal_vblank(d);
-    CHECK(r[T214_DC_INT_STATUS]==underflow && r[T214_DC_INT_MASK]==T214_DC_VBLANK_INT &&
-          diag->PanelUnexpectedCount==2 && notifications==2);
+    CHECK(!r[T214_DC_INT_STATUS] && r[T214_DC_INT_MASK]==T214_DC_VBLANK_INT &&
+          adapter.Panel.Dc.invalid_route_count==1 && diag->PanelUnexpectedCount==3 && notifications==2);
     r[T214_DC_INT_ENABLE]=polled|underflow|T214_DC_VBLANK_INT;
     r[T214_DC_INT_STATUS]=0;
     for (UINT i=0;i<120;++i) {
