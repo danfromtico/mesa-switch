@@ -68,6 +68,14 @@ __typeof__(&KeCancelTimer) const __imp_KeCancelTimer=cancel_timer;
 __typeof__(&KeFlushQueuedDpcs) const __imp_KeFlushQueuedDpcs=flush_dpcs;
 VOID TgGpuTraceDisplay(const TG_GPU_DISPLAY_EVENT *e)
 { CHECK(level==DISPATCH_LEVEL && e->Operation==TgGpuDisplayVblankRearmed && e->PathId==7);++rearm_events; }
+static LONGLONG raster_ticks=100;
+static LARGE_INTEGER NTAPI raster_qpc(PLARGE_INTEGER hz)
+{
+    CHECK(level==3);
+    if (hz) hz->QuadPart=78000000;
+    return (LARGE_INTEGER){.QuadPart=raster_ticks};
+}
+__typeof__(&KeQueryPerformanceCounter) const __imp_KeQueryPerformanceCounter=raster_qpc;
 static BOOLEAN auto_latch=TRUE;
 static BOOLEAN select_dock_during_sync, lose_dc_during_sync, skip_sync;
 static BOOLEAN corrupt_active_size_on_latch=FALSE;
@@ -493,6 +501,65 @@ static BOOLEAN observe_sync(PVOID context)
     return FALSE;
 }
 
+static UINT32 dock_raster;
+static bool read_dock_raster(void *ctx,bool sor,uint32_t word,uint32_t *value)
+{
+    CHECK(level==3 && !sor && ctx==&adapter.Dock && word==T214_DC_DISPLAY_DBG_TIMING);
+    *value=dock_raster;return dock_raster!=MAXULONG;
+}
+static void raster_controls(const DRIVER_INITIALIZATION_DATA *d)
+{
+    DXGKARG_GETSCANLINE s={.VidPnTargetId=7};
+    UINT writes=model.writes;
+    model.assembly[T214_DC_DISPLAY_DBG_TIMING]=10+45;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && !s.InVerticalBlank && s.ScanLine==45);
+    model.assembly[T214_DC_DISPLAY_DBG_TIMING]=T214_DC_DBG_V_BLANK|1290;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && s.InVerticalBlank && !s.ScanLine);
+    model.assembly[T214_DC_DISPLAY_DBG_TIMING]=MAXULONG;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_DEVICE_NOT_READY && writes==model.writes);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,TRUE)==STATUS_SUCCESS);
+    signal_vblank(d); LONGLONG edge=raster_ticks;
+    CHECK(adapter.Panel.PanelRate.LastVblankQpc==edge);
+    raster_ticks=edge+19999;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && s.InVerticalBlank);
+    raster_ticks=edge+20000;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && !s.InVerticalBlank && s.ScanLine==0);
+    raster_ticks=edge+1299999;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && s.ScanLine==1279);
+    raster_ticks=edge+1300000;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && s.InVerticalBlank);
+    raster_ticks=edge+2600000;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_DEVICE_NOT_READY);
+    CHECK(d->DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC,FALSE)==STATUS_SUCCESS);
+    adapter.Dock.Reported=TRUE;adapter.Dock.Selected=TRUE;adapter.Dock.Published=TRUE;
+    adapter.Dock.Video.owned=adapter.Dock.Video.ready=true;
+    adapter.Dock.Target=12;adapter.Dock.Video.io.context=&adapter.Dock;
+    adapter.Dock.Video.io.read32=read_dock_raster; s.VidPnTargetId=12;
+    for (UINT id=TG_DP_720P60;id<=TG_DP_1080P60;++id) {
+        const struct tg_dp_mode *mode=tg_dp_mode(id);adapter.Dock.Video.mode=mode;
+        dock_raster=mode->v_sync+mode->v_back+mode->height-1;
+        CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && !s.InVerticalBlank && s.ScanLine==mode->height-1);
+        dock_raster=T214_DC_DBG_V_BLANK;
+        CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && s.InVerticalBlank);
+        dock_raster=MAXULONG;adapter.Dock.Video.irq=true;
+        adapter.Panel.DockRate.LastVblankQpc=raster_ticks;
+        CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && s.InVerticalBlank);
+        const UINT blank=mode->v_sync+mode->v_back+mode->v_front;
+        const UINT htotal=mode->width+mode->h_sync+mode->h_back+mode->h_front;
+        UINT64 hz=(UINT64)mode->pixel_khz*1000;
+        raster_ticks+=((UINT64)(blank+17)*htotal*78000000+hz-1)/hz;
+        CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_SUCCESS && !s.InVerticalBlank && s.ScanLine==17);
+    }
+    s.VidPnTargetId=7;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_DEVICE_NOT_READY);
+    s.VidPnTargetId=13;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET);
+    adapter.Dock=(TG_GPU_DOCK){0};
+    s.VidPnTargetId=7; adapter.Panel.TargetActive=FALSE;
+    const UINT reads=model.reads;
+    CHECK(d->DxgkDdiGetScanLine(&adapter,&s)==STATUS_DEVICE_NOT_READY && model.reads==reads);
+    adapter.Panel.TargetActive=TRUE;
+}
 static void interrupt_controls(const DRIVER_INITIALIZATION_DATA *d)
 {
     TG_GPU_FAULT_ISR *diag=&adapter.Engine.FaultIsr;
@@ -601,6 +668,7 @@ void start(void)
         .DxgkCbSynchronizeExecution=synchronize,.DxgkCbNotifyInterrupt=interrupt,.DxgkCbQueueDpc=queue_dpc};
     TgGpuInitVblankTimer(&adapter);adapter.Panel.TimerReady=TRUE;
     interrupt_controls(&d);
+    raster_controls(&d);
     check_reported_child(&d);
     CHECK(d.DxgkDdiControlInterrupt(&adapter,DXGK_INTERRUPT_CRTC_VSYNC_WITH_MULTIPLANE_OVERLAY2,TRUE)==STATUS_SUCCESS);
     for(UINT r=0;r<4;++r) {

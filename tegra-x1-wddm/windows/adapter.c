@@ -65,9 +65,13 @@ NTSTATUS APIENTRY TgGpuDdiStopDevice(PVOID context)
     status=TgGpuStopWorker(&a->Worker);
     if(!NT_SUCCESS(status))return status;
     if(a->QueueReady) {
+        /* Like TDR, drain the PASSIVE dispatch gate before a queue reset
+         * can isolate the rail. Calibration holds it only across three PRI reads. */
+        status=TgGpuWaitForGate(&a->Queue.DispatchGate,NULL);
+        if(status!=STATUS_SUCCESS)return status;
         status=TgGpuResetWorkQueue(&a->Queue,&a->Hardware.Io,&a->Hardware.Power,&a->Hardware.Clock);
-        if(!NT_SUCCESS(status))return status;
-        status=TgGpuStopWorkQueue(&a->Queue);
+        if(NT_SUCCESS(status)) status=TgGpuStopWorkQueue(&a->Queue);
+        (VOID)KeReleaseMutex(&a->Queue.DispatchGate,FALSE);
         if(!NT_SUCCESS(status))return status;
         a->QueueReady=FALSE;
     }

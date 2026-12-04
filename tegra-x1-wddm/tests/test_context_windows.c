@@ -559,6 +559,10 @@ static NTSTATUS NTAPI UnexpectedJoin(HANDLE h,BOOLEAN a,PLARGE_INTEGER t)
 }
 NTSTATUS (NTAPI * const __imp_ZwClose)(HANDLE)=UnexpectedClose;
 NTSTATUS (NTAPI * const __imp_ZwWaitForSingleObject)(HANDLE,BOOLEAN,PLARGE_INTEGER)=UnexpectedJoin;
+static KIRQL NTAPI clock_irql(void) { return level; }
+__typeof__(&KeGetCurrentIrql) const __imp_KeGetCurrentIrql=clock_irql;
+static BOOLEAN sampling_clock;
+static UINT clock_qpcs;
 #include "unexpected_platform.h"
 static PVOID NTAPI Pool(POOL_FLAGS flags,SIZE_T bytes,ULONG tag)
 {
@@ -1886,6 +1890,61 @@ static __declspec(noinline) void TestScanoutReservation(TG_GPU_CONTEXT_ENGINE *e
     }
 }
 
+static UINT clock_reads;
+static UINT32 clock_words[12];
+static UINT32 clock_read(void *context,UINT32 address)
+{
+    TG_GPU_WORK_QUEUE *q=context;
+    CHECK(level==PASSIVE_LEVEL && q->DispatchGate.Header.SignalState==0 &&
+          clock_reads<RTL_NUMBER_OF(clock_words));
+    CHECK(address==(clock_reads%3==1 ? 0x57009400u : 0x57009410u));
+    return clock_words[clock_reads++];
+}
+static void TestGpuClock(DRIVER_INITIALIZATION_DATA *d)
+{
+    static TG_GPU_CONTEXT_ENGINE clock_engine;
+    static TG_GPU_WORK_QUEUE queue;
+    static TG_GPU_HARDWARE hardware;
+    TG_GPU_CONTEXT_ENGINE *e=&clock_engine;
+    clock_reads=clock_qpcs=0;sampling_clock=TRUE;hardware.Power=(struct tg_gpu_power){0};
+    KeInitializeSpinLock(&e->Lock);KeInitializeMutex(&queue.DispatchGate,0);
+    e->HardwareOwner=&hardware;e->QueueOwner=&queue;
+    hardware.Io.read32=clock_read;hardware.Io.context=&queue;hardware.Ready=TRUE;
+    DXGKARG_CALIBRATEGPUCLOCK clock={.GpuFrequency=17};
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    hardware.Power.ready=true;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    hardware.Power.owned=true;hardware.Power.ready=false;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    hardware.Power.ready=true;e->Stopping=TRUE;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    e->Stopping=FALSE;level=DISPATCH_LEVEL;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_INVALID_DEVICE_STATE);level=PASSIVE_LEVEL;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,1,0,&clock)==STATUS_INVALID_PARAMETER);
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,1,&clock)==STATUS_INVALID_PARAMETER);
+    queue.DispatchGate.Header.SignalState=0;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_BUSY && !e->Creating);
+    queue.DispatchGate.Header.SignalState=1;queue.Stop.Header.SignalState=1;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_NOT_READY);
+    CHECK(!clock_reads && !clock_qpcs && clock.GpuFrequency==17);
+    queue.Stop.Header.SignalState=0;
+    clock_words[0]=3;clock_words[1]=0xffffffe0u;clock_words[2]=4;
+    clock_words[3]=4;clock_words[4]=0x20;clock_words[5]=4;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&
+          clock.GpuFrequency==614400000 && clock.GpuClockCounter==0x400000020ull &&
+          clock.CpuClockCounter==125 && !clock.Flags.Value && !e->Creating);
+    clock_reads=0;clock_words[0]=MAXULONG;clock_words[1]=0xffffffe0;clock_words[2]=0;
+    clock_words[3]=0;clock_words[4]=0x40;clock_words[5]=0;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_SUCCESS && clock_reads==6 &&
+          clock.GpuClockCounter==0x40 && clock.CpuClockCounter==165);
+    clock_reads=0;clock_words[0]=clock_words[2]=4;clock_words[1]=MAXULONG;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==3);
+    clock_reads=0;for (UINT i=0;i<RTL_NUMBER_OF(clock_words);++i) clock_words[i]=i;
+    CHECK(d->DxgkDdiCalibrateGpuClock(e,0,0,&clock)==STATUS_DEVICE_DATA_ERROR && clock_reads==12 &&
+          clock.GpuClockCounter==0x40 && queue.DispatchGate.Header.SignalState==1);
+    sampling_clock=FALSE;
+}
+
 static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRIVER_INITIALIZATION_DATA *d)
 {
     e->GpuChipset=0x12e; /* This fixture models a running B01 engine. */
@@ -1899,6 +1958,17 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     DXGK_PHYSICALADAPTERCAPS physical;
     UINT i;UINT64 address;
     CHECK(d->DxgkDdiQueryAdapterInfo==TgGpuDdiQueryAdapterInfo);
+    TestGpuClock(d);
+    DXGKARG_HISTORYBUFFERPRECISION precision={0}; UINT physical_index=0;
+    DXGKARG_QUERYADAPTERINFO history={.Type=DXGKQAITYPE_HISTORYBUFFERPRECISION,.pOutputData=&precision,
+        .OutputDataSize=sizeof(precision),.pInputData=&physical_index,.InputDataSize=sizeof(physical_index)};
+    BOOLEAN paging_only=e->PagingOnly;e->PagingOnly=FALSE;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && precision.PrecisionBits==64);
+    e->PagingOnly=TRUE;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_SUCCESS && !precision.PrecisionBits);
+    physical_index=1; CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_INVALID_PARAMETER);
+    history.OutputDataSize--;CHECK(d->DxgkDdiQueryAdapterInfo(e,&history)==STATUS_BUFFER_TOO_SMALL);
+    e->PagingOnly=paging_only;
     a.Type=DXGKQAITYPE_QUERYSEGMENT4;a.pInputData=&input;a.InputDataSize=sizeof(input);
     a.pOutputData=&segment;a.OutputDataSize=sizeof(segment);
     memset(&segment,0xa5,sizeof(segment));segment.NbSegment=0;

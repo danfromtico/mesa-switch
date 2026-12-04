@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
 #include "adapter.h"
+#include "../platform/t214_resources.h"
 #include "display_abi.h"
 #include "diagnostic_events.h"
 #include "work_queue.h"
@@ -193,11 +194,14 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_HISTORYBUFFERPRECISION: {
-        /* Paging-only mode does not produce any GPU history timestamps. */
-        const DXGKARG_HISTORYBUFFERPRECISION precision={0};
-        status=buffers(a,0,sizeof(precision));
+        /* PrecisionBits is the counter's wrap width, not ticks per second.
+         * One entry for the GR/CE node of physical adapter zero. */
+        const DXGK_QUERYHISTORYBUFFERPRECISIONIN *in=a->pInputData;
+        const DXGKARG_HISTORYBUFFERPRECISION precision={.PrecisionBits=e->PagingOnly ? 0 : 64};
+        status=buffers(a,a->InputDataSize ? sizeof(*in) : 0,sizeof(precision));
         if (!NT_SUCCESS(status)) return status;
-        RtlCopyMemory(a->pOutputData,&precision,sizeof(precision));
+        if (a->InputDataSize && in->PhysicalAdapterIndex) return STATUS_INVALID_PARAMETER;
+        write_caps(a,&precision,sizeof(precision));
         return STATUS_SUCCESS;
     }
     case DXGKQAITYPE_UMDRIVERPRIVATE: {
@@ -344,5 +348,67 @@ NTSTATUS APIENTRY TgGpuDdiQueryDisplayAdapterInfo(HANDLE adapter, const DXGKARG_
     return query_adapter_info(adapter,a,TRUE);
 }
 
+/* GM20B NV_PTIMER_TIME_0/1 are independent read-only 32-bit PRI words.
+ * The Tegra 19.2 MHz timer advances its raw 64-bit timestamp in steps of 32
+ * (deko3d dkTimestampToNs: 625/384 ns per raw unit). DVFS changes GR, not PTIMER. */
+#define TG_PTIMER_TIME_0 (T214_GPU_REG_BASE + 0x009400u)
+#define TG_PTIMER_TIME_1 (T214_GPU_REG_BASE + 0x009410u)
+#define TG_PTIMER_HZ (19200000ull * 32)
+
+static NTSTATUS sample_ptimer(const struct tg_gpu_power_io *io, DXGKARG_CALIBRATEGPUCLOCK *clock)
+{
+    for (UINT i=0;i<4;++i) {
+        UINT32 high=io->read32(io->context,TG_PTIMER_TIME_1);
+        LONGLONG before=KeQueryPerformanceCounter(NULL).QuadPart;
+        UINT32 low=io->read32(io->context,TG_PTIMER_TIME_0);
+        LONGLONG after=KeQueryPerformanceCounter(NULL).QuadPart;
+        if (high!=io->read32(io->context,TG_PTIMER_TIME_1)) continue;
+        /* TIME_0 advances in steps of 32. An all-ones low read is invalid
+         * even if the adjacent high register still responded. */
+        if (low==MAXULONG || before<0 || after<before)
+            return STATUS_DEVICE_DATA_ERROR;
+        *clock=(DXGKARG_CALIBRATEGPUCLOCK){.GpuFrequency=TG_PTIMER_HZ,
+            .GpuClockCounter=((UINT64)high<<32)|low,
+            .CpuClockCounter=(UINT64)(before+(after-before)/2)};
+        return STATUS_SUCCESS;
+    }
+    return STATUS_DEVICE_DATA_ERROR;
+}
+
+static NTSTATUS APIENTRY calibrate_clock(HANDLE handle,UINT32 node,UINT32 engine,
+                                         DXGKARG_CALIBRATEGPUCLOCK *clock)
+{
+    TG_GPU_CONTEXT_ENGINE *e=handle;
+    if (!e || !clock || node || engine) return STATUS_INVALID_PARAMETER;
+    /* The WDK permits callers through DISPATCH. The platform PRI callback
+     * and queue ownership checks require PASSIVE. Never wake a stopped GPU. */
+    if (KeGetCurrentIrql()!=PASSIVE_LEVEL) return STATUS_INVALID_DEVICE_STATE;
+    KIRQL irql;
+    KeAcquireSpinLock(&e->Lock,&irql);
+    TG_GPU_WORK_QUEUE *q=e->Stopping ? NULL : e->QueueOwner;
+    if (q) ++e->Creating;
+    KeReleaseSpinLock(&e->Lock,irql);
+    if (!q) return STATUS_DEVICE_NOT_READY;
+    LARGE_INTEGER no_wait={0};
+    NTSTATUS status=KeWaitForSingleObject(&q->DispatchGate,Executive,KernelMode,FALSE,&no_wait);
+    BOOLEAN acquired=status==STATUS_SUCCESS || status==STATUS_ABANDONED;
+    if (status==STATUS_SUCCESS) {
+        KeAcquireSpinLock(&e->Lock,&irql);
+        TG_GPU_HARDWARE *h=e->HardwareOwner;
+        BOOLEAN ready=!e->Stopping && e->QueueOwner==q && !KeReadStateEvent(&q->Stop) &&
+            h && h->Ready && !h->Isolated && h->Power.owned && h->Power.ready && h->Io.read32;
+        KeReleaseSpinLock(&e->Lock,irql);
+        status=ready ? sample_ptimer(&h->Io,clock) : STATUS_DEVICE_NOT_READY;
+    } else {
+        status=STATUS_DEVICE_BUSY;
+    }
+    KeAcquireSpinLock(&e->Lock,&irql); --e->Creating; KeReleaseSpinLock(&e->Lock,irql);
+    if (acquired) (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
+    return status;
+}
+
 void TgGpuRegisterQueryDdi(DRIVER_INITIALIZATION_DATA *d)
-{ d->DxgkDdiQueryAdapterInfo=TgGpuDdiQueryAdapterInfo; }
+{
+    d->DxgkDdiQueryAdapterInfo=TgGpuDdiQueryAdapterInfo;
+    d->DxgkDdiCalibrateGpuClock=calibrate_clock;
+}

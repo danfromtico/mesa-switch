@@ -289,16 +289,6 @@ static NTSTATUS APIENTRY standard_allocation(HANDLE adapter,DXGKARG_GETSTANDARDA
     return TgGpuDdiGetStandardAllocationDriverData(adapter,args);
 }
 
-static NTSTATUS APIENTRY calibrate_clock(HANDLE adapter,UINT32 node,UINT32 engine,
-    DXGKARG_CALIBRATEGPUCLOCK *args)
-{
-    UNREFERENCED_PARAMETER(adapter);
-    UNREFERENCED_PARAMETER(node);
-    UNREFERENCED_PARAMETER(engine);
-    UNREFERENCED_PARAMETER(args);
-    return STATUS_NOT_SUPPORTED;
-}
-
 static NTSTATUS APIENTRY format_history(HANDLE context,DXGKARG_FORMATHISTORYBUFFER *args)
 {
     UNREFERENCED_PARAMETER(context);
@@ -356,7 +346,6 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT object,PUNICODE_STRING path)
     d.DxgkDdiQueryInterface=query_interface;
     d.DxgkDdiUnload=unload;
     d.DxgkDdiGetStandardAllocationDriverData=standard_allocation;
-    d.DxgkDdiCalibrateGpuClock=calibrate_clock;
     d.DxgkDdiFormatHistoryBuffer=format_history;
     d.DxgkDdiSetStablePowerState=set_stable_power;
     d.DxgkDdiSetVirtualMachineData=set_vm_data;

@@ -136,9 +136,10 @@ static BOOLEAN set_visibility(PVOID context)
     action->Result = TG_T214_DC_BUSY;
     /* A modeset/target-power update is not a source-visibility request.
      * Preserve the other gate across either callback ordering. */
-    if (action->TargetGate)
+    if (action->TargetGate) {
+        if (!action->Visible) panel->PanelRate.LastVblankQpc=0;
         panel->TargetActive = action->Visible != FALSE;
-    else
+    } else
         panel->SourceVisible = action->Visible != FALSE;
     const BOOLEAN visible = panel->SourceVisible && panel->TargetActive;
     if (!TgGpuPanelReadLatched(panel, &active))

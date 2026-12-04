@@ -10,7 +10,7 @@ static VOID inactive(const TG_GPU_ADAPTER *a)
 VOID TgGpuDockInitialize(TG_GPU_ADAPTER *a){inactive(a);a->Dock.Initialized=TRUE;}
 NTSTATUS TgGpuDockStart(TG_GPU_ADAPTER *a){inactive(a);return STATUS_NOT_SUPPORTED;}
 NTSTATUS TgGpuDockStop(TG_GPU_ADAPTER *a){inactive(a);return TgDockFixtureStopStatus;}
-BOOLEAN TgGpuDockTarget(const TG_GPU_ADAPTER *a,ULONG id){(VOID)id;inactive(a);return FALSE;}
+BOOLEAN TgGpuDockTarget(const TG_GPU_ADAPTER *a,ULONG id){return a->Dock.Reported && id==a->Dock.Target;}
 ULONG TgGpuDockModes(TG_GPU_ADAPTER *a){inactive(a);return 0;}
 BOOLEAN TgGpuDockConnected(TG_GPU_ADAPTER *a){inactive(a);return FALSE;}
 NTSTATUS TgGpuDockDescriptor(TG_GPU_ADAPTER *a,PDXGK_DEVICE_DESCRIPTOR descriptor)

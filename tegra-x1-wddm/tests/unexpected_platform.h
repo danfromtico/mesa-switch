@@ -64,6 +64,10 @@ static NTSTATUS NTAPI UnexpectedQueryValueKey(HANDLE k,PUNICODE_STRING n,KEY_VAL
 {CHECK(FALSE);return STATUS_UNSUCCESSFUL;}
 static LARGE_INTEGER NTAPI UnexpectedQpc(PLARGE_INTEGER f)
 {
+    if (sampling_clock) {
+        CHECK(!f && level==PASSIVE_LEVEL);
+        return (LARGE_INTEGER){.QuadPart=100+10*(clock_qpcs++)};
+    }
     LARGE_INTEGER z={0};
     CHECK(restart_fixture.active);
     if(f)f->QuadPart=1000000LL;

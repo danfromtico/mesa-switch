@@ -444,6 +444,10 @@ static BOOLEAN control_vblank(PVOID context)
             if (!action->Delay || delay<action->Delay) action->Delay=delay;
         }
     }
+    if (!requests) {
+        panel->PanelRate.LastVblankQpc=0;
+        panel->DockRate.LastVblankQpc=0;
+    }
     tg_t214_dc_set_vblank(&panel->Dc,requests && !dock && !panel->PanelRate.Masked);
     if (!NT_SUCCESS(TgGpuDockControlVblank(a))) {
         /* A partial register write must not become a successful rearm event. */
@@ -528,6 +532,7 @@ static BOOLEAN service_panel_interrupt(TG_GPU_ADAPTER *adapter)
             (VOID)InterlockedIncrement(&adapter->Engine.FaultIsr.PanelStormCount);
             return TRUE;
         }
+        panel->PanelRate.LastVblankQpc=KeQueryPerformanceCounter(NULL).QuadPart;
         struct tg_t214_dc_scanout active;
         (VOID)TgGpuPanelReadLatched(panel, &active);
         if(adapter->Dock.Selected)return TRUE;
@@ -591,16 +596,87 @@ static BOOLEAN panel_interrupt(PVOID context, ULONG message)
     return handled;
 }
 
+typedef struct _RASTER_SAMPLE {
+    TG_GPU_ADAPTER *Adapter;
+    UINT Target, Raw, ActiveStart, Height, Vtotal, Htotal;
+    UINT64 PixelHz;
+    LONGLONG VblankQpc, Now, Frequency;
+    NTSTATUS Status;
+} RASTER_SAMPLE;
+
+static BOOLEAN sample_raster(PVOID context)
+{
+    RASTER_SAMPLE *s=context;
+    TG_GPU_PANEL *panel=&s->Adapter->Panel;
+    TG_GPU_DOCK *dock=&s->Adapter->Dock;
+    const BOOLEAN external=TgGpuDockTarget(s->Adapter,s->Target);
+    if (!external && s->Target!=panel->Boot.TargetId) {
+        s->Status=STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET;
+        return TRUE;
+    }
+    if (panel->Stopping || !panel->Dc.owned || external!=(dock->Selected!=0)) return TRUE;
+    if (external) {
+        const struct tg_dp_video *video=&dock->Video;
+        const struct tg_dp_mode *mode=video->mode;
+        if (!dock->Published || dock->Stopping || !video->owned || !video->ready || !mode) return TRUE;
+        s->ActiveStart=mode->v_sync+mode->v_back;
+        s->Height=mode->height;
+        s->Vtotal=s->ActiveStart+s->Height+mode->v_front;
+        s->Htotal=mode->width+mode->h_sync+mode->h_back+mode->h_front;
+        s->PixelHz=(UINT64)mode->pixel_khz*1000;
+        if (!video->io.read32(video->io.context,false,T214_DC_DISPLAY_DBG_TIMING,&s->Raw))
+            s->Raw=MAXULONG;
+        if (video->irq) s->VblankQpc=panel->DockRate.LastVblankQpc;
+    } else {
+        if (!panel->TargetActive) return TRUE;
+        s->ActiveStart=(T214_DC_PANEL_SYNC>>16)+(T214_DC_PANEL_BACK>>16);
+        s->Height=TgGpuPanelSignal.ActiveSize.cy;
+        s->Vtotal=TgGpuPanelSignal.TotalSize.cy;
+        s->Htotal=TgGpuPanelSignal.TotalSize.cx;
+        s->PixelHz=TgGpuPanelSignal.PixelRate;
+        s->Raw=tg_t214_dc_raster_word(&panel->Dc);
+        if (panel->Dc.vblank) s->VblankQpc=panel->PanelRate.LastVblankQpc;
+    }
+    if (s->VblankQpc) {
+        LARGE_INTEGER hz;
+        s->Now=KeQueryPerformanceCounter(&hz).QuadPart; s->Frequency=hz.QuadPart;
+    }
+    s->Status=STATUS_SUCCESS;
+    return TRUE;
+}
+
 static NTSTATUS APIENTRY get_scanline(HANDLE context, DXGKARG_GETSCANLINE *args)
 {
-    const TG_GPU_ADAPTER *adapter = context;
+    TG_GPU_ADAPTER *adapter=context;
     PAGED_CODE();
-    if (!adapter || !args)
-        return STATUS_INVALID_PARAMETER;
-    if (args->VidPnTargetId != adapter->Panel.Boot.TargetId && !TgGpuDockTarget(adapter,args->VidPnTargetId))
-        return STATUS_GRAPHICS_INVALID_VIDEO_PRESENT_TARGET;
-    /* VBlank IRQs prove frame boundaries. They do not read a raster counter. */
-    return STATUS_NOT_SUPPORTED;
+    if (!adapter || !args) return STATUS_INVALID_PARAMETER;
+    if (!adapter->Engine.Dxgk.DxgkCbSynchronizeExecution) return STATUS_DEVICE_NOT_READY;
+    RASTER_SAMPLE s={.Adapter=adapter,.Target=args->VidPnTargetId,.Status=STATUS_DEVICE_NOT_READY};
+    NTSTATUS status=TgGpuPanelSynchronize(adapter,sample_raster,&s);
+    if (!NT_SUCCESS(status)) return status;
+    if (!NT_SUCCESS(s.Status)) return s.Status;
+    UINT line=s.Raw & T214_DC_DBG_V_COUNT;
+    BOOLEAN blank=(s.Raw & T214_DC_DBG_V_BLANK)!=0;
+    /* The DC counts from sync. WDDM counts from the first visible line. */
+    if (s.Raw!=MAXULONG && line<s.Vtotal &&
+        blank==(line<s.ActiveStart || line>=s.ActiveStart+s.Height)) {
+        args->InVerticalBlank=blank;
+        args->ScanLine=blank ? 0 : line-s.ActiveStart;
+        return STATUS_SUCCESS;
+    }
+    /* Only extrapolate a recent interrupt from this head and mode. The
+     * observed VBlank begins at the end of the last active line. */
+    if (!s.PixelHz || !s.Htotal || !s.Vtotal || s.Frequency<=0 || s.Frequency>MAXULONG ||
+        s.VblankQpc<=0 || s.Now<s.VblankQpc) return STATUS_DEVICE_NOT_READY;
+    UINT64 elapsed=(UINT64)(s.Now-s.VblankQpc);
+    UINT64 line_ticks=(UINT64)s.Frequency*s.Htotal;
+    UINT64 frame_ticks=(line_ticks*s.Vtotal+s.PixelHz-1)/s.PixelHz;
+    if (elapsed>=2*frame_ticks) return STATUS_DEVICE_NOT_READY;
+    line=(UINT)((elapsed*s.PixelHz/line_ticks)%s.Vtotal);
+    UINT blank_lines=s.Vtotal-s.Height;
+    args->InVerticalBlank=line<blank_lines;
+    args->ScanLine=args->InVerticalBlank ? 0 : line-blank_lines;
+    return STATUS_SUCCESS;
 }
 
 /* With zero hardware pointer caps, Windows composites the software cursor.

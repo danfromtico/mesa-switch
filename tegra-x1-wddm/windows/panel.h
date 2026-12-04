@@ -26,6 +26,7 @@ typedef struct _TG_GPU_PANEL_FLIP {
 typedef struct _TG_GPU_VBLANK_RATE {
     ULONGLONG WindowStart;
     ULONGLONG RetryAfter;
+    LONGLONG LastVblankQpc;
     ULONG Count;
     BOOLEAN Masked;
 } TG_GPU_VBLANK_RATE;
@@ -65,6 +66,7 @@ static inline void TgGpuMaskVblank(TG_GPU_PANEL *panel, TG_GPU_VBLANK_RATE *rate
 {
     if (rate->Masked) return;
     rate->Masked=TRUE;
+    rate->LastVblankQpc=0;
     rate->RetryAfter=KeQueryInterruptTime()+TG_GPU_VBLANK_WINDOW_100NS;
     if (panel->TimerReady && !panel->Stopping)
         (VOID)KeInsertQueueDpc(&panel->VblankDpc,NULL,NULL);

@@ -37,6 +37,9 @@ static PKSTART_ROUTINE thread_routine;static PVOID thread_context;
 static KMUTEX *busy_gate;
 static UINT vblank_writes;
 static KIRQL level;
+static LARGE_INTEGER NTAPI dock_qpc(PLARGE_INTEGER hz)
+{ CHECK(level==3 && !hz);return (LARGE_INTEGER){.QuadPart=1+(LONGLONG)KeQueryInterruptTime()}; }
+__typeof__(&KeQueryPerformanceCounter) const __imp_KeQueryPerformanceCounter=dock_qpc;
 static BOOLEAN NTAPI queue_vblank_retry(PRKDPC dpc,PVOID first,PVOID second)
 { CHECK(level==3 && dpc==&a.Panel.VblankDpc && !first && !second);return TRUE; }
 __typeof__(&KeInsertQueueDpc) const __imp_KeInsertQueueDpc=queue_vblank_retry;
