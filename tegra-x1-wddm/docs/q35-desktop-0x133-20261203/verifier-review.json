@@ -1,0 +1,31 @@
+{
+  "scope": "Publication verification for the fixed Q35 desktop owner decision. Both driver source reviews are retained separately in owner-acceptance.json.",
+  "reviewer": "Gemini 4 Neon (High)",
+  "result": "APPROVED",
+  "incremental_review_sha256": "6229c4b2c0282556caca13efdb71f7e040e177f16fc63531687dae0b92a06594",
+  "paths": [
+    "tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/Test-OwnerDesktopSelection.ps1"
+  ],
+  "source_files_sha256": {
+    "tegra-x1-wddm/tools/Select-GraphicsBaseline.ps1": "d0f4beef00a816bbe392c2e10fc1e96231f1a10dd642c936dc090db148fe9c74",
+    "tegra-x1-wddm/tools/tgd3d-default/Baseline-Promotion.ps1": "d31729215bd56bb6514844b091ca63cda424ea206bb18d44973fda469891d7d5",
+    "tegra-x1-wddm/tools/tgd3d-default/tests/Test-OwnerDesktopSelection.ps1": "845b7d749cceecd2c30a936d4f25a7d7e0942f86b2c5c100660a5ab9d98b043e"
+  },
+  "retained_faults": {
+    "total": 75,
+    "open": 64,
+    "selection_ledger_sha256": "22746a5088aa9d4b36546a93abb0420093a0a9ba0abd43419a5c720fb13ca286"
+  },
+  "device": {
+    "permanent_boot": 154728,
+    "gpu_code": 0,
+    "approval_policy_at_grant": "8caad11a5213579bce6fe84081849e652b9764b64db987aa92bd560d797e9223",
+    "active_policy_after_review": "c033f97804bc8ae965354fdc6e774198a296e80d0edc25b0a17029326bcde032",
+    "accepted_metadata_sha256": "67a4a6bffb57cc616441921a0dd5412f89cdefd9682e28262b4d8efccdfffdae",
+    "existing_grant_preserved": true,
+    "temporary_policy_root_removed": true
+  },
+  "publication_evidence": "publication.json"
+}
