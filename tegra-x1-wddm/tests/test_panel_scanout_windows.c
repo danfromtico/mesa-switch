@@ -610,7 +610,11 @@ void start(void)
             .Pitch=2880};
         DXGKARG_SETVIDPNSOURCEADDRESS a={.PrimarySegment=TG_GPU_SCANOUT_SEGMENT,
             .PrimaryAddress={.QuadPart=0x98000000+r*0x400000},.hAllocation=&allocations[r],.ContextCount=1};
-        const UINT before=sync_calls;
+        const UINT before=sync_calls, before_writes=model.writes;
+        a.Flags.FlipImmediate=1;
+        CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&a)==STATUS_NOT_SUPPORTED &&
+              model.writes==before_writes && !adapter.Panel.Pending.Address);
+        a.Flags.FlipImmediate=0;
         level=3;CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&a)==STATUS_SUCCESS);level=PASSIVE_LEVEL;
         CHECK(sync_calls==before && adapter.Panel.Pending.Address==(UINT64)a.PrimaryAddress.QuadPart);
         const UINT64 first=adapter.Panel.Pending.Submission;
@@ -693,9 +697,12 @@ void start(void)
     CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_INVALID_ADDRESS && model.writes==writes);
     primary.SegmentAddress.QuadPart=0x98400000;
     plane.InputFlags.FlipImmediate=1;plane.PresentId=201;
-    level=DISPATCH_LEVEL;
-    CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_RETRY && args.OutputFlags.PrePresentNeeded);
-    CHECK(model.writes==writes);level=PASSIVE_LEVEL;
+    for (level=APC_LEVEL;level<=3;++level) {
+        args.OutputFlags.Value=0;
+        CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_RETRY &&
+              args.OutputFlags.PrePresentNeeded && !adapter.Panel.Pending.Address && model.writes==writes);
+    }
+    level=PASSIVE_LEVEL;
     CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS && stalls && !args.OutputFlags.Value);
     CHECK(adapter.Panel.Displayed.PresentId==201 && !adapter.Panel.Pending.Address);
     active_is(0x98400000,TRUE);

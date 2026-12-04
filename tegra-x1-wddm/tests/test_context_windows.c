@@ -497,7 +497,7 @@ VOID (NTAPI * const __imp_KeInitializeMutex)(PRKMUTEX,ULONG)=InitializeMutex;
 NTSTATUS (NTAPI * const __imp_KeWaitForSingleObject)(PVOID,KWAIT_REASON,KPROCESSOR_MODE,BOOLEAN,PLARGE_INTEGER)=WaitSingle;
 LONG (NTAPI * const __imp_KeReleaseMutex)(PRKMUTEX,BOOLEAN)=ReleaseMutex;
 /* Resource-only adapter tests must never open a bridge or start a thread. */
-static ULONG wow_opened, wow_closed, policy_vsync;
+static ULONG wow_opened, wow_closed, policy_vsync, policy_independent=1;
 static BOOLEAN wow_registered;
 static NTSTATUS NTAPI open_driver_key(PDEVICE_OBJECT device, ULONG flags, ACCESS_MASK access, PHANDLE key)
 {
@@ -512,6 +512,10 @@ static NTSTATUS NTAPI registry_values(ULONG relative, PCWSTR path, PRTL_QUERY_RE
     if (relative==RTL_REGISTRY_SERVICES) {
         CHECK(table[0].Flags==(RTL_QUERY_REGISTRY_DIRECT|RTL_QUERY_REGISTRY_TYPECHECK));
         *(ULONG *)table[0].EntryContext=policy_vsync;
+        if (table[1].EntryContext) {
+            CHECK(table[1].Flags==table[0].Flags && *(ULONG *)table[1].DefaultData==1);
+            *(ULONG *)table[1].EntryContext=policy_independent;
+        }
         return STATUS_SUCCESS;
     }
     CHECK(relative==RTL_REGISTRY_HANDLE && path==(PCWSTR)&wow_opened && table[0].QueryRoutine);
@@ -3397,6 +3401,7 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
                 CHECK(driver.caps.MiscCaps.ComputeOnly==!display &&
                       driver.caps.FlipCaps.FlipOnVSyncMmIo==display &&
                       driver.caps.MaxQueuedFlipOnVSync==display &&
+                      driver.caps.FlipCaps.FlipIndependent==display &&
                       driver.caps.WDDMVersion==caps.WDDMVersion &&
                       driver.caps.HighestAcceptableAddress.QuadPart==T214_SYSTEM_LIMIT-1 &&
                       display_caps_bytes==lengths[n]);
@@ -3414,7 +3419,11 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
         CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_SUCCESS &&
               !driver.caps.SchedulingCaps.VSyncPowerSaveAware && driver.caps.SchedulingCaps.HwQueuePacketCap==1);
     }
-    policy_vsync=0; TgGpuReadSchedulingPolicy();
+    policy_vsync=0; policy_independent=0; TgGpuReadSchedulingPolicy();
+    CHECK(TgGpuDdiQueryDisplayAdapterInfo(a,&query)==STATUS_SUCCESS &&
+          !driver.caps.FlipCaps.FlipIndependent && driver.caps.FlipCaps.FlipOnVSyncMmIo &&
+          driver.caps.MaxQueuedFlipOnVSync==1 && !driver.caps.SchedulingCaps.VSyncPowerSaveAware);
+    policy_independent=1; TgGpuReadSchedulingPolicy();
     DXGK_64_BIT_ONLY_CAPS only64;
     query.Type=DXGKQAITYPE_64BITONLYCAPS;query.pOutputData=&only64;query.OutputDataSize=sizeof(only64)-1;
     CHECK(d.DxgkDdiQueryAdapterInfo(a,&query)==STATUS_BUFFER_TOO_SMALL && !wow_opened);

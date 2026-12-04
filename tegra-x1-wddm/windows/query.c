@@ -8,15 +8,20 @@
 static const DXGK_WDDMVERSION wddm_version=DXGKDDI_WDDMv2_6;
 
 static ULONG vsync_power_save;
+static ULONG flip_independent=1;
 
 void TgGpuReadSchedulingPolicy(void)
 {
-    ULONG off=0;
+    ULONG off=0, on=1;
     RTL_QUERY_REGISTRY_TABLE settings[]={
         {.Flags=RTL_QUERY_REGISTRY_DIRECT | RTL_QUERY_REGISTRY_TYPECHECK,
          .Name=L"VSyncPowerSaveAware",.EntryContext=&vsync_power_save,
          .DefaultType=(REG_DWORD << RTL_QUERY_REGISTRY_TYPECHECK_SHIFT) | REG_DWORD,
-         .DefaultData=&off,.DefaultLength=sizeof(off)}, {0}};
+         .DefaultData=&off,.DefaultLength=sizeof(off)},
+        {.Flags=RTL_QUERY_REGISTRY_DIRECT | RTL_QUERY_REGISTRY_TYPECHECK,
+         .Name=L"FlipIndependent",.EntryContext=&flip_independent,
+         .DefaultType=(REG_DWORD << RTL_QUERY_REGISTRY_TYPECHECK_SHIFT) | REG_DWORD,
+         .DefaultData=&on,.DefaultLength=sizeof(on)}, {0}};
     (VOID)RtlQueryRegistryValues(RTL_REGISTRY_SERVICES,L"tegragpurender\\Parameters",
                                   settings,NULL,NULL);
 }
@@ -110,6 +115,7 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.MiscCaps.ComputeOnly=!display;
         caps.MaxQueuedFlipOnVSync = display ? 1 : 0;
         caps.FlipCaps.FlipOnVSyncMmIo=display;
+        caps.FlipCaps.FlipIndependent=display && flip_independent!=0;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;
         /* Preserve ordinary primary DirectFlip and GDI copies, but do not
