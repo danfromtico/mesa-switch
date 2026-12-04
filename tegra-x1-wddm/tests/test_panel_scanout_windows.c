@@ -260,6 +260,10 @@ __declspec(noinline) static void column_controls(const DRIVER_INITIALIZATION_DAT
         plane.PlaneAttributes.Rotation=i?D3DDDI_ROTATION_90:D3DDDI_ROTATION_270;
         plane.PresentId=300+i;
         CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+        const UINT64 pending=adapter.Panel.Pending.Submission;
+        CHECK(d->DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_RETRY &&
+              !args.OutputFlags.PrePresentNeeded && adapter.Panel.Pending.Submission==pending &&
+              adapter.Panel.Pending.Rotation==rotation);
         signal_vblank(d);CHECK(reported_present!=plane.PresentId);
         latch(&model,true);signal_vblank(d);CHECK(reported_present==plane.PresentId);
         active_layout_is(0x98800000,TRUE,rotation);
@@ -609,7 +613,9 @@ void start(void)
         const UINT before=sync_calls;
         level=3;CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&a)==STATUS_SUCCESS);level=PASSIVE_LEVEL;
         CHECK(sync_calls==before && adapter.Panel.Pending.Address==(UINT64)a.PrimaryAddress.QuadPart);
-        CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&a)==STATUS_DEVICE_BUSY);
+        const UINT64 first=adapter.Panel.Pending.Submission;
+        CHECK(d.DxgkDdiSetVidPnSourceAddress(&adapter,&a)==STATUS_DEVICE_BUSY &&
+              adapter.Panel.Pending.Submission==first && adapter.Panel.Pending.Address==(UINT64)a.PrimaryAddress.QuadPart);
         latch(&model,false);
         CHECK(adapter.Panel.Pending.Address && model.assembly[T214_DC_STATE_CONTROL]);
         latch(&model,true);signal_vblank(&d);
@@ -659,6 +665,9 @@ void start(void)
             continue;
         }
         CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_SUCCESS);
+        const UINT64 pending=adapter.Panel.Pending.Submission;
+        CHECK(d.DxgkDdiSetVidPnSourceAddressWithMultiPlaneOverlay3(&adapter,&args)==STATUS_RETRY &&
+              !args.OutputFlags.PrePresentNeeded && adapter.Panel.Pending.Submission==pending);
         signal_vblank(&d);CHECK(reported_present!=plane.PresentId);
         latch(&model,true);
         model.active[T214_DC_WIN_A_STRIDE]^=64;

@@ -108,6 +108,7 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
         caps.InterruptMessageNumber=0; /* line-based */
         caps.WDDMVersion=wddm_version;
         caps.MiscCaps.ComputeOnly=!display;
+        caps.MaxQueuedFlipOnVSync = display ? 1 : 0;
         caps.FlipCaps.FlipOnVSyncMmIo=display;
         caps.SupportNonVGA=display; /* The panel DDIs release POST ownership. */
         caps.SupportSmoothRotation=display;

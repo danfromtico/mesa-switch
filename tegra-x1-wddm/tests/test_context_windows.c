@@ -3396,6 +3396,7 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
             if (n) {
                 CHECK(driver.caps.MiscCaps.ComputeOnly==!display &&
                       driver.caps.FlipCaps.FlipOnVSyncMmIo==display &&
+                      driver.caps.MaxQueuedFlipOnVSync==display &&
                       driver.caps.WDDMVersion==caps.WDDMVersion &&
                       driver.caps.HighestAcceptableAddress.QuadPart==T214_SYSTEM_LIMIT-1 &&
                       display_caps_bytes==lengths[n]);
