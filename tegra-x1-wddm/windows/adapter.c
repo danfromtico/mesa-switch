@@ -10,6 +10,9 @@
 #include "submit_ddi.h"
 #define TAG 0x44674754u
 
+/* Symbol for offline kernel dumps. Add/Remove own the pointer's lifetime. */
+TG_GPU_ADAPTER *volatile g_TgGpuAdapterForDump;
+
 static BOOLEAN mapped(const TG_GPU_ADAPTER *a)
 {
     if(a->Resources.LicMapping || a->Resources.DisplayRegisters || a->Resources.SpeedoRevisionMapping ||
@@ -35,6 +38,7 @@ NTSTATUS APIENTRY TgGpuDdiAddDevice(PDEVICE_OBJECT physical,PVOID *out)
     KeInitializeMutex(&a->Brightness.Gate,0);
     a->Brightness.Stopping=TRUE;
     TgGpuRecordStartup(a,TgGpuStartupAdded,STATUS_SUCCESS);
+    InterlockedExchangePointer((PVOID volatile *)&g_TgGpuAdapterForDump,a);
     *out=a;
     return STATUS_SUCCESS;
 }
@@ -65,9 +69,13 @@ NTSTATUS APIENTRY TgGpuDdiStopDevice(PVOID context)
     status=TgGpuStopWorker(&a->Worker);
     if(!NT_SUCCESS(status))return status;
     if(a->QueueReady) {
+        /* Like TDR, drain the PASSIVE dispatch gate before a queue reset
+         * can isolate the rail. Calibration holds it only across three PRI reads. */
+        status=TgGpuWaitForGate(&a->Queue.DispatchGate,NULL);
+        if(status!=STATUS_SUCCESS)return status;
         status=TgGpuResetWorkQueue(&a->Queue,&a->Hardware.Io,&a->Hardware.Power,&a->Hardware.Clock);
-        if(!NT_SUCCESS(status))return status;
-        status=TgGpuStopWorkQueue(&a->Queue);
+        if(NT_SUCCESS(status)) status=TgGpuStopWorkQueue(&a->Queue);
+        (VOID)KeReleaseMutex(&a->Queue.DispatchGate,FALSE);
         if(!NT_SUCCESS(status))return status;
         a->QueueReady=FALSE;
     }
@@ -151,6 +159,7 @@ NTSTATUS APIENTRY TgGpuDdiRemoveDevice(PVOID context)
      * clamp/reset isolation proof captured prior to resource unmap (A05 / T7). */
     TgGpuHandOffUnresolvedRail(&a->Platform,a->Platform.PreservedGpuIsolated);
     (VOID)TgGpuRetryUnresolvedRailRelease();
+    InterlockedCompareExchangePointer((PVOID volatile *)&g_TgGpuAdapterForDump,NULL,a);
     TgGpuDestroyFaultWork(&a->Engine);
     ExFreePoolWithTag(a,TAG);return STATUS_SUCCESS;
 }

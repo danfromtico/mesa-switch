@@ -7,7 +7,7 @@ typedef struct _TG_GPU_WORKER {
     TG_GPU_WORK_QUEUE *Queue;
     TG_GPU_HARDWARE *Hardware;
     HANDLE Thread;
-    KEVENT Stop;
+    KEVENT Stop, PlatformSignal;
     NTSTATUS Failure;
 } TG_GPU_WORKER;
 /* PASSIVE, serialized adapter lifetime. Queue/hardware/IO must remain alive

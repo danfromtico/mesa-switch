@@ -27,6 +27,9 @@ BREADCRUMB_V2_FIELDS = ('version', 'worker_stage', 'last_paging_kind', 'fault_st
     'isr_probe_done_count', 'isr_enter_count', 'isr_mask_count',
     'isr_unreachable_count', 'dpc_count', 'capture_count',
     'commit_permit_count', 'last_mmio_reg', 'mmio_enter_count', 'mmio_done_count')
+RESTART_SITES = ('None', 'Guard', 'RestoreResult', 'StopHw', 'FreeMem', 'StartHw', 'IoStatus',
+                 'InitQueue', 'Gate', 'Arm', 'StartWorker', 'EpochUnhealthy', 'Preflight', 'Firmware')
+RESTART_WORDS = struct.Struct('<4I')
 COMMIT_STEP_NAMES = ('none', 'permitted_pre_mmio', 'partial_after_reg0', 'commit_done')
 RECOVERY_FIELDS = ('version', 'source', 'luid_low', 'luid_high', 'status', 'flags',
     'context', 'dma_bytes', 'private_bytes', 'umd_private_bytes', 'submission_fence',
@@ -40,14 +43,14 @@ def decode(data):
     if len(data) < HEADER.size:
         raise ValueError('truncated TGDB header')
     signature, version, size, written, reason, flags, fence, reserved = HEADER.unpack_from(data)
-    if signature != 0x42444754 or version != 1 or size not in (256, 320) or reserved:
+    if signature != 0x42444754 or version != 1 or size not in (256, 320, 336) or reserved:
         raise ValueError('unsupported TGDB schema')
     if not HEADER.size <= written <= size or len(data) < written or flags & ~63:
         raise ValueError('invalid TGDB length or flags')
     has_breadcrumbs = bool(flags & 32)
-    if has_breadcrumbs != (size == 320):
+    if has_breadcrumbs != (size > 256):
         raise ValueError('inconsistent TGDB breadcrumbs schema')
-    if has_breadcrumbs and (written != 320 or bool(flags & 4)):
+    if has_breadcrumbs and (written != size or bool(flags & 4)):
         raise ValueError('truncated TGDB breadcrumbs trailer')
     if not has_breadcrumbs and bool(flags & 4) != (written < 256):
         raise ValueError('inconsistent TGDB validity')
@@ -78,8 +81,16 @@ def decode(data):
         result['execution'] = record
     if has_breadcrumbs:
         bc_ver = struct.unpack_from('<H', data, 256)[0]
-        if bc_ver == 2:
+        if (size == 336) != (bc_ver == 3):
+            raise ValueError('inconsistent TGDB restart trailer')
+        if bc_ver in (2, 3):
             bc = dict(zip(BREADCRUMB_V2_FIELDS, BREADCRUMBS_V2.unpack_from(data, 256)))
+            if bc_ver == 3:
+                site, primary, cleanup, pmc = RESTART_WORDS.unpack_from(data, 320)
+                bc.update(restart_site=site,
+                          restart_site_name=RESTART_SITES[site] if site < len(RESTART_SITES) else 'unknown',
+                          restart_status=f'0x{primary:08x}', restart_cleanup=f'0x{cleanup:08x}',
+                          restart_pmc_intr=f'0x{pmc:08x}' if bc['fault_state'] & 0x400 else None)
             step = (bc['fault_state'] >> 4) & 0x3
             counts_valid = (bc['mmio_enter_count'] == bc['mmio_done_count'] or
                             bc['mmio_enter_count'] == bc['mmio_done_count'] + 1)

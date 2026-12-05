@@ -19,6 +19,7 @@
 #include "tgd3d_trace.h"
 #include "tgd3d_frame_pacing.h"
 #include "nouveau/vulkan/nvkmd/windows/adapter_abi.h"
+#include "nouveau/vulkan/nvkmd/windows/shared_resource_abi.h"
 #include "vulkan/util/vk_wsi_win32_runtime.h"
 
 #include <list>
@@ -943,11 +944,7 @@ HRESULT red_primary_clear(Device *dev, Resource *res, UINT subresource);
 #endif
 
 /* tgd3d_runtime.cpp: runtime-owned WDDM allocations */
-struct RuntimeSharedDescription {
-   UINT width, height, pitch;
-   DXGI_FORMAT format;
-   UINT bind_flags, usage;
-};
+using RuntimeSharedDescription = tg_gpu_shared_description;
 HRESULT runtime_shared_tiled_validate(Device *dev, const Resource *res);
 HRESULT runtime_shared_tiled_create(Device *dev, const Resource *res,
    const VkImageCreateInfo &image, const VkMemoryRequirements &requirements, RuntimeResource **out);

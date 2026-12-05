@@ -5,6 +5,7 @@
 #include "../platform/t214_resources.h"
 #include <ntimage.h>
 #include "platform_unicode_fixture.h"
+#include "platform_event_fixture.h"
 static ULONG_PTR image_cookie=0x00002b992ddfa232ULL;
 const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used={
     .Size=sizeof(IMAGE_LOAD_CONFIG_DIRECTORY64),.SecurityCookie=(ULONGLONG)&image_cookie
@@ -115,15 +116,19 @@ NTSTATUS Img2_TgGpuRetryUnresolvedRailRelease(VOID);
 BOOLEAN Img2_TgGpuQueryUnresolvedRail(BOOLEAN *GpuIsolated,UCHAR *PmicAddress,
                                       ULONG *RetryCount,NTSTATUS *LastStatus);
 
-static PKSPIN_LOCK spin_stack[2];
+static PKSPIN_LOCK spin_stack[3];
 static UINT spin_depth;
 static VOID NTAPI InitSpin(PKSPIN_LOCK l){*l=0;}
 static KIRQL NTAPI LockSpin(PKSPIN_LOCK l)
 {
     KIRQL old=model.irql;
     /* KeAcquireSpinLock permits callers already at DISPATCH_LEVEL. Keep
-     * recursion, depth and LIFO checks while modeling the publication pair. */
+     * recursion and LIFO checks for state -> HandleLock -> SignalLock. */
     CHECK(!*l && old<=DISPATCH_LEVEL && spin_depth<RTL_NUMBER_OF(spin_stack));
+    if (spin_depth==2) {
+        TG_GPU_PLATFORM *p=CONTAINING_RECORD(spin_stack[1],TG_GPU_PLATFORM,HandleLock);
+        CHECK(l==&p->SignalLock);
+    }
     spin_stack[spin_depth++]=l;*l=1;model.irql=DISPATCH_LEVEL;return old;
 }
 static VOID run_unlock_hook(PKSPIN_LOCK l);

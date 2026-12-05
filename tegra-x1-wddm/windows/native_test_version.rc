@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MIT
+#ifdef TG_GPU_UMD_RESOURCE
+#define TG_FILENAME "tegragpuno3d.dll"
+#define TG_FILE_TYPE 2
+#define TG_FILE_SUBTYPE 0
+#else
+#define TG_FILENAME "tegragpurender.sys"
+#define TG_FILE_TYPE 3
+#define TG_FILE_SUBTYPE 4
+#endif
+
+1 VERSIONINFO
+ FILEVERSION 0,1,0,TG_GPU_NATIVE_TEST_VERSION
+ PRODUCTVERSION 0,1,0,TG_GPU_NATIVE_TEST_VERSION
+ FILEFLAGSMASK 0x3f
+ FILEFLAGS 0
+ FILEOS 0x40004
+ FILETYPE TG_FILE_TYPE
+ FILESUBTYPE TG_FILE_SUBTYPE
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileVersion", TG_VERSION_STRING
+            VALUE "OriginalFilename", TG_FILENAME
+            VALUE "ProductName", "Tegra X1 GM20B"
+            VALUE "ProductVersion", TG_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

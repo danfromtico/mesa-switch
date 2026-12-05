@@ -49,7 +49,34 @@ static BOOLEAN acquire_dc(PVOID context)
     const struct tg_t214_dc_io io = {adapter->Resources.DisplayRegisters,
         read_register, write_register};
     action->Result = tg_t214_dc_acquire(&adapter->Panel.Dc, &io);
+    if (action->Result==TG_T214_DC_OK) {
+        InterlockedExchange(&adapter->Panel.TimerReady,TRUE);
+        LONG requests=InterlockedCompareExchange(&adapter->VblankRequests,0,0);
+        adapter->Panel.NotifyVBlank=(requests & 1)!=0;
+        adapter->Panel.NotifyMpoVBlank=(requests & 2)!=0;
+        if (requests) tg_t214_dc_set_vblank(&adapter->Panel.Dc,true);
+    }
     return TRUE;
+}
+
+static VOID quiesce_vblank(TG_GPU_ADAPTER *adapter)
+{
+    TG_GPU_PANEL *panel=&adapter->Panel;
+    if (!panel->TimerInitialized) return;
+    KIRQL irql;
+    KeAcquireSpinLock(&panel->TimerLock,&irql);
+    InterlockedExchange(&panel->TimerReady,FALSE);
+    InterlockedOr(&panel->DpcInsertState,TG_VBLANK_DPC_CLOSED);
+    (VOID)KeCancelTimer(&panel->VblankTimer);
+    KeReleaseSpinLock(&panel->TimerLock,irql);
+
+    /* No new producer can pass TimerReady. A DIRQL producer admitted before
+     * it closed must finish inserting its DPC before the last flush. */
+    LARGE_INTEGER interval={.QuadPart=-10000};
+    while (InterlockedCompareExchange(&panel->DpcInsertState,0,0) & TG_VBLANK_DPC_INSERTING)
+        (VOID)KeDelayExecutionThread(KernelMode,FALSE,&interval);
+    KeFlushQueuedDpcs();
+    panel->TimerInitialized=FALSE;
 }
 
 NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
@@ -59,6 +86,7 @@ NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
         return STATUS_INVALID_PARAMETER;
     if (adapter->Panel.Dc.owned)
         return STATUS_INVALID_DEVICE_STATE;
+    quiesce_vblank(adapter);
     RtlZeroMemory(&adapter->Panel, sizeof(adapter->Panel));
     if (!adapter->Resources.PanelAvailable || !adapter->Resources.DisplayRegisters)
         return STATUS_DEVICE_CONFIGURATION_ERROR;
@@ -78,6 +106,9 @@ NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
         (boot.ColorFormat != D3DDDIFMT_X8R8G8B8 && boot.ColorFormat != D3DDDIFMT_A8R8G8B8))
         return STATUS_DEVICE_CONFIGURATION_ERROR;
 
+    if (boot.TargetId == D3DDDI_ID_UNINITIALIZED) boot.TargetId=0;
+    adapter->Panel.Boot=boot;
+    TgGpuInitVblankTimer(adapter);
     PANEL_ACTION action = {.Adapter = adapter};
     status = TgGpuPanelSynchronize(adapter, acquire_dc, &action);
     if (!NT_SUCCESS(status))
@@ -85,9 +116,6 @@ NTSTATUS TgGpuPanelStart(TG_GPU_ADAPTER *adapter)
     if (action.Result != TG_T214_DC_OK)
         return action.Result == TG_T214_DC_BUSY ? STATUS_DEVICE_BUSY :
             STATUS_DEVICE_CONFIGURATION_ERROR;
-    if (boot.TargetId == D3DDDI_ID_UNINITIALIZED)
-        boot.TargetId = 0;
-    adapter->Panel.Boot = boot;
     adapter->Panel.PathRotation = D3DKMDT_VPPR_IDENTITY;
     adapter->Panel.SourceVisible = adapter->Panel.Dc.boot_visible;
     adapter->Panel.TargetActive = TRUE;
@@ -129,9 +157,10 @@ static BOOLEAN set_visibility(PVOID context)
     action->Result = TG_T214_DC_BUSY;
     /* A modeset/target-power update is not a source-visibility request.
      * Preserve the other gate across either callback ordering. */
-    if (action->TargetGate)
+    if (action->TargetGate) {
+        if (!action->Visible) panel->PanelRate.LastVblankQpc=0;
         panel->TargetActive = action->Visible != FALSE;
-    else
+    } else
         panel->SourceVisible = action->Visible != FALSE;
     const BOOLEAN visible = panel->SourceVisible && panel->TargetActive;
     if (!TgGpuPanelReadLatched(panel, &active))
@@ -181,12 +210,17 @@ NTSTATUS TgGpuPanelStop(TG_GPU_ADAPTER *adapter)
     PAGED_CODE();
     if (!adapter)
         return STATUS_INVALID_PARAMETER;
+    quiesce_vblank(adapter);
+    NTSTATUS dock=TgGpuDockStop(adapter);
+    if (dock!=STATUS_SUCCESS) return dock;
     NTSTATUS brightness=TgGpuBrightnessStop(adapter);
     if(!NT_SUCCESS(brightness))return brightness;
     if (!adapter->Panel.Dc.owned)
         return STATUS_SUCCESS;
     PANEL_ACTION action = {.Adapter = adapter};
-    return wait_for_panel(&action, restore_dc);
+    NTSTATUS status=wait_for_panel(&action, restore_dc);
+    if (NT_SUCCESS(status)) InterlockedExchange(&adapter->VblankRequests,0);
+    return status;
 }
 
 NTSTATUS TgGpuPanelSetVisibility(TG_GPU_ADAPTER *adapter, BOOLEAN visible)
@@ -233,17 +267,13 @@ NTSTATUS TgGpuPanelPark(TG_GPU_ADAPTER *adapter)
 
 static NTSTATUS APIENTRY stop_device(PVOID context)
 {
-    NTSTATUS status = TgGpuDockStop(context);
-    if(status!=STATUS_SUCCESS)return status;
-    status = TgGpuPanelStop(context);
+    NTSTATUS status = TgGpuPanelStop(context);
     return NT_SUCCESS(status) ? TgGpuDdiStopDevice(context) : status;
 }
 
 static NTSTATUS APIENTRY remove_device(PVOID context)
 {
-    NTSTATUS status = TgGpuDockStop(context);
-    if(status!=STATUS_SUCCESS)return status;
-    status = TgGpuPanelStop(context);
+    NTSTATUS status = TgGpuPanelStop(context);
     return NT_SUCCESS(status) ? TgGpuDdiRemoveDevice(context) : status;
 }
 

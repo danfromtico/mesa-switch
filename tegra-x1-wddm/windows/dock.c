@@ -441,9 +441,11 @@ static BOOLEAN publish(PVOID context)
     /* Retain ISR access even if a partial enable cannot yet be undone. */
     InterlockedExchange(&d->Published,TRUE);
     x->Status=STATUS_IO_DEVICE_ERROR;
-    if(!tg_dp_video_vblank(&d->Video,!d->Stopping&&
+    if(!tg_dp_video_vblank(&d->Video,!d->Stopping&&!d->Adapter->Panel.DockRate.Masked&&
         (d->Adapter->Panel.NotifyVBlank||d->Adapter->Panel.NotifyMpoVBlank)))return TRUE;
     tg_t214_dc_set_vblank(&d->Adapter->Panel.Dc,false);
+    d->Adapter->Panel.PanelRate.LastVblankQpc=0;
+    d->Adapter->Panel.DockRate.LastVblankQpc=0;
     InterlockedExchange(&d->Selected,TRUE);x->Status=STATUS_SUCCESS;return TRUE;
 }
 static BOOLEAN select_panel(PVOID context)
@@ -650,7 +652,7 @@ BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a)
     if (rate->Masked || TgGpuVblankStorm(rate)) {
         if (!rate->Masked)
             (VOID)InterlockedIncrement(&a->Engine.FaultIsr.DockStormCount);
-        rate->Masked = TRUE;
+        TgGpuMaskVblank(&a->Panel,rate);
         /* A partial disable retains Video.irq and Published for the next
          * delivery/stop retry. Never synthesize a flip on this path. */
         (VOID)tg_dp_video_vblank(&d->Video, false);
@@ -658,6 +660,7 @@ BOOLEAN TgGpuDockInterrupt(TG_GPU_ADAPTER *a)
     }
     (VOID)latched(d);
     if(!d->Selected||d->Stopping)return TRUE;
+    rate->LastVblankQpc=KeQueryPerformanceCounter(NULL).QuadPart;
     const DXGKRNL_INTERFACE *dxgk=&a->Engine.Dxgk;
     const BOOLEAN mpo=a->Panel.NotifyMpoVBlank ||
         (a->Panel.NotifyVBlank&&(d->Pending.PresentId||d->Displayed.PresentId)&&

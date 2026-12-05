@@ -15,6 +15,7 @@
 typedef int32_t NTSTATUS,LONG;typedef uint32_t ULONG,UINT,UINT32;typedef uint64_t UINT64,ULONGLONG;
 typedef int64_t LONGLONG;typedef int BOOLEAN,BOOL,KIRQL,KWAIT_REASON,KPROCESSOR_MODE,WAIT_TYPE,EVENT_TYPE,KPRIORITY;
 typedef void VOID,*PVOID,*HANDLE;typedef HANDLE *PHANDLE;typedef size_t SIZE_T;
+typedef struct { uintptr_t Count; } EX_RUNDOWN_REF; /* Queue layout only in this wait fixture. */
 typedef struct { LONGLONG QuadPart; } LARGE_INTEGER,*PLARGE_INTEGER;
 typedef struct { int kind,signaled,manual,depth;pthread_t owner; } OBJECT,KMUTEX,KEVENT,*PKMUTEX,*PKEVENT;
 typedef int KSPIN_LOCK;typedef struct { unsigned Attributes; } OBJECT_ATTRIBUTES,*POBJECT_ATTRIBUTES;
@@ -94,6 +95,9 @@ static LONG KeSetEvent(PKEVENT e,KPRIORITY priority,BOOLEAN wait) {
     assert(!priority&&!wait);pthread_mutex_lock(&dispatcher);e->signaled=1;pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&dispatcher);return 0;
 }
+static void KeClearEvent(PKEVENT e) {
+    pthread_mutex_lock(&dispatcher);e->signaled=0;pthread_mutex_unlock(&dispatcher);
+}
 static LONG KeReadStateEvent(PKEVENT e) {
     pthread_mutex_lock(&dispatcher);int v=e->signaled;pthread_mutex_unlock(&dispatcher);return v;
 }
@@ -101,6 +105,9 @@ static KIRQL lock_meta(KSPIN_LOCK *lock) {pthread_mutex_lock(&metadata);assert(!
 #define KeAcquireSpinLock(lock,irql) (*(irql)=lock_meta(lock))
 static void KeReleaseSpinLock(KSPIN_LOCK *lock,KIRQL old) {
     assert(!old&&*lock);*lock=0;pthread_mutex_unlock(&metadata);
+}
+static LONG InterlockedExchange(volatile LONG *p,LONG value) {
+    return __atomic_exchange_n(p,value,__ATOMIC_SEQ_CST);
 }
 static LONG InterlockedCompareExchange(volatile LONG *p,LONG exchange,LONG compare) {
     __atomic_compare_exchange_n(p,&compare,exchange,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);return compare;
@@ -111,6 +118,7 @@ static LONG InterlockedCompareExchange(volatile LONG *p,LONG exchange,LONG compa
 #define TEGRA_GPU_CONTEXT_H
 #define TEGRA_GPU_PAGING_BUFFER_H
 #define TG_GPU_COMMAND_SNAPSHOT_H
+#define TG_GPU_PLATFORM_IO_H
 #define TG_GPU_WINDOWS_HARDWARE_H
 typedef struct { BOOLEAN UserdBar1Ready; } TG_GPU_CONTEXT_ENGINE;
 typedef struct { int unused; } TG_GPU_CONTEXT_WORK;
@@ -120,7 +128,7 @@ typedef struct { int unused; } DXGKARG_SUBMITCOMMANDVIRTUAL,DXGKARG_PREEMPTCOMMA
 struct tg_gpu_power_io { int unused; };struct tg_gpu_power { BOOLEAN owned,ready; };
 struct tg_gpu_clock { int unused; };struct tg_gpu_command_info;
 enum tg_gpu_execution_source { TestExecution };enum { TgGpuRecoveryWorker };
-typedef struct { volatile LONG Configured; } TG_GPU_DVFS;
+typedef struct { volatile LONG Configured; PVOID Platform; } TG_GPU_DVFS;
 typedef struct { TG_GPU_CONTEXT_ENGINE *Engine;struct tg_gpu_power_io Io;struct tg_gpu_power Power;
     TG_GPU_DVFS Dvfs;BOOLEAN Ready; } TG_GPU_HARDWARE;
 #include "../windows/worker.h"
@@ -153,6 +161,8 @@ static BOOLEAN ExSetTimer(PEX_TIMER a,LONGLONG b,LONGLONG c,PEXT_SET_PARAMETERS 
 static BOOLEAN ExCancelTimer(PEX_TIMER a,PEXT_CANCEL_PARAMETERS b){(void)a;(void)b;abort();}
 static BOOLEAN ExDeleteTimer(PEX_TIMER a,BOOLEAN b,BOOLEAN c,PEXT_DELETE_PARAMETERS d)
 {(void)a;(void)b;(void)c;(void)d;abort();}
+static void TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *d,PKEVENT signal,BOOLEAN busy){(void)d;(void)signal;(void)busy;}
+static void TgGpuPlatformEventCancel(PVOID p){(void)p;}
 static PLARGE_INTEGER TgGpuDvfsWaitTimeout(const TG_GPU_DVFS *d,LARGE_INTEGER *s){(void)d;s->QuadPart=-10000;return s;}
 static NTSTATUS TgGpuDvfsStep(TG_GPU_HARDWARE *h,TG_GPU_WORK_QUEUE *q,BOOLEAN woke)
 {(void)h;(void)q;(void)woke;return STATUS_SUCCESS;}

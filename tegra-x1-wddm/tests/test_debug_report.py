@@ -59,15 +59,17 @@ static void reset_publish_during_read(volatile LONG *address){
  }
 }
 int main(int argc,char **argv){
- assert(argc==4);
+ assert(argc==5);
  TG_GPU_DEBUG_REPORT out;
  UCHAR ext_buf[sizeof(TG_GPU_DEBUG_REPORT)+sizeof(TG_GPU_DIAG_BREADCRUMBS)];
- TG_GPU_DIAG_BREADCRUMBS bc={.Version=2,.WorkerStage=12,.LastPagingKind=1,
+ TG_GPU_DIAG_BREADCRUMBS bc={.Version=3,.WorkerStage=12,.LastPagingKind=1,
   .FaultState=TgGpuBreadcrumbFaulted|(1u<<TgGpuBreadcrumbCommitStepShift)|TgGpuBreadcrumbMmioInFlight|
               TgGpuBreadcrumbPrivSysValid|TgGpuBreadcrumbPrivGpcValid,
   .Epoch=3,.ActiveEpoch=0,.FaultEpoch=3,.IsrProbeEnterCount=4,.IsrProbeDoneCount=4,
   .IsrEnterCount=1,.IsrMaskCount=1,.DpcCount=1,.CaptureCount=2,
-  .CommitPermitCount=5,.LastMmioReg=0x57100cb8u,.MmioEnterCount=9,.MmioDoneCount=8};
+  .CommitPermitCount=5,.LastMmioReg=0x57100cb8u,.MmioEnterCount=9,.MmioDoneCount=8,
+  .RestartSite=6,.RestartStatus=0xc0000182,.RestartCleanup=0xc000009c,.RestartPmcIntr=0x40000000};
+ bc.FaultState|=TgGpuBreadcrumbRestartPmcSampled;
  TG_GPU_RECOVERY_EVENT first={.Version=1,.Source=5,.AdapterLuid={0x1234,2},
   .Status=(NTSTATUS)0xc00000b5,.SubmissionFence=77,.LastCompletedFence=76};
  TG_GPU_EXECUTION_EVENT execution={.Version=1,.Source=1,.Stage=7,.SubmissionFence=77,.Expected=8,.Observed=7};
@@ -78,6 +80,13 @@ int main(int argc,char **argv){
  FILE *f=fopen(argv[1],"wb");assert(f&&fwrite(&out,1,sizeof(out),f)==sizeof(out));fclose(f);
  assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,ext_buf,sizeof(ext_buf))==0);
  f=fopen(argv[3],"wb");assert(f&&fwrite(ext_buf,1,sizeof(ext_buf),f)==sizeof(ext_buf));fclose(f);
+ /* Produce fallback v2 from the same v3 producer, including intermediate capacities. */
+ for(unsigned size=320;size<sizeof(ext_buf);size++){
+  memset(ext_buf,0xa5,sizeof(ext_buf));atomic_reads=0;
+  assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,ext_buf,size)==0);
+  assert(ext_buf[320]==0xa5);
+ }
+ f=fopen(argv[4],"wb");assert(f&&fwrite(ext_buf,1,320,f)==320);fclose(f);atomic_reads=0;
  /* 256-byte capacity on TgGpuCopyDebugReportEx stays 100% compatible with 256-byte schema. */
  assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,&out,sizeof(out))==0&&out.ReportBytes==256&&out.WrittenBytes==256&&out.Flags==3);
  TG_GPU_TDR_EVENT contract={.Version=1,.Operation=TgGpuTdrQueryEngine,.Phase=1,
@@ -152,9 +161,15 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
     wire = path / 'report.bin'
     tdr_wire = path / 'tdr.bin'
     ext_wire = path / 'report320.bin'
-    subprocess.run([str(path / 'test'), str(wire), str(tdr_wire), str(ext_wire)], check=True)
+    v3_wire = path / 'report336.bin'
+    subprocess.run([str(path / 'test'), str(wire), str(tdr_wire), str(v3_wire), str(ext_wire)], check=True)
     sys.path.insert(0, str(root / 'tools'))
     from decode_debug_report import decode, HEADER
+    extended = v3_wire.read_bytes()
+    restart = decode(extended)['breadcrumbs']
+    assert len(extended)==336 and restart['version']==3 and restart['restart_site_name']=='IoStatus'
+    assert restart['restart_status']=='0xc0000182' and restart['restart_cleanup']=='0xc000009c'
+    assert restart['restart_pmc_intr']=='0x40000000'
     data = wire.read_bytes()
     report = decode(data)
     assert report['reason'] == '0x00000141' and report['last_completed_fence'] == 76
@@ -211,7 +226,7 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
         assert torn_rep['breadcrumbs']['commit_step_name'] == 'uncertain'
     # Reject mismatched 256/320 headers or bad breadcrumb version (0 or 3).
     bad320 = list(HEADER.unpack_from(ext_data)); bad320[2] = 256
-    for candidate in (HEADER.pack(*bad320) + ext_data[32:], ext_data[:319],
+    for candidate in (extended[:-1], extended[:256]+b'\x02\x00'+extended[258:], HEADER.pack(*bad320) + ext_data[32:], ext_data[:319],
                       ext_data[:256] + b'\x00\x00' + ext_data[258:],
                       ext_data[:256] + b'\x03\x00' + ext_data[258:]):
         try:

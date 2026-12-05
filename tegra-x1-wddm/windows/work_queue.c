@@ -158,6 +158,7 @@ NTSTATUS TgGpuInitializeWorkQueue(TG_GPU_WORK_QUEUE *q,TG_GPU_CONTEXT_ENGINE *e)
     KeInitializeSpinLock(&q->PreemptLock);InitializeListHead(&q->FreePreempt);
     q->PreemptStorage=reserve;
     for(UINT i=0;i<TG_GPU_PREEMPT_RESERVE;++i)InsertTailList(&q->FreePreempt,&reserve[i].Link);
+    ExInitializeRundownProtection(&q->ClockReaders);
     KeInitializeMutex(&q->DispatchGate,0);
     KeInitializeEvent(&q->Wake,SynchronizationEvent,FALSE);
     KeInitializeEvent(&q->Stop,NotificationEvent,FALSE);e->QueueOwner=q;
@@ -611,6 +612,9 @@ NTSTATUS TgGpuResetWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io *
     KeAcquireSpinLock(&q->Lock,&irql);q->Paused=TRUE;
     if(q->Servicing) { KeReleaseSpinLock(&q->Lock,irql);return STATUS_DEVICE_BUSY; }
     q->Servicing=TRUE;w=&q->Current;KeReleaseSpinLock(&q->Lock,irql);
+    /* Calibration never takes DispatchGate. Drain any in-flight TIME reads
+     * before ResetContextWork can stop clocks or power down the aperture. */
+    ExWaitForRundownProtectionRelease(&q->ClockReaders);
     if(w->CompletionReady && !w->Notified) {
         status=TgGpuCancelContextNotification(q->Engine,w);
         if(!NT_SUCCESS(status)) goto done;
@@ -647,6 +651,7 @@ NTSTATUS TgGpuResetWorkQueue(TG_GPU_WORK_QUEUE *q,const struct tg_gpu_power_io *
         if(owned)free_entry(q,entry);else RtlZeroMemory(entry,sizeof(*entry));
     }
 done:
+    ExReInitializeRundownProtection(&q->ClockReaders);
     KeAcquireSpinLock(&q->Lock,&irql);q->Failure=status;q->Servicing=FALSE;KeReleaseSpinLock(&q->Lock,irql);
     return status;
 }
@@ -667,16 +672,20 @@ NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *q)
     KIRQL irql,engine_irql,reserve_irql;TG_GPU_CONTEXT_ENGINE *e;TG_GPU_QUEUE_ENTRY *reserve;
     PAGED_CODE();
     if(!q || !q->Engine) return STATUS_INVALID_PARAMETER;
-    e=q->Engine;KeAcquireSpinLock(&q->Lock,&irql);q->Paused=TRUE;
+    e=q->Engine;
+    /* Close this generation before clearing either owner pointer. */
+    ExWaitForRundownProtectionRelease(&q->ClockReaders);
+    KeAcquireSpinLock(&q->Lock,&irql);q->Paused=TRUE;
     if(q->Servicing || q->Current.Engine || q->Preemptions || !IsListEmpty(&q->Pending)) {
-        KeReleaseSpinLock(&q->Lock,irql);return STATUS_DEVICE_BUSY;
+        KeReleaseSpinLock(&q->Lock,irql);
+        ExReInitializeRundownProtection(&q->ClockReaders);return STATUS_DEVICE_BUSY;
     }
     KeAcquireSpinLock(&e->Lock,&engine_irql);
     KeAcquireSpinLock(&q->PreemptLock,&reserve_irql);
     if(e->Creating || q->PreemptReserved) {
         KeReleaseSpinLock(&q->PreemptLock,reserve_irql);
         KeReleaseSpinLock(&e->Lock,engine_irql);KeReleaseSpinLock(&q->Lock,irql);
-        return STATUS_DEVICE_BUSY;
+        ExReInitializeRundownProtection(&q->ClockReaders);return STATUS_DEVICE_BUSY;
     }
     reserve=q->PreemptStorage;q->PreemptStorage=NULL;
     e->QueueOwner=NULL;q->Engine=NULL;

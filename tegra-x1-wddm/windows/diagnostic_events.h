@@ -178,7 +178,7 @@ C_ASSERT(sizeof(TG_GPU_RESET_PACKET_EVENT)==144);
  * Flags is Commit flags, SetTimings flags, scaling for Update, or visibility. */
 enum tg_gpu_display_operation {
     TgGpuDisplayCommit=1, TgGpuDisplaySetTimings, TgGpuDisplayUpdatePath,
-    TgGpuDisplayVisibility
+    TgGpuDisplayVisibility, TgGpuDisplayVblankRearmed
 };
 typedef struct _TG_GPU_DISPLAY_EVENT {
     ULONG Version,Operation;

@@ -66,8 +66,11 @@ NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
     struct tg_gpu_power_io io;UCHAR address=0;NTSTATUS status;
     PVOID gpu_regs=NULL,lic_regs=NULL;
     PAGED_CODE();
-    if(!a || a->ShutdownFinal || !a->EngineReady || !a->Engine.Resetting ||
-       !a->Platform.Resources || !a->Hardware.Isolated)return STATUS_INVALID_DEVICE_STATE;
+    if(!a)return STATUS_INVALID_DEVICE_STATE;
+    TgGpuBeginRestart(&a->Engine);
+    if(a->ShutdownFinal || !a->EngineReady || !a->Engine.Resetting ||
+       !a->Platform.Resources || !a->Hardware.Isolated)
+        return TgGpuRecordRestartFailure(&a->Engine,TgGpuRestartGuard,STATUS_INVALID_DEVICE_STATE);
     if(a->Resources.Mapping[TgGpuRegisters] && a->Resources.LicMapping &&
        a->Resources.Memory[TgGpuRegisters].u.Memory.Length>=T214_GPU_REG_SIZE &&
        a->Resources.Lic.u.Memory.Length>=T214_GPU_LIC_SIZE) {
@@ -78,7 +81,11 @@ NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
      * from the prior epoch before preflight and cold hardware initialization. */
     a->Platform.IoStatus=STATUS_SUCCESS;
     status=TgGpuPlatformPreflight(&a->Platform,&address);
-    if(NT_SUCCESS(status))status=TgGpuFirmwareLoad(&firmware);
+    if(!NT_SUCCESS(status))TgGpuRecordRestartFailure(&a->Engine,TgGpuRestartPreflight,status);
+    else {
+        status=TgGpuFirmwareLoad(&firmware);
+        if(!NT_SUCCESS(status))TgGpuRecordRestartFailure(&a->Engine,TgGpuRestartFirmware,status);
+    }
     if(NT_SUCCESS(status)) {
         io=TgGpuPlatformIo(&a->Platform);
         status=TgGpuRestartBackendEx(&a->Engine,&a->Queue,&a->Hardware,&a->Worker,
@@ -94,7 +101,8 @@ NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
         /* LastAbandonStatus and AbandonFailureCount are recorded on Platform
          * even when an earlier restart error already latched in status (A05). */
         NTSTATUS abandon=TgGpuPlatformAbandonRail(&a->Platform,address);
-        if(!NT_SUCCESS(abandon) && NT_SUCCESS(status))status=abandon;
+        if(!NT_SUCCESS(abandon))
+            InterlockedCompareExchange(&a->Engine.DiagRestartCleanup,abandon,STATUS_SUCCESS);
     }
     return status;
 }
@@ -291,7 +299,11 @@ NTSTATUS TgGpuSetAdapterPowerState(TG_GPU_ADAPTER *a,ULONG uid,
 NTSTATUS APIENTRY TgGpuDdiRestartFromTimeout(HANDLE adapter)
 {
     TG_GPU_ADAPTER *a=adapter;
-    if (!a || a->State!=TgGpuAdapterResetting) return STATUS_INVALID_DEVICE_STATE;
+    if (!a) return STATUS_INVALID_DEVICE_STATE;
+    if (a->State!=TgGpuAdapterResetting) {
+        TgGpuBeginRestart(&a->Engine);
+        return TgGpuRecordRestartFailure(&a->Engine,TgGpuRestartGuard,STATUS_INVALID_DEVICE_STATE);
+    }
     trace_adapter_tdr(&a->Engine,TgGpuTdrRestartAdapter,0,0);
     NTSTATUS status=TgGpuRestartAdapterHardware(a);
     trace_adapter_tdr(&a->Engine,TgGpuTdrRestartAdapter,1,status);return status;
@@ -413,9 +425,14 @@ static NTSTATUS APIENTRY collect_debug_info(HANDLE adapter,const DXGKARG_COLLECT
         ((commit_coherent && mmio_enter==mmio_done+1u)?TgGpuBreadcrumbMmioInFlight:0u)|
         ((!commit_coherent)?TgGpuBreadcrumbCommitUncertain:0u)|
         ((priv_valid&1u)?TgGpuBreadcrumbPrivSysValid:0u)|
-        ((priv_valid&2u)?TgGpuBreadcrumbPrivGpcValid:0u);
+        ((priv_valid&2u)?TgGpuBreadcrumbPrivGpcValid:0u)|
+        (InterlockedCompareExchange(&d->Engine.DiagRestartPmcSampled,0,0)?TgGpuBreadcrumbRestartPmcSampled:0u);
     TG_GPU_DIAG_BREADCRUMBS breadcrumbs={
-        .Version=2u,
+        .Version=3u,
+        .RestartSite=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartSite,0,0),
+        .RestartStatus=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartStatus,0,0),
+        .RestartCleanup=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartCleanup,0,0),
+        .RestartPmcIntr=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartPmcIntr,0,0),
         .WorkerStage=(UCHAR)InterlockedCompareExchange(&d->Engine.DiagWorkerStage,0,0),
         .LastPagingKind=(UCHAR)InterlockedCompareExchange(&d->Engine.DiagLastPagingKind,0,0),
         .FaultState=fault_state,

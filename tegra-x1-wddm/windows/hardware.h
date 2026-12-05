@@ -3,6 +3,7 @@
 #define TG_GPU_WINDOWS_HARDWARE_H
 #include "context.h"
 #include "dvfs.h"
+#include "../platform/t214_ptimer.h"
 #include "../core/execute.h"
 
 typedef struct _TG_GPU_HARDWARE {
@@ -14,6 +15,7 @@ typedef struct _TG_GPU_HARDWARE {
     TG_GPU_PRIVATE_MEMORY Boot,Work;
     struct tg_gpu_status Status;
     TG_GPU_DVFS Dvfs;
+    struct tg_gpu_ptimer_calibration Ptimer;
     BOOLEAN Ready,GpuOwned,Isolated;
 } TG_GPU_HARDWARE;
 

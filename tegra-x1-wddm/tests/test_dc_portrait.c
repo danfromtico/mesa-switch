@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "../platform/t214_dc.h"
+#include "../platform/aula_dsi.h"
 #include "../platform/t214_resources.h"
 #include <assert.h>
 #include <stdio.h>
@@ -33,6 +34,23 @@ int main(void)
     struct tg_t214_dc dc={0};
     const struct tg_t214_dc_io io={&m,read_reg,write_reg};
     assert(tg_t214_dc_acquire(&dc,&io)==TG_T214_DC_OK && dc.boot_visible);
+    for (unsigned i=0; i<4; ++i) {
+        dc.vblank=(i&2u)!=0;
+        const uint32_t expected=dc.vblank ? T214_DC_VBLANK_INT : 0;
+        m.assembly[T214_DC_INT_MASK]=(i&1u) ? UINT32_MAX : 0x200u;
+        const uint32_t enable=(i&1u) ? 0x400u : UINT32_MAX;
+        m.assembly[T214_DC_INT_ENABLE]=enable;
+        const uint32_t foreign=0x600u|TG_DC_FRAME_END; /* FRAME_END is polled by Aula */
+        m.assembly[T214_DC_INT_STATUS]=foreign|expected;
+        assert(tg_t214_dc_ack_interrupt(&dc)==(foreign|expected));
+        assert(dc.invalid_route_count==i+1 && m.assembly[T214_DC_INT_STATUS]==foreign &&
+               m.assembly[T214_DC_INT_MASK]==expected && m.assembly[T214_DC_INT_ENABLE]==enable);
+    }
+    const unsigned before_invalid=m.writes;
+    m.assembly[T214_DC_INT_STATUS]=UINT32_MAX;
+    assert(!tg_t214_dc_ack_interrupt(&dc) && m.writes==before_invalid && dc.invalid_route_count==4);
+    m.assembly[T214_DC_INT_STATUS]=0;
+    tg_t214_dc_set_vblank(&dc,false);
     latch(&m,true);
     struct tg_t214_dc_scanout active;
     assert(tg_t214_dc_latched_surface(&dc,&active));portrait(&m);

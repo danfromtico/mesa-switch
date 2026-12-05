@@ -45,7 +45,16 @@ typedef struct _TG_GPU_DVFS {
     BOOLEAN PolicyOverrideActive;
     BOOLEAN TempValid;
     BOOLEAN ThermalThrottled;
-    ULONGLONG QpcFreq;
+    PRKEVENT WorkerSignal; /* borrowed until worker join */
+    BOOLEAN PlatformEvents, EventDriven, BindingKnown, LegacyInitial;
+    BOOLEAN ProviderDown, AboveFloor, AbiReported, BridgeReady;
+    BOOLEAN WaitArmed, BusyWait, LevelCompletion;
+    UINT32 PendingReasons, ReconnectUs;
+    ULONGLONG ReconnectDueUs, HandshakeDueUs, LevelRetryDueUs;
+    ULONG EventGeneration, EventBridgeEpoch;
+    UINT32 EvtSeq, EvtEpoch, EvtReasons, RetryUs;
+    UINT32 ReportedKhz, ReportedUv, ReportedStatus, ReportValid, SampledUv;
+    ULONGLONG RetryDueUs, DecayDueUs, ClockRetryDueUs, TelemetryPeriodUs, TelemetryDueUs;
     ULONGLONG LastPollUs;
     ULONGLONG LastBusyUs;
     ULONGLONG LastServiceStartUs;
@@ -59,6 +68,7 @@ typedef struct _TG_GPU_DVFS {
  */
 VOID TgGpuDvfsAttach(struct _TG_GPU_HARDWARE *Hardware,
     struct _TG_GPU_PLATFORM *Platform, struct _TG_GPU_WORK_QUEUE *Queue);
+VOID TgGpuDvfsArmPlatformEvent(TG_GPU_DVFS *,PRKEVENT,BOOLEAN Busy);
 PLARGE_INTEGER TgGpuDvfsWaitTimeout(const TG_GPU_DVFS *Dvfs, LARGE_INTEGER *Storage);
 VOID TgGpuDvfsNoteServiceBegin(TG_GPU_DVFS *Dvfs);
 VOID TgGpuDvfsNoteServiceComplete(TG_GPU_DVFS *Dvfs);

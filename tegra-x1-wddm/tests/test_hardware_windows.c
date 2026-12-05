@@ -80,7 +80,7 @@ NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *q)
 NTSTATUS TgGpuStartWorker(TG_GPU_WORKER *w,TG_GPU_WORK_QUEUE *q,TG_GPU_HARDWARE *h)
 {CHECK(w==&worker && q==&queue && h==&hardware && h->Ready && !w->Thread);if(engine.Resetting)CHECK(gate_depth && engine.RecoveryPending);if(fail_thread)return STATUS_NO_MEMORY;w->Thread=(HANDLE)1;w->Queue=q;w->Hardware=h;return STATUS_SUCCESS;}
 NTSTATUS TgGpuStopWorker(TG_GPU_WORKER *w)
-{CHECK(w==&worker && !gate_depth);if(fail_join)return STATUS_UNSUCCESSFUL;w->Thread=NULL;w->Queue=NULL;w->Hardware=NULL;return STATUS_SUCCESS;}
+{CHECK(w==&worker && !gate_depth && !hardware.Dvfs.Configured);if(fail_join)return STATUS_UNSUCCESSFUL;w->Thread=NULL;w->Queue=NULL;w->Hardware=NULL;return STATUS_SUCCESS;}
 NTSTATUS TgGpuStopWorkerEx(TG_GPU_WORKER *w,PLARGE_INTEGER timeout)
 {CHECK(timeout && timeout->QuadPart==-10000000LL);return TgGpuStopWorker(w);}
 static KIRQL NTAPI Lock(PKSPIN_LOCK l){KIRQL old=level;CHECK(!*l);*l=1;level=DISPATCH_LEVEL;return old;}
@@ -113,6 +113,8 @@ static NTSTATUS NTAPI Free(HANDLE device,const DXGKARGCB_FREECONTIGUOUSMEMORY *a
 static UINT32 Read(void *p,UINT32 address)
 {
     CHECK(p==&model && level==PASSIVE_LEVEL);++model.reads;
+    /* Cold start/stop must never access the PRI timer configuration or TIME words. */
+    CHECK(address!=0x57009200 && address!=0x57009210 && address!=0x57009400 && address!=0x57009410);
     if(address==0x7000e6d4)return model.fail_isolation?0:1;
     CHECK(address==0x6000628c);return model.fail_isolation?0:0x01000000;
 }
@@ -250,6 +252,8 @@ static void TestReset(void)
         status=TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&hardware.Io,0x33,&firmware);
         if(failure>=4 && failure<=6) {
             CHECK(!NT_SUCCESS(status) && engine.Resetting && engine.RecoveryPending && !worker.Thread);
+            const enum tg_gpu_restart_site sites[]={TgGpuRestartStopHw,TgGpuRestartFreeMem,TgGpuRestartStartWorker};
+            CHECK(engine.DiagRestartSite==(LONG)sites[failure-4] && engine.DiagRestartStatus==status);
             model.fail_free=NULL;fail_thread=FALSE;
             CHECK(TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&io,0x33,&firmware)==STATUS_SUCCESS);
         } else CHECK(status==STATUS_SUCCESS);
@@ -326,6 +330,7 @@ void start(void)
     }
     Setup();CHECK(NT_SUCCESS(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)));
     CHECK(hardware.Ready && engine.UserdBar1Ready && engine.UserdBar1Offset==0x13000 && model.mapped);
+    CHECK(!hardware.Ptimer.verified && !hardware.Ptimer.sampled);
     CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_INVALID_PARAMETER);
     engine.QueueOwner=(PVOID)1;CHECK(TgGpuStopHardware(&hardware)==STATUS_DEVICE_BUSY && hardware.Ready);
     engine.QueueOwner=NULL;model.fail_drain=TRUE;
@@ -346,6 +351,12 @@ void start(void)
     model.fail_clock_stop=TRUE;
     CHECK(TgGpuStopHardware(&hardware)==STATUS_DEVICE_DATA_ERROR && hardware.Isolated && !hardware.Clock.owned);
     CHECK(hardware.Status.restore_result && !hardware.Engine);Finish();
+    Setup();hardware.Ptimer=(struct tg_gpu_ptimer_calibration){.sampled=true,.verified=true};
+    CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_SUCCESS &&
+          !hardware.Ptimer.sampled && !hardware.Ptimer.verified);
+    hardware.Ptimer=(struct tg_gpu_ptimer_calibration){.sampled=true,.verified=true};
+    CHECK(TgGpuStopHardware(&hardware)==STATUS_SUCCESS && !hardware.Ptimer.sampled && !hardware.Ptimer.verified);
+    Finish();
     TestReset();
     WriteFile(GetStdHandle((ULONG)-11),pass,sizeof(pass)-1,&written,NULL);ExitProcess(0);
 }

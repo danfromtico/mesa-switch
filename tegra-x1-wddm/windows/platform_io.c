@@ -553,10 +553,182 @@ static VOID mirror_rail_state_locked(TG_PLATFORM_RAIL_STATE *s)
     p->ClaimEpoch=s->ClaimEpoch;
 }
 
+/* One reusable driver-allocated IRP per open bridge that uses WAIT. HandleLock
+ * protects publication; SignalLock protects the IRP state and weak worker
+ * event. Only the worker arms/takes. PnP may retire a binding at any point. */
+enum tg_wait_state { WaitIdle, WaitInFlight, WaitCompleted, WaitAbandoned };
+struct tg_platform_wait {
+    KSPIN_LOCK SignalLock;
+    KEVENT Done;
+    PRKEVENT Signal;
+    enum tg_wait_state State;
+    BOOLEAN Retired, Submitted, CancelIssued;
+    volatile LONG Refs;
+    PIRP Irp;
+    PFILE_OBJECT File;
+    PDEVICE_OBJECT Target;
+    struct tg_gpu_platform_event Buffer;
+};
+
+static VOID release_wait(struct tg_platform_wait *w)
+{
+    if (InterlockedDecrement(&w->Refs)) return;
+    IoFreeIrp(w->Irp);
+    if (w->File) ObfDereferenceObject(w->File);
+    if (w->Target) ObfDereferenceObject(w->Target);
+    ExFreePoolWithTag(w,TG_PLATFORM_TAG);
+}
+
+static NTSTATUS NTAPI event_complete(PDEVICE_OBJECT device,PIRP irp,PVOID context)
+{
+    struct tg_platform_wait *w=context;
+    KIRQL irql;
+    UNREFERENCED_PARAMETER(device);
+    UNREFERENCED_PARAMETER(irp);
+    KeAcquireSpinLock(&w->SignalLock,&irql);
+    if (w->State!=WaitAbandoned) w->State=WaitCompleted;
+    if (w->Signal) KeSetEvent(w->Signal,IO_NO_INCREMENT,FALSE);
+    KeSetEvent(&w->Done,IO_NO_INCREMENT,FALSE);
+    KeReleaseSpinLock(&w->SignalLock,irql);
+    release_wait(w); /* last reference only on a retired binding */
+    return STATUS_MORE_PROCESSING_REQUIRED;
+}
+
+/* HandleLock held. Disconnect the weak pointer before another remover or the
+ * joined worker can observe an empty slot and free the adapter. */
+static struct tg_platform_wait *unlink_wait_locked(TG_GPU_PLATFORM *p)
+{
+    struct tg_platform_wait *w=p->EventWait;
+    p->EventWait=NULL;
+    if (w) {
+        KIRQL irql;
+        KeAcquireSpinLock(&w->SignalLock,&irql);
+        w->Signal=NULL;
+        w->Retired=TRUE;
+        KeReleaseSpinLock(&w->SignalLock,irql);
+    }
+    return w;
+}
+
+/* SignalLock held. If detach won before dispatch, the submitting worker
+ * makes the cancel call when IoCallDriver returns. Each owns a reference. */
+static BOOLEAN claim_wait_cancel(struct tg_platform_wait *w)
+{
+    if (!w->Retired || !w->Submitted || w->CancelIssued ||
+        (w->State!=WaitInFlight && w->State!=WaitAbandoned)) return FALSE;
+    w->CancelIssued=TRUE;
+    return TRUE;
+}
+
+static VOID cancel_detached_wait(struct tg_platform_wait *w,BOOLEAN join)
+{
+    KIRQL irql;
+    if (!w) return;
+    KeAcquireSpinLock(&w->SignalLock,&irql);
+    BOOLEAN outstanding=w->State==WaitInFlight;
+    BOOLEAN cancel=claim_wait_cancel(w);
+    if (outstanding && !join) w->State=WaitAbandoned;
+    KeReleaseSpinLock(&w->SignalLock,irql);
+    if (cancel) (VOID)IoCancelIrp(w->Irp);
+    if (outstanding && join) {
+        LARGE_INTEGER timeout={.QuadPart=TG_PLATFORM_TIMEOUT_100NS};
+        if (KeWaitForSingleObject(&w->Done,Executive,KernelMode,FALSE,&timeout)!=STATUS_SUCCESS) {
+            KeAcquireSpinLock(&w->SignalLock,&irql);
+            if (w->State==WaitInFlight) w->State=WaitAbandoned;
+            KeReleaseSpinLock(&w->SignalLock,irql);
+        }
+    }
+    release_wait(w);
+}
+
+/* HandleLock precedes SignalLock. Publication can occur before a WAIT context
+ * exists; this signal lives with the platform, independently of any IRP. */
+static VOID set_worker_signal_locked(TG_GPU_PLATFORM *p,PRKEVENT signal)
+{
+    KIRQL irql;
+    KeAcquireSpinLock(&p->SignalLock,&irql);
+    p->EventSignal=signal;
+    KeReleaseSpinLock(&p->SignalLock,irql);
+}
+
+static VOID wake_worker_locked(TG_GPU_PLATFORM *p)
+{
+    KIRQL irql;
+    KeAcquireSpinLock(&p->SignalLock,&irql);
+    if (p->EventSignal) KeSetEvent(p->EventSignal,IO_NO_INCREMENT,FALSE);
+    KeReleaseSpinLock(&p->SignalLock,irql);
+}
+
+/* Runtime expiry/rewindow already has a deadline. Never wait a second time
+ * on the fence worker. An outstanding IRP retains its own completion ref. */
+BOOLEAN TgGpuPlatformEventRetire(TG_GPU_PLATFORM *p,ULONG epoch,ULONG generation,enum tg_event_retire why)
+{
+    KIRQL irql,signal_irql;
+    struct tg_platform_wait *w=NULL;
+    BOOLEAN applied=FALSE;
+    KeAcquireSpinLock(&p->HandleLock,&irql);
+    if (p->BridgeEpoch==epoch && p->ProviderGeneration==generation && !p->EvtStopping) {
+        w=p->EventWait;
+        if (w) {
+            KeAcquireSpinLock(&w->SignalLock,&signal_irql);
+            /* Serialize the timeout decision with inline or racing completion.
+             * Rewindow also leaves an already completed frame for Take. */
+            applied=why==TgEventReject || w->State==WaitInFlight;
+            if (applied) {
+                w->Signal=NULL;
+                w->Retired=TRUE;
+                p->EventWait=NULL;
+            }
+            KeReleaseSpinLock(&w->SignalLock,signal_irql);
+        } else applied=why==TgEventReject;
+        if (applied && why==TgEventHandshakeTimeout) p->HandshakeExpired=TRUE;
+        if (applied && why==TgEventReject) p->EventRejected=TRUE;
+    }
+    KeReleaseSpinLock(&p->HandleLock,irql);
+    if (applied) cancel_detached_wait(w,FALSE);
+    return applied;
+}
+
+VOID TgGpuPlatformEventCancel(TG_GPU_PLATFORM *p)
+{
+    KIRQL irql;
+    PAGED_CODE();
+    if (!p || !p->Initialized) return;
+    KeAcquireSpinLock(&p->HandleLock,&irql);
+    set_worker_signal_locked(p,NULL);
+    p->EvtStopping=TRUE;
+    struct tg_platform_wait *w=unlink_wait_locked(p);
+    KeReleaseSpinLock(&p->HandleLock,irql);
+    cancel_detached_wait(w,TRUE);
+}
+
+BOOLEAN TgGpuPlatformEventBind(TG_GPU_PLATFORM *p,PRKEVENT signal,volatile LONG *configured,
+                               ULONG *epoch,ULONG *generation,BOOLEAN *ready)
+{
+    KIRQL irql;
+    KeAcquireSpinLock(&p->HandleLock,&irql);
+    *epoch=p->BridgeEpoch;
+    *generation=p->ProviderGeneration;
+    /* Cancel unlinks the old subscription under this lock. A worker that
+     * sampled Configured before reset must never rebind after that unlink. */
+    if (!InterlockedCompareExchange(configured,0,0)) {
+        if (ready) *ready=FALSE;
+        KeReleaseSpinLock(&p->HandleLock,irql);
+        return FALSE;
+    }
+    set_worker_signal_locked(p,signal);
+    p->EvtStopping=p->Closing || p->QueryRemove;
+    if (ready) *ready=p->Bridge && p->FileObject && !p->EvtStopping;
+    BOOLEAN available=!p->EventRejected && !p->HandshakeExpired;
+    KeReleaseSpinLock(&p->HandleLock,irql);
+    return available;
+}
+
 static VOID detach_state_bridge_handles(TG_PLATFORM_RAIL_STATE *state,
                                         BOOLEAN query_remove,BOOLEAN mark_reclaim)
 {
     PFILE_OBJECT file=NULL;HANDLE handle=NULL;KIRQL state_irql,irql=0;
+    struct tg_platform_wait *w=NULL;
     if(!state)return;
     KeAcquireSpinLock(&state->Lock,&state_irql);
     if(!state->Closed) {
@@ -583,10 +755,15 @@ static VOID detach_state_bridge_handles(TG_PLATFORM_RAIL_STATE *state,
                 epoch=++p->BridgeEpoch;
                 state->BridgeEpoch=epoch;
             }
+            w=unlink_wait_locked(p);
+            p->EvtStopping=TRUE;
+            p->HandshakeExpired=FALSE;
+            wake_worker_locked(p);
             p->FileObject=NULL;
             p->Bridge=NULL;
             p->QueryRemove=eff_qr;
             p->BridgeEpoch=epoch;
+            if (mark_reclaim) p->EventRejected=FALSE;
             if(p->ProviderGeneration<state->ProviderGeneration)
                 p->ProviderGeneration=state->ProviderGeneration;
             mirror_rail_state_locked(state);
@@ -594,6 +771,7 @@ static VOID detach_state_bridge_handles(TG_PLATFORM_RAIL_STATE *state,
         }
     }
     KeReleaseSpinLock(&state->Lock,state_irql);
+    cancel_detached_wait(w,TRUE);
     if(file)ObfDereferenceObject(file);
     if(handle)(VOID)ZwClose(handle);
 }
@@ -624,6 +802,7 @@ static NTSTATUS NTAPI platform_pnp_notify(PVOID NotificationStructure,PVOID Cont
                 }
                 p->QueryRemove=FALSE;
                 p->BridgeEpoch=epoch;
+                wake_worker_locked(p);
                 KeReleaseSpinLock(&p->HandleLock,irql);
             }
         }
@@ -712,6 +891,8 @@ static NTSTATUS open_bridge_internal(TG_GPU_PLATFORM *p)
     p->Bridge=handle;
     p->FileObject=file;
     p->PnpNotify=notify;
+    p->Opening=FALSE;
+    wake_worker_locked(p);
     handle=NULL;file=NULL;notify=NULL;notify_has_ref=FALSE;
     KeReleaseSpinLock(&p->HandleLock,irql);
     KeReleaseSpinLock(&state->Lock,state_irql);
@@ -723,9 +904,11 @@ done:
     }
     if(file)ObfDereferenceObject(file);
     if(handle)(VOID)ZwClose(handle);
-    KeAcquireSpinLock(&p->HandleLock,&irql);
-    p->Opening=FALSE;
-    KeReleaseSpinLock(&p->HandleLock,irql);
+    if (!NT_SUCCESS(status)) {
+        KeAcquireSpinLock(&p->HandleLock,&irql);
+        p->Opening=FALSE;
+        KeReleaseSpinLock(&p->HandleLock,irql);
+    }
     release_rail_state(state);
     return status;
 }
@@ -1011,8 +1194,9 @@ static NTSTATUS open_bridge_deadline(TG_GPU_PLATFORM *p,ULONGLONG deadline)
     p->Bridge=handle;
     p->FileObject=file;
     p->PnpNotify=notify;
-    handle=NULL;file=NULL;notify=NULL;notify_has_ref=FALSE;
     p->Opening=FALSE;
+    wake_worker_locked(p);
+    handle=NULL;file=NULL;notify=NULL;notify_has_ref=FALSE;
     KeReleaseSpinLock(&p->HandleLock,irql);
     KeReleaseSpinLock(&state->Lock,state_irql);
     IoFreeWorkItem(cleanup_wi);
@@ -1036,6 +1220,162 @@ done_open_dl:
     }
     if(cleanup_wi)IoFreeWorkItem(cleanup_wi);
     release_open_ctx(octx);
+    return status;
+}
+
+static struct tg_platform_wait *allocate_wait(CCHAR stack_size)
+{
+    struct tg_platform_wait *w=ExAllocatePool2(POOL_FLAG_NON_PAGED,sizeof(*w),TG_PLATFORM_TAG);
+    if (!w) return NULL;
+    w->Irp=IoAllocateIrp(stack_size,FALSE);
+    if (!w->Irp) { ExFreePoolWithTag(w,TG_PLATFORM_TAG); return NULL; }
+    KeInitializeSpinLock(&w->SignalLock);
+    KeInitializeEvent(&w->Done,NotificationEvent,FALSE);
+    w->Refs=1;
+    return w;
+}
+
+NTSTATUS TgGpuPlatformEventArm(TG_GPU_PLATFORM *p,const struct tg_gpu_platform_event *in,
+                               PRKEVENT signal,ULONG epoch,ULONG generation,BOOLEAN allow_reopen)
+{
+    KIRQL irql,signal_irql;
+    PFILE_OBJECT file;
+    PDEVICE_OBJECT owner,target;
+    struct tg_platform_wait *fresh=NULL,*w;
+    NTSTATUS status;
+    PAGED_CODE();
+    for (;;) {
+        KeAcquireSpinLock(&p->HandleLock,&irql);
+        file=p->FileObject;
+        owner=p->OwnerDevice;
+        if (p->EvtStopping || p->Closing || p->QueryRemove || !owner ||
+            p->EventSignal!=signal || p->BridgeEpoch!=epoch || p->ProviderGeneration!=generation) {
+            status=STATUS_RETRY;
+            goto unlock;
+        }
+        if (p->EventRejected || p->HandshakeExpired) {
+            status=STATUS_NOT_SUPPORTED;
+            goto unlock;
+        }
+        if (!p->Bridge || !file) {
+            if (!allow_reopen || p->Opening) {
+                status=STATUS_RETRY;
+                goto unlock;
+            }
+            KeReleaseSpinLock(&p->HandleLock,irql);
+            allow_reopen=FALSE;
+            status=open_bridge_deadline(p,KeQueryInterruptTime()+TG_PLATFORM_PREFLIGHT_BUDGET_100NS);
+            if (!NT_SUCCESS(status)) {
+                if (fresh) release_wait(fresh);
+                return STATUS_RETRY; /* CREATE failures say nothing about the event ABI */
+            }
+            continue;
+        }
+        target=IoGetRelatedDeviceObject(file);
+        w=p->EventWait;
+        if (!w && !fresh) {
+            CCHAR stack_size=target->StackSize;
+            KeReleaseSpinLock(&p->HandleLock,irql);
+            fresh=allocate_wait(stack_size);
+            if (!fresh) return STATUS_INSUFFICIENT_RESOURCES;
+            continue; /* revalidate the binding after both allocations */
+        }
+        if (!w) {
+            w=fresh;
+            fresh=NULL;
+            w->Signal=signal;
+            p->EventWait=w;
+        }
+        KeAcquireSpinLock(&w->SignalLock,&signal_irql);
+        if (w->State!=WaitIdle) {
+            KeReleaseSpinLock(&w->SignalLock,signal_irql);
+            status=STATUS_SUCCESS;
+            goto unlock;
+        }
+        if (w->Irp->StackCount>=target->StackSize) break;
+        p->EventWait=NULL; /* idle, no outstanding refs from this binding */
+        KeReleaseSpinLock(&w->SignalLock,signal_irql);
+        KeReleaseSpinLock(&p->HandleLock,irql);
+        release_wait(w);
+    }
+    IoReuseIrp(w->Irp,STATUS_NOT_SUPPORTED);
+    w->Buffer=*in;
+    w->Irp->RequestorMode=KernelMode;
+    w->Irp->AssociatedIrp.SystemBuffer=&w->Buffer;
+    PIO_STACK_LOCATION stack=IoGetNextIrpStackLocation(w->Irp);
+    stack->MajorFunction=IRP_MJ_DEVICE_CONTROL;
+    stack->FileObject=file;
+    stack->Parameters.DeviceIoControl.IoControlCode=TG_GPU_IOCTL_PMIC_WAIT_EVENT;
+    stack->Parameters.DeviceIoControl.InputBufferLength=sizeof(w->Buffer);
+    stack->Parameters.DeviceIoControl.OutputBufferLength=sizeof(w->Buffer);
+    ObfReferenceObject(file);
+    ObfReferenceObject(target);
+    ObfReferenceObject(owner);
+    w->File=file;
+    w->Target=target;
+    w->State=WaitInFlight;
+    w->Submitted=FALSE;
+    KeClearEvent(&w->Done);
+    InterlockedIncrement(&w->Refs); /* submitting worker */
+    InterlockedIncrement(&w->Refs); /* completion (also covers inline completion) */
+    KeReleaseSpinLock(&w->SignalLock,signal_irql);
+    KeReleaseSpinLock(&p->HandleLock,irql);
+
+    if (fresh) release_wait(fresh);
+    status=IoSetCompletionRoutineEx(owner,w->Irp,event_complete,w,TRUE,TRUE,TRUE);
+    if (NT_SUCCESS(status)) {
+        (VOID)IoCallDriver(target,w->Irp);
+        KeAcquireSpinLock(&w->SignalLock,&irql);
+        w->Submitted=TRUE;
+        BOOLEAN cancel=claim_wait_cancel(w);
+        KeReleaseSpinLock(&w->SignalLock,irql);
+        if (cancel) (VOID)IoCancelIrp(w->Irp);
+    } else {
+        w->Irp->IoStatus.Status=status;
+        (VOID)event_complete(NULL,w->Irp,w);
+    }
+    ObfDereferenceObject(owner);
+    release_wait(w);
+    return STATUS_SUCCESS;
+unlock:
+    KeReleaseSpinLock(&p->HandleLock,irql);
+    if (fresh) release_wait(fresh);
+    return status;
+}
+
+NTSTATUS TgGpuPlatformEventTake(TG_GPU_PLATFORM *p,PRKEVENT signal,struct tg_gpu_platform_event *out)
+{
+    KIRQL irql,signal_irql;
+    PFILE_OBJECT file=NULL;
+    PDEVICE_OBJECT target=NULL;
+    NTSTATUS status=STATUS_PENDING;
+    PAGED_CODE();
+    KeAcquireSpinLock(&p->HandleLock,&irql);
+    KeClearEvent(signal);
+    struct tg_platform_wait *w=p->EventWait;
+    if (w) {
+        KeAcquireSpinLock(&w->SignalLock,&signal_irql);
+        if (w->State==WaitCompleted) {
+            status=w->Irp->IoStatus.Status;
+            if (status==STATUS_SUCCESS) {
+                if (w->Irp->IoStatus.Information!=sizeof(*out) || w->Buffer.size!=sizeof(*out) ||
+                    (w->Buffer.abi>>16)!=(TG_GPU_EVENT_ABI>>16) || !w->Buffer.epoch || !w->Buffer.seq)
+                    status=STATUS_DEVICE_PROTOCOL_ERROR;
+                else *out=w->Buffer;
+            } else if (status==STATUS_TIMEOUT) status=STATUS_IO_TIMEOUT;
+            else if (NT_SUCCESS(status)) status=STATUS_DEVICE_PROTOCOL_ERROR;
+            if (TgGpuEventProtocolRejected(status)) p->EventRejected=TRUE;
+            file=w->File;
+            target=w->Target;
+            w->File=NULL;
+            w->Target=NULL;
+            w->State=WaitIdle;
+        }
+        KeReleaseSpinLock(&w->SignalLock,signal_irql);
+    }
+    KeReleaseSpinLock(&p->HandleLock,irql);
+    if (file) ObfDereferenceObject(file);
+    if (target) ObfDereferenceObject(target);
     return status;
 }
 
@@ -1087,8 +1427,10 @@ NTSTATUS TgGpuOpenPlatform(TG_GPU_PLATFORM *p,const TG_GPU_RESOURCES *resources)
     }
     ObfReferenceObject(owner_dev);
     KeInitializeSpinLock(&p->HandleLock);
+    KeInitializeSpinLock(&p->SignalLock);
+    p->HandshakeExpired=FALSE;
     p->Initialized=TRUE;
-    p->Opening=p->Closing=FALSE;
+    p->Opening=p->Closing=p->EventRejected=FALSE;
     p->OwnerDevice=owner_dev;
     p->RailState=state;
     p->IoStatus=STATUS_SUCCESS;
@@ -1382,6 +1724,9 @@ NTSTATUS TgGpuClosePlatform(TG_GPU_PLATFORM *p)
     }
     KeAcquireSpinLock(&p->HandleLock,&irql);
     p->Closing=TRUE;
+    set_worker_signal_locked(p,NULL);
+    p->EvtStopping=TRUE;
+    struct tg_platform_wait *w=unlink_wait_locked(p);
     ++p->BridgeEpoch;
     ++p->ProviderGeneration;
     notify=p->PnpNotify;p->PnpNotify=NULL;
@@ -1394,6 +1739,8 @@ NTSTATUS TgGpuClosePlatform(TG_GPU_PLATFORM *p)
         unresolved_tok=unresolved_epoch;
     }
     KeReleaseSpinLock(&p->HandleLock,irql);
+
+    cancel_detached_wait(w,TRUE);
 
     /* Detach Owner under state->Lock BEFORE returning so any concurrent or late
      * async IRP completion can never touch TG_GPU_PLATFORM/TG_GPU_ADAPTER memory.
@@ -2108,7 +2455,7 @@ static NTSTATUS send_pmic_irp(TG_PLATFORM_RAIL_STATE *state,ULONG epoch,
 
 static NTSTATUS platform_request_deadline(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_request *op,
                                           BOOLEAN optional,ULONG *vote_generation,
-                                          BOOLEAN has_deadline,ULONGLONG deadline)
+                                          BOOLEAN has_deadline,ULONGLONG deadline,const ULONG *event_epoch)
 {
     PFILE_OBJECT file=NULL;PDEVICE_OBJECT owner_dev=NULL;
     TG_PLATFORM_RAIL_STATE *state=NULL;
@@ -2121,6 +2468,12 @@ static NTSTATUS platform_request_deadline(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_
         return optional?STATUS_IO_TIMEOUT:failure(p,STATUS_IO_TIMEOUT);
     reg=op->reg;
     KeAcquireSpinLock(&p->HandleLock,&irql);
+    /* A pull for a delivered WAIT belongs to that open file. Never issue
+     * the remaining queries/reports to a replacement before its seq=0 arm. */
+    if (event_epoch && (p->BridgeEpoch!=*event_epoch || !p->Bridge || p->EvtStopping)) {
+        KeReleaseSpinLock(&p->HandleLock,irql);
+        return STATUS_DEVICE_NOT_READY;
+    }
     file=(PFILE_OBJECT)p->FileObject;
     owner_dev=(PDEVICE_OBJECT)p->OwnerDevice;
     state=(TG_PLATFORM_RAIL_STATE *)p->RailState;
@@ -2136,6 +2489,7 @@ static NTSTATUS platform_request_deadline(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_
     KeReleaseSpinLock(&p->HandleLock,irql);
 
     if(!file) {
+        if(event_epoch)return STATUS_DEVICE_NOT_READY;
         status=has_deadline ? open_bridge_deadline(p,deadline) : open_bridge_internal(p);
         if(!NT_SUCCESS(status))return optional?status:failure(p,status);
         if(has_deadline && KeQueryInterruptTime()>=deadline)
@@ -2297,15 +2651,20 @@ finished:
 }
 
 NTSTATUS TgGpuPlatformRequest(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_request *op)
-{ return platform_request_deadline(p,op,FALSE,NULL,FALSE,0); }
+{ return platform_request_deadline(p,op,FALSE,NULL,FALSE,0,NULL); }
 NTSTATUS TgGpuPlatformTryRequest(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_request *op)
-{ return platform_request_deadline(p,op,TRUE,NULL,FALSE,0); }
+{ return platform_request_deadline(p,op,TRUE,NULL,FALSE,0,NULL); }
 NTSTATUS TgGpuPlatformTryVoteRequest(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_request *op,ULONG *generation)
 {
     if(!generation || !op || (op->reg!=TG_GPU_PMIC_QUERY_EMC_VOTE &&
        op->reg!=TG_GPU_PMIC_REPORT_EMC_ACK && op->reg!=TG_GPU_PMIC_REPORT_EMC_FAILURE))
         return STATUS_INVALID_PARAMETER;
-    return platform_request_deadline(p,op,TRUE,generation,FALSE,0);
+    return platform_request_deadline(p,op,TRUE,generation,FALSE,0,NULL);
+}
+NTSTATUS TgGpuPlatformTryEventRequest(TG_GPU_PLATFORM *p,struct tg_gpu_pmic_request *op,
+                                      ULONG epoch,ULONG *vote_generation)
+{
+    return platform_request_deadline(p,op,TRUE,vote_generation,FALSE,0,&epoch);
 }
 static void delay(void *context,UINT32 us);
 
@@ -2320,7 +2679,7 @@ static NTSTATUS preflight_query_ready(TG_GPU_PLATFORM *p,ULONG reg,ULONG *value,
             (reg==TG_GPU_PMIC_QUERY_ADDRESS)?TG_GPU_RAIL_QUERY_MAGIC:0u,
             reg,0,0
         };
-        status=platform_request_deadline(p,&request,TRUE,NULL,TRUE,deadline);
+        status=platform_request_deadline(p,&request,TRUE,NULL,TRUE,deadline,NULL);
         if(NT_SUCCESS(status)) {
             if(reg==TG_GPU_PMIC_QUERY_ADDRESS)
                 ingest_provider_rail_query(&request);
@@ -2389,7 +2748,7 @@ NTSTATUS TgGpuPlatformPreflight(TG_GPU_PLATFORM *p,UCHAR *address)
     if(!NT_SUCCESS(status))return status;
     if(value>=80)return failure(p,STATUS_DEVICE_NOT_READY);
     request=(struct tg_gpu_pmic_request){0,TG_GPU_PMIC_CLAIM_RAIL,1,TG_GPU_EMC_VOTE_ABI};
-    status=platform_request_deadline(p,&request,TRUE,NULL,TRUE,deadline);
+    status=platform_request_deadline(p,&request,TRUE,NULL,TRUE,deadline,NULL);
     if (candidate == 0x1cu) {
         if (!NT_SUCCESS(status)) return failure(p,status);
         if (!(request.address & TG_GPU_RAIL_STATE_ACK) || !(request.address & 0xffffu))

@@ -6,6 +6,7 @@
  */
 #include <assert.h>
 #include <pthread.h>
+#include <errno.h>
 #include <sched.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -70,6 +71,8 @@ typedef struct _KEVENT { pthread_mutex_t mtx; pthread_cond_t cv; bool signaled; 
 
 #define NT_SUCCESS(s) ((NTSTATUS)(s) >= 0)
 #define STATUS_SUCCESS                    ((NTSTATUS)0x00000000)
+#define STATUS_REVISION_MISMATCH ((NTSTATUS)0xc0000059)
+#define STATUS_RETRY ((NTSTATUS)0xc000022d)
 #define STATUS_PENDING                    ((NTSTATUS)0x00000103)
 #define STATUS_TIMEOUT                    ((NTSTATUS)0x00000102)
 #define STATUS_UNSUCCESSFUL               ((NTSTATUS)0xC0000001)
@@ -127,6 +130,7 @@ typedef NTSTATUS (*PIO_COMPLETION_ROUTINE)(PDEVICE_OBJECT, struct _IRP *, PVOID)
 typedef struct _IRP {
     KPROCESSOR_MODE RequestorMode;
     BOOLEAN Cancel;
+    CCHAR StackCount;
     struct { PVOID SystemBuffer; } AssociatedIrp;
     IO_STATUS_BLOCK IoStatus;
     IO_STACK_LOCATION Stack;
@@ -208,6 +212,8 @@ typedef struct {
     ULONG GpuReportedKhz, GpuReportedUv, GpuStatusWord;
     struct { ULONGLONG SampleTime; struct { ULONG ActualKhz, Flags; } Published; } Emc;
     struct tg_emc_gpu_vote EmcGpuVote;
+    struct {pthread_mutex_t *Lock; BOOLEAN Accepting; LONG Parked; ULONGLONG LastDeliverTime;} GpuEvt;
+    KEVENT EmcGpuAckEvent;
     ULONGLONG EmcGpuAbiTime, GpuSampleTime, GpuAbiTime, TempSampleTime;
     pthread_mutex_t pmic_mtx, cpu_mtx;
 } SWFAN_DEVICE, *PSWFAN_DEVICE;
@@ -238,6 +244,10 @@ static NTSTATUS WdfRequestRetrieveInputBuffer(WDFREQUEST r, size_t min_l, PVOID 
 static NTSTATUS WdfRequestRetrieveOutputBuffer(WDFREQUEST r, size_t min_l, PVOID *b, size_t *l) {
     return WdfRequestRetrieveInputBuffer(r, min_l, b, l);
 }
+#define SWFAN_HAVE_GPU_EVENTS
+#define WdfSpinLockAcquire(lock) pthread_mutex_lock(lock)
+#define WdfSpinLockRelease(lock) pthread_mutex_unlock(lock)
+static LONG KeSetEvent(PRKEVENT ev,KPRIORITY p,BOOLEAN w);
 #include "integration/switch-lite/windows/SwitchFan/src/t214/gpu_pmic.h"
 #undef KeDelayExecutionThread
 
@@ -251,6 +261,16 @@ static _Atomic LONG g_handles = 0, g_ref_from_zero_count = 0, g_double_queue_wi_
 static PDRIVER_NOTIFICATION_CALLBACK_ROUTINE g_pnp_cb = NULL;
 static PVOID g_pnp_ctx = NULL;
 
+static PIRP g_event_irp;
+static unsigned g_event_cancels;
+static bool g_cancel_inline, g_fail_event_completion;
+static bool g_pause_open, g_open_entered, g_open_release;
+static bool g_check_wait_allocation, g_detach_during_allocation;
+static PRKEVENT g_watch_signal;
+static PKSPIN_LOCK g_signal_lock;
+static bool g_pause_event_dispatch, g_inside_dispatch, g_release_dispatch;
+static _Atomic int g_target_refs;
+static _Thread_local unsigned g_lock_depth;
 static bool g_async_claim = false;
 static bool g_async_release = false;
 static PIRP g_pending_claim_irp = NULL;
@@ -287,21 +307,39 @@ static VOID KeInitializeSpinLock(PKSPIN_LOCK l) {
     pthread_mutex_init(m, NULL);
     l->ptr = m;
 }
-static VOID KeAcquireSpinLock(PKSPIN_LOCK l, KIRQL *irql) { *irql = 0; pthread_mutex_lock(l->ptr); }
-static VOID KeReleaseSpinLock(PKSPIN_LOCK l, KIRQL irql) { (void)irql; pthread_mutex_unlock(l->ptr); after_spin_unlock(l); }
+static VOID KeAcquireSpinLock(PKSPIN_LOCK l, KIRQL *irql) { *irql = 0; pthread_mutex_lock(l->ptr); ++g_lock_depth; }
+static VOID KeReleaseSpinLock(PKSPIN_LOCK l, KIRQL irql) { (void)irql; --g_lock_depth; pthread_mutex_unlock(l->ptr); after_spin_unlock(l); }
 
 static PVOID ExAllocatePool2(POOL_FLAGS f, SIZE_T sz, ULONG tag) {
+    if (g_check_wait_allocation) assert(!g_lock_depth);
     (void)f;(void)tag; atomic_fetch_add(&g_live_pool, 1); return calloc(1, sz);
 }
 static VOID ExFreePoolWithTag(PVOID p, ULONG tag) {
+    if (g_check_wait_allocation) assert(!g_lock_depth);
     (void)tag;
     if (atomic_fetch_sub(&g_live_pool, 1) <= 0) atomic_fetch_add(&g_state_uaf_count, 1);
     free(p);
 }
 static PIRP IoAllocateIrp(CCHAR s, BOOLEAN q) {
-    (void)s;(void)q; atomic_fetch_add(&g_live_irps, 1); return calloc(1, sizeof(IRP));
+    (void)q;
+    if (g_check_wait_allocation) assert(!g_lock_depth);
+    if (g_detach_during_allocation) {
+        g_detach_during_allocation=false;
+        TARGET_DEVICE_REMOVAL_NOTIFICATION n={.Event=GUID_TARGET_DEVICE_QUERY_REMOVE};
+        assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS);
+    }
+    PIRP irp=calloc(1, sizeof(IRP));
+    irp->StackCount=s;
+    atomic_fetch_add(&g_live_irps, 1);
+    return irp;
 }
-static VOID IoFreeIrp(PIRP irp) { atomic_fetch_sub(&g_live_irps, 1); free(irp); }
+static VOID IoReuseIrp(PIRP irp, NTSTATUS status) {
+    CCHAR count=irp->StackCount;
+    memset(irp,0,sizeof(*irp));
+    irp->StackCount=count;
+    irp->IoStatus.Status=status;
+}
+static VOID IoFreeIrp(PIRP irp) { if (g_check_wait_allocation) assert(!g_lock_depth); atomic_fetch_sub(&g_live_irps, 1); free(irp); }
 
 static LONG_PTR ObfReferenceObject(PVOID o) {
     if (o == &g_file_obj) {
@@ -324,11 +362,13 @@ static LONG_PTR ObfReferenceObject(PVOID o) {
         if (prev <= 0) atomic_fetch_add(&g_ref_from_zero_count, 1);
         return prev + 1;
     }
+    if (o == &g_target_dev) return atomic_fetch_add(&g_target_refs, 1)+1;
     if (o == &g_owner_dev) return atomic_fetch_add(&g_owner_refs, 1) + 1;
     abort();
 }
 static LONG_PTR ObfDereferenceObject(PVOID o) {
     if (o == &g_file_obj) return atomic_fetch_sub(&g_file_refs, 1) - 1;
+    if (o == &g_target_dev) return atomic_fetch_sub(&g_target_refs, 1)-1;
     if (o == &g_owner_dev) return atomic_fetch_sub(&g_owner_refs, 1) - 1;
     abort();
 }
@@ -336,6 +376,12 @@ static PDEVICE_OBJECT IoGetRelatedDeviceObject(PFILE_OBJECT f) { return f->Devic
 static NTSTATUS ZwCreateFile(HANDLE *h, ACCESS_MASK a, POBJECT_ATTRIBUTES oa, PIO_STATUS_BLOCK io,
     PLARGE_INTEGER sz, ULONG at, ULONG sh, ULONG disp, ULONG opt, PVOID ea, ULONG eal) {
     (void)a;(void)oa;(void)sz;(void)at;(void)sh;(void)disp;(void)opt;(void)ea;(void)eal;
+    if (g_pause_open) {
+        pthread_mutex_lock(&g_sync_mtx);
+        g_open_entered=true;pthread_cond_broadcast(&g_sync_cv);
+        while (!g_open_release) pthread_cond_wait(&g_sync_cv,&g_sync_mtx);
+        pthread_mutex_unlock(&g_sync_mtx);
+    }
     atomic_fetch_add(&g_handles, 1); io->Status = STATUS_SUCCESS; *h = (HANDLE)(uintptr_t)0x123; return STATUS_SUCCESS;
 }
 static NTSTATUS ZwClose(HANDLE h) { assert(h == (HANDLE)(uintptr_t)0x123); atomic_fetch_sub(&g_handles, 1); return STATUS_SUCCESS; }
@@ -364,8 +410,12 @@ static VOID KeInitializeEvent(PRKEVENT ev, EVENT_TYPE t, BOOLEAN st) {
 }
 static LONG KeSetEvent(PRKEVENT ev, KPRIORITY p, BOOLEAN w) {
     (void)p;(void)w;
+    if (ev==g_watch_signal) assert(g_lock_depth && pthread_mutex_trylock(g_signal_lock->ptr)==EBUSY);
     pthread_mutex_lock(&ev->mtx); ev->signaled = true; pthread_cond_broadcast(&ev->cv); pthread_mutex_unlock(&ev->mtx);
     return 0;
+}
+static VOID KeClearEvent(PRKEVENT ev) {
+    pthread_mutex_lock(&ev->mtx); ev->signaled=false; pthread_mutex_unlock(&ev->mtx);
 }
 static PIO_WORKITEM IoAllocateWorkItem(PDEVICE_OBJECT dev) {
     PIO_WORKITEM wi = calloc(1, sizeof(*wi));
@@ -402,13 +452,43 @@ static VOID IoQueueWorkItem(PIO_WORKITEM wi, PIO_WORKITEM_ROUTINE r, WORK_QUEUE_
 static NTSTATUS IoSetCompletionRoutineEx(PDEVICE_OBJECT dev, PIRP irp, PIO_COMPLETION_ROUTINE cb,
     PVOID ctx, BOOLEAN s, BOOLEAN e, BOOLEAN c) {
     (void)dev;(void)s;(void)e;(void)c;
+    if (g_fail_event_completion && irp->Stack.Parameters.DeviceIoControl.IoControlCode==TG_GPU_IOCTL_PMIC_WAIT_EVENT) {
+        g_fail_event_completion=false;
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
     atomic_fetch_add(&g_owner_refs, 1);
     irp->CompCb = cb; irp->CompCtx = ctx;
     return STATUS_SUCCESS;
 }
-static BOOLEAN IoCancelIrp(PIRP irp) { irp->Cancel = TRUE; return FALSE; }
+static void finish_event(NTSTATUS status) {
+    PIRP irp=g_event_irp;
+    g_event_irp=NULL;
+    irp->IoStatus.Status=status;
+    irp->IoStatus.Information=status==STATUS_SUCCESS?sizeof(struct tg_gpu_platform_event):0;
+    assert(irp->CompCb(&g_target_dev,irp,irp->CompCtx)==STATUS_MORE_PROCESSING_REQUIRED);
+    atomic_fetch_sub(&g_owner_refs,1);
+}
+static BOOLEAN IoCancelIrp(PIRP irp) {
+    irp->Cancel=TRUE;
+    if (irp==g_event_irp) {
+        assert(!g_lock_depth);
+        ++g_event_cancels;
+        if (g_cancel_inline) finish_event(STATUS_CANCELLED);
+    }
+    return FALSE;
+}
 static NTSTATUS IoCallDriver(PDEVICE_OBJECT dev, PIRP irp) {
-    (void)dev;
+    if (irp->Stack.Parameters.DeviceIoControl.IoControlCode==TG_GPU_IOCTL_PMIC_WAIT_EVENT) {
+        assert(!g_event_irp && !g_lock_depth && irp->RequestorMode==KernelMode && dev==&g_target_dev);
+        g_event_irp=irp;
+        if (g_pause_event_dispatch) {
+            pthread_mutex_lock(&g_sync_mtx);
+            g_inside_dispatch=true;pthread_cond_broadcast(&g_sync_cv);
+            while (!g_release_dispatch) pthread_cond_wait(&g_sync_cv,&g_sync_mtx);
+            pthread_mutex_unlock(&g_sync_mtx);
+        }
+        return STATUS_PENDING;
+    }
     struct tg_gpu_pmic_request *op = irp->AssociatedIrp.SystemBuffer;
     if (g_async_claim && op->reg == TG_GPU_PMIC_CLAIM_RAIL) {
         g_async_claim = false;
@@ -441,6 +521,10 @@ static NTSTATUS KeWaitForSingleObject(PVOID obj, KWAIT_REASON r, KPROCESSOR_MODE
     bool sig = ev->signaled;
     pthread_mutex_unlock(&ev->mtx);
     if (sig) return STATUS_SUCCESS;
+    if (g_pause_event_dispatch || (g_event_irp && g_event_irp->Cancel)) {
+        assert(!g_lock_depth && timeout && timeout->QuadPart==-10000000LL);
+        return STATUS_TIMEOUT;
+    }
     if ((g_pending_claim_irp || g_pending_release_irp) && timeout && timeout->QuadPart < 0) {
         atomic_fetch_add(&g_now_100ns, (ULONGLONG)(-timeout->QuadPart));
         return STATUS_TIMEOUT;
@@ -529,6 +613,219 @@ static void *req_thread_fn(void *arg) {
     return NULL;
 }
 
+/* Regression for the driver-owned IRP surviving a worker stop or provider
+ * detach. Late completion runs against deliberately poisoned adapter storage. */
+static void test_consumer_liveness(void)
+{
+    const ULONGLONG now=KeQueryInterruptTime();
+    const ULONGLONG windows[]={20000000ULL,30000000ULL,60000000ULL};
+    const ULONGLONG then=1000;
+    for (unsigned i=0;i<3;++i) {
+        assert(tg_emc_gpu_consumer_live(then,then+windows[i],windows[i],false));
+        assert(!tg_emc_gpu_consumer_live(then,then+windows[i]+1,windows[i],false));
+        assert(tg_emc_gpu_consumer_live(then,then+windows[i]+1,windows[i],true));
+    }
+    assert(!tg_emc_gpu_wait_live(false,1,now,now));
+    assert(tg_emc_gpu_wait_live(true,0,then,then+30000000ULL));
+    assert(!tg_emc_gpu_wait_live(true,0,then,then+30000001ULL));
+    g_swfan.GpuEvt.Lock=&g_sync_mtx;
+    g_swfan.GpuEvt.Accepting=TRUE;g_swfan.GpuEvt.Parked=1;
+    assert(!SwFanGpuLiveCounter(&g_swfan)); /* ABI still unknown */
+    g_swfan.GpuAbiTime=1;atomic_store(&g_now_100ns,now+60000001ULL);
+    assert(SwFanGpuLiveCounter(&g_swfan));
+    g_swfan.GpuEvt.Parked=0;
+    assert(!SwFanGpuLiveCounter(&g_swfan));
+    g_swfan.GpuEvt.LastDeliverTime=KeQueryInterruptTime();
+    assert(SwFanGpuLiveCounter(&g_swfan));
+    g_swfan.GpuEvt.Accepting=FALSE;
+    assert(!SwFanGpuLiveCounter(&g_swfan));
+    g_swfan.GpuAbiTime=g_swfan.GpuEvt.LastDeliverTime=0;
+    atomic_store(&g_now_100ns,now);
+
+    KeInitializeEvent(&g_swfan.EmcGpuAckEvent,NotificationEvent,FALSE);
+    assert(tg_emc_gpu_request(&g_swfan.EmcGpuVote,590000,false));
+    struct tg_gpu_pmic_request op={0,TG_GPU_PMIC_REPORT_EMC_ACK,1,g_swfan.EmcGpuVote.request};
+    struct sw_req sr={&op,sizeof(op)};
+    ULONG_PTR info=0;
+    g_pmic_regs[6]|=1;
+    assert(SwFanGpuPmic(&g_swfan,&sr,&info)==STATUS_SUCCESS && g_swfan.EmcGpuAckEvent.signaled);
+    KeClearEvent(&g_swfan.EmcGpuAckEvent);
+    op.reg=TG_GPU_PMIC_REPORT_EMC_FAILURE;
+    assert(SwFanGpuPmic(&g_swfan,&sr,&info)==STATUS_INVALID_DEVICE_STATE && !g_swfan.EmcGpuAckEvent.signaled);
+    assert(tg_emc_gpu_request(&g_swfan.EmcGpuVote,600000,false));
+    op.value=g_swfan.EmcGpuVote.request;
+    assert(SwFanGpuPmic(&g_swfan,&sr,&info)==STATUS_SUCCESS && g_swfan.EmcGpuAckEvent.signaled);
+    memset(&g_swfan.EmcGpuVote,0,sizeof(g_swfan.EmcGpuVote));
+    g_pmic_regs[6]&=(UCHAR)~1u;
+}
+
+static volatile LONG event_configured=1;
+struct event_submit {
+    TG_GPU_PLATFORM *p;
+    PRKEVENT signal;
+    ULONG epoch, generation;
+};
+static void *submit_event_thread(void *context)
+{
+    struct event_submit *a=context;
+    struct tg_gpu_platform_event in={.abi=TG_GPU_EVENT_ABI,.size=sizeof(in)};
+    assert(TgGpuPlatformEventArm(a->p,&in,a->signal,a->epoch,a->generation,TRUE)==STATUS_SUCCESS);
+    return NULL;
+}
+
+static void test_event_dispatch_race(TG_GPU_RESOURCES *resources)
+{
+    TG_GPU_PLATFORM p={0};
+    KEVENT signal;
+    struct event_submit a={.p=&p,.signal=&signal};
+    pthread_t thread;
+    KeInitializeEvent(&signal,NotificationEvent,FALSE);
+    assert(TgGpuOpenPlatform(&p,resources)==STATUS_SUCCESS);
+    assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,NULL));
+    g_pause_event_dispatch=true;g_inside_dispatch=false;g_release_dispatch=false;g_cancel_inline=true;
+    unsigned cancels=g_event_cancels;
+    assert(!pthread_create(&thread,NULL,submit_event_thread,&a));
+    pthread_mutex_lock(&g_sync_mtx);
+    while (!g_inside_dispatch) pthread_cond_wait(&g_sync_cv,&g_sync_mtx);
+    pthread_mutex_unlock(&g_sync_mtx);
+    InterlockedExchange(&event_configured,0);
+    TgGpuPlatformEventCancel(&p);
+    BOOLEAN ready=TRUE;
+    assert(!TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,&ready));
+    assert(!ready && p.EvtStopping && !p.EventWait && !p.EventSignal && g_event_cancels==cancels);
+    InterlockedExchange(&event_configured,1);
+    assert(TgGpuClosePlatform(&p)==STATUS_SUCCESS);
+    memset(&p,0xcc,sizeof(p));
+    pthread_mutex_lock(&g_sync_mtx);
+    g_release_dispatch=true;pthread_cond_broadcast(&g_sync_cv);
+    pthread_mutex_unlock(&g_sync_mtx);
+    assert(!pthread_join(thread,NULL));
+    g_pause_event_dispatch=false;
+    assert(!signal.signaled && !g_event_irp && g_event_cancels==cancels+1);
+    assert(!atomic_load(&g_target_refs) && !atomic_load(&g_owner_refs));
+    for (size_t i=0;i<sizeof(p);++i) assert(((UCHAR *)&p)[i]==0xcc);
+
+    memset(&p,0,sizeof(p));
+    assert(TgGpuOpenPlatform(&p,resources)==STATUS_SUCCESS);
+    assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,NULL));
+    g_fail_event_completion=true;
+    submit_event_thread(&a);
+    struct tg_gpu_platform_event out={0};
+    assert(signal.signaled && !g_event_irp);
+    assert(TgGpuPlatformEventTake(&p,&signal,&out)==STATUS_INSUFFICIENT_RESOURCES);
+    assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&a.epoch,&a.generation,NULL) && !p.EventRejected);
+    TgGpuPlatformEventCancel(&p);
+    assert(TgGpuClosePlatform(&p)==STATUS_SUCCESS);
+}
+
+static void test_event_retirement(TG_GPU_RESOURCES *resources)
+{
+    for (unsigned path=0; path<4; ++path) {
+        TG_GPU_PLATFORM p={0};
+        KEVENT signal;
+        ULONG epoch, generation;
+        struct tg_gpu_platform_event event={.abi=TG_GPU_EVENT_ABI,.size=sizeof(event)};
+        KeInitializeEvent(&signal,NotificationEvent,FALSE);
+        assert(TgGpuOpenPlatform(&p,resources)==STATUS_SUCCESS);
+        assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&epoch,&generation,NULL));
+        assert(TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_SUCCESS);
+        PIRP first=g_event_irp;
+        assert(first && TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_SUCCESS);
+        assert(g_event_irp==first && TgGpuPlatformEventTake(&p,&signal,&event)==STATUS_PENDING);
+        struct tg_gpu_pmic_request query={0,TG_GPU_PMIC_QUERY_ADDRESS,0,0};
+        assert(TgGpuPlatformTryRequest(&p,&query)==STATUS_SUCCESS && query.value==0x33);
+        if (path==0) {
+            ((struct tg_gpu_platform_event *)first->AssociatedIrp.SystemBuffer)->seq=7;
+            ((struct tg_gpu_platform_event *)first->AssociatedIrp.SystemBuffer)->epoch=1;
+            finish_event(STATUS_SUCCESS);
+            assert(signal.signaled && TgGpuPlatformEventTake(&p,&signal,&event)==STATUS_SUCCESS);
+            assert(event.seq==7 && !signal.signaled);
+            assert(TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_SUCCESS);
+            assert(first==g_event_irp); /* IRP reused on the same bridge */
+        }
+        g_cancel_inline=(path==0);
+        unsigned cancels=g_event_cancels;
+        if (path==2 || path==3) {
+            TARGET_DEVICE_REMOVAL_NOTIFICATION n={.Event=GUID_TARGET_DEVICE_QUERY_REMOVE};
+            assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS && signal.signaled);
+            assert(!p.EventWait && !p.FileObject && p.QueryRemove);
+            n.Event=path==2?GUID_TARGET_DEVICE_REMOVE_CANCELLED:GUID_TARGET_DEVICE_REMOVE_COMPLETE;
+            assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS && !p.QueryRemove);
+            ULONG next, next_gen;
+            assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&next,&next_gen,NULL));
+            assert(next!=epoch && next_gen==generation+(path==3));
+            assert(TgGpuPlatformEventArm(&p,&event,&signal,epoch,generation,TRUE)==STATUS_RETRY);
+        }
+        TgGpuPlatformEventCancel(&p);
+        assert(g_event_cancels==cancels+1 && !p.EventWait && !p.EventSignal);
+        assert(TgGpuClosePlatform(&p)==STATUS_SUCCESS);
+        memset(&p,0xcc,sizeof(p));
+        KeClearEvent(&signal);
+        if (path) {
+            assert(g_event_irp==first && first->Cancel);
+            finish_event(STATUS_CANCELLED);
+        }
+        assert(!signal.signaled && !g_event_irp && !atomic_load(&g_target_refs));
+        for (size_t b=0;b<sizeof(p);++b) assert(((UCHAR *)&p)[b]==0xcc);
+    }
+}
+
+struct open_race { TG_GPU_PLATFORM *p; bool bounded; NTSTATUS result; };
+static void *open_race_thread(void *argument)
+{
+    struct open_race *a=argument;
+    a->result=a->bounded ? open_bridge_deadline(a->p,KeQueryInterruptTime()+TG_PLATFORM_PREFLIGHT_BUDGET_100NS)
+                         : open_bridge_internal(a->p);
+    return NULL;
+}
+
+static void test_publish_and_allocate(TG_GPU_RESOURCES *res)
+{
+    TG_GPU_PLATFORM p={0};
+    KEVENT signal;
+    ULONG epoch,generation;
+    BOOLEAN ready;
+    struct tg_gpu_platform_event in={.abi=TG_GPU_EVENT_ABI,.size=sizeof(in)};
+    KeInitializeEvent(&signal,NotificationEvent,FALSE);
+    assert(TgGpuOpenPlatform(&p,res)==STATUS_SUCCESS);
+    for (unsigned i=0;i<2;++i) {
+        TARGET_DEVICE_REMOVAL_NOTIFICATION n={.Event=GUID_TARGET_DEVICE_QUERY_REMOVE};
+        assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS);
+        n.Event=GUID_TARGET_DEVICE_REMOVE_CANCELLED;
+        assert(g_pnp_cb(&n,g_pnp_ctx)==STATUS_SUCCESS);
+        assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&epoch,&generation,&ready) && !ready);
+        KeClearEvent(&signal);
+        g_pause_open=true;g_open_entered=g_open_release=false;
+        struct open_race a={.p=&p,.bounded=i!=0};
+        pthread_t thread;
+        assert(!pthread_create(&thread,NULL,open_race_thread,&a));
+        pthread_mutex_lock(&g_sync_mtx);
+        struct timespec limit;
+        clock_gettime(CLOCK_REALTIME,&limit);limit.tv_sec+=3;
+        while (!g_open_entered) assert(!pthread_cond_timedwait(&g_sync_cv,&g_sync_mtx,&limit));
+        pthread_mutex_unlock(&g_sync_mtx);
+        assert(TgGpuPlatformEventArm(&p,&in,&signal,epoch,generation,TRUE)==STATUS_RETRY);
+        assert(!signal.signaled);
+        g_watch_signal=&signal;g_signal_lock=&p.SignalLock;
+        pthread_mutex_lock(&g_sync_mtx);
+        g_open_release=true;pthread_cond_broadcast(&g_sync_cv);
+        pthread_mutex_unlock(&g_sync_mtx);
+        assert(!pthread_join(thread,NULL));
+        g_pause_open=false;g_watch_signal=NULL;
+        assert(a.result==STATUS_SUCCESS && signal.signaled && !p.Opening);
+        assert(TgGpuPlatformEventBind(&p,&signal,&event_configured,&epoch,&generation,&ready) && ready);
+    }
+
+    LONG pool=atomic_load(&g_live_pool), irps=atomic_load(&g_live_irps);
+    g_check_wait_allocation=true;
+    g_detach_during_allocation=true;
+    assert(TgGpuPlatformEventArm(&p,&in,&signal,epoch,generation,FALSE)==STATUS_RETRY);
+    assert(!p.EventWait && p.QueryRemove && !g_event_irp && !g_detach_during_allocation);
+    assert(atomic_load(&g_live_pool)==pool && atomic_load(&g_live_irps)==irps);
+    g_check_wait_allocation=false;
+    assert(TgGpuClosePlatform(&p)==STATUS_SUCCESS);
+}
+
 int main(void) {
     static ULONG regs[TgGpuApertureCount][4], lic[T214_GPU_LIC_SIZE / 4];
     static const ULONG bases[] = {
@@ -558,6 +855,11 @@ int main(void) {
     g_pmic_regs[0x23] = 0x46;
     g_drv.DeviceObject = &g_owner_dev;
     TgGpuSetPlatformDriverObject(&g_drv);
+
+    test_consumer_liveness();
+    test_publish_and_allocate(&res);
+    test_event_retirement(&res);
+    test_event_dispatch_race(&res);
 
     /* 1. GC-V9F-01a: 2-thread ObfReferenceObject(FileObject) vs PnP QUERY_REMOVE */
     {
@@ -785,6 +1087,6 @@ int main(void) {
            atomic_load(&g_live_wis) == 0 && atomic_load(&g_file_refs) == 0 &&
            atomic_load(&g_owner_refs) == 0 && atomic_load(&g_handles) == 0 &&
            atomic_load(&g_state_uaf_count) == 0);
-    puts("PASS: platform_io multi-threaded PnP/close/claim/release/compensation regressions");
+    puts("PASS: reusable WAIT, lock-free cancel, late and pre-dispatch-return completions, liveness/ACK and rail/PnP lifetime regressions");
     return 0;
 }
