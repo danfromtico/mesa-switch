@@ -16,7 +16,7 @@ template<typename T> struct Noop;
 template<typename R, typename... A> struct Noop<R(APIENTRY *)(A...)> {
    static R APIENTRY call(A...) { if constexpr (!std::is_void_v<R>) return R{}; }
 };
-alignas(16) BYTE mappedVertices[4096];
+alignas(16) BYTE mappedVertices[2 * 1024 * 1024];
 UINT drawCalls;
 }
 
@@ -69,6 +69,7 @@ void legacy9_blend_ddi_contracts()
    };
    graphics.pfnDynamicIABufferMapDiscard = [](D3D10DDI_HDEVICE, D3D10DDI_HRESOURCE, UINT,
       D3D10_DDI_MAP, UINT, D3D10DDI_MAPPED_SUBRESOURCE *mapped) APIENTRY { mapped->pData = mappedVertices; };
+   graphics.pfnDynamicIABufferMapNoOverwrite = graphics.pfnDynamicIABufferMapDiscard;
    graphics.pfnDynamicConstantBufferMapDiscard = graphics.pfnDynamicIABufferMapDiscard;
    graphics.pfnDraw = [](D3D10DDI_HDEVICE handle, UINT count, UINT first) APIENTRY {
       CHECK(D(handle)->blend && count == 3 && first == 0);

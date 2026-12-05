@@ -194,7 +194,7 @@ void amortized_finish(Device *dev, AmortizedToken token)
       delete dev;
 }
 
-void release_device(DeviceSlot *slot)
+void release_device(DeviceSlot *slot, void (*releaseChildren)(void *), void *owner)
 {
    Device *dev = slot->state;
    bool destroyed;
@@ -208,6 +208,7 @@ void release_device(DeviceSlot *slot)
          SleepConditionVariableCS(&dev->amortizedCv, &dev->ddiMutex.section, INFINITE);
          ++dev->ddiMutex.depth;
       }
+      if (releaseChildren) releaseChildren(owner);
       destroyed = device_teardown(dev);
       if (!destroyed) {
          /* No work may subsequently be submitted through this runtime slot.
@@ -225,6 +226,11 @@ void release_device(DeviceSlot *slot)
    }
    if (destroyed && InterlockedDecrement(&dev->ddiRefs) == 0)
       delete dev;
+}
+
+void release_device(DeviceSlot *slot)
+{
+   release_device(slot, nullptr, nullptr);
 }
 
 static void APIENTRY DestroyDevice(D3D10DDI_HDEVICE hDevice)

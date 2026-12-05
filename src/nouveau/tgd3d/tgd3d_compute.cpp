@@ -284,9 +284,9 @@ void APIENTRY DispatchIndirect11(D3D10DDI_HDEVICE h, D3D10DDI_HRESOURCE buffer, 
       }
       if (FAILED(dev->lost)) return;
       dev->vk.CmdDispatchIndirect(cmd, args->slice.buffer(), args->slice.offset + offset);
+      buffer_written(dev); // Also marks work after the argument capture barrier.
       if (!capture) query_pass_end(dev, cmd);
       args->sliceLastUse = dev->recordingSeq();
-      buffer_written(dev);
    }
 }
 } // namespace tgd3d

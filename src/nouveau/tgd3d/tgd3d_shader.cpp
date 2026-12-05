@@ -887,6 +887,12 @@ HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::
    if (!dev->caps->graphicsStageSupported(stage) || !dev->caps->scalarBlockLayout ||
        dev->caps->cbSlots < legacy9::shader_buffer_count) return DXGI_ERROR_UNSUPPORTED;
    Shader *shader = new (storage) Shader();
+   for (auto &binding : dev->stage) {
+      if (binding.shader != storage) continue;
+      binding.bound = VK_NULL_HANDLE;
+      binding.cbDirty = ~0u;
+      dev->dirty |= DIRTY_SHADERS | DIRTY_TEXTURES | DIRTY_TEXEL_BUFFERS | DIRTY_GRAPHICS_UAVS;
+   }
    shader->dev = dev;
    shader->stage = stage;
    shader->legacy = source;
@@ -903,6 +909,8 @@ HRESULT create_legacy9_shader(Device *dev, const std::shared_ptr<const legacy9::
    }
    const HRESULT hr = FAILED(shader->error) ? shader->error : E_FAIL;
    trace(TGD3D_TRACE_SHADER_REJECT, hr, (uint64_t(stage) << 32) | source->code().size(), (uintptr_t)storage);
+   for (auto &binding : dev->stage)
+      if (binding.shader == storage) binding.shader = nullptr;
    shader->~Shader();
    return hr;
 }
@@ -967,18 +975,18 @@ VkShaderEXT shader_variant(Shader *shader, uint64_t key, const std::shared_ptr<c
    return handle;
 }
 
-void shader_fill_table(D3D10DDI_DEVICEFUNCS *t)
+void shader_fill_table(D3D10DDI_DEVICEFUNCS *t, CommonDdi mode)
 {
    t->pfnCalcPrivateShaderSize = CalcPrivateShaderSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateVertexShader, CreateVertexShader);
-   TGD3D_DEVICE_ENTRY(t, pfnCreateGeometryShader, CreateGeometryShader);
-   TGD3D_DEVICE_ENTRY(t, pfnCreatePixelShader, CreatePixelShader);
+   TGD3D_COMMON_ENTRY(t, pfnCreateVertexShader, CreateVertexShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnCreateGeometryShader, CreateGeometryShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnCreatePixelShader, CreatePixelShader, mode);
    t->pfnCalcPrivateGeometryShaderWithStreamOutput = CalcPrivateGeometryShaderWithStreamOutput;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateGeometryShaderWithStreamOutput, CreateGeometryShaderWithStreamOutput);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyShader, DestroyShader);
-   TGD3D_DEVICE_ENTRY(t, pfnVsSetShader, VsSetShader);
-   TGD3D_DEVICE_ENTRY(t, pfnGsSetShader, GsSetShader);
-   TGD3D_DEVICE_ENTRY(t, pfnPsSetShader, PsSetShader);
+   TGD3D_COMMON_ENTRY(t, pfnCreateGeometryShaderWithStreamOutput, CreateGeometryShaderWithStreamOutput, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyShader, DestroyShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnVsSetShader, VsSetShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnGsSetShader, GsSetShader, mode);
+   TGD3D_COMMON_ENTRY(t, pfnPsSetShader, PsSetShader, mode);
 }
 
 }

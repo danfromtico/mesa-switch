@@ -601,45 +601,45 @@ static void APIENTRY SetTextFilterSize(D3D10DDI_HDEVICE, UINT, UINT)
    /* Only meaningful for the monochrome text filter, which is not offered. */
 }
 
-void state_fill_table(D3D10DDI_DEVICEFUNCS *t)
+void state_fill_table(D3D10DDI_DEVICEFUNCS *t, CommonDdi mode)
 {
    t->pfnCalcPrivateBlendStateSize = CalcPrivateBlendStateSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateBlendState, CreateBlendState);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyBlendState, DestroyBlendState);
-   TGD3D_DEVICE_ENTRY(t, pfnSetBlendState, SetBlendState);
+   TGD3D_COMMON_ENTRY(t, pfnCreateBlendState, CreateBlendState, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyBlendState, DestroyBlendState, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetBlendState, SetBlendState, mode);
    t->pfnCalcPrivateDepthStencilStateSize = CalcPrivateDepthStencilStateSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateDepthStencilState, CreateDepthStencilState);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyDepthStencilState, DestroyDepthStencilState);
-   TGD3D_DEVICE_ENTRY(t, pfnSetDepthStencilState, SetDepthStencilState);
+   TGD3D_COMMON_ENTRY(t, pfnCreateDepthStencilState, CreateDepthStencilState, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyDepthStencilState, DestroyDepthStencilState, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetDepthStencilState, SetDepthStencilState, mode);
    t->pfnCalcPrivateRasterizerStateSize = CalcPrivateRasterizerStateSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateRasterizerState, CreateRasterizerState);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyRasterizerState, DestroyRasterizerState);
-   TGD3D_DEVICE_ENTRY(t, pfnSetRasterizerState, SetRasterizerState);
+   TGD3D_COMMON_ENTRY(t, pfnCreateRasterizerState, CreateRasterizerState, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyRasterizerState, DestroyRasterizerState, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetRasterizerState, SetRasterizerState, mode);
    t->pfnCalcPrivateSamplerSize = CalcPrivateSamplerSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateSampler, CreateSampler);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroySampler, DestroySampler);
+   TGD3D_COMMON_ENTRY(t, pfnCreateSampler, CreateSampler, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroySampler, DestroySampler, mode);
    t->pfnCalcPrivateElementLayoutSize = CalcPrivateElementLayoutSize;
-   TGD3D_DEVICE_ENTRY(t, pfnCreateElementLayout, CreateElementLayout);
-   TGD3D_DEVICE_ENTRY(t, pfnDestroyElementLayout, DestroyElementLayout);
-   TGD3D_DEVICE_ENTRY(t, pfnIaSetInputLayout, IaSetInputLayout);
-   TGD3D_DEVICE_ENTRY(t, pfnIaSetVertexBuffers, IaSetVertexBuffers);
-   TGD3D_DEVICE_ENTRY(t, pfnIaSetIndexBuffer, IaSetIndexBuffer);
-   TGD3D_DEVICE_ENTRY(t, pfnIaSetTopology, IaSetTopology);
-   TGD3D_DEVICE_ENTRY(t, pfnVsSetConstantBuffers, VsSetConstantBuffers);
-   TGD3D_DEVICE_ENTRY(t, pfnVsSetShaderResources, VsSetShaderResources);
-   TGD3D_DEVICE_ENTRY(t, pfnVsSetSamplers, VsSetSamplers);
-   TGD3D_DEVICE_ENTRY(t, pfnGsSetConstantBuffers, GsSetConstantBuffers);
-   TGD3D_DEVICE_ENTRY(t, pfnGsSetShaderResources, GsSetShaderResources);
-   TGD3D_DEVICE_ENTRY(t, pfnGsSetSamplers, GsSetSamplers);
-   TGD3D_DEVICE_ENTRY(t, pfnPsSetConstantBuffers, PsSetConstantBuffers);
-   TGD3D_DEVICE_ENTRY(t, pfnPsSetShaderResources, PsSetShaderResources);
-   TGD3D_DEVICE_ENTRY(t, pfnPsSetSamplers, PsSetSamplers);
-   TGD3D_DEVICE_ENTRY(t, pfnSetRenderTargets, SetRenderTargets);
-   TGD3D_DEVICE_ENTRY(t, pfnSetViewports, SetViewports);
-   TGD3D_DEVICE_ENTRY(t, pfnSetScissorRects, SetScissorRects);
-   TGD3D_DEVICE_ENTRY(t, pfnSoSetTargets, SoSetTargets);
-   TGD3D_DEVICE_ENTRY(t, pfnSetPredication, SetPredication);
-   TGD3D_DEVICE_ENTRY(t, pfnSetTextFilterSize, SetTextFilterSize);
+   TGD3D_COMMON_ENTRY(t, pfnCreateElementLayout, CreateElementLayout, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDestroyElementLayout, DestroyElementLayout, mode);
+   TGD3D_COMMON_ENTRY(t, pfnIaSetInputLayout, IaSetInputLayout, mode);
+   TGD3D_COMMON_ENTRY(t, pfnIaSetVertexBuffers, IaSetVertexBuffers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnIaSetIndexBuffer, IaSetIndexBuffer, mode);
+   TGD3D_COMMON_ENTRY(t, pfnIaSetTopology, IaSetTopology, mode);
+   TGD3D_COMMON_ENTRY(t, pfnVsSetConstantBuffers, VsSetConstantBuffers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnVsSetShaderResources, VsSetShaderResources, mode);
+   TGD3D_COMMON_ENTRY(t, pfnVsSetSamplers, VsSetSamplers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnGsSetConstantBuffers, GsSetConstantBuffers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnGsSetShaderResources, GsSetShaderResources, mode);
+   TGD3D_COMMON_ENTRY(t, pfnGsSetSamplers, GsSetSamplers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnPsSetConstantBuffers, PsSetConstantBuffers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnPsSetShaderResources, PsSetShaderResources, mode);
+   TGD3D_COMMON_ENTRY(t, pfnPsSetSamplers, PsSetSamplers, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetRenderTargets, SetRenderTargets, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetViewports, SetViewports, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetScissorRects, SetScissorRects, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSoSetTargets, SoSetTargets, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetPredication, SetPredication, mode);
+   TGD3D_COMMON_ENTRY(t, pfnSetTextFilterSize, SetTextFilterSize, mode);
 }
 
 }

@@ -180,7 +180,7 @@ HRESULT red_primary_clear(Device *dev, Resource *res, UINT subresource)
    render.pColorAttachments = &attachment;
    dev->vk.CmdBeginRendering(dev->cmd, &render);
    dev->vk.CmdEndRendering(dev->cmd);
-   dev->stats.renderPasses++;
+   if (trace_timing_enabled()) ++dev->stats.renderPasses;
    trace(TGD3D_TRACE_RED_PRIMARY, S_OK, allocation, extent); // Recorded, not completed.
    return S_OK;
 }
@@ -252,8 +252,8 @@ static HRESULT draw_blit(Device *dev, BlitImage input, const RECT *source,
    image_use(dev, src->storage, false);
    barrier_for_read(dev, src->storage.writeSerial);
    image_use(dev, dst->storage, true);
-   if (FAILED(dev->lost)) return dev->lost;
-   cmd = dev->cmd;
+   cmd = cmd_draw(dev);
+   if (!cmd) return FAILED(dev->lost) ? dev->lost : E_OUTOFMEMORY;
    const auto &vk = dev->vk;
    VkRenderingAttachmentInfo attachment = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
    attachment.imageView = target_view;
@@ -315,12 +315,13 @@ static HRESULT draw_blit(Device *dev, BlitImage input, const RECT *source,
    vk.CmdSetViewportWithCount(cmd, 1, &viewport);
    vk.CmdSetScissorWithCount(cmd, 1, &render.renderArea);
    vk.CmdDraw(cmd, 3, 1, 0, 0);
+   if (trace_timing_enabled()) ++dev->stats.draws;
    vk.CmdEndRendering(cmd);
    // The internal copy is outside D3D queries and must not leak dynamic state.
    dev->dirty = DIRTY_ALL;
    for (auto &stage : dev->stage) { stage.bound = VK_NULL_HANDLE; stage.cbDirty = ~0u; }
    dev->textureSet = dev->texelBufferSet = VK_NULL_HANDLE;
-   dev->stats.renderPasses++;
+   if (trace_timing_enabled()) ++dev->stats.renderPasses;
    dev->stats.copyBytes += (uint64_t)dw * dh * format_info(dst->format)->bytes;
    return S_OK;
 }

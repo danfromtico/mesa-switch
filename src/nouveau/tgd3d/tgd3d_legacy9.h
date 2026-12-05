@@ -66,6 +66,14 @@ struct LegacyDevice {
    void begin() { error = slot.state->lost; }
 };
 
+inline Device *legacy_scope_device(HANDLE h)
+{
+   return h ? static_cast<LegacyDevice *>(h)->slot.state : nullptr;
+}
+
+#define TGD3D_LEGACY9_ENTRY(table, member, function) \
+   (table)->member = TGD3D_WRAPPED_FN(table, member, function, ::tgd3d::legacy9::legacy_scope_device)
+
 struct LegacyQuery {
    D3DDDIQUERYTYPE type;
    alignas(Query) BYTE storage[sizeof(Query)];
@@ -100,6 +108,7 @@ struct Surface {
    UINT subresources() const { return texture ? texture_subresource_count(levels, cube) : 1; }
    UINT indexSize = 0; // Zero for vertex buffers, two or four bytes for index buffers.
    BufferUploadState bufferUpload;
+   IndexValidation indexValidation;
    UINT lockedOffset = 0, lockedBytes = 0;
    bool mightDrawLocked = false, allowLockedDraw = false;
    bool isBuffer() const { return format == DXGI_FORMAT_UNKNOWN; }

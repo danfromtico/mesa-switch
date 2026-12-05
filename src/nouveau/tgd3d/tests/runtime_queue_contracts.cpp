@@ -17,7 +17,8 @@ static unsigned cpuWaitMode;
 static UINT64 values[64];
 static HANDLE lastWaitEvent;
 static DWORD callerThread;
-static UINT expectedSequence;
+static UINT expectedSequence, expectedBytes = 16;
+static uintptr_t submitStorage;
 
 static void callbacks(Device *dev, uintptr_t number)
 {
@@ -42,15 +43,17 @@ static void callbacks(Device *dev, uintptr_t number)
    };
    dev->kt.pfnSubmitCommandCb = [](HANDLE h, const D3DDDICB_SUBMITCOMMAND *a) APIENTRY -> HRESULT {
       CHECK(h == reinterpret_cast<HANDLE>(0x1000) && GetCurrentThreadId() == callerThread);
-      CHECK(a->Commands == 0x20000 && a->CommandLength == 16 && !a->Flags.Value);
+      CHECK(a->Commands == 0x20000 && a->CommandLength == expectedBytes && !a->Flags.Value);
       CHECK(a->BroadcastContextCount == 1 && (uintptr_t)a->BroadcastContext[0] > 0x4000);
       CHECK(a->NumPrimaries == 2 && a->WrittenPrimaries[0] == 0x60 && a->WrittenPrimaries[1] == 0x61);
       CHECK(a->RenderCBSequence == expectedSequence && !a->Reserved);
       const auto *request = static_cast<const tg_gpu_submit_request *>(a->pPrivateDriverData);
-      CHECK(a->PrivateDriverDataSize == sizeof(*request) + 16 && request->version == TG_GPU_SUBMIT_ABI &&
-            request->size == a->PrivateDriverDataSize && request->command_bytes == 16);
+      CHECK(a->PrivateDriverDataSize == sizeof(*request) + expectedBytes && request->version == TG_GPU_SUBMIT_ABI &&
+            request->size == a->PrivateDriverDataSize && request->command_bytes == expectedBytes);
       const UINT expected[] = {0x12345678, 0x99887766, 0x10, 0x20};
       CHECK(!memcmp(request + 1, expected, sizeof(expected)));
+      submitStorage = reinterpret_cast<uintptr_t>(request);
+      if (expectedBytes > 16) CHECK(reinterpret_cast<const UINT *>(request + 1)[expectedBytes / 4 - 1] == 0xdeadbeef);
       ++submits; return failSubmit ? E_FAIL : S_OK;
    };
    dev->kt.pfnCreateSynchronizationObject2Cb = [](HANDLE h, D3DDDICB_CREATESYNCHRONIZATIONOBJECT2 *a) APIENTRY -> HRESULT {
@@ -170,11 +173,22 @@ void runtime_queue_contracts()
    CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 17, written) == VK_ERROR_FEATURE_NOT_PRESENT);
    CHECK(a.submit(a.context, graphics, 0x20000, words, 0, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
    CHECK(a.submit(a.context, graphics, UINT64_MAX - 3, words, 16, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
-   for (; expectedSequence <= 2; ++expectedSequence)
-      CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 2, written) == VK_SUCCESS);
+   CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 2, written) == VK_SUCCESS);
+   const uintptr_t firstStorage = submitStorage;
+   expectedSequence = 2;
+   CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 2, written) == VK_SUCCESS && submitStorage == firstStorage);
    expectedSequence = 1;
-   CHECK(a.submit(a.context, copy, 0x20000, words, 16, 2, written) == VK_SUCCESS && submits == 3);
-   expectedSequence = 3; failSubmit = true;
+   CHECK(a.submit(a.context, copy, 0x20000, words, 16, 2, written) == VK_SUCCESS && submits == 3 && submitStorage != firstStorage);
+   const uintptr_t copyStorage = submitStorage;
+   UINT large[64] = {};
+   memcpy(large, words, sizeof(words)); large[63] = 0xdeadbeef;
+   expectedSequence = 3; expectedBytes = sizeof(large);
+   CHECK(a.submit(a.context, graphics, 0x20000, large, expectedBytes, 2, written) == VK_SUCCESS);
+   const uintptr_t grown = submitStorage;
+   CHECK(grown != firstStorage && grown != copyStorage);
+   expectedSequence = 4; expectedBytes = sizeof(words);
+   CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 2, written) == VK_SUCCESS && submitStorage == grown);
+   expectedSequence = 5; failSubmit = true;
    CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 2, written) == VK_ERROR_DEVICE_LOST);
    failSubmit = false;
    wsi_win32_runtime_fence fence = {}, imported = {}, other = {};

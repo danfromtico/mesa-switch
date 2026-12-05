@@ -1623,6 +1623,94 @@ static void retirement_oom_contract()
    std::puts("PASS: retirement OOM reservation/fallback preserves ownership, seq/slice refs, retirement order and no DDI exception escape (CPU controls)");
 }
 
+static void recording_and_frame_boundaries()
+{
+   Adapter adapter;
+   reset(); Device dev; init_device(dev, &adapter);
+   static unsigned reads;
+   reads = 0;
+   dev.vk.GetSemaphoreCounterValue = [](VkDevice, VkSemaphore, uint64_t *value) VKAPI_CALL {
+      ++reads; *value = completedValue; return VK_SUCCESS;
+   };
+   dev.barrierDedup = true;
+   CHECK(!sequence_done(&dev, 1) && sequence_done(&dev, 0) && reads == 0);
+   command_barrier(&dev);
+   CHECK(barriers == 1);
+   command_barrier(&dev);
+   CHECK(barriers == 1);
+   CHECK(cmd_begin(&dev));
+   command_barrier(&dev);
+   CHECK(barriers == 2);
+   ImageStorage img; img.image = handle<VkImage>(730); img.aspects = VK_IMAGE_ASPECT_COLOR_BIT;
+   image_use(&dev, img, false);
+   CHECK(barriers == 3);
+   command_barrier(&dev);
+   command_barrier(&dev);
+   CHECK(barriers == 4);
+   image_use(&dev, img, true); // Already in GENERAL, no Vulkan work since the last barrier.
+   CHECK(!dev.workSinceBarrier && img.writeSerial > dev.barrierSerial);
+   barrier_for_read(&dev, img.writeSerial);
+   CHECK(barriers == 5 && dev.barrierSerial == img.writeSerial);
+   command_barrier(&dev);
+   CHECK(barriers == 5);
+   CHECK(flush(&dev, false) == S_OK);
+   completedValue = 1;
+   const unsigned before = reads;
+   CHECK(sequence_done(&dev, 1) && sequence_done(&dev, 1) && reads == before + 1);
+   CHECK(!sequence_done(&dev, 2) && reads == before + 1);
+   cmd_destroy(&dev);
+   // Each generated mip consumes the previous blit. No layout transition
+   // intervenes on this ready image, so every level must re-arm the work bit.
+   reset(); Device mips; init_device(mips, &adapter);
+   Resource texture; texture.dev = &mips; texture.kind = ResKind::Image;
+   texture.width = texture.height = 8; texture.depth = texture.arraySize = 1; texture.mips = 4;
+   texture.storage.image = handle<VkImage>(731); texture.storage.layoutReady = true;
+   View srv; srv.res = &texture; srv.info.viewType = VK_IMAGE_VIEW_TYPE_2D;
+   srv.info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 4, 0, 1};
+   static Device *recording;
+   static UINT blits;
+   recording = &mips; blits = 0;
+   mips.vk.CmdBlitImage = [](VkCommandBuffer, VkImage, VkImageLayout, VkImage, VkImageLayout,
+                             UINT count, const VkImageBlit *region, VkFilter) VKAPI_CALL {
+      CHECK(count == 1 && recording->workSinceBarrier && region->srcSubresource.mipLevel == blits);
+      CHECK(region->dstSubresource.mipLevel == blits + 1 && barriers == blits + 2);
+      ++blits;
+   };
+   D3D10DDI_DEVICEFUNCS table{}; resource_fill_table(&table);
+   table.pfnGenMips({&mips}, {&srv});
+   barrier_for_read(&mips, texture.storage.writeSerial);
+   CHECK(blits == 3 && barriers == 5);
+   cmd_destroy(&mips);
+   // The per-device fallback emits full dependencies even for an idle pair.
+   reset(); Device fallback; init_device(fallback, &adapter);
+   fallback.barrierDedup = false;
+   command_barrier(&fallback); command_barrier(&fallback);
+   CHECK(barriers == 2 && fallback.barrierSerial == fallback.writeSerial);
+   cmd_destroy(&fallback);
+#ifndef TGD3D_CPU_SYNC_CONTROL
+   for (unsigned latency = 1; latency <= 4; ++latency) {
+      reset(); Device frames; init_device(frames, &adapter);
+      frames.presentLatency = latency;
+      for (unsigned frame = 1; frame <= 9; ++frame) {
+         for (unsigned i = 0; i < 3; ++i) {
+            CHECK(cmd_begin(&frames));
+            CHECK(flush(&frames, false) == S_OK);
+         }
+         CHECK(flush_present(&frames) == S_OK);
+         CHECK(frames.submitted == frame * 3);
+         CHECK(completedValue == (frame > latency ? (frame - latency) * 3 : 0));
+      }
+      cmd_destroy(&frames);
+   }
+   reset(); Device capped; init_device(capped, &adapter);
+   for (unsigned i = 1; i <= 10; ++i) {
+      CHECK(cmd_begin(&capped) && flush(&capped, true) == S_OK);
+      CHECK(completedValue == (i > 8 ? i - 8 : 0));
+   }
+   cmd_destroy(&capped);
+#endif
+}
+
 static void incomplete_fence_keeps_resources()
 {
    Adapter adapter;
@@ -1736,7 +1824,7 @@ static void completion_failure_propagates()
    D3D10DDI_DEVICEFUNCS devTable = {}; device_fill_table(&devTable);
    for (unsigned failRead = 1; failRead <= flushReads; ++failRead) {
       reset(); Device dev; init_device(dev, &adapter);
-      for (unsigned s = 0; s < 3; ++s) {
+      for (unsigned s = 0; s < 9; ++s) {
          CHECK(cmd_begin(&dev)); CHECK(flush(&dev, false) == S_OK);
       }
       defer(&dev, DeferredType::ImageView, 0x500, 1);
@@ -1748,7 +1836,7 @@ static void completion_failure_propagates()
       CHECK(completionReads == failRead);
       CHECK(cpuWaits == (failRead >= waitStartRead ? 1u : 0u));
       CHECK(!cpuSignals && !viewsDestroyed);
-      CHECK(dev.submittedCommands.size() == 3 && dev.deferred.size() == 1);
+      CHECK(dev.submittedCommands.size() == 9 && dev.deferred.size() == 1);
       verify_quiescent(dev, hr, failRead);
       devTable.pfnFlush({&dev});
       CHECK(setErrorCalls == 2 && lastError == D3DDDIERR_DEVICEREMOVED);
@@ -2192,13 +2280,40 @@ static void descriptor_contract()
    CHECK(vertexUpdates == 1 && streamUpdates == 1);
    dev.dirty |= DIRTY_VERTEX_BUFFERS;
    table.pfnDraw({&dev}, 3, 0);
-   CHECK(vertexUpdates == 1 && streamUpdates == 2);
+   CHECK(vertexUpdates == 1 && streamUpdates == 1);
    dev.dirty = DIRTY_ALL;
    table.pfnDraw({&dev}, 3, 0);
-   CHECK(vertexUpdates == 2 && streamUpdates == 3);
+   CHECK(vertexUpdates == 2 && streamUpdates == 1);
+   static unsigned indexBinds, indexedDraws;
+   indexBinds = indexedDraws = 0;
+   dev.vk.CmdBindIndexBuffer = [](VkCommandBuffer, VkBuffer, VkDeviceSize, VkIndexType) VKAPI_CALL { ++indexBinds; };
+   dev.vk.CmdDrawIndexed = [](VkCommandBuffer, UINT, UINT, UINT, INT, UINT) VKAPI_CALL { ++indexedDraws; };
+   table.pfnIaSetIndexBuffer({&dev}, {&cb[0]}, DXGI_FORMAT_R16_UINT, 0);
+   table.pfnDrawIndexed({&dev}, 3, 0, 0);
+   cb[0].sliceLastUse = 0;
+   table.pfnIaSetIndexBuffer({&dev}, {&cb[0]}, DXGI_FORMAT_R16_UINT, 0);
+   table.pfnDrawIndexed({&dev}, 3, 0, 0);
+   CHECK(indexBinds == 1 && indexedDraws == 2 && cb[0].sliceLastUse == dev.recordingSeq());
+   table.pfnIaSetIndexBuffer({&dev}, {&cb[0]}, DXGI_FORMAT_R32_UINT, 4);
+   table.pfnDrawIndexed({&dev}, 3, 0, 0);
+   CHECK(indexBinds == 2 && indexedDraws == 3);
+   // A probe error in a clean shader must not be consulted on a VB-only draw.
+   // Once a variant input changes, failed evaluation keeps the dirty bit for retry.
+   shaders[0].error = E_OUTOFMEMORY;
+   dev.dirty |= DIRTY_VERTEX_BUFFERS;
+   table.pfnDrawIndexed({&dev}, 3, 0, 0);
+   CHECK(indexedDraws == 4);
+   for (auto bit : {DIRTY_RASTERIZER, DIRTY_VERTEX_INPUT, DIRTY_BLEND, DIRTY_SHADERS, DIRTY_STATIC}) {
+      dev.dirty |= bit;
+      table.pfnDrawIndexed({&dev}, 3, 0, 0);
+      CHECK(indexedDraws == 4 && (dev.dirty & bit));
+   }
+   shaders[0].error = S_OK;
+   table.pfnDrawIndexed({&dev}, 3, 0, 0);
+   CHECK(indexedDraws == 5 && !dev.dirty);
    table.pfnIaSetInputLayout({&dev}, {});
    table.pfnDraw({&dev}, 3, 0);
-   CHECK(vertexUpdates == 3 && streamUpdates == 3 &&
+   CHECK(vertexUpdates == 4 && streamUpdates == 1 &&
          vertexBindings.empty() && vertexAttributes.empty());
    static VkPrimitiveTopology emittedTopology;
    static VkBool32 emittedRestart;
@@ -2217,7 +2332,7 @@ static void descriptor_contract()
          topology==D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST));
       CHECK(emittedRestart==(topology==D3D10_DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
       table.pfnIaSetTopology({&dev},topology); table.pfnDraw({&dev},4,0);
-      CHECK(topologyWrites==writes+1 && vertexUpdates==3 && streamUpdates==3);
+      CHECK(topologyWrites==writes+1 && vertexUpdates==4 && streamUpdates==1);
    }
    static VkLineRasterizationModeEXT lineMode;
    static UINT lineWrites,stippleWrites;
@@ -4406,6 +4521,7 @@ int main(int argc, char **argv)
    residency_scan_contract();
    ambiguous_submit_idle_contract();
    final_quiesce_contract();
+   recording_and_frame_boundaries();
    submission_contract(); nonblocking_map(); incomplete_fence_keeps_resources();
    amortized_processing_contract();
    retirement_oom_contract();

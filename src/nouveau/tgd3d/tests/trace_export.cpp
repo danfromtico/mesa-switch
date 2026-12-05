@@ -151,6 +151,14 @@ static void WINAPI record(EVENT_RECORD *event)
       std::printf("],\"value\":[");
       for (unsigned i = 0; i < 6; i++) std::printf("%s%llu", i ? "," : "", (unsigned long long)p.value[i]);
       std::putchar(']');
+      if (p.kind == TGD3D_TIMING_FRAME) {
+         std::printf(",\"submits\":%u,\"renderPasses\":%u,\"draws\":%u,\"sliceAlloc\":%u,\"sliceReuse\":%u,"
+                     "\"chunkCreate\":%u,\"commandBarriers\":%u,\"vertexBinds\":%u,\"indexBinds\":%u",
+                     (unsigned)p.value[0], (unsigned)p.value[1], (unsigned)p.value[2],
+                     (unsigned)(p.value[3] >> 32), (unsigned)p.value[3],
+                     (unsigned)(p.value[4] >> 32), (unsigned)p.value[4],
+                     (unsigned)(p.value[5] >> 32), (unsigned)p.value[5]);
+      }
       if (p.kind == TGD3D_TIMING_RESIDENCY_SCAN && p.qpc_frequency && p.qpc[1] >= p.qpc[0]) {
          const uint64_t elapsed = p.qpc[1] - p.qpc[0];
          const double usPerTick = 1e6 / (double)p.qpc_frequency;

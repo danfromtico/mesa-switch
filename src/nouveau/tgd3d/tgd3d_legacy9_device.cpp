@@ -141,7 +141,6 @@ HRESULT create_surface(HANDLE h, D3DDDIARG_CREATERESOURCE *args, bool displayabl
 {
    if (!h || !args || !args->pSurfList || !args->SurfCount) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    if (args->Flags.Texture || args->Flags.CubeMap || args->Flags.Volume)
       return create_texture(dev, args, displayable);
    if (args->Flags.VertexBuffer || args->Flags.IndexBuffer || args->Format == D3DDDIFMT_VERTEXDATA ||
@@ -286,7 +285,6 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    if (!h || !args || !args->hResource || !args->hKMResource || !args->pOpenAllocationInfo2) return E_INVALIDARG;
    if (args->NumAllocations != 1 || args->Flags.Value) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    std::unique_ptr<Surface> res(new (std::nothrow) Surface{});
    if (!res) return E_OUTOFMEMORY;
    res->owner = dev;
@@ -347,7 +345,6 @@ HRESULT APIENTRY query_residency(HANDLE h, const D3DDDIARG_QUERYRESOURCERESIDENC
    if (!h || !args || (args->NumResources && !args->pHandleList)) return E_INVALIDARG;
    auto *legacy = static_cast<LegacyDevice *>(h);
    auto *dev = legacy->slot.state;
-   DeviceDdiScope scope(dev);
    if (FAILED(dev->lost)) return dev->lost;
    // Validate the entire list before callbacks, including entries following
    // an evicted allocation. Handles from another device are not accepted.
@@ -387,7 +384,6 @@ HRESULT APIENTRY set_priority(HANDLE h, const D3DDDIARG_SETPRIORITY *args)
    if (!h || !args) return E_INVALIDARG;
    auto *legacy = static_cast<LegacyDevice *>(h);
    auto *dev = legacy->slot.state;
-   DeviceDdiScope scope(dev);
    if (FAILED(dev->lost)) return dev->lost;
    auto *surface = find_surface(legacy, args->hResource);
    if (!surface) return E_INVALIDARG;
@@ -421,7 +417,6 @@ HRESULT APIENTRY set_target(HANDLE h, const D3DDDIARG_SETRENDERTARGET *args)
 {
    if (!h || !args || args->RenderTargetIndex >= max_render_targets) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    auto *res = dev->surfaces;
@@ -478,7 +473,6 @@ HRESULT APIENTRY clear(HANDLE h, const D3DDDIARG_CLEAR *args, UINT count, const 
    constexpr UINT planes = D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL;
    if (!(args->Flags & planes) || (args->Flags & ~(planes | computeRects))) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    Surface *depth = dev->depthTarget;
@@ -542,7 +536,6 @@ HRESULT APIENTRY color_fill(HANDLE h, const D3DDDIARG_COLORFILL *args)
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    if (args->Flags.Value) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *res = dev->surfaces;
    while (res && res != args->hResource) res = res->next;
    if (!res || args->SubResourceIndex >= res->subresources() ||
@@ -618,7 +611,6 @@ HRESULT APIENTRY blt(HANDLE h, const D3DDDIARG_BLT *args)
    };
    if (!h || !args) return traced(E_INVALIDARG);
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    for (auto *res = dev->surfaces; res; res = res->next) {
       if (res == args->hSrcResource) src = res;
       if (res == args->hDstResource) dst = res;
@@ -636,7 +628,6 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
 {
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *res = dev->surfaces;
    while (res && res != args->hResource) res = res->next;
    if (!res) return E_INVALIDARG;
@@ -707,7 +698,6 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
 {
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *res=dev->surfaces;
    while (res && res!=args->hResource) res=res->next;
    if (!res) return E_INVALIDARG;
@@ -742,7 +732,6 @@ HRESULT APIENTRY buffer_blt(HANDLE h, const D3DDDIARG_BUFFERBLT1 *args)
    if (!h || !args || !args->hDstResource || !args->hSrcResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *src = static_cast<Surface *>(args->hSrcResource);
    auto *dst = static_cast<Surface *>(args->hDstResource);
    if (src->owner != dev || dst->owner != dev || !src->isBuffer() || !dst->isBuffer() ||
@@ -844,7 +833,7 @@ static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sourc
    if (SUCCEEDED(hr)) hr = device->framePacer.prepare();
    // Flush orders the callback on hContext behind all preceding NVK writes,
    // including clears still pending for this render target.
-   if (SUCCEEDED(hr)) hr = flush(device, true);
+   if (SUCCEEDED(hr)) hr = flush_present(device);
    if (SUCCEEDED(hr)) {
       cb.hContext = device->hContext;
       hr = dev->present(device->hRTDevice.handle, &cb);
@@ -856,6 +845,7 @@ static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sourc
          if (FAILED(paced)) hr = paced;
       }
    }
+   trace_frame(device, hr);
    if (FAILED(hr)) return reject(hr);
    // Validated success flags leave bit 31 free to distinguish Present1.
    const UINT origin = sources == UINT_MAX ? 0 : 0x80000000u;
@@ -910,7 +900,6 @@ HRESULT APIENTRY set_display_mode(HANDLE h, const D3DDDIARG_SETDISPLAYMODE *args
    if (!h || !args || !args->hResource || args->SubResourceIndex) return done(E_INVALIDARG);
    auto *dev = static_cast<LegacyDevice *>(h);
    Device *device = dev->slot.state;
-   DeviceDdiScope scope(device);
    auto *surface = find_surface(dev, args->hResource);
    if (!surface || surface->owner != dev) return done(E_INVALIDARG);
    if (surface->system || surface->texture || surface->isBuffer() || surface->locked)
@@ -938,7 +927,6 @@ HRESULT APIENTRY create_query(HANDLE h, D3DDDIARG_CREATEQUERY *args)
 {
    if (!h || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    bool supported = false;
    for (UINT i = 0; i < query_count(*dev->slot.state->caps); ++i)
       supported |= query_types[i] == args->QueryType;
@@ -970,7 +958,6 @@ HRESULT APIENTRY destroy_query(HANDLE h, HANDLE handle)
 {
    if (!h || !handle) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *query = find_query(dev, handle);
    if (!query) return E_INVALIDARG;
    dev->graphics.pfnDestroyQuery(dev->handle(), query->handle());
@@ -983,7 +970,6 @@ HRESULT APIENTRY issue_query(HANDLE h, const D3DDDIARG_ISSUEQUERY *args)
 {
    if (!h || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *query = find_query(dev, args->hQuery);
    D3DDDI_ISSUEQUERYFLAGS allowed{}; allowed.Begin = allowed.End = 1;
    if (!query || (args->Flags.Value & ~allowed.Value) || args->Flags.Begin == args->Flags.End) return E_INVALIDARG;
@@ -1000,7 +986,6 @@ HRESULT APIENTRY get_query_data(HANDLE h, const D3DDDIARG_GETQUERYDATA *args)
 {
    if (!h || !args) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *query = find_query(dev, args->hQuery);
    if (!query) return E_INVALIDARG;
    dev->begin();
@@ -1040,11 +1025,13 @@ HRESULT APIENTRY destroy_device(HANDLE h)
 {
    if (!h) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
-   while (!dev->queries.empty()) destroy_query(dev, *dev->queries.begin());
-   destroy_shader_state(dev);
-   destroy_draw_state(dev);
-   while (dev->surfaces) destroy_resource(dev,dev->surfaces);
-   release_device(&dev->slot);
+   release_device(&dev->slot, [](void *owner) {
+      auto *dev = static_cast<LegacyDevice *>(owner);
+      while (!dev->queries.empty()) destroy_query(dev, *dev->queries.begin());
+      destroy_shader_state(dev);
+      destroy_draw_state(dev);
+      while (dev->surfaces) destroy_resource(dev, dev->surfaces);
+   }, dev);
    delete dev;
    return S_OK;
 }
@@ -1164,7 +1151,6 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
 {
    if (!h || !resource) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
-   DeviceDdiScope scope(dev->slot.state);
    auto *res=dev->surfaces;
    while (res && res != resource) res=res->next;
    if (!res) return E_INVALIDARG;
@@ -1245,32 +1231,32 @@ HRESULT tgd3d::legacy9::prepare_buffer(Surface *buffer)
 
 void tgd3d::legacy9::install_resource_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   table->pfnSetDisplayMode = set_display_mode;
-   table->pfnPresent1 = present1;
+   TGD3D_LEGACY9_ENTRY(table, pfnSetDisplayMode, set_display_mode);
+   TGD3D_LEGACY9_ENTRY(table, pfnPresent1, present1);
    // Keep WDDM 1.3+ replacement entries; legacy counterparts remain null.
-   table->pfnCreateResource2 = create_resource2;
-   table->pfnBufBlt1 = buffer_blt;
-   table->pfnTexBlt1 = texture_blt;
-   table->pfnVolBlt1 = volume_blt;
-   table->pfnOpenResource = open_resource;
-   table->pfnQueryResourceResidency = query_residency;
-   table->pfnSetPriority = set_priority;
-   table->pfnUpdateSubresourceUP = update_subresource;
-   table->pfnDestroyResource = destroy_resource;
-   table->pfnLock = lock_surface;
-   table->pfnUnlock = unlock_surface;
-   table->pfnSetRenderTarget = set_target;
-   table->pfnBlt = blt;
-   table->pfnClear = clear;
-   table->pfnColorFill = color_fill;
+   TGD3D_LEGACY9_ENTRY(table, pfnCreateResource2, create_resource2);
+   TGD3D_LEGACY9_ENTRY(table, pfnBufBlt1, buffer_blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnTexBlt1, texture_blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnVolBlt1, volume_blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnOpenResource, open_resource);
+   TGD3D_LEGACY9_ENTRY(table, pfnQueryResourceResidency, query_residency);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetPriority, set_priority);
+   TGD3D_LEGACY9_ENTRY(table, pfnUpdateSubresourceUP, update_subresource);
+   TGD3D_LEGACY9_ENTRY(table, pfnDestroyResource, destroy_resource);
+   TGD3D_LEGACY9_ENTRY(table, pfnLock, lock_surface);
+   TGD3D_LEGACY9_ENTRY(table, pfnUnlock, unlock_surface);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetRenderTarget, set_target);
+   TGD3D_LEGACY9_ENTRY(table, pfnBlt, blt);
+   TGD3D_LEGACY9_ENTRY(table, pfnClear, clear);
+   TGD3D_LEGACY9_ENTRY(table, pfnColorFill, color_fill);
 }
 
 void tgd3d::legacy9::install_query_functions(D3DDDI_DEVICEFUNCS *table)
 {
-   table->pfnCreateQuery = create_query;
-   table->pfnDestroyQuery = destroy_query;
-   table->pfnIssueQuery = issue_query;
-   table->pfnGetQueryData = get_query_data;
+   TGD3D_LEGACY9_ENTRY(table, pfnCreateQuery, create_query);
+   TGD3D_LEGACY9_ENTRY(table, pfnDestroyQuery, destroy_query);
+   TGD3D_LEGACY9_ENTRY(table, pfnIssueQuery, issue_query);
+   TGD3D_LEGACY9_ENTRY(table, pfnGetQueryData, get_query_data);
 }
 
 HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *args)
@@ -1289,11 +1275,11 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    runtime_copy_callbacks(&dev->kt,args->pCallbacks);
    HRESULT hr=initialize_graphics_device(dev,dev->nvk,true);
    if (FAILED(hr)) { release_device(&legacy->slot); return hr; }
-   resource_fill_table(&legacy->graphics);
-   state_fill_table(&legacy->graphics);
-   draw_fill_table(&legacy->graphics);
-   shader_fill_table(&legacy->graphics);
-   query_fill_table(&legacy->graphics);
+   resource_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9);
+   state_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9);
+   draw_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9);
+   shader_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9);
+   query_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9);
    auto *table=args->pDeviceFuncs;
    std::memset(table, 0, offsetof(D3DDDI_DEVICEFUNCS, pfnTrimResidencySet) + sizeof(table->pfnTrimResidencySet));
    install_resource_functions(table);
@@ -1301,11 +1287,11 @@ HRESULT tgd3d::legacy9_create_device(Adapter *adapter, D3DDDIARG_CREATEDEVICE *a
    // Present1 is installed with resources; Flush1 replaces its legacy entry.
    // Keep the optional WDDM 1.3 callback group complete when exposing Present1.
    // The companion DXGI Present1 is installed by dxgi_fill_presentation13.
-   table->pfnFlush1 = flush1;
-   table->pfnCheckCounterInfo = check_counter_info;
-   table->pfnCheckCounter = check_counter;
-   table->pfnSetMarkerMode = set_marker_mode;
-   table->pfnSetMarker = set_marker;
+   TGD3D_LEGACY9_ENTRY(table, pfnFlush1, flush1);
+   TGD3D_LEGACY9_ENTRY(table, pfnCheckCounterInfo, check_counter_info);
+   TGD3D_LEGACY9_ENTRY(table, pfnCheckCounter, check_counter);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetMarkerMode, set_marker_mode);
+   TGD3D_LEGACY9_ENTRY(table, pfnSetMarker, set_marker);
    table->pfnDestroyDevice=destroy_device;
    install_draw_functions(table);
    args->hDevice=legacy.release();

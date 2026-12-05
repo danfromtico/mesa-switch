@@ -7,13 +7,25 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 header = (root / "tgd3d.h").read_text()
+legacy_header = (root / "tgd3d_legacy9.h").read_text()
+legacy_resolver = legacy_header[legacy_header.index("inline Device *legacy_scope_device("):legacy_header.index("struct LegacyQuery {")]
 device_cpp = (root / "tgd3d_device.cpp").read_text()
-mutex = header[header.index("struct DeviceDdiMutex {"):header.index("struct FrameStats {")]
+mutex = header[header.index("struct DeviceDdiMutex {"):header.index("struct FrameCounters {")]
 scope = header[header.index("struct DeviceDdiScope {"):header.index("static inline Resource *R(")]
 amortized = device_cpp[
     device_cpp.index("void mark_amortized_processing("):
     device_cpp.index("static void APIENTRY DestroyDevice(")
 ]
+
+# A new runtime entry must pass the same boundary as a draw, including optional
+# callbacks such as Flush1(Trim). Destruction takes that lock in release_device.
+import re
+legacy_sources = "\n".join(p.read_text() for p in root.glob("tgd3d_legacy9*.cpp"))
+assert re.findall(r"table->(pfn\w+)\s*=", legacy_sources) == ["pfnDestroyDevice"]
+assert "TGD3D_DEVICE_ENTRY(" not in legacy_sources
+assert "DeviceDdiScope scope(" not in legacy_sources
+for group in ("resource", "state", "draw", "shader", "query"):
+    assert group + "_fill_table(&legacy->graphics, CommonDdi::InsideLegacy9)" in legacy_sources
 
 source = r'''
 #include <mutex>
@@ -26,6 +38,7 @@ source = r'''
 #include <cstdio>
 #include <type_traits>
 #define APIENTRY
+using HANDLE = void *;
 using UINT = unsigned int;
 using LONG = long;
 using HRESULT = int32_t;
@@ -40,7 +53,8 @@ using SRWLOCK = std::mutex;
 constexpr DWORD INFINITE = 0xFFFFFFFFu;
 void InitializeCriticalSection(CRITICAL_SECTION *) {}
 void DeleteCriticalSection(CRITICAL_SECTION *) {}
-void EnterCriticalSection(CRITICAL_SECTION *p) { p->lock(); }
+thread_local unsigned lockEntries = 0;
+void EnterCriticalSection(CRITICAL_SECTION *p) { p->lock(); ++lockEntries; }
 void LeaveCriticalSection(CRITICAL_SECTION *p) { p->unlock(); }
 void WakeAllConditionVariable(CONDITION_VARIABLE *cv) { cv->notify_all(); }
 void SleepConditionVariableCS(CONDITION_VARIABLE *cv, CRITICAL_SECTION *cs, DWORD) { cv->wait(*cs); }
@@ -89,9 +103,12 @@ static void seal_runtime_owners(Device *) {}
 Device *D(D3D10DDI_HDEVICE h) { return static_cast<Device *>(h.pDrvPrivate); }
 struct Args { Device *hDevice; };
 Device *DD(Device *h) { return h; }
-''' + scope + "\n" + amortized + r'''
+
+''' + scope + '\nnamespace legacy9 { struct LegacyDevice { DeviceSlot slot; };\n' + legacy_resolver + '\n}\n' + amortized + r'''
 } // namespace tgd3d
 using namespace tgd3d;
+template<class T> concept RuntimeHandle = requires(T h) { ddi_scope_device(h); };
+static_assert(!RuntimeHandle<HANDLE> && RuntimeHandle<D3D10DDI_HDEVICE> && RuntimeHandle<Args *>);
 struct Table {
  int (*pfnDraw)(D3D10DDI_HDEVICE, int);
  int (*pfnTrim)(Args *);
@@ -136,15 +153,51 @@ int Outer(D3D10DDI_HDEVICE h, int value) {
  mark_amortized_processing(D(h));
  return r;
 }
+static int LegacyDraw(HANDLE h, int value) {
+ Device *d = legacy9::legacy_scope_device(h);
+ Table raw{};
+ TGD3D_COMMON_ENTRY(&raw, pfnDraw, Inner, CommonDdi::InsideLegacy9);
+ const unsigned entered = lockEntries;
+ for (int i = 0; i < 20; ++i) raw.pfnDraw({d}, 1);
+ assert(d->ddiMutex.depth == 1 && lockEntries == entered);
+ return Draw({d}, value);
+}
+static void LegacyMarked(HANDLE h) {
+ Device *d = legacy9::legacy_scope_device(h);
+ Table raw{};
+ TGD3D_COMMON_ENTRY(&raw, pfnDraw, Inner, CommonDdi::InsideLegacy9);
+ for (int i = 0; i < 20; ++i) raw.pfnDraw({d}, 1);
+}
 int main() {
  Adapter adapter;
+ {
+  Device d;
+  legacy9::LegacyDevice slot{{&d}};
+  d.hRTCoreLayer = {&d};
+  d.performAmortizedProcessing = [](D3D10DDI_HRTCORELAYER layer) {
+   auto *dev = static_cast<Device *>(layer.handle);
+   assert(dev->ddiMutex.depth == 0 && dev->ddiMutex.inAmortized && dev->ddiRefs == 2);
+   assert(dev->value == 20);
+   dev->value = 21;
+  };
+  struct { void (*pfnSet)(HANDLE); } table{};
+  TGD3D_LEGACY9_ENTRY(&table, pfnSet, LegacyMarked);
+  table.pfnSet(&slot);
+  assert(d.value == 21 && d.ddiRefs == 1 && !d.ddiMutex.amortizedPending && !d.ddiMutex.inAmortized);
+ }
  {
   Device a, b;
   a.adapter = b.adapter = &adapter;
   Table table{};
   TGD3D_DEVICE_ENTRY(&table, pfnDraw, Draw);
   TGD3D_DEVICE_ENTRY(&table, pfnTrim, Trim);
-  std::thread drawing([&]{assert(table.pfnDraw({&a},7)==7);});
+  struct { int (*pfnDraw)(HANDLE, int); } legacy{};
+  TGD3D_LEGACY9_ENTRY(&legacy, pfnDraw, LegacyDraw);
+  legacy9::LegacyDevice legacySlot{{&a}};
+  std::thread drawing([&]{
+   const unsigned before = lockEntries;
+   assert(legacy.pfnDraw(&legacySlot,7)==7 && lockEntries == before + 1);
+  });
   bounded_wait(draw_entered);
   Args arg{&a};
   std::thread trimming([&]{trim_attempted=true;assert(table.pfnTrim(&arg)==0);});
@@ -203,7 +256,10 @@ int main() {
  std::thread dtor_thread([&]{
   bounded_wait(in_cb);
   dtor_started = true;
-  release_device(&slot);
+  release_device(&slot, [](void *owner) {
+   auto *dev = static_cast<Device *>(owner);
+   assert(dev->destroying && dev->ddiMutex.depth == 1 && !dev->ddiMutex.inAmortized);
+  }, c);
  });
  std::thread releaser_thread([&]{
   bounded_wait(dtor_started);

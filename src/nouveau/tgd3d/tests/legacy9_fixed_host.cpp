@@ -377,6 +377,23 @@ void vertex_oracle(const Fixture &fixture,const FixedTransformedKey &key,const F
 
 #ifndef TGD3D_LEGACY9_FRAGMENT_ONLY
 int main(int argc,char **argv) {
+   FixedPixelKey referencePixel;
+   auto changedPixel = referencePixel;
+   require(changedPixel == referencePixel, "identical pixel key");
+   changedPixel.stages[7].projected = 4;
+   require(!(changedPixel == referencePixel), "last stage projection selects pixel source");
+   changedPixel = referencePixel; changedPixel.stages[6].dimension = 3;
+   require(!(changedPixel == referencePixel), "cube selects pixel source");
+   changedPixel = referencePixel; changedPixel.specular = true;
+   require(!(changedPixel == referencePixel), "specular selects pixel source");
+   FixedTransformedKey vertex;
+   auto changedVertex = vertex;
+   require(changedVertex == vertex, "identical transformed key");
+   changedVertex.coordinateIndex[7] = 0;
+   require(!(changedVertex == vertex), "coordinate routing selects vertex source");
+   changedVertex = vertex; changedVertex.projected[0] = 2;
+   require(!(changedVertex == vertex), "projection selects vertex source");
+
    std::setvbuf(stdout,nullptr,_IONBF,0);const char *out=argc==2?argv[1]:nullptr;
    const auto pixel=[&](const std::string &name,const FixedPixelKey &key,const FixedInputs &in=FixedInputs{}) {
       Fixture f{name.c_str(),ShaderStage::Pixel,fixed_pixel_code(key)};compile_fixture(f,out);

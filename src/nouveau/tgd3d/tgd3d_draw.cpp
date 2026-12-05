@@ -510,7 +510,7 @@ static bool begin_rendering(Device *dev, bool hasStorageOutput)
       return false;
    dev->vk.CmdBeginRendering(cmd, &info);
    dev->rendering = true;
-   dev->stats.renderPasses++;
+   if (trace_timing_enabled()) ++dev->stats.renderPasses;
    query_pass_begin(dev, cmd);
    if (dev->renderWidth != width || dev->renderHeight != height || dev->boundColorCount != colors)
       dev->dirty |= DIRTY_SCISSORS | DIRTY_BLEND;
@@ -858,7 +858,19 @@ static void emit_state(Device *dev, VkCommandBuffer cmd)
          }
          strides[i] = vb.stride;
       }
-      vk.CmdBindVertexBuffers2(cmd, 0, count, buffers, offsets, sizes, strides);
+      auto &last = dev->emittedVB;
+      const size_t handles = count * sizeof(*buffers), bytes = count * sizeof(*offsets);
+      if (last.count != count || std::memcmp(last.buffers, buffers, handles) ||
+          std::memcmp(last.offsets, offsets, bytes) || std::memcmp(last.sizes, sizes, bytes) ||
+          std::memcmp(last.strides, strides, bytes)) {
+         vk.CmdBindVertexBuffers2(cmd, 0, count, buffers, offsets, sizes, strides);
+         last.count = count;
+         std::memcpy(last.buffers, buffers, handles);
+         std::memcpy(last.offsets, offsets, bytes);
+         std::memcpy(last.sizes, sizes, bytes);
+         std::memcpy(last.strides, strides, bytes);
+         if (trace_timing_enabled()) ++dev->frame.vertexBinds;
+      }
    }
 }
 
@@ -983,7 +995,8 @@ static VkCommandBuffer prepare_draw(Device *dev, bool indexed)
    VkCommandBuffer cmd = cmd_draw(dev);
    if (!cmd)
       return VK_NULL_HANDLE;
-   if (!bind_shaders(dev, cmd))
+   constexpr uint32_t shaderState = DIRTY_SHADERS | DIRTY_RASTERIZER | DIRTY_BLEND | DIRTY_VERTEX_INPUT | DIRTY_STATIC;
+   if ((dev->dirty & shaderState) && !bind_shaders(dev, cmd))
       return VK_NULL_HANDLE;
    emit_state(dev, cmd);
    if (!bind_constant_buffers(dev, cmd))
@@ -994,9 +1007,16 @@ static VkCommandBuffer prepare_draw(Device *dev, bool indexed)
       return VK_NULL_HANDLE;
    if (indexed && (dev->dirty & DIRTY_INDEX_BUFFER)) {
       Resource *res = dev->indexBuffer;
-      dev->vk.CmdBindIndexBuffer(cmd, res->slice.buffer(), res->slice.offset + dev->indexOffset,
-                                 dev->indexFormat == DXGI_FORMAT_R32_UINT ? VK_INDEX_TYPE_UINT32 :
-                                                                            VK_INDEX_TYPE_UINT16);
+      const VkBuffer buffer = res->slice.buffer();
+      const VkDeviceSize offset = res->slice.offset + dev->indexOffset;
+      const auto type = dev->indexFormat == DXGI_FORMAT_R32_UINT ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16;
+      if (buffer != dev->emittedIB || offset != dev->emittedIBOffset || type != dev->emittedIBType) {
+         dev->vk.CmdBindIndexBuffer(cmd, buffer, offset, type);
+         dev->emittedIB = buffer;
+         dev->emittedIBOffset = offset;
+         dev->emittedIBType = type;
+         if (trace_timing_enabled()) ++dev->frame.indexBinds;
+      }
       dev->dirty &= ~DIRTY_INDEX_BUFFER;
    }
    if (indexed)
@@ -1013,7 +1033,7 @@ static VkCommandBuffer prepare_draw(Device *dev, bool indexed)
    }
    if (FAILED(dev->lost)) return VK_NULL_HANDLE;
    dev->dirty &= DIRTY_INDEX_BUFFER;
-   dev->stats.draws++;
+   if (trace_timing_enabled()) ++dev->stats.draws;
    return cmd;
 }
 
@@ -1205,15 +1225,15 @@ static void APIENTRY ClearDepthStencilView(D3D10DDI_HDEVICE hDevice, D3D10DDI_HD
    clear_view(dev, view, aspects, value);
 }
 
-void draw_fill_table(D3D10DDI_DEVICEFUNCS *t)
+void draw_fill_table(D3D10DDI_DEVICEFUNCS *t, CommonDdi mode)
 {
-   TGD3D_DEVICE_ENTRY(t, pfnDraw, Draw);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawIndexed, DrawIndexed);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawInstanced, DrawInstanced);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawIndexedInstanced, DrawIndexedInstanced);
-   TGD3D_DEVICE_ENTRY(t, pfnDrawAuto, DrawAuto);
-   TGD3D_DEVICE_ENTRY(t, pfnClearRenderTargetView, ClearRenderTargetView);
-   TGD3D_DEVICE_ENTRY(t, pfnClearDepthStencilView, ClearDepthStencilView);
+   TGD3D_COMMON_ENTRY(t, pfnDraw, Draw, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawIndexed, DrawIndexed, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawInstanced, DrawInstanced, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawIndexedInstanced, DrawIndexedInstanced, mode);
+   TGD3D_COMMON_ENTRY(t, pfnDrawAuto, DrawAuto, mode);
+   TGD3D_COMMON_ENTRY(t, pfnClearRenderTargetView, ClearRenderTargetView, mode);
+   TGD3D_COMMON_ENTRY(t, pfnClearDepthStencilView, ClearDepthStencilView, mode);
 }
 
 }

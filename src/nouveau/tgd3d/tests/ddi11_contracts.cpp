@@ -291,7 +291,11 @@ static void ddi20_contracts()
    D3D10_DDIARG_SUBRESOURCE_UP initial = {input, sizeof(input), sizeof(input)};
    desc.pInitialDataUP = &initial;
    Chunk chunk; chunk.cpu = backing; chunk.size = sizeof(backing); chunk.buffer = (VkBuffer)(uintptr_t)0x200;
-   dev.currentChunk = &chunk;
+   unsigned char transientBacking[sizeof(backing)]{};
+   Chunk transient; transient.cpu = transientBacking; transient.size = sizeof(transientBacking);
+   transient.buffer = (VkBuffer)(uintptr_t)0x201;
+   dev.currentChunk = &transient;
+   dev.currentStaticChunk = &chunk;
    Storage<Resource> buffer;
    errors = 0;
    t.pfnCreateResource(h, &desc, {buffer.object()}, {});
@@ -302,10 +306,11 @@ static void ddi20_contracts()
    desc.TextureLayout = D3DWDDM2_0DDI_TL_ROW_MAJOR;
    for (UINT usage : {D3D10_DDI_USAGE_DEFAULT, D3D10_DDI_USAGE_DYNAMIC, D3D10_DDI_USAGE_STAGING}) {
       desc.Usage = usage; desc.MapFlags = D3D10_DDI_CPU_ACCESS_WRITE;
-      errors = 0; std::memset(backing, 0, sizeof(backing));
+      Chunk &pool = usage == D3D10_DDI_USAGE_DEFAULT ? chunk : transient;
+      errors = 0; std::memset(pool.cpu, 0, sizeof(backing));
       t.pfnCreateResource(h, &desc, {buffer.object()}, {});
-      CHECK(!errors && chunk.live == 1 && buffer.object()->kind == ResKind::Buffer);
-      CHECK(!std::memcmp(backing, input, sizeof(input)));
+      CHECK(!errors && pool.live == 1 && buffer.object()->slice.chunk == &pool && buffer.object()->kind == ResKind::Buffer);
+      CHECK(!std::memcmp(pool.cpu, input, sizeof(input)));
       t.pfnDestroyResource(h, {buffer.object()});
    }
    // Existing staging storage is linear too, including padded rows.
@@ -314,7 +319,7 @@ static void ddi20_contracts()
    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
    initial.SysMemPitch = 20; initial.SysMemSlicePitch = 40; errors = 0;
    t.pfnCreateResource(h, &desc, {buffer.object()}, {});
-   CHECK(!errors && buffer.object()->kind == ResKind::Staging && chunk.live == 1);
+   CHECK(!errors && buffer.object()->kind == ResKind::Staging && transient.live == 1);
    const auto &rows = buffer.object()->layout[0];
    CHECK(rows.rowPitch >= 12 && !std::memcmp(buffer.object()->slice.cpu(), input, 12));
    CHECK(!std::memcmp(buffer.object()->slice.cpu() + rows.rowPitch, input + 20, 12));
@@ -323,7 +328,7 @@ static void ddi20_contracts()
    for (auto layout : {D3DWDDM2_0DDI_TL_ROW_MAJOR, D3DWDDM2_0DDI_TL_STANDARD_SWIZZLE_64K_TILE}) {
       desc.TextureLayout = layout; errors = 0; dev.lost = S_OK; // independent negative fixture
       t.pfnCreateResource(h, &desc, {buffer.object()}, {});
-      CHECK(errors == 1 && error == D3DDDIERR_DEVICEREMOVED && !chunk.live && !dev.resources);
+      CHECK(errors == 1 && error == D3DDDIERR_DEVICEREMOVED && !chunk.live && !transient.live && !dev.resources);
    }
    std::puts("PASS: typed WDDM2.0/DXGI1.4 boundaries, real views, ROW_MAJOR buffers/padded staging and unsupported texture-layout rejection (CPU control)");
 }
@@ -455,7 +460,7 @@ void ddi11_contracts()
    D3D10_DDIARG_SUBRESOURCE_UP initial = {input, sizeof(input), sizeof(input)};
    Chunk chunk; chunk.cpu = backing; chunk.size = sizeof(backing);
    chunk.buffer = (VkBuffer)(uintptr_t)0x200;
-   dev.currentChunk = &chunk;
+   dev.currentStaticChunk = &chunk;
    desc->pMipInfoList = &mip; desc->pInitialDataUP = &initial;
    desc->ResourceDimension = D3D10DDIRESOURCE_BUFFER;
    desc->BindFlags = D3D10_DDI_BIND_CONSTANT_BUFFER;
