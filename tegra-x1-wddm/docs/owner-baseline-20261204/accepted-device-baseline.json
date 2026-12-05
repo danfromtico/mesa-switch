@@ -1,0 +1,21 @@
+{
+    "schema":  1,
+    "source_commit":  "4f6d7dfa2a0bd4e395f7c3aede844e596adfa71f",
+    "directory":  "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd161-tgd3d435-owner",
+    "components":  {
+                       "nv_acr_ucode_prod.bin":  "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841",
+                       "tegragpurender.sys":  "db7d5743d28805f606ff2b8dba777b121c315a4b811bffa0f51604be424061f4",
+                       "libvulkan_nouveau.dll":  "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+                       "tg_d3d_x64.dll":  "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+                       "tg_nvk_x64.dll":  "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+                       "TegraGpuD3DVk.dll":  "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+                       "tg_nvk_arm64.dll":  "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+                       "tg_d3d_arm64.dll":  "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+                       "private-x86/TegraGpuD3DVk.dll":  "85f93a0ce204e8c636ff05d0cad239c1800bac2cfcc0c5498ca8d3093048cd08",
+                       "private-x86/libvulkan_nouveau.dll":  "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff"
+                   },
+    "qualification":  "ee411091ea1c35088a33334a0056f2e06fab6636767db13e4404afae075be1a7",
+    "qualification_sha256":  "ee411091ea1c35088a33334a0056f2e06fab6636767db13e4404afae075be1a7",
+    "boot_record":  159314,
+    "qualification_boot_record":  159314
+}

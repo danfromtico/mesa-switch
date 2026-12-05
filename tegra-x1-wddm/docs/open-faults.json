@@ -906,7 +906,11 @@
         "tegra-x1-wddm/docs/windows-native-graphics/c4-adapter-target-static-main-review-20261123.json#additional_module_names",
         "tegra-x1-wddm/docs/windows-native-graphics/sd-dump-preparation-main-review-20261124.json",
         "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-webview-dpc-134176-recovery.json",
-        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json"
+        "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json",
+        {
+          "file": "tegra-x1-wddm/docs/closeout-20261204/sd-owner-acceptance.json",
+          "sha256": "58e4bf699e532c41abba169a8c407eb9001e6f7af5bb7cedd240d36aafb693c7"
+        }
       ],
       "cause": "The one-shot consumption receipt and official tool banner were retained. The following boot reported Event41 with BugcheckCode0 and Event6008. No new dump was found and the11 preexisting WATCHDOG file hashes were stable. Kernel-Dump/Operational recorded disabled crash dumping while CrashDumpEnabled remained3. The actual NT bugcheck boundary and dump initialization/write failure cause remain unknown. A static SD-port initializer advertises support; a functioning dump instance remains unobserved.",
       "daily_workaround": "Use the selected component profile and retain bounded logs and durable operation receipts. Crash-dump capture and TDR vendor data require corresponding native evidence.",
@@ -1058,7 +1062,8 @@
         "kernel_dump_operational_status": "disabled",
         "capture_fault_closed": false,
         "recovery_receipt": "tegra-x1-wddm/docs/dc-column-scan-20261130/attempt-nak-isolation-dpc-134606-recovery.json"
-      }
+      },
+      "latest_owner_decision": "On SD0.5.1.12 boot158960 the owner photographed MANUALLY_INITIATED_CRASH at0%. Capture/parsing remain unverified; owner accepted runtime and waived further dump testing for this closeout."
     },
     {
       "id": "GM20B-TDR-ENGINE-CANDIDATE-RESTART-97437",
@@ -3931,6 +3936,297 @@
         {
           "file": "tegra-x1-wddm/docs/q35-faults-20261203/q35-v3-post-fte-unexpected-restart-154182.json",
           "sha256": "c81b89aa5c4a8cc03af66a269b6feab033d435f39a966c217659801e3a58a521"
+        }
+      ]
+    },
+    {
+      "id": "SWITCH-SIO0280-WAR3-UNEXPLAINED-RESTART-158598",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "switchsio-0.2.8.0",
+        "war3",
+        "q35-phase1-b1560299",
+        "kmd-0.1.0.159"
+      ],
+      "trigger": "War3 attempt on SwitchSio 0.2.8.0 boot158598 followed by boot158671; start receipt is all zero and no completed game interval exists.",
+      "cause": "Undetermined. Event41/158689 BugcheckCode=0 and Event6008/158680; no new dump. Background I/O and SliceTimer causality are unproved.",
+      "daily_workaround": "Keep this combination unaccepted. Observe current device and verified recovery receipts before any further activation; do not replay historical scripts.",
+      "close_when": "Explain the restart and independently qualify the affected path with actual loaded hashes, steady idle and completed War3 per-core interrupt/QPC evidence, RxLostBatches=0 and a clean boot/event chain.",
+      "boot": 158598,
+      "next_boot": 158671,
+      "candidate_commit": "f1d50aeb21025b796bcc2af90b0b52cdcfaf9e81",
+      "system_records": {
+        "last_before": 158670,
+        "boot": 158671,
+        "unexpected_shutdown": 158680,
+        "kernel_power": 158689
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/closeout-20261204/switchsio-0280-restart-158598.json",
+          "sha256": "301c5e5cfd3cfe7dd7a90ab473ad33bb328e9fa43e62bf33523480294cd4cbc7"
+        },
+        {
+          "file": "tegra-x1-wddm/docs/closeout-20261204/war3-startup-158598.json",
+          "sha256": "0b7c3a9ff35c3fd1952ad61b7e11b5d2cccffc061c77794ae7249ea742a5caba"
+        }
+      ]
+    },
+    {
+      "id": "SWITCH-I2C5-033-TIMEOUT-158870",
+      "status": "open",
+      "kind": "i2c-timeout",
+      "affected_scopes": [
+        "platform-i2c"
+      ],
+      "trigger": "I2C5 timeout count 1 at address 0x33 before idle/game capture. Diagnostic build still 11 despite .12 package selected and disk replacement visible. No new GPU bugcheck/restart observed in the collected interval.",
+      "cause": "Not established; raw counters do not identify caller or transaction time.",
+      "daily_workaround": "Retain exact driver hashes and observe current bus diagnostics; do not classify disk replacement as proof of the image loaded before deferred rename.",
+      "close_when": "Attribute the timeout and qualify the affected transaction with current-boot driver identity and functional evidence.",
+      "boot": 158870,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/closeout-20261204/i2c5-timeout-158870.json",
+          "sha256": "bd9a099420688a8328e074ef358da782ddf07bd5c62bcf6e8d02f3304dc668ce"
+        }
+      ]
+    },
+    {
+      "id": "SWITCH-I2C1-04C-TIMEOUT-158960",
+      "status": "open",
+      "kind": "i2c-timeout",
+      "affected_scopes": [
+        "platform-i2c"
+      ],
+      "trigger": "I2C1 timeout count 1 at address 0x4C with diagnostic build 12; I2C5 counters zero, all three controllers Code0 and self-tests report temperature values. Historical record retained; no claim of all-bus zero timeouts.",
+      "cause": "Not established; raw counters do not identify caller or transaction time.",
+      "daily_workaround": "Retain exact driver hashes and observe current bus diagnostics; do not classify disk replacement as proof of the image loaded before deferred rename.",
+      "close_when": "Attribute the timeout and qualify the affected transaction with current-boot driver identity and functional evidence.",
+      "boot": 158960,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/closeout-20261204/i2c1-timeout-158960.json",
+          "sha256": "e37d6df94bdc78b46ac386ece6c0f2e2f7bed1abc3dfd7a345b556064c429eba"
+        }
+      ]
+    },
+    {
+      "id": "Q35-PERMANENT-UNEXPECTED-RESTART-154728",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "q35",
+        "selected-desktop",
+        "desktop-stability"
+      ],
+      "trigger": "The preflight for Q26, Q28 and Q29 found the published permanent desktop had restarted from boot 154728 to 154799 before any suite upload or client launch. The preceding System log ends at record 154798.",
+      "cause": "Undetermined. EventLog 6008/154808 and Kernel-Power 41/154817 record an unclean shutdown. The recorded stop code and all four parameters are zero. No matching crash dump or WER report was found.",
+      "daily_workaround": "Keep the owner-selected permanent boot profile. After a restart check Code 0, the loaded KMD and desktop UMD hashes and the responsive desktop. No validated prevention is known. The three game qualifications are on hold.",
+      "close_when": "Establish the shutdown cause or a verified independent physical explanation, and verify the affected permanent desktop under the applicable acceptance procedure.",
+      "boot": 154728,
+      "next_boot": 154799,
+      "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+      "system_records": {
+        "last_previous_boot_record": 154798,
+        "boot": 154799,
+        "unexpected_shutdown": 154808,
+        "kernel_power": 154817
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261204/q35-permanent-unexpected-restart-154728.json",
+          "sha256": "e2cc564b38a18d92edd0a621eab6e274d95df887bc307385dc9ef7e481191c2f"
+        }
+      ]
+    },
+    {
+      "id": "Q35-PERMANENT-UNEXPECTED-RESTART-154799",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "q35",
+        "selected-desktop",
+        "desktop-stability"
+      ],
+      "trigger": "The two ZIP files were transferred on permanent boot 154799. SSH disconnected during the staging command before any game or acceptance task was launched. The next preflight found boot 154882.",
+      "cause": "Undetermined. EventLog 6008/154891 and Kernel-Power 41/154900 record an uncontrolled shutdown. The stop code and all four parameters are zero and there is no matching dump or WER report.",
+      "daily_workaround": "Keep the selected permanent baseline and confirm actual hashes, Code 0 and responsive desktop after reconnecting. The owner explicitly authorized the subsequent test window on healthy boot 154882. No preventive fix is established.",
+      "close_when": "Establish the shutdown cause and validate the affected permanent desktop scenario.",
+      "boot": 154799,
+      "next_boot": 154882,
+      "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+      "system_records": {
+        "last_previous_boot_record": 154881,
+        "boot": 154882,
+        "unexpected_shutdown": 154891,
+        "kernel_power": 154900
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261204/q35-permanent-unexpected-restart-154799.json",
+          "sha256": "4ef472d5c142908d212030d84b927a16e7a701416939e7971034eaf902aadd3c"
+        }
+      ]
+    },
+    {
+      "id": "Q29-ZINK-HUD-CLIENT-EXITS-154882",
+      "status": "open",
+      "kind": "application-crash",
+      "affected_scopes": [
+        "q29",
+        "app-local-zink",
+        "mesa-hud",
+        "fte-game"
+      ],
+      "trigger": "On boot 154882, enabling the frametime HUD on the verified app-local Zink WGL driver while leaving the HUD period unset ended both x64 and both x86 FTE clients abnormally during the cold/warm interaction check.",
+      "cause": "Undetermined. The two x64 OS exit codes are 0xc0000409 and the two x86 exit codes are 0xc0000417. The desktop and GPU stayed on the same permanent Code 0 boot. No kernel or device-loss diagnosis is established by these client exit codes.",
+      "daily_workaround": "Avoid the affected optional HUD configuration. With the named Zink driver and the zero-period test configuration the four hardware game interaction cases exited normally, but their HUD frametime files were absent.",
+      "close_when": "Identify the cause of the client exceptions and validate normal exits, game interaction and the required frametime evidence on both x64 and x86.",
+      "boot": 154882,
+      "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q29-faults-20261204/q29-zink-hud-client-exits-154882.json",
+          "sha256": "ed8517b8d6c1004d7223512cbe212184787898a3436a1aae1bcd6269d002e504"
+        }
+      ]
+    },
+    {
+      "id": "TGD3D-4358074B-UNEXPECTED-RESTART-155090",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "tgd3d-opus-perf",
+        "candidate-desktop",
+        "desktop-stability",
+        "native-presentation"
+      ],
+      "trigger": "Candidate boot 155090 completed the Windows contracts, D3D11 timedemo, native x86 D3D9 game and native NVK memory enumeration. Connectivity was subsequently lost. The independent D3D9Ex observer had not started. The next observed boot was 155163 with Code 43 and the previously consumed token.",
+      "cause": "Undetermined. EventLog 6008/155164 and Kernel-Power 41/155181 record the uncontrolled shutdown. The bugcheck code and four parameters were zero; the returned incident archive contained no new dump. The evidence does not identify the triggering component or workload.",
+      "daily_workaround": "Use the previously accepted q35-kmd-0x133-eda2a8c75f6e-20261203 recovery package until the affected path is qualified. The owner authorized a fresh one-time Memory and D3D9Ex trial after preserving this incident.",
+      "close_when": "Identify the cause of this shutdown or establish an independently verified scope and complete the applicable hardware stability gate.",
+      "boot": 155090,
+      "next_boot": 155163,
+      "candidate_commit": "4358074bd66360c9bb6327f02ebb471501d9fcb9",
+      "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+      "system_records": {
+        "boot": 155163,
+        "unexpected_shutdown": 155164,
+        "kernel_power": 155181
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261204/tgd3d-4358074b-unexpected-restart-155090.json",
+          "sha256": "38fed16d7457bd538597755930af838c847ca54a32906a9b75d8d434113e3de8"
+        }
+      ]
+    },
+    {
+      "id": "TGD3D-4358074B-D3D9EX-WATCHDOG-155256",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "tgd3d-opus-perf",
+        "native-d3d9ex",
+        "native-presentation",
+        "desktop-stability"
+      ],
+      "trigger": "Boot 155256 used a new one-time permit after verifying the Code 43 gate on 155163. Native NVK memory enumeration exited 0. The independent native D3D9Ex observer then started. The owner photographed its frozen solid-blue window at 08:31:17 UTC and a 0x133 bugcheck at 08:32:01 UTC. The next observed boot was 155329, Code 43.",
+      "cause": "The screen identified DPC_WATCHDOG_VIOLATION subtype 1 (cumulative time at DISPATCH_LEVEL or above), parameters 1 / 0x1e00 / 0xfffff8005a319338 / 0. The specific high-IRQL component and routine remain undetermined. The parent log contains five same-thread successful Present1 returns under the device CS, then a sixth held observation and an incomplete return line. No Flush1(TRIM) or child exit was recorded. Event 41 carried zero bugcheck fields and no new dump was captured.",
+      "daily_workaround": "Use the previously accepted q35-kmd-0x133-eda2a8c75f6e-20261203 baseline. Keep this candidate unselected and the affected D3D9Ex diagnostic outside daily use.",
+      "close_when": "Attribute the watchdog stall with kernel-side evidence, correct the affected component, and verify both same-thread CS return paths, a natural child exit and an event-clean desktop on the actual hardware.",
+      "boot": 155256,
+      "next_boot": 155329,
+      "candidate_commit": "4358074bd66360c9bb6327f02ebb471501d9fcb9",
+      "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+      "system_records": {
+        "boot": 155329,
+        "unexpected_shutdown": 155338,
+        "kernel_power": 155347
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261204/tgd3d-4358074b-d3d9ex-watchdog-155256.json",
+          "sha256": "d62842b514f003601a4ce9b26c710b58764a6494e84db38587e5fee8d0d80113"
+        }
+      ]
+    },
+    {
+      "id": "KMD160-STAGE2-STARTUP-TDR-156665",
+      "status": "open",
+      "kind": "unexpected-restart",
+      "affected_scopes": [
+        "kmd-integrated-160",
+        "wddm",
+        "presentation",
+        "native-boot",
+        "desktop-stability"
+      ],
+      "trigger": "After verified Code 43 on boot 156576, the display KMD .160 was bound with SetupAPI restart suppression. The exact signed .160/Q35 profile received one token. The OS recorded trial restart 1074/156652 and EventLog stop 6006/156654. The owner observed a 0x116 during the activation interval, before any desktop, ETW, WDDM or game qualification ran.",
+      "cause": "Photographed VIDEO_TDR_FAILURE names tegragpurender.sys. Arguments were 0xffff878586151360, 0xfffff80dba9eccac, 0xffffffffc000009c and 4. The next observed boot 156665 had oem28.inf/.160 Code 43 and a consumed token. Kernel-Power 41/156679 stored zero bugcheck fields. The failed activation has no resumable kernel dump or verified healthy trial boot. The failing internal routine and causal change remain open.",
+      "daily_workaround": "Use the accepted Q35 0.1.0.158 profile with the retained Stage 1 v2 platform drivers. Keep the integrated 0.1.0.160 candidate outside permanent use.",
+      "close_when": "Identify the failed initialization or recovery path, validate a corrective change on Switch Lite through one-time cold activation and the full Stage 2A workload, verify the loaded signed KMD, and complete the repository fault closure checks.",
+      "last_observed_before_activation": 156576,
+      "next_boot": 156665,
+      "recovery_boot": 156847,
+      "candidate_commit": "dec29774d77db67598419c88e2888b64a87d1809",
+      "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+      "system_records": {
+        "restart_request": 156652,
+        "eventlog_stop": 156654,
+        "observed_boot": 156665,
+        "kernel_power": 156679
+      },
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261204/stage2-kmd160-startup-tdr-156665.json",
+          "sha256": "d8b38dabea0ef6cf7c65b81f074e4b383d4dca562bbe8f8fbf2208e57e0a4fc7"
+        }
+      ]
+    },
+    {
+      "id": "KMD159-HARDWARE-DESKTOP-BLACK-157292",
+      "status": "open",
+      "kind": "desktop-compositor-restart",
+      "affected_scopes": [
+        "kmd-phase1-159",
+        "presentation",
+        "wddm",
+        "desktop-stability",
+        "native-boot"
+      ],
+      "trigger": "One-use cold activation of the signed pure Phase 1A/1D display KMD b1560299, with the Q35 user-mode stack, Stage 1 platform and nvtsdhc .11. After a controlled boot with 11/11 Code 0, the owner observed a black panel. No matrix workload had been started.",
+      "cause": "In boot 157292 Dwminit logged three exits with MILERR_NO_HARDWARE_DEVICE (0x8898008D) naming .159. The surviving compositor loaded system WARP, while Explorer loaded the expected hardware DLLs. The four-slot and WOW registration, active backlight state and 60 Hz VBlank were verified. The exact causal KMD change and any relationship to the .160 stop 0x116 remain open.",
+      "daily_workaround": "Use the accepted permanent Q35 .158 package with Stage 1 and nvtsdhc .11. The guarded rollback restored the original desktop, component hashes and policy.",
+      "close_when": "Identify the failing compositor/device or scanout path, verify its correction with one-use cold boots on the same machine, demonstrate visible hardware composition with the expected signed modules and complete the required graphics acceptance and fault-closure gates.",
+      "resolution": null,
+      "candidate_source": "b1560299665f21cc030f2d9a96ef441d8462d659",
+      "trial_boot": 157292,
+      "rollback_boot": 157504,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/q35-faults-20261204/kmd159-hardware-desktop-157292.json",
+          "sha256": "f33661f17ef613274b6dedc71fd09783b3696e1a71afb187f696652fb4c09162"
+        }
+      ]
+    },
+    {
+      "id": "SWITCH-I2C5-03C-TIMEOUT-159040",
+      "status": "open",
+      "kind": "i2c-timeout",
+      "affected_scopes": [
+        "platform-i2c"
+      ],
+      "trigger": "Boot159040 loaded Tegra210I2c 1.0.0.12 with diagnostic version12 and all three controllers Code0; I2C5 reported one timeout at0x3C, errors/NACKs0.",
+      "cause": "Unattributed; the 25/50ms change did not establish elimination of the cold-start timeout.",
+      "daily_workaround": "Owner accepted1.0.0.12 and waived further tests; preserve counters and baseline identity.",
+      "close_when": "Attribute and resolve the timeout with affected-transaction evidence.",
+      "boot": 159040,
+      "evidence": [
+        {
+          "file": "tegra-x1-wddm/docs/closeout-20261204/readback-159040.json",
+          "sha256": "0796de48f251543426074b1e8213f6f22b3b8f7f327da377cfbefb50934a4dda"
         }
       ]
     }

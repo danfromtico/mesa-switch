@@ -14,38 +14,46 @@ also remains unresolved. [Game results and remaining work](tegra-x1-wddm/docs/ga
 
 ### Switch Lite (HDH-001): selected daily GPU baseline
 
-The owner selected **Q35 tgd3d `e229f7f715b2` and KMD `eda2a8c75f6e`** after
-separate Opus 5.5 source reviews and a desktop check on this Switch Lite.
-The one-use boot **154639** and permanent boot **154728** reached **Code 0**.
-DWM and Explorer responded on both boots. Their native modules and the modules
-loaded by private x86, x64 and ARM64EC clients matched the selected package.
-The permanent boot had its one-use key and token cleared. The rollback package
-is `mpo-disabled-5d45f201a2f4`.
-[Desktop qualification](tegra-x1-wddm/docs/q35-desktop-0x133-20261203/qualification.json) ·
-[Permanent boot](tegra-x1-wddm/docs/q35-desktop-0x133-20261203/permanent-desktop.json) ·
+The owner confirmed acceptance of **KMD 0.1.0.161 (`5b390fa9`) and tgd3d
+`4358074b`**, and waived the remaining workload suites on December 4, 2026.
+The source integration is `4f6d7dfa`. One-use activation **159314** reached
+**11/11 Code 0**; DWM/Explorer responded with six matching native module
+paths and full hashes. All **26 files and four directories** passed explicit
+ACL checks, and the ICD JSON points into the selected permanent directory.
+Permanent boot **159404** also reached **11/11 Code 0**, with matching desktop
+modules and all 30 ACL objects. Permanent permission is active; trial tokens
+and the trial bookmark are absent. The recorded interval has no abnormal
+events. [Permanent readback](tegra-x1-wddm/docs/owner-baseline-20261204/permanent-readback.json).
+[Owner selection](tegra-x1-wddm/docs/owner-baseline-20261204/qualification.json) ·
 [Current baseline](tegra-x1-wddm/docs/graphics-baseline.json)
 
 | Component | Implementation / entry | SHA-256 prefix |
 | --- | --- | --- |
-| WDDM kernel driver 0.1.0.158 | `tegragpurender.sys` with interrupt and DIRQL hardening | `551303cbd4fb` |
-| tgd3d | Complete ARM64X, native ARM64 and ARM64EC implementations | `debcc2c84a38` |
-| NVK native ARM64 | `tg_nvk_arm64.dll` | `c119460f005b` |
+| WDDM kernel driver **0.1.0.161** | Integrated event-driven DVFS and WDDM 2.6 repairs | `db7d5743d288` |
+| tgd3d **4358074b** | Complete ARM64X with native ARM64 and ARM64EC implementations | `442910bd889c` |
+| NVK native ARM64 | `tg_nvk_arm64.dll`, reused accepted implementation | `c119460f005b` |
 | NVK x64 / ARM64EC clients | ARM64EC implementation in `tg_nvk_x64.dll` | `f2a8739e4e50` |
 | NVK system entry | Existing ARM64X routing `libvulkan_nouveau.dll` | `3ca2d9eb0fdf` |
-| Private x86 tgd3d / NVK | Existing private ICD entry | `eb93ebf9fad2` / `cccce2d2d9bd` |
+| Private x86 tgd3d / NVK | Existing private ICD entry | `85f93a0ce204` / `cccce2d2d9bd` |
 
-The KMD retains ordinary primary presentation and DirectFlip with global MPO
-disabled. NVK comes from `87a1e88e32c`. On the earlier Q35 UMD trial at boot
-154182, Warcraft III recovered full menu colors and exited normally on all
-three routes. Four FTE cold/warm runs passed. The interactive FTE case failed
-at the first key. The watchdog on boot 153739 and the subsequent unexplained
-restart from 154182 to 154255 remain open. [Fault ledger](tegra-x1-wddm/docs/open-faults.json)
+This is **owner-confirmed acceptance**, not a measured D3D9Ex 5/5 pass or a
+proven same-clock FTE performance improvement. The standalone KMD 161 graphics
+matrix and remaining ABI/game checks were waived. All **86 fault records**
+remain, including **75 open faults**: historical `4358074b` watchdog/restart
+observations and the SIO 0.2.8.0 War3 restart are not closed by this decision.
+[Complete fault ledger](tegra-x1-wddm/docs/open-faults.json) · [Next queue](NEXT_QUEUE.md)
 
-DC column scan, four-direction transitions and dock/DP output are **not accepted
-by this selection**. The desktop report does not prove physical column scanning.
-The earlier Q27 four-ABI MSAA/TIR/blending and game results remain historical
-results for their original build, not new measurements of this package.
-[Q27 qualification](tegra-x1-wddm/docs/gm20b-q27-native-fl111-20261130/qualification.json)
+The platform baseline is SD 0.5.1.12, SIO 0.2.8.1, I²C 1.0.0.12, Fan 1.0.0.38
+and the retained Stage 1 v2 drivers/Pacecar. SD dump capture remains unverified
+and was waived; I²C boot159040 still recorded one `0x3C` timeout. SIO idle RX
+no longer uses high-resolution slices, but new steady-idle/War3 interrupt-rate
+measurements were waived. [Platform acceptance table](https://github.com/ruje0504-2/Windows-for-Switch-Drivers/blob/e48c732002eff7a9ba7c5fddab8159c932818654/README.md)
+
+Prior Q35/KMD158 measurements remain in the [original qualification](tegra-x1-wddm/docs/q35-desktop-0x133-20261203/qualification.json).
+The earlier War3/FTE and Q27 results belong to their original packages.
+DC column scan, four-direction transitions, dock/DP output and unresolved
+interactive cases retain their previous status; the owner selection does not
+supply new physical-display evidence.
 
 ### FL11_1 exposure and the open WebGL fault
 
