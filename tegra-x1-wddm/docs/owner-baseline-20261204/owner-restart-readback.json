@@ -1,0 +1,429 @@
+{
+  "owner_instruction": "switch我刚重启了，现在速度收尾，更新对应github",
+  "snapshot": {
+    "utc": "2026-12-05T03:30:56.8855359Z",
+    "host_name": "DESKTOP-5RCUK3G",
+    "boot": {
+      "id": 159477,
+      "utc": "2026-12-05T03:26:14.5738466Z"
+    },
+    "units": [
+      {
+        "name": "tegra210i2c",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0201\\1",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "tegra210i2c",
+            "oem_inf": "oem32.inf",
+            "version": "1.0.0.12",
+            "matching_id": "acpi\\swoa0201",
+            "class_driver": "{4d36e97d-e325-11ce-bfc1-08002be10318}\\0010"
+          },
+          {
+            "id": "ACPI\\SWOA0201\\3",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "tegra210i2c",
+            "oem_inf": "oem32.inf",
+            "version": "1.0.0.12",
+            "matching_id": "acpi\\swoa0201",
+            "class_driver": "{4d36e97d-e325-11ce-bfc1-08002be10318}\\0007"
+          },
+          {
+            "id": "ACPI\\SWOA0201\\5",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "tegra210i2c",
+            "oem_inf": "oem32.inf",
+            "version": "1.0.0.12",
+            "matching_id": "acpi\\swoa0201",
+            "class_driver": "{4d36e97d-e325-11ce-bfc1-08002be10318}\\0009"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\tegra210i2c.sys",
+          "exists": true,
+          "sha256": "02371800aa33e22420b9c2250e0c260ee8e30da0217e2ca4768d506bbecf3714",
+          "pe_version": "1.0.0.12",
+          "bytes": 32696
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\drivers\\tegra210i2c.sys",
+          "exists": true,
+          "sha256": "02371800aa33e22420b9c2250e0c260ee8e30da0217e2ca4768d506bbecf3714",
+          "pe_version": "1.0.0.12",
+          "bytes": 32696
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\drivers\\tegra210i2c.sys",
+          "exists": true,
+          "sha256": "02371800aa33e22420b9c2250e0c260ee8e30da0217e2ca4768d506bbecf3714",
+          "pe_version": "1.0.0.12",
+          "bytes": 32696
+        },
+        "module_base": "FFFFF807DDC70000"
+      },
+      {
+        "name": "switchfan",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0402\\0",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "switchfan",
+            "oem_inf": "oem29.inf",
+            "version": "1.0.0.38",
+            "matching_id": "acpi\\swoa0402",
+            "class_driver": "{4d36e97d-e325-11ce-bfc1-08002be10318}\\0011"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\switchfan.sys",
+          "exists": true,
+          "sha256": "12395373b694b984d6fdd48a8e6768132e583ed7fb6cdc2f86005a402a772763",
+          "pe_version": "1.0.0.38",
+          "bytes": 120248
+        },
+        "service_image": {
+          "path": "C:\\Windows\\system32\\DRIVERS\\switchfan.sys",
+          "exists": true,
+          "sha256": "12395373b694b984d6fdd48a8e6768132e583ed7fb6cdc2f86005a402a772763",
+          "pe_version": "1.0.0.38",
+          "bytes": 120248
+        },
+        "module": {
+          "path": "C:\\Windows\\system32\\DRIVERS\\switchfan.sys",
+          "exists": true,
+          "sha256": "12395373b694b984d6fdd48a8e6768132e583ed7fb6cdc2f86005a402a772763",
+          "pe_version": "1.0.0.38",
+          "bytes": 120248
+        },
+        "module_base": "FFFFF807E6C00000"
+      },
+      {
+        "name": "switchsio",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0902\\0",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "switchsio",
+            "oem_inf": "oem55.inf",
+            "version": "0.2.8.1",
+            "matching_id": "acpi\\swoa0902",
+            "class_driver": "{745a17a0-74d3-11d0-b6fe-00a0c90f57da}\\0011"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\switchsio.sys",
+          "exists": false,
+          "sha256": null,
+          "pe_version": null
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchsio.inf_arm64_fb034cfe92b02f68\\switchsio.sys",
+          "exists": true,
+          "sha256": "fd25bfedf313492e7613401ff47dbdc53b9f4d2fa4f6d2db6d23036c4deb4e76",
+          "pe_version": "0.2.8.1",
+          "bytes": 43448
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchsio.inf_arm64_fb034cfe92b02f68\\switchsio.sys",
+          "exists": true,
+          "sha256": "fd25bfedf313492e7613401ff47dbdc53b9f4d2fa4f6d2db6d23036c4deb4e76",
+          "pe_version": "0.2.8.1",
+          "bytes": 43448
+        },
+        "module_base": "FFFFF807E79A0000"
+      },
+      {
+        "name": "switchtouch",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0502\\0",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "switchtouch",
+            "oem_inf": "oem21.inf",
+            "version": "1.0.2.0",
+            "matching_id": "acpi\\swoa0502",
+            "class_driver": "{745a17a0-74d3-11d0-b6fe-00a0c90f57da}\\0002"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\switchtouch.sys",
+          "exists": true,
+          "sha256": "77a0d75ac3bf36ed98d86f44bd1266a0d0d6c7533fed62e70bb6531f26e47e39",
+          "pe_version": "1.0.2.0",
+          "bytes": 34744
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\drivers\\switchtouch.sys",
+          "exists": true,
+          "sha256": "77a0d75ac3bf36ed98d86f44bd1266a0d0d6c7533fed62e70bb6531f26e47e39",
+          "pe_version": "1.0.2.0",
+          "bytes": 34744
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\drivers\\switchtouch.sys",
+          "exists": true,
+          "sha256": "77a0d75ac3bf36ed98d86f44bd1266a0d0d6c7533fed62e70bb6531f26e47e39",
+          "pe_version": "1.0.2.0",
+          "bytes": 34744
+        },
+        "module_base": "FFFFF807E79C0000"
+      },
+      {
+        "name": "switchbattery",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0314\\0",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "switchbattery",
+            "oem_inf": "oem23.inf",
+            "version": "1.0.0.16",
+            "matching_id": "acpi\\swoa0314",
+            "class_driver": "{72631e54-78a4-11d0-bcf7-00aa00b7b32a}\\0001"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\switchbattery.sys",
+          "exists": true,
+          "sha256": "6f1ce9e12c430f51d9f3c827a6035182cc45a5597f09739ca16e6389269b1399",
+          "pe_version": "1.0.0.16",
+          "bytes": 35776
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\drivers\\switchbattery.sys",
+          "exists": true,
+          "sha256": "6f1ce9e12c430f51d9f3c827a6035182cc45a5597f09739ca16e6389269b1399",
+          "pe_version": "1.0.0.16",
+          "bytes": 35776
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\drivers\\switchbattery.sys",
+          "exists": true,
+          "sha256": "6f1ce9e12c430f51d9f3c827a6035182cc45a5597f09739ca16e6389269b1399",
+          "pe_version": "1.0.0.16",
+          "bytes": 35776
+        },
+        "module_base": "FFFFF807E6C30000"
+      },
+      {
+        "name": "switchaudio",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0C01\\0",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "switchaudio",
+            "oem_inf": "oem25.inf",
+            "version": "1.0.0.12",
+            "matching_id": "acpi\\swoa0c01",
+            "class_driver": "{4d36e96c-e325-11ce-bfc1-08002be10318}\\0000"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\switchaudio.sys",
+          "exists": true,
+          "sha256": "ca9b3352054846c330cf4885b7c6b55e97f24acdc0fa7e00d017416e76e49868",
+          "pe_version": null,
+          "bytes": 34744
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\drivers\\switchaudio.sys",
+          "exists": true,
+          "sha256": "ca9b3352054846c330cf4885b7c6b55e97f24acdc0fa7e00d017416e76e49868",
+          "pe_version": null,
+          "bytes": 34744
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\drivers\\switchaudio.sys",
+          "exists": true,
+          "sha256": "ca9b3352054846c330cf4885b7c6b55e97f24acdc0fa7e00d017416e76e49868",
+          "pe_version": null,
+          "bytes": 34744
+        },
+        "module_base": "FFFFF807E6C60000"
+      },
+      {
+        "name": "switchwifi",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0D01\\0",
+            "config_rc": 0,
+            "flags": 25165834,
+            "started": true,
+            "code": 0,
+            "service": "switchwifi",
+            "oem_inf": "oem27.inf",
+            "version": "0.5.9.0",
+            "matching_id": "acpi\\swoa0d01",
+            "class_driver": "{4d36e972-e325-11ce-bfc1-08002be10318}\\0010"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\switchwifi.sys",
+          "exists": false,
+          "sha256": null,
+          "pe_version": null
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_9ff215c79e11dd0a\\switchwifi.sys",
+          "exists": true,
+          "sha256": "ebd0edd510a84133083e1a1788a1f1db123753997090855ec1b901800ff9afa4",
+          "pe_version": "0.5.9.0",
+          "bytes": 188352
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_9ff215c79e11dd0a\\switchwifi.sys",
+          "exists": true,
+          "sha256": "ebd0edd510a84133083e1a1788a1f1db123753997090855ec1b901800ff9afa4",
+          "pe_version": "0.5.9.0",
+          "bytes": 188352
+        },
+        "module_base": "FFFFF807DDCA0000"
+      },
+      {
+        "name": "tegragpurender",
+        "devices": [
+          {
+            "id": "ACPI\\SWOA0F01\\0",
+            "config_rc": 0,
+            "flags": 25174026,
+            "started": true,
+            "code": 0,
+            "service": "tegragpurender",
+            "oem_inf": "oem54.inf",
+            "version": "0.1.0.161",
+            "matching_id": "acpi\\swoa0f01",
+            "class_driver": "{4d36e968-e325-11ce-bfc1-08002be10318}\\0000"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+          "exists": true,
+          "sha256": "db7d5743d28805f606ff2b8dba777b121c315a4b811bffa0f51604be424061f4",
+          "pe_version": "0.1.0.161",
+          "bytes": 417216
+        },
+        "service_image": {
+          "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+          "exists": true,
+          "sha256": "db7d5743d28805f606ff2b8dba777b121c315a4b811bffa0f51604be424061f4",
+          "pe_version": "0.1.0.161",
+          "bytes": 417216
+        },
+        "module": {
+          "path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+          "exists": true,
+          "sha256": "db7d5743d28805f606ff2b8dba777b121c315a4b811bffa0f51604be424061f4",
+          "pe_version": "0.1.0.161",
+          "bytes": 417216
+        },
+        "module_base": "FFFFF807E6DC0000"
+      },
+      {
+        "name": "nvtsdhc",
+        "devices": [
+          {
+            "id": "ACPI\\NVDA0101\\0",
+            "config_rc": 0,
+            "flags": 25182218,
+            "started": true,
+            "code": 0,
+            "service": "nvtsdhc",
+            "oem_inf": "oem30.inf",
+            "version": "0.5.1.12",
+            "matching_id": "acpi\\nvda0101",
+            "class_driver": "{a0a588a4-c46f-4b37-b7ea-c82fe89870c6}\\0000"
+          }
+        ],
+        "system32": {
+          "path": "C:\\Windows\\System32\\drivers\\nvtsdhc.sys",
+          "exists": true,
+          "sha256": "0b2103caacf9275cd36a2ee59da15152ba10cc3bdb5eed7a41c1bf749f733663",
+          "pe_version": "0.5.1.12",
+          "bytes": 65456
+        },
+        "service_image": {
+          "path": "C:\\Windows\\system32\\DRIVERS\\nvtsdhc.sys",
+          "exists": true,
+          "sha256": "0b2103caacf9275cd36a2ee59da15152ba10cc3bdb5eed7a41c1bf749f733663",
+          "pe_version": "0.5.1.12",
+          "bytes": 65456
+        },
+        "module": {
+          "path": "C:\\Windows\\system32\\DRIVERS\\nvtsdhc.sys",
+          "exists": true,
+          "sha256": "0b2103caacf9275cd36a2ee59da15152ba10cc3bdb5eed7a41c1bf749f733663",
+          "pe_version": "0.5.1.12",
+          "bytes": 65456
+        },
+        "module_base": "FFFFF803FC820000"
+      }
+    ],
+    "module_lines": [
+      "MOD\tnvtsdhc\tFFFFF803FC820000\t\\SystemRoot\\system32\\DRIVERS\\nvtsdhc.sys",
+      "MOD\ttegra210i2c\tFFFFF807DDC70000\t\\SystemRoot\\System32\\drivers\\tegra210i2c.sys",
+      "MOD\tswitchwifi\tFFFFF807DDCA0000\t\\SystemRoot\\System32\\DriverStore\\FileRepository\\switchwifi.inf_arm64_9ff215c79e11dd0a\\switchwifi.sys",
+      "MOD\tswitchsio\tFFFFF807E79A0000\t\\SystemRoot\\System32\\DriverStore\\FileRepository\\switchsio.inf_arm64_fb034cfe92b02f68\\switchsio.sys",
+      "MOD\tswitchtouch\tFFFFF807E79C0000\t\\SystemRoot\\System32\\drivers\\switchtouch.sys",
+      "MOD\tswitchfan\tFFFFF807E6C00000\t\\SystemRoot\\system32\\DRIVERS\\switchfan.sys",
+      "MOD\tswitchbattery\tFFFFF807E6C30000\t\\SystemRoot\\System32\\drivers\\switchbattery.sys",
+      "MOD\tswitchaudio\tFFFFF807E6C60000\t\\SystemRoot\\System32\\drivers\\switchaudio.sys",
+      "MOD\ttegragpurender\tFFFFF807E6DC0000\t\\SystemRoot\\System32\\drivers\\tegragpurender.sys"
+    ],
+    "device_lines": [
+      "DEV\ttegra210i2c\tACPI\\SWOA0201\\1\t0\t25165834\t0",
+      "DEV\ttegra210i2c\tACPI\\SWOA0201\\3\t0\t25165834\t0",
+      "DEV\ttegra210i2c\tACPI\\SWOA0201\\5\t0\t25165834\t0",
+      "DEV\tswitchfan\tACPI\\SWOA0402\\0\t0\t25165834\t0",
+      "DEV\tswitchsio\tACPI\\SWOA0902\\0\t0\t25165834\t0",
+      "DEV\tswitchtouch\tACPI\\SWOA0502\\0\t0\t25165834\t0",
+      "DEV\tswitchbattery\tACPI\\SWOA0314\\0\t0\t25165834\t0",
+      "DEV\tswitchaudio\tACPI\\SWOA0C01\\0\t0\t25165834\t0",
+      "DEV\tswitchwifi\tACPI\\SWOA0D01\\0\t0\t25165834\t0",
+      "DEV\ttegragpurender\tACPI\\SWOA0F01\\0\t0\t25174026\t0",
+      "DEV\tnvtsdhc\tACPI\\NVDA0101\\0\t0\t25182218\t0"
+    ],
+    "desktop": [
+      {
+        "name": "dwm",
+        "pid": 1060,
+        "responding": true,
+        "session": 1
+      },
+      {
+        "name": "explorer",
+        "pid": 5348,
+        "responding": true,
+        "session": 1
+      }
+    ],
+    "gpu_permanent": true,
+    "gpu_once": false,
+    "gpu_token": false
+  },
+  "restart_attribution": "Owner reported manual restart; not a new unexplained driver restart",
+  "prior_verified_boot": 159404
+}

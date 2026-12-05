@@ -23,3 +23,5 @@ The wider project queue retains Q26 runtime wait/-fps30/60/0 attribution,
 Q31 public WOW D3D11, Q28 remaining DXVK failures and Q29 Zink follow-up.
 Those are future work, not passed tests in this closeout. Q30 remains
 hardware-blocked. Do not restart the waived suites automatically.
+
+Final owner-restart boot159477:11/11Code0 and permanent permission.85 temporary tasks and3 temp directories removed; no trial token or E2 helper service remains. The prior three-root archive is retained on the host with SHA-256 `9ab6b3be8f7d41f9fabae972934a9aa422430e166036d8ddbb50c46b4170f829`.

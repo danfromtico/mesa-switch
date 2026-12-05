@@ -1,0 +1,19 @@
+{
+  "boot": 159477,
+  "remaining_temp_directories": [],
+  "removed_tasks": 85,
+  "trial_tokens": 0,
+  "utc": "2026-12-05T03:31:01.1728651Z",
+  "removed_temp_directories": [
+    "C:\\Windows\\Temp\\irq5s-live",
+    "C:\\Windows\\Temp\\switch-sio-0280-158505",
+    "C:\\Windows\\Temp\\switch-closeout-20261204"
+  ],
+  "e2_service_absent": true,
+  "retained_tasks": [
+    "SwitchWOA-Pacecar-S-1-5-21-1903522443-3621736922-2396057999-1001",
+    "SwitchWOA-SwitchPowerTray-S-1-5-21-1903522443-3621736922-2396057999-1001",
+    "SwitchWOA-WindowsUpdateLock"
+  ],
+  "host_archive_sha256": "9ab6b3be8f7d41f9fabae972934a9aa422430e166036d8ddbb50c46b4170f829"
+}

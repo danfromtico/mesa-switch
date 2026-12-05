@@ -27,6 +27,8 @@ events. [Permanent readback](tegra-x1-wddm/docs/owner-baseline-20261204/permanen
 [Owner selection](tegra-x1-wddm/docs/owner-baseline-20261204/qualification.json) ·
 [Current baseline](tegra-x1-wddm/docs/graphics-baseline.json)
 
+After the owner reported a manual restart, boot **159477** retained **11/11 Code 0** and permanent permission. **85 temporary tasks and all three task temp directories were removed** after a SHA-256-verified host archive. Pacecar, Switch Power and WindowsUpdateLock remain. [Final readback](tegra-x1-wddm/docs/owner-baseline-20261204/owner-restart-readback.json) · [Cleanup](tegra-x1-wddm/docs/owner-baseline-20261204/cleanup.json)
+
 | Component | Implementation / entry | SHA-256 prefix |
 | --- | --- | --- |
 | WDDM kernel driver **0.1.0.161** | Integrated event-driven DVFS and WDDM 2.6 repairs | `db7d5743d288` |
