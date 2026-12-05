@@ -1,0 +1,13 @@
+{
+  "owner_instruction": "转储先不管了，验收其他的，这个sd驱动直接通过验收就行了",
+  "driver": "nvtsdhc 0.5.1.12",
+  "sha256": "0b2103caacf9275cd36a2ee59da15152ba10cc3bdb5eed7a41c1bf749f733663",
+  "runtime_acceptance": "accepted by owner; retain existing runtime evidence",
+  "dump_acceptance": "waived for this closeout; capture and parsing remain unverified",
+  "photo": {
+    "sha256": "6fbcff8f3eea45a7eef84528ac1e6a5e1fad5bf6126253e3be2eedb24cf9bbbe",
+    "stopcode": "MANUALLY_INITIATED_CRASH",
+    "progress_percent": 0
+  },
+  "action": "No further forced crashes or dump investigation; continue other acceptance and clean up one-shot helper"
+}

@@ -91,6 +91,11 @@ function Assert-SwitchArm64xImplementation($Evidence,$Candidate,[string]$Directo
 
 # Owner decisions bind the source, scope, qualification and original receipts.
 function Test-SwitchOwnerDesktopSelection($Evidence) {
+    if ($Evidence.source_commit -ceq '4f6d7dfa2a0bd4e395f7c3aede844e596adfa71f') {
+        return ($Evidence.acceptance.mode -ceq 'owner-manual' -and $Evidence.acceptance.selection_scope -ceq 'owner-confirmed-closeout' -and
+            $Evidence.acceptance.evidence_sha256 -ceq 'b175da90309ebd9b6cd40a824add0d5b7a4c4e4d05d41f5de47d7a25a8c95c64')
+    }
+
     if ($Evidence.source_commit -ceq 'eda2a8c75f6e148985ea0be39004f415ca725095') {
         return ($Evidence.acceptance.mode -ceq 'owner-manual' -and
             $Evidence.acceptance.selection_scope -ceq 'owner-authorized-one-time-desktop' -and
@@ -102,7 +107,64 @@ function Test-SwitchOwnerDesktopSelection($Evidence) {
         $Evidence.acceptance.evidence_sha256 -ceq '4ff156c3f9f10039dc71f986eba24e980a96c7c64f01bb7cb55eaf594f0eabd6')
 }
 
+# This exact owner decision waives the remaining workload suites, not identity,
+# Code 0, ACL, controlled-boot or retained-fault checks.
+function Assert-SwitchOwnerCloseoutSelection($Ledger,$Evidence,[string]$Hash,$Candidate,[string]$Directory,$Previous,[string]$Qualification) {
+    if ($Hash -cne 'ee411091ea1c35088a33334a0056f2e06fab6636767db13e4404afae075be1a7' -or !(Test-SwitchOwnerDesktopSelection $Evidence)) { throw 'Unregistered closeout selection' }
+    $saved=Read-SwitchEvidence $Qualification
+    if ($saved.Sha256 -cne $Hash -or ($saved.Data|ConvertTo-Json -Depth 50 -Compress) -cne ($Evidence|ConvertTo-Json -Depth 50 -Compress)) { throw 'Closeout qualification changed' }
+    Assert-SwitchFaultLedger $Ledger
+    Assert-SwitchCaseFiles $Evidence $Qualification
+    $folder=Split-Path $Qualification
+    $owner=Read-SwitchEvidence (Join-Path $folder 'owner-acceptance.json')
+    if ($owner.Sha256 -cne 'b175da90309ebd9b6cd40a824add0d5b7a4c4e4d05d41f5de47d7a25a8c95c64' -or
+        $owner.Data.source_commit -cne $Evidence.source_commit -or $Directory -cne $owner.Data.directory -or
+        !(Test-SwitchSameProfile $Candidate $owner.Data.components) -or !(Test-SwitchSameProfile $Candidate $Evidence.components)) { throw 'Closeout owner or component identity differs' }
+    $atSelection=Read-SwitchEvidence (Join-Path $folder 'selection-faults.json')
+    if ($atSelection.Sha256 -cne '3399ddac101a2d0466f78f98ab7819f0c435d00cf0c004939947246e43cfe211') { throw 'Closeout fault snapshot changed' }
+    Assert-SwitchFaultHistory $atSelection.Data $Ledger
+    foreach ($fault in @($Ledger.faults|Where-Object status -ceq 'open')) {
+        if ($fault.id -cnotin $owner.Data.open_faults_retained) { throw 'Closeout selection omits an open fault' }
+    }
+    $predecessors=@(foreach($kind in 'repository','device') {
+        $r=Read-SwitchEvidence (Join-Path $folder ('previous-'+$kind+'-baseline.json'))
+        if($r.Sha256 -cne $Evidence.('predecessor_'+$kind+'_sha256')){throw 'Closeout predecessor receipt changed'}
+        $r.Data
+    })
+    if(!$Previous -or @($predecessors|Where-Object {$_.source_commit -ceq $Previous.source_commit -and $_.directory -ceq $Previous.directory -and (Test-SwitchSameProfile $_.components $Previous.components)}).Count -eq 0){throw 'Unexpected closeout predecessor'}
+    $a=Read-SwitchPolicyJson (Join-Path $folder 'activation.json')
+    $s=$a.snapshot;$b=$s.boot.id
+    $devices=@($s.units|ForEach-Object {$_.devices})
+    $kernel=@($s.units|Where-Object name -ceq 'tegragpurender')
+    if ($b -ne $Evidence.trial.boot_record -or !$Evidence.trial.one_time -or $Evidence.trial.gpu_code -ne 0 -or
+        $s.gpu_permanent -ne $false -or $s.gpu_once -ne $true -or $a.token_word -ne 0 -or $a.token_bytes -ne 4096 -or
+        $devices.Count -ne 11 -or @($devices|Where-Object code -ne 0).Count -or $kernel.Count -ne 1 -or
+        $kernel[0].module.sha256 -cne $Candidate.'tegragpurender.sys') { throw 'Closeout live identity differs' }
+    foreach ($process in 'dwm','explorer') {
+        if (@($s.desktop|Where-Object {$_.name -ceq $process -and $_.responding}).Count -ne 1) { throw 'Closeout desktop unavailable' }
+        foreach ($name in 'TegraGpuD3DVk.dll','libvulkan_nouveau.dll','tg_nvk_arm64.dll') {
+            if (@($a.modules|Where-Object {$_.process -ceq $process -and $_.path -ieq ($Directory+'\app\'+$name) -and $_.sha256 -ceq $Candidate.$name}).Count -ne 1) { throw 'Closeout loaded module differs' }
+        }
+    }
+    if ($a.acl.passed -ne $true -or $a.acl.files -ne 26 -or $a.acl.directories -ne 4 -or
+        @($a.acl.objects).Count -ne 30 -or @($a.acl.objects|Where-Object passed -ne $true).Count) { throw 'Closeout explicit ACL receipt differs' }
+    if ($a.bookmark.first_record -ne $Evidence.system_log.first_record -or $a.system_last -ne $Evidence.system_log.last_record -or
+        @($a.faults).Count -or @($Evidence.system_log.abnormal_events).Count -or @($Evidence.system_log.boot_records).Count -ne 1 -or
+        $Evidence.system_log.boot_records[0] -ne $b) { throw 'Closeout restart interval differs' }
+    $boots=@($a.events|Where-Object {$_.id -eq 12 -and $_.provider -eq 'Microsoft-Windows-Kernel-General'})
+    $intents=@($a.events|Where-Object {$_.id -eq 1074 -and $_.provider -eq 'User32' -and $_.rid -lt $b})
+    if ($boots.Count -ne 1 -or $boots[0].rid -ne $b -or !$intents.Count) { throw 'Closeout boot lacks Windows intent' }
+    $full=$Candidate.'TegraGpuD3DVk.dll'
+    if ($full -cne $Candidate.'tg_d3d_arm64.dll' -or $full -cne $Candidate.'tg_d3d_x64.dll' -or
+        $full -cne $Evidence.trial.arm64x_implementation.sha256) { throw 'Closeout ARM64X identity differs' }
+}
+
 function Assert-SwitchOwnerDesktopSelection($Ledger,$Evidence,[string]$Hash,$Candidate,[string]$Directory,$Previous,[string]$Qualification) {
+    if ($Evidence.source_commit -ceq '4f6d7dfa2a0bd4e395f7c3aede844e596adfa71f') {
+        Assert-SwitchOwnerCloseoutSelection $Ledger $Evidence $Hash $Candidate $Directory $Previous $Qualification
+        return
+    }
+
     $oneTime=$Evidence.acceptance.selection_scope -ceq 'owner-authorized-one-time-desktop'
     $expectedHash=if($oneTime){'9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6'}else{'bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c'}
     if ($Hash -cne $expectedHash -or !(Test-SwitchOwnerDesktopSelection $Evidence)) { throw 'No registered owner desktop selection' }
@@ -500,7 +562,7 @@ function Assert-SwitchOwnerApproval($Ledger, $Evidence, [string]$EvidenceSha256,
 }
 
 function Assert-SwitchPromotion($Ledger, $Evidence, [string]$EvidenceSha256, $Candidate, [string]$Directory, $Previous, [string]$PreviousQualification, [string]$Qualification) {
-    if ($EvidenceSha256 -cin @('bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c','9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6')) {
+    if ($EvidenceSha256 -cin @('ee411091ea1c35088a33334a0056f2e06fab6636767db13e4404afae075be1a7','bf103e058872af44299e7d7091dca958580fdabca4c40d3db154d02cf338c73c','9423e4f998cf3b3c6e0fbff87fcd61e348ce29199c5242455afdb18797b3fda6')) {
         Assert-SwitchOwnerDesktopSelection $Ledger $Evidence $EvidenceSha256 $Candidate $Directory $Previous $Qualification
         return
     }

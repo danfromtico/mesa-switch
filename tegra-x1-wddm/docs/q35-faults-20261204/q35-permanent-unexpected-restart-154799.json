@@ -1,0 +1,65 @@
+{
+  "prior": 154799,
+  "current": 154882,
+  "last_system_before": {
+    "id": 16,
+    "message": "已经清除配置单元 \\??\\C:\\ProgramData\\Microsoft\\Provisioning\\Microsoft-Desktop-Provisioning-Sequence.dat 中的访问历史记录，更新 0 个项并创建 0 个已修改的页面。",
+    "provider": "Microsoft-Windows-Kernel-General",
+    "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>16</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-04T04:48:24.5193721Z'/><EventRecordID>154881</EventRecordID><Correlation/><Execution ProcessID='2152' ThreadID='7116'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='HiveNameLength'>85</Data><Data Name='HiveName'>\\??\\C:\\ProgramData\\Microsoft\\Provisioning\\Microsoft-Desktop-Provisioning-Sequence.dat</Data><Data Name='KeysUpdated'>0</Data><Data Name='DirtyPages'>0</Data></EventData></Event>",
+    "record": 154881,
+    "utc": "2026-12-04T04:48:24.5193721Z"
+  },
+  "current_event": {
+    "id": 12,
+    "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T04:45:35.783131300Z 启动。",
+    "provider": "Microsoft-Windows-Kernel-General",
+    "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-04T04:45:38.1158227Z'/><EventRecordID>154882</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-04T04:45:35.7831313Z</Data></EventData></Event>",
+    "record": 154882,
+    "utc": "2026-12-04T04:45:38.1158227Z"
+  },
+  "eventlog_6008": {
+    "id": 6008,
+    "message": "上一次系统的 12:33:02 在 ‎2026/‎12/‎4 上的关闭是意外的。",
+    "provider": "EventLog",
+    "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-04T06:07:13.1357968Z'/><EventRecordID>154891</EventRecordID><Correlation/><Execution ProcessID='1968' ThreadID='2032'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>12:33:02</Data><Data>‎2026/‎12/‎4</Data><Data></Data><Data></Data><Data>54</Data><Data></Data><Data></Data><Binary>EA070C00050004000C00210002008A00EA070C00050004000400210002008A003C0000003C000000000000000000000000000000000000000100000000000000</Binary></EventData></Event>",
+    "record": 154891,
+    "utc": "2026-12-04T06:07:13.1357968Z"
+  },
+  "kernel_power_41": {
+    "id": 41,
+    "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。",
+    "provider": "Microsoft-Windows-Kernel-Power",
+    "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>41</EventID><Version>9</Version><Level>1</Level><Task>63</Task><Opcode>0</Opcode><Keywords>0x8000400000000002</Keywords><TimeCreated SystemTime='2026-12-04T04:45:42.4677818Z'/><EventRecordID>154900</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BugcheckCode'>0</Data><Data Name='BugcheckParameter1'>0x0</Data><Data Name='BugcheckParameter2'>0x0</Data><Data Name='BugcheckParameter3'>0x0</Data><Data Name='BugcheckParameter4'>0x0</Data><Data Name='SleepInProgress'>0</Data><Data Name='PowerButtonTimestamp'>0</Data><Data Name='BootAppStatus'>0</Data><Data Name='Checkpoint'>0</Data><Data Name='ConnectedStandbyInProgress'>false</Data><Data Name='SystemSleepTransitionsToOn'>0</Data><Data Name='CsEntryScenarioInstanceId'>0</Data><Data Name='BugcheckInfoFromEFI'>false</Data><Data Name='CheckpointStatus'>0</Data><Data Name='CsEntryScenarioInstanceIdV2'>0</Data><Data Name='LongPowerButtonPressDetected'>false</Data><Data Name='LidReliability'>false</Data><Data Name='InputSuppressionState'>0</Data><Data Name='PowerButtonSuppressionState'>0</Data><Data Name='LidState'>3</Data></EventData></Event>",
+    "record": 154900,
+    "utc": "2026-12-04T04:45:42.4677818Z"
+  },
+  "stop_fields": {
+    "BugcheckCode": "0",
+    "BugcheckParameter1": "0x0",
+    "BugcheckParameter2": "0x0",
+    "BugcheckParameter3": "0x0",
+    "BugcheckParameter4": "0x0",
+    "SleepInProgress": "0",
+    "PowerButtonTimestamp": "0",
+    "BootAppStatus": "0",
+    "Checkpoint": "0",
+    "ConnectedStandbyInProgress": "false",
+    "SystemSleepTransitionsToOn": "0",
+    "CsEntryScenarioInstanceId": "0",
+    "BugcheckInfoFromEFI": "false",
+    "CheckpointStatus": "0",
+    "CsEntryScenarioInstanceIdV2": "0",
+    "LongPowerButtonPressDetected": "false",
+    "LidReliability": "false",
+    "InputSuppressionState": "0",
+    "PowerButtonSuppressionState": "0",
+    "LidState": "3"
+  },
+  "matching_dumps": [],
+  "wer": [],
+  "preflight_sha256": "ea93264a8e513f3389613fb3ee21ca4b386bcabbe899e521c9ed51cfb72d101a",
+  "last_confirmed_upload": "One SFTP session exited 0 on prior boot; both archives rehashed on this boot.",
+  "cause": "undetermined",
+  "prior_registration_commit": "71989d0c01366b4c9f99858f4f49f9f89b676488",
+  "workload_scope": "No Q26/Q28/Q29 task had been installed or run on 154799. Owner authorized continuing on currently healthy 154882 despite the zero-stop-code event."
+}

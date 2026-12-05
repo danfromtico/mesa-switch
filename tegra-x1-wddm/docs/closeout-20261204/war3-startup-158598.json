@@ -1,0 +1,222 @@
+{
+  "boot": 158598,
+  "next_boot": 158671,
+  "war3_pid": 4848,
+  "war3_process_start_uptime_s": 432.25370598958335,
+  "last_retained_kernel_uptime_s": 437.00011416666666,
+  "baseline_x86_graphics_module_paths": [
+    {
+      "qpc_s": 433.6558433854167,
+      "path": "\\Device\\HarddiskVolume1\\Windows\\SyChpe32\\d3d9.dll",
+      "checksum": 2074229
+    },
+    {
+      "qpc_s": 433.72768932291666,
+      "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\private-x86\\TegraGpuD3DVk.dll",
+      "checksum": 4417563
+    },
+    {
+      "qpc_s": 433.80440177083335,
+      "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\private-x86\\libvulkan_nouveau.dll",
+      "checksum": 18612987
+    },
+    {
+      "qpc_s": 434.14360286458333,
+      "path": "\\Device\\HarddiskVolume1\\Windows\\SyChpe32\\d3d9.dll",
+      "checksum": 2074229
+    },
+    {
+      "qpc_s": 434.1673242708333,
+      "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\private-x86\\libvulkan_nouveau.dll",
+      "checksum": 18612987
+    },
+    {
+      "qpc_s": 434.15969484375,
+      "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\private-x86\\TegraGpuD3DVk.dll",
+      "checksum": 4417563
+    },
+    {
+      "qpc_s": 434.93532807291666,
+      "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\private-x86\\TegraGpuD3DVk.dll",
+      "checksum": 4417563
+    },
+    {
+      "qpc_s": 434.9627928645833,
+      "path": "\\Device\\HarddiskVolume1\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\private-x86\\libvulkan_nouveau.dll",
+      "checksum": 18612987
+    },
+    {
+      "qpc_s": 434.8830323958333,
+      "path": "\\Device\\HarddiskVolume1\\Windows\\SyChpe32\\d3d9.dll",
+      "checksum": 2074229
+    }
+  ],
+  "war3_umd_records": 249,
+  "war3_umd_results": [
+    [
+      [
+        3,
+        "0x0"
+      ],
+      5
+    ],
+    [
+      [
+        31,
+        "0x0"
+      ],
+      70
+    ],
+    [
+      [
+        31,
+        "0x8000000a"
+      ],
+      42
+    ],
+    [
+      [
+        2,
+        "0x0"
+      ],
+      5
+    ],
+    [
+      [
+        14,
+        "0x8000000a"
+      ],
+      5
+    ],
+    [
+      [
+        7,
+        "0x0"
+      ],
+      4
+    ],
+    [
+      [
+        14,
+        "0x0"
+      ],
+      5
+    ],
+    [
+      [
+        22,
+        "0x0"
+      ],
+      13
+    ],
+    [
+      [
+        22,
+        "0x8000000a"
+      ],
+      12
+    ],
+    [
+      [
+        6,
+        "0x0"
+      ],
+      12
+    ],
+    [
+      [
+        17,
+        "0x8000000a"
+      ],
+      25
+    ],
+    [
+      [
+        6,
+        "0x8000000a"
+      ],
+      8
+    ],
+    [
+      [
+        17,
+        "0x0"
+      ],
+      25
+    ],
+    [
+      [
+        8,
+        "0x8000000a"
+      ],
+      8
+    ],
+    [
+      [
+        16,
+        "0x8000000a"
+      ],
+      3
+    ],
+    [
+      [
+        16,
+        "0x0"
+      ],
+      3
+    ],
+    [
+      [
+        30,
+        "0x0"
+      ],
+      3
+    ],
+    [
+      [
+        30,
+        "0x8000000a"
+      ],
+      1
+    ]
+  ],
+  "trace_retention": [
+    {
+      "file": "kernel.etl.003",
+      "record_count": 822579,
+      "uptime_range_s": [
+        4.090494947916667,
+        437.00011416666666
+      ],
+      "unretained_sequences": 6,
+      "caveat": "Circular crash-interrupted trace; end_time and buffers_written not finalized, header lost counts do not establish complete capture."
+    },
+    {
+      "file": "graphics.etl.003",
+      "record_count": 313867,
+      "uptime_range_s": [
+        4.090494947916667,
+        436.96933041666665
+      ],
+      "unretained_sequences": 29,
+      "caveat": "Circular crash-interrupted trace; end_time and buffers_written not finalized, header lost counts do not establish complete capture."
+    },
+    {
+      "file": "tgd3d.etl.003",
+      "record_count": 20365,
+      "uptime_range_s": [
+        4.090494947916667,
+        436.06446328125
+      ],
+      "unretained_sequences": 0,
+      "caveat": "Circular crash-interrupted trace; end_time and buffers_written not finalized, header lost counts do not establish complete capture."
+    }
+  ],
+  "cause": "undetermined; retained successful UMD operations do not explain the system restart; no dump or completed game measurement receipt",
+  "promotion": "blocked for failed .28/159 combination; no fault closure inferred",
+  "analysis_files": [
+    "/Users/rujian/Documents/Gemini/switch-work/evidence/followup-20261128/queue-q35/closeout-20261204/cold-158598-review.json",
+    "/Users/rujian/Documents/Gemini/switch-work/evidence/followup-20261128/queue-q35/closeout-20261204/war3-158598-startup-analysis.json",
+    "/Users/rujian/Documents/Gemini/switch-work/evidence/followup-20261128/queue-q35/closeout-20261204/war3-158598-umd.json"
+  ]
+}

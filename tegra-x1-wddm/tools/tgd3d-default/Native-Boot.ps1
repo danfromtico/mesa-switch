@@ -19,11 +19,14 @@ $path='SYSTEM\CurrentControlSet\Services\tegragpurender'
 $svc=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($path,$true)
 if(!$svc){throw 'Tegra GPU service unavailable'}
 $permit=Join-Path $env:windir 'System32\drivers\TgGpuBootTest158.bin'
+$permit159=Join-Path $env:windir 'System32\drivers\TgGpuBootTest159.bin'
+$permit161=Join-Path $env:windir 'System32\drivers\TgGpuBootTest161.bin'
+$allPermits=@($permit,$permit159,$permit161)
 function Close-NativeGrants {
     $svc.DeleteSubKey('AllowNativeBoot',$false)
     $svc.DeleteSubKey('AllowDesktopStart',$false)
     $svc.Flush()
-    if([IO.File]::Exists($permit)){[IO.File]::Delete($permit)}
+    foreach($file in $allPermits){if([IO.File]::Exists($file)){[IO.File]::Delete($file)}}
 }
 try {
     $policy=$null
@@ -59,7 +62,35 @@ try {
         if($reg.Subkey -ne $class){throw 'Adapter registration changed'}
         $key=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($class)
         try{$slots=@($key.GetValue('UserModeDriverName'));$icd=$key.GetValue('VulkanDriverName');$wowPresent=$key.GetValueNames() -contains 'UserModeDriverNameWow';$wowSlots=@();$wowKind='';if($wowPresent){$wowSlots=@($key.GetValue('UserModeDriverNameWow'));$wowKind=[string]$key.GetValueKind('UserModeDriverNameWow')}}finally{$key.Close()}
-        if($m.kmd_version -ne '0.1.0.158' -or $slots.Count -ne 4 -or $slots[1] -ne $reg.TemporaryUmd -or $slots[2] -ne $slots[1] -or $icd -ne $reg.Manifest){throw 'Active package differs'}
+        $installedVersion=(Get-ItemProperty ('HKLM:\'+$class)).DriverVersion
+        if($m.kmd_version -eq '0.1.0.161'){
+            $expected='db7d5743d28805f606ff2b8dba777b121c315a4b811bffa0f51604be424061f4'
+            $known161=($Directory -ceq 'C:\ProgramData\SwitchWOA\GpuUpdate\q35-kmd-0161-5b390fa9' -and $m.source_commit -ceq '5b390fa9186290048dd82d20af7c192252b5500d')
+            $owner161=($Directory -ceq 'C:\ProgramData\SwitchWOA\GpuUpdate\q35-kmd161-tgd3d435-owner' -and $m.source_commit -ceq '4f6d7dfa2a0bd4e395f7c3aede844e596adfa71f' -and
+                $m.app.'TegraGpuD3DVk.dll'.Sha256 -ceq '442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531' -and
+                $m.private_x86.'TegraGpuD3DVk.dll'.Sha256 -ceq '85f93a0ce204e8c636ff05d0cad239c1800bac2cfcc0c5498ca8d3093048cd08')
+            if((!$known161 -and !$owner161) -or
+               $m.kmd.'tegragpurender.sys'.Sha256 -cne $expected -or
+               $installedVersion -ne '0.1.0.161' -or
+               (Get-FileHash "$env:windir\System32\drivers\tegragpurender.sys").Hash -ne $expected -or
+               (Get-FileHash (Join-Path $Directory 'package\tegragpurender.sys')).Hash -ne $expected){
+                throw 'Trial version, directory, source or signed KMD identity differs'
+            }
+            $permit=$permit161
+        }elseif($m.kmd_version -eq '0.1.0.159'){
+            $expected='772b78506abb73793b3ffe2035654958aa1ec48886b9696568df4a1e25b7aeac'
+            if($Directory -cne 'C:\ProgramData\SwitchWOA\GpuUpdate\q35-phase1-b1560299' -or $m.source_commit -cne 'b1560299665f21cc030f2d9a96ef441d8462d659' -or
+               $m.kmd.'tegragpurender.sys'.Sha256 -cne $expected -or
+               $installedVersion -ne '0.1.0.159' -or
+               (Get-FileHash "$env:windir\System32\drivers\tegragpurender.sys").Hash -ne $expected -or
+               (Get-FileHash (Join-Path $Directory 'package\tegragpurender.sys')).Hash -ne $expected){
+                throw 'Bisection version, directory, source or signed KMD identity differs'
+            }
+            $permit=$permit159
+        }elseif($m.kmd_version -ne '0.1.0.158' -or $installedVersion -ne '0.1.0.158'){
+            throw 'Unsupported graphics package version'
+        }
+        if($slots.Count -ne 4 -or $slots[1] -ne $reg.TemporaryUmd -or $slots[2] -ne $slots[1] -or $icd -ne $reg.Manifest){throw 'Active package differs'}
         $k=(Get-FileHash "$env:windir\System32\drivers\tegragpurender.sys").Hash
         $u=(Get-FileHash $slots[1]).Hash
         $i=(Get-FileHash (Join-Path (Split-Path $slots[1]) 'libvulkan_nouveau.dll')).Hash

@@ -1,0 +1,220 @@
+{
+  "trial_boot": 155256,
+  "previous_closed_boot": 155163,
+  "unexpected_boot": 155329,
+  "candidate": "4358074bd66360c9bb6327f02ebb471501d9fcb9",
+  "kmd_sha256": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+  "one_time_boot": {
+    "boot": 155256,
+    "token": 0,
+    "once": true,
+    "desktop": [
+      {
+        "ProcessName": "dwm",
+        "Id": 1460,
+        "Responding": true
+      },
+      {
+        "ProcessName": "explorer",
+        "Id": 5520,
+        "Responding": true
+      }
+    ],
+    "permanent": false,
+    "task": "SwitchWOA-4358074b-Retry2",
+    "hold": {
+      "boot": 155256,
+      "arch": "ARM64",
+      "bits": 64,
+      "utc": "2026-12-04T08:27:09.6130703Z",
+      "admin": true,
+      "flags": "0x80000003",
+      "pid": 5032,
+      "session": 1,
+      "tid": 7072,
+      "result": 2147483648
+    },
+    "chain": [
+      {
+        "RecordId": 155240,
+        "Id": 1074,
+        "ProviderName": "User32"
+      },
+      {
+        "RecordId": 155255,
+        "Id": 13,
+        "ProviderName": "Microsoft-Windows-Kernel-General"
+      },
+      {
+        "RecordId": 155256,
+        "Id": 12,
+        "ProviderName": "Microsoft-Windows-Kernel-General"
+      }
+    ],
+    "code": 0,
+    "utc": "2026-12-04T08:27:54.6646918Z"
+  },
+  "memory": {
+    "passed": true,
+    "name": "Memory",
+    "error": null,
+    "stderr": "WARNING: NVK is not a conformant Vulkan implementation, testing use only.",
+    "stdout": [
+      "adapter\t10de\t0fe0\tNVIDIA Tegra X1 (GM20B) (NVK GM20B)",
+      "type\t0\t0\t00000007\t1\t1\t0"
+    ],
+    "work": {
+      "name": "memory",
+      "directory": "C:\\ProgramData\\SwitchWOA\\TrialEvidence-4358074b-retry2\\Memory-71c31f9940824370955f86b4c2a042f2\\memory",
+      "owner": {
+        "pid": 6556,
+        "birth": 134408465299492973,
+        "image": "vk-memory.exe"
+      },
+      "exit_code": 0,
+      "modules": {
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tgd3d-opus-perf-4358074b\\app\\tg_nvk_arm64.dll": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\tgd3d-opus-perf-4358074b\\app\\libvulkan_nouveau.dll": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab"
+      },
+      "host_visible_coherent": [
+        {
+          "host_cached": false,
+          "flags": "00000007",
+          "heap": "0",
+          "type": "0"
+        }
+      ]
+    },
+    "process": {
+      "name": "memory",
+      "exe": "C:\\ProgramData\\SwitchWOA\\Control-4358074b\\verify-kit-live\\vk-memory.exe",
+      "argv": "",
+      "working_directory": "C:\\ProgramData\\SwitchWOA\\TrialEvidence-4358074b-retry2\\Memory-71c31f9940824370955f86b4c2a042f2",
+      "boot": 155256,
+      "forced_stop": false,
+      "process": {
+        "pid": 6556,
+        "birth": 134408465299492973,
+        "image": "vk-memory.exe"
+      },
+      "exit_code": 0,
+      "image_stop": 0
+    }
+  },
+  "d3d9": {
+    "parent": {
+      "pid": 3240,
+      "birth": 134408465442061502,
+      "image": "d3d9-proof.exe"
+    },
+    "child_pid": 1012,
+    "child_birth_filetime": 134408465446707395,
+    "observed_tid": 1008,
+    "present1_held": 6,
+    "present1_complete_successful_returns": 5,
+    "recursion_count": 1,
+    "return_to_system_runtime": "d3d9+1a900",
+    "tail_hex": "72657475726e65640900",
+    "flush1_trim_recorded": false,
+    "child_exit_recorded": false,
+    "trace_sessions_completed": false
+  },
+  "physical": {
+    "provenance": "Owner photographs, checked and transcribed by overseer in board message 180. EventLog and Kernel-Power values are quoted separately.",
+    "board_message_id": "9c88a4e3-9011-448c-a1a6-96220cd306c6",
+    "transcription_sha256": "36685e612f5f7595097859fa60012c3eedc7fe24a0e02cdb1d3fb74868ba15b4",
+    "freeze_utc": "2026-12-04T08:31:17Z",
+    "freeze_observation": "4358074b D3D9Ex blue test window; HUD CPU 815.8 / GPU 537.6 / RAM 1600 MHz, SoC 38 C, battery 90%.",
+    "bsod_utc": "2026-12-04T08:32:01Z",
+    "bugcheck": "DPC_WATCHDOG_VIOLATION",
+    "code": "0x133",
+    "args": [
+      "0x0000000000000001",
+      "0x0000000000001E00",
+      "0xFFFFF8005A319338",
+      "0x0000000000000000"
+    ],
+    "dump_progress": "0%"
+  },
+  "event_log": {
+    "boot": 155329,
+    "event_6008": 155338,
+    "event_41": 155347,
+    "kernel_power_fields": {
+      "BugcheckCode": "0",
+      "BugcheckParameter1": "0x0",
+      "BugcheckParameter2": "0x0",
+      "BugcheckParameter3": "0x0",
+      "BugcheckParameter4": "0x0",
+      "SleepInProgress": "0",
+      "PowerButtonTimestamp": "0",
+      "BootAppStatus": "0",
+      "Checkpoint": "0",
+      "ConnectedStandbyInProgress": "false",
+      "SystemSleepTransitionsToOn": "0",
+      "CsEntryScenarioInstanceId": "0",
+      "BugcheckInfoFromEFI": "false",
+      "CheckpointStatus": "0",
+      "CsEntryScenarioInstanceIdV2": "0",
+      "LongPowerButtonPressDetected": "false",
+      "LidReliability": "false",
+      "InputSuppressionState": "0",
+      "PowerButtonSuppressionState": "0",
+      "LidState": "3"
+    },
+    "dumps": [],
+    "wer": [],
+    "system_4101": 0
+  },
+  "analysis": "Photographed 0x133 subtype 1 indicates cumulative time at DISPATCH_LEVEL or higher exceeded the watchdog period. The five paired Present1 returns succeeded. The trace ends mid-return line; there is no durable TRIM callback or child-exit record. No kernel stack or triage block is available to attribute a particular driver, routine or lock. The two scheduled status SSH requests never authenticated. Exact watchdog onset is unverified.",
+  "reference": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+  "raw_archive": {
+    "remote": {
+      "bytes": 131733,
+      "boot": 155329,
+      "trial_boot": 155256,
+      "sha256": "8c5d251ec9d4c12d29b6048aa68869aa9115ce4b7207fa48bb211d00689fccff",
+      "items": 34,
+      "utc": "2026-12-04T08:35:23.9159575Z",
+      "file": "C:\\ProgramData\\SwitchWOA\\Control-4358074b\\retry2\\incident-return.zip"
+    },
+    "indexed_files_verified": 34,
+    "all_sha256_match": true,
+    "directory_length_differences": [
+      {
+        "name": "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/frames.etl",
+        "directory_size": 0,
+        "stream_bytes": 524288,
+        "sha256": "06388c92205c8c691f7439aea39f75ec0d4b691b47fd0b69b7f97d16cd318dec"
+      },
+      {
+        "name": "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/images.etl",
+        "directory_size": 0,
+        "stream_bytes": 524288,
+        "sha256": "ec60eed9b25cc1af90d50c49b9dd57fb8f3af8ba372340a792119e46a41d3a20"
+      },
+      {
+        "name": "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/umd.etl",
+        "directory_size": 0,
+        "stream_bytes": 524288,
+        "sha256": "9a17beec07604106fe4c40d7e63f6be0f598274ddbb295cc71605a54f99330d3"
+      }
+    ],
+    "scheduled_query_attempts": 2,
+    "successful_status_reads_before_reconnect": 0,
+    "reconnect_read": true
+  },
+  "evidence_sha256": {
+    "incident-155329/System.evtx": "b18fefc11fa8d3a3545105b47dfb226f61b39b029d1e78ac00897d3ecc1b5a5f",
+    "incident-155329/System.xml": "13e2aaacb269276379457756a015e8da449b527f6f5d9efe7886c7aeccb15f1b",
+    "incident-155329/Application.evtx": "896a71b8eb961567da89e53cbc0e017ff8eedaceec0d5a8b23688cc0a9212deb",
+    "incident-155329/Application.xml": "5c8793453209e59c4ba1164ae22b0ba909373df2f34af4777f60e7b49303965d",
+    "incident-155329/state.json": "165f87a14b67f679f18bc277d61adf6335178c8469f1cf9e197784af281fffa6",
+    "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/stdout.txt": "5368ba37f64b6cac87470d5dd70d9f3cee88070419936b3d771f02a0eaeb0756",
+    "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/stderr.txt": "ad4650a5198953e32556dc98536b2d5b46e925b2a02d1c8894a65313974357b5",
+    "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/launched.json": "67f3be562f35dbe76a797254630556a203bb0ad428c9a52c16be66512b4aaa39",
+    "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/images.etl": "ec60eed9b25cc1af90d50c49b9dd57fb8f3af8ba372340a792119e46a41d3a20",
+    "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/umd.etl": "9a17beec07604106fe4c40d7e63f6be0f598274ddbb295cc71605a54f99330d3",
+    "D3D9-55a6a61c889d41639841ffba652db262/native-d3d9ex/frames.etl": "06388c92205c8c691f7439aea39f75ec0d4b691b47fd0b69b7f97d16cd318dec"
+  }
+}

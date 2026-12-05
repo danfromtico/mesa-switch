@@ -1,0 +1,204 @@
+{
+  "candidate": "4358074bd66360c9bb6327f02ebb471501d9fcb9",
+  "trial_boot": 155090,
+  "next_boot": 155163,
+  "trial_umd_sha256": "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+  "kmd_sha256": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+  "public_baseline": "q35-kmd-0x133-eda2a8c75f6e-20261203",
+  "previous_boot": {
+    "contracts": 3,
+    "fte_fps": 38.7,
+    "war3_exit": 0,
+    "memory_completed_utc": "2026-12-04T08:10:51.6900297Z",
+    "d3d9_started": false
+  },
+  "system_events": [
+    {
+      "id": 12,
+      "data": [
+        {
+          "value": "10",
+          "name": "MajorVersion"
+        },
+        {
+          "value": "0",
+          "name": "MinorVersion"
+        },
+        {
+          "value": "22621",
+          "name": "BuildVersion"
+        },
+        {
+          "value": "2861",
+          "name": "QfeVersion"
+        },
+        {
+          "value": "0",
+          "name": "ServiceVersion"
+        },
+        {
+          "value": "0",
+          "name": "BootMode"
+        },
+        {
+          "value": "2026-12-04T07:47:17.3762875Z",
+          "name": "StartTime"
+        }
+      ],
+      "provider": "Microsoft-Windows-Kernel-General",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-04T07:47:19.7053787Z'/><EventRecordID>155163</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-04T07:47:17.3762875Z</Data></EventData></Event>",
+      "record": 155163,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T07:47:17.376287500Z 启动。",
+      "utc": "2026-12-04T07:47:19.7053787Z"
+    },
+    {
+      "id": 6008,
+      "data": [
+        {
+          "value": null,
+          "name": null
+        },
+        {
+          "value": null,
+          "name": null
+        },
+        {
+          "value": null,
+          "name": null
+        },
+        {
+          "value": null,
+          "name": null
+        },
+        {
+          "value": null,
+          "name": null
+        },
+        {
+          "value": null,
+          "name": null
+        },
+        {
+          "value": null,
+          "name": null
+        }
+      ],
+      "provider": "EventLog",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-04T08:17:48.0195778Z'/><EventRecordID>155164</EventRecordID><Correlation/><Execution ProcessID='1952' ThreadID='2028'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>16:10:21</Data><Data>‎2026/‎12/‎4</Data><Data></Data><Data></Data><Data>1540</Data><Data></Data><Data></Data><Binary>EA070C000500040010000A001500B602EA070C000500040008000A001500B602DC0500003C00000001000000DC050000010000001E0000000100000001000000</Binary></EventData></Event>",
+      "record": 155164,
+      "message": "上一次系统的 16:10:21 在 ‎2026/‎12/‎4 上的关闭是意外的。",
+      "utc": "2026-12-04T08:17:48.0195778Z"
+    },
+    {
+      "id": 41,
+      "data": [
+        {
+          "value": "0",
+          "name": "BugcheckCode"
+        },
+        {
+          "value": "0x0",
+          "name": "BugcheckParameter1"
+        },
+        {
+          "value": "0x0",
+          "name": "BugcheckParameter2"
+        },
+        {
+          "value": "0x0",
+          "name": "BugcheckParameter3"
+        },
+        {
+          "value": "0x0",
+          "name": "BugcheckParameter4"
+        },
+        {
+          "value": "0",
+          "name": "SleepInProgress"
+        },
+        {
+          "value": "0",
+          "name": "PowerButtonTimestamp"
+        },
+        {
+          "value": "0",
+          "name": "BootAppStatus"
+        },
+        {
+          "value": "0",
+          "name": "Checkpoint"
+        },
+        {
+          "value": "false",
+          "name": "ConnectedStandbyInProgress"
+        },
+        {
+          "value": "0",
+          "name": "SystemSleepTransitionsToOn"
+        },
+        {
+          "value": "0",
+          "name": "CsEntryScenarioInstanceId"
+        },
+        {
+          "value": "false",
+          "name": "BugcheckInfoFromEFI"
+        },
+        {
+          "value": "0",
+          "name": "CheckpointStatus"
+        },
+        {
+          "value": "0",
+          "name": "CsEntryScenarioInstanceIdV2"
+        },
+        {
+          "value": "false",
+          "name": "LongPowerButtonPressDetected"
+        },
+        {
+          "value": "false",
+          "name": "LidReliability"
+        },
+        {
+          "value": "0",
+          "name": "InputSuppressionState"
+        },
+        {
+          "value": "0",
+          "name": "PowerButtonSuppressionState"
+        },
+        {
+          "value": "3",
+          "name": "LidState"
+        }
+      ],
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>41</EventID><Version>9</Version><Level>1</Level><Task>63</Task><Opcode>0</Opcode><Keywords>0x8000400000000002</Keywords><TimeCreated SystemTime='2026-12-04T07:47:24.0507241Z'/><EventRecordID>155181</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BugcheckCode'>0</Data><Data Name='BugcheckParameter1'>0x0</Data><Data Name='BugcheckParameter2'>0x0</Data><Data Name='BugcheckParameter3'>0x0</Data><Data Name='BugcheckParameter4'>0x0</Data><Data Name='SleepInProgress'>0</Data><Data Name='PowerButtonTimestamp'>0</Data><Data Name='BootAppStatus'>0</Data><Data Name='Checkpoint'>0</Data><Data Name='ConnectedStandbyInProgress'>false</Data><Data Name='SystemSleepTransitionsToOn'>0</Data><Data Name='CsEntryScenarioInstanceId'>0</Data><Data Name='BugcheckInfoFromEFI'>false</Data><Data Name='CheckpointStatus'>0</Data><Data Name='CsEntryScenarioInstanceIdV2'>0</Data><Data Name='LongPowerButtonPressDetected'>false</Data><Data Name='LidReliability'>false</Data><Data Name='InputSuppressionState'>0</Data><Data Name='PowerButtonSuppressionState'>0</Data><Data Name='LidState'>3</Data></EventData></Event>",
+      "record": 155181,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。",
+      "utc": "2026-12-04T07:47:24.0507241Z"
+    }
+  ],
+  "new_dump_count": 0,
+  "next_boot_state": {
+    "code": 43,
+    "permanent": false,
+    "one_time_key": true,
+    "token": 0
+  },
+  "cause": "undetermined",
+  "raw_archive": {
+    "name": "raw-return.zip",
+    "bytes": 122521408,
+    "sha256": "7240570b74c8e99d885b1ad92b77ce138dbd6aeb89c199569841f0fa598d7b8c",
+    "members_checked": 281
+  },
+  "evidence": {
+    "Windows-events/System.evtx": "ae85ffd161af7fdb5e364543fc97b2865ad49829411492486d78f90f842fb27c",
+    "Windows-events/Application.evtx": "edf168535549bacec85a1391cf8dda51654bba103e068dc73e9b61f2704bee84",
+    "Windows-events/new-dumps.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "unexpected-boot-155163/events.json": "35951ddd0537d5085b577d851dfc59d8612a9d55bff5017949f5478a23ccc947",
+    "unexpected-boot-155163/state.json": "2a93ed8fdaea9994505697ec1127a1f909b78cc7a51a1e8f1c14c7eba19299aa"
+  }
+}

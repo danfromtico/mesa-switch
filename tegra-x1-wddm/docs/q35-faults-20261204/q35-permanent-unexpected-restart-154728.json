@@ -1,0 +1,247 @@
+{
+  "id": "Q35-PERMANENT-UNEXPECTED-RESTART-154728",
+  "status": "open",
+  "kind": "unexpected-restart",
+  "published_commit": "e8d7c97fcc9cbd0af7cc43b9d24ab6f051fa903f",
+  "target": "DESKTOP-5RCUK3G",
+  "previous_boot_record": 154728,
+  "next_boot_record": 154799,
+  "observed_before_any_suite_upload_or_game": true,
+  "evidence_record_order": [
+    {
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T01:53:37.953324800Z 启动。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-04T01:53:40.2961886Z'/><EventRecordID>154728</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-04T01:53:37.9533248Z</Data></EventData></Event>",
+      "record": 154728,
+      "utc": "2026-12-04T01:53:40.2961886Z"
+    },
+    {
+      "id": 1014,
+      "message": "名称的名称解析v10.events.data.microsoft.com在未响应任何配置的 DNS 服务器后超时。客户端 PID 3032.",
+      "provider": "Microsoft-Windows-DNS-Client",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-DNS-Client' Guid='{1c95126e-7eea-49a9-a3fe-a378b03ddb4d}'/><EventID>1014</EventID><Version>1</Version><Level>3</Level><Task>1014</Task><Opcode>0</Opcode><Keywords>0x4000000010000000</Keywords><TimeCreated SystemTime='2026-12-04T02:12:35.7549396Z'/><EventRecordID>154798</EventRecordID><Correlation/><Execution ProcessID='2408' ThreadID='5968'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-20'/></System><EventData><Data Name='QueryName'>v10.events.data.microsoft.com</Data><Data Name='AddressLength'>128</Data><Data Name='Address'>1700000000000000FE8000000000000000000000000000010800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</Data><Data Name='ClientPID'>3032</Data></EventData></Event>",
+      "record": 154798,
+      "utc": "2026-12-04T02:12:35.7549396Z"
+    },
+    {
+      "id": 12,
+      "message": "操作系统已在系统时间 ‎2026‎-‎12‎-‎04T01:55:48.000837900Z 启动。",
+      "provider": "Microsoft-Windows-Kernel-General",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-General' Guid='{a68ca8b7-004f-d7b6-a698-07e2de0f1f5d}'/><EventID>12</EventID><Version>0</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000080</Keywords><TimeCreated SystemTime='2026-12-04T01:55:50.3431786Z'/><EventRecordID>154799</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='MajorVersion'>10</Data><Data Name='MinorVersion'>0</Data><Data Name='BuildVersion'>22621</Data><Data Name='QfeVersion'>2861</Data><Data Name='ServiceVersion'>0</Data><Data Name='BootMode'>0</Data><Data Name='StartTime'>2026-12-04T01:55:48.0008379Z</Data></EventData></Event>",
+      "record": 154799,
+      "utc": "2026-12-04T01:55:50.3431786Z"
+    },
+    {
+      "id": 20,
+      "message": "上一次关机的成功状态为“true”。上一次引导的成功状态为“true”。",
+      "provider": "Microsoft-Windows-Kernel-Boot",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Boot' Guid='{15ca44ff-4d7a-4baa-bba5-0998955e531e}'/><EventID>20</EventID><Version>1</Version><Level>4</Level><Task>31</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-04T01:55:50.3442901Z'/><EventRecordID>154801</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='LastShutdownGood'>true</Data><Data Name='LastBootGood'>true</Data><Data Name='LastBootId'>3</Data><Data Name='BootStatusPolicy'>2</Data></EventData></Event>",
+      "record": 154801,
+      "utc": "2026-12-04T01:55:50.3442901Z"
+    },
+    {
+      "id": 6008,
+      "message": "上一次系统的 9:54:39 在 ‎2026/‎12/‎4 上的关闭是意外的。",
+      "provider": "EventLog",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID><Version>0</Version><Level>2</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x80000000000000</Keywords><TimeCreated SystemTime='2026-12-04T04:33:02.1257191Z'/><EventRecordID>154808</EventRecordID><Correlation/><Execution ProcessID='1516' ThreadID='1628'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security/></System><EventData><Data>9:54:39</Data><Data>‎2026/‎12/‎4</Data><Data></Data><Data></Data><Data>40</Data><Data></Data><Data></Data><Binary>EA070C00050004000900360027000F00EA070C00050004000100360027000F00DC0500003C00000001000000DC050000000000001E0000000100000000000000</Binary></EventData></Event>",
+      "record": 154808,
+      "utc": "2026-12-04T04:33:02.1257191Z"
+    },
+    {
+      "id": 41,
+      "message": "系统已在未先正常关机的情况下重新启动。如果系统停止响应、发生崩溃或意外断电，则可能会导致此错误。",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "xml": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Kernel-Power' Guid='{331c3b3a-2005-44c2-ac5e-77220c37d6b4}'/><EventID>41</EventID><Version>9</Version><Level>1</Level><Task>63</Task><Opcode>0</Opcode><Keywords>0x8000400000000002</Keywords><TimeCreated SystemTime='2026-12-04T01:55:54.3843353Z'/><EventRecordID>154817</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>System</Channel><Computer>DESKTOP-5RCUK3G</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='BugcheckCode'>0</Data><Data Name='BugcheckParameter1'>0x0</Data><Data Name='BugcheckParameter2'>0x0</Data><Data Name='BugcheckParameter3'>0x0</Data><Data Name='BugcheckParameter4'>0x0</Data><Data Name='SleepInProgress'>0</Data><Data Name='PowerButtonTimestamp'>0</Data><Data Name='BootAppStatus'>0</Data><Data Name='Checkpoint'>0</Data><Data Name='ConnectedStandbyInProgress'>false</Data><Data Name='SystemSleepTransitionsToOn'>0</Data><Data Name='CsEntryScenarioInstanceId'>0</Data><Data Name='BugcheckInfoFromEFI'>false</Data><Data Name='CheckpointStatus'>0</Data><Data Name='CsEntryScenarioInstanceIdV2'>0</Data><Data Name='LongPowerButtonPressDetected'>false</Data><Data Name='LidReliability'>false</Data><Data Name='InputSuppressionState'>0</Data><Data Name='PowerButtonSuppressionState'>0</Data><Data Name='LidState'>3</Data></EventData></Event>",
+      "record": 154817,
+      "utc": "2026-12-04T01:55:54.3843353Z"
+    }
+  ],
+  "kernel_power_41": {
+    "BugcheckCode": "0",
+    "BugcheckParameter1": "0x0000000000000000",
+    "BugcheckParameter2": "0x0000000000000000",
+    "BugcheckParameter3": "0x0000000000000000",
+    "BugcheckParameter4": "0x0000000000000000",
+    "SleepInProgress": "0",
+    "PowerButtonTimestamp": "0",
+    "BootAppStatus": "0",
+    "Checkpoint": "0",
+    "ConnectedStandbyInProgress": "False",
+    "SystemSleepTransitionsToOn": "0",
+    "CsEntryScenarioInstanceId": "0",
+    "BugcheckInfoFromEFI": "False",
+    "CheckpointStatus": "0",
+    "CsEntryScenarioInstanceIdV2": "0",
+    "LongPowerButtonPressDetected": "False",
+    "LidReliability": "False",
+    "InputSuppressionState": "0",
+    "PowerButtonSuppressionState": "0",
+    "LidState": "3"
+  },
+  "mac_evtx_record_counts": {
+    "System": 181,
+    "Application": 116,
+    "Microsoft-Windows-Kernel-Boot-Operational": 10
+  },
+  "system_record_interval": [
+    154700,
+    154880
+  ],
+  "controlled_shutdown_between_starts": false,
+  "bugcheck_event": null,
+  "display_4101": null,
+  "whea_event": null,
+  "new_kernel_wer_or_user_crash_dump_observed": false,
+  "root_cause": "Undetermined. Windows recorded an unclean restart. The stop code and all four parameters in event 41 are zero.",
+  "time_evidence": "System 154798 is timestamped later than boot 154799. The order uses System record IDs. The cold-boot trace header BootTime matches the StartTime in System 154728.",
+  "retained_previous_boot_traces": {
+    "graphics.etl.002": {
+      "sha256": "72eec6ced8a33c6130ce31884e51f97c73c38b7154ec1c1a7bc7ec6be76e1f7b",
+      "bytes": 67108864
+    },
+    "kernel.etl.002": {
+      "sha256": "0dec50deb89c3522395de70eea4604c525bff82ddba3a57f373c50c23e52180f",
+      "bytes": 67108864
+    },
+    "loader.etl.002": {
+      "sha256": "bff4451ce035e8937cfeff1d54e317a04c25e193583c8ee07943e4dcfc9569d1",
+      "bytes": 12517376
+    },
+    "tgd3d.etl.002": {
+      "sha256": "61d97fc25338ce60ef757d8546344b5c3ac3fcd44e67aac5c2e093c580d770c6",
+      "bytes": 33554432
+    }
+  },
+  "archive": {
+    "relative_to_workspace": "evidence/followup-20261128/queue-post-q35-q26-q28-q29/live-run/incident.zip",
+    "sha256": "cef4824e38e86b8e63f4b1071d57875ab5bead1287dde0524d3bb60288302516",
+    "member_index_sha256": "cc95bef9f59c108b293d67f11b76f1ba68cb0db53a67d0ff86524ce34a09caab",
+    "members": 16
+  },
+  "live_health": {
+    "recovery_utc": "2026-12-04T04:44:57.8137466Z",
+    "current_boot": 154799,
+    "gpu_code": 0,
+    "permanent": true,
+    "one_time": false,
+    "token": false,
+    "selected_components_matched": 10,
+    "kernel": {
+      "boot": 154799,
+      "started": true,
+      "dwm": [
+        624
+      ],
+      "loaded_file_sha256": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+      "file_path": "C:\\Windows\\System32\\drivers\\tegragpurender.sys",
+      "token_file": false,
+      "loaded_path": "\\SystemRoot\\System32\\drivers\\tegragpurender.sys",
+      "explorer": [
+        5260
+      ],
+      "address": "fffff80285c20000",
+      "service": "Running"
+    },
+    "desktop": [
+      {
+        "name": "dwm",
+        "pid": 624,
+        "session": 1,
+        "modules": [
+          {
+            "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+            "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll"
+          },
+          {
+            "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+            "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll"
+          },
+          {
+            "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+            "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_arm64.DLL"
+          }
+        ],
+        "responding": true,
+        "birth": "134408323661426230"
+      },
+      {
+        "name": "explorer",
+        "pid": 5260,
+        "session": 1,
+        "modules": [
+          {
+            "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+            "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\TegraGpuD3DVk.dll"
+          },
+          {
+            "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+            "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\libvulkan_nouveau.dll"
+          },
+          {
+            "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+            "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e\\app\\tg_nvk_arm64.DLL"
+          }
+        ],
+        "responding": true,
+        "birth": "134408324057061866"
+      }
+    ],
+    "peripherals": {
+      "present_count": 66,
+      "identical_between_inventories": true,
+      "nonzero_codes": [
+        {
+          "PNPDeviceID": "ACPI\\NVDA0100\\1",
+          "Name": null,
+          "Service": null,
+          "PNPClass": null,
+          "ConfigManagerErrorCode": 28
+        }
+      ],
+      "audio_service": "Running",
+      "audio_pnp": [
+        {
+          "PNPDeviceID": "ACPI\\SWOA0C01\\0",
+          "Name": "Nintendo Switch Audio",
+          "Service": "switchaudio",
+          "PNPClass": "MEDIA",
+          "ConfigManagerErrorCode": 0
+        },
+        {
+          "PNPDeviceID": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{21B664EE-0852-4964-9A25-21CEA34F77EC}",
+          "Name": "扬声器 (Nintendo Switch Audio)",
+          "Service": null,
+          "PNPClass": "AudioEndpoint",
+          "ConfigManagerErrorCode": 0
+        }
+      ],
+      "network": [
+        {
+          "Name": "WLAN",
+          "InterfaceDescription": "Switch Lite BCM4356 Wireless Adapter",
+          "Status": "Up",
+          "ifIndex": 8,
+          "MacAddress": "98-B6-E9-58-20-09"
+        }
+      ]
+    },
+    "loader": {
+      "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\dxvk-games-b94248bc\\vk_loader_settings.json",
+      "sha256": "514cd85d8158ac317da11745f6d8c4286c2b41d488b52eda30e4d110c6f085c1",
+      "length": 4082
+    },
+    "power_mode_before": 1,
+    "power_mode_after": 1,
+    "fault_root_removed": true,
+    "tasks_created": 0
+  },
+  "mac_verification_sha256": "e5b247a2a26b96adcf23b859af6f08dc3ef6da11bcbdcae0f338674622b4824f",
+  "inputs_sha256": "443e14c8653e924a7b4d0a6de75b08f3fdb93dad6e56b347a4bf8482ddec8019",
+  "suite_results": {
+    "q26": "held before launch",
+    "q28": "held before launch",
+    "q29": "held before launch",
+    "same_run_q31_presentcb": null
+  }
+}

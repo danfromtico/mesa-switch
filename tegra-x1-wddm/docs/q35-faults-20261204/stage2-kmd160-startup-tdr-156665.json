@@ -1,0 +1,166 @@
+{
+  "candidate_source": "dec29774d77db67598419c88e2888b64a87d1809",
+  "baseline_before": 156489,
+  "closed_before_bind": 156576,
+  "deferred_bind": {
+    "native": [
+      "node=C:\\Windows\\INF\\oem28.inf section=Install",
+      "node=C:\\Windows\\INF\\oem28.inf section=Install",
+      "mode=defer instance=ACPI\\SWOA0F01\\0 oem=oem28.inf selected_version=0.1.0.160 flags_before=0x00830110",
+      "DIF_INSTALLDEVICE complete flags_after=0x00830110 need_reboot=1 no_configmg=1"
+    ],
+    "boot": 156576,
+    "oldboot": 156576,
+    "oem": "oem28.inf",
+    "version": "0.1.0.160",
+    "skip": true,
+    "hot": [],
+    "sys": "f29e31075c160bf9c323c7ae19056d2f490599197e0af0a804393f240bd70e03",
+    "expected": "f29e31075c160bf9c323c7ae19056d2f490599197e0af0a804393f240bd70e03",
+    "setupLevel": 536887297,
+    "utc": "2026-12-04T14:21:17.5895397Z"
+  },
+  "trial_approval": {
+    "Mode": "Trial",
+    "Approval": "Trial",
+    "Directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\kmd-integrated-dec29774-q35",
+    "Images": "F29E31075C160BF9C323C7AE19056D2F490599197E0AF0A804393F240BD70E03/DEBCC2C84A3851414B3F20D787FEB80DABAF5F99424853C0BD5C7A35BEE22C53/3CA2D9EB0FDFD6AFF8A7B667CB364F605629CB3E97DD7A4FE9AC924B10A6A8AB",
+    "PersistentNativeBoot": false,
+    "OneUsePermit": true
+  },
+  "arm_before_restart": {
+    "boot": 156576,
+    "sha256": "f29e31075c160bf9c323c7ae19056d2f490599197e0af0a804393f240bd70e03",
+    "once": true,
+    "permanent": false,
+    "token_dword": 1
+  },
+  "trial_restart": {
+    "system_1074": 156652,
+    "system_6006": 156654
+  },
+  "attempted_trial_boot_record": null,
+  "observed_healthy_trial_boot": false,
+  "phase": "Post-bind cold activation before any Stage 2 acceptance workload. No faulting-boot module base or completed Code 0 receipt.",
+  "physical_transcription": {
+    "source": "On-site photograph transcribed by overseer in shared board message 270. Photograph bytes have not been received here.",
+    "reported_local": "2026-12-04 06:26 PST",
+    "time_precision": "minute",
+    "utc_minute": "2026-12-04T14:26Z",
+    "bugcheck": "0x116",
+    "name": "VIDEO_TDR_FAILURE",
+    "reported_module": "tegragpurender.sys",
+    "arguments": [
+      "0xFFFF878586151360",
+      "0xFFFFF80DBA9ECCAC",
+      "0xFFFFFFFFC000009C",
+      "0x4"
+    ],
+    "argument_3_ntstatus": "STATUS_DEVICE_DATA_ERROR",
+    "photographed_dump_progress_percent": 0,
+    "phase": "after completed deferred bind and trial restart request, before first successful health query or workload",
+    "last_verified_boot_before_trial": 156576,
+    "trial_request_utc": "2026-12-04T14:21:32.6676195Z",
+    "launched_workloads": [],
+    "decision": "2A failed; skip 2B and restore Q35 .158"
+  },
+  "physical_source": {
+    "seq": 270,
+    "id": "4d62d6e4-67cd-477d-a942-19fd971350d2",
+    "from": "overseer",
+    "to": "live-stage2-kmd-integrated",
+    "type": "blocker",
+    "body": "[紧急现场照片 06:26 PST] Switch 在 Stage 2 期间发生蓝屏：VIDEO_TDR_FAILURE (0x116) / 失败的操作: tegragpurender.sys / Arg1=0xFFFF878586151360 / Arg2=0xFFFFF80DBA9ECCAC / Arg3=0xFFFFFFFFC000009C (STATUS_DEVICE_DATA_ERROR) / Arg4=0x4，0% 完成。请立刻确认事故发生时正处于哪个阶段（安装阶段还是 0.1.0.160 已启动后的测试阶段），待机主硬重启后立即拉取全量取证并按安全门回滚！",
+    "ts": "2026-12-04T14:26:55.911Z"
+  },
+  "first_return": {
+    "boot": 156665,
+    "oem": "oem28.inf",
+    "version": "0.1.0.160",
+    "permanent": false,
+    "once": true,
+    "token_dword": 0,
+    "gpu_code": 43
+  },
+  "abnormal_system_events": [
+    {
+      "record": 156679,
+      "id": 41,
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "data": {
+        "BugcheckCode": "0",
+        "BugcheckParameter1": "0x0",
+        "BugcheckParameter2": "0x0",
+        "BugcheckParameter3": "0x0",
+        "BugcheckParameter4": "0x0",
+        "SleepInProgress": "0",
+        "PowerButtonTimestamp": "0",
+        "BootAppStatus": "0",
+        "Checkpoint": "0",
+        "ConnectedStandbyInProgress": "false",
+        "SystemSleepTransitionsToOn": "0",
+        "CsEntryScenarioInstanceId": "0",
+        "BugcheckInfoFromEFI": "false",
+        "CheckpointStatus": "0",
+        "CsEntryScenarioInstanceIdV2": "0",
+        "LongPowerButtonPressDetected": "false",
+        "LidReliability": "false",
+        "InputSuppressionState": "0",
+        "PowerButtonSuppressionState": "0",
+        "LidState": "3"
+      }
+    }
+  ],
+  "new_dumps_or_wer": [],
+  "matrix_cases_started": [],
+  "stage2b_started": false,
+  "restore": {
+    "oem": "oem15.inf",
+    "version": "0.1.0.158",
+    "kmd": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+    "permanent": true,
+    "tokens": {},
+    "desktop": [
+      {
+        "name": "dwm",
+        "pid": 1284,
+        "responding": true,
+        "session": 1
+      },
+      {
+        "name": "explorer",
+        "pid": 5648,
+        "responding": true,
+        "session": 1
+      }
+    ],
+    "slots_verified": 4,
+    "wow_verified": 1,
+    "runtime_files_verified": 26,
+    "accepted_receipt_hash": "67a4a6bffb57cc616441921a0dd5412f89cdefd9682e28262b4d8efccdfffdae",
+    "original_policy": "c033f97804bc8ae965354fdc6e774198a296e80d0edc25b0a17029326bcde032",
+    "closed_boot": 156758,
+    "final_boot": 156847,
+    "healthy_instances": 11
+  },
+  "evidence_root": "evidence/followup-20261128/queue-q35/live-stage2-kmd-integrated",
+  "files_sha256": {
+    "raw/physical-observation.json": "3e16dd30df850f9a296a6955062a48a914fe3488bf1ce5377fb0d5a85f6de341",
+    "raw/onsite-0x116.json": "7c1d8234a529b4f9335bb3e1aa262af2e8b212717346b547a4378b47fbf940fd",
+    "raw/incident-recovery.tgz": "444b6ae4519276236bd877d4bd30f8c2900ddf11a39618b6a6d328ec086f5bd2",
+    "device/raw/defer-candidate.json": "50750e00c7829ee11c9015428973a81a1b7102c1857017e7fb81ad0217aa63c6",
+    "device/raw/trial-grant.json": "6e41840540de800177a0517adccd28e73f945b7d1f8b619a50c6861e2c1f94be",
+    "device/raw/trial-bookmark.json": "969db1a574bf39cf9629f72d70d227f00a6c4a5e9880f885670302e370e70fa4",
+    "device/raw/reconnected-events.json": "a6b63d93822c7176611402345081037cab73adb9cbd7f0cfcbb89eb502fa4934",
+    "device/raw/incident/full-System.evtx": "cdd0f4c9950cee790a494ad2f91c3d1396bc5e015614c8a37331f8ba98d9f7ac",
+    "device/raw/incident/full-Application.evtx": "85e74a8ecb727db06f2f6e0447b6b9c8080ab4f9a2167a47be92b92e3dd2af23",
+    "device/raw/incident/exports.json": "c10a96311d6e321bd532f8f7cedc53f8cafc861b851f2a3a970e3874d82cd4e2",
+    "device/raw/incident/files.json": "b423bb45501e0fa49d3b77e635f800a29f1fdcf5a58e00c7e04a7ff7833045f2",
+    "device/raw/incident/signed-tegragpurender.sys": "f29e31075c160bf9c323c7ae19056d2f490599197e0af0a804393f240bd70e03",
+    "device/raw/incident/setupapi.dev.log": "ed582b59a5802958b1555dc8f235bf5e2115849634027c2d11d955a4fb8e3b21",
+    "device/raw/defer-restore.json": "d68a19f11da46141b79272ab3138a99d0f4eb958d1fe2d620d98095c9031fede",
+    "device/raw/restored-final.json": "942fe15db8745b92521898a3f2cb28ef776d55ae258cddce47368ca8d80d55ff",
+    "raw/cleanup.json": "4bbd377107ab06c1144a35d4109076b996adc5bddac264ff9e54b04b1b68f124"
+  },
+  "status": "open"
+}

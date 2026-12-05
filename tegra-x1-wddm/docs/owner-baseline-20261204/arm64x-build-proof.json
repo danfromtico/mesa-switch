@@ -1,0 +1,241 @@
+{
+  "status": "offline_pass",
+  "baseline": "q35-kmd-0x133-eda2a8c75f6e-20261203",
+  "tip": "4358074bd66360c9bb6327f02ebb471501d9fcb9",
+  "runtime_zip_sha256": "151857112188ff65963bc9a8bbe60c520c0836b3ef32eef67e2b8425ff93666c",
+  "verify_kit_sha256": "01c0b3ade9cbea5450318ac97cfae074456483a6939c2d21de4e8d11bae2dba7",
+  "runtime_members": 26,
+  "byte_identical_to_baseline": 19,
+  "changed_paths": [
+    "app/TegraGpuD3DVk.dll",
+    "app/nvk_windows_icd.json",
+    "app/tg_d3d_arm64.dll",
+    "app/tg_d3d_x64.dll",
+    "icd-registration.json",
+    "private-x86/TegraGpuD3DVk.dll",
+    "trial-components.json"
+  ],
+  "package_files": 13,
+  "verified_input_sha256": {
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/SHA256SUMS": "d8009ba797ea776190820577491862bde85d4d2029cac5df4ff7fcfb8bf712ed",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/runtime.zip": "79a27398760eebfb355c5b3dbb8168b551409e6e9e571a88511dea01cd337726",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/accepted-baseline.json": "f25e86f93cafe3b25c7261171c4e1f8dc7c00bf914185a5ffd570cbeb4fc5221",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/runtime-index.json": "02c9fbcc5a8478fb26c8bc2c144aa21494ee1137e1c72a8ad1991c00935762a5",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/current-baseline.json": "e82f0ef7b26d54c1ded8d71ab343ac2529b8c04f254a855f67006844ee05fe8a",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/permanent-desktop.json": "249ca8f83a4c282ffaf547343add6edb3333684074ae6ef8908923184b23eb2b",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/profiles.json": "dff0c07967ea9153451871ededbfaea24e909d015ff91774507854525b500f4a",
+    "baselines/q35-kmd-0x133-eda2a8c75f6e-20261203/signed-package.json": "94510daf8f41834eb6d44856d1a59011ba4128a23f6ef1819c16e777d4ffbbd7",
+    "queue-q26-tgd3d-opus-perf-batch2/SHA256SUMS": "c53489dc3f285dd5f9f6ba3541ad742f1bd1fe9effd4c8a57ccf5ac425d3413a",
+    "queue-q26-tgd3d-opus-perf-batch2/signed/SHA256SUMS": "530b14b173fd1852694ed733529e845683f472a2822f2ece9c0b3c97ab90190a",
+    "queue-q26-tgd3d-opus-perf-batch2/windows-contracts.zip": "7e145910c567f2be4bc396afaf52da5c6dd7a0dec6deebe72715b967ac433b39",
+    "queue-q26-tgd3d-opus-perf-batch2/logs/source-identity.json": "773b1b3d612577e05c77ed228ea66e7a19cbf273f6550206891665363b4d6e52",
+    "queue-q26-tgd3d-opus-perf-batch2/logs/build-arm64-manifest.json": "f0a53061f9217c5742d94cabc85617a36bb5d23a034283dd31e1886a2b91d5d1",
+    "queue-q26-tgd3d-opus-perf-batch2/logs/build-arm64ec-manifest.json": "441592d194f083b642dd7bfb3480e71e5fa95b5cb75be5ffa3d471fa138f13eb",
+    "queue-q26-tgd3d-opus-perf-batch2/logs/build-x86-manifest.json": "9454e5d0fc0000c495eef6071e0e956cd3621bab5836eeff2a09bc6e93da803f",
+    "queue-q26-tgd3d-opus-perf-batch2/logs/windows-host.json": "7fa2a45bff6473f8055b86754a89cc09d63e672ff46b2d59775040be3e2a32eb",
+    "queue-q26-tgd3d-opus-perf-batch2/opus-5-5-batch2-v2-review.md": "c6adf44ba10a6aa0234e8b35efdd0e69ffc029d025db4985a8dd3c4221d94d99",
+    "queue-q26-tgd3d-opus-perf/opus-5-5-reaudit-v2.md": "3cbd23488ee0e973accc1936fc0ae6148f28c31235e51203afc71fdd3555915d"
+  },
+  "all_catalog_and_pe_signatures": {
+    "tool": "osslsigncode 2.15, using:",
+    "ca_file_sha256": "75f7e623b3a0fa3b5fc6852d77c3f6b093360b14f9e457e8a03f515034aac822",
+    "embedded": {
+      "app/TegraGpuD3DVk.dll": {
+        "verification": "embedded",
+        "sha256": "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "app/libvulkan_nouveau.dll": {
+        "verification": "embedded",
+        "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "app/tg_d3d_arm64.dll": {
+        "verification": "embedded",
+        "sha256": "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "app/tg_d3d_x64.dll": {
+        "verification": "embedded",
+        "sha256": "442910bd889c966903ae0569cf00b5ac53a535b367538b0760765ba8d5476531",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "app/tg_nvk_arm64.dll": {
+        "verification": "embedded",
+        "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "app/tg_nvk_x64.dll": {
+        "verification": "embedded",
+        "sha256": "f2a8739e4e504c7c81597708e6dc760f2248e15324d0f083c153eb7b06b0ff36",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "package/tegragpurender.cat": {
+        "verification": "embedded",
+        "sha256": "43d8a912bc3914e21ff85cde0c4c6af7d3902e202e7c14fee8cf23bd54723e8c",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "package/tegragpurender.sys": {
+        "verification": "embedded",
+        "sha256": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "private-x86/TegraGpuD3DVk.dll": {
+        "verification": "embedded",
+        "sha256": "85f93a0ce204e8c636ff05d0cad239c1800bac2cfcc0c5498ca8d3093048cd08",
+        "signer": "CN=Switch Lite GPU Test Code"
+      },
+      "private-x86/libvulkan_nouveau.dll": {
+        "verification": "embedded",
+        "sha256": "cccce2d2d9bd06e6eb9e67f80b50e40a404be461e598895fa2e007c02d9c77ff",
+        "signer": "CN=Switch Lite GPU Test Code"
+      }
+    },
+    "catalog_members": {
+      "package/NETB_img.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "5b285e5de99b935c2619e54b1656b8a2f271ba845e80952faadfd09960d6eea3"
+      },
+      "package/fecs.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "6b5a3ce1f2fd1381b8aed500e0d034561a8b3054e7702e8447e12fcde7978253"
+      },
+      "package/fecs_sig.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "0cca8b6fb18bdc660ad65970f54ec9dd5c51ae9d9ab68244b1c4dc017f6248fc"
+      },
+      "package/gpccs.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "97bda367d2b2cffa98b8084dae7803233474e439d1bdf6edc4029b405695f7ba"
+      },
+      "package/gpmu_ucode_desc.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "e76b29528f63ab09ce85e91767c8a3fa5dc6a4704c7ca0efb1faf095f1faf76b"
+      },
+      "package/gpmu_ucode_image.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "1e14af6fb9760cfb37c95199bbbb2c01f51ba1ad6b56104a27beac137368e699"
+      },
+      "package/nv_acr_ucode_prod.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "f948c259ca1c9fc8aad3013fe67372243be025b2790016f0ad9e60f7f4534841"
+      },
+      "package/pmu_bl.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "364cf184d6f3ae0130ae449748e688d76bba3e33de2704ca536a5144751f12e1"
+      },
+      "package/pmu_sig.bin": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "de3aab7bf47484ce8b8cf4f66de551e43f06d8f3db177bf9e5aaf1b653a5c132"
+      },
+      "package/tegragpuno3d.dll": {
+        "method": "PE Authenticode digest via osslsigncode -catalog",
+        "member_sha256": "dd3091a052e1e920ddfaa834ba56337e846b1f4416176ce4d5adfd4ad597f44c"
+      },
+      "package/tegragpurender.inf": {
+        "method": "raw SHA-256 in signed catalog",
+        "member_sha256": "e42f98492893d5dc0d18ccdda151abe760f89f7fc9073a6c005c00f861421bf8"
+      },
+      "package/tegragpurender.sys": {
+        "method": "PE Authenticode digest via osslsigncode -catalog",
+        "member_sha256": "36bfae9032a4858051239fa090e839b0284ae665b9b96924e279d904e4c0516f"
+      }
+    }
+  },
+  "arm64x": [
+    {
+      "format": "COFF-ARM64X",
+      "chpe": "0x180562050",
+      "exports_in_executable_sections": {
+        "OpenAdapter": "0x1c258",
+        "OpenAdapter10": "0x1af0c",
+        "OpenAdapter10_2": "0x1afc8"
+      }
+    },
+    {
+      "format": "COFF-ARM64EC",
+      "chpe": "0x180562050",
+      "exports_in_executable_sections": {
+        "OpenAdapter": "0x51a010",
+        "OpenAdapter10": "0x51a020",
+        "OpenAdapter10_2": "0x51a030"
+      }
+    }
+  ],
+  "x86": [
+    {
+      "format": "COFF-i386",
+      "chpe": "0x0",
+      "exports_in_executable_sections": {
+        "OpenAdapter": "0x1d080",
+        "OpenAdapter10": "0x1ba70",
+        "OpenAdapter10_2": "0x1bb20"
+      }
+    }
+  ],
+  "windows_contracts": {
+    "arm64": {
+      "sha256": "b02e30d44bd2dc3560cf8736f1c55ca3482797a3f3c0cde8449105f154d81714",
+      "format": "COFF-ARM64",
+      "chpe": false
+    },
+    "arm64ec": {
+      "sha256": "85fa2213fa3648ba71320b59c35b0e8d970ab03bfdf26cc1b161507498d058c4",
+      "format": "COFF-ARM64EC",
+      "chpe": true
+    },
+    "x86": {
+      "sha256": "ceb96f6c5f1597ee4520afbf602d512a1520816963251ea70b0bcec3ae786b41",
+      "format": "COFF-i386",
+      "chpe": false
+    }
+  },
+  "rollback": {
+    "snapshot": "q35-kmd-0x133-eda2a8c75f6e-20261203",
+    "directory": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-kmd-0x133-eda2a8c75f6e",
+    "archive_sha256": "79a27398760eebfb355c5b3dbb8168b551409e6e9e571a88511dea01cd337726",
+    "profile_components": 10,
+    "native_slots": 4,
+    "wow_slots": 1,
+    "files": 26
+  },
+  "kit_payloads": 17,
+  "powershell": {
+    "syntax": [
+      "loaded-kmd.ps1",
+      "Test-Offline.ps1",
+      "Trial.ps1",
+      "Workloads.ps1"
+    ],
+    "runner_executed": false,
+    "pwsh": "7.7.0",
+    "fixtures": [
+      "permanent/one-shot/consumed/closed",
+      "missing compiler case or footer",
+      "PID and 64-bit birth",
+      "Present1 discriminator",
+      "missing frame or counters",
+      "zero counter preserved"
+    ]
+  },
+  "python": "3.14.7",
+  "fixed_d3d9_observation_sites": [
+    "0x1e034",
+    "0x1e038",
+    "0x1e13c",
+    "0x21d54",
+    "0x21da4",
+    "0x21da8",
+    "0x21e10"
+  ],
+  "hardware_status": "not_run",
+  "pending": [
+    "one-time Code 0 and live desktop/load hashes",
+    "native Windows contracts and 6 system D3DCompile calls per ABI",
+    "FTE D3D11 warm-up and War3 per-frame counters",
+    "real D3D9 Present1 and Flush1(TRIM) paired returns under device CS",
+    "Tegra HOST_CACHED properties",
+    "Khronos synchronization validation on NOOVERWRITE and IB renaming",
+    "exact q35 restoration on hardware"
+  ]
+}

@@ -1,0 +1,494 @@
+{
+  "source_commit": "b1560299665f21cc030f2d9a96ef441d8462d659",
+  "signed_kmd_sha256": "772b78506abb73793b3ffe2035654958aa1ec48886b9696568df4a1e25b7aeac",
+  "boot": 157292,
+  "controlled_boots": [
+    {
+      "label": "close-base",
+      "utc": "2026-12-04T15:10:11.2095952Z",
+      "boot": 157200,
+      "previous": 157111,
+      "requests": [
+        157184
+      ],
+      "stops": [
+        157199
+      ],
+      "starts": [
+        157200
+      ],
+      "abnormal": [],
+      "wlan8003": [],
+      "controlled": true,
+      "gpu": 43,
+      "version": "0.1.0.158",
+      "oem": "oem15.inf",
+      "permanent": false,
+      "one_use": false,
+      "tokens": []
+    },
+    {
+      "label": "trial",
+      "utc": "2026-12-04T15:13:06.7927492Z",
+      "boot": 157292,
+      "previous": 157200,
+      "requests": [
+        157276
+      ],
+      "stops": [
+        157291
+      ],
+      "starts": [
+        157292
+      ],
+      "abnormal": [],
+      "wlan8003": [],
+      "controlled": true,
+      "gpu": 0,
+      "version": "0.1.0.159",
+      "oem": "oem28.inf",
+      "permanent": false,
+      "one_use": true,
+      "tokens": [
+        {
+          "name": "TgGpuBootTest159.bin",
+          "bytes": 4096,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "label": "close-trial",
+      "utc": "2026-12-04T15:19:41.0158797Z",
+      "boot": 157408,
+      "previous": 157292,
+      "requests": [
+        157387
+      ],
+      "stops": [
+        157407
+      ],
+      "starts": [
+        157408
+      ],
+      "abnormal": [],
+      "wlan8003": [],
+      "controlled": true,
+      "gpu": 43,
+      "version": "0.1.0.159",
+      "oem": "oem28.inf",
+      "permanent": false,
+      "one_use": false,
+      "tokens": []
+    },
+    {
+      "label": "restore",
+      "utc": "2026-12-04T15:22:58.2062671Z",
+      "boot": 157504,
+      "previous": 157408,
+      "requests": [
+        157488
+      ],
+      "stops": [
+        157503
+      ],
+      "starts": [
+        157504
+      ],
+      "abnormal": [],
+      "wlan8003": [],
+      "controlled": true,
+      "gpu": 0,
+      "version": "0.1.0.158",
+      "oem": "oem15.inf",
+      "permanent": true,
+      "one_use": false,
+      "tokens": []
+    }
+  ],
+  "modules": {
+    "dwm": {
+      "name": "dwm",
+      "pid": 2868,
+      "session": 1,
+      "utc_start": "2026-12-04T15:13:40.5286835Z",
+      "responding": true,
+      "modules": [
+        {
+          "path": "C:\\Windows\\system32\\dxgi.dll",
+          "sha256": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+          "name": "dxgi.dll"
+        },
+        {
+          "path": "C:\\Windows\\system32\\d3d11.dll",
+          "sha256": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+          "name": "d3d11.dll"
+        },
+        {
+          "path": "C:\\Windows\\system32\\D3DCOMPILER_47.dll",
+          "sha256": "ddddd04f6e73ce894940e7ef20d166804549a56ef4a861e95eb4801031339526",
+          "name": "D3DCOMPILER_47.dll"
+        },
+        {
+          "path": "C:\\Windows\\system32\\D3D10Warp.dll",
+          "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+          "name": "D3D10Warp.dll"
+        }
+      ]
+    },
+    "explorer": {
+      "name": "explorer",
+      "pid": 5504,
+      "session": 1,
+      "utc_start": "2026-12-04T15:12:39.5199280Z",
+      "responding": true,
+      "modules": [
+        {
+          "path": "C:\\Windows\\SYSTEM32\\dxgi.dll",
+          "sha256": "c0a20e80493b245d95d64185c363b090dd00d33b2fa8e690dca59ae1d2b4cac0",
+          "name": "dxgi.dll"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\d3d11.dll",
+          "sha256": "ccc352f7097d0320368000dbe9ff92772d8fc909185d95c8a0753cb8f115f880",
+          "name": "d3d11.dll"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\app\\TegraGpuD3DVk.dll",
+          "sha256": "debcc2c84a3851414b3f20d787feb80dabaf5f99424853c0bd5c7a35bee22c53",
+          "name": "TegraGpuD3DVk.dll"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\app\\libvulkan_nouveau.dll",
+          "sha256": "3ca2d9eb0fdfd6aff8a7b667cb364f605629cb3e97dd7a4fe9ac924b10a6a8ab",
+          "name": "libvulkan_nouveau.dll"
+        },
+        {
+          "path": "C:\\ProgramData\\SwitchWOA\\GpuUpdate\\q35-phase1-b1560299\\app\\tg_nvk_arm64.DLL",
+          "sha256": "c119460f005bd89f06461dc3b6cd88ae982707515d937666bea4941d54bceea3",
+          "name": "tg_nvk_arm64.DLL"
+        },
+        {
+          "path": "C:\\Windows\\SYSTEM32\\D3D10Warp.dll",
+          "sha256": "4a5098fdb986c724fddd940f6336e97be8f0968aa585ae7064b6c6cdcfe810ce",
+          "name": "D3D10Warp.dll"
+        }
+      ]
+    },
+    "errors": [
+      {
+        "record": 82583,
+        "utc": "2026-12-04T15:12:46.5120807Z",
+        "values": [
+          "0x8898008d",
+          "1",
+          "Tegra X1 (GM20B) .159 789ae6252906"
+        ]
+      },
+      {
+        "record": 82587,
+        "utc": "2026-12-04T15:13:02.9796757Z",
+        "values": [
+          "0x8898008d",
+          "2",
+          "Tegra X1 (GM20B) .159 789ae6252906"
+        ]
+      },
+      {
+        "record": 82597,
+        "utc": "2026-12-04T15:13:19.8410712Z",
+        "values": [
+          "0x8898008d",
+          "3",
+          "Tegra X1 (GM20B) .159 789ae6252906"
+        ]
+      }
+    ],
+    "unknown_hard_error_records": [
+      157359,
+      157362,
+      157367,
+      157380
+    ],
+    "owner_transcripts": [
+      294,
+      296
+    ],
+    "observed_plane_content": null
+  },
+  "screen_and_event_snapshots": [
+    {
+      "utc": "2026-12-04T15:13:49.0946006Z",
+      "display": {
+        "BacklightAvailable": 1,
+        "Brightness": 100,
+        "BacklightDuty": 100,
+        "DisplayState": 1,
+        "DisplayCallbackStatus": 0
+      },
+      "flags": 52,
+      "gpu_age_ms": 0,
+      "gpu_khz": 76800,
+      "gpu_uv": 590000,
+      "temp_valid": 1,
+      "temp_c": 39,
+      "soc_c": 39,
+      "board_c": 36,
+      "temp_age_ms": 46,
+      "emc_khz": 1600000,
+      "emc_flags": 879,
+      "emc_errors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "emc_transition_count": 68
+    },
+    {
+      "utc": "2026-12-04T15:14:41.0102405Z",
+      "display": {
+        "BacklightAvailable": 1,
+        "Brightness": 100,
+        "BacklightDuty": 100,
+        "DisplayState": 1,
+        "DisplayCallbackStatus": 0
+      },
+      "flags": 52,
+      "gpu_age_ms": 0,
+      "gpu_khz": 76800,
+      "gpu_uv": 590000,
+      "temp_valid": 1,
+      "temp_c": 37,
+      "soc_c": 37,
+      "board_c": 36,
+      "temp_age_ms": 187,
+      "emc_khz": 1600000,
+      "emc_flags": 879,
+      "emc_errors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "emc_transition_count": 341
+    },
+    {
+      "utc": "2026-12-04T15:14:51.6824642Z",
+      "display": {
+        "BacklightAvailable": 1,
+        "Brightness": 100,
+        "BacklightDuty": 100,
+        "DisplayState": 1,
+        "DisplayCallbackStatus": 0
+      },
+      "flags": 52,
+      "gpu_age_ms": 0,
+      "gpu_khz": 460800,
+      "gpu_uv": 590000,
+      "temp_valid": 1,
+      "temp_c": 37,
+      "soc_c": 37,
+      "board_c": 36,
+      "temp_age_ms": 171,
+      "emc_khz": 1331200,
+      "emc_flags": 879,
+      "emc_errors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "emc_transition_count": 391
+    },
+    {
+      "utc": "2026-12-04T15:16:23.3627280Z",
+      "display": {
+        "BacklightAvailable": 1,
+        "Brightness": 100,
+        "BacklightDuty": 100,
+        "DisplayState": 1,
+        "DisplayCallbackStatus": 0
+      },
+      "flags": 52,
+      "gpu_age_ms": 0,
+      "gpu_khz": 76800,
+      "gpu_uv": 590000,
+      "temp_valid": 1,
+      "temp_c": 36,
+      "soc_c": 36,
+      "board_c": 35,
+      "temp_age_ms": 187,
+      "emc_khz": 1331200,
+      "emc_flags": 879,
+      "emc_errors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "emc_transition_count": 840
+    }
+  ],
+  "dxgkrnl_scanout": {
+    "candidate": {
+      "timer_sha256": "46e4f86c2c7918f8cdac23cb1086f6af1c0912299ff78cb7cb8cdcf918a9374f",
+      "bounds_qpc": [
+        3697279220,
+        3793279220
+      ],
+      "target_ids": [
+        0
+      ],
+      "frame_range": [
+        9569,
+        9868
+      ],
+      "events_each": 300,
+      "ScannedPhysicalAddress_or_PresentId": {
+        "0xe9200000": 300
+      },
+      "hFlipDevice": {
+        "0x0": 300
+      },
+      "FlipFenceId": {
+        "0x0": 300
+      },
+      "PlaneCount": {
+        "1": 300
+      },
+      "FlipEntryCount": {
+        "0": 300
+      },
+      "FlipQueues_when_FlipEntryCount_zero": {
+        "0": 300
+      }
+    },
+    "stage1_v2_158": {
+      "timer_sha256": "648179364824436af56fbef7922e05b71a7d9f5e73cca90198f7f9678fd9d4c6",
+      "bounds_qpc": [
+        2608196955,
+        2704196955
+      ],
+      "target_ids": [
+        0
+      ],
+      "frame_range": [
+        6198,
+        6497
+      ],
+      "events_each": 300,
+      "ScannedPhysicalAddress_or_PresentId": {
+        "0x424": 9,
+        "0x425": 63,
+        "0x426": 42,
+        "0x427": 20,
+        "0x428": 64,
+        "0x429": 62,
+        "0x42a": 30,
+        "0x42b": 10
+      },
+      "hFlipDevice": {
+        "0x0": 300
+      },
+      "FlipFenceId": {
+        "0x0": 293,
+        "0xcfd00000001": 1,
+        "0xd0000000001": 1,
+        "0xd0300000001": 1,
+        "0xd0600000001": 1,
+        "0xd0900000001": 1,
+        "0xd0c00000001": 1,
+        "0xd0f00000001": 1
+      },
+      "PlaneCount": {
+        "1": 300
+      },
+      "FlipEntryCount": {
+        "0": 293,
+        "1": 7
+      },
+      "FlipQueues_when_FlipEntryCount_zero": {
+        "2": 293
+      }
+    },
+    "scope": "DxgKrnl-reported address or present ID and queue fields. No direct readback of framebuffer pixels or display-controller plane registers during this boot."
+  },
+  "physical_observations": [
+    {
+      "seq": 294,
+      "id": "ac6411bc-4298-45b7-ad72-c6e183019f45",
+      "from": "overseer",
+      "to": "live-kmd-0159-bisect",
+      "type": "note",
+      "body": "[机主现场观察 07:15 PST] 实机当前屏幕显示为黑屏（SSH 在线，0.1.0.159 Code 0）。请立即核查是屏幕超时熄屏/锁屏（背光关闭），还是 0.1.0.159 面板扫描输出/DWM 黑屏（结合 VBlank 60 Hz 与面板背光/DWM 状态实测确认）！",
+      "ts": "2026-12-04T15:15:51.079Z"
+    },
+    {
+      "seq": 296,
+      "id": "90212fb1-506e-4337-899f-19bdb243a723",
+      "from": "overseer",
+      "to": "live-kmd-0159-bisect",
+      "type": "blocker",
+      "body": "[机主现场确认 07:16 PST] 机主从未开启熄屏！当前屏幕发黑是真实黑屏（并非息屏），同时 TrialHealth 已报 `dwm module TegraGpuD3DVk.dll differs`！请立刻查明：1) dwm.exe 实际加载了哪个 UMD（是不是 PutProfile 没保住被 INF 覆盖成了 tegragpuno3d.dll）？2) 面板背光/DC 输出状态是否异常？查清取证后切勿晋升有黑屏的启动，按安全门恢复回 0.1.0.158 并给出精确根因！",
+      "ts": "2026-12-04T15:17:38.803Z"
+    },
+    {
+      "seq": 299,
+      "id": "62f92eb9-6ada-4380-b85d-f9869d1f9080",
+      "from": "overseer",
+      "to": "live-kmd-0159-bisect",
+      "type": "note",
+      "body": "[机主现场 07:19 PST] Switch 屏幕现已恢复显示并进入桌面！请按安全门正常完成回滚与零残留核验并输出 BISECT_0159_REPORT.md。",
+      "ts": "2026-12-04T15:19:50.756Z"
+    }
+  ],
+  "matrix_executed": [],
+  "bugcheck_records": [],
+  "recovery": {
+    "boot": 157504,
+    "instances_code0": 11,
+    "oem": "oem15.inf",
+    "sys": "551303cbd4fb9c6d5baaabbff85bc6e2776a94478f233efb718536d160819b81",
+    "desktop": [
+      {
+        "name": "dwm",
+        "pid": 1284,
+        "responding": true,
+        "session": 1
+      },
+      {
+        "name": "explorer",
+        "pid": 5760,
+        "responding": true,
+        "session": 1
+      }
+    ],
+    "permanent": true,
+    "task_count": 0,
+    "token_count": 0,
+    "temporary_paths_checked": 8,
+    "work_exists": false,
+    "accepted_sha256": "67a4a6bffb57cc616441921a0dd5412f89cdefd9682e28262b4d8efccdfffdae"
+  },
+  "evidence_path": "evidence/followup-20261128/queue-q35/live-kmd-0159-bisect",
+  "hashes": {
+    "raw/onsite-screen.json": "bfab83bfa14ba0e9c220e18fab70015f90bb32df1da6226ebfd33e61e6c23dc5",
+    "raw/onsite-restored.json": "2836c8b659b30bc8375ce3c36dc0e8a43c92c3e339c31d6b2fdd3586804861b3",
+    "raw/inputs.json": "5c759077e993792f206d84994b6751b565ad86a60158accdb25208771804d9ed",
+    "raw/validation.json": "b4054987ba816dc90a9bcb43f285ca826d70420e126ccf70b41b163e492a49b1",
+    "raw/metrics.json": "11d3831175a9e0694eada34611f4ee82ab95334725ad77286c2852d09a46d71a",
+    "raw/scanout.json": "71ed332c1a98beb43c7c879d4dbf8605ff77725c5999463d65642dec5726d666",
+    "raw/terminal.json": "7ce4f612a19ba01dc18a76cb18c55c673c4999189df2ff69064c2f247e4cce37",
+    "raw/cleanup.json": "15a11bf60ff9c6f3166e4f9511f43039f797f13faee54de8348efe17ad443101",
+    "device/raw/defer-candidate.json": "700d3d48eceb948ddaa9a3f856eb5e18d6d5e44ec48629e68df64c2b22d0a1a7",
+    "device/raw/defer-restore.json": "a24e00fac01b37b54de2a03aef589a070ef32dd20a6057ce2f7fe7cc9e9949cd",
+    "device/raw/trial-device.json": "1ad75a10781954a90fe2c66891a15544f62b7fade66a2bd79e8c9d3ae8347930",
+    "device/raw/desktop-module-recheck.json": "e491fa593659769323d04bdc186cffb99f2f420eb5816b657b447424dc08fe96",
+    "device/raw/trial-dwm-formatted.json": "5a2009cd6b58a627683833b825823f45fc0a3a75ec8d862330f5f4425e6959a9",
+    "device/raw/trial-diag.json": "16763187177015777cd00b0fa13931ac1c054ca212e18a6daf2d59e1abbbd1ca",
+    "device/raw/incident/full-System.evtx": "f9f137d9681d75846e40b60ea5093bb74c034cd8914fe348d6aec254e173eb5b",
+    "device/raw/incident/full-Application.evtx": "a467c0490689292b7f50025e308c45da92160c229339f9fd3be13e9bb48b857a",
+    "device/raw/restored-final.json": "d6119afabf2b4c4a06d5205ef3d7cd671189cdafa3a9d9c2c12ff8df966c834a"
+  }
+}
