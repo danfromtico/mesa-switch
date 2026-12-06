@@ -16,7 +16,10 @@ docker run -d --name "$CONTAINER_NAME" \
     -v "$(pwd):/project" --workdir "/project" \
     "$IMAGE_NAME" sleep infinity
 
-run() { docker exec "$CONTAINER_NAME" bash -c "$1"; }
+run() { docker exec -e MESA_SWITCH_RUST_TARGET="${MESA_SWITCH_RUST_TARGET:-aarch64-unknown-linux-gnu}" "$CONTAINER_NAME" bash -c "$1"; }
+
+# Ensure the Rust cross-compilation std target for NAK is installed.
+run '/root/.cargo/bin/rustup target add aarch64-unknown-linux-gnu'
 
 # Install cross-build wrappers for bindgen and Rust compiler probes.
 run '
@@ -98,6 +101,7 @@ run '
 export PATH="/usr/local/libexec:/project/builddir-native/src/compiler/clc:/project/builddir-native/src/compiler/spirv:$PATH"
 cd /project && meson setup builddir-switch --wipe \
     --cross-file switch_cross_file.txt \
+    --native-file switch_native_tools_linux.txt \
     --buildtype=release \
     -Doptimization=1 \
     -Db_lto=false \
