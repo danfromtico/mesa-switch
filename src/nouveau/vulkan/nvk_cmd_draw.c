@@ -199,8 +199,6 @@ nvk_push_draw_state_init(struct nvk_queue *queue, struct nv_push *p)
     * dEQP-VK.subgroups.vote.frag_helper.subgroupallequal_bvec2_fragment will
     * occasionally fail.
     */
-   /* Horizon does not expose the private-register MME path. */
-#ifndef HAVE_SWITCH_PLATFORM
    if (pdev->info.cls_eng3d >= MAXWELL_B) {
       unsigned reg = get_sm_disp_ctrl_reg(&pdev->info);
       P_1INC(p, NV9097, CALL_MME_MACRO(NVK_MME_SET_PRIV_REG));
@@ -208,7 +206,6 @@ nvk_push_draw_state_init(struct nvk_queue *queue, struct nv_push *p)
       P_INLINE_DATA(p, BITFIELD_BIT(3));
       P_INLINE_DATA(p, reg);
    }
-#endif
 
    /* Disable Out Of Range Address exceptions
     *
