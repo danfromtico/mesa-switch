@@ -75,6 +75,9 @@ VOID TgGpuDvfsNoteServiceComplete(TG_GPU_DVFS *Dvfs);
 VOID TgGpuDvfsSetStablePower(TG_GPU_DVFS *Dvfs, BOOLEAN Enabled);
 /* PASSIVE worker hook. Acquires Queue->DispatchGate and refuses to reprogram
  * clocks unless the queue, engine and channels are completely quiescent.
+ * The gate covers only the PLL step and GPCCLK measurement; PMIC rail and
+ * EMC requests run without it. Gate contention defers the step; it is not
+ * a worker failure.
  */
 NTSTATUS TgGpuDvfsStep(struct _TG_GPU_HARDWARE *Hardware,
     struct _TG_GPU_WORK_QUEUE *Queue, BOOLEAN WokeForWork);

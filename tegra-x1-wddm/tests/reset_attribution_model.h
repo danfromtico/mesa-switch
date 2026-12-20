@@ -161,9 +161,11 @@ typedef struct {UINT NodeOrdinal,EngineOrdinal;ULONGLONG DependentNodeOrdinalMas
 static struct {
     NTSTATUS dock,disarm,destroy,clock_release,stop_worker,reset_queue,stop_queue,isolate;
     BOOLEAN trace;
+    LONG dvfs_at_dock; /* Dvfs.Configured+1 seen by DockStop; 0: not called */
 } model;
 static unsigned model_dereferences;
-static inline NTSTATUS TgGpuDockStop(TG_GPU_ADAPTER *a){assert(a);model_call(CallDockStop);return model.dock;}
+static inline NTSTATUS TgGpuDockStop(TG_GPU_ADAPTER *a)
+{assert(a);model.dvfs_at_dock=a->Hardware.Dvfs.Configured+1;model_call(CallDockStop);return model.dock;}
 static inline NTSTATUS TgGpuDisarmFaultIsr(TG_GPU_FAULT_ISR *f,TG_GPU_DXGK_INTERFACE *d,BOOLEAN powered)
 {assert(f&&d);(void)powered;model_call(CallDisarm);return model.disarm;}
 static inline NTSTATUS TgNvdecDestroy(struct tg_nvdec_win *backend)

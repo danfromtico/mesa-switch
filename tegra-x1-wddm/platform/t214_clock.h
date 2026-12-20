@@ -64,13 +64,39 @@ enum tg_gpu_clock_result tg_gpu_clock_start(const struct tg_gpu_power_io *io,
 enum tg_gpu_clock_result tg_gpu_clock_measure(const struct tg_gpu_power_io *io,
     struct tg_gpu_clock *clock);
 /* Quiescent live C1 NA GPCPLL transition. Caller must hold exclusive dispatch
- * ownership with all channels retired/idle. Enforces V-up + PMIC readback +
+ * ownership with all channels retired/idle (for the split form below, during
+ * tg_gpu_clock_program_rate only). Enforces V-up + PMIC readback +
  * ramp delay before F-up, and F-down + register/counter verification before
  * V-down, rolling back PLL state without lowering rail voltage on failure.
  */
 enum tg_gpu_clock_result tg_gpu_clock_set_rate(const struct tg_gpu_power_io *io,
     const struct tg_gpu_power *power, uint32_t target_khz, uint32_t required_uv,
     struct tg_gpu_clock *clock);
+
+/* The same transition split at its execution boundary. PMIC transactions
+ * occur only in begin (V-up) and finish (V-down); program performs only the
+ * GPU-register PLL step, rollback and counter check. A caller can therefore
+ * hold its dispatch lock for program alone, never across platform I/O whose
+ * completion has its own one-second budget per request. set_rate is exactly
+ * begin, program, finish. Between begin and program the rail is never lower
+ * than both the current and the target requirement, so abandoning a begun
+ * transition is safe and needs no undo; program refuses (BAD_STATE, without
+ * register access) a clock whose rate or rail changed after begin. */
+struct tg_gpu_clock_transition {
+    uint32_t target_khz, required_uv, old_khz, old_uv;
+    uint32_t coeff, dfs_coeff, old_coeff, old_dvfs0;
+    int32_t ext_cal, old_cal;
+    bool needed, programmed;
+};
+enum tg_gpu_clock_result tg_gpu_clock_begin_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, uint32_t target_khz, uint32_t required_uv,
+    struct tg_gpu_clock *clock, struct tg_gpu_clock_transition *transition);
+enum tg_gpu_clock_result tg_gpu_clock_program_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, struct tg_gpu_clock *clock,
+    struct tg_gpu_clock_transition *transition);
+enum tg_gpu_clock_result tg_gpu_clock_finish_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, struct tg_gpu_clock *clock,
+    struct tg_gpu_clock_transition *transition);
 enum tg_gpu_clock_result tg_gpu_clock_stop(const struct tg_gpu_power_io *io,
     struct tg_gpu_clock *clock);
 

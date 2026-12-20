@@ -569,16 +569,23 @@ static enum tg_gpu_clock_result reconcile_rail_error(const struct tg_gpu_power_i
     return TG_GPU_CLOCK_RAIL_ERROR;
 }
 
-enum tg_gpu_clock_result tg_gpu_clock_set_rate(const struct tg_gpu_power_io *io,
-    const struct tg_gpu_power *power, uint32_t target, uint32_t required_uv,
-    struct tg_gpu_clock *c)
+static bool live_rate_state(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, const struct tg_gpu_clock *c)
 {
-    uint32_t coeff, dfs_coeff, mv, old_khz, old_uv, old_coeff, old_dvfs0;
-    int32_t ext_cal, old_cal;
-    enum tg_gpu_clock_result res;
-    if (!io || !power || !c || !io->read32 || !io->write32 || !io->read_pmic ||
-        !io->write_pmic || !io->delay_us || !power->owned || !power->ready || c->legacy ||
-        !c->owned || !c->running || !c->adc_slope_uv)
+    return io && power && c && io->read32 && io->write32 && io->read_pmic &&
+           io->write_pmic && io->delay_us && power->owned && power->ready && !c->legacy &&
+           c->owned && c->running && c->adc_slope_uv;
+}
+
+enum tg_gpu_clock_result tg_gpu_clock_begin_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, uint32_t target, uint32_t required_uv,
+    struct tg_gpu_clock *c, struct tg_gpu_clock_transition *t)
+{
+    uint32_t coeff, dfs_coeff, mv;
+    int32_t ext_cal;
+    if (!t) return TG_GPU_CLOCK_BAD_STATE;
+    *t = (struct tg_gpu_clock_transition){0};
+    if (!live_rate_state(io, power, c))
         return TG_GPU_CLOCK_BAD_STATE;
     coeff = pll_coeff_for_khz(target);
     if (!coeff) return TG_GPU_CLOCK_BAD_STATE;
@@ -593,44 +600,91 @@ enum tg_gpu_clock_result tg_gpu_clock_set_rate(const struct tg_gpu_power_io *io,
     if (target == c->target_khz && required_uv == c->rail_uv)
         return TG_GPU_CLOCK_OK;
 
-    old_khz = c->target_khz;
-    old_uv = c->rail_uv;
-    old_cal = c->external_calibration;
-    old_coeff = clk_read(io, COEFF) & 0x3fffff;
-    old_dvfs0 = clk_read(io, DVFS0) & 0x7f7f;
+    t->target_khz = target;
+    t->required_uv = required_uv;
+    t->coeff = coeff;
+    t->dfs_coeff = dfs_coeff;
+    t->ext_cal = ext_cal;
+    t->old_khz = c->target_khz;
+    t->old_uv = c->rail_uv;
+    t->old_cal = c->external_calibration;
+    t->old_coeff = clk_read(io, COEFF) & 0x3fffff;
+    t->old_dvfs0 = clk_read(io, DVFS0) & 0x7f7f;
 
     /* 1. Voltage UP first (with PMIC readback + ramp delay) before frequency UP. */
-    if (required_uv > old_uv) {
+    if (required_uv > t->old_uv) {
         if (!write_gpu_rail_checked(io, power->pmic_address, required_uv, 1000u))
-            return reconcile_rail_error(io, power->pmic_address, old_uv, c);
+            return reconcile_rail_error(io, power->pmic_address, t->old_uv, c);
         c->rail_uv = required_uv;
     }
+    t->needed = true;
+    return TG_GPU_CLOCK_OK;
+}
+
+enum tg_gpu_clock_result tg_gpu_clock_program_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, struct tg_gpu_clock *c,
+    struct tg_gpu_clock_transition *t)
+{
+    enum tg_gpu_clock_result res;
+    uint32_t rail;
+    if (!t || !t->needed || t->programmed || !live_rate_state(io, power, c))
+        return TG_GPU_CLOCK_BAD_STATE;
+    /* Both the old and the new PLL setting must be safe at the live rail:
+     * the rollback below returns to the old one without touching voltage. */
+    rail = t->required_uv > t->old_uv ? t->required_uv : t->old_uv;
+    if (c->target_khz != t->old_khz || c->rail_uv != rail ||
+        c->external_calibration != t->old_cal)
+        return TG_GPU_CLOCK_BAD_STATE;
 
     /* 2. Reprogram NA GPCPLL under bypass and verify live GPCCLK counter. */
-    if (!program_pll_under_bypass(io, coeff, dfs_coeff, ext_cal)) {
+    if (!program_pll_under_bypass(io, t->coeff, t->dfs_coeff, t->ext_cal)) {
         res = TG_GPU_CLOCK_READBACK_ERROR;
     } else {
-        c->target_khz = target;
-        c->external_calibration = ext_cal;
+        c->target_khz = t->target_khz;
+        c->external_calibration = t->ext_cal;
         res = tg_gpu_clock_measure(io, c);
     }
     if (res != TG_GPU_CLOCK_OK) {
         /* Roll back PLL to the prior verified clock without lowering voltage. */
-        c->target_khz = old_khz;
-        c->external_calibration = old_cal;
-        if (!program_pll_under_bypass(io, old_coeff, old_dvfs0, old_cal) ||
+        c->target_khz = t->old_khz;
+        c->external_calibration = t->old_cal;
+        if (!program_pll_under_bypass(io, t->old_coeff, t->old_dvfs0, t->old_cal) ||
             tg_gpu_clock_measure(io, c) != TG_GPU_CLOCK_OK)
             c->running = false;
         return res;
     }
+    t->programmed = true;
+    return TG_GPU_CLOCK_OK;
+}
 
+enum tg_gpu_clock_result tg_gpu_clock_finish_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, struct tg_gpu_clock *c,
+    struct tg_gpu_clock_transition *t)
+{
+    if (!t || !t->needed || !t->programmed || !live_rate_state(io, power, c) ||
+        c->target_khz != t->target_khz)
+        return TG_GPU_CLOCK_BAD_STATE;
+    t->needed = false;
     /* 3. Voltage DOWN only AFTER register readback and live counter confirm F-down. */
-    if (required_uv < old_uv) {
-        if (!write_gpu_rail_checked(io, power->pmic_address, required_uv, 200u))
-            return reconcile_rail_error(io, power->pmic_address, required_uv, c);
-        c->rail_uv = required_uv;
+    if (t->required_uv < t->old_uv) {
+        if (c->rail_uv != t->old_uv) return TG_GPU_CLOCK_BAD_STATE;
+        if (!write_gpu_rail_checked(io, power->pmic_address, t->required_uv, 200u))
+            return reconcile_rail_error(io, power->pmic_address, t->required_uv, c);
+        c->rail_uv = t->required_uv;
     }
     return TG_GPU_CLOCK_OK;
+}
+
+enum tg_gpu_clock_result tg_gpu_clock_set_rate(const struct tg_gpu_power_io *io,
+    const struct tg_gpu_power *power, uint32_t target, uint32_t required_uv,
+    struct tg_gpu_clock *c)
+{
+    struct tg_gpu_clock_transition t;
+    enum tg_gpu_clock_result res = tg_gpu_clock_begin_rate(io, power, target, required_uv, c, &t);
+    if (res != TG_GPU_CLOCK_OK || !t.needed) return res;
+    res = tg_gpu_clock_program_rate(io, power, c, &t);
+    if (res != TG_GPU_CLOCK_OK) return res;
+    return tg_gpu_clock_finish_rate(io, power, c, &t);
 }
 
 enum tg_gpu_clock_result tg_gpu_clock_stop(const struct tg_gpu_power_io *io,

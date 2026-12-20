@@ -59,6 +59,12 @@ NTSTATUS APIENTRY TgGpuDdiResetFromTimeout(HANDLE adapter)
         return TgGpuRecordResetFailure(&a->Engine,TgGpuResetSiteGuard,STATUS_INVALID_DEVICE_STATE);
     trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,0,0);
     a->State=TgGpuAdapterResetting;
+    /* Close DVFS admission before the first bounded teardown wait. Its PMIC
+     * rail and EMC requests run outside DispatchGate, so only this flag keeps
+     * the worker from starting one while DockStop, the fault ISR and NVDEC
+     * stop run; the backend joins that worker with a one-second budget.
+     * StopWorkerEx and IsolateHardware close it again; restart reattaches. */
+    (VOID)InterlockedExchange(&a->Hardware.Dvfs.Configured,0);
     status=TgGpuDockStop(a);
     if(status!=STATUS_SUCCESS)return reset_failed(a,TgGpuResetSiteDockStop,status);
     status=TgGpuDisarmFaultIsr(&a->Engine.FaultIsr,&a->Engine.Dxgk,

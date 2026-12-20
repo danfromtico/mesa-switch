@@ -141,6 +141,10 @@ static void check_scenario(const struct scenario *s)
     CHECK(a.State==(guarded?state:TgGpuAdapterResetting));
     CHECK(a.QueueReady==(guarded||early?queue_ready:a.Queue.Engine==&a.Engine));
     CHECK(model_tdr_count==(guarded?0u:2u));
+    /* DVFS admission closes before the first bounded teardown wait, so no
+     * PMIC rail step can start while DockStop, the ISR and NVDEC stop run. */
+    CHECK(model.dvfs_at_dock==(guarded?0:1));
+    CHECK(a.Hardware.Dvfs.Configured==(guarded?1:0));
     if(!guarded) {
         const TG_GPU_TDR_EVENT *entry=&model_tdr[0],*ret=&model_tdr[1];
         CHECK(entry->Operation==TgGpuTdrResetAdapter && !entry->Phase && !entry->Status &&

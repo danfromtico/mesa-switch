@@ -246,8 +246,9 @@ static NTSTATUS poll_platform_state(TG_GPU_DVFS *d, ULONGLONG now, BOOLEAN initi
     return NT_SUCCESS(policy) ? vote : policy;
 }
 
-/* DispatchGate held and the engine quiescent. A PMIC read alone cannot
- * replace NAPLL recalibration; call only after a successful clock operation. */
+/* Worker thread, after DispatchGate is released: this is a platform request.
+ * A PMIC read alone cannot replace NAPLL recalibration; call only after a
+ * successful clock operation. */
 static VOID acknowledge_emc(TG_GPU_DVFS *d, const TG_GPU_HARDWARE *h)
 {
     struct tg_gpu_pmic_request op;
@@ -551,12 +552,84 @@ VOID TgGpuDvfsSetStablePower(TG_GPU_DVFS *d, BOOLEAN enabled)
     (VOID)InterlockedExchange(&d->StablePowerRequested, enabled ? 1 : 0);
 }
 
+/* The idle/ownership predicate for a PLL step. Evaluated once before the
+ * rail is raised, so a transition that cannot run does no PMIC I/O, and
+ * again under DispatchGate, where it is authoritative. */
+static BOOLEAN clock_window(const TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q,
+                            TG_GPU_CONTEXT_ENGINE *e, BOOLEAN *pending_arrived)
+{
+    KIRQL q_irql, e_irql;
+    BOOLEAN quiescent;
+    KeAcquireSpinLock(&q->Lock, &q_irql);
+    KeAcquireSpinLock(&e->Lock, &e_irql);
+    *pending_arrived = !IsListEmpty(&q->Pending);
+    quiescent = h->Ready && h->Power.owned && h->Power.ready &&
+                h->Clock.owned && h->Clock.running &&
+                q->Engine == e && !q->Paused && NT_SUCCESS(q->Failure) &&
+                !q->Servicing && !q->Current.Engine &&
+                !e->Stopping && !e->RecoveryPending && !e->Resetting &&
+                !e->Active && !e->Notification && !e->Channel.referenced;
+    KeReleaseSpinLock(&e->Lock, e_irql);
+    KeReleaseSpinLock(&q->Lock, q_irql);
+    return quiescent;
+}
+
+static BOOLEAN hold_clock(const TG_GPU_DVFS *d, const TG_GPU_HARDWARE *h, BOOLEAN quiescent,
+                          BOOLEAN pending_arrived, UINT32 want_khz, BOOLEAN local_only)
+{
+    return !quiescent || (pending_arrived && want_khz < h->Clock.target_khz &&
+                          !d->ThermalThrottled && d->Mode == TgGpuDvfsHighOpt &&
+                          !(local_only && h->Clock.target_khz > tg_gpu_clock_hiopt_freq_khz(d->SafeOpp)));
+}
+
+/* Stop, reset, suspend or a recovery request has closed this generation:
+ * make no further platform request from this step. The backend joins this
+ * worker before it powers the rail down, and the restart that reattaches
+ * DVFS starts a new EMC generation. */
+static BOOLEAN clock_closing(TG_GPU_DVFS *d, TG_GPU_WORK_QUEUE *q, TG_GPU_CONTEXT_ENGINE *e)
+{
+    KIRQL q_irql, e_irql;
+    BOOLEAN closing;
+    if (!InterlockedCompareExchange(&d->Configured, 0, 0)) return TRUE;
+    KeAcquireSpinLock(&q->Lock, &q_irql);
+    KeAcquireSpinLock(&e->Lock, &e_irql);
+    closing = q->Paused || !NT_SUCCESS(q->Failure) ||
+              e->Stopping || e->RecoveryPending || e->Resetting;
+    KeReleaseSpinLock(&e->Lock, e_irql);
+    KeReleaseSpinLock(&q->Lock, q_irql);
+    return closing;
+}
+
+/* Publish a rate attempt; a closing generation answers no EMC vote. */
+static NTSTATUS clock_result(TG_GPU_DVFS *d, TG_GPU_HARDWARE *h, ULONGLONG now,
+                             enum tg_gpu_clock_result res, BOOLEAN local_only,
+                             BOOLEAN closing, UINT32 idle_floor_khz, BOOLEAN stable)
+{
+    d->AboveFloor = !stable && d->Mode == TgGpuDvfsHighOpt && h->Clock.target_khz > idle_floor_khz;
+    h->Status.target_khz = h->Clock.target_khz;
+    h->Status.measured_khz = h->Clock.measured_khz;
+    h->Status.rail_uv = h->Clock.rail_uv;
+    h->Status.clock_result = res;
+    if (res == TG_GPU_CLOCK_OK) {
+        ++d->Transitions;
+        if (!local_only && !closing) acknowledge_emc(d, h);
+    } else if (h->Clock.running) {
+        if (!local_only && !closing) reject_emc(d);
+        ++d->Rollbacks;
+        d->CooldownUntilUs = now + TG_DVFS_ROLLBACK_COOLDOWN_US;
+        d->ClockRetryDueUs = d->CooldownUntilUs;
+    } else if (!local_only && !closing) reject_emc(d);
+    if (!d->EventDriven) legacy_report(d, h, now);
+    return h->Clock.running ? STATUS_SUCCESS : STATUS_DEVICE_DATA_ERROR;
+}
+
 static NTSTATUS step_clock(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN woke_for_work,
                            ULONGLONG now, BOOLEAN emc_pending, BOOLEAN hud_due)
 {
     TG_GPU_DVFS *d = &h->Dvfs;
     TG_GPU_CONTEXT_ENGINE *e = q->Engine;
-    KIRQL q_irql, e_irql;
+    struct tg_gpu_clock_transition transition = {0};
+    KIRQL q_irql;
     LIST_ENTRY *link;
     UINT32 pending_depth = 0, want_khz, want_uv, idle_floor_khz = d->BootKhz;
     BOOLEAN busy_now, quiescent, pending_arrived, unchanged;
@@ -644,29 +717,45 @@ static NTSTATUS step_clock(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN wok
         return STATUS_SUCCESS;
     }
 
+    /* No PMIC transaction runs under DispatchGate. Each may wait the
+     * platform's one-second IRP budget, while submission, NVDEC stop and the
+     * reset backend each give up on this gate after one second: a slow
+     * regulator write here dropped a submission into recovery and then left
+     * the reset BUSY. Raise the rail before the gate, program and verify the
+     * PLL under it, then lower the rail and answer EMC after releasing it. */
+    if (!unchanged) {
+        BOOLEAN early_pending;
+        BOOLEAN early_quiescent = clock_window(h, q, e, &early_pending);
+        if (hold_clock(d, h, early_quiescent, early_pending, want_khz, local_only)) {
+            if (!emc_pending) d->ClockRetryDueUs = now + TG_DVFS_IDLE_HOLDOFF_US;
+            return STATUS_SUCCESS;
+        }
+        res = tg_gpu_clock_begin_rate(&h->Io, &h->Power, want_khz, want_uv, &h->Clock, &transition);
+        h->Status.rail_uv = h->Clock.rail_uv;
+        if (res != TG_GPU_CLOCK_OK)
+            return clock_result(d, h, now, res, local_only, clock_closing(d, q, e),
+                                idle_floor_khz, stable);
+    }
+
     wait = TgGpuWaitForGate(&q->DispatchGate,&q->Stop);
-    if (wait != STATUS_SUCCESS)
+    if (wait != STATUS_SUCCESS) {
+        /* Another bounded owner (an NVDEC frame, dock, admission) is not a
+         * clock failure: retry as for a busy engine instead of ending the
+         * worker and requesting recovery. A rail raised above stays at a
+         * voltage safe for the unchanged PLL. Stop and a broken gate remain. */
+        if (wait == STATUS_IO_TIMEOUT) {
+            if (!unchanged && !emc_pending) d->ClockRetryDueUs = now + TG_DVFS_IDLE_HOLDOFF_US;
+            return STATUS_SUCCESS;
+        }
         return NT_SUCCESS(wait) ? STATUS_SUCCESS : wait;
+    }
     if (!InterlockedCompareExchange(&d->Configured, 0, 0)) {
         (VOID)KeReleaseMutex(&q->DispatchGate, FALSE);
         return STATUS_SUCCESS;
     }
 
-    KeAcquireSpinLock(&q->Lock, &q_irql);
-    KeAcquireSpinLock(&e->Lock, &e_irql);
-    pending_arrived = !IsListEmpty(&q->Pending);
-    quiescent = h->Ready && h->Power.owned && h->Power.ready &&
-                h->Clock.owned && h->Clock.running &&
-                q->Engine == e && !q->Paused && NT_SUCCESS(q->Failure) &&
-                !q->Servicing && !q->Current.Engine &&
-                !e->Stopping && !e->RecoveryPending && !e->Resetting &&
-                !e->Active && !e->Notification && !e->Channel.referenced;
-    KeReleaseSpinLock(&e->Lock, e_irql);
-    KeReleaseSpinLock(&q->Lock, q_irql);
-
-    if (!quiescent || (pending_arrived && want_khz < h->Clock.target_khz &&
-                       !d->ThermalThrottled && d->Mode == TgGpuDvfsHighOpt &&
-                       !(local_only && h->Clock.target_khz > tg_gpu_clock_hiopt_freq_khz(d->SafeOpp)))) {
+    quiescent = clock_window(h, q, e, &pending_arrived);
+    if (hold_clock(d, h, quiescent, pending_arrived, want_khz, local_only)) {
         if (!unchanged && !emc_pending) d->ClockRetryDueUs = now + TG_DVFS_IDLE_HOLDOFF_US;
         (VOID)KeReleaseMutex(&q->DispatchGate, FALSE);
         return STATUS_SUCCESS;
@@ -677,33 +766,26 @@ static NTSTATUS step_clock(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN wok
          * the same idle/ownership boundary as rate changes, never in flight.
          * A telemetry failure is unavailable data, not a new clock transition. */
         res = tg_gpu_clock_measure(&h->Io, &h->Clock);
-        if (res != TG_GPU_CLOCK_OK) { h->Clock.measured_khz = 0; reject_emc(d); }
-        else acknowledge_emc(d, h);
+        if (res != TG_GPU_CLOCK_OK) h->Clock.measured_khz = 0;
         h->Status.measured_khz = h->Clock.measured_khz;
         (VOID)KeReleaseMutex(&q->DispatchGate, FALSE);
+        if (!clock_closing(d, q, e)) {
+            if (res != TG_GPU_CLOCK_OK) reject_emc(d);
+            else acknowledge_emc(d, h);
+        }
         if (!d->EventDriven) legacy_report(d, h, now);
         return STATUS_SUCCESS;
     }
 
-    res = tg_gpu_clock_set_rate(&h->Io, &h->Power, want_khz, want_uv, &h->Clock);
-    d->AboveFloor = !stable && d->Mode == TgGpuDvfsHighOpt && h->Clock.target_khz > idle_floor_khz;
-    h->Status.target_khz = h->Clock.target_khz;
-    h->Status.measured_khz = h->Clock.measured_khz;
-    h->Status.rail_uv = h->Clock.rail_uv;
-    h->Status.clock_result = res;
-    if (res == TG_GPU_CLOCK_OK) {
-        ++d->Transitions;
-        if (!local_only) acknowledge_emc(d, h);
-    } else if (h->Clock.running) {
-        if (!local_only) reject_emc(d);
-        ++d->Rollbacks;
-        d->CooldownUntilUs = now + TG_DVFS_ROLLBACK_COOLDOWN_US;
-        d->ClockRetryDueUs = d->CooldownUntilUs;
-    } else if (!local_only) reject_emc(d);
+    res = tg_gpu_clock_program_rate(&h->Io, &h->Power, &h->Clock, &transition);
     (VOID)KeReleaseMutex(&q->DispatchGate, FALSE);
-
-    if (!d->EventDriven) legacy_report(d, h, now);
-    return h->Clock.running ? STATUS_SUCCESS : STATUS_DEVICE_DATA_ERROR;
+    /* A generation closed during the PLL step keeps the higher rail: it is
+     * safe for the lower clock and the backend powers it down after joining
+     * this worker. */
+    BOOLEAN closing = clock_closing(d, q, e);
+    if (res == TG_GPU_CLOCK_OK && !closing)
+        res = tg_gpu_clock_finish_rate(&h->Io, &h->Power, &h->Clock, &transition);
+    return clock_result(d, h, now, res, local_only, closing, idle_floor_khz, stable);
 }
 
 NTSTATUS TgGpuDvfsStep(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN woke_for_work)

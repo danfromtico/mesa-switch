@@ -38,6 +38,7 @@ static uint32_t gpu_speedo_fuse;
 static uint32_t adc_fuse, speedo_revision;
 static bool erista;
 static uint32_t writes;
+static uint32_t pmic_calls; /* every PMIC read or write transaction */
 static uint8_t rail;
 static uint32_t target_khz;
 static struct model_event events[64];
@@ -128,6 +129,7 @@ static void write_reg(void *ctx, uint32_t address, uint32_t value)
 static bool read_pmic(void *ctx, uint8_t address, uint8_t reg, uint8_t *value)
 {
     (void)ctx;
+    ++pmic_calls;
     if (erista) { assert(address == 0x1c && reg < 2); *value = reg ? rail : 0xbf; return !pmic_fail; }
     assert(address == 0x33);
     if (reg == 0x23 && pmic_read_failures) {
@@ -141,6 +143,7 @@ static bool read_pmic(void *ctx, uint8_t address, uint8_t reg, uint8_t *value)
 static bool write_pmic(void *ctx, uint8_t addr, uint8_t reg, uint8_t value)
 {
     (void)ctx;
+    ++pmic_calls;
     assert(addr == 0x33 && reg == 0x23);
     if (!live_mode)
         assert(!(registers[0x137000 / 4] & 1));
@@ -175,6 +178,7 @@ static void reset(void)
     pmic_read_failures = 0;
     fail_counter_for_khz = 0;
     writes = 0;
+    pmic_calls = 0;
     event_count = 0;
     out_trace_count = 0;
 }
@@ -617,6 +621,138 @@ static void test_ptimer_rate(void)
     assert(!tg_gpu_ptimer_observe(&c,1,32,UINT64_MAX,UINT64_MAX) && !c.sampled);
 }
 
+/* The split transition puts every PMIC transaction in begin or finish and
+ * none in program, which a DVFS caller runs alone under DispatchGate. */
+static uint32_t split_registers[sizeof(registers) / sizeof(registers[0])];
+
+static void run_ladder(bool split, struct tg_gpu_clock *c)
+{
+    static const uint32_t steps[][2] = {
+        {153600u, 590000u}, {844800u, 615000u}, {844800u, 630000u},
+        {460800u, 590000u}, {1228800u, 770000u}, {76800u, 590000u},
+    };
+    struct tg_gpu_power p = {.owned = true, .ready = true, .pmic_address = 0x33};
+    struct tg_gpu_power_io io = {NULL, read_reg, write_reg, read_pmic, write_pmic, delay, NULL};
+    reset();
+    gpu_speedo_fuse = 1659u;
+    target_khz = TG_GPU_LOW_POWER_KHZ;
+    *c = (struct tg_gpu_clock){0};
+    assert(tg_gpu_clock_start(&io, &p, target_khz, c) == TG_GPU_CLOCK_OK);
+    live_mode = true;
+    for (size_t i = 0; i < sizeof(steps) / sizeof(steps[0]); ++i) {
+        if (!split) {
+            assert(tg_gpu_clock_set_rate(&io, &p, steps[i][0], steps[i][1], c) == TG_GPU_CLOCK_OK);
+            continue;
+        }
+        struct tg_gpu_clock_transition t;
+        assert(tg_gpu_clock_begin_rate(&io, &p, steps[i][0], steps[i][1], c, &t) == TG_GPU_CLOCK_OK);
+        assert(t.needed);
+        assert(tg_gpu_clock_program_rate(&io, &p, c, &t) == TG_GPU_CLOCK_OK);
+        assert(tg_gpu_clock_finish_rate(&io, &p, c, &t) == TG_GPU_CLOCK_OK);
+    }
+}
+
+static void test_split_transition_boundary(void)
+{
+    struct tg_gpu_power p = {.owned = true, .ready = true, .pmic_address = 0x33};
+    struct tg_gpu_power_io io = {NULL, read_reg, write_reg, read_pmic, write_pmic, delay, NULL};
+    struct tg_gpu_clock c = {0}, whole;
+    struct tg_gpu_clock_transition t, again;
+    uint32_t before, mid, writes_before;
+    uint8_t whole_rail;
+    uint32_t whole_events;
+
+    /* set_rate and the split form leave identical registers, rail and state. */
+    run_ladder(false, &whole);
+    memcpy(split_registers, registers, sizeof(registers));
+    whole_rail = rail;
+    whole_events = event_count;
+    run_ladder(true, &c);
+    assert(!memcmp(split_registers, registers, sizeof(registers)));
+    assert(!memcmp(&whole, &c, sizeof(c)) && rail == whole_rail && event_count == whole_events);
+
+    reset();
+    gpu_speedo_fuse = 1659u;
+    target_khz = TG_GPU_LOW_POWER_KHZ;
+    c = (struct tg_gpu_clock){0};
+    assert(tg_gpu_clock_start(&io, &p, target_khz, &c) == TG_GPU_CLOCK_OK);
+    live_mode = true;
+
+    /* F-down: begin and program make no PMIC transaction; finish is V-down only. */
+    before = pmic_calls;
+    event_count = 0;
+    assert(tg_gpu_clock_begin_rate(&io, &p, 153600u, 590000u, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(t.needed && pmic_calls == before && event_count == 0);
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(pmic_calls == before && event_count == 3);
+    assert(events[0].kind == EV_PLL_BYPASS && events[2].kind == EV_COUNTER);
+    assert(c.target_khz == 153600u && c.rail_uv == 800000u); /* higher rail until finish */
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(pmic_calls > before && c.rail_uv == 590000u);
+    assert(event_count == 4 && events[3].kind == EV_PMIC_WRITE && events[3].value == 590000u);
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE);
+
+    /* F-up: begin is V-up only, program touches no PMIC, finish has no I/O. */
+    event_count = 0;
+    assert(tg_gpu_clock_begin_rate(&io, &p, 844800u, 615000u, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(event_count == 1 && events[0].kind == EV_PMIC_WRITE && events[0].value == 615000u);
+    assert(c.rail_uv == 615000u && c.target_khz == 153600u && c.measured_khz == 153600u);
+    mid = pmic_calls;
+    writes_before = writes;
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(pmic_calls == mid && writes > writes_before && c.target_khz == 844800u);
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE);
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_OK && pmic_calls == mid);
+
+    /* Abandoned after V-up (gate busy, engine not idle): the old PLL keeps
+     * running at a sufficient rail and a later attempt needs no second V-up. */
+    assert(tg_gpu_clock_set_rate(&io, &p, 460800u, 590000u, &c) == TG_GPU_CLOCK_OK);
+    assert(tg_gpu_clock_begin_rate(&io, &p, 844800u, 615000u, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(c.running && c.rail_uv == 615000u && c.target_khz == 460800u);
+    before = pmic_calls;
+    assert(tg_gpu_clock_begin_rate(&io, &p, 844800u, 615000u, &c, &again) == TG_GPU_CLOCK_OK);
+    assert(again.needed && pmic_calls == before);
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &again) == TG_GPU_CLOCK_OK);
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &again) == TG_GPU_CLOCK_OK);
+    assert(pmic_calls == before && c.target_khz == 844800u && c.measured_khz == 844800u);
+
+    /* program refuses, without GPU register access, a clock whose rail or rate
+     * changed after begin; a stale record is never replayed. */
+    assert(tg_gpu_clock_begin_rate(&io, &p, 460800u, 590000u, &c, &t) == TG_GPU_CLOCK_OK);
+    c.rail_uv = 600000u;
+    writes_before = writes;
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE && writes == writes_before);
+    c.rail_uv = 615000u;
+    c.target_khz = 768000u;
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE && writes == writes_before);
+    c.target_khz = 844800u;
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE && writes == writes_before);
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, NULL) == TG_GPU_CLOCK_BAD_STATE);
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_OK);
+    assert(c.target_khz == 460800u && c.rail_uv == 590000u);
+
+    /* No transition when nothing changes; invalid requests do no I/O. */
+    before = pmic_calls;
+    writes_before = writes;
+    assert(tg_gpu_clock_begin_rate(&io, &p, 460800u, 590000u, &c, &t) == TG_GPU_CLOCK_OK && !t.needed);
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE);
+    assert(tg_gpu_clock_begin_rate(&io, &p, 460800u, 587000u, &c, &t) == TG_GPU_CLOCK_RAIL_ERROR && !t.needed);
+    assert(tg_gpu_clock_begin_rate(&io, &p, 460800u, 590000u, &c, NULL) == TG_GPU_CLOCK_BAD_STATE);
+    assert(pmic_calls == before && writes == writes_before);
+
+    /* A failed F-up PLL step rolls back the PLL and keeps the raised rail;
+     * there is nothing left for finish to do. */
+    assert(tg_gpu_clock_begin_rate(&io, &p, 844800u, 615000u, &c, &t) == TG_GPU_CLOCK_OK);
+    fail_counter_for_khz = 844800u;
+    mid = pmic_calls;
+    assert(tg_gpu_clock_program_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_COUNTER_ERROR);
+    assert(pmic_calls == mid && c.running && c.target_khz == 460800u && c.rail_uv == 615000u);
+    assert(tg_gpu_clock_finish_rate(&io, &p, &c, &t) == TG_GPU_CLOCK_BAD_STATE && pmic_calls == mid);
+    fail_counter_for_khz = 0;
+    assert(tg_gpu_clock_stop(&io, &c) == TG_GPU_CLOCK_OK);
+}
+
 int main(void)
 {
     test_ptimer_rate();
@@ -683,6 +819,7 @@ int main(void)
     test_hiopt_characterization();
     test_full_oc_ladder();
     test_live_dvfs_ordering_and_rollback();
+    test_split_transition_boundary();
     test_partial_pmic_failure();
     test_vcodiv_pl1_transitions();
     puts("T210 fixed PLL/CVB and T214 C1 NA/HighOPT/DVFS/VCODIV/unwind tests passed (host model).");
