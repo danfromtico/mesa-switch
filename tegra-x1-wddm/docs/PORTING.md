@@ -927,6 +927,14 @@ The audit found no byte/page-unit or 32-bit overflow error here. It does
 not establish complete cross-process `VK_EXT_memory_budget` accounting or
 mean that all driver/OS housekeeping memory is part of this reported heap.
 
+Since `59cda041` (2026-11-30), the KMD first reserves a 200 MiB
+DirectFlip-capable scanout segment and falls back to 16 MiB only on OOM.
+Counted allocations then have 312 MiB or 496 MiB, shared by every process,
+while NVK still reports a 512 MiB heap. Which size a given boot obtained has
+not been read back. `tools/check_memory_ceiling.py` checks these source
+rules and interprets live memory-probe output.
+[Review and limits](MEMORY_CEILING_REVIEW_20261220.md)
+
 One concrete error-translation defect was found: failed shared
 `CreateFileMappingW` calls mapped every error except invalid parameters to
 `STATUS_NO_MEMORY`. The bridge now preserves the SDK's
@@ -1182,7 +1190,10 @@ while keeping GM20B resource metadata and submission on the Tegra ABI.
   estimate; `CurrentReservation` is never counted as usage. Without the
   variable nothing changes. `test-kmt-memory.exe` covers the query ABI,
   failure statuses, adapter-handle ownership and these rules with controlled
-  substitutes. The physical measurement is pending.
+  substitutes. The physical measurement is pending. Neither budget reflects
+  the KMD's lower ordinary-allocation ceiling or the adapter-wide charge
+  that other processes hold against it; see the
+  [ordinary-allocation ceiling](MEMORY_CEILING_REVIEW_20261220.md).
   [Budget rules](../../src/nouveau/vulkan/nvkmd/windows/memory_budget.h) · [Segment flags](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/ns-d3dkmddi-_dxgk_segmentflags) · [RADV query](https://gitlab.freedesktop.org/lfrb/mesa/-/blob/801c9763c6043f0de8408e905a5324eea06d81d7/src/amd/vulkan/winsys/wddm2/radv_wddm2_winsys.c#L436) · [Windows budget fields](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ns-dxgi1_4-dxgi_query_video_memory_info)
 - **`VK_EXT_pageable_device_local_memory`.** The RADV branch provides
   examples of `MakeResident`, paging-fence waits and `Evict`. Implement and
