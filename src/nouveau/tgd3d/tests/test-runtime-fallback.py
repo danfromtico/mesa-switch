@@ -11,7 +11,10 @@ def function(file,start,end):
  s=(root/file).read_text();a=s.index(start);return s[a:s.index(end,a)]
 prepare=function('tgd3d_runtime_queue.cpp','HRESULT runtime_queue_prepare(', '\nHRESULT runtime_queue_finish(')
 initialize=function('tgd3d_device.cpp','HRESULT initialize_graphics_device(', '\nHRESULT APIENTRY CreateDevice(')
-shim=r'''
+runtime_header=root.parents[1]/'vulkan/util/vk_wsi_win32_runtime.h'
+runtime_version=next(line for line in runtime_header.read_text().splitlines()
+                     if line.startswith('#define WSI_WIN32_RUNTIME_VERSION '))
+shim=runtime_version+r'''
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
@@ -32,7 +35,6 @@ using HRESULT=int32_t;using VkResult=int;using UINT=unsigned;
 #define D3D11_1_DDI_INTERFACE_VERSION 1
 #define D3D10_0_7_DDI_INTERFACE_VERSION 3
 #define D3D9_RUNTIME_INTERFACE 4
-#define WSI_WIN32_RUNTIME_VERSION 1
 #define TGD3D_TRACE_DEVICE_STAGE 1
 #define TGD3D_TRACE_RUNTIME_TRANSPORT 2
 #define TGD3D_TRACE_CREATE_DEVICE 3
@@ -74,7 +76,9 @@ int main(){unsigned checks=0;
   HRESULT h=initialize_graphics_device(&d,true,independent);
   bool success=missing<7 && (!missing||independent);
   assert((h==S_OK)==success);assert(vk_calls==(success?1u:0u));assert(late_calls==(success?3u:0u));
-  assert(adopted==(missing==0));assert((d.runtimeQueue!=nullptr)==(missing==0));delete d.runtimeQueue;++checks;
+  assert(adopted==(missing==0));assert((d.runtimeQueue!=nullptr)==(missing==0));
+  if(adopted)assert(d.runtimeTransport.version==2u && d.runtimeTransport.ops[10]==submit_payload);
+  delete d.runtimeQueue;++checks;
  }
  // A real context/device failure must not become the compatibility fallback.
  for(unsigned failure=0;failure<3;++failure){

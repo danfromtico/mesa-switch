@@ -392,7 +392,7 @@ def check_sources(root=ROOT):
     i = a.require("kmd.low_memory", "limit=tg_gpu_ordinary_limit(ordinary_working_set(e),e->Tables->Scanout.Bytes,"
                   "low_memory(e));", body, locked)
     record("kmd.low_memory", "allocation", i, "Under the lock, low memory holds a new charge at the floor")
-    charge = a.require("kmd.adapter_wide_charge", "if(!tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {",
+    charge = a.require("kmd.adapter_wide_charge", "if(bytes && !tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {",
                        body, i)
     a.require("kmd.adapter_wide_charge", "e->AllocationBytes+=bytes;", body, charge)
     record("kmd.adapter_wide_charge", "allocation", charge,

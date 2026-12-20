@@ -592,6 +592,30 @@ static void test_boundaries(void)
           info.PreferredSegment.SegmentId0 == TG_GPU_SCANOUT_SEGMENT);
     h[0] = info.hAllocation;
     destroy(h, 1);
+#if !TG_EXPECT_BASELINE
+    /* Low memory clamps new ordinary charges, not the scanout reservation.
+     * A mixed batch still fails atomically, without charging the primary. */
+    CHECK(create_one(400 * MIB, &h[0]) == STATUS_SUCCESS);
+    atomic_store(&low_event.signaled, 1);
+    struct tg_gpu_allocation_request ordinary = { TG_GPU_ALLOCATION_ABI, 0, PAGE_SIZE };
+    DXGK_ALLOCATIONINFO mixed[] = {
+        { .pPrivateDriverData = &primary, .PrivateDriverDataSize = sizeof(primary) },
+        { .pPrivateDriverData = &ordinary, .PrivateDriverDataSize = sizeof(ordinary) },
+    };
+    args.pAllocationInfo = mixed;
+    args.NumAllocations = 2;
+    CHECK(TgGpuDdiCreateAllocation(&engine, &args) == STATUS_GRAPHICS_NO_VIDEO_MEMORY);
+    CHECK(!mixed[0].hAllocation && !mixed[1].hAllocation && engine.AllocationCount == 1);
+    args.NumAllocations = 1;
+    REQUIRE(TgGpuDdiCreateAllocation(&engine, &args) == STATUS_SUCCESS);
+    CHECK(mixed[0].PreferredSegment.SegmentId0 == TG_GPU_SCANOUT_SEGMENT);
+    CHECK(engine.AllocationBytes == 400 * MIB && engine.AllocationCount == 2);
+    CHECK(create_one(PAGE_SIZE, &h[1]) == STATUS_GRAPHICS_NO_VIDEO_MEMORY);
+    destroy(&mixed[0].hAllocation, 1);
+    CHECK(engine.AllocationBytes == 400 * MIB);
+    destroy(h, 1);
+    atomic_store(&low_event.signaled, 0);
+#endif
     /* Malformed sizes fail before any charge. */
     const UINT64 bad[] = { 0, TG_GPU_VA_LIMIT + 1, UINT64_MAX, UINT64_MAX - 4094 };
     for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)

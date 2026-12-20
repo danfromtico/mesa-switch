@@ -68,7 +68,7 @@ class SourceContract(unittest.TestCase):
             "kmd.working_set": "#define TG_GPU_WORKING_SET_MAX_BYTES",
             "kmd.table_segment": "uint64_t tables = TG_GPU_BASE_TABLE_COUNT;",
             "kmd.primary_excluded": "TG_GPU_ALLOCATION_DISPLAY_PRIMARY) {",
-            "kmd.adapter_wide_charge": "if(!tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {",
+            "kmd.adapter_wide_charge": "if(bytes && !tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {",
             "kmd.scanout_order": "TG_GPU_DIRECT_FLIP_SEGMENT_BYTES, &Segment->Scanout",
             "abi.memory_trailer": "KeAcquireSpinLock(&e->Lock,&irql);",
             "nvk.heap_size": "heap_size = MIN2(heap_size, nvkmd_windows_memory_ceiling(nvkmd));",

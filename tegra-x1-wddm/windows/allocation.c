@@ -220,7 +220,9 @@ NTSTATUS APIENTRY TgGpuDdiCreateAllocation(HANDLE adapter,DXGKARG_CREATEALLOCATI
     /* Charge the batch before releasing the lock so concurrent devices
      * compete for the same UMA ceiling, including in-flight creates. */
     limit=tg_gpu_ordinary_limit(ordinary_working_set(e),e->Tables->Scanout.Bytes,low_memory(e));
-    if(!tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {
+    /* On a low-memory transition the current charge can exceed the floor.
+     * A primary uses the reserved scanout segment and adds no ordinary bytes. */
+    if(bytes && !tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {
         KeReleaseSpinLock(&e->Lock,irql);return STATUS_GRAPHICS_NO_VIDEO_MEMORY;
     }
     e->AllocationBytes+=bytes;

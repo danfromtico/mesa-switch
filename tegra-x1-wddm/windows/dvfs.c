@@ -265,11 +265,12 @@ static VOID reject_emc(TG_GPU_DVFS *d)
 {
     if (d->EmcVoteWord && d->EmcVoteWord != d->EmcAckWord) {
         d->EmcFailedWord=d->EmcVoteWord;
-        report_emc_failure(d);
         /* No successful ack authorized an EMC increase. Keep the last
          * established vote and do not retry this failed generation forever. */
         d->EmcVoteWord=d->EmcAckWord;
         d->EmcFloorUv=d->EmcRetainedFloorUv;
+        /* Initial delivery and retries publish the same settled vote state. */
+        report_emc_failure(d);
     }
 }
 
@@ -619,7 +620,8 @@ static NTSTATUS clock_result(TG_GPU_DVFS *d, TG_GPU_HARDWARE *h, ULONGLONG now,
         d->CooldownUntilUs = now + TG_DVFS_ROLLBACK_COOLDOWN_US;
         d->ClockRetryDueUs = d->CooldownUntilUs;
     } else if (!local_only && !closing) reject_emc(d);
-    if (!d->EventDriven) legacy_report(d, h, now);
+    if (!closing && !d->EventDriven && InterlockedCompareExchange(&d->Configured, 0, 0))
+        legacy_report(d, h, now);
     return h->Clock.running ? STATUS_SUCCESS : STATUS_DEVICE_DATA_ERROR;
 }
 
@@ -730,6 +732,9 @@ static NTSTATUS step_clock(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN wok
             if (!emc_pending) d->ClockRetryDueUs = now + TG_DVFS_IDLE_HOLDOFF_US;
             return STATUS_SUCCESS;
         }
+        /* Reset closes admission before it pauses the queue. A platform
+         * poll or policy calculation may have outlived the initial check. */
+        if (!InterlockedCompareExchange(&d->Configured, 0, 0)) return STATUS_SUCCESS;
         res = tg_gpu_clock_begin_rate(&h->Io, &h->Power, want_khz, want_uv, &h->Clock, &transition);
         h->Status.rail_uv = h->Clock.rail_uv;
         if (res != TG_GPU_CLOCK_OK)
@@ -772,8 +777,8 @@ static NTSTATUS step_clock(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN wok
         if (!clock_closing(d, q, e)) {
             if (res != TG_GPU_CLOCK_OK) reject_emc(d);
             else acknowledge_emc(d, h);
+            if (!d->EventDriven && !clock_closing(d, q, e)) legacy_report(d, h, now);
         }
-        if (!d->EventDriven) legacy_report(d, h, now);
         return STATUS_SUCCESS;
     }
 
@@ -783,8 +788,12 @@ static NTSTATUS step_clock(TG_GPU_HARDWARE *h, TG_GPU_WORK_QUEUE *q, BOOLEAN wok
      * safe for the lower clock and the backend powers it down after joining
      * this worker. */
     BOOLEAN closing = clock_closing(d, q, e);
-    if (res == TG_GPU_CLOCK_OK && !closing)
+    if (res == TG_GPU_CLOCK_OK && !closing) {
         res = tg_gpu_clock_finish_rate(&h->Io, &h->Power, &h->Clock, &transition);
+        /* V-down may have waited for a PMIC write and readback. Never use
+         * the pre-I/O snapshot to start another request after teardown. */
+        closing = clock_closing(d, q, e);
+    }
     return clock_result(d, h, now, res, local_only, closing, idle_floor_khz, stable);
 }
 

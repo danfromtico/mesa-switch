@@ -224,17 +224,15 @@ static NTSTATUS FASTCALL DvfsCallDriver(PDEVICE_OBJECT dev,PIRP irp)
         {op->value=model.emc_failed==model.emc_vote?model.emc_ack:model.emc_vote;status=model.vote_status;}
     else if(op->reg==TG_GPU_PMIC_REPORT_EMC_ABI){CHECK(op->write==1 && op->value==TG_GPU_EMC_VOTE_ABI);}
     else if(op->reg==TG_GPU_PMIC_REPORT_EMC_ACK){
-        CHECK(op->write==1 && model.gate_depth && !queue.Current.Engine && !engine.Channel.referenced);
+        CHECK(op->write==1 && !model.gate_depth && !queue.Current.Engine && !engine.Channel.referenced);
         CHECK(op->value==model.emc_vote && hardware.Clock.running &&
               250000u+5000u*model.rail>=TG_GPU_EMC_VOTE_UV(op->value));
         model.emc_ack=op->value;
     }
     else if(op->reg==TG_GPU_PMIC_REPORT_EMC_FAILURE){
         CHECK(op->write==1 && op->value==model.emc_vote);
-        if(!model.gate_depth) {
-            CHECK(hardware.Dvfs.EmcFailedWord==op->value);
-            CHECK(hardware.Dvfs.EmcVoteWord==hardware.Dvfs.EmcAckWord);
-        }
+        CHECK(!model.gate_depth && hardware.Dvfs.EmcFailedWord==op->value);
+        CHECK(hardware.Dvfs.EmcVoteWord==hardware.Dvfs.EmcAckWord);
         ++model.emc_failure_reports;
         status=model.emc_report_status;
         if(NT_SUCCESS(status) || model.emc_report_applied_before_error) {

@@ -235,6 +235,7 @@ static bool read_pmic(void *ctx,uint8_t address,uint8_t reg,uint8_t *value)
     (void)ctx;assert(address==0x33);pmic_transaction();
     *value=reg==0x23?rail_code:0x41;return true;
 }
+static int close_on_rail_write;
 static bool write_pmic(void *ctx,uint8_t address,uint8_t reg,uint8_t value)
 {
     (void)ctx;assert(address==0x33 && reg==0x23);pmic_transaction();
@@ -246,6 +247,7 @@ static bool write_pmic(void *ctx,uint8_t address,uint8_t reg,uint8_t value)
         pmic_held=0;
     }
     pthread_mutex_unlock(&dispatcher);
+    if(close_on_rail_write)(VOID)InterlockedExchange(&hardware.Dvfs.Configured,0);
     rail_code=value;return true;
 }
 static void delay(void *ctx,uint32_t us){(void)ctx;(void)us;}
@@ -308,6 +310,7 @@ static void TgGpuStartFaultWork(TG_GPU_CONTEXT_ENGINE *e){assert(e==&engine);}
 typedef struct { pthread_t thread;PKSTART_ROUTINE routine;PVOID argument;int done,joined; } THREAD;
 static void *thread_main(void *arg) {
     THREAD *t=arg;thread_exit=STATUS_SUCCESS;t->routine(t->argument);
+    assert(thread_exit==worker.Failure);
     pthread_mutex_lock(&dispatcher);t->done=1;pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&dispatcher);return NULL;
 }
@@ -474,6 +477,7 @@ static void scenario_gate_contention(void)
     assert(TgGpuStopWorkerEx(&worker,NULL)==STATUS_SUCCESS);
     assert(hardware.Clock.running && hardware.Clock.target_khz==KHZ_LOW && hardware.Clock.rail_uv==UV_LOW);
     assert(rail_code==(UV_LOW-250000u)/5000u && hardware.Dvfs.Transitions==1);
+    assert(dvfs_steps>=2 && recovery_reason==STATUS_SUCCESS);
     assert(recoveries==0 && pmic_under_gate==0 && platform_under_gate==0);
 #endif
 }
@@ -495,6 +499,26 @@ static void scenario_close_during_pll(void)
     assert(rail_code==(UV_HIGH-250000u)/5000u && pmic_under_gate==0);
 #endif
 }
+
+#if !TG_EXPECT_BASELINE
+/* Admission can close after the worker entered the step or during PMIC I/O. */
+static void scenario_close_around_rail(void)
+{
+    setup(KHZ_LOW,UV_LOW,KHZ_HIGH,UV_HIGH);
+    (VOID)InterlockedExchange(&hardware.Dvfs.Configured,0);
+    assert(step_clock(&hardware,&queue,FALSE,now_us(),FALSE,FALSE)==STATUS_SUCCESS);
+    assert(!pmic_transactions && !platform_requests && !gate_acquisitions);
+    assert(hardware.Clock.target_khz==KHZ_LOW && hardware.Clock.rail_uv==UV_LOW);
+
+    setup(KHZ_HIGH,UV_HIGH,KHZ_LOW,UV_LOW);
+    close_on_rail_write=1;
+    assert(step_clock(&hardware,&queue,FALSE,now_us(),FALSE,FALSE)==STATUS_SUCCESS);
+    close_on_rail_write=0;
+    assert(!hardware.Dvfs.Configured && !platform_requests && !emc_acks);
+    assert(hardware.Clock.target_khz==KHZ_LOW && hardware.Clock.rail_uv==UV_LOW);
+    assert(hardware.Dvfs.EmcVoteWord!=hardware.Dvfs.EmcAckWord);
+}
+#endif
 
 /* A recovery request paused the queue: no rail transaction may start. */
 static void scenario_recovery_pending(void)
@@ -561,6 +585,9 @@ int main(void)
     scenario_pmic_holds_gate();
     scenario_gate_contention();
     scenario_close_during_pll();
+#if !TG_EXPECT_BASELINE
+    scenario_close_around_rail();
+#endif
     scenario_recovery_pending();
     scenario_stop_wins();
     scenario_emc_ack_unchanged();
