@@ -39,6 +39,11 @@ CONTEXT_FLAGS = ('found', 'process_present', 'adapter_identity_valid', 'root_val
                  'work_root_valid', 'work_root_matches_canonical', 'work_snapshot',
                  'submitted', 'hardware_busy', 'attempted', 'paging')
 TDR_OPERATIONS = ('unknown', 'reset_adapter', 'restart_adapter', 'query_engine', 'reset_engine', 'query_current_fence')
+# enum tg_gpu_reset_site (windows/reset_backend.h): the ResetFromTimeout step
+# that returned a fatal status. Shared by TdrContract and TGDB v4.
+RESET_SITES = ('None', 'Guard', 'DockStop', 'DisarmIsr', 'VideoGate', 'VideoDispatch',
+               'VideoClose', 'Backend', 'BackendArgs', 'StopWorker', 'DispatchGate',
+               'WorkQueue', 'StopQueue', 'Isolate')
 DISPLAY_OPERATIONS = ('unknown', 'commit_vidpn', 'set_timings', 'update_active_path', 'source_visibility')
 RESET_HARDWARE_FIELDS = ('flags', 'mc_enable', 'pbdma_enable', 'pbdma_before', 'pbdma_after',
     'userd_get', 'userd_put', 'userd_reference', 'gp_get', 'gp_put', 'gp_fetch',
@@ -134,14 +139,16 @@ def _decode_event(event_id, version, payload, metadata):
             raise ValueError('unsupported TDR contract schema')
         v = TDR_PAYLOAD.unpack(payload)
         operation, phase, flags, status = v[1], v[2], v[3], v[7]
-        if v[0] != 1 or not 1 <= operation <= 5 or phase not in (0, 1) or flags & ~8191:
+        if v[0] != 1 or not 1 <= operation <= 5 or phase not in (0, 1) or flags & ~16383:
             raise ValueError('invalid TDR contract header')
-        result_valid, snapshot = bool(flags & 2), bool(flags & 4)
+        result_valid, snapshot, site_valid = bool(flags & 2), bool(flags & 4), bool(flags & 8192)
         if ((result_valid and (phase != 1 or operation not in (3, 4, 5) or status != 0)) or
                 (operation in (3, 4, 5) and (phase != 1 or (status == 0) != result_valid)) or
                 (operation == 3 and result_valid and v[12] not in (0, 1)) or
                 (flags & (1 | 4096) and not snapshot) or
-                (flags & 8 and (not snapshot or operation != 3))):
+                (flags & 8 and (not snapshot or operation != 3)) or
+                (site_valid and (operation != 1 or phase != 1 or status == 0 or
+                                 not 1 <= v[12] < len(RESET_SITES)))):
             raise ValueError('inconsistent TDR contract field validity')
         queue = None
         if snapshot and operation in (3, 4):
@@ -156,6 +163,7 @@ def _decode_event(event_id, version, payload, metadata):
                 'last_submitted_fence': v[10] if flags & 1 else None,
                 'last_completed_fence': v[11] if snapshot else None,
                 'result': v[12] if result_valid else None,
+                'reset_site': RESET_SITES[v[12]] if site_valid else None,
                 'previous_query_fence': v[13] if flags & 8 else None,
                 'queue': queue, 'recovery_pending': bool(flags & 64) if snapshot else None,
                 'resetting': bool(flags & 128) if snapshot else None}

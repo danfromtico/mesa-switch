@@ -126,6 +126,8 @@ subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pth
 subprocess.run([str(dispatch_wait_test.resolve())], check=True)
 subprocess.run(["python3",str(root / "tests/test_fault_work_threads.py"),
                 "--cc",args.cc,"--out",str(args.out / "fault-work-threads")],check=True)
+subprocess.run(["python3",str(root / "tests/test_reset_attribution.py"),
+                "--cc",args.cc,"--out",str(args.out / "reset-attribution")],check=True)
 clock = root / "platform/t214_clock.c"
 clock_test = args.out / "test-t214-clock"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

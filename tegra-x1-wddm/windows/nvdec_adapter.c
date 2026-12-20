@@ -169,16 +169,21 @@ void TgNvdecAdapterInitialize(TG_GPU_ADAPTER *a)
     a->Engine.VideoOwner=a;
     a->Engine.VideoCloseDevice=close_device;
 }
-static NTSTATUS adapter_stop(TG_GPU_ADAPTER *a)
+static NTSTATUS adapter_stop(TG_GPU_ADAPTER *a, enum tg_nvdec_stop_step *step)
 {
     NTSTATUS status;
     PAGED_CODE();
+    if (step) *step=TgNvdecStopNone;
     if (!a || !a->Video.Initialized) return STATUS_SUCCESS;
     status=lock_gate(&a->Video.Gate);
-    if (status!=STATUS_SUCCESS) return status;
+    if (status!=STATUS_SUCCESS) {
+        if (step) *step=TgNvdecStopVideoGate;
+        return status;
+    }
     status=lock_gate(&a->Queue.DispatchGate);
     if (status!=STATUS_SUCCESS) {
         unlock(&a->Video.Gate);
+        if (step) *step=TgNvdecStopDispatchGate;
         return status;
     }
     a->Video.DispatchGateHeld=TRUE;
@@ -188,15 +193,20 @@ static NTSTATUS adapter_stop(TG_GPU_ADAPTER *a)
         unlock(&a->Queue.DispatchGate);
     }
     unlock(&a->Video.Gate);
+    if (status!=STATUS_SUCCESS && step) *step=TgNvdecStopClose;
     return status;
 }
 NTSTATUS TgNvdecAdapterStop(TG_GPU_ADAPTER *a)
 {
-    return adapter_stop(a);
+    return adapter_stop(a,NULL);
+}
+NTSTATUS TgNvdecAdapterStopEx(TG_GPU_ADAPTER *a, enum tg_nvdec_stop_step *step)
+{
+    return adapter_stop(a,step);
 }
 NTSTATUS TgNvdecAdapterShutdown(TG_GPU_ADAPTER *a)
 {
-    return adapter_stop(a);
+    return adapter_stop(a,NULL);
 }
 
 /* This miniport owns the assigned Host1x aperture and exposes one decoder.

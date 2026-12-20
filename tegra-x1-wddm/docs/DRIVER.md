@@ -1047,6 +1047,15 @@ fences/markers and OS identity are preserved. Failed join/reset/free/thread
 creation retain ownership and closed admission for retry. The adapter's
 platform wrapper loads firmware and preflights only in the restart phase.
 
+Any non-success `ResetFromTimeout` return is fatal (`0x116`), and several of its
+steps return the same `STATUS_DEVICE_BUSY`. Each failure path records which
+step failed and the unchanged status: in the resident `DiagResetSite`/
+`DiagResetStatus` words (TGDB v4 trailer, offsets 336/340), and in the
+reset_adapter return event (Event 8 `ResetSiteValid`, `Result` = step), which
+a failed `DockStop` now also emits. This is diagnostic only; statuses, waits
+and order are unchanged. See
+[RESET_FAILURE_ATTRIBUTION_20261220.md](RESET_FAILURE_ATTRIBUTION_20261220.md).
+
 Controlled native tests cover phase ordering, retained backing, invalid roots,
 lost epochs and failures. These global callbacks do not implement per-engine
 reset/resubmission and do not advertise that capability. Remaining paging/IRQ,

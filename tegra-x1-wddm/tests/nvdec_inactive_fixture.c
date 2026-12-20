@@ -9,6 +9,11 @@ NTSTATUS TgNvdecAdapterStop(TG_GPU_ADAPTER *a)
         ExitProcess(__LINE__);
     return STATUS_SUCCESS;
 }
+NTSTATUS TgNvdecAdapterStopEx(TG_GPU_ADAPTER *a, enum tg_nvdec_stop_step *step)
+{
+    if (step) *step=TgNvdecStopNone;
+    return TgNvdecAdapterStop(a);
+}
 NTSTATUS TgNvdecAdapterShutdown(TG_GPU_ADAPTER *a)
 {
     return TgNvdecAdapterStop(a);

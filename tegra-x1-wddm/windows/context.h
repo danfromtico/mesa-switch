@@ -107,6 +107,7 @@ struct _TG_GPU_CONTEXT_ENGINE {
     /* Resident nonpaged diagnostic breadcrumbs (lock-free, safe at any IRQL). */
     volatile LONG DiagRestartSite, DiagRestartStatus, DiagRestartCleanup;
     volatile LONG DiagRestartPmcIntr, DiagRestartPmcSampled;
+    volatile LONG DiagResetSite, DiagResetStatus;
     volatile LONG DiagWorkerStage;
     volatile LONG DiagLastPagingKind;
     volatile LONG DiagCommitSeq;

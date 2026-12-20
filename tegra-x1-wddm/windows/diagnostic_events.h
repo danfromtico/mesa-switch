@@ -55,7 +55,9 @@ C_ASSERT(sizeof(TG_GPU_EXECUTION_EVENT)==152);
 /* Event 8/version 1: direct TDR DDI observations. Phase 0 is entry (Status
  * is not a return value); phase 1 is return. ETW thread/QPC plus Engine and
  * adapter/boot identity associate synchronous entry/return pairs. Engine is
- * opaque. Result/identity/snapshot flags distinguish unavailable fields. */
+ * opaque. Result/identity/snapshot flags distinguish unavailable fields.
+ * ResetSiteValid appears only on a failed ResetAdapter return; Result is then
+ * the enum tg_gpu_reset_site step (reset_backend.h) that returned Status. */
 enum tg_gpu_tdr_operation {
     TgGpuTdrResetAdapter=1,TgGpuTdrRestartAdapter,TgGpuTdrQueryEngine,
     TgGpuTdrResetEngine,TgGpuTdrQueryFence
@@ -65,7 +67,7 @@ enum tg_gpu_tdr_flags {
     TgGpuTdrQuerySampleValid=8,TgGpuTdrHealthy=16,TgGpuTdrIdle=32,
     TgGpuTdrRecoveryPending=64,TgGpuTdrResetting=128,TgGpuTdrQueuePaused=256,
     TgGpuTdrQueueFailure=512,TgGpuTdrQueueServicing=1024,TgGpuTdrQueuePending=2048,
-    TgGpuTdrIdentityValid=4096
+    TgGpuTdrIdentityValid=4096,TgGpuTdrResetSiteValid=8192
 };
 typedef struct _TG_GPU_TDR_EVENT {
     ULONG Version,Operation,Phase,Flags;

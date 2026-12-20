@@ -59,16 +59,18 @@ static void reset_publish_during_read(volatile LONG *address){
  }
 }
 int main(int argc,char **argv){
- assert(argc==5);
+ assert(argc==7);
  TG_GPU_DEBUG_REPORT out;
  UCHAR ext_buf[sizeof(TG_GPU_DEBUG_REPORT)+sizeof(TG_GPU_DIAG_BREADCRUMBS)];
- TG_GPU_DIAG_BREADCRUMBS bc={.Version=3,.WorkerStage=12,.LastPagingKind=1,
+ _Static_assert(sizeof(ext_buf)==344,"TGDB v4 is 344 bytes");
+ TG_GPU_DIAG_BREADCRUMBS bc={.Version=4,.WorkerStage=12,.LastPagingKind=1,
   .FaultState=TgGpuBreadcrumbFaulted|(1u<<TgGpuBreadcrumbCommitStepShift)|TgGpuBreadcrumbMmioInFlight|
               TgGpuBreadcrumbPrivSysValid|TgGpuBreadcrumbPrivGpcValid,
   .Epoch=3,.ActiveEpoch=0,.FaultEpoch=3,.IsrProbeEnterCount=4,.IsrProbeDoneCount=4,
   .IsrEnterCount=1,.IsrMaskCount=1,.DpcCount=1,.CaptureCount=2,
   .CommitPermitCount=5,.LastMmioReg=0x57100cb8u,.MmioEnterCount=9,.MmioDoneCount=8,
-  .RestartSite=6,.RestartStatus=0xc0000182,.RestartCleanup=0xc000009c,.RestartPmcIntr=0x40000000};
+  .RestartSite=6,.RestartStatus=0xc0000182,.RestartCleanup=0xc000009c,.RestartPmcIntr=0x40000000,
+  .ResetSite=10,.ResetStatus=0x80000011};
  bc.FaultState|=TgGpuBreadcrumbRestartPmcSampled;
  TG_GPU_RECOVERY_EVENT first={.Version=1,.Source=5,.AdapterLuid={0x1234,2},
   .Status=(NTSTATUS)0xc00000b5,.SubmissionFence=77,.LastCompletedFence=76};
@@ -79,13 +81,21 @@ int main(int argc,char **argv){
  assert(!memcmp(&out.Recovery,&first,sizeof(first))&&!memcmp(&out.Execution,&execution,sizeof(execution)));
  FILE *f=fopen(argv[1],"wb");assert(f&&fwrite(&out,1,sizeof(out),f)==sizeof(out));fclose(f);
  assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,ext_buf,sizeof(ext_buf))==0);
- f=fopen(argv[3],"wb");assert(f&&fwrite(ext_buf,1,sizeof(ext_buf),f)==sizeof(ext_buf));fclose(f);
- /* Produce fallback v2 from the same v3 producer, including intermediate capacities. */
+ f=fopen(argv[5],"wb");assert(f&&fwrite(ext_buf,1,sizeof(ext_buf),f)==sizeof(ext_buf));fclose(f);
+ /* Produce fallback v3 and v2 from the same v4 producer, including intermediate capacities. */
  for(unsigned size=320;size<sizeof(ext_buf);size++){
   memset(ext_buf,0xa5,sizeof(ext_buf));atomic_reads=0;
   assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,ext_buf,size)==0);
-  assert(ext_buf[320]==0xa5);
+  const unsigned end=size<336?320:336;USHORT version;ULONG state,bytes;
+  memcpy(&version,ext_buf+256,sizeof(version));memcpy(&bytes,ext_buf+8,sizeof(bytes));
+  memcpy(&state,ext_buf+256+FIELD_OFFSET(TG_GPU_DIAG_BREADCRUMBS,FaultState),sizeof(state));
+  assert(version==(size<336?2:3)&&bytes==end);
+  assert(!!(state&TgGpuBreadcrumbRestartPmcSampled)==(size>=336));
+  for(unsigned i=end;i<sizeof(ext_buf);i++)assert(ext_buf[i]==0xa5);
  }
+ atomic_reads=0;assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,ext_buf,336)==0);
+ f=fopen(argv[3],"wb");assert(f&&fwrite(ext_buf,1,336,f)==336);fclose(f);
+ atomic_reads=0;assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,ext_buf,320)==0);
  f=fopen(argv[4],"wb");assert(f&&fwrite(ext_buf,1,320,f)==320);fclose(f);atomic_reads=0;
  /* 256-byte capacity on TgGpuCopyDebugReportEx stays 100% compatible with 256-byte schema. */
  assert(TgGpuCopyDebugReportEx(&cache,76,0x141,&bc,&out,sizeof(out))==0&&out.ReportBytes==256&&out.WrittenBytes==256&&out.Flags==3);
@@ -95,6 +105,13 @@ int main(int argc,char **argv){
   .Engine=0x12345678,.AdapterLuid={0x1234,2},.LastSubmittedFence=79,
   .LastCompletedFence=78,.Result=1,.QuerySampleFence=77};
  f=fopen(argv[2],"wb");assert(f&&fwrite(&contract,1,sizeof(contract),f)==sizeof(contract));fclose(f);
+ /* A failed ResetFromTimeout return names its step (10 = DispatchGate). */
+ TG_GPU_TDR_EVENT reset_contract={.Version=1,.Operation=TgGpuTdrResetAdapter,.Phase=1,
+  .Flags=TgGpuTdrSubmittedValid|TgGpuTdrEngineSnapshot|TgGpuTdrIdentityValid|
+         TgGpuTdrResetting|TgGpuTdrResetSiteValid,
+  .Engine=0x12345678,.AdapterLuid={0x1234,2},.Status=(NTSTATUS)0x80000011,
+  .LastSubmittedFence=79,.LastCompletedFence=78,.Result=10};
+ f=fopen(argv[6],"wb");assert(f&&fwrite(&reset_contract,1,sizeof(reset_contract),f)==sizeof(reset_contract));fclose(f);
  /* If the interrupted writer cannot finish, return immediately; no spin. */
  cache.RecoverySequence=3;atomic_reads=0;
  assert(TgGpuCopyDebugReport(&cache,76,0x141,&out,sizeof(out))==0);
@@ -162,14 +179,27 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
     tdr_wire = path / 'tdr.bin'
     ext_wire = path / 'report320.bin'
     v3_wire = path / 'report336.bin'
-    subprocess.run([str(path / 'test'), str(wire), str(tdr_wire), str(v3_wire), str(ext_wire)], check=True)
+    v4_wire = path / 'report344.bin'
+    reset_tdr_wire = path / 'tdr-reset.bin'
+    subprocess.run([str(path / 'test'), str(wire), str(tdr_wire), str(v3_wire), str(ext_wire),
+                    str(v4_wire), str(reset_tdr_wire)], check=True)
     sys.path.insert(0, str(root / 'tools'))
     from decode_debug_report import decode, HEADER
+    full = v4_wire.read_bytes()
+    current = decode(full)
+    reset = current['breadcrumbs']
+    assert len(full)==344 and current['report_bytes']==current['written_bytes']==344
+    assert reset['version']==4 and reset['restart_site_name']=='IoStatus'
+    assert reset['restart_status']=='0xc0000182' and reset['restart_pmc_intr']=='0x40000000'
+    assert reset['reset_site']==10 and reset['reset_site_name']=='DispatchGate'
+    assert reset['reset_status']=='0x80000011'
     extended = v3_wire.read_bytes()
     restart = decode(extended)['breadcrumbs']
     assert len(extended)==336 and restart['version']==3 and restart['restart_site_name']=='IoStatus'
     assert restart['restart_status']=='0xc0000182' and restart['restart_cleanup']=='0xc000009c'
-    assert restart['restart_pmc_intr']=='0x40000000'
+    assert restart['restart_pmc_intr']=='0x40000000' and 'reset_site' not in restart
+    # The v3 fallback is the v4 record's first 336 bytes except length and version.
+    assert extended[:8]==full[:8] and extended[16:256]==full[16:256] and extended[258:]==full[258:336]
     data = wire.read_bytes()
     report = decode(data)
     assert report['reason'] == '0x00000141' and report['last_completed_fence'] == 76
@@ -226,7 +256,10 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
         assert torn_rep['breadcrumbs']['commit_step_name'] == 'uncertain'
     # Reject mismatched 256/320 headers or bad breadcrumb version (0 or 3).
     bad320 = list(HEADER.unpack_from(ext_data)); bad320[2] = 256
-    for candidate in (extended[:-1], extended[:256]+b'\x02\x00'+extended[258:], HEADER.pack(*bad320) + ext_data[32:], ext_data[:319],
+    bad344 = list(HEADER.unpack_from(full)); bad344[2] = bad344[3] = 352
+    for candidate in (full[:-1], full[:256]+b'\x03\x00'+full[258:], extended[:256]+b'\x04\x00'+extended[258:],
+                      HEADER.pack(*bad344) + full[32:] + bytes(8),
+                      extended[:-1], extended[:256]+b'\x02\x00'+extended[258:], HEADER.pack(*bad320) + ext_data[32:], ext_data[:319],
                       ext_data[:256] + b'\x00\x00' + ext_data[258:],
                       ext_data[:256] + b'\x03\x00' + ext_data[258:]):
         try:
@@ -234,7 +267,7 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
         except ValueError:
             pass
         else:
-            raise AssertionError('accepted malformed 320-byte breadcrumbs report')
+            raise AssertionError('accepted malformed breadcrumbs report')
     # Parse the actual C wire layout, then check incomplete/contradictory headers.
     for written, flags, accepted in ((32, 4, True), (104, 5, True), (256, 10, True),
                                     (32, 5, False), (104, 7, False), (256, 9, False),
@@ -264,7 +297,7 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
     assert observed['previous_query_fence'] == 77 and observed['queue']['pending']
     assert observed['adapter_luid'] == '0000000200001234'
     original = list(TDR_PAYLOAD.unpack(tdr_data))
-    for index, value in ((0, 2), (1, 6), (2, 0), (3, 4), (3, 8192), (7, -1), (12, 2)):
+    for index, value in ((0, 2), (1, 6), (2, 0), (3, 4), (3, 8192), (3, 16384 | 1 | 2 | 4), (7, -1), (12, 2)):
         row = list(original); row[index] = value
         try:
             _decode_event(8, 1, TDR_PAYLOAD.pack(*row), {})
@@ -284,4 +317,22 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
     failed = _decode_event(8, 1, TDR_PAYLOAD.pack(*row), {})
     assert failed['result'] is None and failed['status'] == '0xc0000001'
     assert failed['queue']['failure_status'] == '0xc00000b5'
+    for row in (original,):
+        assert _decode_event(8, 1, TDR_PAYLOAD.pack(*row), {})['reset_site'] is None
+    reset_data = reset_tdr_wire.read_bytes()
+    failed_reset = _decode_event(8, 1, reset_data, {})
+    assert failed_reset['operation'] == 'reset_adapter' and failed_reset['phase'] == 'return'
+    assert failed_reset['status'] == '0x80000011' and failed_reset['reset_site'] == 'DispatchGate'
+    assert failed_reset['result'] is None and failed_reset['resetting'] is True
+    assert failed_reset['last_submitted_fence'] == 79 and failed_reset['last_completed_fence'] == 78
+    reset_row = list(TDR_PAYLOAD.unpack(reset_data))
+    # The site is only a failed reset_adapter return field, with an in-range step.
+    for index, value in ((1, 2), (1, 4), (2, 0), (7, 0), (12, 0), (12, 14), (3, reset_row[3] | 2)):
+        row = list(reset_row); row[index] = value
+        try:
+            _decode_event(8, 1, TDR_PAYLOAD.pack(*row), {})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('accepted an inconsistent reset site')
     print('PASS: TDR C wire layout, actual-output validity and unavailable-field decoding')

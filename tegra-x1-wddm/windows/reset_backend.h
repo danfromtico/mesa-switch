@@ -26,6 +26,29 @@ static inline VOID TgGpuBeginRestart(TG_GPU_CONTEXT_ENGINE *e)
     InterlockedExchange(&e->DiagRestartPmcSampled,FALSE);
     InterlockedExchange(&e->DiagRestartPmcIntr,0);
 }
+/* Wire values in TGDB v4 and in TdrContract reset_adapter returns. Any status
+ * ResetFromTimeout returns other than success is fatal (VIDEO_TDR_FAILURE),
+ * and several of its steps report the same STATUS_DEVICE_BUSY. Record the
+ * failing step beside the unchanged status; this never alters the result. */
+enum tg_gpu_reset_site {
+    TgGpuResetSiteNone, TgGpuResetSiteGuard, TgGpuResetSiteDockStop,
+    TgGpuResetSiteDisarmIsr, TgGpuResetSiteVideoGate, TgGpuResetSiteVideoDispatch,
+    TgGpuResetSiteVideoClose, TgGpuResetSiteBackend, TgGpuResetSiteBackendArgs,
+    TgGpuResetSiteStopWorker, TgGpuResetSiteDispatchGate, TgGpuResetSiteWorkQueue,
+    TgGpuResetSiteStopQueue, TgGpuResetSiteIsolate
+};
+static inline VOID TgGpuBeginReset(TG_GPU_CONTEXT_ENGINE *e)
+{
+    InterlockedExchange(&e->DiagResetSite,TgGpuResetSiteNone);
+    InterlockedExchange(&e->DiagResetStatus,STATUS_SUCCESS);
+}
+static inline NTSTATUS TgGpuRecordResetFailure(TG_GPU_CONTEXT_ENGINE *e,
+    enum tg_gpu_reset_site site,NTSTATUS status)
+{
+    InterlockedExchange(&e->DiagResetStatus,status);
+    InterlockedExchange(&e->DiagResetSite,site);
+    return status;
+}
 /* Serialized PASSIVE lifetime, shared by the future adapter's global TDR DDIs
  * and the probe. Reset joins/detaches execution and proves isolation without
  * freeing its private backing. No GPU access is allowed during OS cleanup.
@@ -33,6 +56,9 @@ static inline VOID TgGpuBeginRestart(TG_GPU_CONTEXT_ENGINE *e)
  * admission only after the worker starts. Old contexts/roots stay lost.
  */
 NTSTATUS TgGpuResetBackend(TG_GPU_CONTEXT_ENGINE *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *,TG_GPU_WORKER *);
+/* Same reset; on failure *FailedSite names the backend step that returned it. */
+NTSTATUS TgGpuResetBackendEx(TG_GPU_CONTEXT_ENGINE *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *,TG_GPU_WORKER *,
+    enum tg_gpu_reset_site *FailedSite);
 /* With the OS scheduler idle, retain its root tables across a power cycle. */
 NTSTATUS TgGpuSuspendBackend(TG_GPU_CONTEXT_ENGINE *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *,TG_GPU_WORKER *);
 /* One-way terminal teardown: bounded waits, no recovery handoff and no D0 wake. */

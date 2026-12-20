@@ -35,9 +35,16 @@ typedef struct _TG_NVDEC_ADAPTER {
     BOOLEAN DispatchGateHeld;
 } TG_NVDEC_ADAPTER;
 
+/* Which bounded step of an adapter video stop failed (diagnostic only). */
+enum tg_nvdec_stop_step {
+    TgNvdecStopNone, TgNvdecStopVideoGate, TgNvdecStopDispatchGate, TgNvdecStopClose
+};
 void TgNvdecAdapterInitialize(struct _TG_GPU_ADAPTER *Adapter);
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgNvdecAdapterStop(struct _TG_GPU_ADAPTER *Adapter);
+/* Same stop and result; on failure *Step names the step that returned it. */
+_IRQL_requires_(PASSIVE_LEVEL)
+NTSTATUS TgNvdecAdapterStopEx(struct _TG_GPU_ADAPTER *Adapter, enum tg_nvdec_stop_step *Step);
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS TgNvdecAdapterShutdown(struct _TG_GPU_ADAPTER *Adapter);
 void TgNvdecRegisterEscape(DRIVER_INITIALIZATION_DATA *Ddis);

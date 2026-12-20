@@ -2885,8 +2885,16 @@ static __declspec(noinline) VOID TestAdapterResetFences(VOID)
     a.State=TgGpuAdapterReady;a.Hardware.Isolated=FALSE;
     a.Engine.LastCompletedFence=5;a.Engine.LastSubmittedFence=9;
     CHECK(TgGpuDdiResetFromTimeout(&a)==STATUS_DEVICE_NOT_READY && a.Engine.LastCompletedFence==5);
+    /* The fatal return keeps its status and names the failing backend step. */
+    CHECK(a.Engine.DiagResetSite==TgGpuResetSiteIsolate &&
+        a.Engine.DiagResetStatus==STATUS_DEVICE_NOT_READY &&
+        tdr_record.Operation==TgGpuTdrResetAdapter && tdr_record.Phase==1 &&
+        tdr_record.Status==STATUS_DEVICE_NOT_READY &&
+        (tdr_record.Flags&TgGpuTdrResetSiteValid) && tdr_record.Result==TgGpuResetSiteIsolate);
     a.State=TgGpuAdapterReady;a.Hardware.Isolated=TRUE;a.Engine.SubmittedFenceValid=FALSE;
     CHECK(TgGpuDdiResetFromTimeout(&a)==STATUS_SUCCESS && a.Engine.LastCompletedFence==5);
+    CHECK(!a.Engine.DiagResetSite && !a.Engine.DiagResetStatus &&
+        !(tdr_record.Flags&TgGpuTdrResetSiteValid) && !tdr_record.Result);
     /* Drive both DDI submission returns before the reset: a valid software
      * packet followed by a pending malformed-payload rejection marker. */
     memset(&a,0,sizeof(a));a.State=TgGpuAdapterReady;a.EngineReady=TRUE;
@@ -4782,6 +4790,8 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
         dbg_adapter.Engine.DiagRestartCleanup=STATUS_IO_TIMEOUT;
         dbg_adapter.Engine.DiagRestartPmcSampled=TRUE;
         dbg_adapter.Engine.DiagRestartPmcIntr=TG_GPU_MC_STALL_PRIV_RING;
+        dbg_adapter.Engine.DiagResetSite=TgGpuResetSiteVideoDispatch;
+        dbg_adapter.Engine.DiagResetStatus=STATUS_DEVICE_BUSY;
         /* Pre-PDB (software permit acquired): */
         CHECK(TgGpuFaultIsrAcquireCommit(&dbg_adapter.Engine.FaultIsr,&dbg_adapter.Engine.Dxgk,0,
             &dbg_adapter.Engine.DiagCommitSeq,&dbg_adapter.Engine.DiagCommitPermitCount,
@@ -4800,7 +4810,15 @@ static __declspec(noinline) VOID TestFaultIsr(const DXGKRNL_INTERFACE *dxgk,
         CHECK(r_ddi.DxgkDdiCollectDbgInfo(&dbg_adapter,&ca)==STATUS_SUCCESS);
         const TG_GPU_DEBUG_REPORT *rep=(const TG_GPU_DEBUG_REPORT *)extended;
         const TG_GPU_DIAG_BREADCRUMBS *out_bc=(const TG_GPU_DIAG_BREADCRUMBS *)(extended+sizeof(*rep));
-        CHECK(rep->ReportBytes==336u && rep->WrittenBytes==336u && (rep->Flags&TgGpuDebugBreadcrumbsValid));
+        CHECK(rep->ReportBytes==344u && rep->WrittenBytes==344u && (rep->Flags&TgGpuDebugBreadcrumbsValid));
+        CHECK(out_bc->Version==4u && out_bc->ResetSite==TgGpuResetSiteVideoDispatch &&
+              out_bc->ResetStatus==(ULONG)STATUS_DEVICE_BUSY);
+        /* A 336-byte buffer receives the v3 schema and nothing past it. */
+        memset(extended,0xa5,sizeof(extended));ca.BufferSize=sizeof(extended)-8u;
+        CHECK(r_ddi.DxgkDdiCollectDbgInfo(&dbg_adapter,&ca)==STATUS_SUCCESS);
+        CHECK(rep->ReportBytes==336u && rep->WrittenBytes==336u && out_bc->Version==3u &&
+              extended[336]==0xa5 && extended[343]==0xa5);
+        ca.BufferSize=sizeof(extended);
         CHECK(out_bc->Version==3u && out_bc->RestartSite==TgGpuRestartEpochUnhealthy &&
               out_bc->RestartStatus==(ULONG)STATUS_DEVICE_DATA_ERROR &&
               out_bc->RestartCleanup==(ULONG)STATUS_IO_TIMEOUT && out_bc->RestartPmcIntr==TG_GPU_MC_STALL_PRIV_RING &&

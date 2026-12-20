@@ -32,18 +32,26 @@ static NTSTATUS shutdown_hardware(TG_GPU_HARDWARE *h)
     return STATUS_SUCCESS;
 }
 
+/* Name the step behind a returned status; the status itself is unchanged. */
+static NTSTATUS backend_failed(enum tg_gpu_reset_site *failed,enum tg_gpu_reset_site site,NTSTATUS status)
+{
+    if(failed)*failed=site;
+    return status;
+}
 static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
-    TG_GPU_HARDWARE *h,TG_GPU_WORKER *w,BOOLEAN reset,BOOLEAN shutdown)
+    TG_GPU_HARDWARE *h,TG_GPU_WORKER *w,BOOLEAN reset,BOOLEAN shutdown,
+    enum tg_gpu_reset_site *failed)
 {
     KIRQL irql,engine_irql;NTSTATUS status;LIST_ENTRY *link;
     PAGED_CODE();
     if(!e || !q || !h || !w || !e->Commands.Handle ||
        (h->Engine && h->Engine!=e) || (q->Engine && q->Engine!=e) ||
-       (w->Thread && (w->Queue!=q || w->Hardware!=h)))return STATUS_INVALID_PARAMETER;
+       (w->Thread && (w->Queue!=q || w->Hardware!=h)))
+        return backend_failed(failed,TgGpuResetSiteBackendArgs,STATUS_INVALID_PARAMETER);
     KeAcquireSpinLock(&q->Lock,&irql);
     if(!reset && !shutdown && q->Engine && (q->Current.Engine || !IsListEmpty(&q->Pending))) {
         KeReleaseSpinLock(&q->Lock,irql);
-        return STATUS_DEVICE_BUSY;
+        return backend_failed(failed,TgGpuResetSiteWorkQueue,STATUS_DEVICE_BUSY);
     }
     q->Paused=TRUE;
     KeAcquireSpinLock(&e->Lock,&engine_irql);e->Resetting=TRUE;
@@ -59,13 +67,14 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
      * for it. Resetting also suppresses a late worker recovery notification.
      * Stop/TDR and terminal teardown all retain ownership on wait failure. */
     status=TgGpuStopWorker(w);
-    if(!NT_SUCCESS(status))return status;
+    if(!NT_SUCCESS(status))return backend_failed(failed,TgGpuResetSiteStopWorker,status);
     if(q->Engine) {
         /* Cleanup bypasses the cancellation event it just signaled, but still
          * has a deadline. It cannot reset/free a live mutex owner's objects. */
         status=TgGpuWaitForGate(&q->DispatchGate,NULL);
         if(status!=STATUS_SUCCESS)
-            return status==STATUS_IO_TIMEOUT?STATUS_DEVICE_BUSY:status;
+            return backend_failed(failed,TgGpuResetSiteDispatchGate,
+                status==STATUS_IO_TIMEOUT?STATUS_DEVICE_BUSY:status);
         if(reset && TgGpuIsFaultLatched(&e->FaultIsr)) {
             TG_GPU_FAULT_ISR_EVENT details={0};
             if(TgGpuCaptureFaultDetails(&e->FaultIsr,&h->Io,&h->Power,&details)) {
@@ -94,14 +103,20 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
             }
         }
         if(reset)TgGpuTraceResetWork(q,&h->Io,&h->Power);
+        enum tg_gpu_reset_site site=TgGpuResetSiteWorkQueue;
         status=TgGpuResetWorkQueue(q,&h->Io,&h->Power,&h->Clock);
-        if(NT_SUCCESS(status))status=TgGpuStopWorkQueue(q);
+        if(NT_SUCCESS(status)) {
+            site=TgGpuResetSiteStopQueue;
+            status=TgGpuStopWorkQueue(q);
+        }
         (VOID)KeReleaseMutex(&q->DispatchGate,FALSE);
-        if(!NT_SUCCESS(status))return status;
+        if(!NT_SUCCESS(status))return backend_failed(failed,site,status);
     }
-    if(!h->Engine)return h->Isolated?STATUS_SUCCESS:STATUS_DEVICE_NOT_READY;
+    if(!h->Engine)
+        return h->Isolated?STATUS_SUCCESS:
+            backend_failed(failed,TgGpuResetSiteIsolate,STATUS_DEVICE_NOT_READY);
     status=shutdown?shutdown_hardware(h):TgGpuIsolateHardware(h);
-    if(!NT_SUCCESS(status))return status;
+    if(!NT_SUCCESS(status))return backend_failed(failed,TgGpuResetSiteIsolate,status);
     KeAcquireSpinLock(&e->Lock,&irql);
     for(link=e->Contexts.Flink;link!=&e->Contexts;link=link->Flink) {
         TG_GPU_CONTEXT *c=CONTAINING_RECORD(link,TG_GPU_CONTEXT,Link);
@@ -126,26 +141,32 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     KeReleaseSpinLock(&e->Lock,irql);return STATUS_SUCCESS;
 }
 
+NTSTATUS TgGpuResetBackendEx(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
+    TG_GPU_HARDWARE *h,TG_GPU_WORKER *w,enum tg_gpu_reset_site *failed)
+{
+    if(failed)*failed=TgGpuResetSiteNone;
+    TgGpuTraceExecutionState(e,TgGpuExecutionResetBegin,STATUS_PENDING,0,NULL);
+    NTSTATUS status=isolate_backend(e,q,h,w,TRUE,FALSE,failed);
+    TgGpuTraceExecutionState(e,TgGpuExecutionResetEnd,status,0,NULL);
+    return status;
+}
 NTSTATUS TgGpuResetBackend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     TG_GPU_HARDWARE *h,TG_GPU_WORKER *w)
 {
-    TgGpuTraceExecutionState(e,TgGpuExecutionResetBegin,STATUS_PENDING,0,NULL);
-    NTSTATUS status=isolate_backend(e,q,h,w,TRUE,FALSE);
-    TgGpuTraceExecutionState(e,TgGpuExecutionResetEnd,status,0,NULL);
-    return status;
+    return TgGpuResetBackendEx(e,q,h,w,NULL);
 }
 
 NTSTATUS TgGpuSuspendBackend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     TG_GPU_HARDWARE *h,TG_GPU_WORKER *w)
 {
     if (!e || !e->PagingOnly) return STATUS_NOT_SUPPORTED;
-    return isolate_backend(e,q,h,w,FALSE,FALSE);
+    return isolate_backend(e,q,h,w,FALSE,FALSE,NULL);
 }
 
 NTSTATUS TgGpuShutdownBackend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     TG_GPU_HARDWARE *h,TG_GPU_WORKER *w)
 {
-    return isolate_backend(e,q,h,w,FALSE,TRUE);
+    return isolate_backend(e,q,h,w,FALSE,TRUE,NULL);
 }
 NTSTATUS TgGpuRestartBackendEx(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     TG_GPU_HARDWARE *h,TG_GPU_WORKER *w,const struct tg_gpu_power_io *io,

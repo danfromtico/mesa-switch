@@ -14,36 +14,59 @@ static VOID tdr_snapshot_locked(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_TDR_EVENT *recor
     if(e->RecoveryPending)record->Flags|=TgGpuTdrRecoveryPending;
     if(e->Resetting)record->Flags|=TgGpuTdrResetting;
 }
-static VOID trace_adapter_tdr(TG_GPU_CONTEXT_ENGINE *e,ULONG operation,ULONG phase,NTSTATUS status)
+static VOID trace_adapter_tdr_at(TG_GPU_CONTEXT_ENGINE *e,ULONG operation,ULONG phase,
+    NTSTATUS status,enum tg_gpu_reset_site site)
 {
     KIRQL irql;
     if(!TgGpuTraceTdrEnabled())return;
     TG_GPU_TDR_EVENT record={.Version=1,.Operation=operation,.Phase=phase,
         .Status=status,.Engine=(ULONGLONG)(ULONG_PTR)e};
+    if(site!=TgGpuResetSiteNone){record.Result=(ULONG)site;record.Flags|=TgGpuTdrResetSiteValid;}
     KeAcquireSpinLock(&e->Lock,&irql);tdr_snapshot_locked(e,&record);KeReleaseSpinLock(&e->Lock,irql);
     TgGpuTraceTdr(&record);
+}
+static VOID trace_adapter_tdr(TG_GPU_CONTEXT_ENGINE *e,ULONG operation,ULONG phase,NTSTATUS status)
+{
+    trace_adapter_tdr_at(e,operation,phase,status,TgGpuResetSiteNone);
+}
+/* Every non-success ResetFromTimeout return is fatal and several steps report
+ * the same STATUS_DEVICE_BUSY. Keep the resident step/status for TGDB and
+ * emit the matching return event, then return the status unchanged. */
+static NTSTATUS reset_failed(TG_GPU_ADAPTER *a,enum tg_gpu_reset_site site,NTSTATUS status)
+{
+    (VOID)TgGpuRecordResetFailure(&a->Engine,site,status);
+    trace_adapter_tdr_at(&a->Engine,TgGpuTdrResetAdapter,1,status,site);
+    return status;
+}
+static enum tg_gpu_reset_site video_reset_site(enum tg_nvdec_stop_step step)
+{
+    switch(step) {
+    case TgNvdecStopVideoGate:return TgGpuResetSiteVideoGate;
+    case TgNvdecStopDispatchGate:return TgGpuResetSiteVideoDispatch;
+    default:return TgGpuResetSiteVideoClose; /* decoder destroy or clock release */
+    }
 }
 
 NTSTATUS APIENTRY TgGpuDdiResetFromTimeout(HANDLE adapter)
 {
     TG_GPU_ADAPTER *a=adapter;NTSTATUS status;
+    enum tg_nvdec_stop_step video_step=TgNvdecStopNone;
+    enum tg_gpu_reset_site site=TgGpuResetSiteBackend;
     PAGED_CODE();
-    if(!a || a->ShutdownFinal || !a->EngineReady || (a->State!=TgGpuAdapterReady && a->State!=TgGpuAdapterResetting))
-        return STATUS_INVALID_DEVICE_STATE;
+    if(!a)return STATUS_INVALID_DEVICE_STATE;
+    TgGpuBeginReset(&a->Engine);
+    if(a->ShutdownFinal || !a->EngineReady || (a->State!=TgGpuAdapterReady && a->State!=TgGpuAdapterResetting))
+        return TgGpuRecordResetFailure(&a->Engine,TgGpuResetSiteGuard,STATUS_INVALID_DEVICE_STATE);
     trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,0,0);
     a->State=TgGpuAdapterResetting;
     status=TgGpuDockStop(a);
-    if(status!=STATUS_SUCCESS)return status;
+    if(status!=STATUS_SUCCESS)return reset_failed(a,TgGpuResetSiteDockStop,status);
     status=TgGpuDisarmFaultIsr(&a->Engine.FaultIsr,&a->Engine.Dxgk,
         a->Hardware.Power.owned && a->Hardware.Power.ready);
-    if(!NT_SUCCESS(status)) {
-        trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,1,status);return status;
-    }
-    status=TgNvdecAdapterStop(a);
-    if(status!=STATUS_SUCCESS) {
-        trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,1,status);return status;
-    }
-    status=TgGpuResetBackend(&a->Engine,&a->Queue,&a->Hardware,&a->Worker);
+    if(!NT_SUCCESS(status))return reset_failed(a,TgGpuResetSiteDisarmIsr,status);
+    status=TgNvdecAdapterStopEx(a,&video_step);
+    if(status!=STATUS_SUCCESS)return reset_failed(a,video_reset_site(video_step),status);
+    status=TgGpuResetBackendEx(&a->Engine,&a->Queue,&a->Hardware,&a->Worker,&site);
     if(status==STATUS_SUCCESS) {
         KIRQL irql;
         /* This is the scheduler's adapter-wide reset boundary. Suspend and
@@ -58,6 +81,8 @@ NTSTATUS APIENTRY TgGpuDdiResetFromTimeout(HANDLE adapter)
         KeReleaseSpinLock(&a->Engine.Lock,irql);
     }
     a->QueueReady=a->Queue.Engine==&a->Engine;
+    if(status!=STATUS_SUCCESS)
+        return reset_failed(a,site==TgGpuResetSiteNone?TgGpuResetSiteBackend:site,status);
     trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,1,status);return status;
 }
 NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
@@ -428,11 +453,13 @@ static NTSTATUS APIENTRY collect_debug_info(HANDLE adapter,const DXGKARG_COLLECT
         ((priv_valid&2u)?TgGpuBreadcrumbPrivGpcValid:0u)|
         (InterlockedCompareExchange(&d->Engine.DiagRestartPmcSampled,0,0)?TgGpuBreadcrumbRestartPmcSampled:0u);
     TG_GPU_DIAG_BREADCRUMBS breadcrumbs={
-        .Version=3u,
+        .Version=4u,
         .RestartSite=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartSite,0,0),
         .RestartStatus=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartStatus,0,0),
         .RestartCleanup=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartCleanup,0,0),
         .RestartPmcIntr=(ULONG)InterlockedCompareExchange(&d->Engine.DiagRestartPmcIntr,0,0),
+        .ResetSite=(ULONG)InterlockedCompareExchange(&d->Engine.DiagResetSite,0,0),
+        .ResetStatus=(ULONG)InterlockedCompareExchange(&d->Engine.DiagResetStatus,0,0),
         .WorkerStage=(UCHAR)InterlockedCompareExchange(&d->Engine.DiagWorkerStage,0,0),
         .LastPagingKind=(UCHAR)InterlockedCompareExchange(&d->Engine.DiagLastPagingKind,0,0),
         .FaultState=fault_state,
