@@ -166,6 +166,14 @@ static VkResult runtime_submit(void *state, void *context, uint64_t address, con
    ++rt.submits; return rt.fail_submit ? VK_ERROR_DEVICE_LOST : VK_SUCCESS;
 }
 
+static VkResult runtime_submit_payload(void *state, void *context, uint64_t address,
+                                      const void *payload, uint32_t bytes, uint32_t count,
+                                      const uint32_t *written)
+{
+   /* The prefix below is not an open MME call; NVK rejects it first. */
+   runtime_call(state); CHECK(false); return VK_ERROR_DEVICE_LOST;
+}
+
 static VkResult runtime_map(struct nvkmd_mem *mem, struct vk_object_base *log,
                            enum nvkmd_mem_map_flags flags, void *fixed, void **out)
 {
@@ -184,7 +192,8 @@ static void runtime_contract(struct nvk_device *nvk, struct nvkmd_windows_dev *k
    rt.thread = GetCurrentThreadId();
    kmd->runtime = (struct wsi_win32_runtime){WSI_WIN32_RUNTIME_VERSION, &rt, &rt,
       runtime_create_context, runtime_destroy_context, runtime_submit, runtime_gpu_sync,
-      runtime_create_fence, runtime_retain, runtime_release, runtime_wait_cpu, runtime_signal_cpu};
+      runtime_create_fence, runtime_retain, runtime_release, runtime_wait_cpu, runtime_signal_cpu,
+      NULL, runtime_submit_payload};
    VkDevice device = vk_device_to_handle(&nvk->vk);
    struct wsi_win32_runtime_fence owner;
    CHECK(runtime_create_fence(&rt, 3, &owner) == VK_SUCCESS);
@@ -263,11 +272,13 @@ static void runtime_contract(struct nvk_device *nvk, struct nvkmd_windows_dev *k
    CHECK(nvkmd_ctx_exec(ctx, &nvk->vk.base, 2, rt_execs) == VK_ERROR_DEVICE_LOST);
    CHECK(rt.submits == 4 && mem.refcnt == 1 && !mem.map_cnt);
    rt.fail_submit = false; rt.batch_mode = false;
-   const struct nvkmd_ctx_exec unsupported_indirect[2] = {
+   /* Runtime queues accept validated indirect packets (transport v2). This
+    * prefix does not end in an open MME call, so no callback is reached. */
+   const struct nvkmd_ctx_exec malformed_indirect[2] = {
       {.addr = 0x100004, .size_B = 16, .incomplete = true},
       {.addr = 0x100000, .size_B = 4, .no_prefetch = true},
    };
-   CHECK(nvkmd_ctx_exec(ctx, &nvk->vk.base, 2, unsupported_indirect) == VK_ERROR_FEATURE_NOT_PRESENT);
+   CHECK(nvkmd_ctx_exec(ctx, &nvk->vk.base, 2, malformed_indirect) == VK_ERROR_FEATURE_NOT_PRESENT);
    CHECK(rt.submits == 4 && mem.refcnt == 1 && !mem.map_cnt);
    list_del(&mem.link); simple_mtx_destroy(&mem.map_mutex); simple_mtx_destroy(&kmd->base.mems_mutex);
    nvkmd_ctx_destroy(ctx); vk_common_DestroySemaphore(device, sem, NULL);

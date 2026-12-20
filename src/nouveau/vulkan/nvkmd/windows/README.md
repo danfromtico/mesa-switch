@@ -86,6 +86,14 @@ v7 exports across native ARM64, ARM64EC, x64, and 32-bit WOW64 x86 targets
 target for NAK and LLVM-MinGW sysroot).
 [DXVK game path and indirect transport](../../../../../tegra-x1-wddm/docs/DXVK_GAMES.md)
 
+On runtime-owned tgd3d contexts, transport version 2 sends the same indirect
+payload through `submit_payload`. tgd3d forwards those bytes unchanged as
+`pPrivateDriverData`, with `CommandLength = command_bytes`. Version 1 rejected
+these packets and removed the device. NVK and tgd3d must come from the same
+build. The host chain test covers NVK, tgd3d and the KMD capture; the runtime
+path is not yet tested on hardware.
+[Runtime indirect submission](../../../../../tegra-x1-wddm/docs/RUNTIME_INDIRECT_SUBMIT_20261221.md)
+
 Native offscreen Vulkan and D3D11 runtime rendering at feature level 10_0
 have physical passes on Switch Lite. Win32 Vulkan presentation, D3D runtime
 shared-resource integration and sustained DWM composition remain in

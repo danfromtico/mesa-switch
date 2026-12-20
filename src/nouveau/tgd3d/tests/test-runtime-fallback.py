@@ -37,10 +37,11 @@ using HRESULT=int32_t;using VkResult=int;using UINT=unsigned;
 #define TGD3D_TRACE_RUNTIME_TRANSPORT 2
 #define TGD3D_TRACE_CREATE_DEVICE 3
 struct Device;
-struct wsi_win32_runtime {unsigned version;void *state,*device;void(*ops[10])();};
+struct wsi_win32_runtime {unsigned version;void *state,*device;void(*ops[11])();};
 struct RuntimeQueueState {Device *device;};
 static void create_context(){}static void destroy_context(){}static void submit(){}static void gpu_sync(){}
 static void create_fence(){}static void retain_fence(){}static void release_fence(){}static void wait_cpu(){}static void signal_cpu(){}static void quiesce(){}
+static void submit_payload(){}
 struct Callbacks {void *pfnCreateContextVirtualCb,*pfnDestroyContextCb,*pfnSubmitCommandCb,
  *pfnCreateSynchronizationObject2Cb,*pfnDestroySynchronizationObjectCb,*pfnWaitForSynchronizationObjectFromGpuCb,
  *pfnSignalSynchronizationObjectFromGpuCb,*pfnWaitForSynchronizationObjectFromCpuCb,*pfnSignalSynchronizationObjectFromCpuCb;};
@@ -58,7 +59,7 @@ static HRESULT cmd_create(Device*){++late_calls;return S_OK;}
 static HRESULT device_layouts_create(Device*){++late_calls;return S_OK;}
 '''
 # Flatten the function table initializer without altering admission/ownership logic.
-prepare=prepare.replace('create_context, destroy_context, submit, gpu_sync,','{create_context, destroy_context, submit, gpu_sync,').replace('wait_cpu, signal_cpu, quiesce};','wait_cpu, signal_cpu, quiesce}};')
+prepare=prepare.replace('create_context, destroy_context, submit, gpu_sync,','{create_context, destroy_context, submit, gpu_sync,').replace('wait_cpu, signal_cpu, quiesce, submit_payload};','wait_cpu, signal_cpu, quiesce, submit_payload}};')
 tests=r'''
 int main(){unsigned checks=0;
  for(unsigned missing=0;missing<9;++missing)for(bool independent:{false,true}) {

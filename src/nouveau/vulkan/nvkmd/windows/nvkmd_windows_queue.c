@@ -433,10 +433,6 @@ win_ctx_exec_indirect(struct nvkmd_ctx *base, struct vk_object_base *log,
                       const struct nvkmd_ctx_exec *execs, uint32_t remaining,
                       uint32_t *consumed)
 {
-   if (ctx_runtime(base->dev))
-      return vk_errorf(log, VK_ERROR_FEATURE_NOT_PRESENT,
-                       "The D3D runtime submit callback cannot carry indirect parameters");
-
    struct tg_win_exec_slice slices[3];
    const uint32_t count = MIN2(remaining, ARRAY_SIZE(slices));
    for (uint32_t i = 0; i < count; i++) {
@@ -467,11 +463,22 @@ win_ctx_exec_indirect(struct nvkmd_ctx *base, struct vk_object_base *log,
    }
 
    struct windows_ctx *ctx = container_of(base, struct windows_ctx, base);
-   LONG submit = tg_kmt_submit_payload(ctx->context, slices[0].addr, payload.data,
-                                      payload.size_B, execs[0].written_count,
-                                      execs[0].written_allocations);
-   VkResult result = nvkmd_windows_status(log, "D3DKMTSubmitCommand (indirect)", submit,
-                                        VK_ERROR_DEVICE_LOST);
+   const struct wsi_win32_runtime *runtime = ctx_runtime(base->dev);
+   VkResult result;
+   if (runtime) {
+      /* A runtime-owned context sends the same private payload that
+       * D3DKMTSubmitCommand would carry. The KMD captures either one. */
+      result = runtime->submit_payload(runtime->context, ctx->runtime_context,
+                                       slices[0].addr, payload.data, payload.size_B,
+                                       execs[0].written_count,
+                                       execs[0].written_allocations);
+   } else {
+      LONG submit = tg_kmt_submit_payload(ctx->context, slices[0].addr, payload.data,
+                                         payload.size_B, execs[0].written_count,
+                                         execs[0].written_allocations);
+      result = nvkmd_windows_status(log, "D3DKMTSubmitCommand (indirect)", submit,
+                                    VK_ERROR_DEVICE_LOST);
+   }
    *consumed = payload.packet.consumed;
    free(payload.data);
    return result;

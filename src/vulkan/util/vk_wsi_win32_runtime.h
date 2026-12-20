@@ -16,7 +16,7 @@
  * uses must finish before the last reference is released. Failed destruction
  * is retained by the frontend until finish can prove it was released.
  */
-#define WSI_WIN32_RUNTIME_VERSION 1u
+#define WSI_WIN32_RUNTIME_VERSION 2u
 #define WSI_WIN32_RUNTIME_3D 1u
 #define WSI_WIN32_RUNTIME_COMPUTE 2u
 #define WSI_WIN32_RUNTIME_COPY 4u
@@ -47,6 +47,13 @@ struct wsi_win32_runtime {
     * proves queued work is finished; tokens remain valid for destruction.
     * Failure requires retaining all potentially in-flight GPU storage. */
    VkResult (*quiesce)(void *);
+   /* Version 2. Submit private data the adopter has already serialized: a
+    * request header, optional indirect descriptor and command words. The
+    * frontend checks the header, forwards the bytes unchanged and uses the
+    * header's command length as the DMA length. Indirect arguments stay in
+    * GPU memory; only their address is in the payload. */
+   VkResult (*submit_payload)(void *, void *token, uint64_t address, const void *payload,
+                              uint32_t payload_bytes, uint32_t count, const uint32_t *written);
 };
 
 #endif

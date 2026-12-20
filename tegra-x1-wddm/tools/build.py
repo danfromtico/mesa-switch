@@ -132,6 +132,8 @@ subprocess.run(["python3",str(root / "tests/test_dvfs_gate_threads.py"),
                 "--cc",args.cc,"--out",str(args.out / "dvfs-gate-threads")],check=True)
 subprocess.run(["python3",str(root / "tests/test_memory_admission.py"),
                 "--cc",args.cc,"--out",str(args.out / "memory-admission")],check=True)
+subprocess.run(["python3",str(root / "tests/test_runtime_indirect_submit.py"),
+                "--cc",args.cc,"--out",str(args.out / "runtime-indirect")],check=True)
 clock = root / "platform/t214_clock.c"
 clock_test = args.out / "test-t214-clock"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

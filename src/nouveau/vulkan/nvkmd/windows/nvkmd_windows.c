@@ -494,7 +494,8 @@ nvkmd_windows_set_runtime(struct nvkmd_dev *base, const struct wsi_win32_runtime
        !runtime->context || !runtime->device_cookie || !runtime->create_context ||
        !runtime->destroy_context || !runtime->submit || !runtime->gpu_sync ||
        !runtime->create_fence || !runtime->retain_fence || !runtime->release_fence ||
-       !runtime->wait_cpu || !runtime->signal_cpu || !runtime->quiesce)
+       !runtime->wait_cpu || !runtime->signal_cpu || !runtime->quiesce ||
+       !runtime->submit_payload)
       return VK_ERROR_INITIALIZATION_FAILED;
    dev->runtime = *runtime;
    return VK_SUCCESS;

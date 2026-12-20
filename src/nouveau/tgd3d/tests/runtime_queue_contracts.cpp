@@ -191,6 +191,49 @@ void runtime_queue_contracts()
    expectedSequence = 5; failSubmit = true;
    CHECK(a.submit(a.context, graphics, 0x20000, words, 16, 2, written) == VK_ERROR_DEVICE_LOST);
    failSubmit = false;
+   {
+      /* Transport v2: NVK's serialized indirect payload reaches the callback
+       * unchanged and shares the context's submission sequence. */
+      const auto linear = first.kt.pfnSubmitCommandCb;
+      first.kt.pfnSubmitCommandCb = [](HANDLE h, const D3DDDICB_SUBMITCOMMAND *args) APIENTRY -> HRESULT {
+         CHECK(h == reinterpret_cast<HANDLE>(0x1000) && GetCurrentThreadId() == callerThread);
+         CHECK(args->Commands == 0x20000 && args->CommandLength == 16 && !args->Flags.Value);
+         CHECK(args->BroadcastContextCount == 1 && (uintptr_t)args->BroadcastContext[0] > 0x4000);
+         CHECK(args->NumPrimaries == 2 && args->WrittenPrimaries[0] == 0x60 && args->WrittenPrimaries[1] == 0x61);
+         CHECK(args->RenderCBSequence == expectedSequence && !args->Reserved);
+         CHECK(reinterpret_cast<uintptr_t>(args->pPrivateDriverData) == submitStorage &&
+               args->PrivateDriverDataSize == 48);
+         ++submits; return failSubmit ? E_FAIL : S_OK;
+      };
+      struct Payload { tg_gpu_submit_request request; tg_gpu_submit_indirect indirect; UINT words[4]; };
+      static_assert(sizeof(Payload) == 48, "v2 header plus four command words");
+      const Payload good = {{TG_GPU_SUBMIT_ABI_INDIRECT, 48, 16, 0}, {0x72000, 4, 0}, {1, 2, 3, 4}};
+      Payload payload = good;
+      submitStorage = reinterpret_cast<uintptr_t>(&payload);
+      const UINT before = submits, duplicate[] = {0x60, 0x60};
+      payload.request.version = 3;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      payload = good; payload.request.reserved = 1;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      payload = good; payload.indirect.suffix_offset = 16;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      payload = good; payload.indirect.bytes = 0;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      payload = good;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 44, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      CHECK(a.submit_payload(a.context, graphics, 0x20002, &payload, 48, 2, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 17, written) == VK_ERROR_FEATURE_NOT_PRESENT);
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, duplicate) == VK_ERROR_INVALID_EXTERNAL_HANDLE);
+      CHECK(a.submit_payload(a.context, foreign, 0x20000, &payload, 48, 2, written) == VK_ERROR_INVALID_EXTERNAL_HANDLE);
+      CHECK(submits == before);
+      expectedSequence = 6;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, written) == VK_SUCCESS);
+      CHECK(submits == before + 1 && !memcmp(&payload, &good, sizeof(good)));
+      expectedSequence = 7; failSubmit = true;
+      CHECK(a.submit_payload(a.context, graphics, 0x20000, &payload, 48, 2, written) == VK_ERROR_DEVICE_LOST);
+      failSubmit = false;
+      first.kt.pfnSubmitCommandCb = linear;
+   }
    wsi_win32_runtime_fence fence = {}, imported = {}, other = {};
    CHECK(a.create_fence(a.context, 3, &fence) == VK_SUCCESS && *fence.value == 3);
    CHECK(a.retain_fence(a.context, fence.token, &imported) == VK_SUCCESS && imported.handle == fence.handle);
@@ -295,5 +338,5 @@ void runtime_queue_contracts()
                       FinalQueueState::CloseFailed, FinalQueueState::CloseRecovered})
       final_queue_owner(state);
    std::puts("PASS: D3D11 DestroyDevice retains the queue owner on incomplete finish and releases a drained queue");
-   std::puts("PASS: runtime-owned WDDM2 and 11.1 contexts, Win7 D3D10 consumer, command payload/WrittenPrimaries, per-context sequences, same-device GPU fences, retained import lifetime, bounded CPU waits, quiescence before release and partial/failed cleanup (CPU callbacks; no GPU)");
+   std::puts("PASS: runtime-owned WDDM2 and 11.1 contexts, Win7 D3D10 consumer, command payload/WrittenPrimaries, unchanged v2 indirect payload, per-context sequences, same-device GPU fences, retained import lifetime, bounded CPU waits, quiescence before release and partial/failed cleanup (CPU callbacks; no GPU)");
 }

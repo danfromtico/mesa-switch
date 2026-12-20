@@ -388,6 +388,64 @@ static VkResult signal_cpu(void *opaque, void *token, uint64_t value)
    return status;
 }
 
+/* Check the exact span of NVK's serialized private data, as NVK does before
+ * D3DKMTSubmitCommand. Return its command length, or zero if invalid. */
+static UINT payload_command_bytes(const void *payload, uint32_t payload_bytes)
+{
+   tg_gpu_submit_request request;
+   if (!payload || payload_bytes < sizeof(request)) return 0;
+   memcpy(&request, payload, sizeof(request));
+   UINT header = sizeof(request);
+   tg_gpu_submit_indirect indirect = {};
+   if (request.version == TG_GPU_SUBMIT_ABI_INDIRECT) {
+      header += sizeof(indirect);
+      if (payload_bytes < header) return 0;
+      memcpy(&indirect, static_cast<const BYTE *>(payload) + sizeof(request), sizeof(indirect));
+      if (!indirect.address || (indirect.address & 3) || !indirect.bytes || (indirect.bytes & 3) ||
+          indirect.bytes > TG_GPU_SUBMIT_MAX_BYTES || (indirect.suffix_offset & 3) ||
+          indirect.suffix_offset >= request.command_bytes) return 0;
+   } else if (request.version != TG_GPU_SUBMIT_ABI) {
+      return 0;
+   }
+   const UINT bytes = request.command_bytes;
+   if (request.reserved || request.size != payload_bytes || !bytes || (bytes & 3) ||
+       bytes > TG_GPU_SUBMIT_MAX_BYTES || payload_bytes != header + bytes) return 0;
+   return bytes;
+}
+
+/* Indirect draws, DrawAuto, stream-output resume and DispatchIndirect use the
+ * same private payload on runtime-owned contexts as on NVK's own KMT queue.
+ * The runtime copies it during the callback, so NVK's buffer is used as-is. */
+static VkResult submit_payload(void *opaque, void *token, uint64_t address, const void *payload,
+                               uint32_t payload_bytes, uint32_t count, const uint32_t *written)
+{
+   const UINT bytes = payload_command_bytes(payload, payload_bytes);
+   if (!bytes || !address || (address & 3) || address > UINT64_MAX - bytes ||
+       count > D3DDDI_MAX_WRITTEN_PRIMARIES || (count && !written))
+      return VK_ERROR_FEATURE_NOT_PRESENT;
+   for (UINT i = 0; i < count; ++i) {
+      if (!written[i]) return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+      for (UINT j = 0; j < i; ++j)
+         if (written[i] == written[j]) return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+   }
+   auto *state = static_cast<RuntimeQueueState *>(opaque);
+   ContextCall call(state, token);
+   if (!call.context) return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+   auto *c = call.context;
+   if (c->sequence == 0x7fffffffu) return VK_ERROR_DEVICE_LOST;
+   D3DDDICB_SUBMITCOMMAND args = {};
+   args.Commands = address; args.CommandLength = bytes;
+   args.BroadcastContextCount = 1; args.BroadcastContext[0] = c->handle;
+   args.pPrivateDriverData = const_cast<void *>(payload); args.PrivateDriverDataSize = payload_bytes;
+   args.NumPrimaries = count;
+   if (count) memcpy(args.WrittenPrimaries, written, count * sizeof(*written));
+   args.RenderCBSequence = ++c->sequence;
+   trace(TGD3D_TRACE_RUNTIME_TRANSPORT, E_PENDING, (UINT64_C(10) << 32) | count, bytes);
+   HRESULT hr = state->device->kt.pfnSubmitCommandCb(state->device->hRTDevice.handle, &args);
+   trace(TGD3D_TRACE_RUNTIME_TRANSPORT, hr, (UINT64_C(10) << 32) | count, bytes);
+   return result(hr);
+}
+
 static VkResult quiesce(void *opaque)
 {
    auto *state = static_cast<RuntimeQueueState *>(opaque);
@@ -436,7 +494,7 @@ HRESULT runtime_queue_prepare(Device *dev, wsi_win32_runtime *out)
    state->device = dev; dev->runtimeQueue = state;
    *out = {WSI_WIN32_RUNTIME_VERSION, state, dev->hRTDevice.handle,
       create_context, destroy_context, submit, gpu_sync,
-      create_fence, retain_fence, release_fence, wait_cpu, signal_cpu, quiesce};
+      create_fence, retain_fence, release_fence, wait_cpu, signal_cpu, quiesce, submit_payload};
    dev->runtimeTransport = *out;
    return S_OK;
 }
