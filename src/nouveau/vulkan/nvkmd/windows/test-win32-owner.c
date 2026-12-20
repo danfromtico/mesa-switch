@@ -11,9 +11,11 @@ static struct {
 } seen;
 static char backing[8192];
 
+#define OWNER_CEILING (UINT64_C(1784) << 20)
 LONG tg_kmt_open_device(struct tg_kmt_device *dev, const struct tg_gpu_adapter_info *info)
 {
-   (void)info;
+   /* The device counter is the KMD's ordinary ceiling, not the base 512 MiB. */
+   CHECK(info->luid_low == 0x55 && info->memory_budget_bytes == OWNER_CEILING);
    *dev = (struct tg_kmt_device){.handle = 2, .adapter = 1, .paging_queue = 3};
    InitializeSRWLock(&dev->memory_lock); return 0;
 }
@@ -65,6 +67,9 @@ LONG tg_kmt_map(const struct tg_kmt_device *d, const struct tg_kmt_va *v, uint64
 LONG tg_kmt_query_video_memory(const struct tg_gpu_adapter_info *adapter,
                                struct tg_kmt_video_memory groups[TG_KMT_MEMORY_GROUPS])
 { UNEXPECTED(); }
+LONG tg_kmt_query_memory(const struct tg_gpu_adapter_info *adapter,
+                         struct tg_gpu_memory_info *memory)
+{ UNEXPECTED(); }
 LONG tg_gpu_kmt_scan_system(struct tg_kmt_scan *scan) { UNEXPECTED(); }
 VkResult nvkmd_windows_create_ctx(struct nvkmd_dev *dev, struct vk_object_base *log,
                                  enum nvkmd_engines engines, struct nvkmd_ctx **out)
@@ -95,7 +100,9 @@ static void unmap_cpu(void *context) { CHECK(context == &seen.refs); }
 
 int main(void)
 {
-   struct nvkmd_windows_pdev pdev = {.adapter.luid_low = 0x55};
+   struct nvkmd_windows_pdev pdev = {.adapter.luid_low = 0x55,
+                                     .adapter.memory_budget_bytes = UINT64_C(512) << 20,
+                                     .memory_ceiling = OWNER_CEILING, .memory_trailer = true};
    for (unsigned mode = 0; mode < 8; ++mode) {
       CHECK(!seen.refs && !seen.aliases); memset(&seen, 0, sizeof(seen));
       struct nvkmd_dev *base = NULL;

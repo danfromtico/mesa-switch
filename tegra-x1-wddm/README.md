@@ -28,6 +28,9 @@ Both share NVK/KMD with tgd3d and require their own hardware validation.
 
 The driver uses dynamically allocated shared memory with a **512 MiB**
 adapter ceiling. Windows manages residency and budgets through VidMm.
+An unaccepted branch candidate sizes the ordinary-allocation working set from RAM
+(1984 MiB at 4 GiB), keeps 512 MiB under the OS low-memory condition and
+reports the KMD's rule to NVK; see [memory admission](docs/MEMORY_ADMISSION_20261221.md).
 
 - [Build and porting guide](docs/PORTING.md) for WDK, NVK, and Switch Lite integration.
 - [Hardware test history](docs/STATUS.md) for earlier builds and their verification records.

@@ -96,6 +96,12 @@ struct _TG_GPU_CONTEXT_ENGINE {
     UINT Creating;
     UINT AllocationCount,ResourceCount;
     UINT64 AllocationBytes;
+    /* Ordinary-allocation working set for this start (memory_policy.h) and the
+     * RAM it came from. Growth beyond the legacy floor also requires LowMemory,
+     * a referenced \KernelObjects\LowMemoryCondition released by StopDevice.
+     * Zero/NULL, as in diagnostic engines, keeps the legacy 512 MiB rule. */
+    UINT64 WorkingSetBytes,PhysicalMemoryBytes;
+    PKEVENT LowMemory;
     LUID AdapterLuid;
     ULONG GpuChipset; /* established by hardware startup, not a board-name guess */
     BOOLEAN AdapterIdentityReady, PagingOnly;

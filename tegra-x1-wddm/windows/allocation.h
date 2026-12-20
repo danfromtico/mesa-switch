@@ -3,6 +3,7 @@
 #define TEGRA_GPU_ALLOCATION_H
 #include "context.h"
 #include "allocation_abi.h"
+#include "memory_abi.h"
 
 /* Page tables use segment 1, the paging aperture uses segment 2, and display
  * mode adds scanout segment 3. VidMm appends the implicit system-memory
@@ -19,6 +20,9 @@ typedef struct tg_gpu_primary_allocation_request TG_GPU_PRIMARY_ALLOCATION_REQUE
 typedef struct tg_gpu_linear_allocation_request TG_GPU_LINEAR_ALLOCATION_REQUEST;
 
 void TgGpuRegisterAllocationDdis(DRIVER_INITIALIZATION_DATA *);
+/* Caller holds Engine.Lock. The admission rule CreateAllocation applies now,
+ * with the adapter-wide charge, for the UMDRIVERPRIVATE memory trailer. */
+VOID TgGpuDescribeOrdinaryMemory(const TG_GPU_CONTEXT_ENGINE *,struct tg_gpu_memory_info *);
 /* OS-supplied KMD handle, held alive by VidMm for this paging call. */
 NTSTATUS TgGpuValidatePagingAllocation(TG_GPU_CONTEXT_ENGINE *,HANDLE,UINT64,UINT64);
 DXGKDDI_CREATEALLOCATION TgGpuDdiCreateAllocation;

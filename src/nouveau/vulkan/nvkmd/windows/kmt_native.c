@@ -151,6 +151,35 @@ tg_kmt_query_video_memory(const struct tg_gpu_adapter_info *info,
 }
 
 LONG
+tg_kmt_query_memory(const struct tg_gpu_adapter_info *info, struct tg_gpu_memory_info *memory)
+{
+   memset(memory, 0, sizeof(*memory));
+   /* Zero past the header: an older KMD writes only the parts it knows. */
+   struct tg_gpu_adapter_memory_info reply = {0};
+   reply.display.engines.resource.base = (struct tg_gpu_adapter_info) {
+      .version = TG_GPU_ADAPTER_ABI, .size = sizeof(struct tg_gpu_adapter_info),
+   };
+   D3DKMT_OPENADAPTERFROMLUID open = {
+      .AdapterLuid = { .LowPart = info->luid_low, .HighPart = info->luid_high },
+   };
+   LONG status = D3DKMTOpenAdapterFromLuid(&open);
+   if (status < 0)
+      return status;
+   D3DKMT_QUERYADAPTERINFO query = {
+      .hAdapter = open.hAdapter, .Type = KMTQAITYPE_UMDRIVERPRIVATE,
+      .pPrivateDriverData = &reply, .PrivateDriverDataSize = sizeof(reply),
+   };
+   status = D3DKMTQueryAdapterInfo(&query);
+   const D3DKMT_CLOSEADAPTER close = { .hAdapter = open.hAdapter };
+   const LONG closed = D3DKMTCloseAdapter(&close);
+   if (status >= 0)
+      status = closed;
+   if (status >= 0)
+      *memory = reply.memory;
+   return status;
+}
+
+LONG
 tg_kmt_query_segment(const struct tg_gpu_adapter_info *info, uint32_t segment,
                      struct tg_kmt_segment_statistics *statistics)
 {

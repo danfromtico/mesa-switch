@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: MIT */
 #include "query.h"
 #include "adapter.h"
+#include "allocation.h"
 #include "../platform/t214_resources.h"
 #include "display_abi.h"
+#include "memory_abi.h"
 #include "diagnostic_events.h"
 #include "work_queue.h"
 
@@ -290,6 +292,15 @@ static NTSTATUS query_adapter_info(HANDLE adapter, const DXGKARG_QUERYADAPTERINF
                 e->DockScanout?TG_DISPLAY_MODE_720P60|TG_DISPLAY_MODE_1080P60:0};
             RtlCopyMemory((UCHAR *)a->pOutputData+sizeof(struct tg_gpu_adapter_nvdec_clients_info),
                 &output,sizeof(output));
+        }
+        if(a->OutputDataSize>=sizeof(struct tg_gpu_adapter_memory_info)) {
+            /* The rule CreateAllocation applies, with a consistent charge. */
+            struct tg_gpu_memory_info memory;KIRQL irql;
+            KeAcquireSpinLock(&e->Lock,&irql);
+            TgGpuDescribeOrdinaryMemory(e,&memory);
+            KeReleaseSpinLock(&e->Lock,irql);
+            RtlCopyMemory((UCHAR *)a->pOutputData+sizeof(struct tg_gpu_adapter_display_info),
+                &memory,sizeof(memory));
         }
         return STATUS_SUCCESS;
     }

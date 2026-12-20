@@ -572,6 +572,25 @@ static NTSTATUS NTAPI UnexpectedJoin(HANDLE h,BOOLEAN a,PLARGE_INTEGER t)
 }
 NTSTATUS (NTAPI * const __imp_ZwClose)(HANDLE)=UnexpectedClose;
 NTSTATUS (NTAPI * const __imp_ZwWaitForSingleObject)(HANDLE,BOOLEAN,PLARGE_INTEGER)=UnexpectedJoin;
+/* StartDevice sizes the ordinary working set from RAM. This fixture reports
+ * none, so every start keeps the legacy 512 MiB working set and 128-table
+ * pool and never opens the low-memory event. The larger working set, its
+ * event and the pool fallback run in tests/test_memory_admission.py. */
+static UINT physical_range_queries;
+static PPHYSICAL_MEMORY_RANGE NTAPI NoPhysicalRanges(VOID)
+{
+    CHECK(level==PASSIVE_LEVEL);++physical_range_queries;return NULL;
+}
+__typeof__(&MmGetPhysicalMemoryRanges) const __imp_MmGetPhysicalMemoryRanges=NoPhysicalRanges;
+static PKEVENT NTAPI UnexpectedNotificationEvent(PUNICODE_STRING name,PHANDLE handle)
+{
+    (VOID)name;(VOID)handle;CHECK(FALSE);return NULL;
+}
+__typeof__(&IoCreateNotificationEvent) const __imp_IoCreateNotificationEvent=UnexpectedNotificationEvent;
+#ifndef ExFreePool
+static VOID NTAPI UnexpectedFreeRanges(PVOID p) { (VOID)p;CHECK(FALSE); }
+__typeof__(&ExFreePool) const __imp_ExFreePool=UnexpectedFreeRanges;
+#endif
 static KIRQL NTAPI clock_irql(void) { return level; }
 __typeof__(&KeGetCurrentIrql) const __imp_KeGetCurrentIrql=clock_irql;
 static BOOLEAN sampling_clock;
@@ -2276,6 +2295,28 @@ static __declspec(noinline) void TestAdapterQueries(TG_GPU_CONTEXT_ENGINE *e,DRI
     CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
     for(i=152;i<sizeof(display_info);++i)CHECK(((UCHAR*)&display_info)[i]==0xa5);
     e->DockScanout=saved_dock;
+    /* The memory trailer: the legacy rule here, as no larger working set was published. */
+    struct {struct tg_gpu_adapter_memory_info info;UCHAR guard[16];} memory_info;
+    for(UINT form=0;form<3;++form) {
+        memset(&memory_info,0xa5,sizeof(memory_info));
+        memory_info.info.display.engines.resource.base=request;
+        a.pOutputData=&memory_info;a.OutputDataSize=sizeof(memory_info.info);
+        a.pInputData=form==0?&request:form==1?&memory_info.info.display.engines.resource.base:NULL;
+        a.InputDataSize=form==2?0:sizeof(request);
+        CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
+        const struct tg_gpu_memory_info *m=&memory_info.info.memory;
+        CHECK(memory_info.info.display.engines.resource.base.memory_budget_bytes==TG_GPU_MEMORY_BUDGET_BYTES);
+        CHECK(tg_gpu_memory_info_valid(m) && !m->flags && m->scanout_bytes==e->Tables->Scanout.Bytes &&
+              m->floor_bytes==TG_GPU_MEMORY_BUDGET_BYTES-e->Tables->Scanout.Bytes &&
+              m->ceiling_bytes==m->floor_bytes && m->limit_bytes==m->floor_bytes &&
+              m->charged_bytes==e->AllocationBytes && m->table_bytes==e->Tables->Memory.Bytes &&
+              m->physical_bytes==e->PhysicalMemoryBytes);
+        for(i=0;i<sizeof(memory_info.guard);++i)CHECK(memory_info.guard[i]==0xa5);
+    }
+    memset(&memory_info,0xa5,sizeof(memory_info));a.OutputDataSize=sizeof(memory_info.info)-1;
+    CHECK(d->DxgkDdiQueryAdapterInfo(e,&a)==STATUS_SUCCESS);
+    for(i=sizeof(struct tg_gpu_adapter_display_info);i<sizeof(memory_info);++i)
+        CHECK(((UCHAR*)&memory_info)[i]==0xa5);
     a.pInputData=&request;a.InputDataSize=sizeof(request);
     a.pOutputData=&abi;a.OutputDataSize=sizeof(abi);
     const BOOLEAN saved_paging=e->PagingOnly,saved_identity=e->AdapterIdentityReady;
@@ -3703,6 +3744,8 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     TestResetAdmission(a,&d);
     CHECK(a->Engine.Tables==&a->Tables && a->Queue.Engine==&a->Engine && a->Engine.QueueOwner==&a->Queue);
     CHECK(a->Tables.Memory.Bytes==16u*1024*1024 && adapter_table_used);
+    CHECK(physical_range_queries && a->Engine.WorkingSetBytes==TG_GPU_MEMORY_BUDGET_BYTES &&
+          !a->Engine.PhysicalMemoryBytes && !a->Engine.LowMemory);
     /* Exercise translations beyond the old 16-table pool, including the
      * final complete table and rejection beyond the actual backing. */
     PVOID table_cpu=NULL;UINT64 table_device=0;
@@ -3735,7 +3778,7 @@ static __declspec(noinline) void TestAdapterLifecycle(const DXGKRNL_INTERFACE *c
     CHECK(d.DxgkDdiStopDevice(a)==STATUS_UNSUCCESSFUL && resource_live==16 && !adapter_table_used);
     resource_fail_unmap=0;
     CHECK(NT_SUCCESS(d.DxgkDdiStopDevice(a)) && !resource_live && a->State==TgGpuAdapterAdded);
-    CHECK(!a->Panel.ChildReported);
+    CHECK(!a->Panel.ChildReported && !a->Engine.WorkingSetBytes && !a->Engine.LowMemory);
     TestStoppedContextLists(a,&d);
     ResourceList(TRUE);CHECK(NT_SUCCESS(d.DxgkDdiStartDevice(a,&start,&dxgk,&sources,&children)));
     CHECK(NT_SUCCESS(d.DxgkDdiStopDevice(a)));

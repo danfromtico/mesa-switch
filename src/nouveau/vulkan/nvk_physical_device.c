@@ -1621,7 +1621,8 @@ nvk_create_physical_device_from_nvkmd(struct nvk_instance *instance,
       os_get_gpu_heap_size(instance->drirc.misc.heap_memory_percent,
                            &instance->drirc.misc.heap_memory_percent);
 #ifdef _WIN32
-   heap_size = MIN2(heap_size, adapter->memory_budget_bytes);
+   /* The KMD's ordinary ceiling: its memory trailer, or the legacy 512 MiB. */
+   heap_size = MIN2(heap_size, nvkmd_windows_memory_ceiling(nvkmd));
 #endif
    if (heap_size == 0) {
       result = vk_errorf(instance, VK_ERROR_INITIALIZATION_FAILED,
@@ -1986,9 +1987,14 @@ nvk_GetPhysicalDeviceMemoryProperties2(
             struct tg_kmt_video_memory vidmm;
             const bool measured =
                nvkmd_windows_measured_memory(pdev->nvkmd, &pdev->vk.base, &vidmm);
-            const struct tg_gpu_heap_budget budget =
+            struct tg_gpu_heap_budget budget =
                tg_gpu_heap_budget(heap->size, measured ? &vidmm : NULL,
                                   p->heapBudget[i], used);
+            /* Neither estimate sees the KMD's adapter-wide charge, which
+             * includes other processes. Its trailer bounds the budget. */
+            uint64_t headroom;
+            if (nvkmd_windows_memory_headroom(pdev->nvkmd, &pdev->vk.base, &headroom))
+               budget.budget = tg_gpu_bound_heap_budget(budget.budget, budget.usage, headroom);
             p->heapBudget[i] = budget.budget;
             p->heapUsage[i] = budget.usage;
 #endif

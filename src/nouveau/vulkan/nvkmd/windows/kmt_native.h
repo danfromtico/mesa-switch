@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 #include "kmt.h"
+#include "memory_abi.h"
 #include "memory_budget.h"
 #include "submit_abi.h"
 
@@ -71,6 +72,10 @@ LONG tg_kmt_query_video_memory(const struct tg_gpu_adapter_info *adapter,
                                struct tg_kmt_video_memory groups[TG_KMT_MEMORY_GROUPS]);
 LONG tg_kmt_query_segment(const struct tg_gpu_adapter_info *adapter, uint32_t segment,
                           struct tg_kmt_segment_statistics *statistics);
+/* The KMD's memory trailer (memory_abi.h), copied unvalidated. An older KMD
+ * succeeds and leaves it zero; check tg_gpu_memory_info_valid before use. */
+LONG tg_kmt_query_memory(const struct tg_gpu_adapter_info *adapter,
+                         struct tg_gpu_memory_info *memory);
 
 LONG tg_kmt_open_device(struct tg_kmt_device *dev,
                         const struct tg_gpu_adapter_info *adapter);

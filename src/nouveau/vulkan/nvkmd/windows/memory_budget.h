@@ -52,6 +52,21 @@ tg_gpu_heap_budget(uint64_t ceiling, const struct tg_kmt_video_memory *measured,
    };
 }
 
+/* The KMD admits ordinary allocations of every process against one
+ * adapter-wide charge, so this process can add at most `headroom` (the KMD's
+ * current limit minus that charge) to `usage`, whatever free RAM or VidMm
+ * suggest. Vulkan requires a non-zero heapBudget: a full adapter reports
+ * 1 MiB, or the unbounded budget if that is smaller.
+ */
+static inline uint64_t
+tg_gpu_bound_heap_budget(uint64_t budget, uint64_t usage, uint64_t headroom)
+{
+   const uint64_t bound = usage > UINT64_MAX - headroom ? UINT64_MAX : usage + headroom;
+   const uint64_t result = budget < bound ? budget : bound;
+   const uint64_t minimum = budget < (UINT64_C(1) << 20) ? budget : UINT64_C(1) << 20;
+   return result > minimum ? result : minimum;
+}
+
 /* Operator selection of the measured group. Anything but the two exact names
  * leaves the heap on its estimate.
  */

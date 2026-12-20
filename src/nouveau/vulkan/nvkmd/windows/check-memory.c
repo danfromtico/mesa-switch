@@ -36,6 +36,27 @@ sample(const struct tg_gpu_adapter_info *adapter, const char *phase,
    return status;
 }
 
+/* The KMD's own admission rule and adapter-wide charge (memory_abi.h). */
+static bool
+trailer(const struct tg_gpu_adapter_info *adapter, const char *phase,
+        struct tg_gpu_memory_info *memory)
+{
+   const LONG status = tg_kmt_query_memory(adapter, memory);
+   if (status < 0) {
+      printf("%s: memory trailer status=0x%08lx\n", phase, (unsigned long)status);
+      return false;
+   }
+   const bool valid = tg_gpu_memory_info_valid(memory);
+   printf("%s: memory trailer valid=%d version=0x%08lx flags=0x%08lx limit=%llu ceiling=%llu "
+          "floor=%llu charged=%llu scanout=%llu tables=%llu physical=%llu\n", phase, valid,
+          (unsigned long)memory->version, (unsigned long)memory->flags,
+          (unsigned long long)memory->limit_bytes, (unsigned long long)memory->ceiling_bytes,
+          (unsigned long long)memory->floor_bytes, (unsigned long long)memory->charged_bytes,
+          (unsigned long long)memory->scanout_bytes, (unsigned long long)memory->table_bytes,
+          (unsigned long long)memory->physical_bytes);
+   return valid;
+}
+
 int main(int argc, char **argv)
 {
    char *end = NULL;
@@ -61,6 +82,12 @@ int main(int argc, char **argv)
    printf("GM20B luid=%08lx%08lx ceiling=%llu allocation=%llu\n",
           (unsigned long)adapter->luid_high, (unsigned long)adapter->luid_low,
           (unsigned long long)adapter->memory_budget_bytes, (unsigned long long)bytes);
+   /* The ICD's device counter and heap use the trailer's ceiling when valid. */
+   struct tg_gpu_memory_info memory;
+   const bool kmd_rule = trailer(adapter, "before device", &memory);
+   struct tg_gpu_adapter_info counted = *adapter;
+   counted.memory_budget_bytes = tg_gpu_memory_ceiling(adapter->memory_budget_bytes,
+                                                       kmd_rule ? &memory : NULL);
 
    /* Evidence only: segment numbering and property bits are the OS's. */
    for (uint32_t segment = 0; segment < 8; segment++) {
@@ -86,7 +113,7 @@ int main(int argc, char **argv)
    bool sampled = false, passed = true;
    if (sample(adapter, "before device", idle) < 0)
       return 3;
-   status = record("tg_kmt_open_device", tg_kmt_open_device(&device, adapter));
+   status = record("tg_kmt_open_device", tg_kmt_open_device(&device, &counted));
    if (status < 0)
       return 3;
    if (sample(adapter, "device open", opened) < 0)
@@ -98,6 +125,8 @@ int main(int argc, char **argv)
       goto cleanup;
    if (sample(adapter, "allocation resident", resident) < 0)
       goto cleanup;
+   if (kmd_rule)
+      (void)trailer(adapter, "allocation resident", &memory);
    charge = tg_gpu_classify_charge(opened, resident, bytes);
    sampled = true;
 
@@ -106,6 +135,8 @@ cleanup:
       passed &= record("tg_kmt_free", tg_kmt_free(&device, &allocation)) >= 0;
    if (sampled && sample(adapter, "allocation freed", released) < 0)
       sampled = false;
+   if (sampled && kmd_rule)
+      (void)trailer(adapter, "allocation freed", &memory);
    passed &= record("tg_kmt_close_device", tg_kmt_close_device(&device)) >= 0;
    if (!sampled || !passed) {
       puts("FAIL: the VidMm samples are incomplete");
@@ -127,7 +158,7 @@ cleanup:
       printf("NOTE: %s CurrentUsage did not drop by the allocation after the free; "
              "VidMm may release it lazily\n", group_names[group]);
    const struct tg_gpu_heap_budget heap =
-      tg_gpu_heap_budget(adapter->memory_budget_bytes, &resident[group], 0, 0);
+      tg_gpu_heap_budget(counted.memory_budget_bytes, &resident[group], 0, 0);
    printf("MEASURED: ordinary allocations are charged to the %s group; "
           "with NVK_WINDOWS_BUDGET_GROUP=%s the heap would report heapBudget=%llu "
           "heapUsage=%llu\n", group_names[group], group_names[group],

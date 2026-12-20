@@ -934,6 +934,11 @@ while NVK still reports a 512 MiB heap. Which size a given boot obtained has
 not been read back. `tools/check_memory_ceiling.py` checks these source
 rules and interprets live memory-probe output.
 [Review and limits](MEMORY_CEILING_REVIEW_20261220.md)
+A later branch candidate replaces the fixed rule with a RAM-derived working set,
+a low-memory floor and a memory trailer that NVK applies to its heap, device
+counter and heapBudget. `tests/test_memory_admission.py` runs the production
+admission, start and query code on the host against the old revision.
+[Memory admission](MEMORY_ADMISSION_20261221.md)
 
 One concrete error-translation defect was found: failed shared
 `CreateFileMappingW` calls mapped every error except invalid parameters to

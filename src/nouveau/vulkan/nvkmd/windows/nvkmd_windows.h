@@ -34,6 +34,13 @@ const struct tg_gpu_adapter_info *nvkmd_windows_adapter(const struct nvkmd_pdev 
  */
 bool nvkmd_windows_measured_memory(struct nvkmd_pdev *pdev, struct vk_object_base *log,
                                    struct tg_kmt_video_memory *memory);
+/* The KMD's ordinary-allocation ceiling (memory_abi.h), read at enumeration;
+ * the legacy 512 MiB for a KMD without the memory trailer. */
+uint64_t nvkmd_windows_memory_ceiling(const struct nvkmd_pdev *pdev);
+/* What every process together can still charge before the KMD rejects an
+ * allocation, read now. False for a KMD without the trailer or on failure. */
+bool nvkmd_windows_memory_headroom(struct nvkmd_pdev *pdev, struct vk_object_base *log,
+                                   uint64_t *headroom);
 VkResult nvkmd_windows_export_memory(struct nvkmd_mem *mem, struct vk_object_base *log,
                                      const VkExportMemoryWin32HandleInfoKHR *info,
                                      HANDLE *handle);

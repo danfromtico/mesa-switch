@@ -15,8 +15,9 @@
 /* DWM and shell processes share this VidMm-managed page-table segment.
  * The initial 16-table (2 MiB) pool fills during desktop device creation;
  * .150 ETW records full residency followed by failed Segment 1 reservations.
- * Keep space for 128 tables while application storage remains dynamic under
- * the unchanged 512 MiB resource cap. This is MMU backing, not application VRAM.
+ * Keep space for 128 tables for the legacy 512 MiB working set. A larger
+ * RAM-derived working set adds tables in proportion (memory_policy.h).
+ * This is MMU backing, not application VRAM.
  */
 #define TG_GPU_ADAPTER_TABLE_BYTES (128u*TG_GPU_TABLE_BYTES)
 enum tg_gpu_adapter_state { TgGpuAdapterAdded,TgGpuAdapterStarting,TgGpuAdapterReady,

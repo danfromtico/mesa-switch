@@ -6,10 +6,39 @@
 #include "shared_resource_abi.h"
 #include "adapter.h"
 #include "adapter_abi.h"
+#include "memory_policy.h"
 #include "../platform/t214_dc.h"
 #include "../platform/t214_resources.h"
 
 C_ASSERT(TG_GPU_DIRECT_FLIP_SEGMENT_BYTES <= TG_GPU_MEMORY_BUDGET_BYTES);
+
+/* Growth beyond the legacy floor needs the OS low-memory signal. Without
+ * the referenced event, or while it is signaled, only the floor is admitted. */
+static UINT64 ordinary_working_set(const TG_GPU_CONTEXT_ENGINE *e)
+{
+    return e->LowMemory ? e->WorkingSetBytes : TG_GPU_MEMORY_BUDGET_BYTES;
+}
+static BOOLEAN low_memory(const TG_GPU_CONTEXT_ENGINE *e)
+{
+    const PKEVENT event=e->LowMemory;
+    return event && KeReadStateEvent(event)!=0;
+}
+VOID TgGpuDescribeOrdinaryMemory(const TG_GPU_CONTEXT_ENGINE *e,struct tg_gpu_memory_info *m)
+{
+    const UINT64 scanout=e->Tables?e->Tables->Scanout.Bytes:0;
+    const UINT64 working_set=ordinary_working_set(e);
+    const BOOLEAN low=low_memory(e);
+    *m=(struct tg_gpu_memory_info){
+        .version=TG_MEMORY_QUERY_ABI,.size=sizeof(*m),
+        .flags=low?TG_MEMORY_QUERY_LOW_MEMORY:0u,
+        .limit_bytes=tg_gpu_ordinary_limit(working_set,scanout,low),
+        .ceiling_bytes=tg_gpu_ordinary_ceiling(working_set,scanout),
+        .floor_bytes=tg_gpu_ordinary_floor(scanout),
+        .charged_bytes=e->AllocationBytes,.scanout_bytes=scanout,
+        .table_bytes=e->Tables?e->Tables->Memory.Bytes:0,
+        .physical_bytes=e->PhysicalMemoryBytes,
+    };
+}
 
 #define TAG 0x41674754u
 typedef struct _TG_GPU_RESOURCE {
@@ -156,7 +185,9 @@ NTSTATUS APIENTRY TgGpuDdiCreateAllocation(HANDLE adapter,DXGKARG_CREATEALLOCATI
         if(resource_desc.allocation_count!=a->NumAllocations)
             return STATUS_INVALID_PARAMETER;
     }
-    limit=TG_GPU_MEMORY_BUDGET_BYTES-e->Tables->Scanout.Bytes;
+    /* The batch must fit this start's ceiling; the charge below applies the
+     * current limit, which low memory holds at the legacy floor. */
+    limit=tg_gpu_ordinary_ceiling(ordinary_working_set(e),e->Tables->Scanout.Bytes);
     for(i=0;i<a->NumAllocations;++i) {
         status=request(&a->pAllocationInfo[i],&desc,e->DockScanout);
         if(!NT_SUCCESS(status)) return status;
@@ -188,7 +219,8 @@ NTSTATUS APIENTRY TgGpuDdiCreateAllocation(HANDLE adapter,DXGKARG_CREATEALLOCATI
     }
     /* Charge the batch before releasing the lock so concurrent devices
      * compete for the same UMA ceiling, including in-flight creates. */
-    if(e->AllocationBytes>limit || bytes>limit-e->AllocationBytes) {
+    limit=tg_gpu_ordinary_limit(ordinary_working_set(e),e->Tables->Scanout.Bytes,low_memory(e));
+    if(!tg_gpu_ordinary_fits(e->AllocationBytes,bytes,limit)) {
         KeReleaseSpinLock(&e->Lock,irql);return STATUS_GRAPHICS_NO_VIDEO_MEMORY;
     }
     e->AllocationBytes+=bytes;

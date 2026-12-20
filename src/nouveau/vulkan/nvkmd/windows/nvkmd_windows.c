@@ -13,6 +13,11 @@
 struct nvkmd_windows_pdev {
    struct nvkmd_pdev base;
    struct tg_gpu_adapter_info adapter;
+   /* The KMD's ordinary ceiling from its memory trailer at enumeration, or
+    * the base reply's legacy 512 MiB when the KMD has no valid trailer. */
+   uint64_t memory_ceiling;
+   bool memory_trailer;
+   int memory_query_failed;
    int budget_group; /* TG_KMT_MEMORY_* or TG_KMT_MEMORY_UNMEASURED */
    int budget_query_failed;
    struct vk_sync_binary_type binary_type;
@@ -90,6 +95,32 @@ nvkmd_windows_measured_memory(struct nvkmd_pdev *base, struct vk_object_base *lo
       return false;
    }
    *memory = groups[pdev->budget_group];
+   return true;
+}
+
+uint64_t
+nvkmd_windows_memory_ceiling(const struct nvkmd_pdev *pdev)
+{
+   return container_of(pdev, const struct nvkmd_windows_pdev, base)->memory_ceiling;
+}
+
+bool
+nvkmd_windows_memory_headroom(struct nvkmd_pdev *base, struct vk_object_base *log,
+                              uint64_t *headroom)
+{
+   struct nvkmd_windows_pdev *pdev = container_of(base, struct nvkmd_windows_pdev, base);
+   if (!pdev->memory_trailer)
+      return false;
+   struct tg_gpu_memory_info memory;
+   const LONG status = tg_kmt_query_memory(&pdev->adapter, &memory);
+   if (status < 0 || !tg_gpu_memory_info_valid(&memory)) {
+      if (!p_atomic_xchg(&pdev->memory_query_failed, 1))
+         vk_logw(VK_LOG_OBJS(log), "KMD memory query returned 0x%08lx (trailer %s); "
+                 "heapBudget is not bounded by the KMD's charge", (unsigned long)status,
+                 status < 0 ? "not read" : "invalid");
+      return false;
+   }
+   *headroom = tg_gpu_memory_headroom(&memory);
    return true;
 }
 
@@ -560,7 +591,11 @@ win_create_device(struct nvkmd_pdev *pdev, struct vk_object_base *log, struct nv
    if (!dev)
       return vk_error(log, VK_ERROR_OUT_OF_HOST_MEMORY);
    InitializeSRWLock(&dev->alias_cleanup_lock);
-   LONG status = tg_kmt_open_device(&dev->kmt, nvkmd_windows_adapter(pdev));
+   /* The device counter is bounded by the same ordinary ceiling as the heap;
+    * the KMD's adapter-wide charge remains the authority. */
+   struct tg_gpu_adapter_info adapter = *nvkmd_windows_adapter(pdev);
+   adapter.memory_budget_bytes = nvkmd_windows_memory_ceiling(pdev);
+   LONG status = tg_kmt_open_device(&dev->kmt, &adapter);
    if (status < 0) {
       free(dev);
       return nvkmd_windows_status(log, "open KMT device and paging queue", status,
@@ -605,6 +640,13 @@ nvk_enumerate_windows_physical_devices(struct vk_instance *vk)
    if (!pdev)
       return vk_error(vk, VK_ERROR_OUT_OF_HOST_MEMORY);
    pdev->adapter = scan.first_ready;
+   /* An older KMD, a failed query or an inconsistent trailer keeps the
+    * legacy ceiling that the scan required in the base reply. */
+   struct tg_gpu_memory_info memory;
+   pdev->memory_trailer = tg_kmt_query_memory(&pdev->adapter, &memory) >= 0 &&
+                          tg_gpu_memory_info_valid(&memory);
+   pdev->memory_ceiling = tg_gpu_memory_ceiling(pdev->adapter.memory_budget_bytes,
+                                                pdev->memory_trailer ? &memory : NULL);
    pdev->budget_group = tg_gpu_parse_budget_group(os_get_option("NVK_WINDOWS_BUDGET_GROUP"));
    pdev->base.ops = &win_pdev_ops;
    pdev->base.debug_flags = instance->debug_flags;
