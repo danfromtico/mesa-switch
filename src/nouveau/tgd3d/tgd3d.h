@@ -390,6 +390,8 @@ struct Query {
    VkQueryPool spare[QUERY_SPARE_POOLS] = {};
    uint64_t spareSeq[QUERY_SPARE_POOLS] = {};
    uint32_t spareCount = 0;
+   /* Only queries with spare pools are linked. Trim needs no allocation. */
+   Query *sparePrev = nullptr, *spareNext = nullptr;
    HRESULT error = S_OK;
 };
 
@@ -704,6 +706,7 @@ struct Device : DeviceSlot {
    VkDescriptorSet textureSet = VK_NULL_HANDLE, texelBufferSet = VK_NULL_HANDLE;
    std::vector<PendingClear> pendingClears;
    std::vector<Query *> activeQueries;
+   Query *queriesWithSpares = nullptr;
    size_t querySparePools = 0; /* Query::spare entries across all queries */
    VkSampler defaultSampler = VK_NULL_HANDLE;
    uint64_t writeSerial = 1, barrierSerial = 0, bufferWriteSerial = 0;
@@ -954,6 +957,7 @@ void create_buffer_srv11(Device *, Resource *, void *memory, UINT first, UINT co
 
 /* tgd3d_query.cpp */
 void query_fill_table(D3D10DDI_DEVICEFUNCS *table, CommonDdi mode = CommonDdi::Runtime);
+void query_trim(Device *dev);
 void query_pass_begin(Device *dev, VkCommandBuffer cmd, bool compute = false);
 void query_pass_end(Device *dev, VkCommandBuffer cmd);
 bool capture_indirect_invocations(Device *, VkCommandBuffer, Resource *arguments, UINT offset, UINT groupSize);

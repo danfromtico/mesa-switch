@@ -81,6 +81,42 @@ static HRESULT pool_create(Device *dev, Query *q)
    return S_OK;
 }
 
+/* Take the oldest spare out of both caches before a Vulkan call can reenter
+ * Trim. The pool keeps its deferred reservation until defer() consumes it. */
+static VkQueryPool take_spare(Device *dev, Query *q)
+{
+   VkQueryPool pool = q->spare[0];
+   for (uint32_t i = 1; i < q->spareCount; ++i) {
+      q->spare[i - 1] = q->spare[i];
+      q->spareSeq[i - 1] = q->spareSeq[i];
+   }
+   --q->spareCount;
+   --dev->querySparePools;
+   q->spare[q->spareCount] = VK_NULL_HANDLE;
+   q->spareSeq[q->spareCount] = 0;
+   if (!q->spareCount) {
+      if (q->sparePrev) q->sparePrev->spareNext = q->spareNext;
+      else dev->queriesWithSpares = q->spareNext;
+      if (q->spareNext) q->spareNext->sparePrev = q->sparePrev;
+      q->sparePrev = q->spareNext = nullptr;
+   }
+   return pool;
+}
+
+static void defer_spares(Device *dev, Query *q)
+{
+   while (q->spareCount) {
+      const uint64_t seq = q->spareSeq[0];
+      defer(dev, DeferredType::QueryPool, (uint64_t)take_spare(dev, q), seq);
+   }
+}
+
+void query_trim(Device *dev)
+{
+   while (Query *q = dev->queriesWithSpares)
+      defer_spares(dev, q);
+}
+
 /* A query reused every frame needs a new pool for each Begin, or for each
  * timestamp End, while queued commands may still write the old one. Each new
  * NVK pool is a KMT allocation plus a GPU VA mapping, and each destroyed one
@@ -88,16 +124,10 @@ static HRESULT pool_create(Device *dev, Query *q)
  * completed instead. The host reset matches a newly created pool. */
 static HRESULT pool_acquire(Device *dev, Query *q)
 {
-   if (q->spareCount && SUCCEEDED(dev->lost) && sequence_done(dev, q->spareSeq[0])) {
-      VkQueryPool pool = q->spare[0];
-      for (uint32_t i = 1; i < q->spareCount; ++i) {
-         q->spare[i - 1] = q->spare[i];
-         q->spareSeq[i - 1] = q->spareSeq[i];
-      }
-      --q->spareCount;
-      --dev->querySparePools;
-      q->spare[q->spareCount] = VK_NULL_HANDLE;
-      q->spareSeq[q->spareCount] = 0;
+   const VkQueryPool candidate = q->spare[0];
+   if (candidate && SUCCEEDED(dev->lost) && sequence_done(dev, q->spareSeq[0]) &&
+       q->spare[0] == candidate) {
+      VkQueryPool pool = take_spare(dev, q);
       dev->vk.ResetQueryPool(dev->vkdev, pool, 0, pool_query_count(q));
       q->pool = pool;
       return S_OK;
@@ -114,6 +144,11 @@ static HRESULT pool_acquire(Device *dev, Query *q)
 static void pool_retire(Device *dev, Query *q, VkQueryPool pool, uint64_t lastUse)
 {
    if (q->spareCount < QUERY_SPARE_POOLS && dev->querySparePools < QUERY_SPARE_POOL_BUDGET) {
+      if (!q->spareCount) {
+         q->spareNext = dev->queriesWithSpares;
+         if (q->spareNext) q->spareNext->sparePrev = q;
+         dev->queriesWithSpares = q;
+      }
       q->spare[q->spareCount] = pool;
       q->spareSeq[q->spareCount++] = lastUse;
       ++dev->querySparePools;
@@ -279,9 +314,7 @@ static void APIENTRY DestroyQuery(D3D10DDI_HDEVICE hDevice, D3D10DDI_HQUERY hand
    defer(dev, DeferredType::QueryPool, (uint64_t)q->pool, dev->lastSeq());
    for (VkQueryPool pool : q->fullPools)
       defer(dev, DeferredType::QueryPool, (uint64_t)pool, dev->lastSeq());
-   for (uint32_t i = 0; i < q->spareCount; ++i)
-      defer(dev, DeferredType::QueryPool, (uint64_t)q->spare[i], q->spareSeq[i]);
-   dev->querySparePools -= q->spareCount;
+   defer_spares(dev, q);
    q->~Query();
 }
 

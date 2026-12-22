@@ -166,7 +166,10 @@ HRESULT prepare_resource_residency(Device *dev, ResidencyScan *scan)
 HRESULT trim_memory(Device *dev)
 {
    if (FAILED(dev->lost)) return dev->lost;
-   retire(dev); // only the actual completed queue value retires commands/slices
+   /* Drop idle query caches before retirement, keeping each pool's last-use
+    * sequence. In-flight pools stay deferred without waiting for the GPU. */
+   query_trim(dev);
+   retire(dev);
    if (FAILED(dev->lost)) return dev->lost;
    upload_trim(dev);
    /* Stop publishing cached handles before calling an external destructor.

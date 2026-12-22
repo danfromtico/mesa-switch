@@ -17,6 +17,7 @@ root = Path(__file__).resolve().parents[1]
 header = (root / "tgd3d.h").read_text()
 query_cpp = (root / "tgd3d_query.cpp").read_text()
 cmd_cpp = (root / "tgd3d_cmd.cpp").read_text()
+offer_cpp = (root / "tgd3d_offer.cpp").read_text()
 resource_cpp = (root / "tgd3d_resource.cpp").read_text()
 
 
@@ -30,6 +31,8 @@ h_reserve = slice_between(header, "struct DeferredReserveScope {", "void defer("
 queries = slice_between(query_cpp, "static inline Query *Q(", "static void APIENTRY CheckCounterInfo(")
 sequence_done = slice_between(cmd_cpp, "bool sequence_done(Device *dev, uint64_t seq)", "HRESULT sync_create(")
 resource_result = slice_between(resource_cpp, "HRESULT resource_result(VkResult result)", "static inline View *V(")
+
+trim = slice_between(offer_cpp, "HRESULT trim_memory(Device *dev)", "HRESULT trim_residency_for_allocation(")
 
 program = r'''
 #include <algorithm>
@@ -82,6 +85,7 @@ enum VkResult { VK_SUCCESS = 0, VK_NOT_READY = 1, VK_ERROR_OUT_OF_HOST_MEMORY = 
                 VK_ERROR_OUT_OF_DEVICE_MEMORY = -2, VK_ERROR_DEVICE_LOST = -4, VK_ERROR_MEMORY_MAP_FAILED = -5,
                 VK_ERROR_FORMAT_NOT_SUPPORTED = -11 };
 using VkDevice = uintptr_t; using VkCommandBuffer = uintptr_t; using VkQueryPool = uintptr_t;
+using VkDescriptorPool = uintptr_t;
 using VkBuffer = uintptr_t; using VkDeviceSize = uint64_t;
 #define VK_NULL_HANDLE 0
 using VkFlags = uint32_t; using VkQueryPipelineStatisticFlags = VkFlags; using VkQueryControlFlags = VkFlags;
@@ -122,6 +126,8 @@ struct VulkanCaps {
    uint32_t timestampValidBits = 64; float timestampPeriod = 1.0f;
 };
 struct VkDeviceApi {
+   void (*DestroyDescriptorPool)(VkDevice, VkDescriptorPool, const VkAllocationCallbacks *);
+   void (*FreeCommandBuffers)(VkDevice, uintptr_t, uint32_t, const VkCommandBuffer *);
    VkResult (*CreateQueryPool)(VkDevice, const VkQueryPoolCreateInfo *, const VkAllocationCallbacks *, VkQueryPool *);
    void (*ResetQueryPool)(VkDevice, VkQueryPool, uint32_t, uint32_t);
    void (*CmdBeginQuery)(VkCommandBuffer, VkQueryPool, uint32_t, VkQueryControlFlags);
@@ -140,6 +146,10 @@ struct Device {
    const VulkanCaps *caps = nullptr;
    std::vector<Query *> activeQueries;
    size_t querySparePools = 0;
+   Query *queriesWithSpares = nullptr;
+   std::vector<VkDescriptorPool> freePools;
+   std::vector<VkCommandBuffer> freeCommands;
+   uintptr_t cmdPool = 1;
    VkCommandBuffer cmd = 0;
    bool cmdHasWork = false;
    uint64_t submitted = 0, completedCache = 0;
@@ -184,9 +194,15 @@ static void set_error(Device *dev, HRESULT hr) {
 }
 #define TG_ERROR(dev, hr) set_error((dev), (hr))
 /* Device::completed(): a failed fence query removes the device and reports 0. */
+HRESULT trim_memory(Device *);
+static bool g_trim_on_completion;
 uint64_t Device::completed() {
    if (FAILED(lost)) return 0;
    if (g_completion_fails) { TG_ERROR(this, DXGI_ERROR_DEVICE_REMOVED); return 0; }
+   if (g_trim_on_completion) {
+      g_trim_on_completion = false;
+      CHECK(trim_memory(this) == S_OK);
+   }
    completedCache = std::min(g_completed, submitted);
    return completedCache;
 }
@@ -233,6 +249,11 @@ static HRESULT slice_map(Device *, Slice) { return S_OK; }
 static void buffer_written(Device *) {}
 static void command_barrier(Device *) {}
 ''' + queries + r'''
+
+/* Exercise the actual Trim entry with no unrelated upload or command caches. */
+static void upload_trim(Device *) {}
+static void retire(Device *dev) { retire_pools(dev); }
+''' + trim + r'''
 
 /* ---- Harness ----------------------------------------------------------- */
 static void reset_model() {
@@ -412,6 +433,66 @@ int main() {
                   count, frames, int(QUERY_SPARE_POOL_BUDGET), peak, creates, count * frames);
    }
 
+   /* Trim must reclaim completed spares and defer those still in use.
+    * Destroy a middle owner first, then exercise a second trim after reuse. */
+   {
+      reset_model();
+      VulkanCaps caps; Device dev; dev.caps = &caps; install(dev);
+      alignas(Query) BYTE storage[3][sizeof(Query)];
+      D3D10DDIARG_CREATEQUERY desc{D3D10DDI_QUERY_TIMESTAMP, 0};
+      for (auto &h : storage) CreateQuery({&dev}, &desc, {h}, {});
+      for (unsigned frame = 0; frame < 3; ++frame) {
+         for (auto &h : storage) QueryEnd({&dev}, {h});
+         flush(&dev, false);
+      }
+      CHECK(dev.querySparePools == 6 && g_creates == 9);
+      DestroyQuery({&dev}, {storage[1]});
+      CHECK(dev.querySparePools == 4);
+      g_completed = 1;
+      CHECK(trim_memory(&dev) == S_OK);
+      CHECK(!dev.querySparePools && !dev.queriesWithSpares);
+      CHECK(g_destroys == 3 && g_deferred.size() == 4 && dev.deferredReserved == 2);
+      CHECK(dev.submitted == 3 && g_completed == 1 && g_resets == 9);
+      g_completed = 3;
+      CHECK(trim_memory(&dev) == S_OK && g_destroys == 7 && g_deferred.empty());
+      for (unsigned i : {0u, 2u}) {
+         CHECK(read_result(dev, storage[i], desc.Query, 1, 0));
+         QueryEnd({&dev}, {storage[i]});
+      }
+      CHECK(dev.querySparePools == 2 && g_creates == 11);
+      CHECK(trim_memory(&dev) == S_OK && g_destroys == 9 && !dev.queriesWithSpares);
+      flush(&dev, false);
+      g_completed = dev.submitted;
+      for (unsigned i : {0u, 2u}) DestroyQuery({&dev}, {storage[i]});
+      retire_pools(&dev);
+      CHECK(!dev.deferredReserved && g_deferred.empty() && g_destroys == g_creates && !g_unexpected_errors);
+      std::puts("CONTROL trim: completed spares freed, queued spares deferred, current results preserved");
+   }
+
+   /* A nested Trim during the fence read can take the very spare being
+    * considered for reuse. Never reset the removed pool or uncharge it twice. */
+   {
+      reset_model();
+      VulkanCaps caps; Device dev; dev.caps = &caps; install(dev);
+      alignas(Query) BYTE storage[sizeof(Query)];
+      D3D10DDIARG_CREATEQUERY desc{D3D10DDI_QUERY_TIMESTAMP, 0};
+      CreateQuery({&dev}, &desc, {storage}, {});
+      for (int i = 0; i < 2; ++i) { QueryEnd({&dev}, {storage}); flush(&dev, false); }
+      g_completed = dev.submitted;
+      g_trim_on_completion = true;
+      QueryEnd({&dev}, {storage});
+      CHECK(!g_trim_on_completion && g_creates == 3 && g_destroys == 1);
+      CHECK(dev.querySparePools == 1 && dev.deferredReserved == 2);
+      DestroyQuery({&dev}, {storage});
+      CHECK(!dev.queriesWithSpares && !dev.querySparePools && !dev.deferredReserved);
+      flush(&dev, false);
+      CHECK(g_destroys == 2 && g_deferred.size() == 1);
+      g_completed = dev.submitted;
+      retire_pools(&dev);
+      CHECK(g_creates == g_destroys && g_deferred.empty() && !g_unexpected_errors);
+      std::puts("CONTROL nested trim: no stale reset or double release after a fence callback");
+   }
+
    /* Begin on a still-active query: the open command buffer recorded into the
     * pool after the last End, so q->seq no longer bounds its use. A stale
     * bound would let the next Begin reset a pool the GPU may still write. */
@@ -480,6 +561,7 @@ int main() {
       CHECK(g_creates == 3 && q->spareCount == 2);
       g_completed = dev.submitted;
       dev.lost = DXGI_ERROR_DEVICE_REMOVED;
+      CHECK(FAILED(trim_memory(&dev)) && dev.querySparePools == 2 && !g_destroys);
       const unsigned resets = g_resets;
       QueryEnd({&dev}, {storage});
       CHECK(g_creates == 3 && g_resets == resets && q->spareCount == 2);
