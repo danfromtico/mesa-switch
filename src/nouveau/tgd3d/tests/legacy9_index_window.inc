@@ -61,12 +61,12 @@ static void borrowed_strip_snapshots(NativeFixture &f)
    const HANDLE d = &f.legacy;
    // The IB Map callback changes the borrowed array. A short strip submits
    // its already validated stack copy, including the original first index.
-   UINT16 small[]{2,0,1};
+   UINT16 stripIndices[]{2,0,1};
    D3DDDIARG_DRAWINDEXEDPRIMITIVE2 up{D3DPT_TRIANGLESTRIP,0,0,3,0,1};
    windowDraw.record = false; windowDraw.instances = 1;
    windowDraw.indexed = true; windowDraw.base = 0; windowDraw.count = 3;
-   f.io.changeIndexOnMap = small;
-   CHECK(f.table.pfnDrawIndexedPrimitive2(d,&up,2,small,nullptr) == S_OK && small[0] == UINT16_MAX);
+   f.io.changeIndexOnMap = stripIndices;
+   CHECK(f.table.pfnDrawIndexedPrimitive2(d,&up,2,stripIndices,nullptr) == S_OK && stripIndices[0] == UINT16_MAX);
    UINT16 first;
    std::memcpy(&first, f.io.memory.at(f.device.indexBuffer).data() + f.device.indexOffset, sizeof(first));
    CHECK(first == 2);
@@ -260,7 +260,7 @@ static void native_index_windows(bool optimized)
    CHECK(t.pfnCreateVertexShaderFunc(d,&inst,instVS) == S_OK && t.pfnSetVertexShaderFunc(d,inst.ShaderHandle) == S_OK);
    const float shifts[][2]{{-.32f,.1f},{.36f,-.1f}};
    stream = {1,8}; CHECK(t.pfnSetStreamSourceUm(d,&stream,shifts) == S_OK);
-   const D3DDDIARG_SETSTREAMSOURCEFREQ geom{0,D3DSTREAMSOURCE_INDEXEDDATA | 2}, rate{1,D3DSTREAMSOURCE_INSTANCEDATA | 1};
+   const D3DDDIARG_SETSTREAMSOURCEFREQ geom{0,D3DSTREAMSOURCE_INDEXEDDATA | 2}, rate{1,D3DSTREAMSOURCE_INSTANCEDATA | 1u};
    CHECK(t.pfnSetStreamSourceFreq(d,&geom) == S_OK && t.pfnSetStreamSourceFreq(d,&rate) == S_OK);
    indexed.PrimitiveType = D3DPT_TRIANGLELIST; windowDraw.instances = 2;
    CHECK(t.pfnSetIndicesUm(d,4,list32) == S_OK && t.pfnDrawIndexedPrimitive(d,&indexed) == S_OK);

@@ -1157,12 +1157,12 @@ static HRESULT upload_indices(LegacyDevice *dev, DrawState &s, const IndexSpan &
    const UINT bytes = count * indices.size; // count is bounded by max_primitives.
    // A small borrowed strip fits in one snapshot. A cut can gather without
    // allocating an IB; a clean snapshot stays valid across the Map callback.
-   alignas(UINT) BYTE small[index_batch_count * sizeof(UINT)];
+   alignas(UINT) BYTE stripSnapshot[index_batch_count * sizeof(UINT)];
    const bool smallStrip = primitive == D3DPT_TRIANGLESTRIP && count <= index_batch_count &&
       (!indices.buffer || indices.buffer->external || indices.buffer->locked);
    if (smallStrip) {
-      std::memcpy(small, indices.data + size_t(indices.start), bytes);
-      IndexSpan snapshot{small, 0, bytes, indices.size, indices.minimum, indices.vertices};
+      std::memcpy(stripSnapshot, indices.data + size_t(indices.start), bytes);
+      IndexSpan snapshot{stripSnapshot, 0, bytes, indices.size, indices.minimum, indices.vertices};
       *validation = validate_indices(snapshot, count, primitive);
       if (!validation->valid || validation->stripCut) return S_OK;
    }
@@ -1182,7 +1182,7 @@ static HRESULT upload_indices(LegacyDevice *dev, DrawState &s, const IndexSpan &
       table.pfnDynamicIABufferMapDiscard(dev->handle(), *binding, 0, D3D10_DDI_MAP_WRITE_DISCARD, 0, &map);
    if (FAILED(dev->error)) return dev->error;
    BYTE *dst = static_cast<BYTE *>(map.pData) + *offset;
-   if (smallStrip) std::memcpy(dst, small, bytes);
+   if (smallStrip) std::memcpy(dst, stripSnapshot, bytes);
    else *validation = validate_indices(indices, count, primitive, dst);
    table.pfnDynamicIABufferUnmap(dev->handle(), *binding, 0);
    if (pooled && SUCCEEDED(dev->error)) s.indexCursor = *offset + aligned;
