@@ -9,6 +9,7 @@
 #include "tgd3d_legacy9_texture.h"
 #include "tgd3d_legacy9_formats.h"
 #include "tgd3d_legacy9_multisample.h"
+#include "tgd3d_legacy9_registry.h"
 #include <d3d9.h>
 #include <memory>
 #include <unordered_set>
@@ -44,6 +45,7 @@ struct LegacyDevice {
    HRESULT error = S_OK;
    PFND3DDDI_PRESENTCB present = nullptr;
    Surface *surfaces = nullptr;
+   HandleIndex<Surface> surfaceIndex; // Addresses of `surfaces`, for handle lookup.
    std::unordered_set<LegacyQuery *> queries;
    std::array<Surface *, max_render_targets> targets{};
    std::array<UINT, max_render_targets> targetSubresources{};
@@ -140,6 +142,19 @@ struct Surface {
    bool subLocked(UINT sub = 0) const { return texture ? texture[sub].locked : locked; }
    RECT bounds(UINT sub = 0) const { return {0, 0, LONG(subWidth(sub)), LONG(subHeight(sub))}; }
 };
+
+// Runtime handles are compared with registered surfaces before any dereference.
+inline Surface *find_surface(LegacyDevice *dev, HANDLE handle)
+{
+   return find_linked(dev->surfaceIndex, dev->surfaces, handle);
+}
+
+inline void register_surface(LegacyDevice *dev, Surface *surface)
+{
+   surface->next = dev->surfaces;
+   dev->surfaces = surface;
+   dev->surfaceIndex.insert(surface);
+}
 
 inline void LegacyDevice::bind_texture(UINT index, Surface *texture) {
    const auto *previous = sampled[index];

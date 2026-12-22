@@ -271,8 +271,7 @@ HRESULT create_texture(LegacyDevice *dev, D3DDDIARG_CREATERESOURCE *args, bool d
          return dev->error;
       }
    }
-   surface->next = dev->surfaces;
-   dev->surfaces = surface.get();
+   register_surface(dev, surface.get());
    args->hResource = surface.release();
    return S_OK;
 }
@@ -284,8 +283,7 @@ HRESULT update_subresource_locked(LegacyDevice *dev, const D3DDDIARG_UPDATESUBRE
    allowed.BoxValid = allowed.Discard = allowed.NoOverwrite = 1;
    if ((args->Flags.Value & ~allowed.Value) || (args->Flags.Discard && args->Flags.NoOverwrite))
       return E_INVALIDARG;
-   auto *surface = dev->surfaces;
-   while (surface && surface != args->hResource) surface = surface->next;
+   auto *surface = find_surface(dev, args->hResource);
    if (!surface || surface->locked) return D3DERR_INVALIDCALL;
    const UINT sub = args->SubResourceIndex;
    if (sub >= surface->subresources()) return E_INVALIDARG;
@@ -380,11 +378,7 @@ HRESULT APIENTRY texture_blt(HANDLE h, const D3DDDIARG_TEXBLT1 *args)
    auto *dev = static_cast<LegacyDevice *>(h);
    if (!dev || !args || !args->hSrcResource || !args->hDstResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
-   Surface *src = nullptr, *dst = nullptr;
-   for (auto *surface = dev->surfaces; surface; surface = surface->next) {
-      if (surface == args->hSrcResource) src = surface;
-      if (surface == args->hDstResource) dst = surface;
-   }
+   Surface *src = find_surface(dev, args->hSrcResource), *dst = find_surface(dev, args->hDstResource);
    if (!src || !dst || !src->texture || !dst->texture || dst->system ||
        src == dst || !src->sameFormat(*dst) || src->cube != dst->cube || src->volume || dst->volume ||
        args->CubeMapFace >= (src->cube ? texture_cube_faces : 1)) return D3DERR_INVALIDCALL;
@@ -461,12 +455,7 @@ HRESULT APIENTRY volume_blt(HANDLE h, const D3DDDIARG_VOLUMEBLT1 *args)
    auto *dev = static_cast<LegacyDevice *>(h);
    if (!dev || !args || !args->hSrcResource || !args->hDstResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
-   Surface *src = nullptr, *dst = nullptr;
-   for (auto *surface = dev->surfaces; surface; surface = surface->next) {
-      if (surface == args->hSrcResource) src = surface;
-      if (surface == args->hDstResource) dst = surface;
-      if (src && dst) break;
-   }
+   Surface *src = find_surface(dev, args->hSrcResource), *dst = find_surface(dev, args->hDstResource);
    if (!src || !dst || !src->texture || !dst->texture || !src->volume || !dst->volume ||
        dst->system || src == dst || !src->sameFormat(*dst)) return D3DERR_INVALIDCALL;
    if (FAILED(dev->slot.state->lost)) return dev->slot.state->lost;

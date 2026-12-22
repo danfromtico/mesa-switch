@@ -83,8 +83,7 @@ HRESULT finish_surface(std::unique_ptr<Surface> &res, HANDLE &output)
       // D24X8 uses native D24S8 storage, but its unused plane is not stencil.
       if (!res->stencil) reinterpret_cast<View *>(res->view)->formatFlags &= ~FMT_STENCIL;
    }
-   res->next = dev->surfaces;
-   dev->surfaces = res.get();
+   register_surface(dev, res.get());
    output = res.release();
    return S_OK;
 }
@@ -324,13 +323,6 @@ HRESULT APIENTRY open_resource(HANDLE h, D3DDDIARG_OPENRESOURCE *args)
    return finish_surface(res, args->hResource);
 }
 
-Surface *find_surface(LegacyDevice *dev, HANDLE handle)
-{
-   for (auto *res = dev->surfaces; res; res = res->next)
-      if (res == handle) return res;
-   return nullptr;
-}
-
 Resource *resident_storage(Surface *res)
 {
    // CPU-only textures and buffers not yet uploaded have no constructed
@@ -419,8 +411,7 @@ HRESULT APIENTRY set_target(HANDLE h, const D3DDDIARG_SETRENDERTARGET *args)
    auto *dev = static_cast<LegacyDevice *>(h);
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
-   auto *res = dev->surfaces;
-   while (res && res != args->hRenderTarget) res = res->next;
+   auto *res = find_surface(dev, args->hRenderTarget);
    const UINT sub = args->SubResourceIndex;
    if ((res && (sub >= res->subresources() || !res->target || res->subLocked(sub))) ||
        (args->hRenderTarget && !res) || (!res && sub)) return E_INVALIDARG;
@@ -536,8 +527,7 @@ HRESULT APIENTRY color_fill(HANDLE h, const D3DDDIARG_COLORFILL *args)
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    if (args->Flags.Value) return D3DERR_NOTAVAILABLE;
    auto *dev = static_cast<LegacyDevice *>(h);
-   auto *res = dev->surfaces;
-   while (res && res != args->hResource) res = res->next;
+   auto *res = find_surface(dev, args->hResource);
    if (!res || args->SubResourceIndex >= res->subresources() ||
        !valid_rect(res, args->DstRect, args->SubResourceIndex)) return E_INVALIDARG;
    return color_clear(res, args->SubResourceIndex, args->Color, 1, &args->DstRect);
@@ -611,10 +601,8 @@ HRESULT APIENTRY blt(HANDLE h, const D3DDDIARG_BLT *args)
    };
    if (!h || !args) return traced(E_INVALIDARG);
    auto *dev = static_cast<LegacyDevice *>(h);
-   for (auto *res = dev->surfaces; res; res = res->next) {
-      if (res == args->hSrcResource) src = res;
-      if (res == args->hDstResource) dst = res;
-   }
+   src = find_surface(dev, args->hSrcResource);
+   dst = find_surface(dev, args->hDstResource);
    if (!src || !dst) return traced(E_INVALIDARG);
    D3DDDI_BLTFLAGS allowed{}; allowed.Point = 1;
    if (src->samples > 1 && dst->samples == 1) allowed.Linear = 1;
@@ -628,8 +616,7 @@ HRESULT APIENTRY lock_surface(HANDLE h, D3DDDIARG_LOCK *args)
 {
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   auto *res = dev->surfaces;
-   while (res && res != args->hResource) res = res->next;
+   auto *res = find_surface(dev, args->hResource);
    if (!res) return E_INVALIDARG;
    if (res->texture) return lock_texture(res, args);
    if (args->SubResourceIndex) return E_INVALIDARG;
@@ -698,8 +685,7 @@ HRESULT APIENTRY unlock_surface(HANDLE h, const D3DDDIARG_UNLOCK *args)
 {
    if (!h || !args || !args->hResource) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
-   auto *res=dev->surfaces;
-   while (res && res!=args->hResource) res=res->next;
+   auto *res=find_surface(dev, args->hResource);
    if (!res) return E_INVALIDARG;
    if (res->texture) return unlock_texture(res, args);
    if (args->SubResourceIndex) return E_INVALIDARG;
@@ -1030,6 +1016,9 @@ HRESULT APIENTRY destroy_device(HANDLE h)
       while (!dev->queries.empty()) destroy_query(dev, *dev->queries.begin());
       destroy_shader_state(dev);
       destroy_draw_state(dev);
+      // Each destroy takes the list head, so the walk needs no index here;
+      // erasing every surface from the sorted index would be quadratic.
+      dev->surfaceIndex.clear();
       while (dev->surfaces) destroy_resource(dev, dev->surfaces);
    }, dev);
    delete dev;
@@ -1151,8 +1140,7 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
 {
    if (!h || !resource) return E_INVALIDARG;
    auto *dev=static_cast<LegacyDevice *>(h);
-   auto *res=dev->surfaces;
-   while (res && res != resource) res=res->next;
+   auto *res=find_surface(dev, resource);
    if (!res) return E_INVALIDARG;
    dev->begin();
    UINT removed = max_render_targets;
@@ -1186,6 +1174,7 @@ HRESULT APIENTRY tgd3d::legacy9::destroy_resource(HANDLE h, HANDLE resource)
    }
    if ((!res->isBuffer() || res->bufferUpload.ready) && !(res->system && res->texture))
       dev->graphics.pfnDestroyResource(dev->handle(),res->resource());
+   dev->surfaceIndex.erase(res);
    Surface **prev=&dev->surfaces;
    while (*prev!=res) prev=&(*prev)->next;
    *prev=res->next;

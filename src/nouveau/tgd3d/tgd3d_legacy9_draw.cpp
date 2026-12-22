@@ -477,9 +477,7 @@ static Surface *registered_draw_resource(LegacyDevice *dev, HANDLE handle, Surfa
    // a current buffer (including only changing its offset) needs no list scan.
    if (handle == bound) return bound;
    if (handle == dev->indexStream) return dev->indexStream;
-   for (auto *surface = dev->surfaces; surface; surface = surface->next)
-      if (surface == handle) return surface;
-   return nullptr;
+   return find_surface(dev, handle);
 }
 
 static HRESULT APIENTRY set_buffer_stream(HANDLE handle, const D3DDDIARG_SETSTREAMSOURCE *args)
@@ -826,8 +824,7 @@ static HRESULT APIENTRY set_texture(HANDLE handle, UINT stage, HANDLE resource)
    const UINT index = legacy_sampler_index(stage);
    if (index == legacy_sampler_count) return E_INVALIDARG;
    if (dev->sampled[index] == resource) return S_OK;
-   Surface *surface = dev->surfaces;
-   while (surface && surface != resource) surface = surface->next;
+   Surface *surface = find_surface(dev, resource);
    if (resource && (!surface || !surface->texture || surface->system))
       return D3DERR_INVALIDCALL;
    if (surface && surface->cube && !dev->slot.state->caps->nonSeamlessCubeMap)
@@ -1653,8 +1650,7 @@ static HRESULT APIENTRY set_depth_surface(HANDLE handle, const D3DDDIARG_SETDEPT
    dev->begin();
    if (FAILED(dev->error)) return dev->error;
    if (args->hZBuffer == dev->depthTarget) return S_OK;
-   auto *res = dev->surfaces;
-   while (res && res != args->hZBuffer) res = res->next;
+   auto *res = find_surface(dev, args->hZBuffer);
    if (args->hZBuffer && (!res || !res->depthTarget || res->locked)) return D3DERR_INVALIDCALL;
    dev->graphics.pfnSetRenderTargets(dev->handle(), nullptr, 0, 0, res ? res->dsv() : D3D10DDI_HDEPTHSTENCILVIEW{});
    if (SUCCEEDED(dev->error)) {

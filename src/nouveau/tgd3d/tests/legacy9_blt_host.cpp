@@ -3,6 +3,7 @@
  * The Windows contract separately observes the Vulkan commands they record.
  */
 #include "../tgd3d_legacy9_texture.h"
+#include "../tgd3d_legacy9_registry.h"
 #include <vulkan/vulkan_core.h>
 #include <cassert>
 #include <cstdio>
@@ -74,6 +75,7 @@ namespace tgd3d::legacy9 {
 struct Surface;
 struct LegacyDevice {
    Surface *surfaces{};
+   HandleIndex<Surface> surfaceIndex;
    HRESULT error{};
    struct { Device *state{}; } slot;
    HRESULT (*present)(HANDLE,D3DDDICB_PRESENT *){};
@@ -109,6 +111,11 @@ struct Surface {
    Surface *resource() { return this; }
    Surface *staging() { return this; }
 };
+// Same lookup as tgd3d_legacy9.h.
+inline Surface *find_surface(LegacyDevice *dev, HANDLE handle)
+{
+   return find_linked(dev->surfaceIndex, dev->surfaces, handle);
+}
 HRESULT copy_color(Surface *,UINT,const RECT &,Surface *,UINT,const RECT &);
 }
 using namespace tgd3d::legacy9;
@@ -173,6 +180,7 @@ int main() {
    Device graphics{}; LegacyDevice dev{}; dev.slot.state=&graphics;
    Surface x{}, a{};
    x.owner = a.owner = &dev; dev.surfaces = &x; x.next = &a;
+   dev.surfaceIndex.insert(&a); dev.surfaceIndex.insert(&x); // as register_surface
    x.format = DXGI_FORMAT_B8G8R8X8_UNORM; a.format = DXGI_FORMAT_B8G8R8A8_UNORM;
    x.bind = D3D10_DDI_BIND_RENDER_TARGET;
    a.bind = x.bind | D3D10_DDI_BIND_PRESENT | D3D10_DDI_BIND_SHADER_RESOURCE;
