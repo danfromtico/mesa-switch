@@ -363,6 +363,11 @@ enum class QueryState : uint8_t { Idle, Active, Ended };
  * result is the sum of the slots. */
 enum { QUERY_SLOTS = 128 };
 
+/* Older pools a query may keep for reuse once the GPU is done with them.
+ * Present keeps two earlier frames queued by default (presentLatency). The
+ * device budget bounds pools held by idle queries; beyond it they are freed. */
+enum { QUERY_SPARE_POOLS = 2, QUERY_SPARE_POOL_BUDGET = 256 };
+
 struct IndirectInvocations {
    Slice counts;
    UINT groupSize;
@@ -380,6 +385,11 @@ struct Query {
    uint64_t explicitInvocations = 0;
    std::vector<IndirectInvocations> indirectInvocations;
    std::vector<VkQueryPool> fullPools;
+   /* Pools replaced by Begin or timestamp End, oldest first, each with the
+    * sequence of its last recorded use. Each keeps its deferred reservation. */
+   VkQueryPool spare[QUERY_SPARE_POOLS] = {};
+   uint64_t spareSeq[QUERY_SPARE_POOLS] = {};
+   uint32_t spareCount = 0;
    HRESULT error = S_OK;
 };
 
@@ -694,6 +704,7 @@ struct Device : DeviceSlot {
    VkDescriptorSet textureSet = VK_NULL_HANDLE, texelBufferSet = VK_NULL_HANDLE;
    std::vector<PendingClear> pendingClears;
    std::vector<Query *> activeQueries;
+   size_t querySparePools = 0; /* Query::spare entries across all queries */
    VkSampler defaultSampler = VK_NULL_HANDLE;
    uint64_t writeSerial = 1, barrierSerial = 0, bufferWriteSerial = 0;
 

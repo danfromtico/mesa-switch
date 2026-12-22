@@ -45,15 +45,19 @@ static bool query_usable(Query *q)
    return false;
 }
 
+static uint32_t pool_query_count(const Query *q)
+{
+   return q->type == D3D10DDI_QUERY_TIMESTAMP ? 1 : QUERY_SLOTS;
+}
+
 static HRESULT pool_create(Device *dev, Query *q)
 {
    VkQueryPoolCreateInfo info = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+   info.queryCount = pool_query_count(q);
    if (q->type == D3D10DDI_QUERY_TIMESTAMP) {
       info.queryType = VK_QUERY_TYPE_TIMESTAMP;
-      info.queryCount = 1;
    } else if (q->type == D3D10DDI_QUERY_PIPELINESTATS || q->type == D3D11DDI_QUERY_PIPELINESTATS) {
       info.queryType = VK_QUERY_TYPE_PIPELINE_STATISTICS;
-      info.queryCount = QUERY_SLOTS;
       info.pipelineStatistics = statistics;
       if (q->type == D3D11DDI_QUERY_PIPELINESTATS) {
          info.pipelineStatistics |= VK_QUERY_PIPELINE_STATISTIC_COMPUTE_SHADER_INVOCATIONS_BIT;
@@ -63,7 +67,6 @@ static HRESULT pool_create(Device *dev, Query *q)
       }
    } else {
       info.queryType = VK_QUERY_TYPE_OCCLUSION;
-      info.queryCount = QUERY_SLOTS;
    }
    DeferredReserveScope deferredReserve(dev, 1);
    if (!deferredReserve.ok())
@@ -76,6 +79,47 @@ static HRESULT pool_create(Device *dev, Query *q)
    dev->vk.ResetQueryPool(dev->vkdev, pool, 0, info.queryCount);
    q->pool = pool;
    return S_OK;
+}
+
+/* A query reused every frame needs a new pool for each Begin, or for each
+ * timestamp End, while queued commands may still write the old one. Each new
+ * NVK pool is a KMT allocation plus a GPU VA mapping, and each destroyed one
+ * reverses both. Reuse the oldest spare after its last recorded sequence has
+ * completed instead. The host reset matches a newly created pool. */
+static HRESULT pool_acquire(Device *dev, Query *q)
+{
+   if (q->spareCount && SUCCEEDED(dev->lost) && sequence_done(dev, q->spareSeq[0])) {
+      VkQueryPool pool = q->spare[0];
+      for (uint32_t i = 1; i < q->spareCount; ++i) {
+         q->spare[i - 1] = q->spare[i];
+         q->spareSeq[i - 1] = q->spareSeq[i];
+      }
+      --q->spareCount;
+      --dev->querySparePools;
+      q->spare[q->spareCount] = VK_NULL_HANDLE;
+      q->spareSeq[q->spareCount] = 0;
+      dev->vk.ResetQueryPool(dev->vkdev, pool, 0, pool_query_count(q));
+      q->pool = pool;
+      return S_OK;
+   }
+   /* The completion query can discover removal. Allocate nothing for it. */
+   if (FAILED(dev->lost))
+      return D3DDDIERR_DEVICEREMOVED;
+   return pool_create(dev, q);
+}
+
+/* Takes a pool this query no longer records into, with the sequence of its
+ * last recorded use, after pool_acquire succeeded on a live device. Spares
+ * keep their creation-time reservation. */
+static void pool_retire(Device *dev, Query *q, VkQueryPool pool, uint64_t lastUse)
+{
+   if (q->spareCount < QUERY_SPARE_POOLS && dev->querySparePools < QUERY_SPARE_POOL_BUDGET) {
+      q->spare[q->spareCount] = pool;
+      q->spareSeq[q->spareCount++] = lastUse;
+      ++dev->querySparePools;
+      return;
+   }
+   defer(dev, DeferredType::QueryPool, (uint64_t)pool, lastUse);
 }
 
 void query_pass_begin(Device *dev, VkCommandBuffer cmd, bool compute)
@@ -93,7 +137,7 @@ void query_pass_begin(Device *dev, VkCommandBuffer cmd, bool compute)
             query_error(q, E_OUTOFMEMORY);
             return;
          }
-         HRESULT hr = pool_create(dev, q);
+         HRESULT hr = pool_acquire(dev, q);
          if (FAILED(hr)) {
             q->fullPools.pop_back(); /* q->pool still owns the previous pool */
             query_error(q, hr);
@@ -235,6 +279,9 @@ static void APIENTRY DestroyQuery(D3D10DDI_HDEVICE hDevice, D3D10DDI_HQUERY hand
    defer(dev, DeferredType::QueryPool, (uint64_t)q->pool, dev->lastSeq());
    for (VkQueryPool pool : q->fullPools)
       defer(dev, DeferredType::QueryPool, (uint64_t)pool, dev->lastSeq());
+   for (uint32_t i = 0; i < q->spareCount; ++i)
+      defer(dev, DeferredType::QueryPool, (uint64_t)q->spare[i], q->spareSeq[i]);
+   dev->querySparePools -= q->spareCount;
    q->~Query();
 }
 
@@ -254,14 +301,16 @@ static void APIENTRY QueryBegin(D3D10DDI_HDEVICE hDevice, D3D10DDI_HQUERY handle
       defer(dev, DeferredType::QueryPool, (uint64_t)pool, dev->lastSeq());
    q->fullPools.clear();
    if (q->used) {
-      /* Earlier slots may still be written by queued commands. */
+      /* Earlier slots may still be written by queued commands. End recorded
+       * the last slot before q->seq; an active query may use the open buffer. */
+      const uint64_t lastUse = q->state == QueryState::Ended ? q->seq : dev->lastSeq();
       VkQueryPool previous = q->pool;
-      HRESULT hr = pool_create(dev, q);
+      HRESULT hr = pool_acquire(dev, q);
       if (FAILED(hr)) {
          query_error(q, hr);
          return;
       }
-      defer(dev, DeferredType::QueryPool, (uint64_t)previous, dev->lastSeq());
+      pool_retire(dev, q, previous, lastUse);
    }
    q->used = 0;
    q->state = QueryState::Active;
@@ -294,12 +343,12 @@ static void APIENTRY QueryEnd(D3D10DDI_HDEVICE hDevice, D3D10DDI_HQUERY handle)
    } else if (q->type == D3D10DDI_QUERY_TIMESTAMP && q->pool) {
       if (q->seq) {
          VkQueryPool previous = q->pool;
-         HRESULT hr = pool_create(dev, q);
+         HRESULT hr = pool_acquire(dev, q);
          if (FAILED(hr)) {
             query_error(q, hr);
             return;
          }
-         defer(dev, DeferredType::QueryPool, (uint64_t)previous, dev->lastSeq());
+         pool_retire(dev, q, previous, q->seq); /* sequence of its only write */
       }
       VkCommandBuffer cmd = cmd_begin(dev);
       if (!cmd)
