@@ -645,6 +645,9 @@ struct Device : DeviceSlot {
    std::list<DeferredSlice> deferredSlices;
    std::list<DeferredSlice> freeDeferredSlices;
    size_t liveSlices = 0;
+   /* Chunks whose unqueuedDeferred is nonzero. retire() scans dev->chunks only
+    * while this is nonzero; otherwise it would visit every chunk per call. */
+   size_t unqueuedDeferredChunks = 0;
    std::list<Deferred> deferred;
    std::list<Deferred> freeDeferred;
    size_t deferredReserved = 0;

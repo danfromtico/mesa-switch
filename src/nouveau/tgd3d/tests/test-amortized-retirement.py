@@ -413,6 +413,12 @@ static bool family_formats(Device *, DXGI_FORMAT, std::vector<VkFormat> *) { ret
 static VkImageViewType arrayed_type(VkImageViewType t, bool) { return t; }
 
 ''' + h_chunk_slice + r'''
+/* Device::chunks stand-in that counts indexed element visits, so a control can
+ * measure how many chunk entries retire() touches without timing. */
+struct ChunkList : std::vector<Chunk *> {
+   uint64_t visits = 0;
+   Chunk *&operator[](size_t i) { ++visits; return std::vector<Chunk *>::operator[](i); }
+};
 enum class ResKind : uint8_t { Buffer, Image, Staging };
 struct ImageStorage {
    VkImage image = VK_NULL_HANDLE;
@@ -578,7 +584,7 @@ struct Device : DeviceSlot {
    UINT writtenCount = 0;
    uint32_t writtenAllocations[16]{};
    uint64_t firstCommandQpc = 0;
-   std::vector<Chunk *> chunks;
+   ChunkList chunks;
    Chunk *currentChunk = nullptr, *currentStaticChunk = nullptr, *idleChunks = nullptr, *idleDedicated[29]{};
    uint32_t idleChunkCount = 0;
    VkDeviceSize idleDedicatedBytes = 0;
@@ -589,6 +595,7 @@ struct Device : DeviceSlot {
    std::list<DeferredSlice> deferredSlices;
    std::list<DeferredSlice> freeDeferredSlices;
    size_t liveSlices = 0;
+   size_t unqueuedDeferredChunks = 0;
    std::list<Deferred> deferred;
    std::list<Deferred> freeDeferred;
    size_t deferredReserved = 0;
@@ -1125,13 +1132,27 @@ int main() {
       slice_release(&dev, s3, 9);
       program_fail_new_after(-1);
       CHECK(dev.lost == DXGI_ERROR_DEVICE_REMOVED && s3.chunk->unqueuedDeferred == 1 && s3.chunk->unqueuedSeq == 9);
-      CHECK(dev.liveSlices == 3);
+      CHECK(dev.liveSlices == 3 && dev.unqueuedDeferredChunks == 1);
       g_completed = 9;
       retire(&dev, false); /* does NOT retire while lost */
-      CHECK(dev.liveSlices == 3);
+      CHECK(dev.liveSlices == 3 && dev.unqueuedDeferredChunks == 1);
       retire(&dev, true); /* idle teardown drains */
-      CHECK(dev.liveSlices == 0);
+      CHECK(dev.liveSlices == 0 && dev.unqueuedDeferredChunks == 0);
       upload_destroy(&dev);
+      CHECK(dev.unqueuedDeferredChunks == 0);
+
+      /* Teardown can destroy a chunk that still holds an unqueued release. */
+      Device dev4; setup_device(dev4, adapter);
+      Slice s4{};
+      CHECK(SUCCEEDED(slice_alloc(&dev4, 256 * 1024, 16, &s4)));
+      dev4.submitted = 3; g_completed = 2;
+      dev4.freeDeferredSlices.clear();
+      program_fail_new_after(0);
+      slice_release(&dev4, s4, 3);
+      program_fail_new_after(-1);
+      CHECK(dev4.unqueuedDeferredChunks == 1 && s4.chunk->unqueuedDeferred == 1);
+      upload_destroy(&dev4);
+      CHECK(dev4.chunks.empty() && dev4.unqueuedDeferredChunks == 0);
 
       /* Preserve original UINT64_MAX removal & wait_cpu timeout rejection. */
       Device dev2; setup_device(dev2, adapter);
@@ -1147,7 +1168,27 @@ int main() {
       CHECK(dev3.lost == DXGI_ERROR_DEVICE_REMOVED);
    }
 
-   std::puts("PASS host controls: callback negotiation, Flush/Present/Present1, fail-submit exclusion, R1 balance/unwind, R2 View->Image->Memory order, R3 O(1) liveSlices/OOM, UINT64_MAX & timeout removal");
+   /* 6. retire() must not walk every chunk while none holds an unqueued
+    * release. DDI11.1 gives each buffer its own chunk; retire runs per flush. */
+   {
+      Device dev; setup_device(dev, adapter);
+      constexpr unsigned chunkCount = 64, retires = 100;
+      std::vector<Slice> slices(chunkCount);
+      for (auto &slice : slices) CHECK(SUCCEEDED(slice_alloc(&dev, 256 * 1024, 16, &slice)));
+      CHECK(dev.chunks.size() >= chunkCount && dev.unqueuedDeferredChunks == 0);
+      dev.submitted = 4; g_completed = 4;
+      dev.chunks.visits = 0;
+      for (unsigned i = 0; i < retires; ++i) retire(&dev, false);
+      const uint64_t idleVisits = dev.chunks.visits;
+      std::printf("CONTROL retire chunk visits: %llu for %zu chunks x %u non-force retires\n",
+                  (unsigned long long)idleVisits, dev.chunks.size(), retires);
+      CHECK(idleVisits == 0);
+      for (auto &slice : slices) slice_release(&dev, slice, 4);
+      CHECK(dev.liveSlices == 0 && SUCCEEDED(dev.lost));
+      upload_destroy(&dev);
+   }
+
+   std::puts("PASS host controls: callback negotiation, Flush/Present/Present1, fail-submit exclusion, R1 balance/unwind, R2 View->Image->Memory order, R3 O(1) liveSlices/OOM, idle retire skips chunk walk, UINT64_MAX & timeout removal");
    return 0;
 }
 '''

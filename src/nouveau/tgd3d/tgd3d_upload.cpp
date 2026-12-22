@@ -145,6 +145,9 @@ static HRESULT chunk_create(Device *dev, VkDeviceSize size, bool dedicated, Chun
 static void chunk_destroy(Device *dev, Chunk *chunk)
 {
    cache_remove(dev, chunk);
+   /* Only teardown destroys a chunk that still holds unqueued releases. */
+   if (chunk->unqueuedDeferred && dev->unqueuedDeferredChunks)
+      --dev->unqueuedDeferredChunks;
    for (size_t i = 0; i < dev->chunks.size(); i++) {
       if (dev->chunks[i] == chunk) {
          dev->chunks.erase(dev->chunks.begin() + i);
@@ -346,7 +349,8 @@ void slice_release(Device *dev, Slice slice, uint64_t lastUse)
        * dev->chunks only after idle proof. */
       Chunk *chunk = slice.chunk;
       chunk->reuseOwner = nullptr;
-      chunk->unqueuedDeferred++;
+      if (!chunk->unqueuedDeferred++)
+         ++dev->unqueuedDeferredChunks;
       if (lastUse > chunk->unqueuedSeq)
          chunk->unqueuedSeq = lastUse;
       TG_ERROR(dev, DXGI_ERROR_DEVICE_REMOVED);

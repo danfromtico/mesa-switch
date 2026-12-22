@@ -686,7 +686,9 @@ void retire(Device *dev, bool force)
          ++it;
       }
    }
-   for (size_t i = 0; i < dev->chunks.size();) {
+   /* Only the slice_release OOM fallback marks chunks; it also removes the
+    * device. Skip the whole-chunk walk while no chunk is marked. */
+   for (size_t i = 0; dev->unqueuedDeferredChunks && i < dev->chunks.size();) {
       Chunk *chunk = dev->chunks[i];
       if (!chunk->unqueuedDeferred || (!force && chunk->unqueuedSeq > done)) {
          ++i;
@@ -695,6 +697,7 @@ void retire(Device *dev, bool force)
       const uint32_t count = chunk->unqueuedDeferred;
       chunk->unqueuedDeferred = 0;
       chunk->unqueuedSeq = 0;
+      --dev->unqueuedDeferredChunks;
       for (uint32_t n = 0; n < count; ++n)
          slice_release(dev, {chunk, 0, 0}, 0);
       if (i < dev->chunks.size() && dev->chunks[i] == chunk)
