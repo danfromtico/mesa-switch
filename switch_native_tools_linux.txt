@@ -1,0 +1,2 @@
+[binaries]
+rust = ['/bin/bash', '/project/rustc-native-linux-wrapper.sh']

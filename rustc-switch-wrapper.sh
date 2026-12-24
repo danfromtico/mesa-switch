@@ -33,6 +33,10 @@ fi
 for arg in "$@"; do
     case "$arg" in
         *sanity_check_for_rust.rs*|*sanitycheckrs.rs*) RUST_TARGET= ;;
+        --target=*) RUST_TARGET= ;;
+        # proc-macro crates run on the build host (x86_64), never the target (aarch64)
+        --crate-type=proc-macro|--crate-type=proc_macro) RUST_TARGET= ;;
+        proc-macro) RUST_TARGET= ;;
     esac
 done
 
