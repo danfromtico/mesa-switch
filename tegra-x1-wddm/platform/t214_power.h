@@ -45,6 +45,10 @@ enum tg_gpu_power_stage {
 struct tg_gpu_power {
     bool owned;
     bool ready;
+    /* power_down observed clamp + reset and restored CAR/MC, but the rail
+     * release failed. The GPU is isolated: it must not be accessed, and the
+     * next power_down retries only that release. */
+    bool release_pending;
     uint8_t pmic_address;
     /* T210 stores VOUT and VOUT_DVS here; B01 stores EN_CTRL and M1_VOUT. */
     uint8_t original_enable;
@@ -58,6 +62,13 @@ struct tg_gpu_power {
 /* Zero-initialize state before the first call. Even a failed power_up may
  * own partially changed resources; call power_down before releasing them.
  * A failed MC drain keeps ownership, so live GPU memory cannot be reclaimed.
+ *
+ * power_down returns TG_GPU_POWER_PMIC_ERROR only after it has read back both
+ * clamp and reset and restored CAR/MC; it then sets release_pending and keeps
+ * ownership of the rail alone. Calling it again in that state reads clamp and
+ * reset once more and retries the release without writing any GPU, CAR, PMC
+ * or MC register. If either no longer reads as set it returns
+ * TG_GPU_POWER_RESET_ERROR and leaves the rail claimed.
  */
 enum tg_gpu_power_result tg_gpu_power_up(const struct tg_gpu_power_io *io,
                                         uint8_t pmic_address,

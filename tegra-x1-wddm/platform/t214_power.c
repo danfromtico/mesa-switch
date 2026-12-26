@@ -190,22 +190,33 @@ tg_gpu_power_down(const struct tg_gpu_power_io *io, struct tg_gpu_power *state)
     uint32_t clamp, reset;
     if (!state->owned)
         return TG_GPU_POWER_OK;
-    if (state->stage >= TG_GPU_STAGE_MC && !drain_mc(io))
-        return TG_GPU_POWER_MC_TIMEOUT;
-    update32(io, PMC_GPU_CLAMP, 1u, 1u);
-    io->delay_us(io->context, 10);
-    clamp = io->read32(io->context, PMC_GPU_CLAMP);
-    if (clamp == UINT32_MAX || !(clamp & 1u)) return TG_GPU_POWER_RESET_ERROR;
-    io->write32(io->context, CAR_RESET_SET, GPU_GATE);
-    io->delay_us(io->context, 10);
-    reset = io->read32(io->context, CAR_RESET_X);
-    if (reset == UINT32_MAX || !(reset & GPU_GATE)) return TG_GPU_POWER_RESET_ERROR;
-    /* Keep MC blocked and backing owned until clamp + reset are observed.
-     * A posted write alone cannot justify freeing memory used by GPU DMA. */
-    io->write32(io->context, CAR_CLOCK_CLR, GPU_CLOCKS & ~state->original_clocks);
-    io->write32(io->context, CAR_CLOCK_SET, GPU_CLOCKS & state->original_clocks);
-    update32(io, CAR_PLLP_OUT5, OUT5_MASK, state->original_pllp_out5);
-    update32(io, MC_FLUSH, MC_GPU_BIT, state->original_mc_flush);
+    if (state->release_pending) {
+        /* An earlier call isolated the GPU and restored CAR/MC; only the rail
+         * is still claimed. Require the same two observations again and write
+         * nothing before the release itself. */
+        clamp = io->read32(io->context, PMC_GPU_CLAMP);
+        reset = io->read32(io->context, CAR_RESET_X);
+        if (clamp == UINT32_MAX || !(clamp & 1u) ||
+            reset == UINT32_MAX || !(reset & GPU_GATE))
+            return TG_GPU_POWER_RESET_ERROR;
+    } else {
+        if (state->stage >= TG_GPU_STAGE_MC && !drain_mc(io))
+            return TG_GPU_POWER_MC_TIMEOUT;
+        update32(io, PMC_GPU_CLAMP, 1u, 1u);
+        io->delay_us(io->context, 10);
+        clamp = io->read32(io->context, PMC_GPU_CLAMP);
+        if (clamp == UINT32_MAX || !(clamp & 1u)) return TG_GPU_POWER_RESET_ERROR;
+        io->write32(io->context, CAR_RESET_SET, GPU_GATE);
+        io->delay_us(io->context, 10);
+        reset = io->read32(io->context, CAR_RESET_X);
+        if (reset == UINT32_MAX || !(reset & GPU_GATE)) return TG_GPU_POWER_RESET_ERROR;
+        /* Keep MC blocked and backing owned until clamp + reset are observed.
+         * A posted write alone cannot justify freeing memory used by GPU DMA. */
+        io->write32(io->context, CAR_CLOCK_CLR, GPU_CLOCKS & ~state->original_clocks);
+        io->write32(io->context, CAR_CLOCK_SET, GPU_CLOCKS & state->original_clocks);
+        update32(io, CAR_PLLP_OUT5, OUT5_MASK, state->original_pllp_out5);
+        update32(io, MC_FLUSH, MC_GPU_BIT, state->original_mc_flush);
+    }
     if (io->release_pmic) {
         ok = io->release_pmic(io->context, state->pmic_address,
                               state->original_enable, state->original_voltage);
@@ -222,6 +233,7 @@ tg_gpu_power_down(const struct tg_gpu_power_io *io, struct tg_gpu_power *state)
     }
     io->delay_us(io->context, 5000);
     state->ready = false;
+    state->release_pending = !ok;
     if (!ok)
         return TG_GPU_POWER_PMIC_ERROR;
     state->owned = false;

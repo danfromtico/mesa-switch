@@ -33,6 +33,7 @@ static uint32_t registers[0x140000 / 4];
 static bool counter_bad, calibration_timeout, slowdown_stuck, live_mode, pmic_fail;
 static bool pmic_fail_after_write, out_restore_stuck, trace_out;
 static uint32_t pmic_read_failures;
+static uint32_t stuck_reg; /* writes to this register address do not take effect */
 static uint32_t fail_counter_for_khz;
 static uint32_t gpu_speedo_fuse;
 static uint32_t adc_fuse, speedo_revision;
@@ -76,6 +77,7 @@ static void write_reg(void *ctx, uint32_t address, uint32_t value)
     (void)ctx;
     assert(address >= 0x57000000 && address < 0x57140000);
     ++writes;
+    if (stuck_reg && address == stuck_reg) return;
     if (address == 0x57020160 && slowdown_stuck && !(value & 0x003f0000)) return;
     if (address == 0x57137250) {
         push_out_trace(TR_OUT_WRITE, value);
@@ -176,6 +178,7 @@ static void reset(void)
     counter_bad = calibration_timeout = slowdown_stuck = live_mode = pmic_fail = false;
     pmic_fail_after_write = out_restore_stuck = trace_out = false;
     pmic_read_failures = 0;
+    stuck_reg = 0;
     fail_counter_for_khz = 0;
     writes = 0;
     pmic_calls = 0;
@@ -254,6 +257,46 @@ static void test_hiopt_characterization(void)
     assert(tg_gpu_clock_thermal_range(91, 4) == 5);
     assert(tg_gpu_clock_thermal_range(90, 5) == 5);
     assert(tg_gpu_clock_thermal_range(89, 5) == 4);
+}
+
+/* A saved clock register that cannot be written back is reported and keeps
+ * its ownership; it is never mistaken for a clean stop. What a later cold
+ * start may do about it is decided by hardware state alone: after the GPU
+ * reset that discards those registers a start succeeds, and without it a PLL
+ * left enabled or selected is refused before anything is written or owned. */
+static void test_stop_restore_failure(void)
+{
+    struct tg_gpu_power p = {.owned=true,.ready=true,.pmic_address=0x33};
+    struct tg_gpu_power_io io = {NULL,read_reg,write_reg,read_pmic,write_pmic,delay, NULL};
+    static const uint32_t stuck[] = {0x57137004u /* COEFF */, 0x57137000u /* CFG */, 0x57137100u /* VCO */};
+    for (unsigned i = 0; i < sizeof(stuck) / sizeof(stuck[0]); ++i) {
+        struct tg_gpu_clock c = {0}, next = {0};
+        reset();
+        assert(tg_gpu_clock_start(&io, &p, target_khz, &c) == TG_GPU_CLOCK_OK && c.owned && c.running);
+        assert((registers[0x137000 / 4] & 1u) && (registers[0x137100 / 4] & 1u));
+        stuck_reg = stuck[i];
+        assert(tg_gpu_clock_stop(&io, &c) == TG_GPU_CLOCK_READBACK_ERROR);
+        assert(c.owned && !c.running);
+        /* Repeating the stop repeats the same error; ownership is not dropped. */
+        assert(tg_gpu_clock_stop(&io, &c) == TG_GPU_CLOCK_READBACK_ERROR && c.owned);
+        stuck_reg = 0;
+        writes = 0;
+        if (i == 0) {
+            /* The PLL itself was stopped and deselected; only the image differs. */
+            assert(!(registers[0x137000 / 4] & 1u) && !(registers[0x137100 / 4] & 1u));
+            assert((registers[0x137004 / 4] & 0x3fffffu) != (c.saved[1] & 0x3fffffu));
+        } else {
+            /* Still enabled or still selected: not a freshly reset GPU. */
+            assert((registers[0x137000 / 4] & 1u) || (registers[0x137100 / 4] & 1u));
+            assert(tg_gpu_clock_start(&io, &p, target_khz, &next) == TG_GPU_CLOCK_BAD_STATE);
+            assert(!writes && !next.owned && !next.running);
+        }
+        /* The GPU reset returns these registers to their reset values. */
+        reset();
+        assert(tg_gpu_clock_start(&io, &p, target_khz, &next) == TG_GPU_CLOCK_OK);
+        assert(next.owned && next.running && next.measured_khz == target_khz);
+        assert(tg_gpu_clock_stop(&io, &next) == TG_GPU_CLOCK_OK && !next.owned);
+    }
 }
 
 static void test_full_oc_ladder(void)
@@ -817,6 +860,7 @@ int main(void)
     assert(c.measured_khz != c.target_khz && c.owned);
     assert(tg_gpu_clock_stop(&io, &c) == TG_GPU_CLOCK_OK);
     test_hiopt_characterization();
+    test_stop_restore_failure();
     test_full_oc_ladder();
     test_live_dvfs_ordering_and_rollback();
     test_split_transition_boundary();
