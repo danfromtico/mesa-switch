@@ -38,9 +38,14 @@ struct RECT { LONG left, top, right, bottom; };
 static bool EqualRect(const RECT *a, const RECT *b) {
    return a->left == b->left && a->right == b->right && a->top == b->top && a->bottom == b->bottom;
 }
-union D3DDDI_BLTFLAGS { struct { UINT Point:1, Linear:1; }; UINT Value; };
+// The callbacks read all 32 bits through Value. Keep the unused bits in
+// the initialized word too, as in d3dumddi.h, rather than leaving padding.
+union D3DDDI_BLTFLAGS { struct { UINT Point:1, Linear:1, Other:30; }; UINT Value; };
 struct D3DDDIARG_BLT { HANDLE hSrcResource, hDstResource; UINT SrcSubResourceIndex, DstSubResourceIndex; RECT SrcRect, DstRect; D3DDDI_BLTFLAGS Flags; };
-union D3DDDI_PRESENTFLAGS { struct { UINT Blt:1, ColorFill:1, Flip:1; }; UINT Value; };
+union D3DDDI_PRESENTFLAGS {
+   struct { UINT Blt:1, ColorFill:1, Flip:1, AllowTearing:1, AllowFlexibleRefresh:1, Reserved:27; };
+   UINT Value;
+};
 struct D3DDDIARG_PRESENT {
    HANDLE hSrcResource{}, hDstResource{}; UINT SrcSubResourceIndex{}, DstSubResourceIndex{};
    D3DDDI_PRESENTFLAGS Flags{}; UINT FlipInterval{};
@@ -229,7 +234,7 @@ static void test_present_handles(LegacyDevice &dev, Surface &src, Surface &dst) 
    D3DDDIARG_PRESENTSURFACE surface{&src,0};
    D3DDDIARG_PRESENT1 one{}; one.phSrcResources = &surface; one.SrcResources = 1; one.Flags.Flip = 1; one.FlipInterval = 1;
    one.DirtyRects = 1; one.pDirtyRects = &whole;
-   assert(present1(&dev,&one) == S_OK && presented == 2);
+   assert(one.Flags.Value == 4 && present1(&dev,&one) == S_OK && presented == 2);
    const RECT outside{0,0,1281,720}; one.pDirtyRects = &outside;
    assert(present1(&dev,&one) == E_INVALIDARG && presented == 2);
    src.storage.runtime = dst.storage.runtime = nullptr; dev.present = nullptr;
