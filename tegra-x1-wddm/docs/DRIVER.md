@@ -1115,7 +1115,10 @@ as fatal like a failed reset, so a release that never succeeds still ends in
 a bug check, one step later and with the step recorded. A missing
 drain, clamp, reset or proof readback fails the reset exactly as before,
 suspend still reports an unreturned rail, and no wait or TDR setting changed.
-Host model only; see
+Once clamping starts, retries must not touch the GPU aperture. If a rail was
+already returned when the independent readback failed, `proof_pending` keeps
+the backing pinned and the next attempt only rechecks clamp and reset.
+Only `release_pending` permits retrying a rail release. See
 [RESET_DEFERRED_RETURN_20261226.md](RESET_DEFERRED_RETURN_20261226.md) for the
 evidence, tests and what still needs the device.
 

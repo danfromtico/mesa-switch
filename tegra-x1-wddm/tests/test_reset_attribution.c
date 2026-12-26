@@ -61,10 +61,13 @@ static void detached_not_isolated(void){a.Hardware.Engine=NULL;}
  * was not observed and when it was but something was not returned. Only the
  * state it leaves tells the two apart. */
 static void leaves_rail(TG_GPU_HARDWARE *h)
-{h->Power.owned=true;h->Power.ready=false;h->Status.restore_result=TG_GPU_POWER_PMIC_ERROR;}
+{h->Power.owned=true;h->Power.ready=false;h->Power.release_pending=true;
+ h->Status.restore_result=TG_GPU_POWER_PMIC_ERROR;}
 static void leaves_clock(TG_GPU_HARDWARE *h)
 {h->Isolated=TRUE;h->Ready=FALSE;h->Power.owned=h->Power.ready=false;h->Status.restore_result=4u<<16;}
 static void leaves_rail_and_clock(TG_GPU_HARDWARE *h){leaves_rail(h);h->Status.restore_result|=4u<<16;}
+static void leaves_unmarked_rail(TG_GPU_HARDWARE *h){leaves_rail(h);h->Power.release_pending=false;}
+static void leaves_unknown_clock(TG_GPU_HARDWARE *h){leaves_clock(h);h->Status.restore_result=1u<<16;}
 static void leaves_reset_error(TG_GPU_HARDWARE *h)
 {h->Power.owned=true;h->Status.restore_result=2u;} /* any power result but the rail release */
 static void leaves_isolated_power_error(TG_GPU_HARDWARE *h){leaves_clock(h);h->Status.restore_result|=2u;}
@@ -82,6 +85,8 @@ static void rail_not_reset(void){isolate_data_error(leaves_rail);model.reset=0;}
 static void rail_unreadable(void){isolate_data_error(leaves_rail);model.clamp=UINT32_MAX;}
 static void rail_no_readback(void){isolate_data_error(leaves_rail);a.Hardware.Io.read32=NULL;}
 static void rail_not_gpu_owner(void){isolate_data_error(leaves_rail);a.Hardware.GpuOwned=FALSE;}
+static void unmarked_rail(void){isolate_data_error(leaves_unmarked_rail);}
+static void unknown_clock(void){isolate_data_error(leaves_unknown_clock);}
 static void reset_error(void){isolate_data_error(leaves_reset_error);}
 static void isolated_power_error(void){isolate_data_error(leaves_isolated_power_error);}
 static void no_video(void){a.Video.Initialized=FALSE;}
@@ -153,6 +158,8 @@ static const struct scenario {
     {"rail-unreadable",rail_unreadable,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
     {"rail-no-readback",rail_no_readback,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
     {"rail-not-gpu-owner",rail_not_gpu_owner,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"unmarked-rail",unmarked_rail,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"unknown-clock",unknown_clock,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
     {"reset-error",reset_error,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
     {"isolated-power-error",isolated_power_error,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
     {"no-video",no_video,STATUS_SUCCESS,TgGpuResetSiteNone,{CallTdrEntry,CallDockStop,CallDisarm,
@@ -185,7 +192,8 @@ static void check_scenario(const struct scenario *s)
     /* The unresolved record is what refuses the next restart. */
     CHECK(deferred==(success && (a.Hardware.Power.owned || a.Hardware.Status.restore_result)));
     if(success)CHECK(a.Hardware.Isolated && !a.Hardware.Ready && !a.Hardware.Power.ready);
-    else if(s->site==TgGpuResetSiteIsolate && a.Hardware.Engine && model.isolate_leaves!=leaves_isolated_power_error)
+    else if(s->site==TgGpuResetSiteIsolate && a.Hardware.Engine &&
+            model.isolate_leaves!=leaves_isolated_power_error && model.isolate_leaves!=leaves_unknown_clock)
         CHECK(!a.Hardware.Isolated);
     if(!same_log(s->calls)) {
         fprintf(stderr,"%s: calls ",s->name);model_print_log(stderr);fputc('\n',stderr);++failures;

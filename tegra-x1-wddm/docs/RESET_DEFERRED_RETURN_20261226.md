@@ -1,6 +1,6 @@
 # ResetFromTimeout：隔离已读回后的延迟归还（2026-12-26）
 
-本轮基于 `f8492741d5abf40b8a6ef49fc7cb98c8c340fbbc`，分支 `fable/woa-audit-fixes-f849274`。只做源码分析、主机测试和离线对照，没有连接或操作 Switch，没有部署、启用或取证，也没有做 ARM64 WDK 构建。本分支是候选：采用前仍须按 AGENTS.md 完成 WDK 构建、Windows 控制测试、签名和一次性许可实机验证。
+初版基于 `f8492741`，由 `fable/woa-audit-fixes-f849274` 分支提交。初版验证与合并前复核分开记录。两轮均未部署或操作 Switch。
 
 **本轮没有证明任何一次历史 0x116 的根因。** 下面修的是代码中可以确定的一条路径：隔离已经读回，复位却仍然返回致命状态。[KMD160-STAGE2-STARTUP-TDR-156665](q35-faults-20261204/stage2-kmd160-startup-tdr-156665.json) 的 Param3 是 `STATUS_DEVICE_DATA_ERROR`，与这条路径的返回值相同，但那份照片没有模块基址和步骤记录，不能据此认定就是它。
 
@@ -39,7 +39,7 @@
 - [adapter_reset.c](../windows/adapter_reset.c)：成功但有延迟归还时写常驻字并发返回事件；重启前先解决未归还记录。
 - [reset_backend.h](../windows/reset_backend.h)、[diagnostic_events.h](../windows/diagnostic_events.h)、[decode_recovery.py](../tools/decode_recovery.py)、[decode_debug_report.py](../tools/decode_debug_report.py)：步骤 14、15 及其校验规则（成功返回只能带这两个值，失败返回不能带）。
 
-## 测试
+## 初版测试（814d161e）
 
 已在本机执行（gcc 15.2 经包装脚本替代 clang，`-Wall -Wextra -Werror`，ASan/UBSan）：
 
@@ -78,6 +78,16 @@
 - ARM64 clang-cl/WDK 构建和全部 `*_windows.c` 控制测试：本机没有这些工具。[test_hardware_windows.c](../tests/test_hardware_windows.c) 新增的 `TestResetDeferred` 和 [test_context_windows.c](../tests/test_context_windows.c) 新增的夹具函数及 4b 段只做过逐行推演和替身声明下的语法检查，**没有编译，也没有运行**。
 - 签名、部署、实机 TDR、ETW 和转储。
 
+## 合并前复核
+
+对初版追加 6 个重试场景，复现了 10 处断言失败。空闲和提交在途两条路径都可能再次归还已释放的电源轨。钳位已生效而复位位没有置位时，重试仍会访问 GPU。叠加时钟恢复故障的场景记录到 68 次不可达寄存器访问。
+
+- 发起钳位之前清除 `Power.ready`。通道、执行引擎、时钟和诊断驱动的清理路径在重试时不再访问已经钳位的 GPU。MC 排空失败仍然保留工作和内存。
+- 如果归还已成功、独立读回失败，`proof_pending` 保留资源所有权。重试只读取 PMC 和 CAR，不重复写寄存器或归还电源轨。若归还本身失败，仍按 `release_pending` 处理。
+- 再次复位时重新核实隔离，冷启动时拒绝全 1 的无效读数。只有明确标记的归还失败和 `TG_GPU_CLOCK_READBACK_ERROR` 可延迟处理。未知时钟错误不会被清除。
+- Clang 和 ASan/UBSan 主机模型通过 41 个复位与重启流程，另有 11 个关机、挂起和停止场景。34 条复位返回路径通过，补测了未标记的电源轨和未知时钟错误。原来的 6 个重试问题场景均通过。
+- 用 Windows 10.0.26100 头文件及 ARM64 WDK 库交叉编译、链接内核库、18 个 Windows 测试程序以及显示、渲染和诊断驱动。没有运行 Windows 程序、组装固件包、签名或部署。
+
 ## 尚需实机验证
 
 1. 供电方（SwitchFan/Fan33 一侧）在一次失败或超时的 `RELEASE_RAIL` 之后，对重复的 `RELEASE_RAIL` 如何处理，包括令牌是否仍然匹配，以及“实际已释放但回报失败”的情形。
@@ -88,10 +98,6 @@
 
 ## 剩余风险
 
-- 以下行为修复前就存在，本轮没有改动：
-  - 独立读回失败之后的重试会重新执行完整的 `tg_gpu_power_down`，其中可能对已归还的电源轨再归还一次。
-  - `RESET_ERROR` 且钳位已置位时，`Power.ready` 保持为真。
-  - probe 的 `GpuCleanup` 不看电源状态就调用 `tg_gpu_clock_stop`。
-  - 挂起时归还失败，D0 在 `Guard` 被拒绝，适配器停在 Suspended。
+- 挂起时归还失败，D0 仍在 `Guard` 被拒绝，适配器停在 Suspended。
 - 延迟归还之后若收到 StopDevice，`TgGpuStopHardware` 会释放已隔离 GPU 的后备内存并返回 `0xC000009C`，电源轨仍记在 `Power.owned` 和平台层；之后由 `TgGpuClosePlatform` 记入未决电源轨台账。这条链在主机模型中只覆盖到 `TgGpuStopHardware` 和“不允许在其上冷启动”，`TgGpuDdiStopDevice` 和台账部分是读码结论。
 - 模型不包含 Windows 内核、Dxgkrnl、调度器、真实时序、SPB、固件和 GPU。

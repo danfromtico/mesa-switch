@@ -8,19 +8,24 @@
  * local readback can finish the isolation without claiming that the rail was
  * released. Power.owned and Status.restore_result remain as the
  * unresolved-rail record; every other failure retains the original status. */
+static BOOLEAN isolation_readback(TG_GPU_HARDWARE *h)
+{
+    if(!h->GpuOwned || !h->Io.read32)return FALSE;
+    const UINT32 clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
+    const UINT32 reset=h->Io.read32(h->Io.context,0x6000628cu);
+    return clamp!=UINT32_MAX && reset!=UINT32_MAX && (clamp&1u) && (reset&0x01000000u);
+}
 static NTSTATUS shutdown_hardware(TG_GPU_HARDWARE *h)
 {
     NTSTATUS status=TgGpuIsolateHardware(h);
-    TG_GPU_CONTEXT_ENGINE *e;KIRQL irql;UINT32 clamp,reset;BOOLEAN advance;
-    if(NT_SUCCESS(status) || !h || status!=STATUS_DEVICE_DATA_ERROR ||
-       (h->Status.restore_result&0xffffu)!=TG_GPU_POWER_PMIC_ERROR ||
-       !h->Power.owned || h->Power.ready || !h->GpuOwned || !h->Engine ||
-       !h->Io.read32)return status;
+    TG_GPU_CONTEXT_ENGINE *e;KIRQL irql;BOOLEAN advance;
+    if(status!=STATUS_DEVICE_DATA_ERROR || !h)return status;
+    const UINT32 clock=h->Status.restore_result>>16;
+    if((h->Status.restore_result&0xffffu)!=TG_GPU_POWER_PMIC_ERROR ||
+       (clock && clock!=TG_GPU_CLOCK_READBACK_ERROR) ||
+       !h->Power.owned || h->Power.ready || !h->Power.release_pending || !h->Engine ||
+       !isolation_readback(h))return status;
     e=h->Engine;
-    clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
-    reset=h->Io.read32(h->Io.context,0x6000628cu);
-    if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1u) || !(reset&0x01000000u))
-        return status;
     advance=!h->Isolated;
     h->Ready=FALSE;h->Isolated=TRUE;
     h->Clock.owned=h->Clock.running=false;h->Execution.owned=false;
@@ -44,13 +49,19 @@ static NTSTATUS shutdown_hardware(TG_GPU_HARDWARE *h)
  * in reset. *deferred names which one; a missing proof is still a failure. */
 static NTSTATUS reset_hardware(TG_GPU_HARDWARE *h,enum tg_gpu_reset_site *deferred)
 {
+    /* IsolateHardware skips the hardware when a previous reset already
+     * isolated it. Do not accept that cached proof after a lost readback.
+     * The pending rail path performs this check in shutdown_hardware. */
+    const BOOLEAN recheck=h->Isolated && h->GpuOwned && !h->Power.owned;
     NTSTATUS status=shutdown_hardware(h);
+    if(recheck && (status==STATUS_SUCCESS || status==STATUS_DEVICE_DATA_ERROR) &&
+       !isolation_readback(h))return STATUS_DEVICE_DATA_ERROR;
     if(NT_SUCCESS(status)) {
         if(h->Isolated && h->Power.owned && deferred)*deferred=TgGpuResetSiteDeferredRail;
         return status;
     }
-    if(status!=STATUS_DEVICE_DATA_ERROR || !h->Isolated || h->Power.owned ||
-       (h->Status.restore_result&0xffffu) || !h->Status.restore_result)return status;
+    if(status!=STATUS_DEVICE_DATA_ERROR || !h->Isolated || !h->GpuOwned || h->Power.owned ||
+       h->Status.restore_result!=((UINT32)TG_GPU_CLOCK_READBACK_ERROR<<16))return status;
     if(deferred)*deferred=TgGpuResetSiteDeferredClock;
     return STATUS_SUCCESS;
 }

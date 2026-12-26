@@ -264,7 +264,7 @@ NTSTATUS TgGpuResetContextWork(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_CONTEXT_WORK *w,
     clamp=io->read32(io->context,0x7000e6d4);
     reset=io->read32(io->context,0x6000628c);
     if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1) || !(reset&0x01000000)) {
-        power->owned=true;power->ready=false;
+        tg_gpu_power_retain_for_proof(power);
         status=STATUS_DEVICE_DATA_ERROR;goto done;
     }
     /* Proven isolation retires DMA, and with it this work, even when the saved

@@ -97,7 +97,8 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
             clamp=h->Io.read32(h->Io.context,0x7000e6d4);
             reset=h->Io.read32(h->Io.context,0x6000628c);
             if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1) || !(reset&0x01000000)) {
-                h->Power.owned=true;h->Power.ready=false;return STATUS_DEVICE_DATA_ERROR;
+                tg_gpu_power_retain_for_proof(&h->Power);
+                return STATUS_DEVICE_DATA_ERROR;
             }
         }
         h->Isolated=TRUE;
@@ -135,7 +136,8 @@ NTSTATUS TgGpuResolveIsolatedHardware(TG_GPU_HARDWARE *h)
          * so nothing can be retried, and the image is void only while the GPU
          * is still held in the reset that discards it. tg_gpu_power_up cycles
          * that reset and tg_gpu_clock_start refuses a PLL that is not fresh. */
-        if(!h->GpuOwned || !h->Io.read32)return STATUS_DEVICE_DATA_ERROR;
+        if(h->Status.restore_result!=((UINT32)TG_GPU_CLOCK_READBACK_ERROR<<16) ||
+           !h->GpuOwned || !h->Io.read32)return STATUS_DEVICE_DATA_ERROR;
         clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
         reset=h->Io.read32(h->Io.context,0x6000628cu);
         if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1u) || !(reset&0x01000000u))

@@ -398,7 +398,8 @@ static VOID GpuCleanup(GPU_DEVICE *d)
     enum tg_gpu_clock_result cr;
     enum tg_gpu_power_result pr;
     GpuIrqStop(d); /* no ISR/DPC can touch MMIO after this point */
-    tg_gpu_execute_stop(&io, &d->execution);
+    if (d->power.owned && d->power.ready)
+        tg_gpu_execute_stop(&io, &d->execution);
     if (d->execution.owned && d->power.ready) {
         pr = tg_gpu_power_drain(&io, &d->power);
         if (pr != TG_GPU_POWER_OK) {
@@ -407,7 +408,9 @@ static VOID GpuCleanup(GPU_DEVICE *d)
             return; /* Never free memory while device writes may be live. */
         }
     }
-    cr = tg_gpu_clock_stop(&io, &d->clock);
+    /* A retry can find a clamped GPU whose rail is still claimed. */
+    cr = d->power.owned && d->power.ready ? tg_gpu_clock_stop(&io, &d->clock) :
+         d->clock.owned ? TG_GPU_CLOCK_READBACK_ERROR : TG_GPU_CLOCK_OK;
     pr = tg_gpu_power_down(&io, &d->power);
     d->last.restore_result = ((uint32_t)cr << 16) | pr;
     if (!d->power.owned) {

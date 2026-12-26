@@ -49,6 +49,9 @@ struct tg_gpu_power {
      * release failed. The GPU is isolated: it must not be accessed, and the
      * next power_down retries only that release. */
     bool release_pending;
+    /* The rail was returned, but a caller could not confirm isolation.
+     * Keep ownership of the backing. Only the readback may be retried. */
+    bool proof_pending;
     uint8_t pmic_address;
     /* T210 stores VOUT and VOUT_DVS here; B01 stores EN_CTRL and M1_VOUT. */
     uint8_t original_enable;
@@ -58,6 +61,15 @@ struct tg_gpu_power {
     uint32_t original_mc_flush;
     enum tg_gpu_power_stage stage;
 };
+
+/* Called only after power_down completed isolation but a subsequent
+ * independent readback failed. Never turn a returned rail into a claim. */
+static inline void tg_gpu_power_retain_for_proof(struct tg_gpu_power *state)
+{
+    state->proof_pending = !state->release_pending;
+    state->owned = true;
+    state->ready = false;
+}
 
 /* Zero-initialize state before the first call. Even a failed power_up may
  * own partially changed resources; call power_down before releasing them.

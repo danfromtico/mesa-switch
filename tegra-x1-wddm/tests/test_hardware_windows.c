@@ -138,6 +138,11 @@ enum tg_gpu_power_result tg_gpu_power_drain(const struct tg_gpu_power_io *i,cons
 enum tg_gpu_power_result tg_gpu_power_down(const struct tg_gpu_power_io *i,struct tg_gpu_power *p)
 {
     CHECK(i->context==&model && level==PASSIVE_LEVEL);if(!p->owned)return TG_GPU_POWER_OK;
+    if(p->proof_pending) {
+        if(model.fail_isolation)return TG_GPU_POWER_RESET_ERROR;
+        p->proof_pending=p->owned=false;
+        return TG_GPU_POWER_OK;
+    }
     CHECK(!model.clock_started || model.clock_stops);++model.downs;
     if(model.fail_down)return TG_GPU_POWER_RESET_ERROR;
     /* As the real routine: a pending release is retried only while clamp and
@@ -400,7 +405,11 @@ void start(void)
     model.fail_down=FALSE;CHECK(NT_SUCCESS(TgGpuStopHardware(&hardware)));Finish();
     Setup();CHECK(NT_SUCCESS(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)));
     model.fail_isolation=TRUE;CHECK(TgGpuStopHardware(&hardware)==STATUS_DEVICE_DATA_ERROR && !model.frees && hardware.Power.owned);
-    model.fail_isolation=FALSE;CHECK(NT_SUCCESS(TgGpuStopHardware(&hardware)));Finish();
+    CHECK(hardware.Power.proof_pending && !hardware.Power.release_pending && model.downs==1);
+    CHECK(TgGpuStopHardware(&hardware)==STATUS_DEVICE_DATA_ERROR && !model.frees && model.downs==1);
+    model.fail_isolation=FALSE;
+    CHECK(NT_SUCCESS(TgGpuStopHardware(&hardware)) && !hardware.Power.proof_pending && model.downs==1);
+    Finish();
     Setup();CHECK(NT_SUCCESS(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)));
     model.fail_free=(HANDLE)2;
     CHECK(TgGpuStopHardware(&hardware)==STATUS_UNSUCCESSFUL && hardware.Isolated && engine.HardwareOwner==&hardware);

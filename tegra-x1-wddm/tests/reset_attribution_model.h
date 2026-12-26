@@ -52,7 +52,8 @@ typedef struct {int signaled;} KEVENT,*PKEVENT;
 #define STATUS_CANCELLED ((NTSTATUS)0xc0000120u)
 #define STATUS_INVALID_DEVICE_STATE ((NTSTATUS)0xc0000184u)
 #define NT_SUCCESS(x) ((NTSTATUS)(x)>=0)
-#define TG_GPU_POWER_PMIC_ERROR 7u
+#define TG_GPU_POWER_PMIC_ERROR 3u
+#define TG_GPU_CLOCK_READBACK_ERROR 4u
 
 /* Ordered call log; one entry per substitute call or TDR event. */
 enum model_call {
@@ -96,7 +97,7 @@ static inline LONG KeSetEvent(PKEVENT e,LONG increment,BOOLEAN wait)
 {assert(!increment&&!wait);e->signaled=1;model_call(CallSignalStop);return 0;}
 
 struct tg_model_io {UINT32 (*read32)(void *,UINT32);void *context;};
-struct tg_model_power {bool owned,ready;};
+struct tg_model_power {bool owned,ready,release_pending;};
 struct tg_model_clock {bool owned,running;};
 typedef struct {int latched;} TG_GPU_FAULT_ISR;
 typedef struct {int unused;} TG_GPU_DXGK_INTERFACE;

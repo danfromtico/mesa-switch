@@ -171,6 +171,9 @@ static void rail_always_clock_creating(void){rail_always();clock_image();a.Engin
 static void mc_timeout(void){hw.fail_mc=true;}
 static void clamp_stuck(void){hw.clamp_stuck=true;}
 static void reset_stuck(void){hw.reset_stuck=true;}
+static void reset_unstuck(void){hw.reset_stuck=false;}
+static void stuck_reset_and_clock(void){reset_stuck();clock_image();}
+static void lift_stuck_reset_and_clock(void){reset_unstuck();hw.stuck_gpu_reg=0;}
 static void proof_clamp(void){hw.glitch_clamp=true;hw.glitch_after_releases=1;}
 static void proof_reset(void){hw.glitch_reset=true;hw.glitch_after_releases=1;}
 static void rail_proof_clamp(void){rail_once();proof_clamp();}
@@ -228,7 +231,7 @@ static void reset_once(NTSTATUS expected,int expected_site)
 {
     const unsigned frees=model.frees,events=model_tdr_count,releases=hw.releases;
     const unsigned soc_writes=hw.soc_writes,pmic_writes=hw.pmic_writes,gpu_accesses=hw.gpu_accesses;
-    const BOOLEAN was_isolated=a.Hardware.Isolated;
+    const BOOLEAN was_isolated=a.Hardware.Isolated,returned=!hw.rail_claimed;
     const NTSTATUS status=TgGpuDdiResetFromTimeout(&a);
     const LONG site=a.Engine.DiagResetSite;
     const TG_GPU_TDR_EVENT *ret=last_return(TgGpuTdrResetAdapter);
@@ -242,7 +245,7 @@ static void reset_once(NTSTATUS expected,int expected_site)
     CHECK(!a.Queue.DispatchGate.depth && !model_spin_depth);
     CHECK(model.frees==frees); /* a reset frees nothing: the OS cleanup interval follows */
     /* A reset of an adapter it already isolated only reads the proof again. */
-    if(was_isolated)
+    if(was_isolated || returned)
         CHECK(hw.releases==releases && hw.soc_writes==soc_writes && hw.pmic_writes==pmic_writes &&
             hw.gpu_accesses==gpu_accesses);
     CHECK(a.State==TgGpuAdapterResetting && a.Engine.Resetting && !a.Hardware.Dvfs.Configured);
@@ -391,6 +394,23 @@ static const struct scenario {
         {RestartGuard},FALSE,FALSE,1,1},
     {"busy-proof-reset",LoadBusy,proof_reset,none,none,none,1,1,{DATA},{SiteWorkQueue},{GUARD},
         {RestartGuard},FALSE,FALSE,1,1},
+    /* A lost independent readback does not undo the successful release.
+     * Recheck isolation on retry, without writing SoC registers or releasing
+     * the same rail again. A second failed read must retain ownership. */
+    {"idle-proof-retry",LoadIdle,proof_clamp,none,none,none,2,1,{DATA,OK},{SiteIsolate,0},
+        {OK},{0},TRUE,TRUE,1,2},
+    {"busy-proof-retry",LoadBusy,proof_reset,none,none,none,2,1,{DATA,OK},{SiteWorkQueue,0},
+        {OK},{0},TRUE,TRUE,1,2},
+    {"paging-proof-retry",LoadPaging,proof_clamp,proof_reset,none,none,2,1,{DATA,DATA},
+        {SiteWorkQueue,SiteWorkQueue},{GUARD},{RestartGuard},FALSE,FALSE,1,1},
+    /* The first reset has clamped the GPU but the reset bit did not take.
+     * Neither channel nor clock nor execution teardown may access it again. */
+    {"idle-reset-retry",LoadIdle,reset_stuck,reset_unstuck,none,none,2,1,{DATA,OK},{SiteIsolate,0},
+        {OK},{0},TRUE,TRUE,1,2},
+    {"paging-reset-retry",LoadPaging,reset_stuck,reset_unstuck,none,none,2,1,{DATA,OK},{SiteWorkQueue,0},
+        {OK},{0},TRUE,TRUE,1,2},
+    {"busy-clock-reset-retry",LoadBusy,stuck_reset_and_clock,lift_stuck_reset_and_clock,none,none,2,1,
+        {DATA,OK},{SiteWorkQueue,SiteClock},{OK},{0},TRUE,TRUE,1,2},
     {"idle-rail-proof-reset",LoadIdle,rail_proof_reset,none,none,none,1,1,{DATA},{SiteIsolate},{GUARD},
         {RestartGuard},FALSE,TRUE,1,1},
     {"busy-rail-proof-clamp",LoadBusy,rail_proof_clamp,none,none,none,1,1,{DATA},{SiteWorkQueue},{GUARD},
@@ -586,6 +606,10 @@ static void test_resolve_guards(void)
         h->Status.restore_result==TG_GPU_POWER_RESET_ERROR);
     h->Status.restore_result=((UINT32)TG_GPU_CLOCK_READBACK_ERROR<<16)|TG_GPU_POWER_MC_TIMEOUT;
     CHECK(TgGpuResolveIsolatedHardware(h)==STATUS_DEVICE_DATA_ERROR && h->Status.restore_result);
+    /* No other clock error can be silently discarded as a failed restore. */
+    h->Status.restore_result=(UINT32)TG_GPU_CLOCK_BAD_STATE<<16;
+    CHECK(TgGpuResolveIsolatedHardware(h)==STATUS_DEVICE_DATA_ERROR &&
+        h->Status.restore_result==((UINT32)TG_GPU_CLOCK_BAD_STATE<<16));
     /* A clock image is dropped only for a GPU this hardware record reset. */
     h->Status.restore_result=(UINT32)TG_GPU_CLOCK_READBACK_ERROR<<16;h->GpuOwned=FALSE;
     CHECK(TgGpuResolveIsolatedHardware(h)==STATUS_DEVICE_DATA_ERROR && h->Status.restore_result);
@@ -600,6 +624,16 @@ static void test_resolve_guards(void)
     }
     CHECK(TgGpuResolveIsolatedHardware(h)==STATUS_SUCCESS && !h->Status.restore_result);
     CHECK(hw.releases==1 && !hw.soc_writes && !hw.pmic_writes && !hw.gpu_accesses && !unsafe_total());
+
+    /* A repeated reset cannot reuse a stale clock-only proof. */
+    scenario_name="clock-proof-lost";
+    arrange(LoadIdle,FALSE);
+    clock_image();
+    CHECK(TgGpuDdiResetFromTimeout(&a)==STATUS_SUCCESS &&
+        a.Engine.DiagResetSite==SiteClock && model_isolated());
+    lose_clamp();
+    CHECK(TgGpuDdiResetFromTimeout(&a)==STATUS_DEVICE_DATA_ERROR &&
+        a.Engine.DiagResetSite==SiteIsolate && h->Status.restore_result && !unsafe_total());
 }
 #endif
 

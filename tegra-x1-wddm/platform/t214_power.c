@@ -108,8 +108,9 @@ tg_gpu_power_up(const struct tg_gpu_power_io *io, uint8_t pmic_address,
     if (hidrev != (t210 ? 0x2110u : 0x2120u))
         return TG_GPU_POWER_UNSUPPORTED_BOARD;
     /* Do not reset or borrow an adapter already running somebody's channel. */
-    if (!(io->read32(io->context, CAR_RESET_X) & GPU_GATE) ||
-        !(io->read32(io->context, PMC_GPU_CLAMP) & 1u))
+    const uint32_t reset = io->read32(io->context, CAR_RESET_X);
+    const uint32_t clamp = io->read32(io->context, PMC_GPU_CLAMP);
+    if (reset == UINT32_MAX || clamp == UINT32_MAX || !(reset & GPU_GATE) || !(clamp & 1u))
         return TG_GPU_POWER_BUSY;
     pllp = io->read32(io->context, CAR_PLLP);
     if ((pllp & ((1u << 31) | (1u << 30) | (1u << 27))) != ((1u << 30) | (1u << 27)))
@@ -190,18 +191,25 @@ tg_gpu_power_down(const struct tg_gpu_power_io *io, struct tg_gpu_power *state)
     uint32_t clamp, reset;
     if (!state->owned)
         return TG_GPU_POWER_OK;
-    if (state->release_pending) {
-        /* An earlier call isolated the GPU and restored CAR/MC; only the rail
-         * is still claimed. Require the same two observations again and write
-         * nothing before the release itself. */
+    if (state->release_pending || state->proof_pending) {
+        /* CAR/MC were already restored. Prove isolation again before
+         * retrying a failed release or completing a readback-only retry. */
         clamp = io->read32(io->context, PMC_GPU_CLAMP);
         reset = io->read32(io->context, CAR_RESET_X);
         if (clamp == UINT32_MAX || !(clamp & 1u) ||
             reset == UINT32_MAX || !(reset & GPU_GATE))
             return TG_GPU_POWER_RESET_ERROR;
+        if (state->proof_pending) {
+            state->proof_pending = false;
+            state->owned = false;
+            return TG_GPU_POWER_OK;
+        }
     } else {
         if (state->stage >= TG_GPU_STAGE_MC && !drain_mc(io))
             return TG_GPU_POWER_MC_TIMEOUT;
+        /* Even an unreadable clamp may have taken effect. From here on,
+         * retries may use the SoC registers but never the GPU aperture. */
+        state->ready = false;
         update32(io, PMC_GPU_CLAMP, 1u, 1u);
         io->delay_us(io->context, 10);
         clamp = io->read32(io->context, PMC_GPU_CLAMP);

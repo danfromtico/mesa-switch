@@ -146,6 +146,14 @@ int main(void)
     assert(tg_gpu_power_up(&io, 0x33, &state) == TG_GPU_POWER_BUSY);
     assert(model.writes == 0 && !state.owned);
 
+    for (unsigned i = 0; i < 2; ++i) {
+        model = initial;
+        if (i) model.clamp = UINT32_MAX;
+        else model.reset = UINT32_MAX;
+        assert(tg_gpu_power_up(&io, 0x33, &state) == TG_GPU_POWER_BUSY);
+        assert(!model.writes && !state.owned);
+    }
+
     model = initial;
     model.fail_voltage_once = true;
     assert(tg_gpu_power_up(&io, 0x33, &state) == TG_GPU_POWER_PMIC_ERROR);
@@ -186,6 +194,7 @@ int main(void)
         assert(tg_gpu_power_down(&io,&state)==
             (failure==2?TG_GPU_POWER_MC_TIMEOUT:TG_GPU_POWER_RESET_ERROR));
         assert(state.owned && (model.flush&4) && model.enable==0x51 && model.voltage==110);
+        assert(state.ready == (failure == 2)); /* only a drain failure precedes the clamp */
         model.fail_clamp_set=model.fail_reset_set=model.unreadable_mc_status=false;
         assert(tg_gpu_power_down(&io,&state)==TG_GPU_POWER_OK && !state.owned);
         assert(model.enable==initial.enable && model.flush==initial.flush);

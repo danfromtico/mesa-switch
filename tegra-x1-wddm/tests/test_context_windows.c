@@ -3042,7 +3042,9 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
             h->Status.restore_result=TG_GPU_POWER_MC_TIMEOUT;
             return STATUS_IO_TIMEOUT;
         }
-        if(h->Power.owned) {
+        if(h->Power.proof_pending) {
+            h->Power.owned=h->Power.proof_pending=false;
+        } else if(h->Power.owned) {
             if(h->Io.release_pmic &&
                !h->Io.release_pmic(h->Io.context,h->Power.pmic_address,
                                    h->Power.original_enable,h->Power.original_voltage)) {
@@ -3058,7 +3060,7 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
             clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
             reset=h->Io.read32(h->Io.context,0x6000628cu);
             if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1u) || !(reset&0x01000000u)) {
-                h->Power.owned=true;h->Power.ready=false;return STATUS_DEVICE_DATA_ERROR;
+                tg_gpu_power_retain_for_proof(&h->Power);return STATUS_DEVICE_DATA_ERROR;
             }
         }
         h->Isolated=TRUE;
@@ -5712,9 +5714,9 @@ void start(void)
     CHECK(TgGpuContextWorkFinished(&e,&work)==STATUS_PENDING);
     hw.fail_reset=TRUE;
     CHECK(TgGpuResetContextWork(&e,&work,&io,&power,&clock)==STATUS_DEVICE_DATA_ERROR);
-    /* power_down now stops at the failed reset readback, before changing its
-     * ready/clock/rail state. All DMA backing must remain owned for retry. */
-    CHECK(e.Channel.referenced && c->References==1 && power.owned && power.ready);
+    /* Clamp already took effect. Backing stays owned for retry, but the
+     * channel and clock registers are no longer accessible. */
+    CHECK(e.Channel.referenced && c->References==1 && power.owned && !power.ready);
     CHECK(!work.Submitted && hw.clamp==1 && !hw.reset);
     hw.fail_reset=FALSE;
     CHECK(NT_SUCCESS(TgGpuResetContextWork(&e,&work,&io,&power,&clock)));
