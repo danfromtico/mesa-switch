@@ -376,7 +376,11 @@ the queue first, disables fetch/Falcons, drains MC, restores clocks and powers
 down. Explicit clamp/reset readback proves isolation before any backing is
 freed. Drain, reset or allocation-free failures retain tracking for retry;
 an isolated retry performs no more GPU MMIO. A clock-restore error is reported
-even when reset safely retires DMA. Full stop advances the graphics generation.
+even when reset safely retires DMA; the clock registers are inside the GPU, so
+a saved image is never written once clamp and reset are set. A rail release
+that fails after both were read back leaves `Power.release_pending`: the next
+power-down reads them again and retries only the release. Full stop advances
+the graphics generation.
 The cold-start API requires no existing template; the global reset/restart
 path below frees the old template only after isolation, preserves the epoch
 and cold-starts again. Live OS TDR and miniport registration remain unverified.
@@ -1055,6 +1059,23 @@ reset_adapter return event (Event 8 `ResetSiteValid`, `Result` = step), which
 a failed `DockStop` now also emits. This is diagnostic only; statuses, waits
 and order are unchanged. See
 [RESET_FAILURE_ATTRIBUTION_20261220.md](RESET_FAILURE_ATTRIBUTION_20261220.md).
+
+`ResetFromTimeout` answers whether the GPU has stopped touching memory. Once
+PMC clamp and CAR reset have been read back (by the power-down and again by
+the caller), a rail release or clock-image restore that failed no longer fails
+the reset: the DDI returns success, the work is retired, and the record stays
+in `Power.owned`/`release_pending` and `Status.restore_result`, named by reset
+site `DeferredRail` (14) or `DeferredClock` (15) with resident status
+`STATUS_DEVICE_DATA_ERROR`. `RestartFromTimeout` and the D0 wake first run
+`TgGpuResolveIsolatedHardware`: the release is retried before preflight claims
+the rail again, and the clock record is dropped only while clamp and reset
+still read back. What cannot be resolved refuses the restart at
+`RestoreResult`; nothing is claimed, loaded or started over it. A missing
+drain, clamp, reset or proof readback fails the reset exactly as before,
+suspend still reports an unreturned rail, and no wait or TDR setting changed.
+Host model only; see
+[RESET_DEFERRED_RETURN_20261226.md](RESET_DEFERRED_RETURN_20261226.md) for the
+evidence, tests and what still needs the device.
 
 Controlled native tests cover phase ordering, retained backing, invalid roots,
 lost epochs and failures. These global callbacks do not implement per-engine
