@@ -140,7 +140,10 @@ enum tg_gpu_power_result tg_gpu_power_down(const struct tg_gpu_power_io *i,struc
     CHECK(i->context==&model && level==PASSIVE_LEVEL);if(!p->owned)return TG_GPU_POWER_OK;
     CHECK(!model.clock_started || model.clock_stops);++model.downs;
     if(model.fail_down)return TG_GPU_POWER_RESET_ERROR;
-    p->ready=false;
+    /* As the real routine: a pending release is retried only while clamp and
+     * reset still read back, and the rail stays claimed otherwise. */
+    if(p->release_pending && model.fail_isolation)return TG_GPU_POWER_RESET_ERROR;
+    p->ready=false;p->release_pending=fail_pmic_release;
     if(fail_pmic_release)return TG_GPU_POWER_PMIC_ERROR; /* owned rail retained */
     p->owned=false;return TG_GPU_POWER_OK;
 }
@@ -311,11 +314,67 @@ static void TestShutdown(void)
         CHECK(status==(failure==1?STATUS_DEVICE_DATA_ERROR:STATUS_SUCCESS));Finish();
     }
 }
+/* A reset that observed isolation succeeds while the rail or the saved clock
+ * image is still owed and names which. Restart stays refused, and nothing is
+ * freed or started, until TgGpuResolveIsolatedHardware has returned the rail
+ * and seen clamp + reset again. */
+static void TestResetDeferred(void)
+{
+    struct tg_gpu_gr_payload firmware={0};
+    for(UINT owed=0;owed<3;++owed) { /* rail, clock image, both */
+        const bool rail=owed!=1,clock=owed!=0;
+        const UINT32 image=clock?(UINT32)TG_GPU_CLOCK_READBACK_ERROR<<16:0;
+        enum tg_gpu_reset_site site=TgGpuResetSiteBackend;
+        Setup();fail_gate=fail_pmic_release=FALSE;
+        CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_SUCCESS);
+        CHECK(TgGpuInitializeWorkQueue(&queue,&engine)==STATUS_SUCCESS);
+        CHECK(TgGpuStartWorker(&worker,&queue,&hardware)==STATUS_SUCCESS);
+        fail_pmic_release=rail;model.fail_clock_stop=clock;
+        CHECK(TgGpuResetBackendEx(&engine,&queue,&hardware,&worker,&site)==STATUS_SUCCESS);
+        model.fail_clock_stop=FALSE;
+        CHECK(site==(rail?TgGpuResetSiteDeferredRail:TgGpuResetSiteDeferredClock));
+        CHECK(hardware.Isolated && hardware.Engine==&engine && !worker.Thread && !queue.Engine &&
+              !hardware.Clock.owned && !model.frees && used[0] && used[1] && used[2]);
+        CHECK(hardware.Power.owned==rail && !hardware.Power.ready &&
+              hardware.Power.release_pending==rail &&
+              hardware.Status.restore_result==(image|(rail?(UINT32)TG_GPU_POWER_PMIC_ERROR:0)));
+        CHECK(TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&io,0x33,&firmware)==
+              (rail?STATUS_INVALID_DEVICE_STATE:STATUS_DEVICE_DATA_ERROR));
+        CHECK(engine.DiagRestartSite==(LONG)(rail?TgGpuRestartGuard:TgGpuRestartRestoreResult) &&
+              hardware.Isolated && engine.Resetting && !model.frees);
+        if(rail) {
+            /* The release is retried, and only while clamp + reset read back. */
+            CHECK(TgGpuResolveIsolatedHardware(&hardware)==STATUS_DEVICE_DATA_ERROR &&
+                  hardware.Power.owned && hardware.Power.release_pending &&
+                  (hardware.Status.restore_result&0xffffu)==TG_GPU_POWER_PMIC_ERROR);
+            fail_pmic_release=FALSE;model.fail_isolation=TRUE;
+            CHECK(TgGpuResolveIsolatedHardware(&hardware)==STATUS_DEVICE_DATA_ERROR &&
+                  hardware.Power.owned && hardware.Power.release_pending &&
+                  (hardware.Status.restore_result&0xffffu)==TG_GPU_POWER_RESET_ERROR);
+        } else {
+            /* The clock image is void only while the GPU is held in reset. */
+            model.fail_isolation=TRUE;
+            CHECK(TgGpuResolveIsolatedHardware(&hardware)==STATUS_DEVICE_DATA_ERROR &&
+                  hardware.Status.restore_result==image);
+        }
+        CHECK(TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&io,0x33,&firmware)!=STATUS_SUCCESS &&
+              !model.frees);
+        model.fail_isolation=FALSE;
+        CHECK(TgGpuResolveIsolatedHardware(&hardware)==STATUS_SUCCESS && !hardware.Power.owned &&
+              !hardware.Power.release_pending && !hardware.Status.restore_result && !model.frees);
+        CHECK(TgGpuResolveIsolatedHardware(&hardware)==STATUS_SUCCESS);
+        CHECK(TgGpuRestartBackend(&engine,&queue,&hardware,&worker,&io,0x33,&firmware)==STATUS_SUCCESS);
+        CHECK(!engine.Resetting && !engine.RecoveryPending && hardware.Ready && worker.Thread &&
+              queue.Engine==&engine && hardware.Power.owned && hardware.Power.ready && !gate_depth);
+        CHECK(TgGpuResetBackend(&engine,&queue,&hardware,&worker)==STATUS_SUCCESS);
+        CHECK(TgGpuStopHardware(&hardware)==STATUS_SUCCESS);Finish();
+    }
+}
 void start(void)
 {
     struct tg_gpu_gr_payload firmware={0};ULONG written;UINT before;
     static const char pass[]="PASS: cold hardware/isolation, reset/restart and bounded terminal shutdown with retained unresolved rail (controlled substitutes)\r\n";
-    TestShutdown();
+    TestShutdown();TestResetDeferred();
     for(UINT n=0;n<3;++n) {
         Setup();model.fail_after=n;
         CHECK(TgGpuStartHardware(&hardware,&engine,&io,0x33,&firmware)==STATUS_INSUFFICIENT_RESOURCES);

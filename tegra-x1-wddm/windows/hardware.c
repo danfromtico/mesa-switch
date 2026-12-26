@@ -84,8 +84,11 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
             if(pr!=TG_GPU_POWER_OK){h->Status.restore_result=pr;return STATUS_IO_TIMEOUT;}
         }
         if(h->Clock.owned) {
-            /* Queue recovery may already have isolated/powered off the GPU. */
-            cr=h->Power.owned?tg_gpu_clock_stop(&h->Io,&h->Clock):TG_GPU_CLOCK_READBACK_ERROR;
+            /* Queue recovery may already have isolated the GPU, with or
+             * without returning its rail. Its clock registers are then out of
+             * reach: record the saved image as not restored, without MMIO. */
+            cr=(h->Power.owned && h->Power.ready)?tg_gpu_clock_stop(&h->Io,&h->Clock):
+                TG_GPU_CLOCK_READBACK_ERROR;
         }
         pr=tg_gpu_power_down(&h->Io,&h->Power);
         h->Status.restore_result=((UINT32)cr<<16)|pr;
@@ -110,6 +113,36 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
         h->Clock.owned=h->Clock.running=false;h->Execution.owned=false;
     }
     return h->Status.restore_result?STATUS_DEVICE_DATA_ERROR:STATUS_SUCCESS;
+}
+NTSTATUS TgGpuResolveIsolatedHardware(TG_GPU_HARDWARE *h)
+{
+    enum tg_gpu_power_result pr;UINT32 clamp,reset;
+    PAGED_CODE();
+    if(!h)return STATUS_INVALID_PARAMETER;
+    if(!h->Isolated || (!h->Power.owned && !h->Status.restore_result))return STATUS_SUCCESS;
+    if(h->Power.owned) {
+        /* Only the state tg_gpu_power_down leaves after observing clamp and
+         * reset qualifies. It reads both again and retries the release alone. */
+        if(h->Power.ready || !h->Power.release_pending)return STATUS_INVALID_DEVICE_STATE;
+        pr=tg_gpu_power_down(&h->Io,&h->Power);
+        h->Status.restore_result=(h->Status.restore_result&0xffff0000u)|(UINT32)pr;
+        if(pr!=TG_GPU_POWER_OK || h->Power.owned)return STATUS_DEVICE_DATA_ERROR;
+    }
+    if(h->Status.restore_result&0xffffu)return STATUS_DEVICE_DATA_ERROR;
+    if(h->Status.restore_result) {
+        /* What remains is a saved clock-register image that could not be
+         * written back before the reset. Those registers are inside the GPU,
+         * so nothing can be retried, and the image is void only while the GPU
+         * is still held in the reset that discards it. tg_gpu_power_up cycles
+         * that reset and tg_gpu_clock_start refuses a PLL that is not fresh. */
+        if(!h->GpuOwned || !h->Io.read32)return STATUS_DEVICE_DATA_ERROR;
+        clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
+        reset=h->Io.read32(h->Io.context,0x6000628cu);
+        if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1u) || !(reset&0x01000000u))
+            return STATUS_DEVICE_DATA_ERROR;
+        h->Status.restore_result=0;
+    }
+    return STATUS_SUCCESS;
 }
 NTSTATUS TgGpuStopHardware(TG_GPU_HARDWARE *h)
 {

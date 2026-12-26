@@ -13,7 +13,7 @@ from pathlib import Path
 import struct
 
 from decode_recovery import (PAYLOAD, EXECUTION_PAYLOAD, EXECUTION_FIELDS, SOURCES, EXECUTION_SOURCES,
-                             STAGES, RESET_SITES)
+                             STAGES, RESET_SITES, RESET_DEFERRED_SITES)
 
 HEADER = struct.Struct('<8I')
 BREADCRUMBS_V1 = struct.Struct('<16I')
@@ -97,10 +97,13 @@ def decode(data):
                           restart_pmc_intr=f'0x{pmc:08x}' if bc['fault_state'] & 0x400 else None)
             if bc_ver == 4:
                 # Last ResetFromTimeout: failing step and its unchanged return status.
+                # For a Deferred site the reset returned success; the status is
+                # the error of the return it left for RestartFromTimeout.
                 site, status = RESET_WORDS.unpack_from(data, 336)
                 bc.update(reset_site=site,
                           reset_site_name=RESET_SITES[site] if site < len(RESET_SITES) else 'unknown',
-                          reset_status=f'0x{status:08x}')
+                          reset_status=f'0x{status:08x}',
+                          reset_deferred=site in RESET_DEFERRED_SITES)
             step = (bc['fault_state'] >> 4) & 0x3
             counts_valid = (bc['mmio_enter_count'] == bc['mmio_done_count'] or
                             bc['mmio_enter_count'] == bc['mmio_done_count'] + 1)

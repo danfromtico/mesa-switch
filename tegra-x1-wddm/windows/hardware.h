@@ -30,6 +30,13 @@ NTSTATUS TgGpuStartHardware(TG_GPU_HARDWARE *,TG_GPU_CONTEXT_ENGINE *,
 /* Same quiescence/isolation gate as StopHardware, but retains all private
  * backing and the hardware owner through the OS's TDR cleanup interval. */
 NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *);
+/* For a restart of hardware whose isolation was observed but which still
+ * holds something it borrowed (Status.restore_result). A rail that could not
+ * be released is released now, after clamp and reset are read back again; a
+ * clock-register image that could not be restored is dropped only while the
+ * GPU still reads back as clamped and in reset. Performs no GPU MMIO. Any
+ * failure leaves the record in place, and restart must then be refused. */
+NTSTATUS TgGpuResolveIsolatedHardware(TG_GPU_HARDWARE *);
 /* Stop/detach the queue first; live work must retire/reset before this call.
  * Failure retains private memory and the engine owner, including failures
  * after power isolation when a Dxgkrnl free needs retry.

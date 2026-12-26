@@ -160,6 +160,9 @@ typedef struct {UINT NodeOrdinal,EngineOrdinal;ULONGLONG DependentNodeOrdinalMas
 /* Scripted results for the callees outside the sliced fragments. */
 static struct {
     NTSTATUS dock,disarm,destroy,clock_release,stop_worker,reset_queue,stop_queue,isolate;
+    /* What a failing TgGpuIsolateHardware leaves in the hardware record. */
+    void (*isolate_leaves)(TG_GPU_HARDWARE *);
+    UINT32 clamp,reset; /* PMC 0x7000e6d4 and CAR 0x6000628c readback */
     BOOLEAN trace;
     LONG dvfs_at_dock; /* Dvfs.Configured+1 seen by DockStop; 0: not called */
 } model;
@@ -197,8 +200,14 @@ static inline NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *q)
 static inline NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
 {
     assert(h);model_call(CallIsolate);
-    if(model.isolate==STATUS_SUCCESS){h->Isolated=TRUE;h->Ready=FALSE;}
+    if(model.isolate==STATUS_SUCCESS){h->Isolated=TRUE;h->Ready=FALSE;h->Power.owned=h->Power.ready=false;}
+    else if(model.isolate_leaves)model.isolate_leaves(h);
     return model.isolate;
+}
+static inline UINT32 model_read32(void *context,UINT32 address)
+{
+    (void)context;
+    return address==0x7000e6d4u?model.clamp:address==0x6000628cu?model.reset:UINT32_MAX;
 }
 static inline VOID TgGpuTraceExecutionState(TG_GPU_CONTEXT_ENGINE *e,int state,NTSTATUS status,ULONG value,const void *p)
 {

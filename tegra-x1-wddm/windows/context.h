@@ -278,6 +278,9 @@ NTSTATUS TgGpuRetireContextWork(TG_GPU_CONTEXT_ENGINE *, TG_GPU_CONTEXT_WORK *,
  * clamp/reset readback is required before releasing a failed submission.
  * Reinitialize the GPU before subsequent submissions. TDR reporting remains
  * the adapter's responsibility; this routine never invents fence completion.
+ * Success means only that isolation was observed and the work is retired. A
+ * clock image or rail that could not be returned stays owned in *clock and
+ * *power; the caller must run TgGpuIsolateHardware, which reports them.
  */
 NTSTATUS TgGpuResetContextWork(TG_GPU_CONTEXT_ENGINE *, TG_GPU_CONTEXT_WORK *,
     const struct tg_gpu_power_io *, struct tg_gpu_power *, struct tg_gpu_clock *);

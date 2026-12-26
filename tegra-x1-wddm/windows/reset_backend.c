@@ -3,9 +3,10 @@
 #include "../platform/t214_resources.h"
 
 /* tg_gpu_power_down proves PMC clamp and CAR reset before releasing the rail.
- * If only that final release failed because its provider is already in D3, a
- * second local readback can finish the one-way isolation without claiming that
- * the rail was released. Power.owned and Status.restore_result remain as the
+ * If only that final release failed (at terminal shutdown because its provider
+ * is already in D3; during a TDR for any provider or bus error), a second
+ * local readback can finish the isolation without claiming that the rail was
+ * released. Power.owned and Status.restore_result remain as the
  * unresolved-rail record; every other failure retains the original status. */
 static NTSTATUS shutdown_hardware(TG_GPU_HARDWARE *h)
 {
@@ -29,6 +30,28 @@ static NTSTATUS shutdown_hardware(TG_GPU_HARDWARE *h)
         if(!++e->GraphicsGeneration)++e->GraphicsGeneration;
         KeReleaseSpinLock(&e->Lock,irql);
     }
+    return STATUS_SUCCESS;
+}
+
+/* ResetFromTimeout answers one question: has the GPU stopped touching memory?
+ * Any other status is fatal. Once clamp and reset have been read back, what
+ * can still be wrong is something the GPU borrowed and did not give back:
+ *   - its rail: isolated exactly as above, and still claimed;
+ *   - its saved clock-register image: those registers are inside the reset.
+ * Neither changes the answer, so neither fails the reset. Both stay recorded
+ * in Status.restore_result, which refuses restart until
+ * TgGpuResolveIsolatedHardware has returned the rail and seen the GPU still
+ * in reset. *deferred names which one; a missing proof is still a failure. */
+static NTSTATUS reset_hardware(TG_GPU_HARDWARE *h,enum tg_gpu_reset_site *deferred)
+{
+    NTSTATUS status=shutdown_hardware(h);
+    if(NT_SUCCESS(status)) {
+        if(h->Isolated && h->Power.owned && deferred)*deferred=TgGpuResetSiteDeferredRail;
+        return status;
+    }
+    if(status!=STATUS_DEVICE_DATA_ERROR || !h->Isolated || h->Power.owned ||
+       (h->Status.restore_result&0xffffu) || !h->Status.restore_result)return status;
+    if(deferred)*deferred=TgGpuResetSiteDeferredClock;
     return STATUS_SUCCESS;
 }
 
@@ -115,7 +138,7 @@ static NTSTATUS isolate_backend(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_WORK_QUEUE *q,
     if(!h->Engine)
         return h->Isolated?STATUS_SUCCESS:
             backend_failed(failed,TgGpuResetSiteIsolate,STATUS_DEVICE_NOT_READY);
-    status=shutdown?shutdown_hardware(h):TgGpuIsolateHardware(h);
+    status=shutdown?shutdown_hardware(h):reset?reset_hardware(h,failed):TgGpuIsolateHardware(h);
     if(!NT_SUCCESS(status))return backend_failed(failed,TgGpuResetSiteIsolate,status);
     KeAcquireSpinLock(&e->Lock,&irql);
     for(link=e->Contexts.Flink;link!=&e->Contexts;link=link->Flink) {
@@ -267,6 +290,9 @@ fail:
         TgGpuResetBackend(e,q,h,w);
     if(cleanup==STATUS_DEVICE_BUSY)
         cleanup=TgGpuResetBackend(e,q,h,w);
+    /* A cleanup reset that isolated the GPU but left a return for the next
+     * restart keeps reporting that error here, as it did when it failed. */
+    if(cleanup==STATUS_SUCCESS && h->Status.restore_result)cleanup=STATUS_DEVICE_DATA_ERROR;
     InterlockedExchange(&e->DiagRestartCleanup,cleanup);
     return status;
 }

@@ -57,8 +57,39 @@ static void stop_queue(void){model.stop_queue=STATUS_DEVICE_BUSY;}
 static void isolate_error(void){model.isolate=STATUS_DEVICE_DATA_ERROR;}
 static void isolate_busy(void){model.isolate=STATUS_DEVICE_BUSY;}
 static void detached_not_isolated(void){a.Hardware.Engine=NULL;}
+/* TgGpuIsolateHardware reports STATUS_DEVICE_DATA_ERROR both when isolation
+ * was not observed and when it was but something was not returned. Only the
+ * state it leaves tells the two apart. */
+static void leaves_rail(TG_GPU_HARDWARE *h)
+{h->Power.owned=true;h->Power.ready=false;h->Status.restore_result=TG_GPU_POWER_PMIC_ERROR;}
+static void leaves_clock(TG_GPU_HARDWARE *h)
+{h->Isolated=TRUE;h->Ready=FALSE;h->Power.owned=h->Power.ready=false;h->Status.restore_result=4u<<16;}
+static void leaves_rail_and_clock(TG_GPU_HARDWARE *h){leaves_rail(h);h->Status.restore_result|=4u<<16;}
+static void leaves_reset_error(TG_GPU_HARDWARE *h)
+{h->Power.owned=true;h->Status.restore_result=2u;} /* any power result but the rail release */
+static void leaves_isolated_power_error(TG_GPU_HARDWARE *h){leaves_clock(h);h->Status.restore_result|=2u;}
+static void isolate_data_error(void (*leaves)(TG_GPU_HARDWARE *))
+{
+    model.isolate=STATUS_DEVICE_DATA_ERROR;model.isolate_leaves=leaves;
+    a.Hardware.GpuOwned=TRUE;a.Hardware.Io.read32=model_read32;
+    model.clamp=0x81u;model.reset=0x01000000u;
+}
+static void deferred_rail(void){isolate_data_error(leaves_rail);}
+static void deferred_rail_and_clock(void){isolate_data_error(leaves_rail_and_clock);}
+static void deferred_clock(void){isolate_data_error(leaves_clock);}
+static void rail_unclamped(void){isolate_data_error(leaves_rail);model.clamp=0x80u;}
+static void rail_not_reset(void){isolate_data_error(leaves_rail);model.reset=0;}
+static void rail_unreadable(void){isolate_data_error(leaves_rail);model.clamp=UINT32_MAX;}
+static void rail_no_readback(void){isolate_data_error(leaves_rail);a.Hardware.Io.read32=NULL;}
+static void rail_not_gpu_owner(void){isolate_data_error(leaves_rail);a.Hardware.GpuOwned=FALSE;}
+static void reset_error(void){isolate_data_error(leaves_reset_error);}
+static void isolated_power_error(void){isolate_data_error(leaves_isolated_power_error);}
 static void no_video(void){a.Video.Initialized=FALSE;}
-static void detached_isolated(void){a.Queue.Engine=NULL;a.Hardware.Engine=NULL;a.Hardware.Isolated=TRUE;}
+static void detached_isolated(void)
+{
+    a.Queue.Engine=NULL;a.Hardware.Engine=NULL;a.Hardware.Isolated=TRUE;
+    a.Hardware.Power.owned=a.Hardware.Power.ready=false;
+}
 static void no_op(void){}
 
 #define VIDEO_OK CallVideoGate,CallDispatchGate,CallDestroy,CallDispatchGateRelease,CallClockRelease,\
@@ -109,6 +140,21 @@ static const struct scenario {
         {CallTdrEntry,CallDockStop,CallDisarm,VIDEO_OK,BACKEND_TO_GATE,QUEUE_OK,CallIsolate,CallExecEnd,CallTdrReturn}},
     {"detached-not-isolated",detached_not_isolated,STATUS_DEVICE_NOT_READY,TgGpuResetSiteIsolate,
         {CallTdrEntry,CallDockStop,CallDisarm,VIDEO_OK,BACKEND_TO_GATE,QUEUE_OK,CallExecEnd,CallTdrReturn}},
+#define ISOLATED {CallTdrEntry,CallDockStop,CallDisarm,VIDEO_OK,BACKEND_TO_GATE,QUEUE_OK,CallIsolate,\
+    CallExecEnd,CallTdrReturn}
+    /* Observed isolation with the rail or the clock image not returned is a
+     * successful reset that names what restart still has to resolve. */
+    {"deferred-rail",deferred_rail,STATUS_SUCCESS,TgGpuResetSiteDeferredRail,ISOLATED},
+    {"deferred-rail-and-clock",deferred_rail_and_clock,STATUS_SUCCESS,TgGpuResetSiteDeferredRail,ISOLATED},
+    {"deferred-clock",deferred_clock,STATUS_SUCCESS,TgGpuResetSiteDeferredClock,ISOLATED},
+    /* The same status without that observation stays the fatal failure. */
+    {"rail-unclamped",rail_unclamped,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"rail-not-reset",rail_not_reset,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"rail-unreadable",rail_unreadable,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"rail-no-readback",rail_no_readback,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"rail-not-gpu-owner",rail_not_gpu_owner,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"reset-error",reset_error,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
+    {"isolated-power-error",isolated_power_error,STATUS_DEVICE_DATA_ERROR,TgGpuResetSiteIsolate,ISOLATED},
     {"no-video",no_video,STATUS_SUCCESS,TgGpuResetSiteNone,{CallTdrEntry,CallDockStop,CallDisarm,
         BACKEND_TO_GATE,QUEUE_OK,CallIsolate,CallExecEnd,CallTdrReturn}},
     {"detached-isolated",detached_isolated,STATUS_SUCCESS,TgGpuResetSiteNone,{CallTdrEntry,CallDockStop,
@@ -127,12 +173,20 @@ static void check_scenario(const struct scenario *s)
     const BOOLEAN guarded=s->site==TgGpuResetSiteGuard;
     const BOOLEAN early=s->site>=TgGpuResetSiteDockStop && s->site<=TgGpuResetSiteVideoClose;
     const BOOLEAN success=s->status==STATUS_SUCCESS;
+    /* A Deferred site accompanies success; every other site a failure. */
+    const BOOLEAN deferred=TgGpuResetSiteIsDeferral(s->site);
+    CHECK(deferred?success:(s->site==TgGpuResetSiteNone)==success);
     a.Engine.DiagResetSite=TgGpuResetSiteIsolate;a.Engine.DiagResetStatus=STATUS_UNSUCCESSFUL; /* stale */
     const int state=a.State;const BOOLEAN queue_ready=a.QueueReady;
     NTSTATUS status=TgGpuDdiResetFromTimeout(&a);
     CHECK(status==s->status);
     CHECK(a.Engine.DiagResetSite==(LONG)s->site);
-    CHECK(a.Engine.DiagResetStatus==(s->site?s->status:STATUS_SUCCESS));
+    CHECK(a.Engine.DiagResetStatus==(deferred?STATUS_DEVICE_DATA_ERROR:s->site?s->status:STATUS_SUCCESS));
+    /* The unresolved record is what refuses the next restart. */
+    CHECK(deferred==(success && (a.Hardware.Power.owned || a.Hardware.Status.restore_result)));
+    if(success)CHECK(a.Hardware.Isolated && !a.Hardware.Ready && !a.Hardware.Power.ready);
+    else if(s->site==TgGpuResetSiteIsolate && a.Hardware.Engine && model.isolate_leaves!=leaves_isolated_power_error)
+        CHECK(!a.Hardware.Isolated);
     if(!same_log(s->calls)) {
         fprintf(stderr,"%s: calls ",s->name);model_print_log(stderr);fputc('\n',stderr);++failures;
     }
@@ -154,7 +208,8 @@ static void check_scenario(const struct scenario *s)
                 (TgGpuTdrEngineSnapshot|TgGpuTdrIdentityValid) &&
             !(ret->Flags&TgGpuTdrResultValid) && ret->LastSubmittedFence==41u &&
             ret->LastCompletedFence==(success?41u:37u));
-        CHECK(!!(ret->Flags&TgGpuTdrResetSiteValid)==!success && ret->Result==(ULONG)s->site);
+        CHECK(!!(ret->Flags&TgGpuTdrResetSiteValid)==(s->site!=TgGpuResetSiteNone) &&
+            ret->Result==(ULONG)s->site);
     }
     /* With tracing disabled the resident words still name the same step. */
     arrange_ready();s->arrange();model.trace=FALSE;
@@ -170,9 +225,9 @@ int main(void)
         check_scenario(&scenarios[i]);
         covered|=1u<<scenarios[i].site;
     }
-    /* Every non-None site value is produced by at least one actual failure,
+    /* Every non-None site value is produced by at least one actual path,
      * except the generic Backend fallback for an unattributed backend status. */
-    CHECK(covered==((((1u<<(TgGpuResetSiteIsolate+1))-1u))&~(1u<<TgGpuResetSiteBackend)));
+    CHECK(covered==((((1u<<(TgGpuResetSiteDeferredClock+1))-1u))&~(1u<<TgGpuResetSiteBackend)));
     CHECK(TgGpuDdiResetFromTimeout(NULL)==STATUS_INVALID_DEVICE_STATE);
 
     /* A later successful reset clears the previous failure. */
