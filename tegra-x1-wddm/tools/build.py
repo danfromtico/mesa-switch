@@ -13,6 +13,8 @@ import re
 import shutil
 import subprocess
 
+import switchfan_bridge
+
 MESA_REVISION = "0ff52079ca9e9e837ed27eb95a8d239f439a1864"
 NATIVE_TRIAL_VERSION = 161
 root = Path(__file__).resolve().parents[1]
@@ -26,7 +28,8 @@ parser.add_argument("--clang-cl", default="clang-cl")
 parser.add_argument("--lib", default="llvm-lib")
 parser.add_argument("--link", default="lld-link")
 parser.add_argument("--dlltool", default="llvm-dlltool")
-parser.add_argument("--probe", action="store_true", help="also build the opt-in KMDF probe and its SwitchFan bridge")
+parser.add_argument("--probe", action="store_true",
+                    help="also build the opt-in KMDF probe, and the SwitchFan bridge when the bundled source provides it")
 miniport = parser.add_mutually_exclusive_group()
 miniport.add_argument("--render", action="store_true", help="build the opt-in MCDM package")
 miniport.add_argument("--display", action="store_true", help="build the opt-in WDDM internal panel package")
@@ -51,6 +54,19 @@ if args.paging_stop_probe and args.native_test_version is None:
     parser.error("--paging-stop-probe requires --native-test-version")
 if args.keep_fan and not args.probe:
     parser.error("--keep-fan requires --probe")
+if args.probe and not args.keep_fan:
+    # The bridge is t214/gpu_pmic.h compiled into a SwitchFan source that
+    # declares the device fields and locks it uses. Refuse a source that does
+    # not, before anything is built: compiling it would only fail, and building
+    # it without the bridge would produce a fan driver that is not the bridge.
+    bridge_source = root / "integration/switch-lite/windows/SwitchFan/src/switchfan.c"
+    bridge_gaps = switchfan_bridge.companion_gaps(bridge_source, [root], {"SWITCH_LITE_GPU"})
+    if bridge_gaps:
+        parser.error(
+            f"--probe cannot build the SwitchFan bridge: {bridge_source.relative_to(root)} does not declare "
+            f"what {switchfan_bridge.BRIDGE_HEADER} uses ({', '.join(bridge_gaps)}). "
+            "The bridge is provided by the separately built SwitchFan driver; with that matching package "
+            "verified on the device, use --probe --keep-fan to build only the GPU probe")
 if args.render_gpu_khz != 729600 and not (args.display or args.render):
     parser.error("the low-power render clock requires --display or --render")
 build_miniport = args.render or args.display
@@ -85,6 +101,7 @@ core = [root / "core/gm20b_mmu.c", root / "core/report.c", root / "core/gpfifo.c
 subprocess.run(["python3", str(root / "tests/test_debug_report.py")], check=True)
 subprocess.run(["python3", str(root / "tests/test_recovery_decode.py")], check=True)
 subprocess.run(["python3", str(root / "tests/test_memory_ceiling.py")], check=True)
+subprocess.run(["python3", str(root / "tests/test_switchfan_bridge.py")], check=True)
 host = args.out / "test-gm20b-core"
 subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 *[f"-I{p}" for p in mesa_includes], *map(str, core), str(root / "tests/test_core.c"),
