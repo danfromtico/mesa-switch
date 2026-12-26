@@ -5,6 +5,7 @@
 #include "../tgd3d_legacy9_texture.h"
 #include "../tgd3d_legacy9_registry.h"
 #include <vulkan/vulkan_core.h>
+#include <array>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -49,6 +50,8 @@ struct D3DDDIARG_PRESENT1 {
    const D3DDDIARG_PRESENTSURFACE *phSrcResources{}; UINT SrcResources{}; HANDLE hDstResource{};
    UINT DstSubResourceIndex{}; D3DDDI_PRESENTFLAGS Flags{}; UINT FlipInterval{}, Reserved{}, DirtyRects{}; const RECT *pDirtyRects{};
 };
+struct D3DDDIARG_BUFFERBLT1 { HANDLE hDstResource{}, hSrcResource{}; UINT Offset{}; struct { UINT Offset, Size; } SrcRange{}; UINT CopyFlags{}; };
+enum { D3DDDI_COPY_DISCARD = 2 };
 using D3DKMT_HANDLE = UINT;
 struct D3DDDICB_PRESENT { UINT hSrcAllocation{}, hDstAllocation{}, hContext{}; };
 struct RuntimeResource { UINT allocation{}; };
@@ -97,6 +100,9 @@ struct Surface {
    bool system{}, target{true}, volume{}, depthTarget{}, locked{}, shadowCurrent{};
    struct Level { BYTE *bytes{}; UINT pitch{}; bool cpuCurrent{}; } *texture{};
    BYTE *external{};
+   BYTE *bytes{};
+   struct { UINT offset{}, size{}, calls{}; void written(UINT o, UINT n) { offset = o; size = n; ++calls; } } bufferUpload;
+   BYTE *bufferData() { return bytes; }
    UINT subresources() const { return 1; }
    UINT subWidth(UINT) const { return 1280; }
    UINT subHeight(UINT) const { return 720; }
@@ -170,6 +176,99 @@ static void test_present(LegacyDevice &dev, Surface &src) {
    src.storage.runtime=nullptr;
 }
 
+// Handles the runtime could only pass by mistake: none of them is one of
+// this device's registered surfaces, and none may be read through.
+struct NotOurs {
+   LegacyDevice other{};
+   Surface foreign{}, unlisted{};
+   HANDLE destroyed{}, interior{};
+   NotOurs(LegacyDevice &dev, Surface &registered, RuntimeResource *runtime) {
+      foreign.owner = &other; other.surfaces = &foreign; other.surfaceIndex.insert(&foreign);
+      unlisted.owner = &dev;                       // never registered, e.g. creation failed first
+      foreign.storage.runtime = unlisted.storage.runtime = runtime;
+      auto *gone = new Surface{};                  // registered once, then destroyed: ASan reports any read
+      gone->owner = &dev; gone->storage.runtime = runtime;
+      const uintptr_t address = reinterpret_cast<uintptr_t>(gone);
+      delete gone;
+      destroyed = reinterpret_cast<HANDLE>(address);
+      interior = reinterpret_cast<BYTE *>(&registered) + sizeof(void *);
+   }
+   std::array<HANDLE,4> all() { return {destroyed, &foreign, &unlisted, interior}; }
+};
+
+static void test_present_handles(LegacyDevice &dev, Surface &src, Surface &dst) {
+   RuntimeResource owner{34};
+   src.storage.runtime = dst.storage.runtime = &owner;
+   static UINT presented; presented = 0;
+   dev.present = [](HANDLE,D3DDDICB_PRESENT *) { ++presented; return S_OK; };
+   NotOurs bad(dev, src, &owner);
+   D3DDDIARG_PRESENT classic{}; classic.Flags.Flip = 1; classic.FlipInterval = 1;
+   classic.hSrcResource = &src; classic.hDstResource = &dst;
+   assert(present(&dev,&classic) == S_OK && presented == 1 && event.data == ((uint64_t(34)<<32)|34));
+   classic.hDstResource = &src;
+   assert(present(&dev,&classic) == E_INVALIDARG && presented == 1);
+   const RECT whole{0,0,1280,720};
+   for (HANDLE handle : bad.all()) {
+      const UINT traces = event.count;
+      classic.hSrcResource = handle; classic.hDstResource = nullptr;
+      assert(present(&dev,&classic) == D3DERR_INVALIDCALL && event.hr == D3DERR_INVALIDCALL);
+      classic.hSrcResource = &src; classic.hDstResource = handle;
+      assert(present(&dev,&classic) == D3DERR_INVALIDCALL);
+      classic.hSrcResource = classic.hDstResource = handle;          // unchanged: same handle twice
+      assert(present(&dev,&classic) == E_INVALIDARG);
+      D3DDDIARG_PRESENTSURFACE surface{handle,0};
+      D3DDDIARG_PRESENT1 one{}; one.phSrcResources = &surface; one.SrcResources = 1; one.Flags.Flip = 1; one.FlipInterval = 1;
+      assert(present1(&dev,&one) == D3DERR_INVALIDCALL);
+      one.DirtyRects = 1; one.pDirtyRects = &whole;               // the bound is read from the source
+      assert(present1(&dev,&one) == E_INVALIDARG);
+      one.hDstResource = handle; surface.hResource = &src;
+      assert(present1(&dev,&one) == D3DERR_INVALIDCALL);
+      assert(event.count == traces+6 && presented == 1);
+   }
+   // Registered surfaces still present, with and without dirty rectangles.
+   D3DDDIARG_PRESENTSURFACE surface{&src,0};
+   D3DDDIARG_PRESENT1 one{}; one.phSrcResources = &surface; one.SrcResources = 1; one.Flags.Flip = 1; one.FlipInterval = 1;
+   one.DirtyRects = 1; one.pDirtyRects = &whole;
+   assert(present1(&dev,&one) == S_OK && presented == 2);
+   const RECT outside{0,0,1281,720}; one.pDirtyRects = &outside;
+   assert(present1(&dev,&one) == E_INVALIDARG && presented == 2);
+   src.storage.runtime = dst.storage.runtime = nullptr; dev.present = nullptr;
+}
+
+static void test_buffer_handles(LegacyDevice &dev, Surface &texture) {
+   BYTE from[16], to[16];
+   for (UINT i = 0; i < 16; ++i) { from[i] = BYTE(0x10+i); to[i] = 0xee; }
+   Surface source{}, target{};
+   Surface *const listed = dev.surfaces;
+   for (auto *buffer : {&source, &target}) {          // as register_surface
+      buffer->owner = &dev; buffer->width = 16; buffer->next = dev.surfaces; dev.surfaces = buffer; dev.surfaceIndex.insert(buffer);
+   }
+   source.bytes = from; target.bytes = to;
+   D3DDDIARG_BUFFERBLT1 args{}; args.hSrcResource = &source; args.hDstResource = &target;
+   args.Offset = 4; args.SrcRange = {2,8};
+   assert(buffer_blt(&dev,&args) == S_OK && !std::memcmp(to+4,from+2,8) && to[3] == 0xee && to[12] == 0xee);
+   assert(target.bufferUpload.calls == 1 && target.bufferUpload.offset == 4 && target.bufferUpload.size == 8);
+   args.SrcRange = {10,8}; assert(buffer_blt(&dev,&args) == E_INVALIDARG);
+   args.SrcRange = {2,8}; args.Offset = 9; assert(buffer_blt(&dev,&args) == E_INVALIDARG); args.Offset = 4;
+   source.locked = true; assert(buffer_blt(&dev,&args) == D3DERR_INVALIDCALL); source.locked = false;
+   args.hSrcResource = &texture; assert(buffer_blt(&dev,&args) == D3DERR_INVALIDCALL);
+   args.hSrcResource = nullptr; assert(buffer_blt(&dev,&args) == E_INVALIDARG);
+   NotOurs bad(dev, source, nullptr);
+   bad.foreign.width = bad.unlisted.width = 16; bad.foreign.bytes = bad.unlisted.bytes = from;
+   for (HANDLE handle : bad.all()) {
+      args.hSrcResource = handle; args.hDstResource = &target;
+      assert(buffer_blt(&dev,&args) == D3DERR_INVALIDCALL);
+      args.hSrcResource = &source; args.hDstResource = handle;
+      assert(buffer_blt(&dev,&args) == D3DERR_INVALIDCALL);
+   }
+   assert(target.bufferUpload.calls == 1 && source.bufferUpload.calls == 0 &&
+          bad.foreign.bufferUpload.calls == 0 && bad.unlisted.bufferUpload.calls == 0);
+   args.hSrcResource = &source; args.hDstResource = &target; args.SrcRange = {0,16}; args.Offset = 0;
+   assert(buffer_blt(&dev,&args) == S_OK && !std::memcmp(to,from,16) && target.bufferUpload.calls == 2);
+   for (auto *buffer : {&source, &target}) dev.surfaceIndex.erase(buffer);     // as destroy_resource
+   dev.surfaces = listed;
+}
+
 static VkImageUsageFlags image_usage(const Surface *res) {
    VkImageCreateInfo ici{};
 #include "image_usage.inc"
@@ -231,6 +330,9 @@ int main() {
    args.hSrcResource = &dev; UINT before = event.count;
    assert(blt(&dev,&args) == E_INVALIDARG && event.count == before+1 && event.data == a.format);
    test_present(dev,x);
+   test_present_handles(dev,x,a);
+   test_buffer_handles(dev,x);
    std::puts("PASS: legacy9 op5 Present/Present1 entries and early errors, op11 format/flags/HRESULT, same-format success silent");
+   std::puts("PASS: legacy9 Present/Present1/BufferBlt read only this device's registered surfaces: destroyed, foreign, unlisted and interior handles are refused untouched");
    std::puts("PASS: production pfnBlt/copy_color and VkImage usage, full/offset/reverse, failed draw/retry, unchanged same-format copy and rejected controls");
 }
