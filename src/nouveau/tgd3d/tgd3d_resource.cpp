@@ -180,9 +180,14 @@ HRESULT image_create(Device *dev, Resource *res)
          ici.pNext = &external;
       }
    }
-   const size_t deferredCount = (!runtime && (res->tiledShared ||
-      (runtime_private_allocations(dev) && res->hRT.handle))) ? 3 : 2;
-   DeferredReserveScope deferredReserve(dev, deferredCount);
+   /* One retirement record each for the image and its memory, and one for
+    * the runtime owner this storage ends up holding: made below (private,
+    * tiled shared) or already brought by the caller (linear shared and
+    * back-buffer surfaces, the primary, every opened surface).
+    * storage_destroy gives back or consumes exactly these. */
+   const bool holdsRuntime = runtime || res->tiledShared ||
+      (runtime_private_allocations(dev) && res->hRT.handle);
+   DeferredReserveScope deferredReserve(dev, holdsRuntime ? 3 : 2);
    if (!deferredReserve.ok())
       return E_OUTOFMEMORY;
    trace(TGD3D_TRACE_RESOURCE_PHASE, E_PENDING, 1, (uintptr_t)res);

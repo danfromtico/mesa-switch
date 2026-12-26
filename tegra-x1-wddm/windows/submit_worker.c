@@ -232,8 +232,8 @@ NTSTATUS TgGpuResetContextWork(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_CONTEXT_WORK *w,
     const struct tg_gpu_power_io *io,struct tg_gpu_power *power,struct tg_gpu_clock *clock)
 {
     KIRQL irql;NTSTATUS status=STATUS_SUCCESS;
-    enum tg_gpu_power_result pr;enum tg_gpu_clock_result cr;
-    UINT32 clamp,reset;
+    enum tg_gpu_power_result pr;
+    UINT32 clamp,reset;BOOLEAN rail_pending;
     if(!e || !w || !power || !clock || !io || !io->read32 || !io->write32 ||
         !io->delay_us || !io->read_pmic || !io->write_pmic) return STATUS_INVALID_PARAMETER;
     KeAcquireSpinLock(&e->Lock,&irql);
@@ -247,20 +247,32 @@ NTSTATUS TgGpuResetContextWork(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_CONTEXT_WORK *w,
     if(power->owned && power->ready && tg_gpu_power_drain(io,power)!=TG_GPU_POWER_OK) {
         status=STATUS_IO_TIMEOUT;goto done;
     }
-    cr=tg_gpu_clock_stop(io,clock);
+    /* The clock registers are inside the GPU: restore them only while it is
+     * still powered. An image a previous attempt could not restore stays
+     * recorded in clock->owned and is never written after isolation. */
+    if(power->owned && power->ready)(VOID)tg_gpu_clock_stop(io,clock);
     pr=tg_gpu_power_down(io,power);
-    if(pr!=TG_GPU_POWER_OK || power->owned) { status=STATUS_DEVICE_DATA_ERROR;goto done; }
+    /* power_down reports PMIC_ERROR only after it read back clamp and reset:
+     * the GPU is isolated and only its rail is still claimed. Every other
+     * failure may leave DMA live and keeps this work and its backing owned. */
+    rail_pending=pr==TG_GPU_POWER_PMIC_ERROR && power->owned && !power->ready &&
+        power->release_pending;
+    if(!rail_pending && (pr!=TG_GPU_POWER_OK || power->owned)) { status=STATUS_DEVICE_DATA_ERROR;goto done; }
     /* A successful software return alone is not the isolation proof. These
      * two hardware states were also required when acquiring the cold GPU.
      */
     clamp=io->read32(io->context,0x7000e6d4);
     reset=io->read32(io->context,0x6000628c);
     if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1) || !(reset&0x01000000)) {
-        power->owned=true;power->ready=false;
+        tg_gpu_power_retain_for_proof(power);
         status=STATUS_DEVICE_DATA_ERROR;goto done;
     }
-    /* Isolation retires DMA even if clock restoration failed. Keep that
-     * failure's saved clock ownership so a new start cannot silently reuse it.
+    /* Proven isolation retires DMA, and with it this work, even when the saved
+     * clock image or the rail could not be returned. Those stay owned here
+     * (clock->owned; power->owned with release_pending) so a new start cannot
+     * silently reuse them: TgGpuIsolateHardware reports both, and restart is
+     * refused until the rail is returned. Neither is a reason to keep retired
+     * work pinned or to fail a reset whose isolation was observed.
      */
     clock->running=false;
     KeAcquireSpinLock(&e->Lock,&irql);
@@ -272,7 +284,6 @@ NTSTATUS TgGpuResetContextWork(TG_GPU_CONTEXT_ENGINE *e,TG_GPU_CONTEXT_WORK *w,
     if(!++e->GraphicsGeneration)++e->GraphicsGeneration;
     RtlZeroMemory(&e->Channel,sizeof(e->Channel));drop_work(e,w);
     KeReleaseSpinLock(&e->Lock,irql);
-    if(cr!=TG_GPU_CLOCK_OK) status=STATUS_DEVICE_DATA_ERROR;
 done:
     KeAcquireSpinLock(&e->Lock,&irql);w->HardwareBusy=FALSE;KeReleaseSpinLock(&e->Lock,irql);
     return status;

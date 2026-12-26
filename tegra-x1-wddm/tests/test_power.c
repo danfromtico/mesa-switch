@@ -146,6 +146,14 @@ int main(void)
     assert(tg_gpu_power_up(&io, 0x33, &state) == TG_GPU_POWER_BUSY);
     assert(model.writes == 0 && !state.owned);
 
+    for (unsigned i = 0; i < 2; ++i) {
+        model = initial;
+        if (i) model.clamp = UINT32_MAX;
+        else model.reset = UINT32_MAX;
+        assert(tg_gpu_power_up(&io, 0x33, &state) == TG_GPU_POWER_BUSY);
+        assert(!model.writes && !state.owned);
+    }
+
     model = initial;
     model.fail_voltage_once = true;
     assert(tg_gpu_power_up(&io, 0x33, &state) == TG_GPU_POWER_PMIC_ERROR);
@@ -186,6 +194,7 @@ int main(void)
         assert(tg_gpu_power_down(&io,&state)==
             (failure==2?TG_GPU_POWER_MC_TIMEOUT:TG_GPU_POWER_RESET_ERROR));
         assert(state.owned && (model.flush&4) && model.enable==0x51 && model.voltage==110);
+        assert(state.ready == (failure == 2)); /* only a drain failure precedes the clamp */
         model.fail_clamp_set=model.fail_reset_set=model.unreadable_mc_status=false;
         assert(tg_gpu_power_down(&io,&state)==TG_GPU_POWER_OK && !state.owned);
         assert(model.enable==initial.enable && model.flush==initial.flush);
@@ -196,9 +205,54 @@ int main(void)
     assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_MC_TIMEOUT && !model.releases);
     model.fail_mc = false; model.fail_release = true;
     assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_PMIC_ERROR && state.owned && model.releases == 1);
-    model.fail_release = false;
-    assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_OK && !state.owned && model.releases == 2);
+    /* The failed release comes after isolation and the CAR/MC restore. Only
+     * the rail stays claimed, and the state says so explicitly. */
+    assert(state.release_pending && !state.ready);
+    assert((model.clamp & 1u) && (model.reset & 0x01000000u));
+    assert(model.clocks == initial.clocks && model.out5 == initial.out5 && model.flush == initial.flush);
+    /* A retry repeats the two isolation readbacks and the release, and writes
+     * no register: not MC flush, clamp, reset, clocks or OUT5. */
+    {
+        const unsigned writes = model.writes;
+        assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_PMIC_ERROR && model.releases == 2);
+        assert(state.owned && state.release_pending && model.writes == writes);
+        /* Without both observations the rail is not released, and nothing is
+         * re-asserted behind the caller's back either. */
+        model.fail_release = false;
+        for (unsigned lost = 0; lost < 4; ++lost) {
+            const uint32_t clamp = model.clamp, reset = model.reset;
+            if (lost == 0) model.clamp &= ~1u;
+            if (lost == 1) model.reset &= ~0x01000000u;
+            if (lost == 2) model.clamp = UINT32_MAX;
+            if (lost == 3) model.reset = UINT32_MAX;
+            assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_RESET_ERROR);
+            assert(state.owned && state.release_pending && !state.ready);
+            assert(model.releases == 2 && model.writes == writes);
+            model.clamp = clamp; model.reset = reset;
+        }
+        assert(tg_gpu_power_up(&io,0x33,&state) == TG_GPU_POWER_BUSY && model.writes == writes);
+        assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_OK && !state.owned && model.releases == 3);
+        assert(!state.release_pending && model.writes == writes);
+    }
     assert(model.enable == 0x51 && model.voltage == 98);
+    /* The returned rail can be acquired again; a new epoch starts clean. */
+    model.enable = initial.enable; model.voltage = initial.voltage;
+    assert(tg_gpu_power_up(&io,0x33,&state) == TG_GPU_POWER_OK && !state.release_pending);
+    assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_OK && !state.owned && model.releases == 4);
+    /* Without a rail owner the register restore itself is retried the same way. */
+    model = initial; memset(&state, 0, sizeof(state)); io.release_pmic = NULL;
+    assert(tg_gpu_power_up(&io,0x33,&state) == TG_GPU_POWER_OK);
+    model.fail_voltage_once = true;
+    assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_PMIC_ERROR && state.owned && state.release_pending);
+    assert(model.voltage == 110 && (model.clamp & 1u) && (model.reset & 0x01000000u));
+    {
+        struct model before = model;
+        assert(tg_gpu_power_down(&io,&state) == TG_GPU_POWER_OK && !state.owned && !state.release_pending);
+        assert(model.enable == initial.enable && model.voltage == initial.voltage);
+        assert(model.clocks == before.clocks && model.reset == before.reset && model.out5 == before.out5 &&
+               model.clamp == before.clamp && model.flush == before.flush);
+    }
+    io.release_pmic = release_pmic;
     /* Icosa normal/failed start, release retry and a second start. */
     io.release_pmic = NULL;
     for (unsigned pass = 0; pass < 3; ++pass) {

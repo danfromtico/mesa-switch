@@ -43,6 +43,8 @@
 | 12 | StopQueue | `TgGpuStopWorkQueue` | BUSY |
 | 13 | Isolate | `TgGpuIsolateHardware` 失败，或已分离硬件未隔离 | BUSY、IO_TIMEOUT、DATA_ERROR、`0xC0000184`、`0xC00000A3` |
 
+2026-12-26 起另有 14（DeferredRail）和 15（DeferredClock）。它们只随成功返回出现，表示隔离已读回、但电源轨或时钟镜像尚未归还，常驻状态字为 `0xC000009C`，见 [RESET_DEFERRED_RETURN_20261226.md](RESET_DEFERRED_RETURN_20261226.md)。下文关于“只出现在失败返回事件上”的描述以该文为准。
+
 - [reset_backend.h](../windows/reset_backend.h) 定义 `enum tg_gpu_reset_site`。每次进入 ResetFromTimeout 都先清零，失败时先写状态、后写步骤。这两个常驻字位于非分页的适配器上下文中，由 `InterlockedExchange` 写入，CollectDbgInfo 用 `InterlockedCompareExchange` 读取。
 - [reset_backend.c](../windows/reset_backend.c) 新增 `TgGpuResetBackendEx`，通过出参指明失败步骤。Suspend、Shutdown 和重启清理路径传入 NULL，不写复位字。[nvdec_adapter.c](../windows/nvdec_adapter.c) 新增 `TgNvdecAdapterStopEx`，`Stop`/`Shutdown` 的行为不变；测试夹具 `nvdec_inactive_fixture.c` 同步提供该符号。
 - [adapter_reset.c](../windows/adapter_reset.c) 中，每条失败路径都经过 `reset_failed`：写入常驻字，发出 phase 1 返回事件，然后原样返回状态。DockStop 失败现在也有返回事件。成功路径和守卫失败路径的事件与原来一致。

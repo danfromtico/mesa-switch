@@ -56,8 +56,10 @@ C_ASSERT(sizeof(TG_GPU_EXECUTION_EVENT)==152);
  * is not a return value); phase 1 is return. ETW thread/QPC plus Engine and
  * adapter/boot identity associate synchronous entry/return pairs. Engine is
  * opaque. Result/identity/snapshot flags distinguish unavailable fields.
- * ResetSiteValid appears only on a failed ResetAdapter return; Result is then
- * the enum tg_gpu_reset_site step (reset_backend.h) that returned Status. */
+ * ResetSiteValid appears only on a ResetAdapter return; Result is then an
+ * enum tg_gpu_reset_site value (reset_backend.h): on a failed return the step
+ * that returned Status, on a successful return one of the two Deferred values
+ * naming what the isolated GPU still holds for RestartAdapter to resolve. */
 enum tg_gpu_tdr_operation {
     TgGpuTdrResetAdapter=1,TgGpuTdrRestartAdapter,TgGpuTdrQueryEngine,
     TgGpuTdrResetEngine,TgGpuTdrQueryFence

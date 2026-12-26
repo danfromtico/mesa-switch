@@ -52,7 +52,8 @@ typedef struct {int signaled;} KEVENT,*PKEVENT;
 #define STATUS_CANCELLED ((NTSTATUS)0xc0000120u)
 #define STATUS_INVALID_DEVICE_STATE ((NTSTATUS)0xc0000184u)
 #define NT_SUCCESS(x) ((NTSTATUS)(x)>=0)
-#define TG_GPU_POWER_PMIC_ERROR 7u
+#define TG_GPU_POWER_PMIC_ERROR 3u
+#define TG_GPU_CLOCK_READBACK_ERROR 4u
 
 /* Ordered call log; one entry per substitute call or TDR event. */
 enum model_call {
@@ -96,7 +97,7 @@ static inline LONG KeSetEvent(PKEVENT e,LONG increment,BOOLEAN wait)
 {assert(!increment&&!wait);e->signaled=1;model_call(CallSignalStop);return 0;}
 
 struct tg_model_io {UINT32 (*read32)(void *,UINT32);void *context;};
-struct tg_model_power {bool owned,ready;};
+struct tg_model_power {bool owned,ready,release_pending;};
 struct tg_model_clock {bool owned,running;};
 typedef struct {int latched;} TG_GPU_FAULT_ISR;
 typedef struct {int unused;} TG_GPU_DXGK_INTERFACE;
@@ -160,6 +161,9 @@ typedef struct {UINT NodeOrdinal,EngineOrdinal;ULONGLONG DependentNodeOrdinalMas
 /* Scripted results for the callees outside the sliced fragments. */
 static struct {
     NTSTATUS dock,disarm,destroy,clock_release,stop_worker,reset_queue,stop_queue,isolate;
+    /* What a failing TgGpuIsolateHardware leaves in the hardware record. */
+    void (*isolate_leaves)(TG_GPU_HARDWARE *);
+    UINT32 clamp,reset; /* PMC 0x7000e6d4 and CAR 0x6000628c readback */
     BOOLEAN trace;
     LONG dvfs_at_dock; /* Dvfs.Configured+1 seen by DockStop; 0: not called */
 } model;
@@ -197,8 +201,14 @@ static inline NTSTATUS TgGpuStopWorkQueue(TG_GPU_WORK_QUEUE *q)
 static inline NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
 {
     assert(h);model_call(CallIsolate);
-    if(model.isolate==STATUS_SUCCESS){h->Isolated=TRUE;h->Ready=FALSE;}
+    if(model.isolate==STATUS_SUCCESS){h->Isolated=TRUE;h->Ready=FALSE;h->Power.owned=h->Power.ready=false;}
+    else if(model.isolate_leaves)model.isolate_leaves(h);
     return model.isolate;
+}
+static inline UINT32 model_read32(void *context,UINT32 address)
+{
+    (void)context;
+    return address==0x7000e6d4u?model.clamp:address==0x6000628cu?model.reset:UINT32_MAX;
 }
 static inline VOID TgGpuTraceExecutionState(TG_GPU_CONTEXT_ENGINE *e,int state,NTSTATUS status,ULONG value,const void *p)
 {

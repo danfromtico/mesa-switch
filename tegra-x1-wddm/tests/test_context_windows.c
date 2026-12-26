@@ -3042,22 +3042,25 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
             h->Status.restore_result=TG_GPU_POWER_MC_TIMEOUT;
             return STATUS_IO_TIMEOUT;
         }
-        if(h->Power.owned) {
+        if(h->Power.proof_pending) {
+            h->Power.owned=h->Power.proof_pending=false;
+        } else if(h->Power.owned) {
             if(h->Io.release_pmic &&
                !h->Io.release_pmic(h->Io.context,h->Power.pmic_address,
                                    h->Power.original_enable,h->Power.original_voltage)) {
                 h->Status.restore_result=TG_GPU_POWER_PMIC_ERROR;
                 h->Power.ready=false; /* clamp/reset precede provider release */
+                h->Power.release_pending=true;
                 return STATUS_DEVICE_DATA_ERROR;
             }
-            h->Power.owned=h->Power.ready=false;
+            h->Power.owned=h->Power.ready=h->Power.release_pending=false;
         }
         h->Status.restore_result=0;
         if(h->GpuOwned) {
             clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
             reset=h->Io.read32(h->Io.context,0x6000628cu);
             if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1u) || !(reset&0x01000000u)) {
-                h->Power.owned=true;h->Power.ready=false;return STATUS_DEVICE_DATA_ERROR;
+                tg_gpu_power_retain_for_proof(&h->Power);return STATUS_DEVICE_DATA_ERROR;
             }
         }
         h->Isolated=TRUE;
@@ -3069,6 +3072,30 @@ NTSTATUS TgGpuIsolateHardware(TG_GPU_HARDWARE *h)
         h->Clock.owned=h->Clock.running=false;h->Execution.owned=false;
     }
     return h->Status.restore_result?STATUS_DEVICE_DATA_ERROR:STATUS_SUCCESS;
+}
+/* Fixture counterpart of the step RestartAdapterHardware runs before
+ * preflight: retry the release the isolation above left pending, and clear
+ * the record only while clamp and reset still read back. */
+NTSTATUS TgGpuResolveIsolatedHardware(TG_GPU_HARDWARE *h)
+{
+    UINT32 clamp,reset;
+    if(!h)return STATUS_INVALID_PARAMETER;
+    if(!h->Isolated || (!h->Power.owned && !h->Status.restore_result))return STATUS_SUCCESS;
+    if(h->Power.owned && (h->Power.ready || !h->Power.release_pending))
+        return STATUS_INVALID_DEVICE_STATE;
+    clamp=h->Io.read32(h->Io.context,0x7000e6d4u);
+    reset=h->Io.read32(h->Io.context,0x6000628cu);
+    if(clamp==UINT32_MAX || reset==UINT32_MAX || !(clamp&1u) || !(reset&0x01000000u))
+        return STATUS_DEVICE_DATA_ERROR;
+    if(h->Power.owned) {
+        if(h->Io.release_pmic &&
+           !h->Io.release_pmic(h->Io.context,h->Power.pmic_address,
+                               h->Power.original_enable,h->Power.original_voltage))
+            return STATUS_DEVICE_DATA_ERROR;
+        h->Power.owned=h->Power.release_pending=false;
+    }
+    h->Status.restore_result=0;
+    return STATUS_SUCCESS;
 }
 NTSTATUS TgGpuStopHardware(TG_GPU_HARDWARE *h)
 {
@@ -3417,6 +3444,39 @@ static __declspec(noinline) VOID TestAdapterRestartFromTimeout(const DXGKRNL_INT
     restart_fixture.fail_isolate_drain=FALSE;
     CHECK(TgGpuDdiResetFromTimeout(&a)==STATUS_SUCCESS && a.Hardware.Isolated && !a.Hardware.Power.owned);
     CHECK(TgGpuDdiRestartFromTimeout(&a)==STATUS_SUCCESS && a.State==TgGpuAdapterReady);
+
+    /* 4b. The rail provider cannot fail a reset whose clamp and reset were
+     *     read back. The reset succeeds with the claim named on its return
+     *     event and resident words; RestartFromTimeout is refused, before any
+     *     preflight claim or firmware load, until a retried release succeeds. */
+    {
+        const ULONG claims_before=restart_fixture.claims,loads_before=restart_fixture.fw_loads;
+        releases_before=restart_fixture.releases;
+        restart_fixture.release_status=STATUS_IO_DEVICE_ERROR;
+        CHECK(TgGpuDdiResetFromTimeout(&a)==STATUS_SUCCESS);
+        CHECK(a.Engine.DiagResetSite==TgGpuResetSiteDeferredRail &&
+              a.Engine.DiagResetStatus==STATUS_DEVICE_DATA_ERROR &&
+              tdr_record.Operation==TgGpuTdrResetAdapter && tdr_record.Phase==1 &&
+              tdr_record.Status==STATUS_SUCCESS && (tdr_record.Flags&TgGpuTdrResetSiteValid) &&
+              tdr_record.Result==TgGpuResetSiteDeferredRail);
+        CHECK(a.State==TgGpuAdapterResetting && !a.QueueReady && !a.Worker.Thread &&
+              a.Hardware.Isolated && a.Hardware.Power.owned && !a.Hardware.Power.ready &&
+              a.Hardware.Power.release_pending && a.Platform.RailClaimed &&
+              restart_fixture.releases==releases_before+1);
+        CHECK(TgGpuDdiRestartFromTimeout(&a)==STATUS_DEVICE_DATA_ERROR);
+        CHECK(a.Engine.DiagRestartSite==TgGpuRestartRestoreResult &&
+              a.Engine.DiagRestartStatus==STATUS_DEVICE_DATA_ERROR &&
+              a.State==TgGpuAdapterResetting && a.Hardware.Isolated && a.Hardware.Power.owned &&
+              a.Platform.RailClaimed && restart_fixture.releases==releases_before+2 &&
+              restart_fixture.claims==claims_before && restart_fixture.fw_loads==loads_before);
+        restart_fixture.release_status=STATUS_SUCCESS;
+        CHECK(TgGpuDdiRestartFromTimeout(&a)==STATUS_SUCCESS && a.State==TgGpuAdapterReady &&
+              a.QueueReady && a.Platform.IoStatus==STATUS_SUCCESS && a.Hardware.Ready &&
+              a.Hardware.Power.owned && !a.Hardware.Power.release_pending &&
+              a.Platform.RailClaimed && restart_fixture.releases==releases_before+3 &&
+              restart_fixture.claims==claims_before+1);
+        CHECK(!a.Engine.DiagRestartSite && !a.Engine.DiagRestartStatus);
+    }
 
     /* 5. Suspended PagingOnly D0 wake rollback preserves non-system roots too. */
     a.Engine.PagingOnly=TRUE;
@@ -5654,9 +5714,9 @@ void start(void)
     CHECK(TgGpuContextWorkFinished(&e,&work)==STATUS_PENDING);
     hw.fail_reset=TRUE;
     CHECK(TgGpuResetContextWork(&e,&work,&io,&power,&clock)==STATUS_DEVICE_DATA_ERROR);
-    /* power_down now stops at the failed reset readback, before changing its
-     * ready/clock/rail state. All DMA backing must remain owned for retry. */
-    CHECK(e.Channel.referenced && c->References==1 && power.owned && power.ready);
+    /* Clamp already took effect. Backing stays owned for retry, but the
+     * channel and clock registers are no longer accessible. */
+    CHECK(e.Channel.referenced && c->References==1 && power.owned && !power.ready);
     CHECK(!work.Submitted && hw.clamp==1 && !hw.reset);
     hw.fail_reset=FALSE;
     CHECK(NT_SUCCESS(TgGpuResetContextWork(&e,&work,&io,&power,&clock)));

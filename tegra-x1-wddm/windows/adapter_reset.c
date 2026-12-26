@@ -89,6 +89,14 @@ NTSTATUS APIENTRY TgGpuDdiResetFromTimeout(HANDLE adapter)
     a->QueueReady=a->Queue.Engine==&a->Engine;
     if(status!=STATUS_SUCCESS)
         return reset_failed(a,site==TgGpuResetSiteNone?TgGpuResetSiteBackend:site,status);
+    if(TgGpuResetSiteIsDeferral(site)) {
+        /* Isolation was observed, so this reset succeeded. What the GPU could
+         * not give back is recorded for TGDB and on the return event rather
+         * than dropped; RestartFromTimeout must resolve it before starting. */
+        TgGpuRecordResetDeferral(&a->Engine,site);
+        trace_adapter_tdr_at(&a->Engine,TgGpuTdrResetAdapter,1,status,site);
+        return status;
+    }
     trace_adapter_tdr(&a->Engine,TgGpuTdrResetAdapter,1,status);return status;
 }
 NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
@@ -108,6 +116,14 @@ NTSTATUS TgGpuRestartAdapterHardware(TG_GPU_ADAPTER *a)
         gpu_regs=a->Resources.Mapping[TgGpuRegisters];
         lic_regs=a->Resources.LicMapping;
     }
+    /* A reset that observed isolation may have left the rail claimed or a
+     * clock image unrestored. Return the rail before preflight claims it for
+     * the new epoch, and drop the image only while the GPU still reads back
+     * as clamped and in reset. An unresolved record refuses this restart with
+     * the same site and status as before; nothing is started over it. */
+    status=TgGpuResolveIsolatedHardware(&a->Hardware);
+    if(!NT_SUCCESS(status))
+        return TgGpuRecordRestartFailure(&a->Engine,TgGpuRestartRestoreResult,status);
     /* The OS has completed its cleanup interval. Clear any sticky I/O status
      * from the prior epoch before preflight and cold hardware initialization. */
     a->Platform.IoStatus=STATUS_SUCCESS;

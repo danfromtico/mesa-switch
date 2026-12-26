@@ -11,9 +11,12 @@ Test native ARM64 with an ARM64 client. For ARM64EC, run both a pure x64 client 
 
 [Selected NVK baselines and hardware receipts](SWITCH_GRAPHICS_HANDOFF.md#nvk-各架构选定基线)
 
-The default build produces a kernel static library. `--probe` also builds a
-System-class KMDF test driver and its SwitchFan PMIC bridge. These are **not**
-a display miniport or Vulkan ICD. They keep the working POST display driver.
+The default build produces a kernel static library. `--probe --keep-fan` also
+builds a System-class KMDF test driver that talks to the SwitchFan PMIC bridge
+already installed on the device. Neither is a display miniport or Vulkan ICD.
+They keep the working POST display driver. `--probe` without `--keep-fan`
+asked for the bundled bridge as well; this tree cannot build it, see
+[SwitchFan bridge source](#switchfan-bridge-source).
 
 Build with LLVM and the official Windows WDK/SDK headers. `WDK_INCLUDE` and
 `SDK_INCLUDE` denote their versioned Include directories; the script targets
@@ -28,9 +31,44 @@ The alternate HS ACR from Switchroot Noble’s installed `nvidia-l4t-firmware` 3
 ```sh
 python3 tegra-x1-wddm/tools/build.py \
   --wdk-include "$WDK_INCLUDE" --sdk-include "$SDK_INCLUDE" \
-  --out build/tegra-gpu --probe --gr-firmware "$GR_FIRMWARE" \
+  --out build/tegra-gpu --probe --keep-fan --gr-firmware "$GR_FIRMWARE" \
   --acr-firmware "$ACR_FIRMWARE"
 ```
+
+### SwitchFan bridge source
+
+The provider side of `windows/pmic.h` is
+`integration/switch-lite/windows/SwitchFan/src/t214/gpu_pmic.h`. It is a
+fragment compiled into the SwitchFan source that includes it under
+`SWITCH_LITE_GPU`, not a self-contained header. Since `afe82d7f6ef`
+(2026-11-14) it uses device fields, the CPU and PMIC locks and the EMC vote
+that only the separately built WindowsDrivers SwitchFan declares; that build
+takes this directory through `MESA_TEGRA`. The `switchfan.c` kept beside the
+fragment is the `1.0.0.12` fan driver of 2026-11-12 and declares none of them.
+Its request dispatch also serves only `TG_GPU_IOCTL_PMIC`, not the
+`TG_GPU_IOCTL_PMIC_WAIT_EVENT` wait or the `TG_GPU_PMIC_DP_*` operations the
+miniport uses.
+
+`build.py --probe` without `--keep-fan` therefore stops before it compiles
+anything and names what the bundled source lacks: 11 device fields,
+`struct tg_emc_gpu_vote` with two of its helpers, the four lock routines and
+`SWFAN_EMC_RATE_VALID`. `python3 tegra-x1-wddm/tools/switchfan_bridge.py`
+prints the same list, and accepts another `--source`. Nothing is built in its
+place: a `1.0.0.12` SwitchFan without the bridge would replace the installed
+fan and power driver. The check reports only what is certain, a field the
+device structure does not name or a name the source never mentions before the
+include, and leaves everything else to the compiler.
+
+Evidence is host-only. A GCC syntax check with stand-in WDK declarations
+compiles the bundled `switchfan.c` without `SWITCH_LITE_GPU` and reports 99
+errors with it; at eight revisions from `4b34efab60f` to `f8492741d5a` the
+names in its errors equal the list from the check (none before
+`afe82d7f6ef`, then 9, 17, 17, 18, 19 and 19). The stand-in device that
+`tests/test_platform_threads.c` compiles the fragment against is accepted;
+with each of its 21 fields and 7 names renamed in turn, GCC fails inside the
+fragment on that name and the check reports that name alone. No clang-cl/WDK
+build of the bundled bridge was run, and the WindowsDrivers source was not
+read.
 
 `TegraGpuCore.lib` contains WDDM resource/private-memory helpers, GM20B 4 KiB
 page-entry and GPFIFO encoders, the unchanged mesa-switch report encoder, and
@@ -376,7 +414,11 @@ the queue first, disables fetch/Falcons, drains MC, restores clocks and powers
 down. Explicit clamp/reset readback proves isolation before any backing is
 freed. Drain, reset or allocation-free failures retain tracking for retry;
 an isolated retry performs no more GPU MMIO. A clock-restore error is reported
-even when reset safely retires DMA. Full stop advances the graphics generation.
+even when reset safely retires DMA; the clock registers are inside the GPU, so
+a saved image is never written once clamp and reset are set. A rail release
+that fails after both were read back leaves `Power.release_pending`: the next
+power-down reads them again and retries only the release. Full stop advances
+the graphics generation.
 The cold-start API requires no existing template; the global reset/restart
 path below frees the old template only after isolation, preserves the epoch
 and cold-starts again. Live OS TDR and miniport registration remain unverified.
@@ -1055,6 +1097,30 @@ reset_adapter return event (Event 8 `ResetSiteValid`, `Result` = step), which
 a failed `DockStop` now also emits. This is diagnostic only; statuses, waits
 and order are unchanged. See
 [RESET_FAILURE_ATTRIBUTION_20261220.md](RESET_FAILURE_ATTRIBUTION_20261220.md).
+
+`ResetFromTimeout` answers whether the GPU has stopped touching memory. Once
+PMC clamp and CAR reset have been read back (by the power-down and again by
+the caller), a rail release or clock-image restore that failed no longer fails
+the reset: the DDI returns success, the work is retired, and the record stays
+in `Power.owned`/`release_pending` and `Status.restore_result`, named by reset
+site `DeferredRail` (14) or `DeferredClock` (15) with resident status
+`STATUS_DEVICE_DATA_ERROR`. `RestartFromTimeout` and the D0 wake first run
+`TgGpuResolveIsolatedHardware`: the release is retried before preflight claims
+the rail again, and the clock record is dropped only while clamp and reset
+still read back. What cannot be resolved refuses the restart at
+`RestoreResult`; nothing is claimed, loaded or started over it. A refused
+`RestartFromTimeout` is
+[documented](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_restartfromtimeout)
+as fatal like a failed reset, so a release that never succeeds still ends in
+a bug check, one step later and with the step recorded. A missing
+drain, clamp, reset or proof readback fails the reset exactly as before,
+suspend still reports an unreturned rail, and no wait or TDR setting changed.
+Once clamping starts, retries must not touch the GPU aperture. If a rail was
+already returned when the independent readback failed, `proof_pending` keeps
+the backing pinned and the next attempt only rechecks clamp and reset.
+Only `release_pending` permits retrying a rail release. See
+[RESET_DEFERRED_RETURN_20261226.md](RESET_DEFERRED_RETURN_20261226.md) for the
+evidence, tests and what still needs the device.
 
 Controlled native tests cover phase ordering, retained backing, invalid roots,
 lost epochs and failures. These global callbacks do not implement per-engine

@@ -17,8 +17,10 @@ python3 tegra-x1-wddm/tools/build.py \
 The base build runs host fixtures and emits `TegraGpuCore.lib`. Add
 `--windows-tests` to build the native ARM64 WDK fixtures. For a hardware
 package, add `--render` for the MCDM path or `--display` for the WDDM panel
-path. For the KMDF diagnostic and optional PMIC bridge, add `--probe`.
-`--probe --keep-fan` reuses an installed compatible bridge.
+path. For the KMDF diagnostic, add `--probe --keep-fan`; it uses the
+SwitchFan PMIC bridge already installed. `--probe` alone also asks for the
+bundled bridge, which this tree
+[cannot build](DRIVER.md#switchfan-bridge-source), and stops.
 
 The hardware packages require `--gr-firmware "$GR_FIRMWARE"` with the
 external Tegra21x `NETB_img.bin`, `fecs.bin` and `gpccs.bin`, and
@@ -1267,8 +1269,12 @@ display controller to GPU0. Use a single ACPI owner for POST.
 [Base and lineage](../UPSTREAM.md) · [WinX Lite build](https://github.com/ruje0504-2/winx/blob/hdh001-hekate-sd/docs/hdh001-home/README.md#firmware-build)
 
 The Lite bridge reuses SwitchFan's kernel-owned SPB connection to the
-MAX77812 M1 rail. `windows/pmic.h` defines the interface. Build the bundled
-bridge with `--probe` if a compatible bridge is needed. Use the
+MAX77812 M1 rail. `windows/pmic.h` defines the interface. Its provider side,
+`integration/switch-lite/windows/SwitchFan/src/t214/gpu_pmic.h`, is compiled
+into the WindowsDrivers SwitchFan; a compatible bridge is that matching
+package. The `1.0.0.12` `switchfan.c` beside it
+[does not declare what the fragment uses](DRIVER.md#switchfan-bridge-source),
+so `--probe` without `--keep-fan` refuses to build it. Use the
 [performance checker](../integration/switch-lite/performance-check/) to query
 or run the diagnostic with a matching ABI. Run its `build.sh` from an output
 directory and set `MINGW_SYSROOT`, `CLANG` and `BUILD_TESTS=1` to build the

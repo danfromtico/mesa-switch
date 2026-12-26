@@ -718,9 +718,9 @@ HRESULT APIENTRY buffer_blt(HANDLE h, const D3DDDIARG_BUFFERBLT1 *args)
    if (!h || !args || !args->hDstResource || !args->hSrcResource || args->CopyFlags > D3DDDI_COPY_DISCARD)
       return E_INVALIDARG;
    auto *dev = static_cast<LegacyDevice *>(h);
-   auto *src = static_cast<Surface *>(args->hSrcResource);
-   auto *dst = static_cast<Surface *>(args->hDstResource);
-   if (src->owner != dev || dst->owner != dev || !src->isBuffer() || !dst->isBuffer() ||
+   auto *src = find_surface(dev, args->hSrcResource);
+   auto *dst = find_surface(dev, args->hDstResource);
+   if (!src || !dst || src->owner != dev || dst->owner != dev || !src->isBuffer() || !dst->isBuffer() ||
        src->locked || dst->locked) return D3DERR_INVALIDCALL;
    const UINT begin = args->SrcRange.Offset, size = args->SrcRange.Size;
    if (begin > src->width || size > src->width - begin ||
@@ -795,14 +795,17 @@ static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sourc
    allowed.Blt = allowed.Flip = allowed.ColorFill = 1;
    if ((arg->Flags.Value & ~allowed.Value) || (arg->Flags.Blt + arg->Flags.Flip + arg->Flags.ColorFill != 1) ||
        (arg->Flags.Flip && UINT(arg->FlipInterval) > D3DDDI_FLIPINTERVAL_FOUR)) return reject(D3DERR_NOTAVAILABLE);
-   auto *src = static_cast<Surface *>(arg->hSrcResource);
-   auto *dst = static_cast<Surface *>(arg->hDstResource);
-   if (bool(src) == bool(arg->Flags.ColorFill) || (src && src == dst)) return reject(E_INVALIDARG);
+   if (bool(arg->hSrcResource) == bool(arg->Flags.ColorFill) ||
+       (arg->hSrcResource && arg->hSrcResource == arg->hDstResource)) return reject(E_INVALIDARG);
    if (!dev->present || !device->hContext) return reject(D3DERR_NOTAVAILABLE);
+   auto *src = find_surface(dev, arg->hSrcResource);
+   auto *dst = find_surface(dev, arg->hDstResource);
    D3DDDICB_PRESENT cb{};
-   auto resolve = [&](Surface *surface, D3DKMT_HANDLE &allocation) -> HRESULT {
-      if (!surface) return S_OK;
-      if (surface->owner != dev || surface->locked || surface->lockedLevels || surface->isBuffer()) return D3DERR_INVALIDCALL;
+   auto resolve = [&](HANDLE handle, Surface *surface, D3DKMT_HANDLE &allocation) -> HRESULT {
+      if (!handle) return S_OK;
+      // A handle that is not one of this device's surfaces is refused like a
+      // foreign surface, before anything behind it is read.
+      if (!surface || surface->owner != dev || surface->locked || surface->lockedLevels || surface->isBuffer()) return D3DERR_INVALIDCALL;
       if (surface->system) return D3DERR_NOTAVAILABLE;
       RuntimeResource *owner = R(surface->resource())->storage.runtime;
       // WDDM fullscreen back buffers may be displayable RT textures. Their
@@ -814,8 +817,8 @@ static HRESULT present_single(HANDLE h, const D3DDDIARG_PRESENT *arg, UINT sourc
       allocation = runtime_allocation(owner);
       return allocation ? S_OK : D3DERR_NOTAVAILABLE;
    };
-   HRESULT hr = resolve(src, cb.hSrcAllocation);
-   if (SUCCEEDED(hr)) hr = resolve(dst, cb.hDstAllocation);
+   HRESULT hr = resolve(arg->hSrcResource, src, cb.hSrcAllocation);
+   if (SUCCEEDED(hr)) hr = resolve(arg->hDstResource, dst, cb.hDstAllocation);
    if (SUCCEEDED(hr)) hr = device->framePacer.prepare();
    // Flush orders the callback on hContext behind all preceding NVK writes,
    // including clears still pending for this render target.
@@ -859,7 +862,7 @@ HRESULT APIENTRY present1(HANDLE h, D3DDDIARG_PRESENT1 *arg)
       one.hSrcResource = arg->phSrcResources[0].hResource;
       one.SrcSubResourceIndex = arg->phSrcResources[0].SubResourceIndex;
    }
-   const auto *src = static_cast<const Surface *>(one.hSrcResource);
+   const Surface *src = arg->DirtyRects ? find_surface(static_cast<LegacyDevice *>(h), one.hSrcResource) : nullptr;
    for (UINT i = 0; i < arg->DirtyRects; ++i) {
       const RECT &r = arg->pDirtyRects[i];
       if (!src || src->owner != h || r.left < 0 || r.top < 0 || r.right < r.left || r.bottom < r.top ||

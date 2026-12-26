@@ -40,10 +40,14 @@ CONTEXT_FLAGS = ('found', 'process_present', 'adapter_identity_valid', 'root_val
                  'submitted', 'hardware_busy', 'attempted', 'paging')
 TDR_OPERATIONS = ('unknown', 'reset_adapter', 'restart_adapter', 'query_engine', 'reset_engine', 'query_current_fence')
 # enum tg_gpu_reset_site (windows/reset_backend.h): the ResetFromTimeout step
-# that returned a fatal status. Shared by TdrContract and TGDB v4.
+# that returned a fatal status. Shared by TdrContract and TGDB v4. The two
+# Deferred sites are the opposite case: isolation was observed and the reset
+# returned success, but the rail or the saved clock image was not given back
+# and is left for RestartFromTimeout.
 RESET_SITES = ('None', 'Guard', 'DockStop', 'DisarmIsr', 'VideoGate', 'VideoDispatch',
                'VideoClose', 'Backend', 'BackendArgs', 'StopWorker', 'DispatchGate',
-               'WorkQueue', 'StopQueue', 'Isolate')
+               'WorkQueue', 'StopQueue', 'Isolate', 'DeferredRail', 'DeferredClock')
+RESET_DEFERRED_SITES = frozenset(i for i, name in enumerate(RESET_SITES) if name.startswith('Deferred'))
 DISPLAY_OPERATIONS = ('unknown', 'commit_vidpn', 'set_timings', 'update_active_path', 'source_visibility')
 RESET_HARDWARE_FIELDS = ('flags', 'mc_enable', 'pbdma_enable', 'pbdma_before', 'pbdma_after',
     'userd_get', 'userd_put', 'userd_reference', 'gp_get', 'gp_put', 'gp_fetch',
@@ -147,8 +151,9 @@ def _decode_event(event_id, version, payload, metadata):
                 (operation == 3 and result_valid and v[12] not in (0, 1)) or
                 (flags & (1 | 4096) and not snapshot) or
                 (flags & 8 and (not snapshot or operation != 3)) or
-                (site_valid and (operation != 1 or phase != 1 or status == 0 or
-                                 not 1 <= v[12] < len(RESET_SITES)))):
+                (site_valid and (operation != 1 or phase != 1 or
+                                 not 1 <= v[12] < len(RESET_SITES) or
+                                 (status == 0) != (v[12] in RESET_DEFERRED_SITES)))):
             raise ValueError('inconsistent TDR contract field validity')
         queue = None
         if snapshot and operation in (3, 4):
@@ -164,6 +169,7 @@ def _decode_event(event_id, version, payload, metadata):
                 'last_completed_fence': v[11] if snapshot else None,
                 'result': v[12] if result_valid else None,
                 'reset_site': RESET_SITES[v[12]] if site_valid else None,
+                'reset_deferred': (v[12] in RESET_DEFERRED_SITES) if site_valid else None,
                 'previous_query_fence': v[13] if flags & 8 else None,
                 'queue': queue, 'recovery_pending': bool(flags & 64) if snapshot else None,
                 'resetting': bool(flags & 128) if snapshot else None}

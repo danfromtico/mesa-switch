@@ -29,13 +29,18 @@ static inline VOID TgGpuBeginRestart(TG_GPU_CONTEXT_ENGINE *e)
 /* Wire values in TGDB v4 and in TdrContract reset_adapter returns. Any status
  * ResetFromTimeout returns other than success is fatal (VIDEO_TDR_FAILURE),
  * and several of its steps report the same STATUS_DEVICE_BUSY. Record the
- * failing step beside the unchanged status; this never alters the result. */
+ * failing step beside the unchanged status; this never alters the result.
+ * The two Deferred values are not failures of the reset: clamp and reset were
+ * read back, the DDI returns success, and the site names what the GPU still
+ * holds for RestartFromTimeout to resolve. They accompany a successful
+ * return only, with the resident status STATUS_DEVICE_DATA_ERROR. */
 enum tg_gpu_reset_site {
     TgGpuResetSiteNone, TgGpuResetSiteGuard, TgGpuResetSiteDockStop,
     TgGpuResetSiteDisarmIsr, TgGpuResetSiteVideoGate, TgGpuResetSiteVideoDispatch,
     TgGpuResetSiteVideoClose, TgGpuResetSiteBackend, TgGpuResetSiteBackendArgs,
     TgGpuResetSiteStopWorker, TgGpuResetSiteDispatchGate, TgGpuResetSiteWorkQueue,
-    TgGpuResetSiteStopQueue, TgGpuResetSiteIsolate
+    TgGpuResetSiteStopQueue, TgGpuResetSiteIsolate, TgGpuResetSiteDeferredRail,
+    TgGpuResetSiteDeferredClock
 };
 static inline VOID TgGpuBeginReset(TG_GPU_CONTEXT_ENGINE *e)
 {
@@ -49,6 +54,17 @@ static inline NTSTATUS TgGpuRecordResetFailure(TG_GPU_CONTEXT_ENGINE *e,
     InterlockedExchange(&e->DiagResetSite,site);
     return status;
 }
+static inline BOOLEAN TgGpuResetSiteIsDeferral(enum tg_gpu_reset_site site)
+{
+    return site==TgGpuResetSiteDeferredRail || site==TgGpuResetSiteDeferredClock;
+}
+/* A successful reset that left a return for restart: same resident words,
+ * holding the error the isolation step reported instead of the DDI status. */
+static inline VOID TgGpuRecordResetDeferral(TG_GPU_CONTEXT_ENGINE *e,enum tg_gpu_reset_site site)
+{
+    InterlockedExchange(&e->DiagResetStatus,STATUS_DEVICE_DATA_ERROR);
+    InterlockedExchange(&e->DiagResetSite,site);
+}
 /* Serialized PASSIVE lifetime, shared by the future adapter's global TDR DDIs
  * and the probe. Reset joins/detaches execution and proves isolation without
  * freeing its private backing. No GPU access is allowed during OS cleanup.
@@ -56,9 +72,13 @@ static inline NTSTATUS TgGpuRecordResetFailure(TG_GPU_CONTEXT_ENGINE *e,
  * admission only after the worker starts. Old contexts/roots stay lost.
  */
 NTSTATUS TgGpuResetBackend(TG_GPU_CONTEXT_ENGINE *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *,TG_GPU_WORKER *);
-/* Same reset; on failure *FailedSite names the backend step that returned it. */
+/* Same reset; on failure *Site names the backend step that returned it. On
+ * success it is None, or a Deferred value when isolation was observed but the
+ * rail or the saved clock image could not be returned. That record stays in
+ * Hardware.Status.restore_result and refuses RestartBackend until
+ * TgGpuResolveIsolatedHardware has resolved it. */
 NTSTATUS TgGpuResetBackendEx(TG_GPU_CONTEXT_ENGINE *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *,TG_GPU_WORKER *,
-    enum tg_gpu_reset_site *FailedSite);
+    enum tg_gpu_reset_site *Site);
 /* With the OS scheduler idle, retain its root tables across a power cycle. */
 NTSTATUS TgGpuSuspendBackend(TG_GPU_CONTEXT_ENGINE *,TG_GPU_WORK_QUEUE *,TG_GPU_HARDWARE *,TG_GPU_WORKER *);
 /* One-way terminal teardown: bounded waits, no recovery handoff and no D0 wake. */

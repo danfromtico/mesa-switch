@@ -3,6 +3,7 @@
 amortized-processing dispatch and OOM-safe resource/slice retirement."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 
@@ -13,6 +14,7 @@ cmd_cpp = (root / "tgd3d_cmd.cpp").read_text()
 upload_cpp = (root / "tgd3d_upload.cpp").read_text()
 resource_cpp = (root / "tgd3d_resource.cpp").read_text()
 dxgi_cpp = (root / "tgd3d_dxgi.cpp").read_text()
+runtime_cpp = (root / "tgd3d_runtime.cpp").read_text()
 shader_cache_cpp = (root / "tgd3d_shader_cache.cpp").read_text()
 
 
@@ -42,10 +44,12 @@ dev_cb_select = slice_between(
 cmd_completed = slice_between(cmd_cpp, "Device::Device()", "/* ------------------------------------------------------------------ */\n\nHRESULT sync_create(")
 cmd_defer_wait = slice_between(cmd_cpp, "static void destroy_deferred(", "bool cleanup_idle(")
 cmd_flush = cmd_cpp[cmd_cpp.index("static HRESULT flush_recorded(Device *dev, bool waitForSpace)\n{"):cmd_cpp.rindex("\n}")]
+cmd_wait_sequence = slice_between(cmd_cpp, "HRESULT wait_sequence(Device *dev, uint64_t seq, tgd3d_wait_reason reason)\n{", "\n}\n", include_end=True)
 
 upload_funcs = upload_cpp[upload_cpp.index("enum : VkDeviceSize {"):upload_cpp.rindex("\n}")]
 
 res_image_storage = slice_between(resource_cpp, "HRESULT image_create(Device *dev, Resource *res)\n{", "/* ------------------------------------------------------------------ */\n/* Texel transfer helpers")
+res_retire_image = slice_between(resource_cpp, "static void retire_resource_image(", "static void resource_fail(")
 res_view_get = slice_between(resource_cpp, "VkImageView view_get(", "static View *view_init(")
 res_view_destroy = slice_between(resource_cpp, "static void view_destroy(", "   view->~View();\n}", include_end=True)
 
@@ -53,6 +57,14 @@ dxgi_present = slice_between(dxgi_cpp, "static HRESULT present_result(", "static
 dxgi_present1 = slice_between(dxgi_cpp, "static HRESULT APIENTRY Present1(", "static bool mpo_plane(")
 
 shader_layout = slice_between(shader_cache_cpp, "VkResult create_compute_shader_layout(", "static bool buffer_kind(")
+
+# R7 substitutes the runtime owner's WDDM side. Its premise: nothing in
+# tgd3d_runtime.cpp reserves a retirement record, so the one a storage's
+# runtime owner needs is image_create's to reserve whoever made that owner.
+assert "DeferredReserveScope" not in runtime_cpp
+assert not re.search(r"(?<!un)reserve_deferred\(", runtime_cpp)
+rt_lifetime = slice_between(runtime_cpp, "bool runtime_requires_resource_lifetime(", "bool runtime_is_offered(")
+rt_park = slice_between(runtime_cpp, "void park_image(Device *dev, ImageStorage &storage)\n{", "void seal_runtime_owners(")
 
 source = r'''
 #include <algorithm>
@@ -383,7 +395,16 @@ namespace tgd3d {
 
 struct Device;
 struct Resource;
-struct RuntimeResource { uint32_t alloc = 0x10; bool offered = false; bool primary = false; };
+struct RuntimeResource {
+   uint32_t alloc = 0x10; bool offered = false; bool primary = false;
+   /* Only runtime_private_create makes a device-owned allocation; every other
+    * owner lives exactly as long as its DDI resource. */
+   bool device_owned = false;
+   RuntimeResource *next_parked = nullptr;
+   VkImage parked_image = VK_NULL_HANDLE;
+   VkDeviceMemory parked_memory = VK_NULL_HANDLE;
+   VkImageView parked_blit_views[4]{};
+};
 struct RuntimeQueueState {};
 struct VideoSession {};
 struct ShaderProgram {};
@@ -602,6 +623,7 @@ struct Device : DeviceSlot {
    bool unqueuedDeferredHandles = false;
    std::vector<View *> views;
    Resource *resources = nullptr;
+   RuntimeResource *parkedImages = nullptr;
    std::vector<VkImage> sharedImages;
    struct { View *srv[16]{}; } stage[1]{};
    View *computeUav[4]{}, *graphicsUav[4]{}, *rtv[4]{}, *dsv = nullptr;
@@ -658,7 +680,13 @@ static bool device_teardown(Device *dev) { return dev->allowTeardown; }
 static void seal_runtime_owners(Device *) {}
 static bool g_fail_runtime_bind = false;
 static bool g_fail_runtime_destroy = false;
+static bool g_fail_tiled_check = false;
+static bool g_cleanup_idle = true;
 static int g_runtime_destroys = 0;
+static int g_owner_ends = 0, g_owner_releases = 0;
+static unsigned g_runtime_bound = 0;
+/* Outside the range of the counted handles the Vulkan substitutes hand out. */
+constexpr VkDeviceMemory RUNTIME_MEMORY = ~VkDeviceMemory(0x901);
 static HRESULT g_last_set_error = S_OK;
 static bool runtime_private_allocations(const Device *dev) {
    return dev->nvk && dev->interfaceVersion >= D3D11_1_DDI_INTERFACE_VERSION;
@@ -672,13 +700,22 @@ static HRESULT runtime_destroy(RuntimeResource *r) {
    delete r;
    return g_fail_runtime_destroy ? DXGI_ERROR_DEVICE_REMOVED : S_OK;
 }
-static HRESULT runtime_private_create(Device *, D3D10DDI_HRTRESOURCE, VkDeviceSize, RuntimeResource **out) { *out = new RuntimeResource(); return S_OK; }
+static HRESULT runtime_private_create(Device *, D3D10DDI_HRTRESOURCE, VkDeviceSize, RuntimeResource **out) {
+   *out = new RuntimeResource(); (*out)->device_owned = true; return S_OK;
+}
 static HRESULT runtime_bind_buffer(Device *, RuntimeResource *, VkBuffer, VkDeviceMemory *m) { *m = 0x900; return S_OK; }
 static HRESULT runtime_bind_image(Device *, RuntimeResource *, VkImage, VkDeviceMemory *m, uint32_t *w) {
    if (g_fail_runtime_bind) return E_OUTOFMEMORY;
-   *m = 0x901; *w = 1; return S_OK;
+   *m = RUNTIME_MEMORY; *w = 1; ++g_runtime_bound; return S_OK;
 }
-static HRESULT runtime_shared_tiled_check(Device *, RuntimeResource *, const VkImageCreateInfo &, const VkMemoryRequirements &) { return S_OK; }
+static HRESULT runtime_shared_tiled_check(Device *, RuntimeResource *, const VkImageCreateInfo &, const VkMemoryRequirements &) {
+   return g_fail_tiled_check ? DXGI_ERROR_UNSUPPORTED : S_OK;
+}
+/* park_image and release_parked_images are the production functions; only
+ * the WDDM owner teardown underneath them is substituted. */
+static HRESULT end_owner(RuntimeResource *, bool) { ++g_owner_ends; return S_OK; }
+static void owner_release(void *p) { ++g_owner_releases; delete static_cast<RuntimeResource *>(p); }
+static bool cleanup_idle(Device *) { return g_cleanup_idle; }
 static HRESULT runtime_shared_tiled_create(Device *, Resource *, const VkImageCreateInfo &, const VkMemoryRequirements &, RuntimeResource **out) { *out = new RuntimeResource(); return S_OK; }
 static void end_rendering(Device *) {}
 static void flush_pending_clears(Device *, const View *) {}
@@ -688,7 +725,7 @@ static HRESULT gate_runtime(Device *dev) { return dev->forceGateFail ? DXGI_ERRO
 static void retire_shader_programs(Device *, uint64_t) {}
 static VkResult reset_descriptor_pool_noop(VkDevice, VkDescriptorPool, uint32_t) { return VK_SUCCESS; }
 
-''' + h_scope_slice + "\n" + h_reserve_scope + "\n" + dev_amortized + "\n" + dev_flush + "\n" + cmd_completed + "\n" + cmd_defer_wait + "\n" + upload_funcs + "\n" + cmd_flush + "\n" + res_image_storage + "\n" + res_view_get + "\n" + res_view_destroy + "\n" + dxgi_present + "\n" + dxgi_present1 + "\n" + shader_layout + r'''
+''' + h_scope_slice + "\n" + h_reserve_scope + "\n" + dev_amortized + "\n" + dev_flush + "\n" + cmd_completed + "\n" + cmd_defer_wait + "\n" + cmd_wait_sequence + "\n" + upload_funcs + "\n" + cmd_flush + "\n" + res_image_storage + "\n" + rt_lifetime + "\n" + rt_park + "\n" + res_retire_image + "\n" + res_view_get + "\n" + res_view_destroy + "\n" + dxgi_present + "\n" + dxgi_present1 + "\n" + shader_layout + r'''
 
 static void negotiate_callbacks(Device *dev, const D3D10DDIARG_CREATEDEVICE *args, bool modern, bool ddi11) {
 ''' + dev_cb_select + r'''
@@ -705,6 +742,7 @@ static std::vector<unsigned> g_order;
 static int g_fail_stage = 0;
 static unsigned g_next_handle = 1;
 static uint8_t g_dummy_buf[65536];
+static VkDeviceSize g_row_pitch = 128;
 
 static void setup_device(Device &dev, Adapter &adapter) {
    dev.adapter = &adapter;
@@ -730,7 +768,11 @@ static void setup_device(Device &dev, Adapter &adapter) {
       ++g_mems_live; *out = ++g_next_handle; return VK_SUCCESS;
    };
    dev.vk.FreeMemory = [](VkDevice, VkDeviceMemory mem, const VkAllocationCallbacks *) {
-      if (mem) { --g_mems_live; ++g_mems_destroyed; g_order.push_back(3); }
+      if (mem == RUNTIME_MEMORY) { CHECK(g_runtime_bound); --g_runtime_bound; ++g_mems_destroyed; g_order.push_back(3); }
+      else if (mem) { --g_mems_live; ++g_mems_destroyed; g_order.push_back(3); }
+   };
+   dev.vk.GetImageSubresourceLayout = [](VkDevice, VkImage, const VkImageSubresource *, VkSubresourceLayout *got) {
+      *got = {0, 0, g_row_pitch, 0, 0};
    };
    dev.vk.BindImageMemory = [](VkDevice, VkImage, VkDeviceMemory, VkDeviceSize) -> VkResult {
       return g_fail_stage == 3 ? VK_ERROR_DEVICE_LOST : VK_SUCCESS;
@@ -782,6 +824,127 @@ static void setup_device(Device &dev, Adapter &adapter) {
    dev.vk.CmdPipelineBarrier2 = [](VkCommandBuffer, const VkDependencyInfo *) {};
    dev.vk.EndCommandBuffer = [](VkCommandBuffer) -> VkResult { return VK_SUCCESS; };
    dev.vk.QueueSubmit2 = [](VkQueue, uint32_t, const VkSubmitInfo2 *, uintptr_t) -> VkResult { return VK_SUCCESS; };
+}
+
+/* ---- R7: image storages that hold a runtime allocation ----
+ * Every storage with an image, its memory and a runtime owner retires three
+ * records; a plain image retires two. The runtime owner is made either by
+ * image_create (private, tiled shared) or before it by the caller (linear
+ * shared and back buffers, the primary, every opened surface). */
+enum class Backing { Plain, Private, TiledCreated, TiledOpened, Linear, LinearHost, Primary, OpenedLinear };
+static const Backing kBackings[] = {Backing::Plain, Backing::Private, Backing::TiledCreated, Backing::TiledOpened,
+                                    Backing::Linear, Backing::LinearHost, Backing::Primary, Backing::OpenedLinear};
+static const char *name_of(Backing b) {
+   switch (b) {
+   case Backing::Plain: return "plain";
+   case Backing::Private: return "private";
+   case Backing::TiledCreated: return "tiled-created";
+   case Backing::TiledOpened: return "tiled-opened";
+   case Backing::Linear: return "linear";
+   case Backing::LinearHost: return "linear-host";
+   case Backing::Primary: return "primary";
+   case Backing::OpenedLinear: return "opened-linear";
+   }
+   return "?";
+}
+static size_t records_of(Backing b) { return b == Backing::Plain ? 2 : 3; }
+static bool has_runtime(Backing b) { return b != Backing::Plain; }
+/* Only a device-owned (private) allocation may outlive DestroyResource. */
+static bool lifetime_bound(Backing b) { return b != Backing::Plain && b != Backing::Private; }
+static bool runtime_precedes_image(Backing b) {
+   return b == Backing::TiledOpened || b == Backing::Linear || b == Backing::LinearHost ||
+          b == Backing::Primary || b == Backing::OpenedLinear;
+}
+
+constexpr size_t R7_OTHERS = 5; /* records held by other live objects of the device */
+static unsigned g_r7_mismatches = 0;
+static bool g_r7_wait_times_out = false;
+
+struct R7Object {
+   Backing backing = Backing::Plain;
+   Resource res;
+   View view;
+   size_t records = 0; /* what this object holds reserved while it is alive */
+   bool hasView = false;
+};
+
+static void r7_device(Device &dev, Adapter &adapter, bool nvk = true, size_t others = R7_OTHERS) {
+   setup_device(dev, adapter);
+   dev.nvk = nvk;
+   dev.interfaceVersion = D3D11_1_DDI_INTERFACE_VERSION;
+   dev.vk.WaitSemaphores = [](VkDevice, const VkSemaphoreWaitInfo *info, uint64_t) -> VkResult {
+      if (g_r7_wait_times_out) return VK_TIMEOUT;
+      g_completed = info->pValues[0]; /* the GPU finishes while the DDI waits */
+      return VK_SUCCESS;
+   };
+   CHECK(reserve_deferred(&dev, others));
+}
+
+/* Reservation accounting is reported, not asserted, so that one run lists
+ * every departure; main() fails on the count. */
+static void r7_expect(const Device &dev, size_t expected, Backing b, const char *scenario, const char *step) {
+   const bool capacity = dev.freeDeferred.size() >= dev.deferredReserved;
+   if (dev.deferredReserved == expected && capacity)
+      return;
+   ++g_r7_mismatches;
+   std::printf("R7 MISMATCH %-13s %-22s %-18s reserved=%zu expected=%zu free=%zu\n",
+               name_of(b), scenario, step, dev.deferredReserved, expected, dev.freeDeferred.size());
+}
+
+static void r7_describe(Device &dev, Resource &res, Backing b) {
+   res.dev = &dev; res.kind = ResKind::Image;
+   res.format = DXGI_FORMAT_R8G8B8A8_UNORM; res.bind = D3D10_DDI_BIND_SHADER_RESOURCE;
+   switch (b) {
+   case Backing::Plain: break;
+   case Backing::Private: res.hRT = {(void *)0x1234}; break;
+   case Backing::TiledCreated: res.tiledShared = true; break;
+   case Backing::TiledOpened: res.tiledShared = true; res.opened = true; break;
+   case Backing::Linear: case Backing::LinearHost: res.pitch = 128; break;
+   case Backing::Primary: res.pitch = 128; res.primary = true; break;
+   case Backing::OpenedLinear: res.pitch = 128; res.opened = true; break;
+   }
+   /* runtime_shared_create, runtime_primary_create and runtime_shared_open
+    * hand CreateResource/OpenResource the owner before image_create runs. */
+   if (runtime_precedes_image(b)) {
+      res.storage.runtime = new RuntimeResource();
+      res.storage.runtime->primary = res.primary;
+   }
+}
+
+static HRESULT r7_create(Device &dev, R7Object &o, Backing b, bool withView) {
+   o.backing = b;
+   r7_describe(dev, o.res, b);
+   const HRESULT hr = image_create(&dev, &o.res);
+   if (FAILED(hr))
+      return hr;
+   CHECK(o.res.storage.image && o.res.storage.memory && !o.res.storage.runtime == !has_runtime(b));
+   o.records = records_of(b);
+   if (withView) {
+      o.view.dev = &dev; o.view.res = &o.res; o.view.info = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+      o.view.info.viewType = VK_IMAGE_VIEW_TYPE_2D; o.view.info.format = VK_FORMAT_R8G8B8A8_UNORM;
+      o.view.info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+      CHECK(view_get(&o.view, false) != VK_NULL_HANDLE);
+      dev.views.push_back(&o.view);
+      o.hasView = true;
+      ++o.records;
+   }
+   return hr;
+}
+
+/* The image part of DestroyResource and of a failed Create/OpenResource. */
+static void r7_retire(Device &dev, R7Object &o) {
+   if (o.res.storage.image || o.res.storage.runtime)
+      retire_resource_image(&dev, o.res.storage);
+}
+static void r7_forget_view(Device &dev, R7Object &o) {
+   if (o.hasView)
+      std::erase(dev.views, &o.view);
+   o.hasView = false;
+}
+
+struct R7Live { unsigned images, memories, bound, views; int runtimeDestroys, ownerEnds, ownerReleases; };
+static R7Live r7_live() {
+   return {g_images_live, g_mems_live, g_runtime_bound, g_ivs_live, g_runtime_destroys, g_owner_ends, g_owner_releases};
 }
 
 int main() {
@@ -1188,7 +1351,228 @@ int main() {
       upload_destroy(&dev);
    }
 
-   std::puts("PASS host controls: callback negotiation, Flush/Present/Present1, fail-submit exclusion, R1 balance/unwind, R2 View->Image->Memory order, R3 O(1) liveSlices/OOM, idle retire skips chunk walk, UINT64_MAX & timeout removal");
+   /* 7. R7: a storage that holds a runtime allocation returns exactly the
+    * records it reserved, whoever made the runtime owner, on every way out. */
+   {
+      g_images_live = g_mems_live = g_ivs_live = 0;
+      g_fail_stage = 0; g_row_pitch = 128;
+      for (Backing b : kBackings) {
+         const bool nvk = b != Backing::LinearHost;
+         const size_t held = R7_OTHERS + records_of(b) + 1;
+
+         /* 7a. Destroyed after the GPU has passed its last use. */
+         {
+            Device dev; r7_device(dev, adapter, nvk);
+            const R7Live before = r7_live();
+            R7Object o;
+            CHECK(SUCCEEDED(r7_create(dev, o, b, true)));
+            r7_expect(dev, held, b, "ready", "created");
+            r7_retire(dev, o); r7_forget_view(dev, o);
+            const R7Live after = r7_live();
+            CHECK(after.images == before.images && after.memories == before.memories &&
+                  after.bound == before.bound && after.views == before.views);
+            CHECK(after.runtimeDestroys == before.runtimeDestroys + has_runtime(b));
+            CHECK(dev.deferred.empty() && SUCCEEDED(dev.lost) && !o.res.storage.runtime);
+            r7_expect(dev, R7_OTHERS, b, "ready", "destroyed");
+         }
+
+         /* 7b. Destroyed while its last use is in flight. A device-owned or
+          * plain storage queues its records; a resource-lifetime owner makes
+          * DestroyResource wait and is then destroyed in place. */
+         {
+            Device dev; r7_device(dev, adapter, nvk);
+            const R7Live before = r7_live();
+            R7Object o;
+            CHECK(SUCCEEDED(r7_create(dev, o, b, true)));
+            dev.submitted = 7; g_completed = 6; o.res.storage.lastUse = 7;
+            r7_retire(dev, o); r7_forget_view(dev, o);
+            if (!lifetime_bound(b)) {
+               const R7Live queued = r7_live();
+               CHECK(dev.deferred.size() == records_of(b) + 1 && g_completed == 6);
+               CHECK(queued.images == before.images + 1 && queued.views == before.views + 1 &&
+                     queued.runtimeDestroys == before.runtimeDestroys);
+               r7_expect(dev, R7_OTHERS, b, "in flight", "queued");
+               g_completed = 7; retire(&dev);
+            } else {
+               CHECK(g_completed == 7); /* waited instead */
+            }
+            const R7Live after = r7_live();
+            CHECK(after.images == before.images && after.memories == before.memories &&
+                  after.bound == before.bound && after.views == before.views);
+            CHECK(after.runtimeDestroys == before.runtimeDestroys + has_runtime(b));
+            CHECK(dev.deferred.empty() && SUCCEEDED(dev.lost));
+            r7_expect(dev, R7_OTHERS, b, "in flight", "destroyed");
+            g_completed = 0;
+         }
+
+         /* 7c. The wait fails. An idle device destroys in place; otherwise
+          * the image is parked with its owner until device teardown. */
+         for (int parked = 0; lifetime_bound(b) && parked < 2; ++parked) {
+            Device dev; r7_device(dev, adapter, nvk);
+            const char *scenario = parked ? "wait failed, parked" : "wait failed, idle";
+            R7Object o;
+            CHECK(SUCCEEDED(r7_create(dev, o, b, true)));
+            size_t extra = 0;
+            if (b == Backing::Primary) {
+               /* blit_view (tgd3d_blit.cpp) commits one record per rotation
+                * view it stores in the storage. */
+               CHECK(reserve_deferred(&dev, 1));
+               o.res.storage.blitViews[0].handle = ++g_next_handle; ++g_ivs_live;
+               extra = 1;
+            }
+            const R7Live before = r7_live();
+            dev.submitted = 7; g_completed = 6; o.res.storage.lastUse = 7;
+            g_r7_wait_times_out = true; g_cleanup_idle = !parked;
+            r7_retire(dev, o);
+            g_r7_wait_times_out = false; g_cleanup_idle = true;
+            CHECK(FAILED(dev.lost) && !o.res.storage.image && !o.res.storage.runtime);
+            if (parked) {
+               const R7Live kept = r7_live();
+               CHECK(dev.parkedImages && kept.images == before.images && kept.bound == before.bound &&
+                     kept.views == before.views && kept.runtimeDestroys == before.runtimeDestroys &&
+                     kept.ownerEnds == before.ownerEnds + 1 && kept.ownerReleases == before.ownerReleases);
+               r7_expect(dev, held + extra, b, scenario, "parked");
+               retire(&dev, true); release_parked_images(&dev); /* device teardown order */
+               CHECK(!dev.parkedImages && r7_live().ownerReleases == before.ownerReleases + 1);
+            } else {
+               CHECK(!dev.parkedImages && r7_live().runtimeDestroys == before.runtimeDestroys + 1);
+            }
+            r7_forget_view(dev, o);
+            const R7Live after = r7_live();
+            CHECK(after.images == before.images - 1 && after.bound == before.bound - 1 &&
+                  after.views == before.views - 1 - extra && dev.deferred.empty());
+            r7_expect(dev, R7_OTHERS, b, scenario, "destroyed");
+            g_completed = 0;
+         }
+
+         /* 7d. Creation fails at each step. Nothing stays reserved, the
+          * record pool stops growing, and the caller still owns the runtime
+          * it brought (or the one image_create had already made). */
+         for (int step = 0; step < 4; ++step) {
+            const bool applies =
+               step == 0 ? true :                                              /* CreateImage */
+               step == 1 ? true :                                              /* backing: allocate or bind */
+               step == 2 ? !has_runtime(b) || b == Backing::TiledOpened :      /* BindImageMemory / tiled check */
+                           b == Backing::Linear || b == Backing::LinearHost ||
+                           b == Backing::Primary || b == Backing::OpenedLinear; /* row pitch */
+            if (!applies) continue;
+            Device dev; r7_device(dev, adapter, nvk);
+            static const char *const names[] = {"fails: CreateImage", "fails: backing", "fails: bind/check", "fails: row pitch"};
+            size_t pool = 0;
+            for (int repeat = 0; repeat < 3; ++repeat) {
+               const R7Live before = r7_live();
+               g_fail_stage = step == 0 ? 1 : (!has_runtime(b) && step == 1) ? 2 : (!has_runtime(b) && step == 2) ? 3 : 0;
+               g_fail_runtime_bind = has_runtime(b) && step == 1;
+               g_fail_tiled_check = b == Backing::TiledOpened && step == 2;
+               g_row_pitch = step == 3 ? 64 : 128;
+               R7Object o;
+               CHECK(FAILED(r7_create(dev, o, b, true)));
+               g_fail_stage = 0; g_fail_runtime_bind = g_fail_tiled_check = false; g_row_pitch = 128;
+               CHECK(!o.res.storage.image && !o.res.storage.memory);
+               CHECK(!runtime_precedes_image(b) || o.res.storage.runtime); /* still the caller's */
+               r7_expect(dev, R7_OTHERS, b, names[step], "failed");
+               const bool owner = o.res.storage.runtime != nullptr;
+               r7_retire(dev, o);
+               const R7Live after = r7_live();
+               CHECK(after.images == before.images && after.memories == before.memories &&
+                     after.bound == before.bound && after.views == before.views);
+               CHECK(after.runtimeDestroys == before.runtimeDestroys + owner && !o.res.storage.runtime);
+               CHECK(dev.deferred.empty() && SUCCEEDED(dev.lost));
+               r7_expect(dev, R7_OTHERS, b, names[step], "cleaned up");
+               if (!repeat) pool = dev.freeDeferred.size();
+               CHECK(dev.freeDeferred.size() == pool);
+            }
+         }
+      }
+
+      /* 7e. Many objects of every kind, created and destroyed interleaved,
+       * ready and in flight. The reservation always equals what the live
+       * objects will retire. */
+      {
+         Device dev; r7_device(dev, adapter);
+         const R7Live before = r7_live();
+         static const Backing kinds[] = {
+            Backing::Plain, Backing::Linear, Backing::Private, Backing::Primary, Backing::TiledOpened,
+            Backing::TiledCreated, Backing::OpenedLinear, Backing::Plain, Backing::Linear, Backing::Primary,
+            Backing::Private, Backing::TiledOpened, Backing::Linear, Backing::Plain};
+         static const unsigned order[] = {1, 0, 3, 2, 12, 5, 4, 7, 6, 9, 8, 11, 10, 13};
+         std::list<R7Object> objects;
+         std::vector<R7Object *> byIndex;
+         size_t model = R7_OTHERS;
+         int runtimes = 0;
+         auto create = [&](Backing b) {
+            objects.emplace_back();
+            CHECK(SUCCEEDED(r7_create(dev, objects.back(), b, true)));
+            byIndex.push_back(&objects.back());
+            model += objects.back().records;
+            runtimes += has_runtime(b);
+            r7_expect(dev, model, b, "many objects", "created");
+         };
+         auto destroy = [&](R7Object &o, bool inFlight) {
+            if (inFlight) { g_completed = dev.submitted; o.res.storage.lastUse = ++dev.submitted; }
+            r7_retire(dev, o); r7_forget_view(dev, o);
+            model -= o.records;
+            r7_expect(dev, model, o.backing, "many objects", inFlight ? "destroyed in flight" : "destroyed ready");
+         };
+         for (Backing b : kinds) create(b);
+         for (unsigned i = 0; i < ARRAYSIZE(order); ++i) {
+            destroy(*byIndex[order[i]], i & 1);
+            if (i == 6) { create(Backing::Linear); create(Backing::Plain); create(Backing::Private); }
+         }
+         for (unsigned i = ARRAYSIZE(kinds); i < byIndex.size(); ++i) destroy(*byIndex[i], !(i & 1));
+         g_completed = dev.submitted; retire(&dev);
+         const R7Live after = r7_live();
+         CHECK(after.images == before.images && after.memories == before.memories &&
+               after.bound == before.bound && after.views == before.views);
+         CHECK(after.runtimeDestroys == before.runtimeDestroys + runtimes);
+         CHECK(dev.deferred.empty() && SUCCEEDED(dev.lost) && !dev.unqueuedDeferredHandles);
+         r7_expect(dev, R7_OTHERS, Backing::Plain, "many objects", "all retired");
+         g_completed = 0;
+      }
+
+      /* 7f. Memory pressure. A window is resized a hundred times while forty
+       * textures stay alive; then every texture is destroyed in flight while
+       * the host cannot allocate. Each texture reserved its two records when
+       * it was created, so this must queue eighty records without allocating
+       * and without losing the device. */
+      {
+         Device dev; r7_device(dev, adapter, true, 0);
+         std::list<R7Object> textures(40);
+         for (auto &t : textures) CHECK(SUCCEEDED(r7_create(dev, t, Backing::Plain, false)));
+         CHECK(dev.deferredReserved == 80);
+         unsigned firstDeparture = 0;
+         for (unsigned cycle = 1; cycle <= 100; ++cycle) {
+            R7Object back;
+            CHECK(SUCCEEDED(r7_create(dev, back, Backing::Linear, false)));
+            back.res.storage.lastUse = ++dev.submitted; /* presented once */
+            r7_retire(dev, back);                         /* waits, then destroys */
+            retire(&dev);
+            if (!firstDeparture && dev.deferredReserved != 80) firstDeparture = cycle;
+         }
+         if (firstDeparture)
+            std::printf("R7 resize storm: reservation first departs from 80 in cycle %u\n", firstDeparture);
+         r7_expect(dev, 80, Backing::Linear, "resize storm", "100 back buffers");
+         g_completed = dev.submitted; ++dev.submitted;
+         for (auto &t : textures) t.res.storage.lastUse = dev.submitted;
+         program_fail_new_after(0);
+         for (auto &t : textures) r7_retire(dev, t);
+         program_fail_new_after(-1);
+         if (FAILED(dev.lost) || dev.unqueuedDeferredHandles || dev.deferred.size() != 80) {
+            ++g_r7_mismatches;
+            std::printf("R7 MISMATCH resize storm under host OOM: lost=%08x unqueued=%d queued=%zu of 80\n",
+                        (unsigned)dev.lost, (int)dev.unqueuedDeferredHandles, dev.deferred.size());
+         }
+         g_completed = dev.submitted; retire(&dev, FAILED(dev.lost));
+         if (SUCCEEDED(dev.lost)) {
+            CHECK(!g_images_live && !g_mems_live && dev.deferred.empty());
+            r7_expect(dev, 0, Backing::Plain, "resize storm", "all retired");
+         }
+         g_images_live = g_mems_live = 0; g_completed = 0;
+      }
+      CHECK(!g_r7_mismatches);
+   }
+
+   std::puts("PASS host controls: callback negotiation, Flush/Present/Present1, fail-submit exclusion, R1 balance/unwind, R2 View->Image->Memory order, R3 O(1) liveSlices/OOM, idle retire skips chunk walk, UINT64_MAX & timeout removal, R7 runtime-backed storages return what they reserved (ready, in flight, parked, failed creation, many objects, host OOM)");
    return 0;
 }
 '''

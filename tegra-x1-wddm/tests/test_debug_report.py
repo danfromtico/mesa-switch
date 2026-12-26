@@ -6,6 +6,7 @@ Only WDK scalar types and interlocked primitives are replaced for the host.
 The registered DDI and actual trace publishers also have ARM64 WDK controls.
 """
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -192,7 +193,15 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
     assert reset['version']==4 and reset['restart_site_name']=='IoStatus'
     assert reset['restart_status']=='0xc0000182' and reset['restart_pmc_intr']=='0x40000000'
     assert reset['reset_site']==10 and reset['reset_site_name']=='DispatchGate'
-    assert reset['reset_status']=='0x80000011'
+    assert reset['reset_status']=='0x80000011' and reset['reset_deferred'] is False
+    # A successful reset that left a return for restart keeps the same two
+    # words: the deferred site and the error of that return, not the DDI status.
+    for site, name in ((14, 'DeferredRail'), (15, 'DeferredClock')):
+        deferred = bytearray(full)
+        deferred[336:344] = struct.pack('<2I', site, 0xc000009c)
+        deferred = decode(bytes(deferred))['breadcrumbs']
+        assert deferred['reset_site_name']==name and deferred['reset_deferred'] is True
+        assert deferred['reset_status']=='0xc000009c'
     extended = v3_wire.read_bytes()
     restart = decode(extended)['breadcrumbs']
     assert len(extended)==336 and restart['version']==3 and restart['restart_site_name']=='IoStatus'
@@ -326,8 +335,11 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
     assert failed_reset['result'] is None and failed_reset['resetting'] is True
     assert failed_reset['last_submitted_fence'] == 79 and failed_reset['last_completed_fence'] == 78
     reset_row = list(TDR_PAYLOAD.unpack(reset_data))
-    # The site is only a failed reset_adapter return field, with an in-range step.
-    for index, value in ((1, 2), (1, 4), (2, 0), (7, 0), (12, 0), (12, 14), (3, reset_row[3] | 2)):
+    assert failed_reset['reset_deferred'] is False
+    # The site is only a reset_adapter return field, with an in-range step. A
+    # failing step needs a failed status; a Deferred site (14, 15) needs success.
+    for index, value in ((1, 2), (1, 4), (2, 0), (7, 0), (12, 0), (12, 14), (12, 15), (12, 16),
+                         (3, reset_row[3] | 2)):
         row = list(reset_row); row[index] = value
         try:
             _decode_event(8, 1, TDR_PAYLOAD.pack(*row), {})
@@ -335,4 +347,18 @@ with tempfile.TemporaryDirectory(prefix='tg-debug-report-') as directory:
             pass
         else:
             raise AssertionError('accepted an inconsistent reset site')
+    for site, name in ((14, 'DeferredRail'), (15, 'DeferredClock')):
+        row = list(reset_row); row[7] = 0; row[12] = site
+        deferred = _decode_event(8, 1, TDR_PAYLOAD.pack(*row), {})
+        assert deferred['status'] == '0x00000000' and deferred['reset_site'] == name
+        assert deferred['reset_deferred'] is True and deferred['result'] is None
+        # Not on entry, not on another operation, and never beside a result.
+        for index, value in ((2, 0), (1, 2), (3, row[3] | 2)):
+            bad = list(row); bad[index] = value
+            try:
+                _decode_event(8, 1, TDR_PAYLOAD.pack(*bad), {})
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('accepted an inconsistent deferred reset site')
     print('PASS: TDR C wire layout, actual-output validity and unavailable-field decoding')

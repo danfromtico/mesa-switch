@@ -399,7 +399,13 @@ void release_parked_images(Device *dev)
       storage.memory = p->parked_memory;
       for (unsigned i = 0; i < ARRAYSIZE(storage.blitViews); ++i)
          storage.blitViews[i].handle = p->parked_blit_views[i];
+      /* image_create also reserved a retirement record for this owner.
+       * The storage rebuilt here names no runtime, so storage_destroy gives
+       * back only the image's and the memory's. */
+      const bool reserved = storage.image != VK_NULL_HANDLE;
       storage_destroy(dev, storage, true);
+      if (reserved)
+         unreserve_deferred(dev, 1);
       owner_release(p);
    }
 }
@@ -1310,7 +1316,7 @@ HRESULT runtime_primary_create(Device *dev, const D3D10DDIARG_CREATERESOURCE *de
    tg_gpu_primary_allocation_request request = {
       {TG_GPU_ALLOCATION_ABI, TG_GPU_ALLOCATION_CPU_VISIBLE | TG_GPU_ALLOCATION_DISPLAY_PRIMARY,
        (uint64_t)pitch * height},
-      desc->Format == DXGI_FORMAT_B8G8R8X8_UNORM ? D3DDDIFMT_X8R8G8B8 : D3DDDIFMT_A8R8G8B8,
+      static_cast<uint32_t>(desc->Format == DXGI_FORMAT_B8G8R8X8_UNORM ? D3DDDIFMT_X8R8G8B8 : D3DDDIFMT_A8R8G8B8),
       {primary.ModeDesc.RefreshRate.Numerator, primary.ModeDesc.RefreshRate.Denominator},
       storage_rotation, width, height, pitch, mode_rotation};
    p->primary_layout = request;
