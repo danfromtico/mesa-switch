@@ -1108,7 +1108,11 @@ site `DeferredRail` (14) or `DeferredClock` (15) with resident status
 `TgGpuResolveIsolatedHardware`: the release is retried before preflight claims
 the rail again, and the clock record is dropped only while clamp and reset
 still read back. What cannot be resolved refuses the restart at
-`RestoreResult`; nothing is claimed, loaded or started over it. A missing
+`RestoreResult`; nothing is claimed, loaded or started over it. A refused
+`RestartFromTimeout` is
+[documented](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_restartfromtimeout)
+as fatal like a failed reset, so a release that never succeeds still ends in
+a bug check, one step later and with the step recorded. A missing
 drain, clamp, reset or proof readback fails the reset exactly as before,
 suspend still reports an unreturned rail, and no wait or TDR setting changed.
 Host model only; see

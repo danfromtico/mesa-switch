@@ -8,7 +8,7 @@
 
 - `tg_gpu_power_down`（[t214_power.c](../platform/t214_power.c)）的顺序是：MC 排空 → 置 PMC 钳位并读回 → 置 CAR 复位并读回 → 恢复 CAR 时钟、PLLP_OUT5、MC_FLUSH → 归还电源轨。只有两次读回都通过之后，才可能返回 `TG_GPU_POWER_PMIC_ERROR`。
 - `tg_gpu_clock_stop`（[t214_clock.c](../platform/t214_clock.c)）恢复的 13 个寄存器（GPCPLL、DVFS、SVOP 等）全部位于 `0x57000000` 起的 GPU 寄存器块内。钳位和复位生效后这些寄存器既不可达，也已被复位清掉；下一次冷启动由 `tg_gpu_power_up` 重新走一遍复位，`tg_gpu_clock_start` 遇到未清零的 PLL 会以 `BAD_STATE` 拒绝。
-- 修复前，队列路径 `TgGpuResetContextWork` 在独立读回钳位和复位之前，就把 `PMIC_ERROR` 当作失败返回；时钟恢复失败则是在工作退休之后仍返回 `STATUS_DEVICE_DATA_ERROR`。空闲路径 `TgGpuIsolateHardware` 对这两种情况同样返回失败。按[微软文档](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_resetfromtimeout)，ResetFromTimeout 的任何非成功返回都是 0x116。也就是说，GPU 已被证明停止访问内存，系统仍然蓝屏。
+- 修复前，队列路径 `TgGpuResetContextWork` 在独立读回钳位和复位之前，就把 `PMIC_ERROR` 当作失败返回；时钟恢复失败则是在工作退休之后仍返回 `STATUS_DEVICE_DATA_ERROR`。空闲路径 `TgGpuIsolateHardware` 对这两种情况同样返回失败。按[微软文档](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_resetfromtimeout)，ResetFromTimeout 返回非 `STATUS_SUCCESS` 时系统 bugcheck 并重启；本项目记录到的是 `0x116`，Param3 为返回的状态。也就是说，GPU 已被证明停止访问内存，系统仍然蓝屏。
 - 同一模型下对未修改的 `f8492741` 的观察（见“修复前后对照”）还显示两处附带问题：
   - 复位重试时，对已钳位并处于复位的 GPU 做了 66 次寄存器访问（`tg_gpu_clock_stop` 不看 `Power.ready`）。
   - 重启被 `RestoreResult` 拒绝之前，预检已经再次声明了电源轨（`claims` 为 2、3）。
@@ -54,7 +54,7 @@
   | 场景类别 | 修复前 | 修复后 |
   | --- | --- | --- |
   | 仅时钟镜像未恢复 | 复位 `0xC000009C`（Isolate 或 WorkQueue） | 复位成功（DeferredClock），重启成功 |
-  | 归还失败后恢复 | 复位 `0xC000009C` | 复位成功（DeferredRail；有在途工作时同一次复位内的重试即可成功），重启时重试归还后成功 |
+  | 归还失败后恢复 | 复位 `0xC000009C` | 复位成功（DeferredRail；有在途工作时同一次复位内的重试即可成功），重启时重试归还后成功；空闲路径连续失败两次时第一次重启被拒绝，第二次成功 |
   | 归还一直失败 | 复位 `0xC000009C` | 复位成功，重启 `0xC000009C`（RestoreResult），未重新声明 |
   | 重启前钳位或复位读不回 | 复位 `0xC000009C` | 复位成功，重启 `0xC000009C`（RestoreResult） |
   | PLL 未被复位清掉 | 复位 `0xC000009C` | 复位成功，冷启动在 StartHw 拒绝 |
@@ -62,6 +62,14 @@
   | 重启失败且其清理复位未能归还 | 再次重启在 Guard 被拒绝 | 再次重启时重试归还后成功 |
   | 挂起时时钟镜像未恢复 | D3、D0 均 `0xC000009C` | D3 仍 `0xC000009C`，D0 成功 |
   | 终态关机、有在途工作、归还失败 | `0xC000009C`，未隔离 | 成功并移交电源轨 |
+
+  表中凡是重启被拒绝的情况，在 TDR 流程里都是 RestartFromTimeout 失败。按[微软文档](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmddi/nc-d3dkmddi-dxgkddi_restartfromtimeout)，它返回非 `STATUS_SUCCESS` 时系统同样 bugcheck 并重启。所以下面三类没有变得可恢复，只是蓝屏从复位阶段推后到重启阶段，并留下步骤记录：
+
+  - 到第一次重启为止的归还尝试全部失败。空闲路径共 2 次（复位 1 次、重启 1 次），有在途工作时共 3 次（复位 2 次、重启 1 次）。
+  - 重启前钳位或复位读不回。
+  - PLL 未被复位清掉。这一类要走到冷启动才被拒绝，此时电源轨已经重新声明。
+
+  前两类在重启被拒绝之前不访问 GPU，也不重新声明电源轨。TDR 流程里本轮真正能恢复的是：仅时钟镜像未恢复，以及归还在上述次数内成功。模型里“第一次重启被拒绝、第二次成功”的场景（`idle-rail-twice`、`idle-clock-unreadable`、`idle-restart-fails`）只说明记录没有丢，只在系统会再次调用重启时才有意义，例如 D0 唤醒。
 
 - 变异检验：17 个单点改动全部被测试断言发现，逐项确认是断言失败而非编译失败。改动包括：重启前不解决记录、解决时直接清记录、复位放行任意 DATA_ERROR、队列路径跳过独立读回、队列路径放行任意下电错误、两处时钟访问去掉上电判断、丢弃时钟记录前不读回、放行任意所有权状态、重试归还前不读回、关机放行前不读回、延迟归还不记录、清理错误不上报、挂起也放行、预检先于解决、停止时丢掉电源轨持有记录、允许在已持有的电源轨上冷启动。
 
@@ -74,9 +82,9 @@
 
 1. 供电方（SwitchFan/Fan33 一侧）在一次失败或超时的 `RELEASE_RAIL` 之后，对重复的 `RELEASE_RAIL` 如何处理，包括令牌是否仍然匹配，以及“实际已释放但回报失败”的情形。
 2. 电源轨为 EMC 保留时，GPU 复位是否确实清掉 GPCPLL 寄存器。若没有，冷启动会在 StartHw 以 `BAD_STATE` 失败，方向是安全的，但恢复不了。
-3. RestartFromTimeout 返回失败后 Windows 的实际行为。本文按“同样致命”处理，没有验证。
+3. RestartFromTimeout 返回失败后 Windows 的实际表现。文档写明同样致命（见“修复前后对照”表后的说明），实机上没有观察过，包括 bugcheck 代码和参数。
 4. 时序：有在途工作且归还一直失败时，一次复位内会有两次归还尝试，每次受平台层 1 秒时限约束；重启时还有一次。
-5. D3 失败之后 dxgkrnl 是否还会发 D0。
+5. D3 失败之后 dxgkrnl 是否还会发 D0。[微软文档](https://learn.microsoft.com/windows-hardware/drivers/ddi/dispmprt/nc-dispmprt-dxgkddi_set_power_state)写明 DxgkDdiSetPowerState 不应失败，没有说明失败之后的行为；挂起时返回失败是本轮之前就有的做法，本轮没有改变 D3 的返回值。
 
 ## 剩余风险
 
