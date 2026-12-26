@@ -399,7 +399,13 @@ void release_parked_images(Device *dev)
       storage.memory = p->parked_memory;
       for (unsigned i = 0; i < ARRAYSIZE(storage.blitViews); ++i)
          storage.blitViews[i].handle = p->parked_blit_views[i];
+      /* image_create also reserved a retirement record for this owner.
+       * The storage rebuilt here names no runtime, so storage_destroy gives
+       * back only the image's and the memory's. */
+      const bool reserved = storage.image != VK_NULL_HANDLE;
       storage_destroy(dev, storage, true);
+      if (reserved)
+         unreserve_deferred(dev, 1);
       owner_release(p);
    }
 }
