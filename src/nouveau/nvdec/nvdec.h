@@ -44,11 +44,11 @@ static inline bool tg_nvdec_stage1_supported(uint32_t width, uint32_t height,
                                              uint32_t chroma_format_idc,
                                              uint32_t bit_depth_luma)
 {
-    bool small = width >= 16u && height >= 16u && width <= 1280u && height <= 720u &&
-                 coded_width <= 1280u && coded_height <= 720u;
+    bool fits_720p = width >= 16u && height >= 16u && width <= 1280u && height <= 720u &&
+                     coded_width <= 1280u && coded_height <= 720u;
     bool hd = width == 1920u && tg_nvdec_output_size_supported(width, height) &&
               coded_width == 1920u && coded_height == 1088u;
-    return (small || hd) && chroma_format_idc == 1u && bit_depth_luma == 8u;
+    return (fits_720p || hd) && chroma_format_idc == 1u && bit_depth_luma == 8u;
 }
 
 /* NVDEC register aperture on Tegra210. */
